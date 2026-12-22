@@ -7,13 +7,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
@@ -44,12 +45,6 @@ const props = defineProps<{
 const locale = useLocaleStore()
 const isLoading = ref(false)
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const visit = (range: { from: string, to: string }) =>
     router.get(route(props.route.name, { ...props.route.parameters, ...range }), {}, {
         only: ["filters", "stats"],
@@ -58,14 +53,6 @@ const visit = (range: { from: string, to: string }) =>
         onStart: () => (isLoading.value = true),
         onFinish: () => (isLoading.value = false),
     })
-
-const dateModel = (key: "from" | "to") =>
-    computed<Date>({
-        get: () => fromIsoDate(props.filters[key]),
-        set: (value) => value && visit({ ...props.filters, [key]: toIsoDate(value) }),
-    })
-const rangeFrom = dateModel("from")
-const rangeTo = dateModel("to")
 
 const today = new Date()
 const presets = computed(() => [
@@ -103,13 +90,9 @@ const categories = computed(() => [
 
     <div class="border-b border-gray-200 bg-white px-4 py-2">
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <DatePicker v-model="rangeFrom" :maxDate="rangeTo" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input"
-                :pt="{ pcInputText: { root: { class: '!w-32 !py-1 !text-xs' } } }" :aria-label="ctrans('From')" />
-            <span class="text-gray-400">–</span>
-            <DatePicker v-model="rangeTo" :minDate="rangeFrom" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input"
-                :pt="{ pcInputText: { root: { class: '!w-32 !py-1 !text-xs' } } }" :aria-label="ctrans('To')" />
+            <IsoDateRange :from="filters.from" :to="filters.to" inputClass="!w-32 !py-1 !text-xs" @update:from="(from) => visit({ ...filters, from })" @update:to="(to) => visit({ ...filters, to })" />
             <Button v-for="preset in presets" :key="preset.label" type="tertiary" size="xs" :label="preset.label"
-                @click="visit({ from: toIsoDate(preset.from), to: toIsoDate(preset.to) })" />
+                @click="visit({ from: dateToIso(preset.from) as string, to: dateToIso(preset.to) as string })" />
             <span v-if="isLoading" class="text-[var(--app-accent)]"><LoadingIcon /></span>
         </div>
     </div>

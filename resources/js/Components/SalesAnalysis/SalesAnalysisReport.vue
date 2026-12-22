@@ -5,7 +5,8 @@ import axios from "axios"
 import DashboardSettingChoice from "@/Components/DataDisplay/Dashboard/DashboardSettingChoice.vue"
 import PartnerSalesInfo from "@/Components/DataDisplay/Dashboard/PartnerSalesInfo.vue"
 import Chart from "primevue/chart"
-import DatePicker from "primevue/datepicker"
+import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Select from "primevue/select"
 import { Link, router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
@@ -214,9 +215,9 @@ const shopCapsuleLabel = computed(() => {
 	return `${selectedShops.value.length} ${ctrans("websites")}`
 })
 
-const isoDate = (date: Date) => date.toISOString().slice(0, 10)
+const isoDate = (date: Date) => dateToIso(date) as string
 const shiftYears = (date: string, years: number) => {
-	const shifted = new Date(date)
+	const shifted = isoToDate(date) as Date
 	shifted.setFullYear(shifted.getFullYear() - years)
 	return isoDate(shifted)
 }
@@ -234,7 +235,7 @@ const presets = [
 const applyPreset = (preset: (typeof presets)[number] | undefined) => {
 	if (!preset) return
 	const { to, years, months } = preset.apply()
-	const from = new Date(to)
+	const from = isoToDate(to) as Date
 	from.setMonth(from.getMonth() - months)
 	from.setDate(from.getDate() + 1)
 	range.value = { from: isoDate(from), to }
@@ -242,24 +243,6 @@ const applyPreset = (preset: (typeof presets)[number] | undefined) => {
 	reload()
 }
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const dateModel = (target: typeof range, key: "from" | "to") =>
-	computed<Date | null>({
-		get: () => (target.value[key] ? fromIsoDate(target.value[key]) : null),
-		set: (value) => {
-			if (!value) return
-			target.value = { ...target.value, [key]: toLocalIsoDate(value) }
-			reload()
-		},
-	})
-const rangeFrom = dateModel(range, "from")
-const rangeTo = dateModel(range, "to")
-const compareFrom = dateModel(compareRange, "from")
-const compareTo = dateModel(compareRange, "to")
 
 const presetOptions = presets.map((preset, index) => ({ label: preset.label, value: index }))
 const onQuickPeriod = (index: number | null) => {
@@ -269,7 +252,7 @@ const onQuickPeriod = (index: number | null) => {
 
 const isNarrowScreen = useMediaQuery("(max-width: 639px)")
 const dateFormat = computed(() => (isNarrowScreen.value ? "dd/mm/yy" : "d M yy"))
-const datePickerPt = computed(() => ({ pcInputText: { root: { class: isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs" } } }))
+const datePickerInputClass = computed(() => isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs")
 const filterSelectPt = { label: { class: "!py-1 !text-xs" } }
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 
@@ -582,16 +565,17 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 			</div>
 
 			<div class="flex w-full flex-wrap items-center gap-1.5 border-t border-gray-200 pt-2 text-xs">
-				<div class="flex items-center gap-1.5">
-					<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
-					<span class="text-gray-400">–</span>
-					<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
-				</div>
+				<IsoDateRange v-model:from="range.from" v-model:to="range.to" :dateFormat="dateFormat" :inputClass="datePickerInputClass" @change="reload" />
 				<div class="flex items-center gap-1.5">
 					<span class="text-gray-500">{{ ctrans("vs") }}</span>
-					<DatePicker v-model="compareFrom" :maxDate="compareTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Compare from')" />
-					<span class="text-gray-400">–</span>
-					<DatePicker v-model="compareTo" :minDate="compareFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Compare to')" />
+					<IsoDateRange
+						v-model:from="compareRange.from"
+						v-model:to="compareRange.to"
+						:dateFormat="dateFormat"
+						:inputClass="datePickerInputClass"
+						:fromLabel="ctrans('Compare from')"
+						:toLabel="ctrans('Compare to')"
+						@change="reload" />
 				</div>
 				<FontAwesomeIcon v-if="isLoading" :icon="faSpinnerThird" spin class="text-[--app-accent]" fixed-width :aria-label="ctrans('Loading')" />
 				<Select

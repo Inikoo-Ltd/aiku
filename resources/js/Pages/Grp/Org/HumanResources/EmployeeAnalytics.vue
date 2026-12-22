@@ -2,7 +2,8 @@
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import { useMediaQuery } from "@vueuse/core"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faUsers, faUserCheck, faClock, faStopwatch, faUserClock, faSignOut, faUmbrellaBeach, faChartBar, faInfoCircle, faCalendarAlt } from "@fal"
@@ -90,11 +91,7 @@ const CHART_COLOURS = {
 	series: "#64748b",
 }
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+const isoRange = (from: Date, to: Date) => ({ from: dateToIso(from) as string, to: dateToIso(to) as string })
 
 const presetRange = (key: PresetKey): { from: string; to: string } => {
 	const now = new Date()
@@ -104,16 +101,16 @@ const presetRange = (key: PresetKey): { from: string; to: string } => {
 		const daysSinceMonday = (now.getDay() + 6) % 7
 		const monday = new Date(year, month, now.getDate() - daysSinceMonday)
 		const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6)
-		return { from: toLocalIsoDate(monday), to: toLocalIsoDate(sunday) }
+		return isoRange(monday, sunday)
 	}
 	if (key === "this_month") {
-		return { from: toLocalIsoDate(new Date(year, month, 1)), to: toLocalIsoDate(new Date(year, month + 1, 0)) }
+		return isoRange(new Date(year, month, 1), new Date(year, month + 1, 0))
 	}
 	if (key === "last_month") {
-		return { from: toLocalIsoDate(new Date(year, month - 1, 1)), to: toLocalIsoDate(new Date(year, month, 0)) }
+		return isoRange(new Date(year, month - 1, 1), new Date(year, month, 0))
 	}
 	const quarterStartMonth = Math.floor(month / 3) * 3
-	return { from: toLocalIsoDate(new Date(year, quarterStartMonth, 1)), to: toLocalIsoDate(new Date(year, quarterStartMonth + 3, 0)) }
+	return isoRange(new Date(year, quarterStartMonth, 1), new Date(year, quarterStartMonth + 3, 0))
 }
 
 const presetOptions: Array<{ label: string; value: PresetKey }> = [
@@ -164,10 +161,11 @@ const activePreset = computed<PresetKey | undefined>({
 
 const dateModel = (key: "from" | "to") =>
 	computed<Date | null>({
-		get: () => (range.value[key] ? fromIsoDate(range.value[key]) : null),
+		get: () => isoToDate(range.value[key]),
 		set: (value) => {
-			if (!value) return
-			range.value = { ...range.value, [key]: toLocalIsoDate(value) }
+			const iso = dateToIso(value)
+			if (!iso) return
+			range.value = { ...range.value, [key]: iso }
 			reload()
 		},
 	})
@@ -176,14 +174,13 @@ const rangeTo = dateModel("to")
 
 const isNarrowScreen = useMediaQuery("(max-width: 639px)")
 const dateFormat = computed(() => (isNarrowScreen.value ? "dd/mm/yy" : "d M yy"))
-const datePickerPt = computed(() => ({ pcInputText: { root: { class: isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs" } } }))
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const datePickerInputClass = computed(() => isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs")
 
 const periodFormatter = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" })
 const periodLabel = computed(() =>
 	ctrans(":from to :to", {
-		from: periodFormatter.format(fromIsoDate(props.filters.start_date)),
-		to: periodFormatter.format(fromIsoDate(props.filters.end_date)),
+		from: periodFormatter.format(isoToDate(props.filters.start_date) as Date),
+		to: periodFormatter.format(isoToDate(props.filters.end_date) as Date),
 	})
 )
 const attendanceIsToDate = computed(() => props.attendance_window.status === "to_date")
@@ -193,8 +190,8 @@ const attendanceWorksUpToToday = computed(() => props.attendance_window.status !
 const attendancePeriodLabel = computed(() => {
 	const attendanceWindow = props.attendance_window
 	if (attendanceWindow.status === "future" || !attendanceWindow.end) return ctrans("No working days yet in this period")
-	const from = periodFormatter.format(fromIsoDate(attendanceWindow.start))
-	const to = periodFormatter.format(fromIsoDate(attendanceWindow.end))
+	const from = periodFormatter.format(isoToDate(attendanceWindow.start) as Date)
+	const to = periodFormatter.format(isoToDate(attendanceWindow.end) as Date)
 	if (attendanceWindow.status === "to_date") return ctrans(":from to today, :to", { from, to })
 	return ctrans(":from to :to", { from, to })
 })
@@ -408,9 +405,9 @@ const employeeBarCharts = computed(() => [
 				</div>
 
 				<div class="flex items-center gap-2">
-					<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
+					<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
 					<span class="text-sm text-gray-500">{{ ctrans("to") }}</span>
-					<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+					<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
 				</div>
 			</div>
 			<p v-if="!attendanceWorksUpToToday" class="mt-3 text-sm text-gray-600">

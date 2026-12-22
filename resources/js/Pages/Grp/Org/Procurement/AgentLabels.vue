@@ -3,7 +3,7 @@ import { Head } from "@inertiajs/vue3"
 import InputText from "primevue/inputtext"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { computed, ref } from "vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPrint, faSearch, faTags } from "@fal"
@@ -12,6 +12,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
 library.add(faPrint, faSearch, faTags)
@@ -45,19 +46,13 @@ const printingLabelId = ref<number | null>(null)
 const batchCode = ref("")
 const expiryDate = ref("")
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const expiryDateModel = computed<Date | null>({
-    get: () => (expiryDate.value ? fromIsoDate(expiryDate.value) : null),
+    get: () => isoToDate(expiryDate.value),
     set: (value) => {
-        expiryDate.value = value ? toLocalIsoDate(value) : ""
+        expiryDate.value = dateToIso(value) ?? ""
     },
 })
-const datePickerPt = { pcInputText: { root: { class: "!w-40 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const datePickerInputClass = "!w-40 !py-1 !text-xs"
 
 const orgStocks = computed(() => {
     const query = search.value.trim().toLowerCase()
@@ -143,7 +138,7 @@ const print = (label: AgentLabel) => {
                             </label>
                             <label v-if="label.run_sources.includes('expiry_date')" class="text-xs text-gray-600">
                                 {{ ctrans('Expiry date') }}
-                                <DatePicker v-model="expiryDateModel" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 block" :class="fieldFocusClass" :pt="datePickerPt" />
+                                <DatePicker v-model="expiryDateModel" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 block" :inputClass="datePickerInputClass" />
                             </label>
                             <Button type="primary" size="xs" icon="fal fa-print" :label="ctrans('Open PDF')" :disabled="!isReadyToPrint(label)" @click="print(label)" />
                         </form>

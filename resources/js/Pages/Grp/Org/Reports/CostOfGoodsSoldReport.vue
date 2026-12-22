@@ -7,7 +7,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCoins } from "@fal"
 import { faFileExcel } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { computed, ref } from "vue"
 
 library.add(faCoins, faFileExcel)
@@ -37,8 +37,7 @@ const urlFor = (download: { name: string; parameters: Record<string, string> }) 
 const downloadUrl = computed(() => urlFor(props.downloadRoute))
 const marginDownloadUrl = computed(() => urlFor(props.marginDownloadRoute))
 
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const datePickerPt = { pcInputText: { root: { class: "!w-36 !py-1 !text-sm" } } }
+const datePickerInputClass = "!w-36 !py-1 !text-sm"
 </script>
 
 <template>
@@ -58,11 +57,11 @@ const datePickerPt = { pcInputText: { root: { class: "!w-36 !py-1 !text-sm" } } 
 		<div class="flex flex-wrap items-end gap-3">
 			<label class="text-xs text-gray-600">
 				<span class="block mb-1">{{ ctrans("From") }}</span>
-				<DatePicker v-model="startDate" :maxDate="endDate" dateFormat="dd M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" />
+				<DatePicker v-model="startDate" :maxDate="endDate" dateFormat="dd M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" />
 			</label>
 			<label class="text-xs text-gray-600">
 				<span class="block mb-1">{{ ctrans("To") }}</span>
-				<DatePicker v-model="endDate" :minDate="startDate" dateFormat="dd M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" />
+				<DatePicker v-model="endDate" :minDate="startDate" dateFormat="dd M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" />
 			</label>
 			<a :href="downloadUrl">
 				<Button type="tertiary" :label="ctrans('Picks Excel')">

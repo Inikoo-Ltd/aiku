@@ -8,7 +8,9 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { computed, inject, ref, watch } from "vue"
-import { Checkbox, DatePicker, InputText, Popover, Select, Textarea } from "primevue"
+import { Checkbox, InputText, Popover, Select, Textarea } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
 import { faExpandAlt, faCompressAlt, faChevronDown, faInfoCircle, faSeedling, faCheck, faBan, faExclamationTriangle, faTimes, faClock, faHammer, faCheckCircle, faBroadcastTower, faSkull } from "@fal"
@@ -127,16 +129,10 @@ const organisationStateOptions = computed(() => [{ value: followState, label: ct
 
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 
-const toLocalIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const effectiveDate = computed<Date | null>({
-    get: () => {
-        if (!form.value.effective_at) return null
-        const [year, month, day] = form.value.effective_at.split("-").map(Number)
-        return new Date(year, month - 1, day)
-    },
+    get: () => isoToDate(form.value.effective_at),
     set: (date) => {
-        form.value.effective_at = date ? toLocalIsoDate(date) : ""
+        form.value.effective_at = dateToIso(date) ?? ""
     },
 })
 
@@ -663,9 +659,8 @@ watch(isFullscreen, setAllExpanded)
                         showButtonBar
                         fluid
                         :placeholder="ctrans('Now')"
-                        :class="fieldFocusClass"
-                        :pt="{ pcInputText: { root: { class: '!text-sm' } } }"
-                    />
+                        inputClass="!text-sm"
+                        />
                 </div>
                 <div class="text-sm">
                     <span class="mb-1 block text-gray-500">{{ ctrans("Per organisation") }}</span>

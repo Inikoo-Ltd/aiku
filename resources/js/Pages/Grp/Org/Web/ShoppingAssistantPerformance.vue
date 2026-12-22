@@ -3,12 +3,12 @@ import { computed, ref } from "vue"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import { useMediaQuery } from "@vueuse/core"
 import Chart from "primevue/chart"
-import DatePicker from "primevue/datepicker"
 import Select from "primevue/select"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
 import GoogleAdsMetric from "@/Components/DataDisplay/Dashboard/Widget/GoogleAdsMetric.vue"
 import TableShoppingAssistantConversations from "@/Components/Tables/Grp/Org/Web/TableShoppingAssistantConversations.vue"
 import TableShoppingAssistantWebsites from "@/Components/Tables/Grp/Org/Web/TableShoppingAssistantWebsites.vue"
@@ -186,26 +186,9 @@ const hasActiveFilters = computed(
 )
 const resetFilters = () => visit({}, currentTab.value)
 
-const fromIsoDate = (iso: string | null | undefined): Date | null => {
-    if (!iso) return null
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const dateModel = (key: "from" | "to") =>
-    computed<Date | null>({
-        get: () => fromIsoDate(props.filters[key]),
-        set: (value) => {
-            if (!value) return
-            setFilter(key, toLocalIsoDate(value))
-        },
-    })
-const rangeFrom = dateModel("from")
-const rangeTo = dateModel("to")
-
 const isNarrowScreen = useMediaQuery("(max-width: 639px)")
 const dateFormat = computed(() => (isNarrowScreen.value ? "dd/mm/yy" : "d M yy"))
-const datePickerPt = computed(() => ({ pcInputText: { root: { class: isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs" } } }))
+const datePickerInputClass = computed(() => isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs")
 const filterSelectPt = { label: { class: "!py-1 !text-xs" } }
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
@@ -657,11 +640,7 @@ const conversationsTable = computed(() => props.conversations)
 
     <div class="border-b border-gray-200 bg-white px-4 py-2">
         <div class="flex flex-wrap items-center gap-1.5 text-xs">
-            <div class="flex items-center gap-1.5">
-                <DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
-                <span class="text-gray-400">–</span>
-                <DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
-            </div>
+            <IsoDateRange :from="filters.from" :to="filters.to" :dateFormat="dateFormat" :inputClass="datePickerInputClass" @update:from="(from) => setFilter('from', from)" @update:to="(to) => setFilter('to', to)" />
             <Select
                 v-for="filter in selectFilters"
                 :key="filter.key"

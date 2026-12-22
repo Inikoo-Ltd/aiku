@@ -17,7 +17,7 @@ import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import UploadExcel from '@/Components/Upload/UploadExcel.vue'
 import UploadReports from '@/Components/Upload/UploadReports.vue'
 import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
+import IsoDateRange from '@/Components/Utils/IsoDateRange.vue'
 import Dialog from 'primevue/dialog'
 import { capitalize } from '@/Composables/capitalize'
 import { ctrans } from '@/Composables/useTrans'
@@ -220,22 +220,7 @@ const compareOptions = [
 const onCompareMode = () => {
     if (compareMode.value !== 'custom' || (compareRange.value.from && compareRange.value.to)) applyFilters()
 }
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, dayOfMonth] = iso.split('-').map(Number)
-    return new Date(year, month - 1, dayOfMonth)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-const compareDate = (key: 'from' | 'to') => computed<Date | null>({
-    get: () => compareRange.value[key] ? fromIsoDate(compareRange.value[key]!) : null,
-    set: (value) => {
-        if (!value) return
-        compareRange.value = { ...compareRange.value, [key]: toLocalIsoDate(value) }
-        if (compareRange.value.from && compareRange.value.to) applyFilters()
-    },
-})
-const compareFrom = compareDate('from')
-const compareTo = compareDate('to')
-const datePickerPt = { pcInputText: { root: { class: '!w-32 !py-1 !text-xs' } } }
+const datePickerInputClass = '!w-32 !py-1 !text-xs'
 const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
 
 const comparedIsEmpty = computed(() => {
@@ -780,13 +765,8 @@ const uploadInformation = ctrans('Upload the CSV or Excel exports from Meta Busi
                             :placeholder="ctrans('All platforms')" class="w-full sm:w-40" :pt="selectPt" @change="applyFilters" />
                     <Select v-model="compareMode" :options="compareOptions" optionLabel="label" optionValue="value"
                             class="w-full sm:w-48" :class="fieldFocusClass" :pt="selectPt" data-test="social-compare" @change="onCompareMode" />
-                    <div v-if="compareMode === 'custom'" class="col-span-2 flex items-center gap-2">
-                        <DatePicker v-model="compareFrom" :maxDate="compareTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input"
-                                    class="flex-1 sm:flex-none" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Compare from')" />
-                        <span class="text-gray-400">–</span>
-                        <DatePicker v-model="compareTo" :minDate="compareFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input"
-                                    class="flex-1 sm:flex-none" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Compare to')" />
-                    </div>
+                    <IsoDateRange v-if="compareMode === 'custom'" v-model:from="compareRange.from" v-model:to="compareRange.to" class="col-span-2"
+                                  :inputClass="datePickerInputClass" :fromLabel="ctrans('Compare from')" :toLabel="ctrans('Compare to')" @change="onCompareMode" />
                     <span v-if="comparedIsEmpty" class="col-span-2 text-xs text-gray-400" data-test="social-compare-empty">{{ ctrans('No figures in the compared period') }}</span>
                 </div>
                 </div>

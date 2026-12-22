@@ -7,10 +7,11 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "primevue/inputnumber"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 
 const props = defineProps<{
@@ -72,18 +73,13 @@ const currency = computed({
 	set: (value: string) => reload({ currency: value === "all" ? null : value }),
 })
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const dateRange = computed<(Date | null)[] | null>({
-	get: () => (props.from ? [fromIsoDate(props.from), props.to ? fromIsoDate(props.to) : null] : null),
+	get: () => (props.from ? [isoToDate(props.from), isoToDate(props.to)] : null),
 	set: (value) => {
 		if (!value?.[0]) {
 			reload({ from: null, to: null })
 		} else if (value[1]) {
-			reload({ from: toLocalIsoDate(value[0]), to: toLocalIsoDate(value[1]) })
+			reload({ from: dateToIso(value[0]), to: dateToIso(value[1]) })
 		}
 	},
 })
@@ -95,7 +91,7 @@ const applyAmountRange = () => {
 }
 const amountInputPt = { pcInputText: { root: { class: "!w-24 !py-1 !text-xs" } } }
 
-const datePickerPt = { pcInputText: { root: { class: "!w-56 !py-1 !text-xs" } } }
+const datePickerInputClass = "!w-56 !py-1 !text-xs"
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 </script>
 
@@ -113,8 +109,7 @@ const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]
 			iconDisplay="input"
 			showButtonBar
 			:placeholder="ctrans('From – to')"
-			:class="fieldFocusClass"
-			:pt="datePickerPt"
+			:inputClass="datePickerInputClass"
 			:aria-label="ctrans('Received between')"
 		/>
 		<div class="flex items-center gap-1 text-xs text-gray-500">

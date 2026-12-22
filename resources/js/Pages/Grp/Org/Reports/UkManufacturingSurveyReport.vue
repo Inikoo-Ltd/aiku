@@ -7,7 +7,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { ref, computed } from "vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { capitalize } from "@/Composables/capitalize";
-import Calendar from "primevue/calendar";
+import Calendar from "@/Components/Pure/PureDatePicker.vue"
 
 library.add(faIndustry, faDownload, faCalendar, faFileExcel);
 

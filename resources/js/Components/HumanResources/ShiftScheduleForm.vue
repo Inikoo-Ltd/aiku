@@ -6,7 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faClock, faTimes, faCheck, faCopy } from "@fal"
 import InputText from "primevue/inputtext"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -321,7 +321,7 @@ const rowGridClass = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-
 							showIcon
 							iconDisplay="input"
 							fluid
-							:class="fieldFocusClass">
+>
 							<template #inputicon="{ clickCallback }">
 								<FontAwesomeIcon icon="fal fa-clock" class="text-gray-400 cursor-pointer" fixed-width aria-hidden="true" @click="clickCallback" />
 							</template>
@@ -338,7 +338,7 @@ const rowGridClass = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-
 							showIcon
 							iconDisplay="input"
 							fluid
-							:class="fieldFocusClass">
+>
 							<template #inputicon="{ clickCallback }">
 								<FontAwesomeIcon icon="fal fa-clock" class="text-gray-400 cursor-pointer" fixed-width aria-hidden="true" @click="clickCallback" />
 							</template>

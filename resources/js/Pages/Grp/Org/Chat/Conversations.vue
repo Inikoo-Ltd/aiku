@@ -11,7 +11,7 @@ import { PageHeadingTypes } from '@/types/PageHeading'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from 'primevue/button'
 
 library.add(faComments, faFileDownload)

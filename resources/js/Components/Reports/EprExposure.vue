@@ -12,7 +12,7 @@ import { faGlobeEurope, faExclamationTriangle, faPencil, faCheck, faTimes, faTra
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -193,7 +193,7 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
 				</label>
 				<label class="block space-y-1">
 					<span class="text-xs text-gray-500">{{ ctrans("Registered on") }}</span>
-					<DatePicker v-model="form.registered_on" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" class="w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!py-1 !text-xs' } } }" />
+					<DatePicker v-model="form.registered_on" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" class="w-full" inputClass="!py-1 !text-xs" />
 				</label>
 				<div v-if="Object.keys(errors).length" class="text-xs text-red-600">{{ Object.values(errors).join(" ") }}</div>
 				<div class="flex justify-end gap-2">

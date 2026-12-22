@@ -39,7 +39,7 @@ import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
 import MultiSelect from 'primevue/multiselect'
-import Calendar from 'primevue/calendar'
+import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from 'primevue/checkbox'
 import Popover from 'primevue/popover'
 import ToggleButton from 'primevue/togglebutton'

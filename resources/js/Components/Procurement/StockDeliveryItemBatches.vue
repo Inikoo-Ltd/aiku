@@ -9,7 +9,7 @@ import { computed, nextTick, ref } from "vue"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -20,6 +20,7 @@ import { faExclamationTriangle } from "@fas"
 import { routeType } from "@/types/route"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 
 library.add(faBarcodeRead, faPlus, faTrashAlt, faCheck, faTimes, faCopy, faExclamationTriangle)
 
@@ -45,11 +46,6 @@ const isSaving = ref(false)
 const rows = ref<{ code: string; expiry: Date | null; quantity: number | null; placed: number }[]>([])
 const errorMessage = ref<string | null>(null)
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 
 const total = computed(() => rows.value.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0))
@@ -60,7 +56,7 @@ const isMissingBestBefore = computed(() => props.isBatchTracked && props.batches
 
 function open() {
 	rows.value = props.batches.length
-		? props.batches.map((batch) => ({ code: batch.code, expiry: batch.expiry_date ? fromIsoDate(batch.expiry_date) : null, quantity: Number(batch.quantity), placed: Number(batch.placed ?? 0) }))
+		? props.batches.map((batch) => ({ code: batch.code, expiry: isoToDate(batch.expiry_date), quantity: Number(batch.quantity), placed: Number(batch.placed ?? 0) }))
 		: [{ code: "", expiry: null, quantity: props.checkedSkos, placed: 0 }]
 	errorMessage.value = null
 	isOpen.value = true
@@ -115,7 +111,7 @@ async function save(): Promise<boolean> {
 		await axios.patch(route(props.route.name, props.route.parameters), {
 			batches: rows.value
 				.filter((row) => row.code.trim() !== "" && Number(row.quantity) > 0)
-				.map((row) => ({ code: row.code.trim(), expiry_date: row.expiry ? toLocalIsoDate(row.expiry) : null, quantity: row.quantity })),
+				.map((row) => ({ code: row.code.trim(), expiry_date: dateToIso(row.expiry), quantity: row.quantity })),
 		})
 		isOpen.value = false
 		notify({ title: ctrans("Success"), text: ctrans("Batches saved"), type: "success" })
@@ -131,7 +127,7 @@ async function save(): Promise<boolean> {
 }
 
 function formatDate(iso: string | null) {
-	return iso ? fromIsoDate(iso).toLocaleDateString(locale.language.code, { day: "numeric", month: "short", year: "numeric" }) : ctrans("No best-before")
+	return iso ? (isoToDate(iso) as Date).toLocaleDateString(locale.language.code, { day: "numeric", month: "short", year: "numeric" }) : ctrans("No best-before")
 }
 </script>
 
@@ -179,8 +175,7 @@ function formatDate(iso: string | null) {
 				:placeholder="ctrans('Best-before')"
 				size="small"
 				class="w-28"
-				:class="fieldFocusClass"
-				:pt="{ pcInputText: { root: { class: '!w-full !py-1 !text-xs' } } }"
+				inputClass="!w-full !py-1 !text-xs"
 				:aria-label="ctrans('Best-before')"
 				@keydown.enter.prevent="saveInline" />
 			<Button v-tooltip="ctrans('Save, all :checked SKOs in this batch', { checked: locale.number(checkedSkos) })" type="tertiary" size="xxs" :loading="isSaving" :disabled="inlineCode.trim() === ''" :aria-label="ctrans('Save')" @click="saveInline">
@@ -215,7 +210,7 @@ function formatDate(iso: string | null) {
 				</div>
 				<div v-for="(row, index) in rows" :key="index" class="grid grid-cols-[1fr_9rem_6rem_2rem] gap-2 items-center">
 					<InputText v-model="row.code" size="small" :class="fieldFocusClass" :disabled="row.placed > 0" :aria-label="ctrans('Batch code')" />
-					<DatePicker v-model="row.expiry" dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" showIcon iconDisplay="input" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !py-1 !text-xs' } } }" :aria-label="ctrans('Best-before')" />
+					<DatePicker v-model="row.expiry" dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" showIcon iconDisplay="input" size="small" inputClass="!w-full !py-1 !text-xs" :aria-label="ctrans('Best-before')" />
 					<InputNumber v-model="row.quantity" :min="row.placed" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !text-right' } } }" :aria-label="ctrans('SKOs')" />
 					<button
 						v-if="row.placed <= 0"

@@ -17,7 +17,7 @@ import InputNumber from "primevue/inputnumber"
 import Textarea from "primevue/textarea"
 import RadioButton from "primevue/radiobutton"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import { useFitToViewport } from "@/Components/Goods/ProductDevelopment/useFitToViewport"
 import ProductDevelopmentRemoteSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRemoteSelect.vue"
@@ -698,6 +698,7 @@ function submit() {
 
 <style scoped>
 .product-development-form :deep(.p-inputtext),
+.product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(.p-select-label),
 .product-development-form :deep(.p-multiselect-label),
 .product-development-form :deep(.p-textarea) {
@@ -705,7 +706,7 @@ function submit() {
 }
 .product-development-form :deep(.p-select),
 .product-development-form :deep(.p-multiselect),
-.product-development-form :deep(.p-datepicker),
+.product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(input.p-inputtext) {
     height: 2.5rem;
 }

@@ -3,7 +3,8 @@ import { offerEndAt, offerQuickIntervalEnd } from "@/Composables/useOffers"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, watch, nextTick } from 'vue'
-import { InputNumber, RadioButton, DatePicker } from 'primevue'
+import { InputNumber, RadioButton } from 'primevue'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { ctrans } from '@/Composables/useTrans'
 import InformationIcon from '../Utils/InformationIcon.vue'
 import { notify } from '@kyvg/vue3-notification'

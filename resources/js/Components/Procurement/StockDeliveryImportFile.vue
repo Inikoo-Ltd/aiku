@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -424,8 +424,7 @@ const statusIconClass: Record<Status, string> = {
 								:manualInput="false"
 								showIcon
 								iconDisplay="input"
-								:pt="{ pcInputText: { root: { class: '!w-32 !py-1 !text-xs' } } }"
-								class="[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+								inputClass="!w-32 !py-1 !text-xs"
 								:aria-label="ctrans('Date')"
 								@update:modelValue="(value: Date | Date[] | (Date | null)[] | null | undefined) => save(step, step.status, toIso((value as Date) ?? null))"
 							/>

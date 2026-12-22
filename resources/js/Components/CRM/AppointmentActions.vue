@@ -3,7 +3,7 @@ import { router } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -148,20 +148,6 @@ const reschedule = () => {
     send("reschedule", { date: toIsoDate(rescheduleDate.value), time: rescheduleTime.value }, () => (isRescheduleOpen.value = false))
 }
 
-const datePickerDt = {
-    date: {
-        selectedBackground: "var(--app-accent)",
-        selectedColor: "var(--app-accent-text)",
-        hoverBackground: "var(--app-accent-soft)",
-        hoverColor: "var(--app-accent-strong)",
-        focusRing: { color: "var(--app-accent)" },
-    },
-}
-const datePickerPt = {
-    root: { class: "w-full" },
-    panel: { class: "!block w-full !overflow-visible !border-0 !p-0" },
-    dayView: { class: "!w-full" },
-}
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 </script>
 
@@ -224,7 +210,7 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
             </div>
             <div v-else class="flex flex-col gap-5 md:flex-row">
                 <div class="md:w-80">
-                    <DatePicker v-model="rescheduleDate" inline :minDate="today" :maxDate="lastFreeDate" :disabledDates="disabledDates" :dt="datePickerDt" :pt="datePickerPt" />
+                    <DatePicker v-model="rescheduleDate" inline :minDate="today" :maxDate="lastFreeDate" :disabledDates="disabledDates" fluid panelClass="appointment-actions-calendar" />
                 </div>
                 <div class="flex-1">
                     <div v-if="!rescheduleDate" class="text-sm text-gray-500">{{ ctrans("Choose a date first.") }}</div>
@@ -250,3 +236,15 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
         </Dialog>
     </div>
 </template>
+
+<style scoped>
+:deep(.appointment-actions-calendar.dp__menu) {
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+}
+
+:deep(.appointment-actions-calendar .dp__menu_inner) {
+    padding: 0;
+}
+</style>

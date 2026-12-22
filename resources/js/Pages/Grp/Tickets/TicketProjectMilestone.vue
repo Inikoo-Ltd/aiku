@@ -7,9 +7,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
-import { Dialog, InputText, Textarea, Checkbox, DatePicker } from "primevue"
+import { Dialog, InputText, Textarea, Checkbox } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Chart from "primevue/chart"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -72,13 +74,9 @@ const props = defineProps<{
     routes: { update: Route }
 }>()
 
-const toIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const parseDay = (value: string) => new Date(value.slice(0, 10) + "T00:00:00")
-const asDate = (value: string | null | undefined) => (value ? parseDay(value) : null)
-const fromDate = (value: Date | Date[] | (Date | null)[] | null | undefined) => (value instanceof Date ? toIso(value) : null)
 const shortDate = (value: string) => parseDay(value).toLocaleDateString(undefined, { day: "numeric", month: "short" })
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const todayIso = toIso(new Date())
+const todayIso = dateToIso(new Date()) as string
 
 const isLate = computed(() => !props.milestone.done_at && !!props.milestone.due_date && props.milestone.due_date < todayIso)
 const isBehind = computed(() => props.stats.percent !== null && props.stats.time_percent !== null && props.stats.percent + 10 < props.stats.time_percent)
@@ -128,7 +126,7 @@ const burnUpChart = computed(() => {
     let cursor = dates.length ? parseDay(dates[dates.length - 1]) : null
     while (cursor && dueWeek && cursor < dueWeek) {
         cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() + 7)
-        dates.push(toIso(cursor))
+        dates.push(dateToIso(cursor) as string)
     }
     const pad = (values: number[]) => [...values, ...Array(Math.max(0, dates.length - values.length)).fill(null)]
     const datasets: Record<string, unknown>[] = [
@@ -360,11 +358,11 @@ const saveMilestone = () =>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Start") }}</label>
-                    <DatePicker :model-value="asDate(editForm.start_date)" date-format="d M yy" show-button-bar :class="fieldFocusClass" class="w-full" @update:model-value="editForm.start_date = fromDate($event)" />
+                    <DatePicker :model-value="isoToDate(editForm.start_date)" date-format="d M yy" show-button-bar class="w-full" @update:model-value="editForm.start_date = dateToIso($event as Date)" />
                 </div>
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Due") }}</label>
-                    <DatePicker :model-value="asDate(editForm.due_date)" date-format="d M yy" show-button-bar :class="fieldFocusClass" class="w-full" @update:model-value="editForm.due_date = fromDate($event)" />
+                    <DatePicker :model-value="isoToDate(editForm.due_date)" date-format="d M yy" show-button-bar class="w-full" @update:model-value="editForm.due_date = dateToIso($event as Date)" />
                 </div>
             </div>
             <label class="flex items-center gap-2 text-sm text-gray-700">

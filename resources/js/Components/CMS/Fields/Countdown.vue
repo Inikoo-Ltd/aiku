@@ -33,9 +33,12 @@ const model = defineModel()
                     :modelValue="get(model, 'date', new Date())"
                     @update:modelValue="(e) => set(model, 'date', e)"
                     required
-                    :noToday
                     :min-date="new Date()"
-                    :timePicker="true"
+                    showTime
+                    showButtonBar
+                    showIcon
+                    iconDisplay="input"
+                    fluid
                 />
             </div>
         </div>

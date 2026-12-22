@@ -3,7 +3,8 @@ import { Head, router } from "@inertiajs/vue3"
 import { computed, reactive, watch } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Select from "primevue/select"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { ctrans } from "@/Composables/useTrans"
@@ -38,17 +39,13 @@ const reload = () => {
 
 watch(() => [filters.type, filters.department, filters.status, filters.group_by], reload)
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const dateModel = (key: "from" | "to") =>
 	computed<Date | null>({
-		get: () => (filters[key] ? fromIsoDate(filters[key]) : null),
+		get: () => isoToDate(filters[key]),
 		set: (value) => {
-			if (!value) return
-			filters[key] = toIsoDate(value)
+			const iso = dateToIso(value)
+			if (!iso) return
+			filters[key] = iso
 			reload()
 		},
 	})
@@ -65,7 +62,7 @@ const formatValue = (column: Column, value: string | number | undefined) => {
 const alignClass = (column: Column) => (column.align === "right" ? "text-right tabular-nums" : "text-left")
 
 const fieldClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
+const datePickerInputClass = "!w-32 !py-1 !text-xs"
 const selectPt = { label: { class: "!py-1 !text-xs" } }
 </script>
 
@@ -76,11 +73,11 @@ const selectPt = { label: { class: "!py-1 !text-xs" } }
 	<div class="flex flex-wrap items-end gap-3 border-b border-gray-200 px-4 py-3 text-xs">
 		<label class="flex flex-col gap-1">
 			<span class="text-gray-500">{{ ctrans("From") }}</span>
-			<DatePicker v-model="from" :maxDate="to ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldClass" :pt="datePickerPt" />
+			<DatePicker v-model="from" :maxDate="to ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldClass" :inputClass="datePickerInputClass" />
 		</label>
 		<label class="flex flex-col gap-1">
 			<span class="text-gray-500">{{ ctrans("To") }}</span>
-			<DatePicker v-model="to" :minDate="from ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldClass" :pt="datePickerPt" />
+			<DatePicker v-model="to" :minDate="from ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldClass" :inputClass="datePickerInputClass" />
 		</label>
 		<label class="flex flex-col gap-1">
 			<span class="text-gray-500">{{ labels.type }}</span>

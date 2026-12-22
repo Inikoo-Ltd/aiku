@@ -3,7 +3,7 @@ import { Head, useForm, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
 import Checkbox from "primevue/checkbox"
 import { useConfirm } from "primevue/useconfirm"
@@ -261,7 +261,7 @@ const tagClass = "inline-flex items-center whitespace-nowrap rounded-full px-2.5
 						showIcon
 						iconDisplay="input"
 						fluid
-						:class="fieldFocusClass" />
+ />
 					<p v-if="form.errors.start_date" class="mt-1 text-sm text-red-500">
 						{{ form.errors.start_date }}
 					</p>
@@ -281,7 +281,7 @@ const tagClass = "inline-flex items-center whitespace-nowrap rounded-full px-2.5
 						showIcon
 						iconDisplay="input"
 						fluid
-						:class="fieldFocusClass" />
+ />
 					<p v-if="form.errors.end_date" class="mt-1 text-sm text-red-500">
 						{{ form.errors.end_date }}
 					</p>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faGlobe } from "@fal"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { useLocaleStore } from "@/Stores/locale"
 
 library.add(faGlobe)
 
@@ -65,56 +66,7 @@ const timezoneNow = computed(() => {
     }
 })
 
-const datePickerDt = {
-    panel: { background: "transparent", borderColor: "transparent", shadow: "none", padding: "0" },
-    header: { background: "transparent", borderColor: "transparent", padding: "0 0 0.5rem 0" },
-    title: { gap: "0.35rem", fontWeight: "600" },
-    dayView: { margin: "0" },
-    weekDay: { padding: "0.5rem 0", fontWeight: "500", color: "#334155" },
-    date: {
-        width: "2.75rem",
-        height: "2.75rem",
-        padding: "0",
-        borderRadius: "50%",
-        color: "#334155",
-        selectedBackground: "var(--theme-color-0)",
-        selectedColor: "var(--theme-color-1)",
-        hoverBackground: "color-mix(in srgb, var(--theme-color-0) 20%, white)",
-        hoverColor: "var(--theme-color-0)",
-    },
-    colorScheme: {
-        light: {
-            today: { background: "transparent", color: "inherit" },
-        },
-    },
-}
-
-type DayContext = { disabled: boolean, selected: boolean, today: boolean }
-
-const datePickerPt = {
-    root: { class: "w-full" },
-    panel: { class: "!block w-full !overflow-visible" },
-    header: { class: "!justify-center !gap-6 !border-b-0" },
-    title: { class: "!flex-none" },
-    selectMonth: { class: "!p-0 !text-sm !font-semibold !text-slate-800 hover:!bg-transparent" },
-    selectYear: { class: "!p-0 !text-sm !font-semibold !text-slate-800 hover:!bg-transparent" },
-    pcPrevButton: { root: { class: "!text-slate-500 disabled:!text-slate-300" } },
-    pcNextButton: { root: { class: "!text-[var(--theme-color-0)] disabled:!text-slate-300" } },
-    dayView: { class: "!my-0 !w-full !table-fixed !border-separate !border-0" },
-    tableHeaderRow: { class: "!bg-transparent" },
-    tableHeaderCell: { class: "!border-0 !bg-transparent !p-0 !pb-2 !text-center !font-normal" },
-    weekDay: { class: "!text-xs !text-slate-700" },
-    dayCell: { class: "!border-0 !bg-transparent !p-0.5 !text-center" },
-    day: ({ context }: { context: DayContext }) => ({
-        class: [
-            "appointment-day",
-            context.disabled ? "appointment-day-disabled" : "",
-            context.selected ? "appointment-day-selected" : "",
-            !context.disabled && !context.selected ? "appointment-day-available" : "",
-            context.today ? "appointment-day-today" : "",
-        ],
-    }),
-}
+const locale = useLocaleStore()
 </script>
 
 <template>
@@ -134,8 +86,10 @@ const datePickerPt = {
                     :minDate="today"
                     :maxDate="maxDate"
                     :disabledDates="disabledDates"
-                    :dt="datePickerDt"
-                    :pt="datePickerPt" />
+                    :locale="locale.language.code"
+                    :weekStart="1"
+                    fluid
+                    panelClass="appointment-calendar" />
 
                 <div v-if="timezone" class="mt-6">
                     <div class="text-sm font-bold text-slate-800">{{ ctrans("Time zone") }}</div>
@@ -177,46 +131,126 @@ const datePickerPt = {
 </template>
 
 <style scoped>
-:deep(.appointment-day) {
-    position: relative;
-    display: flex;
-    box-sizing: border-box;
-    width: 2.5rem !important;
-    min-width: 2.5rem;
-    height: 2.5rem !important;
-    flex: none;
-    padding: 0 !important;
-    align-items: center;
+:deep(.appointment-calendar.dp__menu) {
+    width: 100%;
+    min-width: 0;
+    --dp-menu-min-width: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    --dp-cell-size: 2.75rem;
+    --dp-cell-padding: 0;
+    --dp-menu-padding: 0;
+    --dp-text-color: #334155;
+}
+
+:deep(.appointment-calendar .dp__menu_inner),
+:deep(.appointment-calendar .dp__instance_calendar) {
+    width: 100%;
+    padding: 0;
+}
+
+:deep(.appointment-calendar .dp__month_year_row) {
     justify-content: center;
-    margin: 0 auto;
-    overflow: visible;
+    gap: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+:deep(.appointment-calendar .dp__month_year_wrap) {
+    flex: none;
+    gap: 0.35rem;
+}
+
+:deep(.appointment-calendar .dp__month_year_select) {
+    width: auto;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #1e293b;
+}
+
+:deep(.appointment-calendar .dp__month_year_select:hover) {
+    background: transparent;
+}
+
+:deep(.appointment-calendar .dp__inner_nav) {
+    color: #64748b;
+}
+
+:deep(.appointment-calendar .dp__inner_nav:last-child) {
+    color: var(--theme-color-0);
+}
+
+:deep(.appointment-calendar .dp__inner_nav_disabled) {
+    color: #cbd5e1;
+    background: transparent;
+}
+
+:deep(.appointment-calendar .dp__calendar_header) {
+    font-weight: 400;
+}
+
+:deep(.appointment-calendar .dp__calendar_header_item) {
+    width: auto;
+    flex: 1;
+    padding: 0 0 0.5rem;
+    font-size: 0.75rem;
+    color: #334155;
+}
+
+:deep(.appointment-calendar .dp__calendar_header_separator) {
+    display: none;
+}
+
+:deep(.appointment-calendar .dp__calendar_item) {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    padding: 0.125rem;
+}
+
+:deep(.appointment-calendar .dp__cell_inner) {
+    position: relative;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border: 0;
     border-radius: 9999px;
     font-size: 0.95rem;
     line-height: 1;
-}
-
-:deep(.appointment-day-disabled) {
-    color: #94a3b8 !important;
-    opacity: 1 !important;
-}
-
-:deep(.appointment-day-available) {
-    background: color-mix(in srgb, var(--theme-color-0) 9%, white) !important;
-    color: var(--theme-color-0) !important;
+    background: color-mix(in srgb, var(--theme-color-0) 9%, white);
+    color: var(--theme-color-0);
     font-weight: 600;
 }
 
-:deep(.appointment-day-available:hover) {
-    background: color-mix(in srgb, var(--theme-color-0) 20%, white) !important;
+:deep(.appointment-calendar .dp__cell_inner:hover),
+:deep(.appointment-calendar .dp__date_hover:hover) {
+    background: color-mix(in srgb, var(--theme-color-0) 20%, white);
+    color: var(--theme-color-0);
 }
 
-:deep(.appointment-day-selected) {
-    box-shadow: none !important;
-    outline: none !important;
+:deep(.appointment-calendar .dp__cell_inner:empty),
+:deep(.appointment-calendar .dp__cell_offset),
+:deep(.appointment-calendar .dp__cell_offset:hover),
+:deep(.appointment-calendar .dp__cell_disabled),
+:deep(.appointment-calendar .dp__cell_disabled:hover) {
+    background: transparent;
+    color: #94a3b8;
+    font-weight: 400;
+}
+
+:deep(.appointment-calendar .dp__active_date),
+:deep(.appointment-calendar .dp__active_date:hover) {
+    background: var(--theme-color-0);
+    color: var(--theme-color-1);
     font-weight: 700;
 }
 
-:deep(.appointment-day-today)::after {
+:deep(.appointment-calendar .dp__today) {
+    border: 0;
+}
+
+:deep(.appointment-calendar .dp__today)::after {
     position: absolute;
     bottom: 0.3rem;
     width: 0.25rem;
@@ -227,10 +261,9 @@ const datePickerPt = {
 }
 
 @media (max-width: 639px) {
-    :deep(.appointment-day) {
-        width: 2rem !important;
-        min-width: 2rem;
-        height: 2rem !important;
+    :deep(.appointment-calendar .dp__cell_inner) {
+        width: 2rem;
+        height: 2rem;
         font-size: 0.875rem;
     }
 }

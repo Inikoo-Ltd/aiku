@@ -9,7 +9,7 @@ import { computed, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import ConfirmDialog from "primevue/confirmdialog"
 import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/RemoveStockDeliveryAttachmentDialog.vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
 import InputNumber from "primevue/inputnumber"
@@ -29,6 +29,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
@@ -288,8 +289,6 @@ const canSave = computed(
 		(!!editing.value || !selectedType.value?.needs_receipt || !!entry.value.receipt)
 )
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const openEntry = () => {
 	editing.value = null
 	entry.value = emptyEntry()
@@ -304,7 +303,7 @@ const openEdit = (row: EntryRow) => {
 		...emptyEntry(),
 		organisation_id: row.organisation_id,
 		type: row.type,
-		date: row.date ? new Date(`${row.date}T00:00:00`) : null,
+		date: isoToDate(row.date),
 		amount: row.money_in ?? row.money_out,
 		purchase_order_id: row.purchase_order_id,
 		stock_delivery_id: row.stock_delivery_id,
@@ -323,7 +322,7 @@ const saveEdit = () => {
 	router.patch(
 		route(row.update_route.name, row.update_route.parameters),
 		{
-			date: entry.value.date ? toIsoDate(entry.value.date) : null,
+			date: dateToIso(entry.value.date),
 			type: entry.value.type,
 			purchase_order_id: entry.value.purchase_order_id,
 			stock_delivery_id: entry.value.stock_delivery_id,
@@ -350,7 +349,7 @@ const save = () => {
 		{
 			organisation_id: entry.value.organisation_id,
 			type: entry.value.type,
-			date: toIsoDate(entry.value.date as Date),
+			date: dateToIso(entry.value.date),
 			amount: entry.value.amount,
 			original_amount: selectedType.value?.value === "transfer_received" ? entry.value.original_amount : null,
 			purchase_order_id: entry.value.purchase_order_id,
@@ -580,7 +579,7 @@ const confirmRemove = (row: EntryRow) => {
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Date") }} <span v-if="!editing || editing.date" class="text-red-500">*</span></span>
-					<DatePicker v-model="entry.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<DatePicker v-model="entry.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" fluid />
 				</label>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>

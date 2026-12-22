@@ -2,7 +2,7 @@
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -11,6 +11,7 @@ import AppointmentActions from "@/Components/CRM/AppointmentActions.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
@@ -163,12 +164,6 @@ const removeBlock = () => {
     })
 }
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const timeOptions: string[] = []
 for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
     timeOptions.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`)
@@ -189,7 +184,7 @@ const isBlockFormOpen = ref(false)
 const openBlockForm = (date?: string) => {
     blockForm.reset()
     blockForm.clearErrors()
-    const day = date ?? toLocalIsoDate(new Date())
+    const day = date ?? (dateToIso(new Date()) as string)
     blockForm.date_from = day
     blockForm.date_to = day
     isBlockFormOpen.value = true
@@ -206,12 +201,12 @@ const blockModeOptions = computed(() => [
 
 const dateModel = (key: "date_from" | "date_to") =>
     computed<Date | null>({
-        get: () => (blockForm[key] ? fromIsoDate(blockForm[key]) : null),
+        get: () => isoToDate(blockForm[key]),
         set: (value) => {
             if (!value) {
                 return
             }
-            blockForm[key] = toLocalIsoDate(value)
+            blockForm[key] = dateToIso(value) as string
             if (key === "date_from" && blockForm.date_to < blockForm.date_from) {
                 blockForm.date_to = blockForm.date_from
             }
@@ -224,7 +219,7 @@ const today = new Date()
 today.setHours(0, 0, 0, 0)
 
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
-const datePickerPt = { pcInputText: { root: { class: "!w-40" } } }
+const datePickerInputClass = "!w-40"
 
 const submitBlock = () => {
     blockForm
@@ -460,12 +455,12 @@ watch(() => props.calendar, () => {
                 <SegmentedToggle v-model="blockMode" :options="blockModeOptions" :ariaLabel="ctrans('Block whole days or hours')" />
 
                 <div v-if="blockForm.is_all_day" class="flex flex-wrap items-center gap-2">
-                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
+                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
                     <span class="text-gray-400">–</span>
-                    <DatePicker v-model="dateTo" :minDate="dateFrom ?? today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+                    <DatePicker v-model="dateTo" :minDate="dateFrom ?? today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
                 </div>
                 <div v-else class="flex flex-wrap items-center gap-2">
-                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Date')" />
+                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('Date')" />
                     <Select v-model="blockForm.time_from" :options="timeOptions" :class="fieldFocusClass" class="w-28" :aria-label="ctrans('From')" />
                     <span class="text-gray-400">–</span>
                     <Select v-model="blockForm.time_to" :options="timeOptions" :class="fieldFocusClass" class="w-28" :aria-label="ctrans('To')" />

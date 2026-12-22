@@ -7,7 +7,7 @@ import RunExpiryInput, { expiryFromMonths, toIsoDate, type PeriodAfterOpeningOpt
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
@@ -231,7 +231,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="font-medium">{{ ctrans("Target date") }} <span class="font-normal text-gray-400">({{ ctrans("optional") }})</span></span>
-                    <DatePicker v-model="form.needed_by" dateFormat="dd/mm/yy" showButtonBar :pt="inputPt" />
+                    <DatePicker v-model="form.needed_by" dateFormat="dd/mm/yy" showButtonBar fluid />
                 </label>
             </div>
 

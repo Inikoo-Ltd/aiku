@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -40,7 +40,6 @@ const isRemoving = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const scheduledAtLabel = computed(() => scheduledAt.value ? useFormatTime(scheduledAt.value, { formatTime: "short-datetime" }) : null)
 
@@ -156,7 +155,6 @@ const removeSchedule = async () => {
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p class="mt-1 text-xs text-gray-500">{{ ctrans("Time in your time zone (:timeZone)", { timeZone: browserTimeZone }) }}</p>
                 </div>

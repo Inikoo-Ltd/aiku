@@ -13,7 +13,8 @@ import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -50,11 +51,6 @@ const locationOrgStockId = ref<number | null>(null)
 const counted = ref<{ batch_code_id: number | null; code: string; expiry: Date | null; quantity: number | null }[]>([])
 const withoutBatch = ref<number | null>(0)
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 
 const location = computed(() => props.batchCount.locations.find((candidate) => candidate.location_org_stock_id === locationOrgStockId.value) ?? null)
@@ -68,7 +64,7 @@ watch(location, (current) => {
 		withoutBatch.value = 0
 		return
 	}
-	counted.value = current.batches.map((batch) => ({ batch_code_id: batch.batch_code_id, code: batch.code, expiry: batch.expiry_date ? fromIsoDate(batch.expiry_date) : null, quantity: batch.quantity }))
+	counted.value = current.batches.map((batch) => ({ batch_code_id: batch.batch_code_id, code: batch.code, expiry: isoToDate(batch.expiry_date), quantity: batch.quantity }))
 	const batched = current.batches.reduce((sum, batch) => sum + batch.quantity, 0)
 	withoutBatch.value = Math.max(0, Math.round((current.quantity - batched) * 10000) / 10000)
 })
@@ -96,7 +92,7 @@ async function save(isCountWarningConfirmed = false) {
 				.filter((row) => row.batch_code_id || row.code.trim() !== "")
 				.map((row) => (row.batch_code_id
 					? { batch_code_id: row.batch_code_id, quantity: Number(row.quantity) || 0 }
-					: { code: row.code.trim(), expiry_date: row.expiry ? toLocalIsoDate(row.expiry) : null, quantity: Number(row.quantity) || 0 })),
+					: { code: row.code.trim(), expiry_date: dateToIso(row.expiry), quantity: Number(row.quantity) || 0 })),
 		})
 		countWarningMessage.value = null
 		isOpen.value = false
@@ -148,7 +144,7 @@ async function save(isCountWarningConfirmed = false) {
 					</div>
 					<div v-for="(row, index) in counted" :key="index" class="grid grid-cols-[1fr_9rem_6rem_2rem] gap-2 items-center">
 						<InputText v-model="row.code" size="small" :disabled="!!row.batch_code_id" :class="fieldFocusClass" :aria-label="ctrans('Batch code')" />
-						<DatePicker v-model="row.expiry" dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" :disabled="!!row.batch_code_id" showIcon iconDisplay="input" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !py-1 !text-xs' } } }" :aria-label="ctrans('Best-before')" />
+						<DatePicker v-model="row.expiry" dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" :disabled="!!row.batch_code_id" showIcon iconDisplay="input" size="small" inputClass="!w-full !py-1 !text-xs" :aria-label="ctrans('Best-before')" />
 						<InputNumber v-model="row.quantity" :min="0" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !text-right' } } }" :aria-label="ctrans('SKOs')" />
 						<button v-if="!row.batch_code_id" type="button" class="text-gray-400 hover:text-red-500" :aria-label="ctrans('Remove')" @click="counted.splice(index, 1)">
 							<FontAwesomeIcon icon="fal fa-trash-alt" fixed-width aria-hidden="true" />

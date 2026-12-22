@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
@@ -123,7 +123,7 @@ const isoDay = (date: Date | null) => (date ? `${date.getFullYear()}-${String(da
 const money = (amount: number) => (props.orgSupplier.currency ? String(locale.currencyFormat(props.orgSupplier.currency, amount)) : locale.number(amount))
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
-const fullWidthInput = { pcInputText: { root: { class: "!w-full" } } }
+const fullWidthInput = "!w-full"
 
 const decisionOptions = computed(() => [
 	{ value: "accepted", label: ctrans("Accept estimate"), description: ctrans("We agree with the system estimate: the supplier sees its most likely quantity and order window as our planning indication.") },
@@ -350,9 +350,9 @@ const firstError = computed(() => Object.values(errors.value)[0] ?? null)
 						</td>
 						<td class="px-3 py-2">
 							<div v-if="answers[line.supplier_product_id].decision === 'amended'" class="flex min-w-[15rem] items-center gap-1">
-								<DatePicker v-model="answers[line.supplier_product_id].order_from" dateFormat="dd M yy" :manualInput="false" :disabled="!canEdit" size="small" :class="fieldFocusClass" :pt="fullWidthInput" class="w-32" />
+								<DatePicker v-model="answers[line.supplier_product_id].order_from" dateFormat="dd M yy" :manualInput="false" :disabled="!canEdit" size="small" :inputClass="fullWidthInput" class="w-32" />
 								<span class="text-gray-400">–</span>
-								<DatePicker v-model="answers[line.supplier_product_id].order_to" :minDate="answers[line.supplier_product_id].order_from ?? undefined" dateFormat="dd M yy" :manualInput="false" :disabled="!canEdit" size="small" :class="fieldFocusClass" :pt="fullWidthInput" class="w-32" />
+								<DatePicker v-model="answers[line.supplier_product_id].order_to" :minDate="answers[line.supplier_product_id].order_from ?? undefined" dateFormat="dd M yy" :manualInput="false" :disabled="!canEdit" size="small" :inputClass="fullWidthInput" class="w-32" />
 							</div>
 							<span v-else-if="answers[line.supplier_product_id].decision === 'accepted'" class="whitespace-nowrap text-xs text-gray-700">{{ dateSpan(line.estimate?.order_from ?? null, line.estimate?.order_to ?? null) }}</span>
 							<span v-else class="text-gray-300">—</span>
@@ -404,7 +404,7 @@ const firstError = computed(() => Object.values(errors.value)[0] ?? null)
 					</label>
 					<label class="block">
 						<span class="text-xs font-medium text-gray-700">{{ ctrans("Next review") }}</span>
-						<DatePicker v-model="header.next_review_on" dateFormat="dd M yy" :manualInput="false" :disabled="!canEdit" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+						<DatePicker v-model="header.next_review_on" dateFormat="dd M yy" :manualInput="false" :disabled="!canEdit" showIcon iconDisplay="input" class="mt-1 w-full" :inputClass="fullWidthInput" />
 					</label>
 				</div>
 				<p class="text-xs text-gray-400">{{ ctrans("For planning only. This is not a purchase order or authority to buy materials or begin production. Quantities and dates may change.") }}</p>

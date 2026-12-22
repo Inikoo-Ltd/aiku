@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -43,26 +44,20 @@ const reload = (query: Record<string, string | null>) => {
 	router.get(route(route().current() as string, { organisation: route().params.organisation }), Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== null)) as Record<string, string>, { preserveState: true, preserveScroll: true, replace: true })
 }
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const dateModel = (key: "from" | "to") =>
 	computed<Date | null>({
-		get: () => (range.value[key] ? fromIsoDate(range.value[key]) : null),
+		get: () => isoToDate(range.value[key]),
 		set: (value) => {
-			if (!value) return
-			range.value = { ...range.value, [key]: toLocalIsoDate(value) }
+			const iso = dateToIso(value)
+			if (!iso) return
+			range.value = { ...range.value, [key]: iso }
 			reload({})
 		},
 	})
 const rangeFrom = dateModel("from")
 const rangeTo = dateModel("to")
 
-const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+const datePickerInputClass = "!w-32 !py-1 !text-xs"
 
 const notInAiku = computed(() => props.totals.reduce((count, total) => count + total.not_in_aiku, 0))
 
@@ -84,10 +79,10 @@ const percentage = (value: number | null) => (value === null ? "—" : value.toF
 		<div v-if="lastDayRead" class="flex flex-wrap items-center justify-between gap-3">
 			<div class="flex flex-wrap items-center gap-2 text-xs text-gray-500">
 				<span>{{ ctrans("From") }}</span>
-				<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
+				<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
 				<span>{{ ctrans("To") }}</span>
-				<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
-				<span v-if="lastDayRead" class="whitespace-nowrap">{{ ctrans("Read from Checkout.com up to :date", { date: useFormatTime(fromIsoDate(lastDayRead)) }) }}</span>
+				<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
+				<span v-if="lastDayRead" class="whitespace-nowrap">{{ ctrans("Read from Checkout.com up to :date", { date: useFormatTime(isoToDate(lastDayRead) as Date) }) }}</span>
 			</div>
 			<SegmentedToggle :model-value="view" :options="viewOptions" :aria-label="ctrans('Show')" @update:model-value="(value: View) => reload({ view: value === 'payments' ? null : value })" />
 		</div>

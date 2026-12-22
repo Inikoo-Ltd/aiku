@@ -5,7 +5,7 @@ import { usePrimeVue } from "primevue/config"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import Textarea from "primevue/textarea"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import MultiSelect from "primevue/multiselect"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -521,7 +521,6 @@ const dateFormat = "d M yy"
                             showIcon
                             iconDisplay="input"
                             fluid
-                            :class="fieldFocusClass"
                             :invalid="!!form.errors.starts_at" />
                         <small v-if="form.errors.starts_at" class="text-red-600">{{ form.errors.starts_at }}</small>
                     </div>
@@ -539,7 +538,6 @@ const dateFormat = "d M yy"
                             showIcon
                             iconDisplay="input"
                             fluid
-                            :class="fieldFocusClass"
                             :invalid="!!form.errors.ends_at" />
                         <small v-if="form.errors.ends_at" class="text-red-600">{{ form.errors.ends_at }}</small>
                     </div>

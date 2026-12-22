@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
@@ -20,6 +20,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faCheck, faPaperclip } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { routeType } from "@/types/route"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -71,7 +72,6 @@ const amountInputOptions = computed(() => locale.currencyInputOptions(props.curr
 
 const canSave = computed(() => !!payment.value.type && !!payment.value.date && !!payment.value.amount && !!payment.value.receipt)
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const save = () => {
 	if (!canSave.value) return
@@ -81,7 +81,7 @@ const save = () => {
 			organisation_id: props.payForm.organisation_id,
 			purchase_order_id: props.payForm.purchase_order_id,
 			type: payment.value.type,
-			date: toIsoDate(payment.value.date as Date),
+			date: dateToIso(payment.value.date),
 			amount: payment.value.amount,
 			reference: payment.value.reference || null,
 			notes: payment.value.notes || null,
@@ -113,7 +113,7 @@ const save = () => {
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Date") }} <span class="text-red-500">*</span></span>
-					<DatePicker v-model="payment.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<DatePicker v-model="payment.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" fluid />
 				</label>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>

@@ -10,7 +10,8 @@ import { router } from "@inertiajs/vue3"
 import { useConfirm } from "primevue/useconfirm"
 import { notify } from "@kyvg/vue3-notification"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso } from "@/Composables/datePickerValue"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import Select from "primevue/select"
@@ -84,17 +85,15 @@ const openPaymentDialog = () => {
 }
 
 const needsStatement = computed(() => payment.value.method !== "cash")
-const isScheduledDate = computed(() => !!payment.value.date && toIsoDate(payment.value.date as Date) > toIsoDate(new Date()))
+const isScheduledDate = computed(() => !!payment.value.date && (dateToIso(payment.value.date as Date) as string) > (dateToIso(new Date()) as string))
 const canSubmit = computed(() => !!payment.value.date && !!payment.value.amount && (!needsStatement.value || !!payment.value.file))
-
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const storePayment = () => {
 	if (!canSubmit.value) return
 	router.post(
 		route(props.supplier.payment_store_route.name, props.supplier.payment_store_route.parameters),
 		{
-			date: toIsoDate(payment.value.date as Date),
+			date: dateToIso(payment.value.date as Date),
 			amount: payment.value.amount,
 			method: payment.value.method,
 			reference: payment.value.reference || null,
@@ -225,7 +224,7 @@ const confirmDeletePayment = (row: Payment) =>
 				</div>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Date the payment leaves the bank") }} <span class="text-red-500">*</span></span>
-					<DatePicker v-model="payment.date" dateFormat="dd/mm/yy" :maxDate="oneYearAhead" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+					<DatePicker v-model="payment.date" dateFormat="dd/mm/yy" :maxDate="oneYearAhead" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" inputClass="!w-full" />
 					<span v-if="isScheduledDate" class="mt-1 block text-xs text-amber-700">{{ ctrans("A later date records a scheduled payment. It counts as paid only from that date.") }}</span>
 				</label>
 				<label class="block text-sm">

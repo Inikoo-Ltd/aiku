@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "primevue/inputnumber"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -89,7 +89,7 @@ const durationPt = { pcInputText: { root: { class: "!w-full !min-w-0" } } }
 				showIcon
 				iconDisplay="input"
 				fluid
-				:class="fieldFocusClass">
+>
 				<template #inputicon="{ clickCallback }">
 					<FontAwesomeIcon :icon="faClock" class="cursor-pointer text-gray-400" fixed-width aria-hidden="true" @click="clickCallback" />
 				</template>

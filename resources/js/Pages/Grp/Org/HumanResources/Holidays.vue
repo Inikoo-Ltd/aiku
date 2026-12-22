@@ -3,7 +3,7 @@ import { Head, useForm, router } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Checkbox from 'primevue/checkbox'
@@ -325,7 +325,6 @@ const typeTagClass = (type: string): string => {
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.from" class="mt-1 text-sm text-red-500">
                         {{ form.errors.from }}
@@ -346,7 +345,6 @@ const typeTagClass = (type: string): string => {
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.to" class="mt-1 text-sm text-red-500">
                         {{ form.errors.to }}

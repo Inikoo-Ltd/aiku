@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { debounce } from "lodash-es"
 import { Head, Link, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import {
 	Chart as ChartJS,
 	ArcElement,

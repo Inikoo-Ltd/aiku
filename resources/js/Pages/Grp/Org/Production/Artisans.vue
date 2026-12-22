@@ -8,7 +8,7 @@
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import axios from "axios"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import Checkbox from "primevue/checkbox"
 import InputText from "primevue/inputtext"
@@ -17,6 +17,7 @@ import Dialog from "primevue/dialog"
 import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { unitWord } from "@/Composables/packs"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -262,16 +263,11 @@ const props = defineProps<Props>()
 const from = ref(props.period.from)
 const to = ref(props.period.to)
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const dateModel = (target: typeof from) =>
     computed<Date | null>({
-        get: () => (target.value ? fromIsoDate(target.value) : null),
+        get: () => isoToDate(target.value),
         set: (value) => {
-            if (value) target.value = toLocalIsoDate(value)
+            if (value) target.value = dateToIso(value) as string
         },
     })
 const fromDate = dateModel(from)
@@ -524,20 +520,20 @@ function setPayType() {
     )
 }
 
-const longDate = (iso: string) => fromIsoDate(iso).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+const longDate = (iso: string) => (isoToDate(iso) as Date).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 
 const guruDates = ref<Record<number, { since: Date | null, until: Date | null }>>(
     Object.fromEntries(props.artisans.map((artisan) => [artisan.user_id, {
-        since: artisan.guru_since ? fromIsoDate(artisan.guru_since) : null,
-        until: artisan.guru_until ? fromIsoDate(artisan.guru_until) : null,
+        since: isoToDate(artisan.guru_since),
+        until: isoToDate(artisan.guru_until),
     }]))
 )
 
 function setGuru(artisan: { user_id: number, guru_since: string | null, guru_until: string | null, guru_route: null | { name: string, parameters: object } }, remove = false) {
     if (!artisan.guru_route) return
     const dates = guruDates.value[artisan.user_id]
-    const guruSince = !remove && dates.since ? toLocalIsoDate(dates.since) : null
-    const guruUntil = !remove && dates.until ? toLocalIsoDate(dates.until) : null
+    const guruSince = !remove ? dateToIso(dates.since) : null
+    const guruUntil = !remove ? dateToIso(dates.until) : null
     const lockedBefore = props.payroll_lock.locked_before
     const touchesLockedWeek = [artisan.guru_since, guruSince, artisan.guru_until, guruUntil]
         .some((date, index, all) => index % 2 === 0 && date !== all[index + 1] && [date, all[index + 1]].some((day) => day && day < lockedBefore))
@@ -740,7 +736,7 @@ function saveTimes() {
         outside_shift_confirmed: outsideShiftConfirmed.value,
         impossible_rate_confirmed: impossibleRateConfirmed.value,
     }
-    const lockedBefore = new Date(props.payroll_lock.locked_before + "T00:00:00")
+    const lockedBefore = isoToDate(props.payroll_lock.locked_before) as Date
     withLockReason({ locked_for_payroll: session.locked_for_payroll || (!!editStart.value && editStart.value < lockedBefore) }, (lock) => sendTimes(session, { ...data, ...lock }), session)
 }
 
@@ -773,7 +769,7 @@ function saveDevelopment() {
         note: developmentNote.value.trim(),
         not_paid_confirmed: notPaidConfirmed.value,
     }
-    const lockedBefore = new Date(props.payroll_lock.locked_before + "T00:00:00")
+    const lockedBefore = isoToDate(props.payroll_lock.locked_before) as Date
     withLockReason({ locked_for_payroll: developmentStart.value! < lockedBefore }, (lock) => {
         processing.value = true
         router.post(route(props.development_time!.route.name, props.development_time!.route.parameters), { ...data, ...lock }, {
@@ -849,7 +845,7 @@ function saveMissed() {
         impossible_rate_confirmed: missedRateConfirmed.value,
         not_paid_confirmed: missedNotPaidConfirmed.value,
     }
-    const lockedBefore = new Date(props.payroll_lock.locked_before + "T00:00:00")
+    const lockedBefore = isoToDate(props.payroll_lock.locked_before) as Date
     withLockReason({ locked_for_payroll: missedStart.value! < lockedBefore }, (lock) => {
         processing.value = true
         router.post(route(props.missed_session!.route.name, props.missed_session!.route.parameters), { ...data, ...lock }, {
@@ -869,11 +865,10 @@ const switchingDevelopment = ref(false)
 const developmentSwitchError = ref<string | null>(null)
 const developmentUntil = ref<Record<number, Date | null>>({})
 const canSwitchDevelopment = computed(() => !!props.development_time?.artisans.some(artisan => artisan.switch_route))
-const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 function openDevelopmentSwitches() {
     developmentSwitchError.value = null
-    developmentUntil.value = Object.fromEntries((props.development_time?.artisans ?? []).map(artisan => [artisan.id, artisan.until ? new Date(artisan.until + "T00:00:00") : null]))
+    developmentUntil.value = Object.fromEntries((props.development_time?.artisans ?? []).map(artisan => [artisan.id, isoToDate(artisan.until)]))
     switchingDevelopment.value = true
 }
 
@@ -882,7 +877,7 @@ function setDevelopmentOnTablet(artisan: NonNullable<Props['development_time']>[
     const until = developmentUntil.value[artisan.id]
     processing.value = true
     developmentSwitchError.value = null
-    router.patch(route(artisan.switch_route.name, artisan.switch_route.parameters), { development_on_tablet: on, development_on_tablet_until: on && until ? isoDay(until) : null }, {
+    router.patch(route(artisan.switch_route.name, artisan.switch_route.parameters), { development_on_tablet: on, development_on_tablet_until: on ? dateToIso(until) : null }, {
         preserveScroll: true,
         onSuccess: () => { if (!on) developmentUntil.value[artisan.id] = null },
         onError: (errors) => developmentSwitchError.value = Object.values(errors)[0] as string,
@@ -1009,11 +1004,11 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
             </div>
             <div>
                 <label class="block text-xs text-gray-500 mb-1">{{ ctrans('From') }}</label>
-                <DatePicker v-model="fromDate" :maxDate="toDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('From')" />
+                <DatePicker v-model="fromDate" :maxDate="toDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('From')" />
             </div>
             <div>
                 <label class="block text-xs text-gray-500 mb-1">{{ ctrans('To') }}</label>
-                <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('To')" />
+                <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('To')" />
             </div>
             <div>
                 <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Step') }}</label>
@@ -1676,8 +1671,8 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 </div>
                 <div v-if="artisan.guru_route" class="py-2 flex flex-wrap items-center gap-3 border-b border-gray-100 text-sm text-gray-600">
                     <span>{{ ctrans('Guru') }}</span>
-                    <DatePicker v-model="guruDates[artisan.user_id].since" :maxDate="guruDates[artisan.user_id].until ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" size="small" :placeholder="ctrans('Since')" :class="fieldFocusClass" :aria-label="ctrans('Guru since')" />
-                    <DatePicker v-model="guruDates[artisan.user_id].until" :minDate="guruDates[artisan.user_id].since ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon showClear iconDisplay="input" size="small" :placeholder="ctrans('No end date')" :class="fieldFocusClass" :aria-label="ctrans('Guru until')" />
+                    <DatePicker v-model="guruDates[artisan.user_id].since" :maxDate="guruDates[artisan.user_id].until ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" size="small" :placeholder="ctrans('Since')" :aria-label="ctrans('Guru since')" />
+                    <DatePicker v-model="guruDates[artisan.user_id].until" :minDate="guruDates[artisan.user_id].since ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon showClear iconDisplay="input" size="small" :placeholder="ctrans('No end date')" :aria-label="ctrans('Guru until')" />
                     <Button type="tertiary" size="xs" :label="ctrans('Save')" :disabled="processing || !guruDates[artisan.user_id].since" @click="setGuru(artisan)" />
                     <Button v-if="artisan.guru_since" type="negative" size="xs" :label="ctrans('Not a Guru')" :disabled="processing" @click="setGuru(artisan, true)" />
                     <span class="text-xs text-gray-400">{{ ctrans('Guru: extra pay for every hour worked between these dates, on top of the band rate.') }}</span>
@@ -1716,7 +1711,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 <div class="text-xs text-gray-500">{{ ctrans('Started :time', { time: clockTime(correctingBreak.started_at) }) }}</div>
                 <div>
                     <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Back from break at') }}</label>
-                    <DatePicker v-model="breakEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="new Date(correctingBreak.started_at)" :maxDate="new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('Back from break at')" />
+                    <DatePicker v-model="breakEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="new Date(correctingBreak.started_at)" :maxDate="new Date()" fluid :aria-label="ctrans('Back from break at')" />
                 </div>
                 <div class="text-xs text-gray-500">{{ ctrans('Hours and pay of the jobs the break overlaps are worked out again. The end first recorded is kept.') }}</div>
                 <div v-for="(message, field) in breakEndErrors" :key="field" class="rounded border border-red-200 bg-red-50 px-2 py-1 text-red-700">{{ message }}</div>
@@ -1778,11 +1773,11 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Start') }}</label>
-                        <DatePicker v-model="editStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="editEnd ?? undefined" fluid :class="fieldFocusClass" :aria-label="ctrans('Start')" />
+                        <DatePicker v-model="editStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="editEnd ?? undefined" fluid :aria-label="ctrans('Start')" />
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">{{ ctrans('End') }}</label>
-                        <DatePicker v-model="editEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="editStart ?? undefined" :maxDate="new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('End')" />
+                        <DatePicker v-model="editEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="editStart ?? undefined" :maxDate="new Date()" fluid :aria-label="ctrans('End')" />
                     </div>
                 </div>
                 <div>
@@ -1864,7 +1859,7 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                                     <ToggleSwitch :modelValue="artisan.on_tablet" :disabled="processing" :aria-label="ctrans('Development on the tablet for :name', { name: artisan.name })" @update:modelValue="(on: boolean) => setDevelopmentOnTablet(artisan, on)" />
                                 </td>
                                 <td class="py-1.5 pl-3">
-                                    <DatePicker v-model="developmentUntil[artisan.id]" dateFormat="d M yy" :minDate="new Date()" showButtonBar :manualInput="false" :disabled="processing || !artisan.on_tablet" class="w-40" :class="fieldFocusClass" :aria-label="ctrans('Last day')" @update:modelValue="setDevelopmentOnTablet(artisan, true)" />
+                                    <DatePicker v-model="developmentUntil[artisan.id]" dateFormat="d M yy" :minDate="new Date()" showButtonBar :manualInput="false" :disabled="processing || !artisan.on_tablet" class="w-40" :aria-label="ctrans('Last day')" @update:modelValue="setDevelopmentOnTablet(artisan, true)" />
                                 </td>
                             </tr>
                         </tbody>
@@ -1892,11 +1887,11 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Start') }} <span class="text-red-500">*</span></label>
-                        <DatePicker v-model="developmentStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="developmentEnd ?? new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('Start')" />
+                        <DatePicker v-model="developmentStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="developmentEnd ?? new Date()" fluid :aria-label="ctrans('Start')" />
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">{{ ctrans('End') }} <span class="text-red-500">*</span></label>
-                        <DatePicker v-model="developmentEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="developmentStart ?? undefined" :maxDate="new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('End')" />
+                        <DatePicker v-model="developmentEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="developmentStart ?? undefined" :maxDate="new Date()" fluid :aria-label="ctrans('End')" />
                     </div>
                 </div>
                 <div>
@@ -1933,11 +1928,11 @@ const quantityLabel = (quantity: number | string) => Number(quantity).toLocaleSt
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Start') }} <span class="text-red-500">*</span></label>
-                        <DatePicker v-model="missedStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="missedEnd ?? new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('Start')" />
+                        <DatePicker v-model="missedStart" showTime hourFormat="24" dateFormat="d M yy" :maxDate="missedEnd ?? new Date()" fluid :aria-label="ctrans('Start')" />
                     </div>
                     <div>
                         <label class="block text-xs text-gray-500 mb-1">{{ ctrans('End') }} <span class="text-red-500">*</span></label>
-                        <DatePicker v-model="missedEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="missedStart ?? undefined" :maxDate="new Date()" fluid :class="fieldFocusClass" :aria-label="ctrans('End')" />
+                        <DatePicker v-model="missedEnd" showTime hourFormat="24" dateFormat="d M yy" :minDate="missedStart ?? undefined" :maxDate="new Date()" fluid :aria-label="ctrans('End')" />
                     </div>
                 </div>
                 <div>

@@ -9,7 +9,7 @@
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
 import InputNumber from "primevue/inputnumber"
@@ -23,6 +23,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { addPhotos } from "@/Composables/usePhotoSelection"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 
 type ScopeOption = { value: number; label: string; count: number }
@@ -214,7 +215,6 @@ const dateFormat = computed(() => {
 	return parts.map((part) => tokens[part.type] ?? part.value).join("")
 })
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const removePhoto = (index: number) => {
 	photos.value = photos.value.filter((_, position) => position !== index)
@@ -230,7 +230,7 @@ const submit = () => {
 			purchase_order_transaction_id: line.id,
 			quantity: round(quantities.value[line.id] ?? 0),
 		})),
-		received_at: receivedAt.value ? toIsoDate(receivedAt.value) : null,
+		received_at: dateToIso(receivedAt.value),
 		supplier_delivery_note: deliveryNote.value.trim() || null,
 		notes: notes.value.trim() || null,
 		attachments: photos.value,
@@ -370,7 +370,7 @@ const submit = () => {
 		<div v-if="scopeId" class="mt-4 grid gap-3 border-t border-gray-200 pt-4 sm:grid-cols-2">
 			<label class="flex flex-col gap-1 text-sm">
 				<span class="font-medium text-gray-700">{{ ctrans("Received on") }}</span>
-				<DatePicker v-model="receivedAt" :dateFormat="dateFormat" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+				<DatePicker v-model="receivedAt" :dateFormat="dateFormat" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" inputClass="!w-full" />
 			</label>
 			<label class="flex flex-col gap-1 text-sm">
 				<span class="font-medium text-gray-700">{{ ctrans("Supplier's delivery note number") }}</span>

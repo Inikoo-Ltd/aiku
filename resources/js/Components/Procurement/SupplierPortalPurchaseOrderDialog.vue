@@ -10,7 +10,8 @@ import SupplierPortalCompliance, { type SupplierComplianceProduct } from "@/Comp
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Select from "primevue/select"
 import FileUpload from "primevue/fileupload"
 import Textarea from "primevue/textarea"
@@ -228,12 +229,6 @@ const isStageComplete = (key: string) => ["done", "skipped"].includes(segmentsBy
 const isStageSkipped = (key: string) => segmentsByKey.value[key]?.state === "skipped" || Boolean(segmentsByKey.value[key]?.no_deposit)
 const isStageCurrent = (key: string) => detail.value?.journey?.ribbon.current_stage === key
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, dayOfMonth] = iso.slice(0, 10).split("-").map(Number)
-	return new Date(year, month - 1, dayOfMonth)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const dayZero = computed(() => (detail.value?.order.submitted_at ?? new Date().toISOString()).slice(0, 10))
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to.slice(0, 10)) - Date.parse(from.slice(0, 10))) / 86400000)
 const zDay = (date: string | null) => {
@@ -258,9 +253,9 @@ const doneDateClass = (segment: StageSegment) => {
 }
 
 const addDays = (iso: string, days: number) => {
-	const date = fromIsoDate(iso)
+	const date = isoToDate(iso.slice(0, 10)) as Date
 	date.setDate(date.getDate() + days)
-	return toLocalIsoDate(date)
+	return dateToIso(date) as string
 }
 
 const productionChecks = computed(() => {
@@ -331,10 +326,10 @@ const finishAfterStart = (startedAt: Date | null): Date | null => {
 
 const openProductionEditor = () => {
 	const production = detail.value?.production
-	const startedAt = production?.started_at ? fromIsoDate(production.started_at) : new Date(new Date().setHours(0, 0, 0, 0))
+	const startedAt = production?.started_at ? isoToDate(production.started_at.slice(0, 10)) : new Date(new Date().setHours(0, 0, 0, 0))
 	productionStartedAt.value = startedAt
 	isFinishFollowingStart.value = !production?.expected_finish_at
-	productionFinishAt.value = production?.expected_finish_at ? fromIsoDate(production.expected_finish_at) : finishAfterStart(startedAt)
+	productionFinishAt.value = production?.expected_finish_at ? isoToDate(production.expected_finish_at.slice(0, 10)) : finishAfterStart(startedAt)
 	productionError.value = null
 	isEditingProduction.value = true
 }
@@ -361,8 +356,8 @@ const saveProduction = async () => {
 	productionError.value = null
 	try {
 		const { data } = await axios.post<PurchaseOrderDetail>(props.productionRoute.replace(/\/0\/production$/, `/${id}/production`), {
-			production_started_at: productionStartedAt.value ? toLocalIsoDate(productionStartedAt.value) : null,
-			estimated_production_date: productionFinishAt.value ? toLocalIsoDate(productionFinishAt.value) : null,
+			production_started_at: productionStartedAt.value ? dateToIso(productionStartedAt.value) : null,
+			estimated_production_date: productionFinishAt.value ? dateToIso(productionFinishAt.value) : null,
 		})
 		if (purchaseOrderId.value === id) {
 			detail.value = data
@@ -1081,11 +1076,11 @@ const stateClass = (order: PurchaseOrderDetail["order"]) => (order.open ? "text-
 		<div class="space-y-3 text-sm">
 			<label class="block">
 				<span class="mb-1 block text-xs font-semibold text-gray-600">{{ ctrans("Production started") }}</span>
-				<DatePicker :modelValue="productionStartedAt" @update:modelValue="changeProductionStartedAt" :maxDate="tomorrow" dateFormat="d M yy" showIcon iconDisplay="input" showButtonBar fluid class="[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]" />
+				<DatePicker :modelValue="productionStartedAt" @update:modelValue="changeProductionStartedAt" :maxDate="tomorrow" dateFormat="d M yy" showIcon iconDisplay="input" showButtonBar fluid />
 			</label>
 			<label class="block">
 				<span class="mb-1 block text-xs font-semibold text-gray-600">{{ ctrans("Expected finish") }}</span>
-				<DatePicker :modelValue="productionFinishAt" @update:modelValue="changeProductionFinishAt" :minDate="productionStartedAt ?? undefined" dateFormat="d M yy" showIcon iconDisplay="input" showButtonBar fluid class="[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]" />
+				<DatePicker :modelValue="productionFinishAt" @update:modelValue="changeProductionFinishAt" :minDate="productionStartedAt ?? undefined" dateFormat="d M yy" showIcon iconDisplay="input" showButtonBar fluid />
 				<span v-if="isFinishFollowingStart && productionFinishAt && detail?.production.production_days" class="mt-1 block text-xs text-gray-500">{{ ctrans(":days days after production starts", { days: String(detail.production.production_days) }) }}</span>
 			</label>
 			<p v-if="productionError" class="text-xs text-red-600">{{ productionError }}</p>
