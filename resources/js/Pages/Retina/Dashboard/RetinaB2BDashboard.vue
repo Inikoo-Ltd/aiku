@@ -36,9 +36,6 @@ const hasTags = computed(() => userCustomerTags.value.length > 0)
 const hasWhatsappCard = computed(() => !!props.whatsapp_optin)
 const hasRangeAdvisorCard = computed(() => !!layout.iris?.shopping_assistant)
 
-/* onMounted(() => {
-    showBanner.value = !hasTags.value
-}) */
 </script>
 
 <template>
@@ -116,12 +113,6 @@ const hasRangeAdvisorCard = computed(() => !!layout.iris?.shopping_assistant)
             <RangeAdvisorDashboardCard v-if="hasRangeAdvisorCard" :class="hasWhatsappCard ? 'lg:col-span-2' : 'lg:col-span-3'" />
         </div>
 
-        <!-- <div>
-            <h1 class="text-4xl mb-4">{{ ctrans("Hello") }}, <span class="font-bold">{{ data?.customer?.contact_name }}</span>!</h1>
-            <p>
-                {{ ctrans("Welcome to the E-commerce dashboard. Here you can manage your business-to-business operations.") }}
-            </p>
-        </div> -->
         <Deferred data="insights">
             <template #fallback>
                 <div class="space-y-6" aria-hidden="true">

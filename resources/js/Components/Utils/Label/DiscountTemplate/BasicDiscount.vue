@@ -59,7 +59,6 @@ const isShopOffer = computed<boolean>(() => isShopOrderedSubTrigger(props.offers
 
     <!-- Label: Discretionary Discount (because sto is null) -->
     <div v-else-if="offers_data?.o?.sto === null && offers_data?.o?.st === null" class="bg-[#A80000] px-1 py-0.5 text-xs border flex items-center border-[#A80000] rounded-sm w-fit text-white" >
-        <!-- <FontAwesomeIcon icon="fas fa-badge-percent" class="text-white text-[1.1667em] align-middle" fixed-width aria-hidden="true" /> -->
         <span class="font-bold bg-black/25 -ml-1 -my-0.5 px-1.5 py-0.5 rounded-l-sm mr-1.5">{{ formatPercentage(props.offers_data?.o?.p) }} {{ ctrans("OFF") }}</span>
         {{ offers_data?.o?.l }}
     </div>

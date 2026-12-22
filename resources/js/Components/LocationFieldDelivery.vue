@@ -37,18 +37,6 @@ const emits = defineEmits<{
 const location = useForm({ ...props.pallet })
 const error = ref({})
 
-/* const isPalletDamaged = ref(props.pallet.state === 'damaged') */
-
-// const onSaveSuccess = (closed: Function) => {
-//     closed()
-//     emits('renderTableKey')
-//     error.value = {}
-// }
-
-
-// const onSaveError = (errorValue: any) => {
-//     error.value = errorValue
-// }
 
 const isLoading = ref<string | boolean>(false)
 const onChangeLocation = (closeModal?: Function) => {
@@ -82,7 +70,6 @@ const onChangeLocation = (closeModal?: Function) => {
 
 <template>
     <div class="relative w-64">
-    <!-- <pre>{{ pallet.state }}</pre> -->
         <SelectQuery
             v-if="props.noButton"
             :urlRoute="route(locationRoute?.name, locationRoute?.parameters)"
@@ -138,29 +125,10 @@ const onChangeLocation = (closeModal?: Function) => {
                             :loadingCaret="!!isLoading"
                         />
                         
-                       <!--  <div class="flex gap-x-1 items-center mt-2 pl-0.5">
-                            <input v-model="isPalletDamaged" type="checkbox" id="checkboxLocation" class="rounded border-gray-300 text-red-500 shadow-sm focus:border-indigo-300 focus:ring focus:ring-indigo-200 focus:ring-opacity-50">
-                            <label for="checkboxLocation" class="select-none cursor-pointer text-gray-500">Set as damaged</label>
-                        </div> -->
-
                         <p v-if="error.location_id" class="mt-2 text-sm text-red-600">{{ error.location_id }}</p>
                     </div>
 
                     <!-- Button: Save -->
-                    <!-- <div class="flex justify-end mt-2">
-                        <ButtonEditTable
-                            type="primary"
-                            @onSuccess="onSaveSuccess(closed)"
-                            :icon="['fas', 'save']"
-                            tooltip="Save location"
-                            :key="pallet.index"
-                            full
-                            :disabled="!location.location_id"
-                            @onError="onSaveError"
-                            :dataToSubmit="{ location_id: location.data().location_id}"
-                            routeName="bookInRoute"
-                            :data="pallet" />
-                    </div> -->
                 </div>
             </template>
         </Popover>

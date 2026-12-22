@@ -226,14 +226,6 @@ const closeRegexTest = () => {
                                 fixed-width
                                 aria-hidden="true"
                             />
-                            <!-- <Select
-                                v-model="data.country"
-                                :options="countryOptions"
-                                :filter="true"
-                                :disabled="data.read_only || isDisabled"
-                                :placeholder="fieldData?.placeholder ?? ctrans('Select country')"
-                                class="w-full"
-                            /> -->
                             <Select v-model="data.country"
                                 filter
                                 :options="getCountryOptions(data)"

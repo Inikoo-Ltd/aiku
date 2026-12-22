@@ -64,8 +64,6 @@ const layout = inject('layout', layoutStructure)
                                         <RadioGroupDescription v-if="option.label" as="span" class="mt-6 text-xs font-medium text-gray-600">{{ option.label }}</RadioGroupDescription>
                                         </span>
                                     </span>
-                                    <!-- <FontAwesomeIcon icon='far fa-check' :class="[!checked ? 'invisible' : '', 'h-4 w-4 text-gray-600']" aria-hidden="true" /> -->
-                                    <!-- <span :class="[active ? 'border' : 'border-2', compareObjects(form[fieldName], option) ? 'border-gray-600' : 'border-transparent', 'pointer-events-none absolute -inset-px rounded-lg']" aria-hidden="true" /> -->
                                 </div>
                             </RadioGroupOption>
                         </div>

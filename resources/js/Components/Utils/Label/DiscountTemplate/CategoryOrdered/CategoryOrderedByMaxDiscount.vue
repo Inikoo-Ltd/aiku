@@ -56,7 +56,6 @@ const maxDiscountLabel = computed(() => {
                 <div class="offer-popover-text">
                     <p>{{ ctrans("Offer is valid for selected products only.") }}</p>
                     <p>{{ ctrans("This offer can not be combined with other offers.") }}</p>
-                    <!-- <p v-if="offer.duration != 'permanent'">{{ trans("Offer is valid until 27.07.2026 (midnight).") }}</p> -->
                 </div>
 
             </Popover>

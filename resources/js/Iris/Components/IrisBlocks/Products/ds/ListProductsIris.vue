@@ -268,7 +268,6 @@ watch(
 	() => {
 		page.value = 1
 		isFetchingOutOfStock.value = false
-		/* updateQueryParams(); */
 		debFetchProducts(false, false)
 	},
 	{ deep: true }
@@ -325,7 +324,6 @@ onMounted(() => {
 		fetchProducts()
 	})
 
-	/* debFetchProducts() */
 })
 
 const updateQueryParams = () => {
@@ -499,19 +497,6 @@ const search_class = ref(
 								{{ ctransChoice("product|products", products.length) }}
 							</span>
 						</div>
-						<!-- div class="w-full">
-                            <PureInput v-model="q" @keyup.enter="handleSearch" type="text"
-                                :placeholder="ctrans('Search products') + '...'" :clear="true"
-                                :isLoading="loadingInitial" :prefix="{ icon: faSearch, label: '' }"
-                                class="search-input ring-0">
-                                <template #prefix>
-                                    <div class="pl-3 whitespace-nowrap text-gray-400">
-                                        <FontAwesomeIcon :icon='faSearch' class="icon-search" fixed-width
-                                            aria-hidden='true' />
-                                    </div>
-                                </template>
-                            </PureInput>
-                        </div> -->
 					</div>
 
 					<!-- Sort Tabs -->
@@ -533,28 +518,6 @@ const search_class = ref(
 						</button>
 					</div>
 				</div>
-
-				<!-- <div class="px-4 pb-2 flex justify-between items-center text-sm text-gray-600">
-                    <div
-                        class="flex items-center gap-3 p-4 bg-gray-50 rounded-md border border-gray-200 shadow-sm text-sm">
-                        <span class="text-gray-700 font-medium">
-                            Showing
-                            <span :class="['font-semibold', `text-[${layout?.app?.theme?.[0] || '#1F2937'}]`]">{{
-                                products.length }}</span>
-                            of
-                            <span :class="['font-semibold', `text-[${layout?.app?.theme?.[0] || '#1F2937'}]`]">{{
-                                totalProducts }}</span>
-                            {{ products.length === 1 ? "product" : "products" }}
-                        </span>
-                    </div>
-                    <div v-if="layout?.iris_variables?.customer_id">
-                        <ButtonAddCategoryToPortfolio :products :categoryId 
-                            :routeGetCategoryChannels="{
-                                name: props.fieldValue.model_type == 'ProductCategory' ? 'iris.json.customer.product_category.channel_ids.index' : 'iris.json.customer.collection.channel_ids.index',
-                                parameters: props.fieldValue.model_type == 'ProductCategory' ? { productCategory : categoryId } : { collection : categoryId }
-                            }" />
-                    </div>
-                </div> -->
 
 				<!-- Product Grid -->
 				<div

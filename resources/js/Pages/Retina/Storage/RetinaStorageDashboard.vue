@@ -72,7 +72,6 @@ const options = {
         },
         tooltip: {
             // Popup: When the data set is hovered
-            // enabled: false,
             titleFont: {
                 size: 10,
                 weight: 'lighter'
@@ -99,65 +98,11 @@ function routePallet(storageData: any, key: string) {
     <PageHeading :data="pageHead">
     </PageHeading>
 
-    <!-- <pre>{{ discounts }}</pre> -->
     <div class="px-4 py-5 md:px-6 lg:px-8 ">
-        <!-- <h1 class="text-2xl font-bold">Storage Dashboard</h1>
-        <hr class="border-slate-200 rounded-full mb-5 mt-2"> -->
 
         <div class="grid md:grid-cols-2 gap-y-4 md:gap-y-0 gap-x-8">
             <!-- Section: Profile box -->
             <div>
-               <!--  <div
-                    class="h-fit bg-slate-50 border border-slate-200 text-retina-600 p-6 flex flex-col justify-between rounded-lg shadow overflow-hidden">
-                    <div class="w-full">
-                        <h2 v-if="customer?.name" class="text-3xl font-bold"> {{ customer?.name }}</h2>
-                        <h2 v-else class="text-3xl font-light italic brightness-75">{{ ctrans('No name') }}</h2>
-                        <div class="text-lg">
-                            {{ customer?.shop }} -->
-                            <!-- <span class="text-gray-400">
-                                ({{ customer?.number_current_customer_clients || 0 }} clients)
-                            </span> -->
-                  <!--       </div>
-                    </div>
-
-                    <div class="mt-4 space-y-3 text-sm text-slate-500"> -->
-                        <!-- <div class="border-l-2 border-slate-500 pl-4">
-                            <h3 class="font-light">Phone</h3>
-                            <address class="text-base font-medium not-italic text-gray-600">
-                                <p>{{ customer?.phone || '-' }}</p>
-                            </address>
-                        </div> -->
-                        <!-- <div class="border-l-2 border-slate-500 pl-4">
-                            <h3 class="font-light">Email</h3>
-                            <address class="text-base font-medium not-italic text-gray-600">
-                                <p>{{ customer?.email || '-' }}</p>
-                            </address>
-                        </div> -->
-                     <!--    <div class="border-l-2 border-slate-500 pl-4">
-                            <h3 class="font-light">Member since</h3>
-                            <address class="text-base font-medium not-italic text-gray-600">
-                                <p>{{ useFormatTime(customer?.created_at) || '-' }}</p>
-                            </address>
-                        </div>
-                        
-                        <div class="border-l-2 border-slate-500 pl-4">
-                            <h3 class="font-light">{{ ctrans('Billing Cycle') }}</h3>
-                            <address class="text-base font-medium not-italic text-gray-600 capitalize">
-                                <p>{{ rental_agreement.billing_cycle }}</p>
-                            </address>
-                        </div>
-                        
-                        <div class="border-l-2 border-slate-500 pl-4">
-                            <h3 class="font-light">{{ ctrans('Pallet Limit') }}</h3>
-                            <address class="text-base font-medium not-italic text-gray-600">
-                                <p>{{ rental_agreement.pallets_limit || `(${ctrans('No limit')})` }}</p>
-                            </address>
-                        </div>
-
-
-
-                    </div>
-                </div> -->
 
                 <div class="mt-4 space-y-4 grid md:grid-cols-2 gap-x-4">
                     <div class="flex  justify-between px-4 py-5 sm:p-6 rounded-lg bg-white border border-gray-300 tabular-nums col-span-2">
@@ -289,46 +234,6 @@ function routePallet(storageData: any, key: string) {
             </div>
 
             <!-- Section: Stats box -->
-          <!--   <div class="h-fit grid md:grid-cols-2 gap-y-3 gap-x-2 text-gray-600">
-                <div class="w-full md:col-span-2">
-                    <div class="text-2xl font-semibold text-gray-600">
-                        {{ ctrans("Discounts") }}🎉
-                    </div>
-
-                    <DataTable :value="discounts" stripedRows removableSort paginator :rows="10"
-                        :rowsPerPageOptions="[5, 10, 15]" tableStyle="min-width: 30rem"
-                        class="border border-gray-300 rounded-md">
-                        <Column field="name" sortable header="Name">
-                            <template #body="{ data }">
-                                <div class="flex flex-col justify-end relative">
-                                    <span>{{ data.name }}</span>
-                                    <span class="text-gray-400">({{ data.type }})</span>
-                                </div>
-                            </template>
-                        </Column>
-                        <Column field="price" sortable headerClass="flex justify-end">
-                            <template #header>
-                                <div class="flex justify-end items-end">
-                                    <span class="font-bold text-right">{{ ctrans("Discounts") }}</span>
-                                </div>
-                            </template>
-
-                            <template #body="{ data }">
-                                <div class="flex justify-end relative">
-                                    <span class="line-through text-gray-400">
-                                        {{ locale.currencyFormat(currency.code, data.price) }}
-                                    </span>
-                                    <span class="ml-1 font mr-1">{{ locale.currencyFormat(currency.code,
-                                        data.agreed_price) }}</span>
-                                    <Tag :label="data.percentage_off + '%'" :theme="3" noHoverColor />
-                                </div>
-                            </template>
-                        </Column>
-                    </DataTable>
-                </div>
-
-            </div> -->
         </div>
-        <!-- <pre>{{ props }}</pre> -->
     </div>
 </template>

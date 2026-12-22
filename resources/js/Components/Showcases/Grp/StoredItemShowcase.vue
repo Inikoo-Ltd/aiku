@@ -3,14 +3,11 @@ import { onMounted, nextTick } from 'vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'
-/* import CountUp from 'vue-countup-v3' */
 import { Pie } from 'vue-chartjs'
 import { useLayoutStore } from "@/Stores/layout"
-/* import TableStoredItemEdit from '@/Components/StoredItemMovement/TableStoredItemEdit.vue' */
 import { inject, ref } from 'vue'
 import { Link, router } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
-/* import Message from 'primevue/message'; */
 import JsBarcode from 'jsbarcode'
 
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, Colors } from 'chart.js'
@@ -352,16 +349,9 @@ const saveBarcode = (value: string | null) => {
                         </dd>
                     </div>
 
-                    <!-- <div class="flex justify-between gap-x-4 py-3">
-                        <dt class="text-gray-500">Stok saat ini</dt>
-                        <dd class="flex items-start gap-x-2">
-                            <div class="font-medium">{{ useFormatNumber(data.stored_item.quantity || 0) }} pcs</div>
-                        </dd>
-                    </div> -->
                 </dl>
             </div>
         </div>
-        <!-- <pre>{{ data.stored_item }}</pre> -->
 
         <!-- Box: Quantity highlight -->
         <div class="h-fit flex md:justify-end">
@@ -456,15 +446,6 @@ const saveBarcode = (value: string | null) => {
         </div>
 
         <!-- Mini Table -->
-        <!-- <div v-if="false" class="flex flex-col col-span-4 gap-x-5 border border-gray-100 shadow rounded-md px-5 py-3 text-gray-500">
-            <TableStoredItemEdit
-                :data="data.pallets"
-                :route_pallets="data.route_pallets"
-                @Save="onChangeStoredItem"
-                :loading="isLoading"
-                ref="_editTable"
-            />
-        </div> -->
     </div>
 
     <ModalPalletStoredItemReservedStock ref="_modalReservedStock" :title="ctrans('Stock reserved by open returns')" />

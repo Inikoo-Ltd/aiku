@@ -96,10 +96,6 @@ const changeValueQty = debounce((_value?: number) => {
     SetSelected();
 }, 1000);
 
-/* watch(selectedRow, () => {
-    SetSelected();
-}, { deep: true }); */
-
 onBeforeMount(() => {
     setUpChecked();
 });
@@ -397,7 +393,6 @@ const onUndoPick = async (routeTarget: routeType, pallet_stored_item: any, loadi
         router.reload({
             only: ['stored_items', 'box_stats', 'pageHead', 'data']
         })
-        // console.log('qqqqq', pallet_stored_item)
     } catch (error) {
         notifyRequestError(error)
     } finally {
@@ -527,8 +522,6 @@ function getRequestedPalletStoredItems(item: any) {
 </script>
 
 <template>
-    <!-- {{ selectedRow }} -->
-    <!-- <pre>{{ palletReturn.state }}</pre> -->
     <Table :resource="data" :name="'stored_items'" class="mt-5" :xxisCheckBox="state == 'in_process' ? true : false"
         @onSelectRow="onChangeCheked" ref="_table" :selectedRow="selectedRow">
 
@@ -582,13 +575,6 @@ function getRequestedPalletStoredItems(item: any) {
                 </div>
                 <template v-for="pallet_stored_item in (isCustomerAllocating(value) ? getRequiredPalletStoredItems(value) : getRequestedPalletStoredItems(value))" :key="pallet_stored_item.id">
                     <div class="rounded p-1 flex justify-between items-start gap-x-6">
-                            <!-- <Tag :label="pallet_stored_item.reference" stringToColor>
-                                <template #label>
-                                    <div class="">
-                                        {{ pallet_stored_item.reference }} ({{ pallet_stored_item.quantity }})
-                                    </div>
-                                </template>
-                            </Tag> -->
 
                             <!-- Pallet name -->
                             <div class="">
@@ -612,16 +598,9 @@ function getRequestedPalletStoredItems(item: any) {
                                 <div  v-if="pallet_stored_item.selected_quantity && palletReturn.state === 'in_process'" v-tooltip="ctrans('Will be picked')" class="pl-1 pb-1 inline" >
                                     <FontAwesomeIcon icon='fas fa-circle' class='text-[7px] text-blue-500 animate-pulse' fixed-width aria-hidden='true' />
                                 </div>
-                                <!-- <div v-if="palletReturn.state === 'picking'"
-                                    @xxclick="() => pallet_stored_item.picked_quantity = pallet_stored_item.quantity_in_pallet"
-                                    v-tooltip="ctrans(`Total Customer's SKO in this pallet`)"
-                                    class="text-gray-400 tabular-nums xcursor-pointer xhover:text-gray-600">
-                                    {{ ctrans("Stocks in pallet") }}: {{ pallet_stored_item.quantity_in_pallet }}
-                                </div> -->
                             </div>
 
                             <div class="flex items-center flex-nowrap gap-x-2">
-                                <!-- {{ state === 'picked' || state === 'dispatched' }} -->
                                 <ModalConfirmation
                                     v-if="pallet_stored_item.all_items_returned && (state === 'picked' || state === 'dispatched') && !pallet_stored_item.is_pallet_returned"
                                     :routeYes="{
@@ -679,7 +658,6 @@ function getRequestedPalletStoredItems(item: any) {
                                     </div>
                                     <div v-else v-tooltip="ctrans('Available quantity')" class="text-base">{{ pallet_stored_item.available_quantity }}</div>
                                 </template>
-                                <!-- <div v-else-if="palletReturn.state === 'picking'" v-tooltip="ctrans(`Quantity of Customer's SKO that should be picked`)" class="text-base">{{ pallet_stored_item.selected_quantity }}</div> -->
 
                                 <!-- Button: input number (in_process) -->
                                 <div v-if="palletReturn.state === 'in_process' && isCustomerAllocating(value)" v-tooltip="ctrans('Will be picked from this pallet')" class="tabular-nums text-gray-500">
@@ -735,8 +713,6 @@ function getRequestedPalletStoredItems(item: any) {
                                 </div>
 
                             </div>
-                            <!-- {{ get(isLoadingUndoPick, [`row${value.rowIndex}.id${pallet_stored_item.id}`], '000') }} --  -->
-                            <!-- {{ pallet_stored_item.isLoadingUndo }} -->
 
                     </div>
                 </template>
@@ -746,25 +722,6 @@ function getRequestedPalletStoredItems(item: any) {
                 </div>
 
                 <!-- Section: area for pallet that have 0 selected quantity -->
-                <!-- <div v-if="palletReturn.state != 'in_process'">
-                    <Collapse as="section" :when="get(proxyItem, ['is_open_collapsed'], false)" class="">
-                        <div :id="`row-${value.id}`">
-                        </div>
-                    </Collapse>
-                    <div class="w-full mt-2">
-                        <Button
-                            v-if="!value.pallet_stored_items.every((val: any) => {return val.selected_quantity > 0})" @click="() => set(proxyItem, ['is_open_collapsed'], !get(proxyItem, ['is_open_collapsed'], false))"
-                            type="dashed"
-                            full
-                            size="sm"
-                        >
-                            <div class="py-1 text-gray-500">
-                                <FontAwesomeIcon icon='fal fa-arrow-down' class="transition-all" :class="get(proxyItem, ['is_open_collapsed'], false) ? 'rotate-180' : ''" fixed-width aria-hidden='true' />
-                                {{ get(proxyItem, ['is_open_collapsed'], false) ? 'Close' : 'Open hidden pallets' }}
-                            </div>
-                        </Button>
-                    </div>
-                </div> -->
             </div>
         </template>
 

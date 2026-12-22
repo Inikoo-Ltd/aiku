@@ -187,39 +187,6 @@ const onSetAsNotPickedQuick = async (idPallet: number, routeNotPicked: routeType
     })
 }
 
-/* const SetSelected = debounce(() => {
-    const finalValue: Record<string, { quantity: number }> = [];
-
-    for(const key in selectedRow.value){
-        if (selectedRow.value[key] &&  !isNull(key)) {
-           finalValue.push(key)
-        }
-    }
-
-
-    router.post(
-        route(props.route_checkmark.name, props.route_checkmark.parameters),
-        { pallets : finalValue },
-        {
-            preserveScroll: true,
-            onSuccess: () => {},
-            onError: () => {
-                notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to save',
-                    type: 'error',
-                });
-            },
-        }
-    );
-}, 500);
-
-const onChangeCheked = (value) => {
-    selectedRow.value = value;
-    SetSelected();
-    console.log('lkm')
-} */
-
 
 const setUpChecked = () => {
     const set: Record<string, boolean> = {};
@@ -300,7 +267,6 @@ const onCheckTable = async (item: {}) => {
         }
 
     } else {
-        // console.log('pppp', item.deleteFromReturnRoute?.name)
         try {
             if(!item.deleteFromReturnRoute?.name) {
                 throw new Error('Delete route is not defined')
@@ -438,7 +404,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
 </script>
 
 <template>
-    <!-- <pre>{{ data.data[0] }}</pre> -->
     <Table :resource="data" :name="tab" class="mt-5" :isCheckBox="state == 'in_process' && can_edit_transactions !== false"
         checkboxKey='pallet_id'
         @onChecked="(item) => onCheckTable(item)"
@@ -493,12 +458,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
         </template>
 
         <!-- Column: State -->
-		<!-- <template #cell(state)="{ item: palletDelivery }">
-            <div v-if="layout.app.name == 'retina'" class="px-3">
-                <TagPallet :stateIcon="palletDelivery.state_icon" />
-            </div>
-			<Icon v-else :data="palletDelivery['state_icon']" class="px-1" />
-		</template> -->
 
 
         <!-- Column: Stored Items -->
@@ -522,7 +481,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
 
         <!-- Column: Location -->
 		<template #cell(location)="{ item: palletDelivery }">
-      <!--   <pre>{{ palletDelivery }}</pre> -->
             <Tag v-if="isFulfilmentOperationsPalletReturnPage && palletDelivery.location_code" :label="palletDelivery.location_code" />
             <Link
                 v-else-if="generateLocationRoute(palletDelivery, palletDelivery)"
@@ -588,12 +546,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
         <template #cell(actions)="{ item: pallet }" v-if="props.state == 'in_process' || props.state == 'picking'">
             <!-- State: Pick or not-picked -->
             <div v-if="props.state == 'picking' && layout.app.name == 'Aiku'" class="flex gap-x-2 ">
-                <!-- {{ pallet.state }} -->
-
-                <!-- 1. Picking -> Able to pick / set it as not picked due to reasons (Will set pallet to lost)
-                2. Picked -> Undo picking
-                3. Lost -> Display text that pallet is lost
-                4. NEW -> if pallet state is picking have a button to unlink -->
 
                 <!-- Button: Picking -->
                 <Link v-if="pallet.state === 'picking' && !isFulfilmentOperationsPalletReturnPage" as="div"
@@ -606,9 +558,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
                     method="patch"
                     v-tooltip="ctrans(`Set as picked`)"
                 >
-                    <!-- <div class="border border-green-500 rounded py-2 px-6 hover:bg-green-500/10 cursor-pointer">
-                        <FontAwesomeIcon icon='fal fa-check' class='flex items-center justify-center text-green-500' fixed-width aria-hidden='true' />
-                    </div> -->
                     <Button icon="fal fa-clipboard-list-check" type="secondary"
                         size="sm" :loading="isPickingLoading === pallet.id" class="py-0" />
                 </Link>
@@ -643,9 +592,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
                     method="patch"
                     v-tooltip="ctrans(`Unlink pallet from this return order (Will set it as in-warehouse)`)"
                 >
-                    <!-- <div class="border border-green-500 rounded py-2 px-6 hover:bg-green-500/10 cursor-pointer">
-                        <FontAwesomeIcon icon='fal fa-check' class='flex items-center justify-center text-green-500' fixed-width aria-hidden='true' />
-                    </div> -->
                     <Button icon="fal fa-backspace" type="warning" :size="screenType == 'desktop' ? 'sm' : 'lg'"
                         :loading="isUnlinkLoading === pallet.id" class="py-0" />
                 </Link>
@@ -682,12 +628,6 @@ const generateLocationRoute = (item: any, picking?: any) => {
                 </div>
             </div>
         </template>
-
-        <!-- <template #cell(actions)="{ item: pallet }" v-else>
-            <div v-if="pallet.pivot_state == 'cancel'" class="text-red-300 italic" >
-                {{ ctrans("Pallet set back to storing") }}
-            </div>
-        </template> -->
 
 
     </Table>

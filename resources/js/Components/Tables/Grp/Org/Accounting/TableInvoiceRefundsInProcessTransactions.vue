@@ -189,101 +189,7 @@ const productRoute = (item) => {
                 </div>
             </template>
 
-            <!-- <template #cell(prev_refund)="{ item }">
-                <div :class="item.net_amount < 0 ? 'text-red-500' : ''">
-                    <Tag v-if="Number(item.total_last_refund)" v-tooltip="ctrans('Total previous refund')" :label="locale.currencyFormat(item.currency_code, item.total_last_refund)" noHoverColor :theme="2" size="sm" />
-                    <span v-else>-</span>
-                </div>
-            </template> -->
-
             <template #cell(action)="{ item, proxyItem }">
-                <!-- <div class="space-x-2 w-[350px]">
-                    <div v-if="Number(item.refund_net_amount)" v-tooltip="ctrans('Selected amount to refund')" class="w-fit font-semibold">
-                        {{ locale.currencyFormat(item.currency_code, item.refund_net_amount) }}
-                    </div>
-                    <template v-if="item.net_amount !=  item.total_last_refund">
-                        <ButtonWithLink
-                            v-if="!get(proxyItem, ['refund_net_amount'], 0) && get(proxyItem, ['refund_net_amount'], 0) != item.net_amount"
-                            @xclick="() => get(proxyItem, 'refund_type', null) == 'full' ? set(proxyItem, 'refund_type', null): set(proxyItem, 'refund_type', 'full')"
-                            :key="item.code"
-                            :routeTarget="item.refund_transaction_full_refund"
-                            :label="ctrans('Refund item')"
-                            icon="fas fa-arrow-alt-circle-left"
-                            size="s"
-                            :bindToLink="{ preserveScroll: true }"
-                            type="secondary"
-                            :xtype="get(proxyItem, 'refund_type', null) == 'full' ? 'black' : 'secondary'"
-                        />
-
-                        <Button
-                            v-if="!get(proxyItem, ['refund_net_amount'], 0)"
-                            @click="() => get(proxyItem, 'refund_type', null) == 'partial' ? set(proxyItem, 'refund_type', null): set(proxyItem, 'refund_type', 'partial')"
-                            :key="get(proxyItem, 'refund_type', null) + '-' + item.code"
-                            :label="ctrans('Refund Item Partially')"
-                            icon="fal fa-arrow-circle-left"
-                            size="s"
-                            :bindToLink="{ preserveScroll: true }"
-                            :type="get(proxyItem, 'refund_type', null) == 'partial' ? 'gray' : 'tertiary'"
-                        />
-                    </template>
-                </div> -->
-                <!--  <div>
-                            <div v-show="Number(item.total_last_refund) < Number(item.net_amount)"  class="w-fit flex items-center gap-x-1 mt-2">
-                            <div>
-                                <InputNumber
-                                    :modelValue="get(proxyItem, ['new_refund_amount'], get(proxyItem, ['refund_net_amount'], 0))"
-                                    @input="(e) => (set(proxyItem, ['new_refund_amount'], e.value))"
-                                    @update:model-value="(e) => set(proxyItem, ['new_refund_amount'], e)"
-                                    :class="get(proxyItem, ['new_refund_amount'], null) > item.net_amount ? 'errorShake' : ''"
-                                    inputClass="width-12"
-                                    :max="Number(item.net_amount) - Number(item.refund_net_amount) - Number(item.total_last_refund)"
-                                    :min="0"
-                                    placeholder="0"
-                                    mode="currency"
-                                    :currency="item.currency_code"
-                                    :maxFractionDigits="2"
-                                    :locale="localeCode"
-                                    showButtons buttonLayout="horizontal"
-                                    :step="item.unit_price"
-                                    size="small"
-                                >
-                                    <template #decrementicon>
-                                        <FontAwesomeIcon icon="fal fa-minus" aria-hidden="true" />
-                                    </template>
-                                    <template #incrementicon>
-                                        <FontAwesomeIcon icon="fal fa-plus" aria-hidden="true" />
-                                    </template>
-                                </InputNumber>
-
-                                <p v-if="get(proxyItem, ['new_refund_amount'], null) > item.net_amount" class="italic text-red-500 text-xs mt-1">
-                                    {{ ctrans('Refund amount should not over the net amount') }}
-                                </p>
-                            </div>
-                            <LoadingIcon v-if="isLoadingQuantity.includes(item.rowIndex)" class="h-8" />
-                            <FontAwesomeIcon
-                                v-else-if="proxyItem.new_refund_amount >= 0 ? proxyItem.new_refund_amount !== (proxyItem.refund_net_amount || 0) : false"
-                                @click="() => onClickQuantity(item.refund_route, item.rowIndex, get(proxyItem, ['new_refund_amount'], 0))"
-                                icon="fad fa-save"
-                                class="h-8 cursor-pointer"
-                                :style="{ '--fa-secondary-color': 'rgb(0, 255, 4)' }"
-                                aria-hidden="true"
-                            />
-                            <FontAwesomeIcon v-else icon="fal fa-save" class="h-8 text-gray-300" aria-hidden="true" />
-                        </div>
-                        <div class="py-1">
-                            <ButtonWithLink
-                                v-if="Number(item.total_last_refund) < Number(item.net_amount)"
-                                @click="() => proxyItem.new_refund_amount = (item.net_amount - item.total_last_refund)"
-                                :key="item.code"
-                                :label="ctrans('Refund All')"
-                                size="xxs"
-                                :disabled="proxyItem.new_refund_amount == (item.net_amount - item.total_last_refund)"
-                                :bindToLink="{ preserveScroll: true }"
-                                type="tertiary"
-                                :xtype="get(proxyItem, 'refund_type', null) == 'full' ? 'black' : 'secondary'"
-                            />
-                        </div>
-                        </div> -->
 
                         <div v-if="canEdit" class="flex items-center gap-3 w-fit">
                             <ActionCell
@@ -308,7 +214,6 @@ const productRoute = (item) => {
                                 </template>
                             </ActionCell>
 
-                            <!-- <Button :style="'negative'" :icon="faTrash" @click="" ></Button> -->
                             <FontAwesomeIcon
                                 v-if="_formCell[item.rowIndex]?.form?.refund_amount > 0"
                                 @click="DeleteRefund(item.refund_route, item.rowIndex)"

@@ -174,7 +174,6 @@
           },
           tooltip: {
               // Popup: When the data set is hovered
-              // enabled: false,
               titleFont: {
                   size: 10,
                   weight: 'lighter'
@@ -233,7 +232,6 @@
                       <dl class="divide-y divide-transparent px-4 pt-1 pb-3 text-sm">
                           <!-- Title Banner -->
                           <div class="flex justify-between items-center gap-x-4">
-                              <!-- <dt class="text-gray-500 text-sm">{{ ctrans('Name') }}</dt> -->
                               <dd class="flex items-start gap-x-2">
                                   <div class="text-lg font-semibold text-gray-600">{{ useTruncate(lastEditedBanner?.name, 28, 4) }}
                                   </div>
@@ -241,7 +239,6 @@
                           </div>
                           <!-- Last Eedited -->
                           <div class="flex justify-between items-center gap-x-4">
-                              <!-- <dt class="text-gray-500 text-sm">{{ ctrans('Last edit') }}</dt> -->
                               <dd class="text-gray-600 text-xs italic tracking-wide space-x-1">
                                   <FontAwesomeIcon fixed-width icon='fal fa-history' class='text-gray-400' aria-hidden='true' />
                                   <span class="text-gray-500">{{ ctrans('Last edited on') }}</span>

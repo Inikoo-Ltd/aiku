@@ -98,20 +98,10 @@ const fetchDataSideBasket = async (isWithoutSkeleton?: boolean) => {
         }
 
 
-        // if (isWithoutSkeleton) {
-        // } else {
-        //     set(dataSideBasket.value, 'order_summary', response.data.order_summary)
-        //     set(dataSideBasket.value, 'order_data', response.data.order_data)
         dataSideBasket.value = response.data
         voucherCode.value = response.data?.order_data?.voucher_code || ''        
         set(layout, 'rightbasket.products', response.data?.products || [])
-        // }
     } catch (error: any) {
-        // notify({
-        //     title: ctrans("Something went wrong"),
-        //     text: error.message || ctrans("Please try again or contact administrator"),
-        //     type: 'error'
-        // })
     } finally {
         if (!isWithoutSkeleton) {
             isLoadingFetch.value = false
@@ -142,8 +132,6 @@ watch(() => props.isOpen, (newValue) => {
 })
 
 const onRemoveProductWhenQuantityZero = (product: ProductResource) => {
-    // console.log('productRemoved', product)
-    // console.log('layout.rightbasket.products', layout.rightbasket.products)
 
     if (layout?.rightbasket?.products) {
         layout.rightbasket.products = layout.rightbasket.products.filter(p => p.transaction_id !== product.transaction_id)
@@ -185,9 +173,7 @@ const onRemoveFromBasket = (product) => {
             preserveState: true,
             onStart: () => {
                 product.isLoadingRemove = true
-                // setStatus('loading')
 
-                // isLoadingSubmitQuantityProduct.value = true
             },
             onError: (e) => {
                 console.error('error', e)
@@ -207,19 +193,7 @@ const onRemoveFromBasket = (product) => {
 
                 setProductQuantityInFamilyPageToNull(product.id)
 
-                // fetchDataSideBasket(true)
             },
-            // onError: errors => {
-            //     setStatus('error')
-            //     notify({
-            //         title: ctrans("Something went wrong"),
-            //         text: errors.message || ctrans("Failed to update product quantity in basket"),
-            //         type: "error"
-            //     })
-            // },
-            // onFinish: () => {
-            //     // isLoadingSubmitQuantityProduct.value = false
-            // },
         }
     )
 }
@@ -293,17 +267,6 @@ const basketContainer = ref<HTMLElement | null>(null)
 
 
 const basketRef = ref<HTMLElement | null>(null)
-
-/* const handleClickOutside = (e: MouseEvent) => {
-  if (!layout.rightbasket?.show) return
-
-  const target = e.target as Node
-
-  if (basketRef.value && !basketRef.value.contains(target)) {
-    layout.rightbasket.show = false
-  }
-}
- */
 
 const isLoadingVoucher = ref(false)
 const isVoucherInputOpen = ref(false)
@@ -452,15 +415,6 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
                     </Transition>
                 </div>
 
-                <!-- <div class="ml-3 flex h-7 items-center">
-                    <button type="button"
-                        class="relative -m-2 p-2 text-gray-400 hover:text-gray-500"
-                        @click="open = false">
-                        <span class="absolute -inset-0.5"></span>
-                        <span class="sr-only">Close panel</span>
-                        <FontAwesomeIcon icon="fal fa-times" class="" fixed-width aria-hidden="true" />
-                    </button>
-                </div> -->
             </div>
 
             <div v-if="Number(dataSideBasket?.balance) > 0"
@@ -518,20 +472,6 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
                     </div>
                 </div>
 
-                <!-- <div class="grid grid-cols-2 mb-3">
-                    <div>Spend <span class="text-orange-600 text-sm">$74.5</span> more for FREE delivery</div>
-                    <div class="w-full flex items-center">
-                        <div class="w-full rounded-full h-1.5 bg-gray-200 relative overflow-hidden">
-                            <div class="absolute left-0  bg-green-500 top-0 inset-0 w-2/4 transition-all">
-
-                            </div>
-                        </div>
-                    </div>
-                </div> -->
-
-                <!-- <div class="">
-                    <div>Order within <span class="bg-gray-100">7 hours 42 minutes</span> for next day delivery</div>
-                </div> -->
             </div>
 
             <!-- Section: Products List -->
@@ -657,23 +597,6 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
         </div>
 
         <!-- Section: Voucher Code -->
-        <!-- <div class="px-6 mb-4">
-            <div>
-                <div class="text-gray-500 text-sm mb-1">{{ ctrans("Voucher Code") }} :</div>
-                <div class="flex gap-x-4">
-                    <PureInput v-model="voucherCode" :placeholder="ctrans('Enter voucher code')" :styleInput="{ paddingTop: '5px', paddingBottom: '5px' }" />
-                    <Button
-                        :label="ctrans('Add voucher')"
-                        class="shrink-0"
-                            size="xs"
-                        icon="fas fa-plus"
-                        :loading="isLoadingVoucher"
-                        @click="() => onApplyVoucher()"
-                        :disabled="!voucherCode"
-                    />
-                </div>
-            </div>
-        </div> -->
 
         <!-- Section: Missed Offers -->
         <Transition name="slide-to-right">

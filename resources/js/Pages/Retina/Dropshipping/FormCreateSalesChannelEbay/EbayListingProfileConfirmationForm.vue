@@ -286,37 +286,6 @@ import { ctrans } from "@/Composables/useTrans"
                     </div>
                 </div>
 
-<!--                <div class="flex flex-col w-full border rounded-xl">
-                    <div class="bg-gray-100 px-4 py-2">
-                        <span class="font-semibold">{{ ctrans("Shipping Settings") }}</span>
-                    </div>
-                    <div class="grid lg:grid-cols-2">
-                        <div class="flex flex-col gap-2 p-4">
-                            <label class="font-semibold">{{ ctrans("Shipping service") }}</label>
-                            <div class="flex items-center gap-2 w-full md:w-80">
-                                <Select v-model="form.shipping_service"
-                                        @update:model-value="errors.shipping_service = null"
-                                        :options="shippingServices" optionLabel="name" optionValue="value" class="w-full" />
-                                <FontAwesomeIcon v-tooltip="ctrans('Select shipping services')" icon="fal fa-info-circle" class="hidden md:block size-5 text-black" />
-                            </div>
-                            <p v-if="errors.shipping_service" class="text-sm text-red-600 mt-1">{{ errors.shipping_service?.[0] }}</p>
-                        </div>
-
-                        <div class="flex flex-col gap-2 w-full md:w-80 p-4">
-                            <label class="font-semibold">{{ ctrans("Shipping price") }}</label>
-                            <InputNumber v-model="form.shipping_price" @update:model-value="errors.shipping_price = null" inputId="integeronly" fluid />
-                            <p v-if="errors.shipping_price" class="text-sm text-red-600 mt-1">{{ errors.shipping_price?.[0] }}</p>
-                        </div>
-
-                        <div class="flex flex-col gap-2 p-4">
-                            <label class="font-semibold">{{ ctrans("Max dispatch time (day)") }}</label>
-                            <div class="flex items-center gap-2 w-full md:w-80">
-                                <InputNumber v-model="form.shipping_max_dispatch_time" @update:model-value="errors.shipping_max_dispatch_time = null" inputId="integeronly" fluid />
-                            </div>
-                            <p v-if="errors.shipping_max_dispatch_time" class="text-sm text-red-600 mt-1">{{ errors.shipping_max_dispatch_time?.[0] }}</p>
-                        </div>
-                    </div>
-                </div>-->
             </div>
         </div>
 
