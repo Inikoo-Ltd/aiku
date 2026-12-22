@@ -1418,9 +1418,9 @@ test('the calls page lists a person\'s calls, shows a call they never picked up 
         ->json('data'))->firstWhere('ulid', $call->ulid);
 
     expect($rowFor($this->callee))->toMatchArray(['status' => 'missed', 'direction' => 'incoming', 'who' => $this->user->chatName(), 'can_call_back' => true])
-        ->and($rowFor($this->user))->toMatchArray(['status' => 'no_answer', 'direction' => 'outgoing', 'who' => $this->callee->chatName()])
+        ->and($rowFor($this->user, ['filter' => ['global' => $this->callee->username]]))->toMatchArray(['status' => 'no_answer', 'direction' => 'outgoing', 'who' => $this->callee->chatName()])
         ->and($rowFor($this->callee, ['filter' => ['missed' => 1]]))->not->toBeNull()
-        ->and($rowFor($this->user, ['filter' => ['missed' => 1]]))->toBeNull()
+        ->and($rowFor($this->user, ['filter' => ['missed' => 1, 'global' => $this->callee->username]]))->toBeNull()
         ->and($rowFor($this->outsider))->toBeNull();
 
     expect(actingAs($this->callee)->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(1);
