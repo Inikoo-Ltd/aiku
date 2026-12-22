@@ -8,6 +8,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Retina\Dropshipping\CustomerSalesChannel\FetchRetinaCustomerSalesChannelOrders;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Comms\Email\RemindChannelOrdersOnHold;
 use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
@@ -506,6 +507,25 @@ test('polling the order list only asks for awaiting shipment orders and imports 
         && $request->data() === ['order_status' => 'AWAITING_SHIPMENT']);
 });
 
+test('fetch orders names the awaiting tiktok orders with no linked listing, PRE-224', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    $portfolio  = tiktokListedPortfolio($tiktokUser, $this->product, 'TT-FETCH');
+    $channel    = $tiktokUser->customerSalesChannel;
+    $unlinkedId = '5764614130387864'.random_int(10, 99);
+    $linkedId   = '5764614130387865'.random_int(10, 99);
+
+    fakeTiktokOrderIntake(
+        [tiktokOrder($unlinkedId, [['product_id' => 'TT-NOT-LINKED']]), tiktokOrder($linkedId, [['product_id' => 'TT-FETCH']])],
+        ['TT-FETCH' => ['external_product_id' => (string) $portfolio->id], 'TT-NOT-LINKED' => ['external_product_id' => 'seller-own-ref']]
+    );
+
+    $notification = FetchRetinaCustomerSalesChannelOrders::make()->handle($channel);
+
+    expect($notification['status'])->toBe('warning')
+        ->and($notification['description'])->toBe('1 new order was imported. TikTok order '.$unlinkedId.' was not imported: the listing that sold is not linked to a product in My Products.')
+        ->and($channel->orders()->pluck('platform_order_id')->all())->toBe([$linkedId]);
+});
+
 test('dispatch sends the tracking number with the shipping provider matched on the shipper', function (array $fixtures) {
     [$tiktokUser, $order] = $fixtures;
 
@@ -546,6 +566,26 @@ test('an APC dispatch sends the waybill, not the per-parcel item numbers', funct
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/shipping_info/update')
         && $request->data() === ['tracking_number' => '2026110604810790208716', 'shipping_provider_id' => '7117858858072016690']);
+})->depends('webhook for an awaiting shipment order creates the client, the address and one transaction per product');
+
+test('a packeta home delivery handed to BRT in Italy sends the BRT carrier and number when tiktok lists no Packeta', function (array $fixtures) {
+    [$tiktokUser, $order] = $fixtures;
+
+    fakeTiktok([
+        '/shipping_providers' => tiktokOk(['shipping_providers' => [['id' => '7117858858072016701', 'name' => 'Poste Italiane'], ['id' => '7117858858072016702', 'name' => 'BRT']]]),
+        '/shipping_info/update' => tiktokOk([]),
+    ]);
+
+    $shipment = new Shipment([
+        'tracking'     => '2093618575',
+        'trade_as'     => 'Packeta',
+        'api_response' => ['id' => 2093618575, 'courierNumber' => '064123456789012', 'courierCarrierId' => 9103],
+    ]);
+
+    FulfillOrderToTiktok::make()->fulfillBySeller($tiktokUser, $order->platform_order_id, $order, $shipment);
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/shipping_info/update')
+        && $request->data() === ['tracking_number' => '064123456789012', 'shipping_provider_id' => '7117858858072016702']);
 })->depends('webhook for an awaiting shipment order creates the client, the address and one transaction per product');
 
 test('dispatch with an unknown shipper sends the tracking without a provider and a tiktok rejection comes back as an error', function (array $fixtures) {

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Traits;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Models\Helpers\Country;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
@@ -64,9 +65,19 @@ trait WithPrepareTaxNumberValidation
 
         $this->taxNumberCountryIsMissing = !$countryId;
 
-        $this->set('tax_number', [
+        $taxNumber = [
             'number'     => $number,
             'country_id' => $countryId,
-        ]);
+        ];
+
+        $adoszam = CompanyIdLabels::adoszam(Arr::get($taxNumberInput, 'adoszam'));
+        if ($adoszam && preg_replace('/^HU|\D/i', '', $number) === substr($adoszam, 0, 8)) {
+            $taxNumber['adoszam'] = $adoszam;
+            if ($request->has('identity_document_number_alt') && blank($request->input('identity_document_number_alt'))) {
+                $this->set('identity_document_number_alt', $adoszam);
+            }
+        }
+
+        $this->set('tax_number', $taxNumber);
     }
 }

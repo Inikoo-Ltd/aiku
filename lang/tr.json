@@ -17878,5 +17878,11 @@
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Siparişi göndermeden önce teslimat adresini seçin veya siparişi teslim alma olarak ayarlayın.",
     "How to send orders from the stock we keep for you, step by step.": "Sizin için tuttuğumuz stoktan siparişleri adım adım nasıl gönderirsiniz.",
     "The note could not be saved": "Not kaydedilemedi",
-    "Any state": "Herhangi bir durum"
+    "Any state": "Herhangi bir durum",
+    "Send items": "Ürün gönder",
+    "Return whole pallets": "Tam paletleri iade et",
+    "Send items from your stock to any address": "Stoğunuzdaki ürünleri herhangi bir adrese gönderin",
+    "Send your pallets out of the warehouse": "Paletlerinizi depodan gönderin",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Tam paletleri veya kolileri depodan açılmadan gönderin",
+    "This service is available when you have stock with us": "Bu hizmet, bizde stoğunuz olduğunda kullanılabilir"
 }

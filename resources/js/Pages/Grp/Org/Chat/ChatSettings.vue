@@ -11,6 +11,7 @@ import InputText from "primevue/inputtext"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Select from "primevue/select"
 import Checkbox from "primevue/checkbox"
+import DatePicker from "primevue/datepicker"
 import InputNumber from "primevue/inputnumber"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -56,6 +57,7 @@ const props = defineProps<{
         whatsapp_keep_window_open: boolean
         whatsapp_merlin: boolean
         whatsapp_after_hours: boolean
+        holiday: { message: string; from: string | null; until: string | null; timezone: string; state: "on" | "scheduled" | "ended" | null }
         update_route: { name: string; parameters: Record<string, any> }
     } | null
     emailFooters: {
@@ -108,6 +110,43 @@ const outOfHoursForm = useForm({
     whatsapp_keep_window_open: props.outOfHours?.whatsapp_keep_window_open ?? false,
     whatsapp_merlin: props.outOfHours?.whatsapp_merlin ?? false,
     whatsapp_after_hours: props.outOfHours?.whatsapp_after_hours ?? false,
+    holiday_message: props.outOfHours?.holiday.message ?? "",
+    holiday_from: props.outOfHours?.holiday.from ?? null,
+    holiday_until: props.outOfHours?.holiday.until ?? null,
+})
+
+const pad = (value: number) => String(value).padStart(2, "0")
+
+const holidayDate = (key: "holiday_from" | "holiday_until") =>
+    computed<Date | null>({
+        get: () => {
+            const value = outOfHoursForm[key]
+            if (!value) return null
+            const [date, time] = value.split(" ")
+            const [year, month, day] = date.split("-").map(Number)
+            const [hour, minute] = time.split(":").map(Number)
+            return new Date(year, month - 1, day, hour, minute)
+        },
+        set: (value) => {
+            if (value && !outOfHoursForm[key]) {
+                value = new Date(value)
+                key === "holiday_from" ? value.setHours(0, 0) : value.setHours(23, 59)
+            }
+            outOfHoursForm[key] = value
+                ? `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}`
+                : null
+        },
+    })
+
+const holidayFrom = holidayDate("holiday_from")
+const holidayUntil = holidayDate("holiday_until")
+
+const holidayState = computed(() => {
+    const state = props.outOfHours?.holiday.state
+    if (state === "on") return ctrans("On now: every closed reply is the holiday reply")
+    if (state === "scheduled") return ctrans("Scheduled")
+    if (state === "ended") return ctrans("Ended: closed replies are back to normal")
+    return null
 })
 
 const outOfHoursPreview = computed(() => {
@@ -299,6 +338,32 @@ const saveCouriers = () => {
         <div>
             <div class="text-sm font-medium text-gray-700">{{ ctrans("Example of the email") }}</div>
             <div class="mt-1 whitespace-pre-line rounded border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700">{{ outOfHoursPreview }}</div>
+        </div>
+
+        <div class="space-y-3 border-t border-gray-200 pt-5">
+            <div class="flex items-baseline justify-between gap-3">
+                <div class="text-sm font-medium text-gray-700">{{ ctrans("Holiday reply") }}</div>
+                <div v-if="holidayState" class="text-sm" :class="outOfHours.holiday.state === 'on' ? 'text-green-700' : 'text-gray-500'">{{ holidayState }}</div>
+            </div>
+            <p class="text-sm text-gray-500">
+                {{ ctrans("For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.") }}
+            </p>
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+                <DatePicker v-model="holidayFrom" :maxDate="holidayUntil ?? undefined" showTime hourFormat="24" dateFormat="dd/mm/yy" showIcon iconDisplay="input" :placeholder="ctrans('From')" :aria-label="ctrans('From')" />
+                <span class="text-gray-400">–</span>
+                <DatePicker v-model="holidayUntil" :minDate="holidayFrom ?? undefined" showTime hourFormat="24" dateFormat="dd/mm/yy" showIcon iconDisplay="input" :placeholder="ctrans('Until')" :aria-label="ctrans('Until')" />
+                <span class="text-gray-500">{{ outOfHours.holiday.timezone }}</span>
+            </div>
+            <p v-if="outOfHoursForm.errors.holiday_from || outOfHoursForm.errors.holiday_until" class="text-sm text-red-600">{{ outOfHoursForm.errors.holiday_from || outOfHoursForm.errors.holiday_until }}</p>
+            <Textarea
+                id="holiday-message"
+                v-model="outOfHoursForm.holiday_message"
+                rows="6"
+                autoResize
+                class="w-full"
+                :aria-label="ctrans('Holiday reply')"
+                :placeholder="ctrans('For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.')" />
+            <p v-if="outOfHoursForm.errors.holiday_message" class="text-sm text-red-600">{{ outOfHoursForm.errors.holiday_message }}</p>
         </div>
 
         <div class="flex items-start gap-2 border-t border-gray-200 pt-5">

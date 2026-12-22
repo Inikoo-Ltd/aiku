@@ -206,9 +206,11 @@ export function badgeOf(conversation: Conversation): number {
     return conversation.badge_count ?? (countsEveryMessage(conversation) ? conversation.unread_count : Number(conversation.has_mention))
 }
 
-export const mutedDeskIds = computed(() => new Set(verba.conversations.filter((conversation) => conversation.is_muted).map((conversation) => directDeskOf(conversation)?.id)))
+export const mutedDeskIds = computed(() => new Set([...verba.conversations.filter((conversation) => conversation.is_muted).map((conversation) => directDeskOf(conversation)?.id), ...(verba.settings?.muted_desks ?? [])]))
 
-export const badgeOfDesk = (desk: SlackDesk) => (mutedDeskIds.value.has(desk.id) ? 0 : directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions)
+export const isDeskMuted = (desk: SlackDesk) => !!desk.is_muted || mutedDeskIds.value.has(desk.id)
+
+export const badgeOfDesk = (desk: SlackDesk) => (isDeskMuted(desk) ? 0 : directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions)
 
 function clearUnread(conversation: Conversation) {
     conversation.unread_count = 0
@@ -989,7 +991,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     const mentionsMe = !!message && mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId)
     if (isInStream) {
         desk.unread_count += 1
-        if (!desk.is_muted && desk.counts_mentions !== false && (mentionsMe || callsEveryoneIn(message?.nodes))) {
+        if (!isDeskMuted(desk) && desk.counts_mentions !== false && (mentionsMe || callsEveryoneIn(message?.nodes))) {
             desk.unread_mentions += 1
         }
     }
@@ -999,7 +1001,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     const isGroupDirect = isDirect && !desk.other_user_id
     const isWanted = (mentionsMe && wantsPopup("mention")) || (isDirect && wantsPopup(isGroupDirect ? "group" : "direct"))
     const isThreadOnScreen = !isInStream && isSlackThreadOpen(channelId, message?.thread_ts)
-    if (isWanted && !isThreadOnScreen && !desk.is_muted && !mutedDeskIds.value.has(desk.id)) {
+    if (isWanted && !isThreadOnScreen && !isDeskMuted(desk)) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
         void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
@@ -1678,6 +1680,26 @@ export async function toggleStar(target: ChatTarget) {
     verba.settings = await updateVerbaSettings({ desk_starred: starred })
 }
 
+export async function toggleDeskMute(desk: SlackDesk) {
+    if (!verba.settings) {
+        return
+    }
+    const isMuting = !isDeskMuted(desk)
+    const mutedConversation = isMuting ? undefined : verba.conversations.find((conversation) => conversation.is_muted && directDeskOf(conversation)?.id === desk.id)
+    if (mutedConversation) {
+        await toggleMute(mutedConversation)
+    }
+    const mutedDesks = verba.settings.muted_desks ?? []
+    const muted = isMuting ? [...mutedDesks.filter((id) => id !== desk.id), desk.id] : mutedDesks.filter((id) => id !== desk.id)
+    verba.settings.muted_desks = muted
+    desk.is_muted = isMuting
+    if (isMuting) {
+        desk.unread_mentions = 0
+    }
+    verba.settings = await updateVerbaSettings({ desk_muted: muted })
+    reloadDesksSoon()
+}
+
 const CATEGORIES_PREFERENCE = "chat-categories.v1"
 export const CATEGORY_SECTIONS: ChatCategorySection[] = ["verbs", "desks", "ops"]
 export const CATEGORIES_PER_SECTION = 30
@@ -1731,6 +1753,10 @@ async function restoreCategories() {
 function receiveChatLists(payload: Record<string, unknown>) {
     if (verba.settings && Array.isArray(payload.starred)) {
         verba.settings.starred = payload.starred.filter((key): key is string => typeof key === "string")
+    }
+    if (verba.settings && Array.isArray(payload.muted)) {
+        verba.settings.muted_desks = payload.muted.filter((id): id is number => typeof id === "number")
+        reloadDesksSoon()
     }
     if (Array.isArray(payload.categories)) {
         acceptServerCategories(payload.categories)

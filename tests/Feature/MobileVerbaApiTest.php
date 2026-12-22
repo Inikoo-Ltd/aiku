@@ -280,6 +280,25 @@ test('the staff app shows and saves only the Verba choices, which follow the acc
     patchJson(route('grp.api.mobile.verba.settings.update'), ['desk_starred' => ['nope']], $this->headers)->assertUnprocessable();
 });
 
+test('a V·Desk muted from the desk itself is kept per person, told to their other devices and stops counting its mentions', function () {
+    \Illuminate\Support\Facades\Event::fake([\App\Events\StaffChatCategoriesChanged::class]);
+    Sanctum::actingAs($this->me, ['mobile']);
+
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['desk_muted' => [175, '175', 173]], $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.muted_desks', [175, 173]);
+
+    $me = $this->me->fresh();
+    expect(Arr::get($me->settings, 'desk_muted'))->toBe([175, 173])
+        ->and(\App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($me))->toContain(175, 173);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\StaffChatCategoriesChanged::class, fn ($event) => $event->broadcastWith()['muted'] === [175, 173]);
+
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['desk_muted' => []], $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.muted_desks', []);
+    patchJson(route('grp.api.mobile.verba.settings.update'), ['desk_muted' => ['slack-175']], $this->headers)->assertUnprocessable();
+});
+
 test('chat categories are saved per person for Verbs, V·Desks and V·Ops, cleaned up, told to their other devices and read back by the apps and the web', function () {
     \Illuminate\Support\Facades\Event::fake([\App\Events\StaffChatCategoriesChanged::class]);
     Sanctum::actingAs($this->me, ['mobile']);

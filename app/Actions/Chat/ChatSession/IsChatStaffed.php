@@ -19,6 +19,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * agent's browser must have pinged in the last RECENT_PING_MINUTES: any page of the app pings, and
  * an agent otherwise stays online two hours after a quick look, which stopped every out-of-hours
  * answer for that long. Outside both the website chat is in Merlin mode. Reports keep using IsWithinWorkingHours, as they measure hours.
+ * While the shop's holiday reply runs (HELP-5365) chat hours do not count: only an agent online does.
  */
 class IsChatStaffed
 {
@@ -28,7 +29,7 @@ class IsChatStaffed
 
     public function handle(Shop $shop): bool
     {
-        return IsWithinWorkingHours::make()->chatHours()->handle($shop, now())
+        return (SendOutOfHoursReply::holidayEndsAt($shop) === null && IsWithinWorkingHours::make()->chatHours()->handle($shop, now()))
             || ChatAgent::online()->where('is_available', true)->whereBetween('last_heartbeat_at', [now()->subMinutes(self::RECENT_PING_MINUTES), now()])->forShop($shop->id)->exists();
     }
 }

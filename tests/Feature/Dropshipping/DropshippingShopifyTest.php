@@ -16,6 +16,7 @@ use App\Actions\Dropshipping\Bundle\StoreBundle;
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerClient\UpdateCustomerClient;
 use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannel;
+use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\CustomerSalesChannel\SyncCustomerSalesChannelPortfolios;
@@ -517,6 +518,27 @@ test('a channel closed again before its reopen job runs keeps its products off, 
     CloseCustomerSalesChannel::make()->handle($channel);
 
     ReopenCustomerSalesChannelPostActions::run($channel->fresh());
+
+    expect($portfolio->fresh()->status)->toBeFalse();
+});
+
+test('a close job still running after the channel was reopened leaves its products on, PRE-222', function () {
+    $customer = createCustomer($this->shop);
+
+    $login     = StoreShopifyUser::make()->handle($customer, ['name' => 'pre222-reopened-shop']);
+    $channel   = $login->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+
+    $channel->update(['status' => CustomerSalesChannelStatusEnum::CLOSED]);
+    $closingChannel = $channel->fresh();
+    $channel->update(['status' => CustomerSalesChannelStatusEnum::OPEN]);
+
+    CloseCustomerSalesChannelPostActions::run($closingChannel);
+
+    expect($portfolio->fresh()->status)->toBeTrue();
+
+    $channel->update(['status' => CustomerSalesChannelStatusEnum::CLOSED]);
+    CloseCustomerSalesChannelPostActions::run($channel->fresh());
 
     expect($portfolio->fresh()->status)->toBeFalse();
 });

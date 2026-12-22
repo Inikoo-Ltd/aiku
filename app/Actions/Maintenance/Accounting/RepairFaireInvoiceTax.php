@@ -15,6 +15,7 @@ use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\Accounting\Invoice;
+use App\Models\Ordering\Order;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -34,10 +35,10 @@ class RepairFaireInvoiceTax
 
     public string $commandSignature = 'repair:faire_invoice_tax {--from= : Only invoices dated on/after this (Y-m-d)} {--shop= : Shop slug} {--invoice=* : Only these invoice references} {--fix : Rewrite the tax, otherwise only report}';
 
-    public function handle(Invoice $invoice, float $faireTaxAmount): void
+    public function handle(Invoice $invoice, array $faireOrderData): void
     {
         $order = $invoice->order;
-        $order->update(['data->marketplace_tax_amount' => $faireTaxAmount]);
+        UpdateFaireOrder::make()->storeFaireTax($order, $faireOrderData);
 
         CalculateInvoiceTotals::make()->action($invoice->refresh());
         UpdateInvoicePaymentState::run($invoice->refresh());
@@ -95,7 +96,13 @@ class RepairFaireInvoiceTax
                     }
 
                     $updateFaireOrder = UpdateFaireOrder::make();
-                    $faireTaxAmount   = round($updateFaireOrder->getFaireTaxAmount($faireOrderData, $invoice->shop) + $updateFaireOrder->getFaireDamagedTaxAmount($order, $faireOrderData), 2);
+                    $figures          = $updateFaireOrder->getFaireTaxFigures($order, $faireOrderData);
+                    $faireTaxAmount   = Order::marketplaceTaxOn(
+                        $figures['marketplace_tax_amount'],
+                        $figures['marketplace_goods_tax_amount'],
+                        $figures['marketplace_goods_net_amount'],
+                        (float)$invoice->goods_amount - (float)$invoice->amount_off
+                    );
                     if (abs((float)$invoice->tax_amount - $faireTaxAmount) < 0.01) {
                         continue;
                     }
@@ -114,7 +121,7 @@ class RepairFaireInvoiceTax
 
                     if ($command->option('fix')) {
                         $before = [$invoice->tax_amount, $invoice->total_amount, $order->tax_amount, $order->total_amount];
-                        $this->handle($invoice, $faireTaxAmount);
+                        $this->handle($invoice, $faireOrderData);
                         $invoice->refresh();
                         $order->refresh();
                         $record[] = [$invoice->shop->slug, $invoice->reference, $order->reference, ...$before, $invoice->tax_amount, $invoice->total_amount, $order->tax_amount, $order->total_amount];

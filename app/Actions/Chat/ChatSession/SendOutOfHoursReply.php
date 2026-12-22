@@ -58,6 +58,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
 
     public const string SENT_KEY = 'out_of_hours_replied_at';
     public const string CLAIM_KEY = 'claim_details_asked_at';
+    public const string HOLIDAY_SETTING = 'chat.holiday_reply';
 
     public function getJobUniqueId(ChatSession|MetaChatSession $chatSession, ?ChatMessage $trigger = null, bool $answerTried = false): string
     {
@@ -79,19 +80,21 @@ class SendOutOfHoursReply implements ShouldBeUnique
             || $chatSession->is_spam
             || $chatSession->is_rubbish
             || ($chatSession instanceof ChatSession && ($chatSession->is_carrier || $chatSession->is_colleague))
-            || IsChatStaffed::run($shop)
+            || (self::holidayMessage($shop) === null && IsChatStaffed::run($shop))
             || ($chatSession instanceof MetaChatSession && KeepWhatsappWindowOpen::latestIsTap($chatSession))
             || $this->lastAgentMessageAt($chatSession)?->gt(now()->subHour())) {
             return false;
         }
 
-        if (!$answerTried && $chatSession instanceof MetaChatSession && AnswerWhatsappAfterHours::shouldTryOrder($chatSession)) {
+        $onHoliday = self::holidayMessage($shop) !== null;
+
+        if (!$answerTried && !$onHoliday && $chatSession instanceof MetaChatSession && AnswerWhatsappAfterHours::shouldTryOrder($chatSession)) {
             AnswerWhatsappAfterHours::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappAfterHours::DELAY_SECONDS));
 
             return false;
         }
 
-        if (!$answerTried && $chatSession instanceof MetaChatSession && AnswerWhatsappWithMerlin::shouldTry($chatSession)) {
+        if (!$answerTried && !$onHoliday && $chatSession instanceof MetaChatSession && AnswerWhatsappWithMerlin::shouldTry($chatSession)) {
             AnswerWhatsappWithMerlin::dispatch($chatSession)->delay(now()->addSeconds(AnswerWhatsappWithMerlin::DELAY_SECONDS));
 
             return false;
@@ -323,7 +326,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
      *
      * @param  array<int, string>|null  $claimLines
      */
-    public function text(Shop $shop, bool $closedLine, ?array $claimLines, bool $saidWhatTheyNeed, bool $byEmail = false, bool $askForDetails = false): string
+    public function text(Shop $shop, bool $closedLine, ?array $claimLines, bool $saidWhatTheyNeed, bool $byEmail = false, bool $askForDetails = false, bool $withHoliday = true): string
     {
         $locale = $shop->language?->code;
         $next   = IsWithinWorkingHours::make()->nextOpening($shop, now());
@@ -331,8 +334,16 @@ class SendOutOfHoursReply implements ShouldBeUnique
         $toldUs = $claimLines !== null || $saidWhatTheyNeed;
 
         $shopMessage = $byEmail ? trim((string) data_get($shop->settings, 'chat.out_of_hours_message')) : '';
+        $holidayText = $withHoliday ? self::holidayMessage($shop) : null;
 
         $parts = [];
+
+        if ($holidayText !== null) {
+            return implode("\n\n", array_filter([
+                $closedLine ? $holidayText : null,
+                $claimLines !== null ? __('So we can sort this out as soon as we open, please send us:', [], $locale)."\n- ".implode("\n- ", $claimLines) : null,
+            ]));
+        }
 
         if ($closedLine && ($shopMessage === '' || data_get($shop->settings, 'chat.out_of_hours_opening_line') !== false)) {
             $holiday = trim((string) IsWithinWorkingHours::make()->publicHoliday($shop, now($shop->timezoneName()))?->label);
@@ -359,6 +370,32 @@ class SendOutOfHoursReply implements ShouldBeUnique
         }
 
         return implode("\n\n", $parts);
+    }
+
+    /**
+     * The shop's own holiday reply (HELP-5365) while its period runs, null outside it. It
+     * replaces the whole closed reply on every channel, even inside the usual opening hours,
+     * and stops by itself when the period ends.
+     */
+    public static function holidayMessage(Shop $shop, ?Carbon $at = null): ?string
+    {
+        return self::holidayEndsAt($shop, $at) ? trim((string) data_get($shop->settings, self::HOLIDAY_SETTING.'.message')) : null;
+    }
+
+    /**
+     * When the running holiday reply period ends, null when none runs.
+     */
+    public static function holidayEndsAt(Shop $shop, ?Carbon $at = null): ?Carbon
+    {
+        $holiday = (array) data_get($shop->settings, self::HOLIDAY_SETTING, []);
+
+        if (trim((string) Arr::get($holiday, 'message')) === '' || !Arr::get($holiday, 'from') || !Arr::get($holiday, 'until')) {
+            return null;
+        }
+
+        $until = Carbon::parse($holiday['until']);
+
+        return ($at ?? now())->between(Carbon::parse($holiday['from']), $until) ? $until : null;
     }
 
     /**

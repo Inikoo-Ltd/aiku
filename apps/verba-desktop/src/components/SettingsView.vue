@@ -6,7 +6,7 @@ import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, ty
 import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
-import { faArchive, faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
+import { faArchive, faBell, faCheck, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { canZoomIn, canZoomOut, resetZoom, zoomIn, zoomLevel, zoomOut } from "../desktop/zoom"
 import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
@@ -365,7 +365,7 @@ onMounted(async () => {
         <LanguageSetting v-if="category === 'language'" @saved="run(async () => undefined, $event)" @problem="problem = $event" />
         <p v-if="!settings && category !== 'availability' && category !== 'computer' && category !== 'about' && category !== 'language' && category !== 'leavers' && !problem" class="muted-text">{{ t("Loading your settings…") }}</p>
         </div>
-        <Transition name="toast"><p v-if="saved" class="saved" role="status">{{ saved }}</p></Transition>
+        <Transition name="toast"><p v-if="saved" class="saved" role="status"><span class="saved-mark"><Icon :icon="faCheck" /></span>{{ saved }}</p></Transition>
         <p v-if="problem" class="problem save-problem" role="alert">{{ problem }}</p>
         </div>
     </main>
@@ -449,15 +449,37 @@ h1 {
     position: fixed;
     right: 24px;
     bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
     margin: 0;
-    padding: 8px 14px;
-    border-radius: var(--radius);
-    background: #007a5a;
-    color: #ffffff;
+    padding: 8px 16px 8px 9px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--chat-text);
     font-size: 13px;
-    font-weight: 700;
+    line-height: 20px;
     box-shadow: var(--shadow-pop);
+    pointer-events: none;
     z-index: 20;
+}
+
+.saved-mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(43, 172, 118, 0.16);
+    color: #2bac76;
+}
+
+.saved-mark .verba-icon {
+    width: 12px;
+    height: 12px;
+    stroke-width: 2.5;
 }
 
 .save-problem {

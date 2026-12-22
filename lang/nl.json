@@ -11444,5 +11444,11 @@
     "Add at least one item to the order before you submit it.": "Voeg minstens één artikel aan de bestelling toe voordat u deze verstuurt.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Kies het afleveradres, of stel de bestelling in als afhaling, voordat u deze verstuurt.",
     "How to send orders from the stock we keep for you, step by step.": "Stap voor stap bestellingen versturen uit de voorraad die wij voor u bewaren.",
-    "The note could not be saved": "De notitie kon niet worden opgeslagen"
+    "The note could not be saved": "De notitie kon niet worden opgeslagen",
+    "Send items": "Artikelen verzenden",
+    "Return whole pallets": "Hele pallets retourneren",
+    "Send items from your stock to any address": "Verzend artikelen uit uw voorraad naar elk adres",
+    "Send your pallets out of the warehouse": "Laat uw pallets uit het magazijn verzenden",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Laat hele pallets of dozen ongeopend uit het magazijn verzenden",
+    "This service is available when you have stock with us": "Deze dienst is beschikbaar als u voorraad bij ons heeft"
 }

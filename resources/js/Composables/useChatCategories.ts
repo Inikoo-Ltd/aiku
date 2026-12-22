@@ -17,7 +17,7 @@ export interface ChatCategory {
     items: string[]
 }
 
-export type MyChatLists = { starred?: string[]; categories?: ChatCategory[] }
+export type MyChatLists = { starred?: string[]; muted?: number[]; categories?: ChatCategory[] }
 
 export const CHAT_CATEGORY_NAME_LENGTH = 40
 export const CHAT_CATEGORIES_PER_SECTION = 30

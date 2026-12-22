@@ -14576,5 +14576,11 @@
     "Add at least one item to the order before you submit it.": "Aggiungi almeno un articolo all'ordine prima di inviarlo.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Scegli l'indirizzo di consegna, o imposta l'ordine come ritiro, prima di inviarlo.",
     "How to send orders from the stock we keep for you, step by step.": "Come inviare ordini dallo stock che conserviamo per te, passo dopo passo.",
-    "The note could not be saved": "Non è stato possibile salvare la nota"
+    "The note could not be saved": "Non è stato possibile salvare la nota",
+    "Send items": "Invia articoli",
+    "Return whole pallets": "Restituisci pallet interi",
+    "Send items from your stock to any address": "Invia articoli dal tuo stock a qualsiasi indirizzo",
+    "Send your pallets out of the warehouse": "Fai uscire i tuoi pallet dal magazzino",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Fai uscire dal magazzino pallet o scatole intere, non aperti",
+    "This service is available when you have stock with us": "Questo servizio è disponibile quando hai stock presso di noi"
 }

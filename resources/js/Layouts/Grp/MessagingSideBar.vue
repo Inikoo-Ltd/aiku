@@ -17,7 +17,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { compactCount } from "@/Composables/useCompactCount"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faSirenOn, faCarBuilding } from "@fal"
+import { faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStar as faStarRegular, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faLightbulbOn, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faSirenOn, faCarBuilding, faBell, faBellSlash } from "@fal"
 import { faStar as faStarSolid, faEye as faEyeSolid, faMoon as faMoonSolid } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { router, usePage } from "@inertiajs/vue3"
@@ -44,7 +44,7 @@ import { useTruncate } from "@/Composables/useTruncate"
 import { mentionsMe, useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackDesk } from "@/Stores/staff-messaging"
 
-library.add(faSirenOn, faCarBuilding, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
+library.add(faBell, faBellSlash, faSirenOn, faCarBuilding, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
 
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
@@ -932,14 +932,27 @@ onUnmounted(() => {
                         data-rail="row_desk"
                         :key="'desk-' + desk.id"
                         :href="deskHref(desk)"
-                        class="flex h-6 w-full items-center gap-x-2 px-3 hover:bg-[var(--chat-line)]"
+                        class="group flex h-6 w-full items-center gap-x-2 px-3 hover:bg-[var(--chat-line)]"
                         @click.prevent="openDesk(desk)">
                         <FontAwesomeIcon icon="fal fa-hashtag" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                        <span class="min-w-0 truncate text-xs text-[var(--chat-text)]" :class="desk.unread > 0 && 'font-semibold'">{{ desk.name }}</span>
+                        <span class="min-w-0 truncate text-xs" :class="[desk.is_muted ? 'text-[var(--chat-muted)]' : 'text-[var(--chat-text)]', desk.unread > 0 && !desk.is_muted && 'font-semibold']">{{ desk.name }}</span>
                         <FontAwesomeIcon v-if="desk.is_private" icon="fal fa-lock" class="shrink-0 text-[8px] text-[var(--chat-muted)]" v-tooltip="ctrans('Private')" fixed-width :aria-label="ctrans('Private')" />
                         <FontAwesomeIcon v-if="desk.is_starred" icon="fas fa-star" class="shrink-0 text-[9px] text-[var(--chat-yellow)]" v-tooltip="ctrans('Starred')" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon v-if="desk.is_muted" icon="fal fa-bell-slash" class="shrink-0 text-[9px] text-[var(--chat-muted)]" v-tooltip="ctrans('Muted')" fixed-width :aria-label="ctrans('Muted')" />
                         <span class="flex-1" />
-                        <span v-if="desk.mentions > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
+                        <span v-if="store.slackDeskMuteFailed === desk.id" class="shrink-0 text-xxs text-[var(--chat-red)]">{{ ctrans('Not saved') }}</span>
+                        <span v-if="desk.mentions > 0 && !desk.is_muted" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
+                        <span
+                            v-if="store.canToggleDeskMute(desk)"
+                            role="button" tabindex="0"
+                            data-rail="desk_mute"
+                            class="shrink-0 opacity-0 group-hover:opacity-100 focus:opacity-100 text-[var(--chat-muted)] hover:text-[var(--chat-text)]"
+                            v-tooltip="desk.is_muted ? ctrans('Unmute') : ctrans('Mute')"
+                            :aria-label="desk.is_muted ? ctrans('Unmute') : ctrans('Mute')"
+                            @click.stop.prevent="store.toggleDeskMute(desk)"
+                            @keydown.enter.stop.prevent="store.toggleDeskMute(desk)">
+                            <FontAwesomeIcon :icon="desk.is_muted ? 'fal fa-bell' : 'fal fa-bell-slash'" fixed-width aria-hidden="true" />
+                        </span>
                     </a>
                     <a v-if="moreDesks > 0" data-rail="more_desks" :href="route('grp.chat.staff.slack.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="openHiddenDesks">{{ ctrans(':count more in Verba', { count: moreDesks }) }}<span v-if="hiddenDeskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDeskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>

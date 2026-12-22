@@ -30,6 +30,28 @@ use App\Models\Ordering\Transaction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Testing\TestResponse;
+use Inertia\Testing\AssertableInertia;
+
+/**
+ * Product Command & Control sends its data with the page when its cache is warm and defers it when cold.
+ *
+ * @return array<string, mixed>
+ */
+function goodsDashboardProps(TestResponse $response): array
+{
+    $props = [];
+    $response->assertOk()->assertInertia(function (AssertableInertia $page) use (&$props) {
+        $props = $page->toArray()['props'];
+        if (! array_key_exists('rows', $props)) {
+            $page->loadDeferredProps('dashboard', function (AssertableInertia $reload) use (&$props) {
+                $props = $reload->toArray()['props'];
+            });
+        }
+    });
+
+    return $props;
+}
 
 /**
  * Takes one order all the way to a packed delivery note, which is the only state in which all four

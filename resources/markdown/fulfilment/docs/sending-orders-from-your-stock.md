@@ -8,7 +8,7 @@ help_routes: retina.fulfilment.storage.pallet_returns
 ---
 
 <aside class="tldr">
-Go to <b>Storage → Goods Out</b> and press <b>Dropshipping dispatch</b>. Type how many of each item you want, choose whether we send the order or it is collected, set the estimated delivery date and press <b>Submit</b>. We choose which pallets to pick from. You can change or cancel the order until we start picking it. For many orders at once, use <b>Upload orders</b> with a spreadsheet. The <b>Goods Out</b> list shows every order with its status, when it was dispatched and its tracking number.
+Go to <b>Storage → Goods Out</b> and press <b>Send items</b>. Type how many of each item you want, choose whether we send the order or it is collected, set the estimated delivery date and press <b>Submit</b>. We choose which pallets to pick from. You can change or cancel the order until we start picking it. For many orders at once, use <b>Upload orders</b> with a spreadsheet. The <b>Goods Out</b> list shows every order with its status, when it was dispatched and its tracking number.
 </aside>
 
 ## Before you start
@@ -16,17 +16,16 @@ Go to <b>Storage → Goods Out</b> and press <b>Dropshipping dispatch</b>. Type 
 - Log in to your account at the top of this website. If you do not have a login yet, ask us and we will send you one.
 - Your items must already be booked into our warehouse. You can see them, with how many we hold of each, under <b>Inventory</b> in the menu on the left. Your pallets are under <b>Storage → Goods</b>.
 
-## Two kinds of dispatch
+## Send items or return whole pallets
 
-On the <b>Goods Out</b> page there are two buttons:
+On the <b>Goods Out</b> page, <b>Send items</b> sends some of your items to a customer, a shop or another address. This is the one you will use for everyday orders, and the rest of this guide is about it.
 
-- <b>Dropshipping dispatch</b>: send some of your items to a customer, a shop or another address. This is the one you will use for everyday orders, and the rest of this guide is about it.
-- <b>Dispatch</b>: send whole pallets back to you, as they are stored.
+To have whole pallets sent back to you, as they are stored, press <b>Return whole pallets</b> next to it.
 
 ## Create an order
 
 1. Go to <b>Storage → Goods Out</b>.
-2. Press <b>Dropshipping dispatch</b>. A new order opens with the status <b>In process</b>.
+2. Press <b>Send items</b>. A new order opens with the status <b>In process</b>.
 3. Press <b>Edit Customer reference</b> and type your own order number, so you can find the order later. It shows in the list as <b>Your reference</b>.
 
 ### Add the items

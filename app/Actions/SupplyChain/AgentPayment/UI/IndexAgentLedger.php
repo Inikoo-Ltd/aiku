@@ -164,6 +164,7 @@ class IndexAgentLedger extends OrgAction
             ->join('currencies', 'currencies.id', 'agent_payments.currency_id')
             ->where('agent_payments.agent_id', $agent->id)
             ->whereNull('agent_payments.deleted_at')
+            ->tap(AgentPayment::countedInBalance(...))
             ->groupBy('agent_payments.organisation_id', 'currencies.code')
             ->selectRaw('agent_payments.organisation_id, currencies.code as currency_code')
             ->selectRaw('sum(case when agent_payments.type in ('.implode(',', array_fill(0, count($moneyIn), '?')).') then agent_payments.amount else 0 end) as received', $moneyIn)
@@ -460,8 +461,9 @@ class IndexAgentLedger extends OrgAction
                     'org_stock_code'         => $entry->org_stock_code,
                     'organisation_id'        => $entry->organisation_id,
                     'needs_review'           => $entry->needs_review,
+                    'not_paid_yet'           => $entry->isNotPaidYet(),
                     'imported'               => Arr::get($entry->data ?? [], 'source') === ImportAgentLedgerExcel::SOURCE,
-                    'review_reason'          => $entry->review_reason ? __($entry->review_reason) : null,
+                    'review_reason'          => $entry->review_reason ? __($entry->review_reason, ['line' => (string) Arr::get($entry->data ?? [], 'same_as_line', '')]) : null,
                     'update_route'           => $canEdit && !$entry->isRecordedByClient()
                         ? ['name' => 'grp.models.agent_payment.update', 'parameters' => ['agentPayment' => $entry->id]]
                         : null,

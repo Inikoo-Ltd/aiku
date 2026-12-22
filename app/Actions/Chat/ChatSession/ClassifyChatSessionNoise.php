@@ -97,7 +97,7 @@ class ClassifyChatSessionNoise
         // again once somebody is in.
         $closedReplyAsked = data_get($chatSession->metadata, SendOutOfHoursReply::SENT_KEY)
             || data_get($chatSession->metadata, SendOutOfHoursReply::CLAIM_KEY)
-            || (config('chat.out_of_hours_reply') && !IsChatStaffed::run($chatSession->shop));
+            || (config('chat.out_of_hours_reply') && (!IsChatStaffed::run($chatSession->shop) || SendOutOfHoursReply::holidayMessage($chatSession->shop) !== null));
 
         if ($nothingToRead && $chatSession instanceof MetaChatSession && config('chat.noise.greet_bare_hello') && !$closedReplyAsked) {
             SendMetaChatGreeting::run($chatSession);

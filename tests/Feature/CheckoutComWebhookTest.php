@@ -1589,7 +1589,8 @@ test('money for items not shipped stays in credit when no setting asks for a ref
     expect(excessCredit($order))->toBeGreaterThan(0)
         ->and($calls->getArrayCopy())->toBe([])
         ->and(Illuminate\Support\Arr::has($order->refresh()->data, 'excess_refund'))->toBeFalse()
-        ->and((float) $payment->refresh()->total_refund)->toBe(0.0);
+        ->and((float) $payment->refresh()->total_refund)->toBe(0.0)
+        ->and(\App\Actions\Accounting\Payment\RefundPaymentByApi::creditRefundableLeft($payment))->toBe(excessCredit($order));
 });
 
 test('a shop set to refund sends the money for items not shipped back to the card and records it once', function () {
@@ -1993,6 +1994,68 @@ test('the customer page preview of refund to card answers without a confirmed am
         ->assertOk()
         ->assertJsonPath('balance', 5)
         ->assertJsonPath('to_card', 0);
+});
+
+test('balance credit from a refund invoice of a card-paid invoiced order can go back to the card', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1);
+    $refundByApi   = \App\Actions\Accounting\Payment\RefundPaymentByApi::class;
+    $refundBalance = \App\Actions\Accounting\Payment\RefundCustomerBalanceByApi::class;
+
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    $customer           = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());
+    list($order) = createOrderWithCheckoutApiPoint($customer, $this->product, $paymentAccountShop);
+    \App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order);
+    $order->refresh();
+    $invoice = $order->invoices()->firstOrFail();
+
+    $payment = \App\Actions\Accounting\Payment\StorePayment::make()->action($customer, $paymentAccountShop->paymentAccount, [
+        'reference'               => 'pay_test_refund_invoice_credit',
+        'amount'                  => (float) $order->total_amount,
+        'status'                  => PaymentStatusEnum::SUCCESS,
+        'state'                   => PaymentStateEnum::COMPLETED,
+        'type'                    => \App\Enums\Accounting\Payment\PaymentTypeEnum::PAYMENT,
+        'payment_account_shop_id' => $paymentAccountShop->id,
+    ]);
+    \App\Actions\Ordering\Order\AttachPaymentToOrder::make()->action($order, $payment, ['amount' => $payment->amount]);
+    \App\Actions\Accounting\Invoice\AttachPaymentToInvoice::make()->action($invoice, $payment, []);
+
+    expect($refundByApi::creditRefundableLeft($payment))->toBe(0.0);
+
+    $refunded = round((float) $order->total_amount / 2, 2);
+    $refund   = \App\Actions\Accounting\Invoice\StoreRefund::make()->action($invoice, []);
+    $refund->update(['order_id' => $order->id, 'total_amount' => -$refunded, 'in_process' => false]);
+    \App\Actions\Ordering\Order\AddBalanceFromExcessPaymentOrder::make()->action($order->refresh());
+
+    $options = $refundByApi::refundOptions($payment->refresh());
+    expect($refunded)->toBeGreaterThan(0)
+        ->and(Illuminate\Support\Arr::has($order->refresh()->data, 'excess_refund'))->toBeFalse()
+        ->and((float) $refund->refresh()->payment_amount)->toBe(-$refunded)
+        ->and($refundBalance::ledgerBalance($customer))->toBe($refunded)
+        ->and($refundByApi::creditRefundableLeft($payment))->toBe($refunded)
+        ->and($options['blocked'])->toBeNull()
+        ->and($options['refund_invoices'])->toBe([])
+        ->and($options['credit'])->toBe(['balance' => $refunded, 'max' => $refunded])
+        ->and($refundBalance::plan($customer)['to_card'])->toBe($refunded);
+
+    $moveCredit = fn (float $amount) => \App\Actions\Accounting\CreditTransaction\StoreCreditTransaction::make()->action($customer, [
+        'amount' => $amount,
+        'type'   => \App\Enums\Accounting\CreditTransaction\CreditTransactionTypeEnum::PAYMENT,
+    ], notifyCustomer: false);
+    $moveCredit(-$refunded);
+    $spent = $refundByApi::refundOptions($payment);
+    expect($spent['credit'])->toBeNull()
+        ->and($spent['blocked'])->toContain('refund invoice')
+        ->and($refundBalance::plan($customer)['to_card'])->toBe(0.0);
+    $moveCredit($refunded);
+
+    $refundByApi::partialMock()->shouldReceive('refundAtCheckout')->once()->andReturn('act_test_refund_invoice_credit');
+    $result = $refundBalance::make()->handle($customer, $refunded);
+
+    expect($result['to_card'])->toBe($refunded)
+        ->and($result['balance'])->toBe(0.0)
+        ->and((float) $payment->refresh()->total_refund)->toBe($refunded)
+        ->and($refundByApi::creditRefundableLeft($payment))->toBe(0.0)
+        ->and($refundBalance::plan($customer)['to_card'])->toBe(0.0);
 });
 
 test('a checkout reloaded while its card payment is still pending waits for it instead of offering the card form again', function () {

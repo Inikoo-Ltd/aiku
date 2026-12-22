@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Fulfilment\Pallet\UI;
 
+use App\Actions\Retina\Fulfilment\PalletReturn\UI\GetRetinaDispatchActions;
 use App\Actions\Retina\Fulfilment\Pallet\WithRetinaPalletSubNavigation;
 use App\Actions\Retina\Fulfilment\UI\ShowRetinaStorageDashboard;
 use App\Actions\RetinaAction;
@@ -165,19 +166,7 @@ class IndexRetinaPallets extends RetinaAction
             ];
         }
 
-        if ($fulfilmentCustomer->number_pallets_status_storing) {
-            $actions[] =
-                [
-                    'type'  => 'button',
-                    'style' => 'create',
-                    'label' => __('New Dispatch'),
-                    'route'   => [
-                        'method'     => 'post',
-                        'name'       => 'retina.models.pallet-return.store',
-                        'parameters' => []
-                    ]
-                ];
-        }
+        $actions = array_merge($actions, GetRetinaDispatchActions::run($fulfilmentCustomer, false));
 
         return Inertia::render(
             'Storage/RetinaPallets',

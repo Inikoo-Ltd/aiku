@@ -1258,6 +1258,25 @@ test('right bar V·Desks, as Slack lists them: the desks the viewer is in or sta
     expect(actingAs($this->stranger)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk()->json('desks'))->toBe([]);
 });
 
+test('a V·Desk muted from the right bar shows as muted with its mention dropped, and unmuting brings the mention back', function () {
+    slackDirectSetup($this);
+    ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+    ($this->post)(1, ['text' => "hi <@UVIEW{$this->s}>"]);
+    $this->channel->members()->create(['slack_user_id' => "UVIEW{$this->s}"]);
+    $deskOf = fn () => collect(actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk()->json('desks'))->keyBy('id')->get($this->channel->id);
+
+    expect($deskOf())->toMatchArray(['is_muted' => false, 'mentions' => 1]);
+
+    actingAs($this->viewer)->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->channel->id]]);
+    $response = actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk();
+    expect($response->json('muted_desks'))->toBe([$this->channel->id])
+        ->and($deskOf())->toMatchArray(['is_muted' => true, 'mentions' => 0])
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->listProps($this->group, $this->viewer->fresh())['desk_muted'])->toBe([$this->channel->id]);
+
+    actingAs($this->viewer)->patchJson(route('grp.models.profile.update'), ['desk_muted' => []]);
+    expect($deskOf())->toMatchArray(['is_muted' => false, 'mentions' => 1]);
+});
+
 test('DM names for the whole list come in two queries and match naming each DM on its own', function () {
     SlackUser::create(['slack_id' => "UBOB{$this->s}", 'display_name' => 'Bob', 'real_name' => 'Bob Real']);
     SlackUser::create(['slack_id' => "UCAT{$this->s}", 'real_name' => 'Cat Real']);

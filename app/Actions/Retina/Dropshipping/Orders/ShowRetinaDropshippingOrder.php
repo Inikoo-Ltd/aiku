@@ -21,6 +21,7 @@ use App\Actions\Ordering\Transaction\UI\IndexNonProductItems;
 use App\Actions\Ordering\Transaction\UI\IndexTransactions;
 use App\Actions\Retina\UI\Layout\GetPlatformLogo;
 use App\Actions\RetinaAction;
+use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Actions\Traits\WithOrderSummaryPackaging;
 use App\Enums\Catalogue\Review\ReviewScopeEnum;
 use App\Enums\UI\Ordering\RetinaOrderTabsEnum;
@@ -50,22 +51,13 @@ class ShowRetinaDropshippingOrder extends RetinaAction
 {
     use \App\Actions\Traits\WithLineTaxCategories;
     use GetPlatformLogo;
+    use WithRetinaCustomerOwnedRouteModels;
     use WithOrderForbiddenCountryCheck;
     use WithOrderSummaryPackaging;
 
     public function handle(Order $order): Order
     {
         return $order;
-    }
-
-    public function authorize(ActionRequest $request): bool
-    {
-        $customerSalesChannel = $request->route('customerSalesChannel');
-        if ($customerSalesChannel->customer_id == $this->customer->id) {
-            return true;
-        }
-
-        return false;
     }
 
     public function asController(CustomerSalesChannel $customerSalesChannel, Order $order, ActionRequest $request): Order

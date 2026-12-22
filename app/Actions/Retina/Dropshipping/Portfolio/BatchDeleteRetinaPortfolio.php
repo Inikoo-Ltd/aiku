@@ -26,7 +26,8 @@ class BatchDeleteRetinaPortfolio extends RetinaAction
 
     public function handle(CustomerSalesChannel $customerSalesChannel, array $modelData): void
     {
-        $portfolios = Portfolio::whereIn('id', Arr::get($modelData, 'portfolios'))
+        $portfolios = Portfolio::where('customer_sales_channel_id', $customerSalesChannel->id)
+            ->whereIn('id', Arr::get($modelData, 'portfolios'))
             ->with('customerSalesChannel.platform')
             ->get();
 

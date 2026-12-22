@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\TaxNumber;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Actions\Helpers\TaxNumber\Concerns\HasTaxNumberType;
 use App\Enums\Helpers\TaxNumber\TaxNumberTypeEnum;
 use App\Models\Accounting\Invoice;
@@ -25,6 +26,7 @@ class StoreTaxNumber
 
     public function handle(Shop|Customer|Invoice $owner, array $modelData = [], bool $strict = true): TaxNumber
     {
+        $adoszam = Arr::pull($modelData, 'adoszam');
 
         $country = Country::find($modelData['country_id']);
         if ($country) {
@@ -49,6 +51,8 @@ class StoreTaxNumber
                 $taxNumber = ValidateGBTaxNumber::run($taxNumber);
             }
         }
+
+        CompanyIdLabels::keepAdoszam($owner, $adoszam, $taxNumber->number);
 
         return $taxNumber;
     }

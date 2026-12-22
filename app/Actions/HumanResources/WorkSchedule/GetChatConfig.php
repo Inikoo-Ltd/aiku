@@ -2,6 +2,7 @@
 
 namespace App\Actions\HumanResources\WorkSchedule;
 
+use App\Actions\Chat\ChatSession\SendOutOfHoursReply;
 use App\Actions\Chat\ChatSession\IsChatStaffed;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
 use App\Models\Catalogue\Shop;
@@ -81,9 +82,10 @@ class GetChatConfig
         int $currentDayOfWeek,
         string $timezone
     ): array {
-        $isTodayWorkingDay = (bool) ($todaySchedule?->is_working_day ?? false);
+        $holidayEndsAt = SendOutOfHoursReply::holidayEndsAt($shop);
+        $isTodayWorkingDay = !$holidayEndsAt && ($todaySchedule?->is_working_day ?? false);
         $reason = $isTodayWorkingDay ? 'outside_working_hours' : 'non_working_day';
-        $nextOpening = IsWithinWorkingHours::make()->chatHours()->nextOpening($shop, now());
+        $nextOpening = $this->nextOpening($shop, $holidayEndsAt, $timezone);
 
         return [
             'reason' => $reason,
@@ -95,13 +97,40 @@ class GetChatConfig
             'next_opening' => $nextOpening
                 ? [
                     'day_of_week' => $nextOpening['opens']->isoWeekday(),
-                    'day_name'    => $this->dayNameFromIso($nextOpening['opens']->isoWeekday()),
+                    'day_name'    => $nextOpening['opens']->gt(now()->addDays(6))
+                        ? $nextOpening['opens']->copy()->setTimezone($timezone)->locale(app()->getLocale())->isoFormat('dddd D MMMM')
+                        : $this->dayNameFromIso($nextOpening['opens']->isoWeekday()),
                     'start'       => $shop->organisation->formatClockTime($nextOpening['opens']),
                     'end'         => $shop->organisation->formatClockTime($nextOpening['closes']),
                     'timezone'    => $timezone,
                 ]
                 : null,
         ];
+    }
+
+    /**
+     * After a holiday reply that ends at or during the shop's chat hours, chat opens again at that
+     * moment, that same day.
+     *
+     * @return array{opens: Carbon, closes: Carbon}|null
+     */
+    private function nextOpening(Shop $shop, ?Carbon $holidayEndsAt, string $timezone): ?array
+    {
+        $chatHours = IsWithinWorkingHours::make()->chatHours();
+
+        if (!$holidayEndsAt) {
+            return $chatHours->nextOpening($shop, now());
+        }
+
+        $endsAt = $holidayEndsAt->copy()->setTimezone($timezone);
+
+        if (!$chatHours->handle($shop, $endsAt)) {
+            return $chatHours->nextOpening($shop, $endsAt);
+        }
+
+        $sameDay = $chatHours->nextOpening($shop, $endsAt->copy()->startOfDay()->subSecond());
+
+        return $sameDay ? ['opens' => $endsAt, 'closes' => $sameDay['closes']] : null;
     }
 
     private function dayNameFromIso(int $dayOfWeekIso): string

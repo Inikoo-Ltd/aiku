@@ -3569,5 +3569,11 @@
     "Add at least one item to the order before you submit it.": "Pirms nosūtīšanas pievienojiet pasūtījumam vismaz vienu preci.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Pirms nosūtīšanas izvēlieties piegādes adresi vai iestatiet pasūtījumu kā saņemšanu uz vietas.",
     "How to send orders from the stock we keep for you, step by step.": "Kā soli pa solim nosūtīt pasūtījumus no krājumiem, ko glabājam jūsu vietā.",
-    "The note could not be saved": "Piezīmi neizdevās saglabāt"
+    "The note could not be saved": "Piezīmi neizdevās saglabāt",
+    "Send items": "Nosūtīt preces",
+    "Return whole pallets": "Atgriezt veselas paletes",
+    "Send items from your stock to any address": "Nosūtiet preces no sava krājuma uz jebkuru adresi",
+    "Send your pallets out of the warehouse": "Izsūtiet savas paletes no noliktavas",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Izsūtiet veselas paletes vai kastes no noliktavas neatvērtas",
+    "This service is available when you have stock with us": "Šis pakalpojums ir pieejams, ja jums pie mums ir krājumi"
 }

@@ -93,6 +93,7 @@ class AnswerWhatsappAfterHours
             self::answeredSince($metaChatSession, $latest)                                             => 'The customer has not written since the last after-hours answer.',
             count(self::answersThisWait($metaChatSession)) >= self::MAX_ANSWERS                        => 'Two after-hours answers were already sent in this wait.',
             IsChatStaffed::run($shop)                                                                  => 'The shop is open or someone is on chat: leave it to staff.',
+            SendOutOfHoursReply::holidayMessage($shop) !== null                                        => 'The shop is on holiday: customers get its holiday reply.',
             default                                                                                    => null,
         };
     }

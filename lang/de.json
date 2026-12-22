@@ -28449,5 +28449,11 @@
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Wählen Sie die Lieferadresse oder legen Sie die Bestellung als Abholung fest, bevor Sie sie absenden.",
     "How to send orders from the stock we keep for you, step by step.": "So versenden Sie Schritt für Schritt Bestellungen aus dem Bestand, den wir für Sie lagern.",
     "The note could not be saved": "Die Notiz konnte nicht gespeichert werden",
-    "Any state": "Beliebiger Zustand"
+    "Any state": "Beliebiger Zustand",
+    "Send items": "Artikel versenden",
+    "Return whole pallets": "Ganze Paletten zurücksenden",
+    "Send items from your stock to any address": "Artikel aus Ihrem Bestand an eine beliebige Adresse versenden",
+    "Send your pallets out of the warehouse": "Ihre Paletten aus dem Lager versenden",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Ganze Paletten oder Kartons ungeöffnet aus dem Lager versenden",
+    "This service is available when you have stock with us": "Dieser Service ist verfügbar, wenn Sie Bestand bei uns haben"
 }

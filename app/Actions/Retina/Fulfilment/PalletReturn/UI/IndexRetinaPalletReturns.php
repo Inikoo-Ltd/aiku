@@ -113,34 +113,7 @@ class IndexRetinaPalletReturns extends RetinaAction
 
         $fulfilmentCustomer = $this->customer->fulfilmentCustomer;
 
-        $actions = [];
-
-        // if (!app()->environment('production')) {
-        $actions = [
-            $fulfilmentCustomer->number_pallets_status_storing ? [
-                'type'    => 'button',
-                'style'   => 'create',
-                'tooltip' => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? __('Create new dispatch (whole goods)') : __('Create new dispatch'),
-                'label'   => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? __('Dispatch') : __('Dispatch'),
-                'route'   => [
-                    'method'     => 'post',
-                    'name'       => 'retina.models.pallet-return.store',
-                    'parameters' => []
-                ]
-            ] : false,
-            $this->customer->fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? [
-                'type'    => 'button',
-                'style'   => 'create',
-                'tooltip' => __('Create new dispatch (Selected SKOs)'),
-                'label'   => __('Dropshipping dispatch'),
-                'route'   => [
-                    'method'     => 'post',
-                    'name'       => 'retina.models.pallet-return-stored-items.store',
-                    'parameters' => []
-                ]
-            ] : false,
-        ];
-        // }
+        $actions = GetRetinaDispatchActions::run($fulfilmentCustomer, false);
 
         return Inertia::render(
             'Storage/RetinaPalletReturns',

@@ -1216,6 +1216,57 @@ test('assigning a conversation nobody holds creates the assignment instead of le
         ->and($session->assignments()->where('status', ChatAssignmentStatusEnum::ACTIVE->value)->count())->toBe(1);
 });
 
+test('during a holiday reply period the chat is answered with it even inside opening hours (HELP-5365)', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-24 11:00', 'Europe/London'));
+
+    $session = ChatSession::create([
+        'ulid'                    => (string) Str::ulid(),
+        'status'                  => ChatSessionStatusEnum::WAITING,
+        'channel'                 => ChatChannelEnum::WEBSITE,
+        'shop_id'                 => $this->shop->id,
+        'last_visitor_message_at' => now(),
+    ]);
+
+    expect(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($session))->toBeFalse();
+
+    $settings = $this->shop->fresh()->settings ?? [];
+    data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING, [
+        'message' => 'Closed for the holidays.',
+        'from'    => now()->subDay()->toISOString(),
+        'until'   => now()->addDay()->toISOString(),
+    ]);
+    $this->shop->update(['settings' => $settings]);
+
+    expect(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($session))->toBeTrue()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole()->message_text)->toBe('Closed for the holidays.');
+
+    $shop   = $this->shop->fresh();
+    $widget = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($shop, true);
+    expect(\App\Actions\Chat\ChatSession\IsChatStaffed::run($shop))->toBeFalse()
+        ->and($widget['is_online'])->toBeFalse()
+        ->and($widget['offline_info']['reason'])->toBe('non_working_day');
+
+    data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING.'.until', now()->addDays(10)->toISOString());
+    $this->shop->update(['settings' => $settings]);
+    $nextOpening = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($this->shop->fresh(), true)['offline_info']['next_opening'];
+    expect($nextOpening['day_name'])->toMatch('/\d/');
+
+    foreach (['10:00', '12:00'] as $endsAt) {
+        data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING.'.until', \Illuminate\Support\Carbon::parse("2026-09-28 $endsAt", 'Europe/London')->utc()->toISOString());
+        $this->shop->update(['settings' => $settings]);
+        $nextOpening = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($this->shop->fresh(), true)['offline_info']['next_opening'];
+        expect($nextOpening['day_of_week'])->toBe(1)
+            ->and($nextOpening['start'])->toContain(substr($endsAt, 0, 2));
+    }
+
+    data_forget($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING);
+    $this->shop->update(['settings' => $settings]);
+    outOfHoursTestCleanUp($schedule, [$session]);
+});
+
 test('staff can flag a closed-now reply as wrong, but not an ordinary message', function () {
     config(['chat.out_of_hours_reply' => true]);
     fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class);

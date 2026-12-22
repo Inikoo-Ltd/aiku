@@ -1314,6 +1314,12 @@ test('the window question skips a polite no-thanks and a sales pitch, and names 
     $read($eori, ['about_existing_order' => 0.96, 'wants_something' => 0.05] + $politeAnswers);
     expect($keep::qualifies($eori->refresh()))->toBeTrue();
 
+    $settings = $this->shop->fresh()->settings;
+    $this->shop->update(['settings' => data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING, ['message' => 'Closed for the holidays.', 'from' => now()->subDay()->toISOString(), 'until' => now()->addDay()->toISOString()])]);
+    expect($keep::qualifies($eori->refresh()))->toBeFalse();
+    data_forget($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING);
+    $this->shop->update(['settings' => $settings]);
+
     $pitch = noiseTestWhatsappSession($this->shop->fresh(), '+447500000622', 'We are a brand of woven fabrics and would like to introduce our products to you.');
     $read($pitch, ['act' => ['choice' => 'asking', 'probability' => 0.97], 'wants_something' => 0.98, 'selling_to_us' => 0.95]);
     expect($keep::qualifies($pitch->refresh()))->toBeFalse();

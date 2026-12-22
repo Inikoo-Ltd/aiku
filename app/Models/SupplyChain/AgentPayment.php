@@ -22,6 +22,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Models\Traits\HasHistory;
 use App\Models\Traits\InGroup;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
@@ -132,6 +133,8 @@ class AgentPayment extends Model implements Auditable
 
     public const int MONEY_REQUEST_TRANSFER_DAYS = 3;
 
+    public const string NOT_PAID_YET = 'not_paid_yet';
+
     /**
      * When a transfer the client sent against a money request should reach the agent's bank.
      */
@@ -142,6 +145,23 @@ class AgentPayment extends Model implements Auditable
         }
 
         return $this->date?->copy()->addDays(self::MONEY_REQUEST_TRANSFER_DAYS);
+    }
+
+    /**
+     * A line copied from the agent's sheet before it was paid: it stays out of the client's balance until it gets a date.
+     */
+    public function isNotPaidYet(): bool
+    {
+        return $this->date === null && (bool) ($this->data[self::NOT_PAID_YET] ?? false);
+    }
+
+    /**
+     * Leaves out the lines that are not paid yet, as the client's balance does.
+     */
+    public static function countedInBalance(Builder $query): void
+    {
+        $query->where(fn ($query) => $query->whereNotNull('agent_payments.date')
+            ->orWhereRaw("coalesce(agent_payments.data->>'".self::NOT_PAID_YET."', 'false') <> 'true'"));
     }
 
     /**

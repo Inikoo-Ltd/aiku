@@ -73,13 +73,17 @@ class CopySlackMessageFile
         if (!$slackId || !$channel || $channel->is_ignored) {
             return null;
         }
-        if (!$channel->is_public) {
-            return $this->handlePrivate($message, (array) $file);
+        if ($channel->is_public) {
+            $workspace = SlackWorkspace::forChannel($channel);
+            $slackFile = $this->copy($message, (array) $file, $workspace?->client(), $workspace?->botToken ?: null, false);
+        } else {
+            $slackFile = $this->handlePrivate($message, (array) $file);
+        }
+        if ($slackFile && $channel->detached_at !== null) {
+            CopyDetachedSlackChannel::make()->refreshFiles($message);
         }
 
-        $workspace = SlackWorkspace::forChannel($channel);
-
-        return $this->copy($message, (array) $file, $workspace?->client(), $workspace?->botToken ?: null, false);
+        return $slackFile;
     }
 
     /**
@@ -139,7 +143,7 @@ class CopySlackMessageFile
             return null;
         }
         $isDirect = SlackChannel::keptDirect()->whereKey($channel->id)->exists();
-        if (!$isDirect && !SlackChannel::keptPrivate()->whereKey($channel->id)->exists()) {
+        if (!$isDirect && !SlackChannel::keptPrivate()->whereKey($channel->id)->exists() && !SlackChannel::movedPrivate()->whereKey($channel->id)->exists()) {
             return null;
         }
         if (!$isDirect && $channel->is_member) {

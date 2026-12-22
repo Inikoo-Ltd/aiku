@@ -30,6 +30,8 @@ use App\Http\Resources\CRM\Livechat\ChatAgentResource;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\ChatKnowledgeEntry;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -286,7 +288,8 @@ class ShowChatSettings extends OrgAction
     {
         return [
             'message'      => data_get($shop->settings, 'chat.out_of_hours_message', ''),
-            'opening_line' => SendOutOfHoursReply::make()->text($shop, true, null, true),
+            'opening_line' => SendOutOfHoursReply::make()->text($shop, true, null, true, withHoliday: false),
+            'holiday'      => $this->getHolidayReplyProps($shop),
             'show_opening_line' => data_get($shop->settings, 'chat.out_of_hours_opening_line') !== false,
             'whatsapp_keep_window_open' => (bool) data_get($shop->settings, KeepWhatsappWindowOpen::SETTING),
             'whatsapp_merlin'           => (bool) data_get($shop->settings, AnswerWhatsappWithMerlin::SETTING),
@@ -298,6 +301,30 @@ class ShowChatSettings extends OrgAction
                     'shop'         => $shop->slug,
                 ],
             ],
+        ];
+    }
+
+    /**
+     * @return array{message: string, from: ?string, until: ?string, timezone: string, state: ?string}
+     */
+    private function getHolidayReplyProps(Shop $shop): array
+    {
+        $holiday  = (array) data_get($shop->settings, SendOutOfHoursReply::HOLIDAY_SETTING, []);
+        $timezone = $shop->timezoneName();
+        $local    = fn (?string $at) => $at ? Carbon::parse($at)->setTimezone($timezone)->format('Y-m-d H:i') : null;
+        $until    = Arr::get($holiday, 'until') ? Carbon::parse($holiday['until']) : null;
+
+        return [
+            'message'  => (string) Arr::get($holiday, 'message', ''),
+            'from'     => $local(Arr::get($holiday, 'from')),
+            'until'    => $local(Arr::get($holiday, 'until')),
+            'timezone' => $timezone,
+            'state'    => match (true) {
+                !$until                                           => null,
+                SendOutOfHoursReply::holidayMessage($shop) !== null => 'on',
+                $until->isPast()                                  => 'ended',
+                default                                           => 'scheduled',
+            },
         ];
     }
 

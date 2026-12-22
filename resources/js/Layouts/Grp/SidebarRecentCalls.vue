@@ -19,6 +19,7 @@ import { useStaffMessaging } from "@/Stores/staff-messaging"
 library.add(faArrowDown, faArrowUp, faPhone, faPhoneSlash)
 
 const SHOWN_CALLS = 4
+const RECENT_HOURS = 12
 
 const calls = useStaffCalls()
 const messaging = useStaffMessaging()
@@ -52,7 +53,10 @@ watch(() => calls.active, (active, previous) => {
     if (previous && !active) load()
 })
 
-const shownCalls = computed(() => (recentCalls.value ?? []).slice(0, SHOWN_CALLS))
+const shownCalls = computed(() => {
+    const cutoff = Date.now() - RECENT_HOURS * 3600_000
+    return (recentCalls.value ?? []).filter(row => row.status === "live" || new Date(row.started_at).getTime() >= cutoff).slice(0, SHOWN_CALLS)
+})
 const missedCount = computed(() => verbaMissedCalls())
 const isBad = (row: CallRow) => ["missed", "no_answer", "declined"].includes(row.status)
 const whenLabel = (iso: string) => useFormatTime(iso, { formatTime: isToday(new Date(iso)) ? "HH:mm" : "d MMM" })
@@ -110,12 +114,12 @@ const callBack = (row: CallRow) => {
             <span v-for="row in 2" :key="'call-skeleton-' + row" class="skeleton block h-3 rounded" :class="row === 2 ? 'w-2/3' : 'w-4/5'" />
         </div>
         <button v-else-if="loadFailed" type="button" class="px-3 py-1 text-xxs text-[var(--chat-red)] hover:underline" @click="load">{{ ctrans("Your calls could not be loaded, try again") }}</button>
-        <div v-else-if="!shownCalls.length" class="px-3 py-1 text-xxs text-[var(--chat-muted)]">{{ ctrans("No calls yet") }}</div>
+        <div v-else-if="!recentCalls?.length" class="px-3 py-1 text-xxs text-[var(--chat-muted)]">{{ ctrans("No calls yet") }}</div>
         <a
-            v-if="shownCalls.length"
+            v-if="recentCalls?.length"
             data-rail="calls_history"
             :href="route('grp.chat.staff.calls.index')"
             class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline"
-            @click.prevent="router.visit(route('grp.chat.staff.calls.index'))">{{ ctrans("Show more") }}</a>
+            @click.prevent="router.visit(route('grp.chat.staff.calls.index'))">{{ ctrans("All calls") }}</a>
     </div>
 </template>

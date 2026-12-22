@@ -117,7 +117,7 @@ class CopySlackMessageFiles
     private static function channels(bool $private): \Illuminate\Database\Eloquent\Builder
     {
         return $private
-            ? SlackChannel::where(fn ($query) => $query->whereIn('id', SlackChannel::keptPrivate()->select('id'))->orWhereIn('id', SlackChannel::keptDirect()->select('id')))
+            ? SlackChannel::where(fn ($query) => $query->whereIn('id', SlackChannel::keptPrivate()->select('id'))->orWhereIn('id', SlackChannel::movedPrivate()->select('id'))->orWhereIn('id', SlackChannel::keptDirect()->select('id')))
             : SlackChannel::where('is_public', true)->where('is_ignored', false);
     }
 

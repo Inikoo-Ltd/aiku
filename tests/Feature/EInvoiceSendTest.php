@@ -1234,6 +1234,10 @@ test('a Romanian company not registered for VAT gets its CUI on the invoice PDF,
         ->and($labels::printedTaxNumber('RO', null, false))->toBeNull()
         ->and($labels::printedTaxNumber('ES', 'ES B12345674', false))->toBe(['label' => null, 'number' => 'ES B12345674'])
         ->and($labels::printedTaxNumber('DE', 'DE 123456789', false))->toBeNull()
+        ->and($labels::printedTaxNumber('HU', 'HU 25338357-2-42', false))->toBe(['label' => 'Adószám', 'number' => '25338357-2-42'])
+        ->and($labels::printedTaxNumber('HU', '25338357-2-42', null))->toBe(['label' => 'Adószám', 'number' => '25338357-2-42'])
+        ->and($labels::printedTaxNumber('HU', 'HU25338357242', false))->toBe(['label' => 'Adószám', 'number' => '25338357-2-42'])
+        ->and($labels::printedTaxNumber('HU', 'HU 25338357', false))->toBeNull()
         ->and($labels::printedTaxNumber('DE', 'DE 123456789', true))->toBe(['label' => null, 'number' => 'DE 123456789']);
 
     $address         = $this->customer->address;

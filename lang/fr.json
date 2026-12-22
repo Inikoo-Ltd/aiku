@@ -28581,5 +28581,11 @@
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Choisissez l'adresse de livraison, ou indiquez que la commande est un retrait, avant de l'envoyer.",
     "How to send orders from the stock we keep for you, step by step.": "Comment envoyer des commandes à partir du stock que nous gardons pour vous, étape par étape.",
     "The note could not be saved": "La note n'a pas pu être enregistrée",
-    "Any state": "Tous les états"
+    "Any state": "Tous les états",
+    "Send items": "Envoyer des articles",
+    "Return whole pallets": "Retourner des palettes entières",
+    "Send items from your stock to any address": "Envoyez des articles de votre stock à n'importe quelle adresse",
+    "Send your pallets out of the warehouse": "Faites sortir vos palettes de l'entrepôt",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Faites sortir de l'entrepôt des palettes ou des cartons entiers, non ouverts",
+    "This service is available when you have stock with us": "Ce service est disponible lorsque vous avez du stock chez nous"
 }

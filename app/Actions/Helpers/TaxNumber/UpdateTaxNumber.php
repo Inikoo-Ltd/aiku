@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\TaxNumber;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Actions\Helpers\TaxNumber\Concerns\HasTaxNumberType;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Helpers\TaxNumber\TaxNumberStatusEnum;
@@ -23,6 +24,7 @@ class UpdateTaxNumber
 
     public function handle(TaxNumber $taxNumber, array $modelData, bool $strict = true): TaxNumber
     {
+        $adoszam = Arr::pull($modelData, 'adoszam');
         $oldTaxNumber = $taxNumber->replicate();
 
         $oldChecksumData = array($taxNumber->number, $taxNumber->country_id);
@@ -63,6 +65,8 @@ class UpdateTaxNumber
                 $taxNumber = ValidateGBTaxNumber::run($taxNumber, $oldTaxNumber);
             }
         }
+
+        CompanyIdLabels::keepAdoszam($taxNumber->owner, $adoszam, $taxNumber->number);
 
         return $taxNumber;
     }

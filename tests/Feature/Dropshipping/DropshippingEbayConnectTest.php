@@ -194,7 +194,7 @@ test('an eBay channel with listings is never folded into an open sibling of the 
 test('a new eBay channel authorised with an account the customer already sells on joins that channel and says so', function () {
     $customer = ebayConnectCustomer($this->shop);
     $selling  = ebayConnectSellingChannel($this, $customer, 'gaiaspirit', 'EBAY-GAIA');
-    $selling->update(['step' => EbayUserStepEnum::COMPLETED]);
+    $selling->update(['step' => EbayUserStepEnum::COMPLETED, 'marketplace' => 'EBAY_DE']);
 
     $fresh  = StoreEbayUser::make()->handle($customer, ['name' => 'second-try']);
     $minted = $fresh->customerSalesChannel;
@@ -206,6 +206,7 @@ test('a new eBay channel authorised with an account the customer already sells o
     $notice = session(CallbackRetinaEbayUser::NOTICE_SESSION_KEY);
 
     expect($fresh->refresh()->customer_sales_channel_id)->toBe($selling->customer_sales_channel_id)
+        ->and($fresh->marketplace)->toBe('EBAY_DE')
         ->and($minted->refresh()->status)->toBe(CustomerSalesChannelStatusEnum::CLOSED)
         ->and($notice['refused'])->toBeFalse()
         ->and($notice['message'])->toContain('gaiaspirit');
