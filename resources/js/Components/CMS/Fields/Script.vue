@@ -20,26 +20,17 @@ const extensions = [javascript(), css(), html()]
 
 const hasBase64Files = computed(() => (model.value ?? "").includes(";base64,"))
 
-// const view = shallowRef<EditorView>()
-
 const handleReady = (payload: { view: EditorView }) => {
-    // console.log('payload', payload)
-    // view.value = payload.view
 }
 
 // Apply code and emit updated modelValue
 const applyCode = () => {
-    // model.value = code.value
-    //   emit("update:modelValue", code.value)
 }
 
 </script>
 
 <template>
     <div class="overflow-ellipsis max-w-72 overflow-hidden">
-        <!-- <div class="flex justify-end mb-3">
-            <Button label="Apply" type="save" size="xs" @click="applyCode" />
-        </div> -->
 
         <Codemirror
             v-model="model"

@@ -96,16 +96,7 @@ const currentQuantity = computed(() => {
   const quantity = Number(get(localBasket.value, 'quantity_ordered') ?? 0)
 
     return quantityNew
-    // if ( quantityNew === 0) {
-    //     return 0
-    // } else {
-    //     if (quantity !== 0 && quantityNew === 0) {
-    //         return quantity
-    //     }
         
-    //     return quantityNew
-
-    // }
 })
 
 
@@ -202,9 +193,6 @@ const onAddToBasket = async (product: ProductResource, basket: any) => {
 
 
         set(layout, ['family_page', 'productInBasket', 'list'], updatedList)
-        // router.reload({
-        //     only: ['iris', 'data'],
-        // })
 
         product.transaction_id = response.data?.transaction_id
         basket.quantity_ordered = response.data?.quantity_ordered
@@ -414,7 +402,6 @@ watch(
 </script>
 
 <template>
-    <!-- <pre>{{ props.hasInBasket }}</pre> -->
     <div class="group relative">
         <!-- State awal: qty 0, tampilkan icon + -->
         <button v-if="showChartButton" @click.stop.prevent="instantAddToBasket" :style="buttonStyle"

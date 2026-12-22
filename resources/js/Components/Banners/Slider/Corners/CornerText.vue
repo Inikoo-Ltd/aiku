@@ -5,7 +5,6 @@
   -->
 
 <script setup lang="ts">
-// import { CornerData } from '@/types/BannerWorkshop'
 import { useRemoveHttps } from '@/Composables/useRemoveHttps'
 
 const props = defineProps<{
@@ -21,8 +20,6 @@ const props = defineProps<{
     }
     swiperRef?: Element 
 }>()
-
-// console.log(props)
 
 </script>
 

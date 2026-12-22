@@ -100,22 +100,6 @@ onMounted(async () => {
         set(announcementDataSettings.value, 'position', 'top-bar')
     }
 
-    // // Set default value publish_start
-    // if(!get(announcementDataSettings.value, 'publish_start.type', false)) {
-    //     set(announcementDataSettings.value, 'publish_start', {
-    //         type: 'instant',
-    //         scheduled: null
-    //     })
-    // }
-
-    // // Set default value publish_finish
-    // if(!get(announcementDataSettings.value, 'publish_finish.type', false)) {
-    //     set(announcementDataSettings.value, 'publish_finish', {
-    //         type: 'infinite',
-    //         scheduled: null
-    //     })
-    // }
-
     emits('onMounted')
 })
 
@@ -293,11 +277,6 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
 
                     <div v-else class="bg-slate-200 px-4 py-2 rounded text-gray-500 italic">
                         <li class="list-none list-inside">
-                            <!-- <template v-if="spec.when === 'contain'">If <span class="italic">contain</span> <span class="font-bold">{{ spec.url }}</span> in the <Tag label="URL" /></template>
-                            <template v-if="spec.when === 'matches'">If <Tag label="URL" /><span class="italic">matches</span> in <span class="font-bold">{{ spec.url }}</span> </template>
-                            <div @click="() => onDeleteSpecific(specIndex)" class="px-1 py-px inline cursor-pointer text-red-300 hover:text-red-500">
-                                <FontAwesomeIcon icon='fal fa-times' class='' fixed-width aria-hidden='true' />
-                            </div> -->
                             {{ ctrans("No selected page yet") }}
                         </li>
                     </div>
@@ -467,7 +446,6 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                             type="radio"
                             class="cursor-pointer h-4 w-4 border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                         />
-                        <!-- <label for="inp-publish-schedule" class="block text-sm/6 font-medium cursor-pointer ">Scheduled</label> -->
                         <VueDatePicker
                             :modelValue="announcementData.schedule_at"
                             @update:modelValue="(e) => announcementData.schedule_at = e"
@@ -514,7 +492,6 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                             type="radio"
                             class="cursor-pointer h-4 w-4 border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                         />
-                        <!-- <label for="inp-finish-scheduled" class="block text-sm/6 font-medium cursor-pointer ">Scheduled</label> -->
                         <VueDatePicker
                             :modelValue="announcementData.schedule_finish_at"
                             @update:modelValue="(e) => announcementData.schedule_finish_at = e"

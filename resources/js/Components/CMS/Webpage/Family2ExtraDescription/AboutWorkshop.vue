@@ -181,7 +181,6 @@ const saveDescription = debounce(async (key: string, value: string) => {
     <div class="grid gap-0 lg:gap-4 items-stretch" :class="layoutClasses.wrapper" :style="containerStyle" >
         <!-- LEFT -->
         <div class="flex flex-col h-full text-center md:text-left" :class="layoutClasses.left">
-     <!--        <div :class="layoutClasses.description" class="text-[#334155]" v-html="cleanedDescription" /> -->
              <div :class="layoutClasses.description" class="text-[#334155]">
                 <EditorV2 :model-value="props.fieldValue?.family?.description_extra"
                     @update:model-value="(e) => saveDescription('description_extra', e)"

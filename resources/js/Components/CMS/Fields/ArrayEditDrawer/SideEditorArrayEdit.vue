@@ -12,12 +12,6 @@ const emit = defineEmits<{
   (e: 'update:modelValue', value: PaddingMarginModel): void
 }>()
 
-/* const onSaveWorkshopFromId = (blockId: number, from?: string) => {
-  emit("update:modelValue", modelValue.value);
-};
-
-provide("onSaveWorkshopFromId", onSaveWorkshopFromId); */
-
 </script>
 
 <template>

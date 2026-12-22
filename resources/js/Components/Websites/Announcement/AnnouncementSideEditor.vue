@@ -50,29 +50,4 @@ onMounted(() => {
         :uploadImageRoute
     />
 
-    <!-- <Accordion :value="openFieldWorkshop" @update:value="(e) => openFieldWorkshop = e">
-        <AccordionPanel v-for="(bprint, index) in blueprint" :key="index" :value="index">
-            <AccordionHeader>
-                <div>
-                    <Icon v-if="bprint.icon" :data="bprint.icon" />
-                    {{ get(bprint, 'name', 'No name') }}
-                </div>
-            </AccordionHeader>
-            <AccordionContent class="px-0">
-                <div class="">
-                    <div v-for="(form, index) of bprint.replaceForm.filter((item)=>item.type != 'hidden')" :key="form.key" class="">
-                        <component 
-                            :is="getComponent(form.type)" 
-                            :key="form.key"
-                            :modelValue="getFormValue(announcementData, form.key)"
-                            v-bind="form?.props_data" 
-                            @update:modelValue="newValue => emits('update:modelValue', setFormValue(modelValue, form.key, newValue))"
-                        />
-
-                    </div>
-                </div>
-            </AccordionContent>
-        </AccordionPanel>
-    </Accordion> -->
-
 </template>

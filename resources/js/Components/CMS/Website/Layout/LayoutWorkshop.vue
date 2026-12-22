@@ -66,10 +66,6 @@ const handleLayoutChange = (layout: string) => {
   })
 }
 
-/* const handlePublishLayout = () => {
-  emit('publish:layout', props.data.layout)
-} */
-
 onMounted(() => {
   if (!props.data.layout?.color) {
     emit('update:layout', [...colorThemes[0]])

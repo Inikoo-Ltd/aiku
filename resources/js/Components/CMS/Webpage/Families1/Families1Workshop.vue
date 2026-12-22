@@ -59,7 +59,6 @@ const selectedSubDepartment = ref<null | {
   image?: string
 }>(null)
 
-/* const showDialog = ref(false) */
 const layout: any = inject("layout", {})
 const visibleDrawer = inject('visibleDrawer', undefined)
 
@@ -67,7 +66,6 @@ const bKeys = Blueprint?.blueprint?.map(b => b?.key?.join("-")) || []
 
 const allItems = computed(() => [
   ...(props.modelValue?.families || []),
-  /*   ...(props.modelValue?.collections || []) */
 ])
 
 const responsiveGridClass = computed(() => {

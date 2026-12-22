@@ -18,7 +18,6 @@ const handleColorChange = (newColor: any) => {
   const rgba = `rgba(${newColor.rgba.r}, ${newColor.rgba.g}, ${newColor.rgba.b}, ${newColor.rgba.a})`
   localColor.value = rgba
   model.value = rgba
-  /* onSaveWorkshopFromId(side_editor_block_id, 'ColorProperty') */
   emits('update:modelValue', rgba)
 }
 </script>

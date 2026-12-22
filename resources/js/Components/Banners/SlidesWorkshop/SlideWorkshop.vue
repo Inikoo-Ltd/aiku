@@ -171,9 +171,6 @@ defineExpose({
                     <!-- Fields: Top left, Top middle, etc -->
                     <dd class="flex text-sm text-gray-700 sm:mt-0 w-full">
                         <div class="relative flex-grow">
-                            <!-- <pre>{{ fieldData.name }}</pre>
-                            <pre>{{ props.modelValue }}</pre>
-                            <pre>{{ fieldData }}</pre> -->
                             <component :is="getComponent(fieldData.type)" :model-value="getValue(fieldData)"
                                 @update:modelValue="setValue(fieldData, $event)" :fieldName="fieldData.name"
                                 :fieldData="fieldData" :key="fieldKey(fieldData, index)" :counter="false"

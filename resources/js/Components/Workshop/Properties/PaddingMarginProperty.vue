@@ -39,9 +39,6 @@ const emits = defineEmits<{
     (e: 'update:modelValue', value: string | number): void
 }>()
 
-/* const onSaveWorkshopFromId: Function = inject('onSaveWorkshopFromId', (e?: number) => { console.log('onSaveWorkshopFromId not provided') })
-const side_editor_block_id = inject('side_editor_block_id', () => { console.log('side_editor_block_id not provided') }) */
-
 // Check if all padding values are the same
 const arePaddingValuesSame = (padding) => {
     if (!padding) return false
@@ -59,7 +56,6 @@ const changePaddingToSameValue = (newVal: number) => {
             model.value[key].value = newVal; // Set value to 99
         }
     }
-   /*  onSaveWorkshopFromId(side_editor_block_id) */
     emits('update:modelValue', model.value)
 }
 
@@ -104,7 +100,6 @@ const changePaddingToSameValue = (newVal: number) => {
                     ]"
                     class="pr-1 relative inline-flex h-3 w-6 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75"
                 >
-                    <!-- <span class="sr-only">Use setting</span> -->
                     <span aria-hidden="true" :class="isPaddingUnitLinked ? 'translate-x-3' : 'translate-x-0'"
                         class="pointer-events-none inline-block h-full w-1/2 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out" />
                 </Switch>

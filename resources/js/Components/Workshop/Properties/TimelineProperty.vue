@@ -10,15 +10,6 @@ library.add(faExclamation, faBorderTop, faBorderLeft, faBorderBottom, faBorderRi
 
 const emit = defineEmits(['update:modelValue']);
 
-/* const props = defineProps({
-    modelValue: {
-        type: Object,
-        required: true,
-    },
-});
-
-const data = ref(props.modelValue) */
-
 const model = defineModel()
 
 const blueprint = [
