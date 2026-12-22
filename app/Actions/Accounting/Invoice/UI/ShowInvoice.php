@@ -212,10 +212,6 @@ class ShowInvoice extends OrgAction
             [
                 [
                     'label'       => __('Total'),
-                    // 'styleField'    => [
-                    //     'background' => '#000',
-                    //     'color' => '#fff',
-                    // ],
                     'price_total' => $invoice->total_amount
                 ],
             ],

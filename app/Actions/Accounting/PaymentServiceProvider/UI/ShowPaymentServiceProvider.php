@@ -68,24 +68,6 @@ class ShowPaymentServiceProvider extends OrgAction
                             'title' => __('Payment service provider')
                         ],
                     'title' => $paymentServiceProvider->slug,
-                    /* 'actions' => [
-                         $this->canEdit ? [
-                             'type'  => 'button',
-                             'style' => 'edit',
-                             'route' => [
-                                 'name'       => preg_replace('/show$/', 'edit', $request->route()->getName()),
-                                 'parameters' => array_values($request->route()->originalParameters())
-                             ]
-                         ] : false,
-                         $this->canDelete ? [
-                             'type'  => 'button',
-                             'style' => 'delete',
-                             'route' => [
-                                 'name'       => 'grp.org.accounting.org_payment_service_providers.remove',
-                                 'parameters' => array_values($request->route()->originalParameters())
-                             ]
-                         ] : false
-                     ], */
                     'meta'  => [
                         [
                             'name'     => trans_choice('account | accounts', $paymentServiceProvider->stats->number_payment_accounts),
@@ -170,15 +152,6 @@ class ShowPaymentServiceProvider extends OrgAction
             ->table(
                 IndexPaymentAccounts::make()->tableStructure(
                     parent: $paymentServiceProvider,
-                    //            modelOperations: [
-                    //                'createLink' => $this->canEdit ? [
-                    //                    'route' => [
-                    //                        'name'       => 'grp.org.accounting.org_payment_service_providers.show.payment-accounts.create',
-                    //                        'parameters' => array_values($request->route()->originalParameters())
-                    //                    ],
-                    //                    'label' => __('payment account')
-                    //                ] : false,
-                    //            ],
                     prefix: PaymentServiceProviderTabsEnum::PAYMENT_ACCOUNTS->value
                 )
             )
