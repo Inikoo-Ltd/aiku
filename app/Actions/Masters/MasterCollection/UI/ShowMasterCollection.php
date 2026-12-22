@@ -10,24 +10,17 @@
 
 namespace App\Actions\Masters\MasterCollection\UI;
 
-use App\Actions\Catalogue\Collection\UI\IndexCollectionsInMasterCollection;
 use App\Actions\OrgAction;
 use App\Actions\Helpers\History\UI\IndexHistory;
-use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsInMasterCollection;
 use App\Actions\Masters\MasterCollection\GetMasterCollectionsImages;
-use App\Actions\Masters\MasterCollection\GetMasterCollectionsInMasterCollection;
-use App\Actions\Masters\MasterProductCategory\UI\IndexMasterFamiliesInMasterCollection;
 use App\Actions\Masters\MasterProductCategory\UI\ShowMasterDepartment;
 use App\Actions\Masters\MasterShop\UI\ShowMasterShop;
 use App\Actions\Traits\Authorisations\WithMastersAuthorisation;
 use App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum;
 use App\Enums\UI\SupplyChain\MasterCollectionTabsEnum;
 use App\Http\Resources\Catalogue\CollectionsResource;
-use App\Http\Resources\Catalogue\FamiliesInCollectionResource;
 use App\Http\Resources\History\HistoryResource;
-use App\Http\Resources\Masters\MasterCollectionsResource;
 use App\Http\Resources\Masters\MasterCollectionTimeSeriesResource;
-use App\Http\Resources\Masters\MasterProductsResource;
 use App\Models\Masters\MasterCollection;
 use App\Models\Masters\MasterProductCategory;
 use App\Models\Masters\MasterShop;

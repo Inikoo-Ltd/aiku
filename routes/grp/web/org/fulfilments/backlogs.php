@@ -7,7 +7,6 @@
  * copyright 2026
 */
 
-use App\Actions\Fulfilment\PalletReturn\UI\IndexPalletReturns;
 use App\Actions\Fulfilment\PalletReturn\UI\ShowPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\UI\ShowPalletReturnsBacklog;
 use App\Actions\Fulfilment\PalletReturn\UI\ShowStoredItemReturn;

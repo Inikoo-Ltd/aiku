@@ -10,7 +10,6 @@ namespace App\Actions\Fulfilment\PalletReturn\Notifications;
 
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreRetinaFulfilmentCustomerNotification;
 use App\Actions\OrgAction;
-use App\Events\BroadcastFulfilmentCustomerNotification;
 use App\Models\Fulfilment\PalletReturn;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;

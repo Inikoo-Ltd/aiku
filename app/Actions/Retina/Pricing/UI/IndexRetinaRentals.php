@@ -13,7 +13,6 @@ use App\Actions\Retina\Fulfilment\UI\IndexRetinaPricing;
 use App\Actions\RetinaAction;
 use App\Enums\Billables\Rental\RentalStateEnum;
 use App\Http\Resources\Fulfilment\RentalsResource;
-use App\Http\Resources\Fulfilment\ServicesResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Billables\Rental;
 use App\Models\Fulfilment\Fulfilment;
