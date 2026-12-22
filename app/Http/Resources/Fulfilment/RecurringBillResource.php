@@ -38,10 +38,7 @@ class RecurringBillResource extends JsonResource
                 [
                     [
                         "label" => __("total"),
-                        // "quantity" => 0000000,
-                        // "price_base" => 55555555,
                         "price_total" => $recurringBill->total,
-                        // "information" => 777777,
                     ],
                 ],
             ],

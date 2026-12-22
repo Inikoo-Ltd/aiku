@@ -52,13 +52,11 @@ class SelectOrgPaymentServiceProvidersResource extends JsonResource
                             'type'     => 'input',
                             'label'    => __('Code'),
                             'required' => true,
-                         /*    'column'   => '1/2' */
                         ],
                         'name' => [
                             'type'     => 'input',
                             'label'    => __('Name'),
                             'required' => true,
-                       /*      'column'   => '1/2' */
                         ],
                         ...$additionalFields
                     ]

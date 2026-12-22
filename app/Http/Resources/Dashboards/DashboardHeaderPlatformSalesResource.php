@@ -130,15 +130,6 @@ class DashboardHeaderPlatformSalesResource extends JsonResource
                 'align'             => 'right',
                 'scope'             => 'invoices'
             ],
-//            'invoices_delta' => [
-//                'formatted_value'   => 'Δ 1Y',
-//                'tooltip'           => $deltaTooltip,
-//                'currency_type'     => 'always',
-//                'data_display_type' => 'always',
-//                'sortable'          => true,
-//                'align'             => 'right',
-//                'scope'             => 'invoices'
-//            ]
         ];
 
         $salesColumns = [
@@ -158,15 +149,6 @@ class DashboardHeaderPlatformSalesResource extends JsonResource
                 'align'             => 'right',
                 'scope'             => 'sales_external'
             ],
-//            'sales_external_delta' => [
-//                'formatted_value'   => 'Δ 1Y',
-//                'tooltip'           => $deltaTooltip,
-//                'currency_type'     => 'shop',
-//                'data_display_type' => 'always',
-//                'sortable'          => true,
-//                'align'             => 'right',
-//                'scope'             => 'sales_external'
-//            ]
         ];
 
         $salesOrgCurrencyColumns = [
@@ -186,15 +168,6 @@ class DashboardHeaderPlatformSalesResource extends JsonResource
                 'align'             => 'right',
                 'scope'             => 'sales_org_currency_external'
             ],
-//            'sales_org_currency_external_delta' => [
-//                'formatted_value'   => 'Δ 1Y',
-//                'tooltip'           => $deltaTooltip,
-//                'currency_type'     => 'org',
-//                'data_display_type' => 'always',
-//                'sortable'          => true,
-//                'align'             => 'right',
-//                'scope'             => 'sales_org_currency_external'
-//            ],
         ];
 
         $salesGrpCurrencyColumns = [
@@ -214,15 +187,6 @@ class DashboardHeaderPlatformSalesResource extends JsonResource
                 'align'             => 'right',
                 'scope'             => 'sales_grp_currency_external'
             ],
-//            'sales_grp_currency_external_delta' => [
-//                'formatted_value'   => 'Δ 1Y',
-//                'tooltip'           => $deltaTooltip,
-//                'currency_type'     => 'grp',
-//                'data_display_type' => 'always',
-//                'sortable'          => true,
-//                'align'             => 'right',
-//                'scope'             => 'sales_grp_currency_external'
-//            ]
         ];
 
         $salesPercentage = [

@@ -52,10 +52,6 @@ class FulfilmentTransactionsResource extends JsonResource
             'edit_type'         => $this->edit_type ?? null,
             'is_auto_assign'    => $this->is_auto_assign,
             'discount'          => (int) $this->discount
-            // 'historic_assets_id'=> $this->historic_assets_id
-
-
-
         ];
     }
 }

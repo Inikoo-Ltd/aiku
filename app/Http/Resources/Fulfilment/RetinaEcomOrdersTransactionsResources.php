@@ -30,7 +30,6 @@ class RetinaEcomOrdersTransactionsResources extends JsonResource
 
     public function toArray($request): array
     {
-        // dd($this);
         $order = $this;
         $media = null;
         if ($order->product_image_id) {
