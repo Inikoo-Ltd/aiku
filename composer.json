@@ -48,7 +48,7 @@
     "kyon147/laravel-shopify": "^27.1",
     "laravel/framework": "^13.0",
     "laravel/horizon": "^5",
-    "laravel/mcp": "^0.8",
+    "laravel/mcp": "^1.0",
     "laravel/octane": "^2.6",
     "laravel/passkeys": "^0.3",
     "laravel/passport": "^13.0",

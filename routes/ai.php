@@ -9,6 +9,7 @@
 use App\Actions\Helpers\Ticket\StoreTicketUpload;
 use App\Http\Middleware\EnsureCanUseMcp;
 use App\Http\Middleware\LogMcpRequest;
+use App\Http\Middleware\RememberMcpClientName;
 use App\Mcp\Servers\AikuServer;
 use App\Mcp\Servers\AlertServer;
 use App\Mcp\Servers\VerbaAgentServer;
@@ -48,7 +49,7 @@ Route::get('/.well-known/oauth-authorization-server/{path}', $authorizationServe
     ->where('path', '.*')
     ->name('aiku.mcp.oauth.authorization-server.nested');
 
-Mcp::web('/mcp/aiku', AikuServer::class)->middleware(['auth:mcp,mcp-oauth', EnsureCanUseMcp::class, 'bind_group', LogMcpRequest::class]);
+Mcp::web('/mcp/aiku', AikuServer::class)->middleware(['auth:mcp,mcp-oauth', EnsureCanUseMcp::class, 'bind_group', LogMcpRequest::class, RememberMcpClientName::class]);
 Mcp::web('/mcp/verba-routine', VerbaRoutineServer::class)->middleware(['auth:mcp,mcp-oauth', EnsureCanUseMcp::class, 'bind_group', LogMcpRequest::class]);
 Mcp::web('/mcp/verba-agents', VerbaAgentServer::class)->middleware(['auth:mcp,mcp-oauth', EnsureCanUseMcp::class, 'bind_group', LogMcpRequest::class]);
 Mcp::web('/mcp/alerts', AlertServer::class)->middleware(['auth:mcp,mcp-oauth', EnsureCanUseMcp::class, 'bind_group', LogMcpRequest::class]);

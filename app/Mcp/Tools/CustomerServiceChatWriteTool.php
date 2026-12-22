@@ -39,7 +39,7 @@ use App\Enums\CRM\Livechat\ChatIntentEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Enums\SysAdmin\McpChange\McpChangeTypeEnum;
-use App\Listeners\RememberMcpClientName;
+use App\Http\Middleware\RememberMcpClientName;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\MetaChatSession;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
@@ -49,7 +49,6 @@ use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
@@ -343,7 +342,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             $chatSession,
             $request->user(),
             $text,
-            $request->sessionId() ? Cache::get(RememberMcpClientName::key($request->sessionId())) : null
+            RememberMcpClientName::nameFor($request)
         );
 
         $questions = array_values(array_filter(array_map(fn (array $question) => [

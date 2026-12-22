@@ -20,6 +20,7 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Methods\CallTool;
 use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\ToolInvoker;
 use Laravel\Mcp\Transport\JsonRpcRequest;
 use Laravel\Mcp\Transport\JsonRpcResponse;
 
@@ -42,7 +43,7 @@ class CallToolWithApproval extends CallTool
 
         $arguments = (array) ($request->params['arguments'] ?? []);
         if ($tool && (new Request($arguments))->anyFilled(VerbaRoutineServer::REFUSED_ARGUMENTS[$tool::class] ?? [])) {
-            return $this->toJsonRpcResponse($request, Response::error('A file cannot be sent from here: the person could not see it before saying yes. Nothing was sent. Do not retry with the file.'), $this->serializable($tool));
+            return $this->answer($request, $tool, Response::error('A file cannot be sent from here: the person could not see it before saying yes. Nothing was sent. Do not retry with the file.'));
         }
         $previews  = $tool && in_array($tool::class, self::PREVIEWING, true);
         $isPreview = $previews && !(new Request($arguments))->boolean('confirm');
@@ -54,22 +55,42 @@ class CallToolWithApproval extends CallTool
         /** @var User $user */
         $user = auth()->user();
         if (!StartVerbaRoutine::isFor($user)) {
-            return $this->toJsonRpcResponse($request, Response::error('Changes are not possible here for this user. Nothing was changed. Do not retry.'), $this->serializable($tool));
+            return $this->answer($request, $tool, Response::error('Changes are not possible here for this user. Nothing was changed. Do not retry.'));
         }
 
         $preview = null;
         if ($previews) {
-            $response = $this->callHandler(fn () => $tool->handle(new Request(Arr::except($arguments, ['confirm', 'confirm_token', 'request_text']))), $request);
+            $response = $this->invoker()->called(fn () => $tool->handle(new Request(Arr::except($arguments, ['confirm', 'confirm_token', 'request_text']))), $request);
             $previewed = $response->isError() ? [] : (json_decode((string) $response->content(), true) ?? []);
             $preview   = $previewed['preview'] ?? null;
             if (!is_array($preview)) {
-                return $this->toJsonRpcResponse($request, $response, $this->serializable($tool));
+                return $this->answer($request, $tool, $response);
             }
             $arguments['confirm_token'] = $previewed['confirm_token'] ?? null;
         }
 
         $answer = RequestVerbaApproval::run($user, $tool, $arguments, $preview);
 
-        return $this->toJsonRpcResponse($request, Response::text($answer), $this->serializable($tool));
+        return $this->answer($request, $tool, Response::text($answer));
+    }
+
+    private function answer(JsonRpcRequest $request, Tool $tool, Response $response): JsonRpcResponse
+    {
+        return $this->invoker()->answer($request, $tool, $response);
+    }
+
+    private function invoker(): ToolInvoker
+    {
+        return new class () extends ToolInvoker {
+            public function answer(JsonRpcRequest $request, Tool $tool, Response $response): JsonRpcResponse
+            {
+                return $this->toJsonRpcResponse($request, $response, $this->serializable($tool));
+            }
+
+            public function called(callable $handler, JsonRpcRequest $request): mixed
+            {
+                return $this->callHandler($handler, $request);
+            }
+        };
     }
 }
