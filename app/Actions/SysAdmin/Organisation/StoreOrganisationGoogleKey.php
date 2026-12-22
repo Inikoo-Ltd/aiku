@@ -24,6 +24,7 @@ class StoreOrganisationGoogleKey
         $organisation->update(
             [
                 'settings' => [
+                    ...$organisation->settings ?? [],
                     'google' => [
                         'id'     => $modelData['google_cloud_client_id'],
                         'secret' => $modelData['google_cloud_client_secret'],

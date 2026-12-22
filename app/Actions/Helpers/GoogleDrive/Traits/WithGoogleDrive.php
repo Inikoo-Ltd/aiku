@@ -120,15 +120,19 @@ trait WithGoogleDrive
         }
         file_put_contents($tokenPath, json_encode($client->getAccessToken()));
 
-        $this->update($organisation, [
-            'settings' => [
-                'google' => [
-                    ...$organisation->settings['google'] ?? [],
-                    'token' => $client->getAccessToken()
-                ]
-            ]
-        ]);
+        $this->storeGoogleDriveToken($organisation, $client->getAccessToken());
 
         return redirect()->route('grp.sysadmin.settings.edit');
+    }
+
+    /**
+     * @param array<string, mixed> $token
+     */
+    private function storeGoogleDriveToken(Organisation $organisation, array $token): void
+    {
+        $settings = $organisation->settings ?? [];
+        data_set($settings, 'google.token', $token);
+
+        $this->update($organisation, ['settings' => $settings]);
     }
 }
