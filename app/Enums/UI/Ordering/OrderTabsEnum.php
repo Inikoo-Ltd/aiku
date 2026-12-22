@@ -19,7 +19,6 @@ enum OrderTabsEnum: string
     case TRANSACTIONS                       = 'transactions';
     case MARKETING                          = 'marketing';
 
-    // case HISTORY
     case HISTORY           = 'history';
 
     case PAYMENTS                    = 'payments';

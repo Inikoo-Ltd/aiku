@@ -58,6 +58,7 @@ class LanguageSeeder extends Seeder
             'uk'      => 'Українська',
         ];
 
+        // languages.json is the list POEditor returns from https://api.poeditor.com/v2/languages/available
         $languages = json_decode(Storage::disk('datasets')->get('languages.json'));
 
         // Build a quick lookup of available flag filenames in public/flags (e.g., 'ae.png')
