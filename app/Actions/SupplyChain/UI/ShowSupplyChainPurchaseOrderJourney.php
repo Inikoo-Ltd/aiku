@@ -251,7 +251,7 @@ class ShowSupplyChainPurchaseOrderJourney extends OrgAction
             {$this->containersLateral()}
             {$this->linesLateral('purchase_order_transactions.purchase_order_id = po.id')}
             {$this->draftLinesLateral()}
-            where {$this->openPurchaseOrderCondition()}{$supplierCondition}{$agentCondition}".($purchaseOrderId ? ' and po.id = :purchase_order_id' : ''),
+            where {$this->openPurchaseOrderCondition($purchaseOrderId !== null && !$supplier)}{$supplierCondition}{$agentCondition}".($purchaseOrderId ? ' and po.id = :purchase_order_id' : ''),
             [
                 'group_id'                => $this->group->id,
                 'finished_since'          => $finishedSince,
@@ -365,13 +365,20 @@ class ShowSupplyChainPurchaseOrderJourney extends OrgAction
             left join organisations agent_organisations on agent_organisations.id = agents.organisation_id';
     }
 
-    private function openPurchaseOrderCondition(): string
+    /**
+     * The board drops a settled order once its goods are placed. One order looked up on its own keeps its plan, as its
+     * clean hand over, and the agent fee that follows it, are still judged against it.
+     */
+    private function openPurchaseOrderCondition(bool $keepsSettled): string
     {
+        $settled = $keepsSettled ? "or po.state = 'settled'" : '';
+
         return "po.group_id = :group_id
             and po.deleted_at is null
             and (po.data -> 'housekeeping') is null
             and (
                 po.state in (".PurchaseOrderStateEnum::liveSql().")
+                {$settled}
                 or (po.state = 'settled' and po.delivery_state in ('received', 'checked'))
                 or (
                     po.state = 'settled' and po.delivery_state = 'placed'
