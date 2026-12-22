@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">待機中のゲストは参加を断られ、新しい人は参加をリクエストできなくなります。同僚は引き続き参加できます。</string>
     <string name="verba_call_locked_note">ロック中：新しい人は参加をリクエストできません。同僚は引き続き参加できます。</string>
     <string name="verba_call_camera_failed">カメラを起動できませんでした。別のアプリが使用している可能性があります。</string>
+    <string name="verba_call_host">ホスト</string>
+    <string name="verba_call_stop_share">画面共有を停止</string>
+    <string name="verba_call_allow_share">画面共有を許可</string>
+    <string name="verba_call_remove_from_meeting">会議から退出させる</string>
+    <string name="verba_call_remove_confirm">%1$s さんを会議から退出させますか？</string>
+    <string name="verba_call_make_host">ホストにする</string>
+    <string name="verba_call_host_muted_you">%1$s さんがあなたをミュートしました。</string>
+    <string name="verba_call_host_stopped_share">%1$s さんがあなたの画面共有を停止しました。</string>
+    <string name="verba_call_host_allowed_share">%1$s さんが画面共有を再び許可しました。</string>
+    <string name="verba_call_host_removed_you">%1$s さんがあなたを会議から退出させました。</string>
+    <string name="verba_call_removed_by_host">ホストがあなたをこの会議から退出させました。</string>
 </resources>

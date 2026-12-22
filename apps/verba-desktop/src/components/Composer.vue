@@ -13,7 +13,7 @@ import { asksAboutEveryone, firstProblemOf, polishText, scheduleMessage, schedul
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, slackChannelForSending, slackTextOf, verba, personName } from "../state/verba"
+import { allDesks, activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, slackChannelForSending, slackTextOf, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
@@ -395,6 +395,9 @@ function labelOf(id: string): string {
     if (id.startsWith("!")) {
         return id.slice(1)
     }
+    if (id.startsWith("#")) {
+        return allDesks.value.find((desk) => desk.slack_id === id.slice(1))?.name ?? id.slice(1)
+    }
     if (!isVerba.value) {
         return slackPeople.value.find((person) => person.slack_id === id)?.name ?? id
     }
@@ -493,7 +496,11 @@ async function sendInThread(channelId: number, outgoing: { body?: string, files?
     try {
         const key = outgoing.voice?.key ?? threadKey.keyFor(targetKey.value, alsoToChannel.value, outgoing.body, outgoing.files?.map((file) => [file.name, file.size, file.lastModified]))
         await postToSlackChannel(channelId, { ...outgoing, threadTs: props.threadTs, alsoToChannel: alsoToChannel.value && !outgoing.files?.length && !outgoing.voice, key })
-        threadKey.clear(key)
+        if (isDraft && !outgoing.voice) {
+            threadKey.forget(sentFrom)
+        } else {
+            threadKey.clear(key)
+        }
         if (isDraft && !isGone && sentFrom === targetKey.value) {
             draft.value = withoutSent(draft.value, outgoing.body ?? "")
             mentionQuery.value = null
@@ -620,7 +627,7 @@ async function sendLater(date: Date, notifyEveryone = false) {
         } else if (target.kind === "verba") {
             await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id, key)
         }
-        scheduleKey.clear(key)
+        scheduleKey.forget(sentFrom)
         if (!isGone && sentFrom === targetKey.value) {
             draft.value = withoutSent(draft.value, text)
             alsoToChannel.value = false

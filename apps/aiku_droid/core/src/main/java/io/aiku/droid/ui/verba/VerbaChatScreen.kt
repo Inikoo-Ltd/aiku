@@ -272,7 +272,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                                 isRunStart = isRunStart,
                                 isTranslated = state.isShowingTranslation(message.id, hub.settings?.isAutoTranslate ?: true),
                                 onReply = { if (!isSlackHalf) chat.startReply(message) },
-                                onForward = { if (!isSlackHalf) forwardFor = message },
+                                onForward = { if (!isSlackHalf || chat.canForwardSlackHalf(message)) forwardFor = message },
                                 onLongPress = { if (isSlackHalf) slackActionsFor = message else actionsFor = message },
                                 alertActions = message.alert?.takeIf { isAlertsFeed }?.let { alert ->
                                     val myName = hub.settings?.chatName?.takeIf { it.isNotBlank() } ?: staff.displayName
@@ -373,7 +373,13 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         }
     }
 
-    slackActionsFor?.let { message -> VerbaCopyOnlySheet(message = message, onDismiss = { slackActionsFor = null }) }
+    slackActionsFor?.let { message ->
+        VerbaCopyOnlySheet(
+            message = message,
+            onForward = if (chat.canForwardSlackHalf(message)) { { forwardFor = message } } else null,
+            onDismiss = { slackActionsFor = null },
+        )
+    }
     if (isConnectingSlack && conversation != null) {
         VerbaAttachSlackSheet(
             conversation = conversation,
@@ -495,7 +501,9 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         VerbaForwardSheet(
             hub = hub,
             myId = myId,
-            onPick = { target, onDone -> chat.forward(message, target.ulid, onDone) },
+            onPick = { target, onDone ->
+                if (VerbaDirectSlackRules.isSlackHalf(message.id)) chat.forwardSlackHalf(message, target.ulid, onDone) else chat.forward(message, target.ulid, onDone)
+            },
             onDismiss = { forwardFor = null },
         )
     }

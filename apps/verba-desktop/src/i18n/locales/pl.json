@@ -1391,5 +1391,18 @@
     "Your background could not be changed. The others still see what they saw before.": "Nie udało się zmienić tła. Pozostali nadal widzą to, co wcześniej.",
     "Your camera": "Twoja kamera",
     "Your picture": "Twój obraz",
-    "Your picture stays on this device.": "Twój obraz pozostaje na tym urządzeniu."
+    "Your picture stays on this device.": "Twój obraz pozostaje na tym urządzeniu.",
+    ":name let you share your screen again.": ":name ponownie pozwala ci udostępniać ekran.",
+    ":name muted you.": ":name wyciszył(a) cię.",
+    ":name removed you from the meeting.": ":name usunął(-ęła) cię ze spotkania.",
+    ":name stopped your screen share.": ":name zatrzymał(a) udostępnianie twojego ekranu.",
+    "Allow screen share": "Zezwól na udostępnianie ekranu",
+    "Host": "Gospodarz",
+    "Make host": "Ustaw jako gospodarza",
+    "Remove :name from the meeting?": "Usunąć :name ze spotkania?",
+    "Remove from meeting": "Usuń ze spotkania",
+    "Stop screen share": "Zatrzymaj udostępnianie ekranu",
+    "The host": "Gospodarz",
+    "The host stopped your screen share.": "Gospodarz zatrzymał udostępnianie twojego ekranu.",
+    "The host removed you from this meeting.": "Gospodarz usunął cię z tego spotkania."
 }

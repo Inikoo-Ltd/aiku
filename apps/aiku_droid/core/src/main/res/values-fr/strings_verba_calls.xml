@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">Les invités en attente sont refusés et personne de nouveau ne peut demander à rejoindre. Les collègues peuvent toujours rejoindre.</string>
     <string name="verba_call_locked_note">Verrouillée : personne de nouveau ne peut demander à rejoindre. Les collègues peuvent toujours rejoindre.</string>
     <string name="verba_call_camera_failed">Impossible de démarrer la caméra. Elle est peut-être utilisée par une autre app.</string>
+    <string name="verba_call_host">Hôte</string>
+    <string name="verba_call_stop_share">Arrêter le partage d\'écran</string>
+    <string name="verba_call_allow_share">Autoriser le partage d\'écran</string>
+    <string name="verba_call_remove_from_meeting">Retirer de la réunion</string>
+    <string name="verba_call_remove_confirm">Retirer %1$s de la réunion ?</string>
+    <string name="verba_call_make_host">Désigner comme hôte</string>
+    <string name="verba_call_host_muted_you">%1$s a coupé votre micro.</string>
+    <string name="verba_call_host_stopped_share">%1$s a arrêté votre partage d\'écran.</string>
+    <string name="verba_call_host_allowed_share">%1$s vous autorise à nouveau à partager votre écran.</string>
+    <string name="verba_call_host_removed_you">%1$s vous a retiré de la réunion.</string>
+    <string name="verba_call_removed_by_host">L\'hôte vous a retiré de cette réunion.</string>
 </resources>

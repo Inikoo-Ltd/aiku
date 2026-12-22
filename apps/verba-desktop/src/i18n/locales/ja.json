@@ -1331,5 +1331,18 @@
     "Your background could not be changed. The others still see what they saw before.": "背景を変更できませんでした。ほかの参加者には以前の映像が表示されています。",
     "Your camera": "あなたのカメラ",
     "Your picture": "あなたの画像",
-    "Your picture stays on this device.": "画像はこの端末にのみ保存されます。"
+    "Your picture stays on this device.": "画像はこの端末にのみ保存されます。",
+    ":name let you share your screen again.": ":name が画面共有を再び許可しました。",
+    ":name muted you.": ":name があなたをミュートしました。",
+    ":name removed you from the meeting.": ":name があなたをミーティングから削除しました。",
+    ":name stopped your screen share.": ":name があなたの画面共有を停止しました。",
+    "Allow screen share": "画面共有を許可",
+    "Host": "ホスト",
+    "Make host": "ホストにする",
+    "Remove :name from the meeting?": ":name をミーティングから削除しますか？",
+    "Remove from meeting": "ミーティングから削除",
+    "Stop screen share": "画面共有を停止",
+    "The host": "ホスト",
+    "The host stopped your screen share.": "ホストがあなたの画面共有を停止しました。",
+    "The host removed you from this meeting.": "ホストがあなたをこの会議から外しました。"
 }

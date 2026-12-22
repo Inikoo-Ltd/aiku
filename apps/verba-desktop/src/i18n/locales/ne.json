@@ -1351,5 +1351,18 @@
     "Your background could not be changed. The others still see what they saw before.": "तपाईंको पृष्ठभूमि बदल्न सकिएन। अरूले अझै पहिलेकै देखिरहेका छन्।",
     "Your camera": "तपाईंको क्यामेरा",
     "Your picture": "तपाईंको तस्बिर",
-    "Your picture stays on this device.": "तपाईंको तस्बिर यही यन्त्रमा रहन्छ।"
+    "Your picture stays on this device.": "तपाईंको तस्बिर यही यन्त्रमा रहन्छ।",
+    ":name let you share your screen again.": ":name ले तपाईंलाई फेरि स्क्रिन साझा गर्न दिनुभयो।",
+    ":name muted you.": ":name ले तपाईंलाई म्युट गर्नुभयो।",
+    ":name removed you from the meeting.": ":name ले तपाईंलाई बैठकबाट हटाउनुभयो।",
+    ":name stopped your screen share.": ":name ले तपाईंको स्क्रिन साझा रोक्नुभयो।",
+    "Allow screen share": "स्क्रिन साझा गर्न दिनुहोस्",
+    "Host": "होस्ट",
+    "Make host": "होस्ट बनाउनुहोस्",
+    "Remove :name from the meeting?": ":name लाई बैठकबाट हटाउने?",
+    "Remove from meeting": "बैठकबाट हटाउनुहोस्",
+    "Stop screen share": "स्क्रिन साझा रोक्नुहोस्",
+    "The host": "होस्ट",
+    "The host stopped your screen share.": "होस्टले तपाईंको स्क्रिन साझा रोक्नुभयो।",
+    "The host removed you from this meeting.": "होस्टले तपाईंलाई यो बैठकबाट हटाउनुभयो।"
 }

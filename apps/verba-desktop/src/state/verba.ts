@@ -6,6 +6,7 @@ import {
     archiveConversation,
     firstProblemOf,
     forwardMessage,
+    forwardSlackMessage,
     loadConversations,
     loadActivityUnread,
     loadMyPresence,
@@ -630,6 +631,7 @@ watch(liveState, (state, previous) => {
         reloadDesksSoon()
         void catchUpActiveChat().catch(() => undefined)
         void catchUpCalls()
+        void markMessagesDelivered().catch(() => undefined)
     }
     hasBeenConnected = true
 })
@@ -723,6 +725,13 @@ export function takeDeskUpdate(updated: Conversation) {
 function reloadConversationsSoon() {
     clearTimeout(conversationReloadTimer)
     conversationReloadTimer = setTimeout(() => void reloadConversations().catch(() => undefined), 400)
+}
+
+let desksReloading: Promise<void> | null = null
+
+function reloadDesksOnce(): Promise<void> {
+    desksReloading ??= reloadDesks().finally(() => (desksReloading = null))
+    return desksReloading
 }
 
 function reloadDesksSoon() {
@@ -952,20 +961,22 @@ function isReadingSlack(channelId: number, target: ChatTarget): boolean {
 
 export const slackLiveTicks = reactive<Record<number, number>>({})
 
-function receiveSlackMessage(payload: Record<string, unknown>) {
+function receiveSlackMessage(payload: Record<string, unknown>, isCountedByLoad = false) {
     const channelId = Number(payload.channel_id)
-    slackLiveTicks[channelId] = (slackLiveTicks[channelId] ?? 0) + 1
+    if (!isCountedByLoad) {
+        slackLiveTicks[channelId] = (slackLiveTicks[channelId] ?? 0) + 1
+    }
     const desk = allDesks.value.find((candidate) => candidate.id === channelId)
     const pairedChat = verbaDmForDesk(channelId)
     const target: ChatTarget = pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : { kind: "slack", id: channelId }
-    if (verba.slackMessages[channelId]) {
+    if (!isCountedByLoad && verba.slackMessages[channelId]) {
         void refreshNewestSlackPage(channelId).catch(() => undefined)
-    } else if (loadingDesks.has(channelId)) {
+    } else if (!isCountedByLoad && loadingDesks.has(channelId)) {
         desksMissedWhileLoading.add(channelId)
     }
     if (!desk) {
-        if (payload.kind === "new") {
-            reloadDesksSoon()
+        if (payload.kind === "new" && !isCountedByLoad) {
+            void reloadDesksOnce().then(() => receiveSlackMessage(payload, true)).catch(() => undefined)
         }
         return
     }
@@ -975,7 +986,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     const message = payload.message as SlackMessage | null
     const authorId = message?.author?.user_id ?? (payload.user_id as number | undefined)
     const isInStream = !message || ((!message.thread_ts || message.thread_ts === message.ts || !!message.is_broadcast) && !message.is_system && !message.is_deleted)
-    if (isInStream) {
+    if (isInStream && !isCountedByLoad) {
         desk.last_message_at = String(payload.at ?? new Date().toISOString())
     }
     if (authorId === verba.myId || message?.is_system || message?.is_deleted) {
@@ -987,13 +998,13 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     const isDirect = directDeskIds.value.has(channelId)
     const mentionsMe = !!message && mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId)
-    if (isInStream) {
+    if (isInStream && !isCountedByLoad) {
         desk.unread_count += 1
         if (!desk.is_muted && desk.counts_mentions !== false && (mentionsMe || callsEveryoneIn(message?.nodes))) {
             desk.unread_mentions += 1
         }
     }
-    if (!message && !isDirect) {
+    if (!message && !isDirect && !isCountedByLoad) {
         reloadDesksSoon()
     }
     const isGroupDirect = isDirect && !desk.other_user_id
@@ -1653,6 +1664,13 @@ export async function forward(message: Message, conversationUlid: string) {
     const answer = await forwardMessage(message.id, conversationUlid)
     if (answer.sends_to !== "slack") {
         receiveMessage(answer.data)
+    }
+}
+
+export async function forwardSlack(channelId: number, ts: string, conversationUlid: string) {
+    const answer = await forwardSlackMessage(channelId, ts, conversationUlid)
+    if (answer.sends_to !== "slack" && answer.message) {
+        receiveMessage(answer.message)
     }
 }
 

@@ -244,6 +244,18 @@ data class VerbaMessages(val data: List<VerbaMessage> = emptyList())
 data class VerbaMessageEnvelope(val data: VerbaMessage)
 
 @Serializable
+data class VerbaSlackForward(
+    val message: VerbaMessage? = null,
+    @SerialName("sends_to") val sendsTo: String? = null,
+) {
+    val addedMessage: VerbaMessage? get() = message?.takeIf { sendsTo == SENDS_TO_AIKU }
+
+    companion object {
+        const val SENDS_TO_AIKU = "aiku"
+    }
+}
+
+@Serializable
 data class VerbaWallpaperPattern(val key: String, val label: String = "", @SerialName("is_seasonal") val isSeasonal: Boolean = false)
 
 @Serializable
@@ -481,7 +493,16 @@ data class VerbaSlackMessages(
 )
 
 data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Long?, val open: () -> java.io.InputStream?) {
-    val uploadId: String by lazy { java.util.UUID.randomUUID().toString() }
+    @Volatile
+    private var pendingUploadId: String? = null
+
+    val uploadId: String
+        @Synchronized get() = pendingUploadId ?: java.util.UUID.randomUUID().toString().also { pendingUploadId = it }
+
+    @Synchronized
+    fun forgetUploadId() {
+        pendingUploadId = null
+    }
 
     val isVideo: Boolean get() = mimeType.startsWith("video/") || name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
 

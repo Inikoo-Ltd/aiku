@@ -538,17 +538,23 @@ class OkHttpMobileApi(
 
     internal suspend fun downloadTo(request: Request, target: File): AttachmentDownload =
         withContext(ioDispatcher) {
+            val partial = CompleteDownloads.partialOf(target)
             try {
                 client.newCall(request).execute().use { response ->
                     if (response.code == HTTP_OK) {
                         target.parentFile?.mkdirs()
-                        target.sink().buffer().use { sink -> sink.writeAll(response.body.source()) }
-                        AttachmentDownload.Saved(file = target, mimeType = response.body.contentType()?.let { "${it.type}/${it.subtype}" })
+                        partial.sink().buffer().use { sink -> sink.writeAll(response.body.source()) }
+                        if (CompleteDownloads.keepIfComplete(partial, target, response.body.contentLength())) {
+                            AttachmentDownload.Saved(file = target, mimeType = response.body.contentType()?.let { "${it.type}/${it.subtype}" })
+                        } else {
+                            AttachmentDownload.Unreachable
+                        }
                     } else {
                         HrResponses.parseDownloadFailure(response.code, response.body.string())
                     }
                 }
             } catch (exception: IOException) {
+                partial.delete()
                 Log.w(LOG_TAG, "${request.method} ${request.url} failed", exception)
                 AttachmentDownload.Unreachable
             }
@@ -625,5 +631,26 @@ class OkHttpMobileApi(
         const val UPLOAD_TIMEOUT_SECONDS = 120L
         const val HTTP_OK = 200
         const val ATTACHMENTS_FIELD = "attachments[]"
+    }
+}
+
+object CompleteDownloads {
+    private const val PARTIAL_SUFFIX = ".part"
+
+    fun partialOf(target: File): File = File(target.parentFile, target.name + PARTIAL_SUFFIX)
+
+    fun isComplete(expectedBytes: Long, writtenBytes: Long): Boolean = if (expectedBytes >= 0) writtenBytes == expectedBytes else writtenBytes >= 0
+
+    fun keepIfComplete(partial: File, target: File, expectedBytes: Long): Boolean {
+        if (!isComplete(expectedBytes, partial.length())) {
+            partial.delete()
+            return false
+        }
+        target.delete()
+        if (partial.renameTo(target)) {
+            return true
+        }
+        partial.delete()
+        return false
     }
 }

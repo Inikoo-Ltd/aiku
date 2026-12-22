@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">Gosti koji čekaju bit će odbijeni i nitko novi ne može zatražiti pridruživanje. Kolege se i dalje mogu pridružiti.</string>
     <string name="verba_call_locked_note">Zaključano: nitko novi ne može zatražiti pridruživanje. Kolege se i dalje mogu pridružiti.</string>
     <string name="verba_call_camera_failed">Kamera se nije mogla pokrenuti. Možda je koristi druga aplikacija.</string>
+    <string name="verba_call_host">Domaćin</string>
+    <string name="verba_call_stop_share">Zaustavi dijeljenje zaslona</string>
+    <string name="verba_call_allow_share">Dopusti dijeljenje zaslona</string>
+    <string name="verba_call_remove_from_meeting">Ukloni sa sastanka</string>
+    <string name="verba_call_remove_confirm">Ukloniti %1$s sa sastanka?</string>
+    <string name="verba_call_make_host">Postavi za domaćina</string>
+    <string name="verba_call_host_muted_you">%1$s vam je isključio/la mikrofon.</string>
+    <string name="verba_call_host_stopped_share">%1$s je zaustavio/la dijeljenje vašeg zaslona.</string>
+    <string name="verba_call_host_allowed_share">%1$s vam je ponovno dopustio/la dijeljenje zaslona.</string>
+    <string name="verba_call_host_removed_you">%1$s vas je uklonio/la sa sastanka.</string>
+    <string name="verba_call_removed_by_host">Domaćin vas je uklonio s ovog sastanka.</string>
 </resources>

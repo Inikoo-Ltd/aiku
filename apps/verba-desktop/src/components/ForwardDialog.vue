@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import type { Message } from "../api/types"
 import { firstProblemOf } from "../api/verba"
-import { forward, verba } from "../state/verba"
+import { forward, forwardSlack, verba } from "../state/verba"
 import { conversationRow } from "../state/sidebar"
 import { faComments, faHashtag } from "../icons"
 import Icon from "./Icon.vue"
@@ -10,7 +10,7 @@ import PersonAvatar from "./PersonAvatar.vue"
 import TeamCrest from "./TeamCrest.vue"
 import { t } from "../i18n"
 
-const props = defineProps<{ message: Message }>()
+const props = defineProps<{ message?: Message, slack?: { channelId: number, ts: string } }>()
 const emit = defineEmits<{ close: [], done: [title: string] }>()
 
 const query = ref("")
@@ -30,7 +30,11 @@ async function send(ulid: string, title: string) {
     isBusy.value = true
     problem.value = null
     try {
-        await forward(props.message, ulid)
+        if (props.slack) {
+            await forwardSlack(props.slack.channelId, props.slack.ts, ulid)
+        } else if (props.message) {
+            await forward(props.message, ulid)
+        }
         emit("done", title)
     } catch (error) {
         problem.value = firstProblemOf(error)

@@ -1371,5 +1371,18 @@
     "Your background could not be changed. The others still see what they saw before.": "Fundalul dvs. nu a putut fi schimbat. Ceilalți văd în continuare ce vedeau înainte.",
     "Your camera": "Camera dumneavoastră",
     "Your picture": "Imaginea dumneavoastră",
-    "Your picture stays on this device.": "Imaginea dumneavoastră rămâne pe acest dispozitiv."
+    "Your picture stays on this device.": "Imaginea dumneavoastră rămâne pe acest dispozitiv.",
+    ":name let you share your screen again.": ":name vă permite din nou să partajați ecranul.",
+    ":name muted you.": ":name v-a dezactivat microfonul.",
+    ":name removed you from the meeting.": ":name v-a scos din întâlnire.",
+    ":name stopped your screen share.": ":name a oprit partajarea ecranului dvs.",
+    "Allow screen share": "Permite partajarea ecranului",
+    "Host": "Gazdă",
+    "Make host": "Fă gazdă",
+    "Remove :name from the meeting?": "Scoateți pe :name din întâlnire?",
+    "Remove from meeting": "Scoate din întâlnire",
+    "Stop screen share": "Oprește partajarea ecranului",
+    "The host": "Gazda",
+    "The host stopped your screen share.": "Gazda a oprit partajarea ecranului dvs.",
+    "The host removed you from this meeting.": "Gazda te-a eliminat din această întâlnire."
 }

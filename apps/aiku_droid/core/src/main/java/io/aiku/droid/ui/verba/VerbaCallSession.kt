@@ -22,6 +22,7 @@ import io.livekit.android.LiveKit
 import io.livekit.android.LiveKitOverrides
 import io.livekit.android.RoomOptions
 import io.livekit.android.audio.AudioSwitchHandler
+import io.livekit.android.events.DisconnectReason
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.Participant
@@ -40,6 +41,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -89,6 +91,9 @@ data class VerbaCall(
     val invites: List<VerbaCallInvite> = emptyList(),
     @SerialName("can_record") val canRecord: Boolean = false,
     @SerialName("recording_by") val recordingBy: String? = null,
+    @SerialName("host_user_id") val hostUserId: Long? = null,
+    @SerialName("removed_user_ids") val removedUserIds: List<Long> = emptyList(),
+    @SerialName("screen_share_blocked_identities") val screenShareBlockedIdentities: List<String> = emptyList(),
 ) {
     val isVideo: Boolean get() = kind == KIND_VIDEO
 
@@ -174,6 +179,16 @@ suspend fun VerbaClient.lockMeeting(callUlid: String, isLocked: Boolean): GoodsO
 suspend fun VerbaClient.decideGuest(callUlid: String, guestUlid: String, decision: VerbaGuestDecision): GoodsOutResult<VerbaCallEnvelope> =
     postAs("calls/$callUlid/guests/$guestUlid", buildJsonObject { put("decision", decision.key) })
 
+suspend fun VerbaClient.hostAct(callUlid: String, action: VerbaHostAction): GoodsOutResult<VerbaCallEnvelope> = when (action) {
+    is VerbaHostAction.Mute -> postAs("calls/$callUlid/mute", buildJsonObject { put("identity", action.identity) })
+    is VerbaHostAction.Remove -> postAs("calls/$callUlid/remove", buildJsonObject { put("identity", action.identity) })
+    is VerbaHostAction.ScreenShare -> postAs("calls/$callUlid/screen-share", buildJsonObject {
+        put("identity", action.identity)
+        put("allowed", action.isAllowed)
+    })
+    is VerbaHostAction.MakeHost -> postAs("calls/$callUlid/host", buildJsonObject { put("user_id", action.userId) })
+}
+
 suspend fun VerbaClient.startRecording(callUlid: String, keepAudioMonths: Int): GoodsOutResult<VerbaCallEnvelope> =
     postAs("calls/$callUlid/recording", buildJsonObject { put("keep_audio_months", keepAudioMonths) })
 
@@ -215,6 +230,7 @@ data class VerbaCallTile(
     val video: VideoTrack?,
     val isGuest: Boolean = false,
     val signal: VerbaSignal? = null,
+    val isSharingScreen: Boolean = false,
 )
 
 data class VerbaSharedScreen(val identity: String, val name: String, val video: VideoTrack)
@@ -252,6 +268,7 @@ data class VerbaCallUiState(
     val marksVersion: Long = 0,
     val layout: VerbaCallLayout = VerbaCallLayout.Grid,
     val pinned: String? = null,
+    val removal: VerbaRemoval? = null,
 ) {
     val hasChat: Boolean get() = call?.isDirect == false
     val isLeftAlone: Boolean
@@ -341,6 +358,8 @@ class VerbaCallEngine(
     val state: StateFlow<VerbaCallUiState> = mutableState.asStateFlow()
     private val noticeChannel = Channel<VerbaCallNotice>(Channel.BUFFERED)
     val notices: Flow<VerbaCallNotice> = noticeChannel.receiveAsFlow()
+    private val hostNoticeFlow = MutableSharedFlow<VerbaHostNotice>(extraBufferCapacity = HOST_NOTICE_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val hostNotices: Flow<VerbaHostNotice> = hostNoticeFlow.asSharedFlow()
 
     private val isOutgoing = !isIncoming
     private var room: Room? = null
@@ -428,12 +447,17 @@ class VerbaCallEngine(
         if (mutableState.value.phase != VerbaCallPhase.Lost) {
             return
         }
+        if (VerbaHostRules.isRemoved(mutableState.value.call, myId)) {
+            removed(byName = null)
+            return
+        }
         mutableState.update { it.copy(phase = VerbaCallPhase.Connecting) }
         VerbaCallService.start(appContext)
         scope.launch {
             when (val result = client.joinCall(callUlid)) {
                 is GoodsOutResult.Loaded -> enter(result.value)
-                is GoodsOutResult.Forbidden, is GoodsOutResult.NotFound -> lose(VerbaCallProblem.Refused)
+                is GoodsOutResult.Forbidden -> if (VerbaHostRules.isMeeting(mutableState.value.call) || isMeeting) removed(byName = null) else lose(VerbaCallProblem.Refused)
+                is GoodsOutResult.NotFound -> lose(VerbaCallProblem.Refused)
                 else -> lose(VerbaCallProblem.Unreachable)
             }
         }
@@ -562,6 +586,14 @@ class VerbaCallEngine(
         scope.launch { applied(client.decideGuest(callUlid, guestUlid, decision)) }
     }
 
+    suspend fun actAsHost(action: VerbaHostAction): VerbaChangeOutcome {
+        val result = client.hostAct(callUlid, action)
+        if (result is GoodsOutResult.Loaded) {
+            applyCall(result.value.call)
+        }
+        return VerbaChatViewModel.changeOutcomeOf(result)
+    }
+
     suspend fun setRecording(isOn: Boolean, keepAudioMonths: Int = 0): Boolean =
         applied(if (isOn) client.startRecording(callUlid, keepAudioMonths) else client.stopRecording(callUlid))
 
@@ -647,12 +679,42 @@ class VerbaCallEngine(
     }
 
     private fun onData(payload: ByteArray, participant: Participant?, topic: String?) {
+        if (topic == VerbaHostRules.TOPIC) {
+            if (participant == null) {
+                VerbaHostRules.read(payload)?.let(::receiveHostNotice)
+            }
+            return
+        }
         val sender = participant ?: return
         val identity = sender.identity?.value ?: return
         when (topic) {
             VerbaMeetingChat.TOPIC -> receiveChat(identity, sender.name.orEmpty(), payload)
             VerbaMarks.TOPIC -> receiveMark(identity, sender.name.orEmpty(), payload)
         }
+    }
+
+    private fun receiveHostNotice(notice: VerbaHostNotice) {
+        when (notice.kind) {
+            VerbaHostNoticeKind.Muted -> {
+                mutableState.update { it.copy(isMicrophoneOn = false) }
+                scope.launch {
+                    microphoneChanges.withLock { applyMicrophone() }
+                    refreshPeople()
+                }
+            }
+            VerbaHostNoticeKind.Removed -> {
+                removed(byName = notice.by)
+                return
+            }
+            VerbaHostNoticeKind.ScreenShareStopped, VerbaHostNoticeKind.ScreenShareAllowed -> Unit
+        }
+        hostNoticeFlow.tryEmit(notice)
+    }
+
+    private fun removed(byName: String?) {
+        mutableState.update { it.copy(removal = it.removal ?: VerbaRemoval(byName?.takeIf { name -> name.isNotBlank() })) }
+        hasLeft = true
+        finish(wasUnanswered = false)
     }
 
     private fun receiveChat(identity: String, name: String, payload: ByteArray) {
@@ -798,7 +860,7 @@ class VerbaCallEngine(
                 else -> restartCamera(current)
             }
             if (!isApplied && mutableState.value.isCameraOn) {
-                cameraFailed(current)
+                cameraFailed(current, problem = if (processor != null) VerbaCallNotice.BackgroundFailed else cameraProblem)
                 refreshPeople()
             }
         }
@@ -847,6 +909,10 @@ class VerbaCallEngine(
         }
         mutableState.update { it.copy(call = call) }
         refreshRecording()
+        if (VerbaHostRules.isRemoved(call, myId)) {
+            removed(byName = null)
+            return
+        }
         val phase = mutableState.value.phase
         when {
             call.endedAt != null -> finish(wasUnanswered = call.answeredAt == null)
@@ -962,6 +1028,10 @@ class VerbaCallEngine(
             }
             is RoomEvent.ParticipantDisconnected -> watchLeftAlone()
             is RoomEvent.Disconnected -> {
+                if (VerbaHostRules.isRemovedFromMeeting(mutableState.value.call, myId, event.reason == DisconnectReason.PARTICIPANT_REMOVED)) {
+                    removed(byName = null)
+                    return
+                }
                 when (VerbaCallRules.endingOf(event.reason)) {
                     VerbaCallEnding.Moved -> finish(wasUnanswered = false, hasMoved = true)
                     VerbaCallEnding.Over -> finish(wasUnanswered = false)
@@ -999,6 +1069,7 @@ class VerbaCallEngine(
                 video = (participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack)?.takeIf { participant.isCameraEnabled },
                 isGuest = VerbaMeetingChat.isGuest(identity),
                 signal = VerbaDataModes.signalOf(participant.connectionQuality),
+                isSharingScreen = participant.getTrackPublication(Track.Source.SCREEN_SHARE)?.let { !it.muted } == true,
             )
         }
         val speaker = people.firstOrNull { it.isSpeaking && !it.isLocal }?.identity
@@ -1052,6 +1123,7 @@ class VerbaCallEngine(
     private suspend fun startCamera(current: Room): Boolean {
         val local = current.localParticipant
         if (local.getTrackPublication(Track.Source.CAMERA) != null) {
+            cameraProblem = VerbaCallNotice.CameraFailed
             return runCatching { local.setCameraEnabled(true) }.getOrDefault(false)
         }
         val track = cameraTrackFor(current) ?: return false
@@ -1099,10 +1171,10 @@ class VerbaCallEngine(
         return startCamera(current)
     }
 
-    private suspend fun cameraFailed(current: Room) {
+    private suspend fun cameraFailed(current: Room, problem: VerbaCallNotice = cameraProblem) {
         runCatching { current.localParticipant.setCameraEnabled(false) }
         mutableState.update { it.copy(isCameraOn = false) }
-        noticeChannel.trySend(cameraProblem)
+        noticeChannel.trySend(problem)
     }
 
     private var cameraProblem = VerbaCallNotice.CameraFailed
@@ -1329,6 +1401,7 @@ class VerbaCallEngine(
         private const val LEAVE_WAIT_MILLIS = 3_000L
         private const val RELEASE_DELAY_MILLIS = 2_000L
         private const val CAMERA_TRACK_NAME = "camera"
+        private const val HOST_NOTICE_BUFFER = 4
 
         fun hasPermission(context: Context, permission: String): Boolean =
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

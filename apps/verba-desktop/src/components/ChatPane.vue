@@ -75,6 +75,7 @@ const callBlockedReason = computed(() => {
 watch(() => verba.active, () => (chatView.value = "messages"))
 const isLoadingOlder = ref(false)
 const forwarding = ref<Message | null>(null)
+const forwardingSlack = ref<{ channelId: number, ts: string } | null>(null)
 const recording = ref<{ kind: "task" | "ticket" | "add", source: MessageSource, messageId: number } | null>(null)
 const remindingAt = ref<ReminderTarget | null>(null)
 const toast = ref<string | null>(null)
@@ -714,6 +715,7 @@ defineExpose({ focusComposer })
                             @thread="(message) => (slackPanel = { mode: 'thread', ts: message.thread_ts || message.ts })"
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"
+                            @forward="(message) => (forwardingSlack = { channelId: slackChannelId!, ts: message.ts })"
                             @versions="(message) => (slackDialog = { mode: 'versions', message })"
                             @record="(kind, message) => (recording = { kind, source: 'slack', messageId: message.id })"
                             @remind="(message, when) => onRemind({ kind: 'slack', channelId: slackChannelId!, ts: message.ts }, when)"
@@ -757,6 +759,7 @@ defineExpose({ focusComposer })
             @person="(userId) => (personId = userId)"
             @edit="(message) => (slackDialog = { mode: 'edit', message })"
             @remove="(message) => (slackDialog = { mode: 'remove', message })"
+            @forward="(message) => (forwardingSlack = { channelId: slackChannelId!, ts: message.ts })"
             @versions="(message) => (slackDialog = { mode: 'versions', message })"
             @record="(kind, message) => (recording = { kind, source: 'slack', messageId: message.id })"
             @remind="(message, when) => onRemind({ kind: 'slack', channelId: slackChannelId!, ts: message.ts }, when)"
@@ -791,6 +794,7 @@ defineExpose({ focusComposer })
         <PromptDialog v-if="prompt === 'archive'" :title="t('Archive this V·Desk?')" :action-label="t('Archive')" danger :fields="[]" :note="t('It is archived in Slack for everyone. Its messages stay readable.')" @close="prompt = null" @submit="deskAction('archive')" />
 
         <PersonCardDialog v-if="personId" :user-id="personId" @close="personId = null" />
+        <ForwardDialog v-if="forwardingSlack" :slack="forwardingSlack" @close="forwardingSlack = null" @done="(name) => { forwardingSlack = null; showToast(t('Forwarded to :name.', { name })) }" />
         <ForwardDialog v-if="forwarding" :message="forwarding" @close="forwarding = null" @done="(name) => { forwarding = null; showToast(t('Forwarded to :name.', { name })) }" />
         <RecordDialog v-if="recording" :kind="recording.kind" :source="recording.source" :message-id="recording.messageId" @close="recording = null" @done="(reference) => { recording = null; showToast(t('Done: :reference.', { reference })) }" />
         <TimeDialog v-if="remindingAt" :title="t('Remind me at')" :action-label="t('Set reminder')" @choose="(date) => remindAt(remindingAt!, date)" @close="remindingAt = null" />

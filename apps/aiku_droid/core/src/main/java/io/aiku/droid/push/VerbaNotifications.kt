@@ -84,6 +84,14 @@ class VerbaNotifications(private val context: Context) {
         NotificationManagerCompat.from(context).cancel(tag, VERBA_NOTIFICATION_ID)
     }
 
+    fun cancelThread(threadKey: String) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.activeNotifications }.getOrNull().orEmpty()
+            .filter { it.id == VERBA_NOTIFICATION_ID && it.notification.extras.getString(THREAD_KEY) == threadKey }
+            .mapNotNull { it.tag }
+            .forEach(::cancel)
+    }
+
     fun cancelRead(shownBefore: Long, isRead: (tag: String) -> Boolean) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         runCatching { manager.activeNotifications }.getOrNull().orEmpty()
@@ -109,7 +117,12 @@ class VerbaNotifications(private val context: Context) {
             .setCategory(if (message.isCall && joinLabel == null) NotificationCompat.CATEGORY_MISSED_CALL else NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(openIntent(message, PushData.ACTION_OPEN))
-            .addExtras(Bundle().apply { putBoolean(PushData.IN_THREAD, PushData.isInThread(message.data)) })
+            .addExtras(
+                Bundle().apply {
+                    putBoolean(PushData.IN_THREAD, PushData.isInThread(message.data))
+                    PushData.threadKeyOf(message.data)?.takeIf { PushData.isInThread(message.data) }?.let { putString(THREAD_KEY, it) }
+                },
+            )
             .apply { joinLabel?.let { addAction(R.drawable.ic_ui_phone, it, openIntent(message, PushData.ACTION_JOIN)) } }
             .build()
         post(message.tag, notification)
@@ -171,6 +184,7 @@ class VerbaNotifications(private val context: Context) {
 
     private companion object {
         const val VERBA_NOTIFICATION_ID = 7
+        const val THREAD_KEY = "verba_thread_key"
         const val RING_MILLIS = 35_000L
     }
 }

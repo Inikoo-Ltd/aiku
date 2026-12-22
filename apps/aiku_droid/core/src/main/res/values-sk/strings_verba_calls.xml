@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">Čakajúci hostia budú odmietnutí a nikto nový nemôže požiadať o pripojenie. Kolegovia sa stále môžu pripojiť.</string>
     <string name="verba_call_locked_note">Zamknuté: nikto nový nemôže požiadať o pripojenie. Kolegovia sa stále môžu pripojiť.</string>
     <string name="verba_call_camera_failed">Kameru sa nepodarilo spustiť. Možno ju používa iná aplikácia.</string>
+    <string name="verba_call_host">Hostiteľ</string>
+    <string name="verba_call_stop_share">Zastaviť zdieľanie obrazovky</string>
+    <string name="verba_call_allow_share">Povoliť zdieľanie obrazovky</string>
+    <string name="verba_call_remove_from_meeting">Odstrániť zo schôdze</string>
+    <string name="verba_call_remove_confirm">Odstrániť %1$s zo schôdze?</string>
+    <string name="verba_call_make_host">Urobiť hostiteľom</string>
+    <string name="verba_call_host_muted_you">%1$s vám vypol/vypla mikrofón.</string>
+    <string name="verba_call_host_stopped_share">%1$s zastavil/a zdieľanie vašej obrazovky.</string>
+    <string name="verba_call_host_allowed_share">%1$s vám znova povolil/a zdieľať obrazovku.</string>
+    <string name="verba_call_host_removed_you">%1$s vás odstránil/a zo schôdze.</string>
+    <string name="verba_call_removed_by_host">Hostiteľ vás odstránil z tejto schôdze.</string>
 </resources>

@@ -109,6 +109,7 @@ suspend fun VerbaClient.uploadVideoInChunks(ulid: String, video: VerbaUpload, on
         }
         onSent(range.end)
     }
+    video.forgetUploadId()
     return GoodsOutResult.Loaded(uploadId)
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -75,6 +76,8 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.CheckboxRow
 import io.aiku.droid.ui.components.ChoiceRow
+import io.aiku.droid.ui.components.ButtonLook
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.RadioRow
@@ -335,8 +338,24 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
     val resources = LocalResources.current
     val you = stringResource(R.string.verba_call_you)
     val guestLabel = stringResource(R.string.verba_call_guest)
+    val hostLabel = stringResource(R.string.verba_call_host)
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val current = state.call
+    val mayManage = VerbaHostRules.mayManageMeeting(current, call.myId)
+    var busyIdentity by remember { mutableStateOf<String?>(null) }
+    var removeFor by remember { mutableStateOf<Pair<String, String>?>(null) }
+    val act = { action: VerbaHostAction ->
+        if (busyIdentity == null) {
+            busyIdentity = action.identity
+            scope.launch {
+                val outcome = call.actAsHost(action)
+                if (outcome is VerbaChangeOutcome.Refused) {
+                    toasts.show(outcome.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
+                }
+                busyIdentity = null
+            }
+        }
+    }
     AikuBottomSheet(title = stringResource(R.string.verba_call_people), onDismiss = onDismiss) {
         VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_call_add_people), onClick = onAddPeople)
         current?.guestsWaiting.orEmpty().takeIf { it.isNotEmpty() }?.let { waiting ->
@@ -354,15 +373,40 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
                 RowDivider()
             }
             val guestUlid = current?.guestsIn?.firstOrNull { "guest-${it.ulid}" == person.identity }?.ulid
+            val name = if (person.isLocal) you else hub.callName(person.identity, person.name)
+            val hostActions = VerbaHostRules.actionsFor(current, call.myId, person)
             PersonLine(
-                name = if (person.isLocal) you else hub.callName(person.identity, person.name),
-                detail = listOfNotNull(guestLabel.takeIf { person.isGuest }, person.signal?.let { stringResource(signalLabelOf(it)) }).joinToString(" · "),
+                name = name,
+                detail = listOfNotNull(
+                    hostLabel.takeIf { VerbaHostRules.isHostIdentity(current, person.identity) },
+                    guestLabel.takeIf { person.isGuest },
+                    person.signal?.let { stringResource(signalLabelOf(it)) },
+                ).joinToString(" · "),
             ) {
                 if (!person.isMicrophoneOn) {
                     Icon(painter = painterResource(R.drawable.ic_verba_mic_off), contentDescription = stringResource(R.string.verba_call_muted), tint = colors.textTertiary, modifier = Modifier.size(18.dp))
                 }
-                if (guestUlid != null) {
+                if (guestUlid != null && mayManage && hostActions.isEmpty) {
                     SheetLink(label = stringResource(R.string.verba_call_remove), tint = colors.danger, onClick = { call.decideGuest(guestUlid, VerbaGuestDecision.Remove) })
+                }
+            }
+            if (!hostActions.isEmpty && busyIdentity != person.identity) {
+                FlowRow(modifier = Modifier.fillMaxWidth().padding(start = 60.dp, end = 8.dp, bottom = 4.dp)) {
+                    if (hostActions.canMute) {
+                        SheetLink(label = stringResource(R.string.verba_call_mute), onClick = { act(VerbaHostAction.Mute(person.identity)) })
+                    }
+                    if (hostActions.canStopScreenShare) {
+                        SheetLink(label = stringResource(R.string.verba_call_stop_share), onClick = { act(VerbaHostAction.ScreenShare(person.identity, isAllowed = false)) })
+                    }
+                    if (hostActions.canAllowScreenShare) {
+                        SheetLink(label = stringResource(R.string.verba_call_allow_share), onClick = { act(VerbaHostAction.ScreenShare(person.identity, isAllowed = true)) })
+                    }
+                    person.identity.toLongOrNull()?.takeIf { hostActions.canMakeHost }?.let { userId ->
+                        SheetLink(label = stringResource(R.string.verba_call_make_host), onClick = { act(VerbaHostAction.MakeHost(person.identity, userId)) })
+                    }
+                    if (hostActions.canRemove) {
+                        SheetLink(label = stringResource(R.string.verba_call_remove_from_meeting), tint = colors.danger, onClick = { removeFor = person.identity to name })
+                    }
                 }
             }
         }
@@ -383,6 +427,19 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
             }
         }
         Spacer(modifier = Modifier.height(12.dp))
+    }
+    removeFor?.let { (identity, name) ->
+        ConfirmDialog(
+            title = stringResource(R.string.verba_call_remove_from_meeting),
+            body = stringResource(R.string.verba_call_remove_confirm, name),
+            confirmLabel = stringResource(R.string.verba_call_remove),
+            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_ui_trash),
+            onConfirm = {
+                removeFor = null
+                act(VerbaHostAction.Remove(identity))
+            },
+            onDismiss = { removeFor = null },
+        )
     }
 }
 

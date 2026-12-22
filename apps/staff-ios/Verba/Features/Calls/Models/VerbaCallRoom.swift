@@ -95,6 +95,29 @@ struct VerbaMicrophoneCleaning: Codable, Hashable, Sendable {
     }
 }
 
+enum VerbaHostAction: String, Hashable, Sendable {
+    case muted
+    case removed
+    case screenShareStopped = "screen_share_stopped"
+    case screenShareAllowed = "screen_share_allowed"
+}
+
+struct VerbaHostMessage: Hashable, Sendable {
+    nonisolated static let topic = "host"
+
+    let action: VerbaHostAction
+    let hostName: String
+
+    static func read(_ data: Data) -> VerbaHostMessage? {
+        guard data.count <= 4096,
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let kind = object["kind"] as? String,
+              let action = VerbaHostAction(rawValue: kind) else { return nil }
+        let name = (object["by"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return VerbaHostMessage(action: action, hostName: name)
+    }
+}
+
 enum VerbaCallLoss: Hashable, Sendable {
     case movedElsewhere
     case takenOut
@@ -107,6 +130,7 @@ struct VerbaCallRoomEvents: Sendable {
     let chat: @MainActor @Sendable (_ identity: String, _ name: String, _ text: String) -> Void
     let mark: @MainActor @Sendable (_ identity: String, _ name: String, _ mark: VerbaCallMark) -> Void
     let backgroundFailed: @MainActor @Sendable () -> Void
+    let host: @MainActor @Sendable (VerbaHostMessage) -> Void
 }
 
 @MainActor
@@ -352,6 +376,12 @@ private final class VerbaCallRoomListener: NSObject, RoomDelegate, @unchecked Se
     }
 
     func room(_ room: Room, participant: RemoteParticipant?, didReceiveData data: Data, forTopic topic: String, encryptionType: EncryptionType) {
+        if topic == VerbaHostMessage.topic {
+            guard participant == nil, let message = VerbaHostMessage.read(data) else { return }
+            let received = events.host
+            Task { @MainActor in received(message) }
+            return
+        }
         guard let participant else { return }
         let identity = participant.identity?.stringValue ?? ""
         let name = participant.name ?? ""

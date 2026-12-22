@@ -124,6 +124,23 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
             toasts.show(resources.getString(text), ToastKind.Error)
         }
     }
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    LaunchedEffect(call) {
+        call.hostNotices.collect { notice ->
+            val host = hub.nameOf(call.state.value.call?.hostUserId, notice.by)
+            val text = when (notice.kind) {
+                VerbaHostNoticeKind.Muted -> R.string.verba_call_host_muted_you
+                VerbaHostNoticeKind.ScreenShareStopped -> R.string.verba_call_host_stopped_share
+                VerbaHostNoticeKind.ScreenShareAllowed -> R.string.verba_call_host_allowed_share
+                VerbaHostNoticeKind.Removed -> R.string.verba_call_host_removed_you
+            }
+            toasts.show(resources.getString(text, host), ToastKind.Info)
+        }
+    }
+    val removalText = state.removal?.let { removalTextOf(it, state.call?.hostUserId, hub) }
+    LaunchedEffect(removalText) {
+        removalText?.let { toasts.show(it, ToastKind.Info) }
+    }
 
     val answer = { withCamera: Boolean ->
         permissions.withMicrophone(action = { if (withCamera) permissions.withCamera { call.answer(withCamera = true) } else call.answer() })
@@ -154,7 +171,7 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
     }
     LaunchedEffect(state.phase) {
         if (state.phase == VerbaCallPhase.Ended || state.phase == VerbaCallPhase.Failed) {
-            delay(if (state.hasMoved) CLOSE_AFTER_MOVE_MILLIS else CLOSE_AFTER_MILLIS)
+            delay(if (state.hasMoved || state.removal != null) CLOSE_AFTER_MOVE_MILLIS else CLOSE_AFTER_MILLIS)
             navigator.back()
         }
     }
@@ -428,7 +445,7 @@ private fun MoreSheet(
         VerbaSheetAction(icon = R.drawable.ic_verba_mic, label = stringResource(R.string.verba_call_microphone), onClick = { onSheet(CallSheet.Microphone) })
         VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_call_add_people), onClick = { onSheet(CallSheet.AddPeople) })
         MeetingLinkAction(call = call, onDone = onDismiss)
-        if (current?.meetingUrl != null) {
+        if (current?.meetingUrl != null && VerbaHostRules.mayManageMeeting(current, call.myId)) {
             VerbaSheetAction(
                 icon = if (current.isMeetingLocked) R.drawable.ic_ui_unlock else R.drawable.ic_ui_lock,
                 label = stringResource(if (current.isMeetingLocked) R.string.verba_call_unlock else R.string.verba_call_lock),
@@ -558,6 +575,7 @@ private fun CallStage(state: VerbaCallUiState, call: VerbaCallEngine, title: Str
             person = person,
             call = call,
             label = labelOf(person),
+            isHost = VerbaHostRules.isHostIdentity(state.call, person.identity),
             isFrontCamera = state.isFrontCamera,
             isPinned = state.pinned == person.identity,
             onPin = if (canPin) ({ call.togglePin(person.identity) }) else null,
@@ -692,6 +710,7 @@ private fun CallLabel(text: String, modifier: Modifier = Modifier, iconOff: Bool
 
 @Composable
 fun callStatusText(state: VerbaCallUiState, title: String): String {
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == VerbaCallPhase.InCall) {
@@ -718,7 +737,7 @@ fun callStatusText(state: VerbaCallUiState, title: String): String {
                 VerbaCallProblem.Dropped, null -> R.string.verba_call_dropped
             },
         )
-        VerbaCallPhase.Ended -> stringResource(
+        VerbaCallPhase.Ended -> state.removal?.let { removalTextOf(it, state.call?.hostUserId, hub) } ?: stringResource(
             when {
                 state.hasMoved -> R.string.verba_call_moved
                 state.wasUnanswered -> R.string.verba_call_no_answer
@@ -734,6 +753,7 @@ private fun CallTile(
     person: VerbaCallTile,
     call: VerbaCallEngine,
     label: String,
+    isHost: Boolean,
     isFrontCamera: Boolean,
     isPinned: Boolean,
     onPin: (() -> Unit)?,
@@ -771,7 +791,8 @@ private fun CallTile(
             VerbaAvatar(name = label, url = null, size = 72.dp)
         }
         val guest = stringResource(R.string.verba_call_guest)
-        CallLabel(text = if (person.isGuest) "$label · $guest" else label, iconOff = !person.isMicrophoneOn, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+        val host = stringResource(R.string.verba_call_host)
+        CallLabel(text = listOfNotNull(label, guest.takeIf { person.isGuest }, host.takeIf { isHost }).joinToString(" · "), iconOff = !person.isMicrophoneOn, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             if (isPinned) {
                 Icon(painter = painterResource(R.drawable.ic_verba_pin), contentDescription = stringResource(R.string.verba_call_pinned), tint = colors.onNav, modifier = Modifier.size(18.dp))
@@ -902,3 +923,7 @@ private const val CLOSE_AFTER_MOVE_MILLIS = 4_000L
 private const val TILE_RATIO = 0.8f
 private val SMALL_TILE_WIDTH = 96.dp
 private val CALL_BUTTON_WIDTH = 64.dp
+
+@Composable
+private fun removalTextOf(removal: VerbaRemoval, hostUserId: Long?, hub: VerbaHubState): String =
+    removal.byName?.let { stringResource(R.string.verba_call_host_removed_you, hub.nameOf(hostUserId, it)) } ?: stringResource(R.string.verba_call_removed_by_host)
