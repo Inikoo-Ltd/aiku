@@ -30,10 +30,6 @@ class ShowBrand extends OrgAction
                     $request->route()->getName(),
                     $request->route()->originalParameters()
                 ),
-                // 'navigation'  => [
-                //     'previous' => $this->getPrevious($tradeUnit, $request),
-                //     'next'     => $this->getNext($tradeUnit, $request),
-                // ],
                 'pageHead'    => [
                     'icon'       => [
                         'title' => __('Brand'),

@@ -31,11 +31,7 @@ class ImapResearch extends OrgAction
 
     public function asCommand($command)
     {
-        // $shop = Shop::find(1);
-        // $this->client = Client::account('default');
         $client = new ClientManager();
-        // $client = $client->account('sandbox_gmail');
-        // $client->connect();
         $client = $client->make([
             'host' => 'imap.gmail.com',
             'port' => 993,
@@ -72,7 +68,6 @@ class ImapResearch extends OrgAction
             return $unreadEmails->sortByDesc('date');
 
         } catch (\Exception $e) {
-            // Log::error('IMAP Error: ' . $e->getMessage());
             throw $e;
         }
     }

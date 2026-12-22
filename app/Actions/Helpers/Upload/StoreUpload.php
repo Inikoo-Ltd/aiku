@@ -87,7 +87,6 @@ class StoreUpload extends OrgAction
 
     public function fromFile(Group|Organisation|Shop $parent, $file, array $modelData): Upload
     {
-        // dd($parent);
         $this->initialise($parent, $modelData);
 
         $modelData = $this->validatedData;

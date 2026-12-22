@@ -77,10 +77,6 @@ class IndexTagsProductProperty extends OrgAction
         return Inertia::render(
             'Org/Tags/TagsProductProperty',
             [
-               /*  'breadcrumbs' => $this->getBreadcrumbs(
-                    $request->route()->getName(),
-                    $request->route()->originalParameters()
-                ), */
                 'title'       => __('Tags'),
                 'pageHead'    => [
                     'title'     => __('Tags'),
