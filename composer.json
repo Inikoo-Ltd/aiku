@@ -24,7 +24,7 @@
     "ext-soap": "*",
     "ext-zip": "*",
     "ext-zlib": "*",
-    "adawolfa/isdoc": "^1.3",
+    "adawolfa/isdoc": "^2.0",
     "alibabacloud/dm-20151123": "^1.0",
     "aws/aws-php-sns-message-validator": "1.9.1",
     "aws/aws-sdk-php": "^3.255",

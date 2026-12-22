@@ -4,46 +4,49 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fb5d3c7260ece63268adf74dc02eff6a",
+    "content-hash": "6d7f2f36f17d7f2e7d0320f9d71091bb",
     "packages": [
         {
             "name": "adawolfa/isdoc",
-            "version": "1.6.2",
+            "version": "2.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/adawolfa/isdoc.git",
-                "reference": "408d8514f57cbb5802ddc8ce31da8883e4df6b8e"
+                "reference": "66fc56a418235bb744210da2695e4b9d48a2f2b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/adawolfa/isdoc/zipball/408d8514f57cbb5802ddc8ce31da8883e4df6b8e",
-                "reference": "408d8514f57cbb5802ddc8ce31da8883e4df6b8e",
+                "url": "https://api.github.com/repos/adawolfa/isdoc/zipball/66fc56a418235bb744210da2695e4b9d48a2f2b7",
+                "reference": "66fc56a418235bb744210da2695e4b9d48a2f2b7",
                 "shasum": ""
             },
             "require": {
                 "ext-bcmath": "*",
-                "ext-simplexml": "*",
+                "ext-dom": "*",
+                "ext-libxml": "*",
                 "ext-zip": "*",
-                "nette/utils": "^3.2|^4.0",
-                "php": ">=8.3",
-                "symfony/deprecation-contracts": "^2.5|^3.0",
-                "symfony/serializer": "^6.0|^7.0|^8.0"
+                "php": ">=8.4"
             },
             "require-dev": {
+                "brianium/paratest": "^7.20",
                 "goetas-webservices/xsd-reader": "^0.3|^0.4",
-                "nette/php-generator": "^3.6|^4.0",
-                "phpstan/phpstan": "^1.12|^2.0",
-                "phpunit/phpunit": "^10.0|^11.0|^12.0",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^10.0|^11.0|^12.0|^13.0",
+                "slevomat/coding-standard": "^8.0",
                 "smalot/pdfparser": "^2.12",
+                "squizlabs/php_codesniffer": "^4.0",
                 "symfony/console": "^6.0|^7.0|^8.0"
             },
             "suggest": {
+                "ext-mbstring": "Reading supplements (attachments) from ISDOCX files, whose names are matched case-insensitively",
                 "smalot/pdfparser": "Support for reading PDF with embedded ISDOC"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev"
+                    "dev-master": "2.0.x-dev"
                 }
             },
             "autoload": {
@@ -65,10 +68,10 @@
             "description": "ISDOC parser and generator.",
             "support": {
                 "issues": "https://github.com/adawolfa/isdoc/issues",
-                "source": "https://github.com/adawolfa/isdoc/tree/1.6.2"
+                "source": "https://github.com/adawolfa/isdoc/tree/2.0.2"
             },
-            "time": "2026-06-07T02:10:26+00:00",
-            "published-time": "2026-06-07T02:22:32+00:00"
+            "time": "2026-12-20T19:20:36+00:00",
+            "published-time": "2026-12-20T20:41:59+00:00"
         },
         {
             "name": "adbario/php-dot-notation",
