@@ -64,7 +64,6 @@ const isStaging = layout.app.environment === 'staging'
                         'color': layout.app.theme[2],
                         // 'border-bottom': `1px solid ${layout.app.theme[1]}3F`
                     }">
-                    <!-- {{ layout.iris?.domain }} -->
                     <a v-if="!logo?.image?.source" :href="layout.iris?.website?.domain ? `https://${layout.iris?.website?.domain}/` : '#'"
                         target="_blank"
                         class="hidden md:flex flex-nowrap items-center h-full overflow-hidden gap-x-1.5 transition-all duration-200 ease-in-out"
@@ -98,7 +97,6 @@ const isStaging = layout.app.environment === 'staging'
                 </div>
 
                 <!-- Section: Search, Notification, Profile -->
-                <!-- <MenuTopRight /> -->
             </div>
         </div>
     </Disclosure>

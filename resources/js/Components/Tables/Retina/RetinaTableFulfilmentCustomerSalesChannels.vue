@@ -95,7 +95,6 @@ function ordersRoute(customerSalesChannel: CustomerSalesChannel) {
           </template>
 
           <template #cell(action)="{ item: customerSalesChannel }">
-              <!-- <pre>{{ customerSalesChannel.platform_name }} ({{ customerSalesChannel.reference }})</pre> -->
               <ModalConfirmationDelete
                   :routeDelete="customerSalesChannel.unlink_route"
                   :title="ctrans('Are you sure you want to unlink platform') + ` ${customerSalesChannel.platform_name} (${customerSalesChannel.reference})?`"

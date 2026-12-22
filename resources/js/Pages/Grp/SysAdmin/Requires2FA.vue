@@ -9,7 +9,8 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import Layout from '@/Layouts/Grp2FA.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
-import { faCopy, faDoorClosed, faSignOutAlt } from '@fal'
+import { faCopy, faDoorClosed, faFingerprint, faSignOutAlt } from '@fal'
+import { Passkeys, UserCancelledError, PasskeyExistsError } from '@laravel/passkeys'
 import axios from 'axios'
 import PureInput from '@/Components/Pure/PureInput.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -43,6 +44,26 @@ const _inputOneTimePassword = ref(null)
 onMounted(async () => {
     _inputOneTimePassword.value?.focus()
 })
+
+const canUsePasskey = Passkeys.isSupported()
+const isAddingPasskey = ref(false)
+const passkeyError = ref<string | null>(null)
+
+const addPasskey = async () => {
+    isAddingPasskey.value = true
+    passkeyError.value = null
+    try {
+        await Passkeys.register({ name: ctrans('My device') })
+        window.location.href = route('grp.dashboard.show')
+    } catch (error) {
+        if (error instanceof PasskeyExistsError) {
+            window.location.href = route('grp.dashboard.show')
+        } else if (!(error instanceof UserCancelledError)) {
+            passkeyError.value = ctrans('Could not create passkey')
+        }
+        isAddingPasskey.value = false
+    }
+}
 
 const openModal = ref(false);
 const imageXml = ref('');
@@ -112,11 +133,20 @@ const onLogoutAuth = () => {
     <Head title="Two Factor Authentication" />
     <div class="space-y-6">
         <div>
-            <span for="login" class="block text-sm font-medium text-gray-700">{{ ctrans("To be able to access the page, you are required to have 2-Factor Authentication") }}</span>
+            <span for="login" class="block text-sm font-medium text-gray-700">{{ ctrans("Your account needs a passkey or a code app before you can continue.") }}</span>
+            <div v-if="canUsePasskey" class="mt-3">
+                <Button full type="primary" :label="ctrans('Add passkey')" :loading="isAddingPasskey" :disabled="isAddingPasskey" @click="addPasskey">
+                    <template #icon>
+                        <FontAwesomeIcon :icon="faFingerprint" fixed-width aria-hidden="true" />
+                    </template>
+                </Button>
+                <p class="mt-1 text-xs text-gray-500">{{ ctrans("Your fingerprint, face or screen lock. It takes ten seconds.") }}</p>
+                <p v-if="passkeyError" class="mt-1 text-xs text-red-500">{{ passkeyError }}</p>
+            </div>
             <div class="mt-3 grid grid-cols-2">
                 <div>
                     <Button :style="'blue-bk-outline'" @click="openModal = !openModal; fetch2Fa()">
-                        {{ ctrans("Click to enable") }} <LoadingIcon v-if="openModal"/>
+                        {{ ctrans("Use a code app instead") }} <LoadingIcon v-if="openModal"/>
                     </Button>
                 </div>
                 <div class="grid justify-items-end">

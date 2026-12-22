@@ -61,7 +61,7 @@ class LogUserRequestMiddleware
         $user = $request->user();
 
         if ($user && !$this->isBackgroundRequest($request)) {
-            StaffPresence::markActive($user->id);
+            StaffPresence::markActive($user->id, StaffPresence::signInOf($request));
         }
 
         if ($user) {

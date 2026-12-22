@@ -58,9 +58,6 @@ class SetSnapshotToBanner extends OrgAction
         ]);
 
         UpdateBannerImage::run($banner);
-
-
-        // return $banner;
     }
 
     public function asController(Banner $banner, Snapshot $snapshot, ActionRequest $request): void

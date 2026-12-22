@@ -48,7 +48,6 @@ class RetinaOrderReviewProductsResource extends JsonResource
             'product_review_id' => $this->product_review_id ? (int) $this->product_review_id : null,
             'product_review_rating' => $this->product_review_rating !== null ? (float) $this->product_review_rating : null,
             'product_review_status' => $this->product_review_status,
-            /* 'payload' => $buildReviewPayload('Product', $productId), */
             'reviews' => [
                 'product' => [
                     'review_id' => $this->product_review_id ? (int) $this->product_review_id : null,

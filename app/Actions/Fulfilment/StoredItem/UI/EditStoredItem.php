@@ -67,7 +67,6 @@ class EditStoredItem extends OrgAction
                 'label'   => __('Name'),
                 'placeholder'   => __("Customer's SKO name"),
                 'value'   => $storedItem->name,
-                // 'required' => true
             ],
             'units_per_carton' => [
                 'type'        => 'input_number',
@@ -129,7 +128,6 @@ class EditStoredItem extends OrgAction
                     'blueprint' => [
                         [
                             'label'  => __('Basic information'),
-                            // 'icon'   => ['fal', 'fa-narwhal'],
                             'fields' => $fields,
                         ]
                     ],

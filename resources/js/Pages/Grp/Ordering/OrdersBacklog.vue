@@ -211,7 +211,6 @@ const hasDateFilter = computed(() => /between(%5B|\[)/.test(usePage().url))
             <button v-if="backlog_filters.current[group.key]" type="button" class="ml-2 text-xs text-gray-400 hover:text-gray-600" @click="setFilter(group.key, null)">× {{ ctrans("Clear") }}</button>
         </div>
     </div>
-    <!-- <TableOrders :key="currentTab" :tab="currentTab" :data="props[currentTab]"></TableOrders> -->
     <component :is="component" :tab="currentTab" :data="props[currentTab]" v-bind="component === TableOrders ? { productionReviewBulkRoute: production_review_bulk_route, payInNet: true } : {}"></component>
 
 </template>

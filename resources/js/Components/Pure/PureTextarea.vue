@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from '@/Composables/useTrans'
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

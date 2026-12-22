@@ -37,17 +37,6 @@ class IndexRetinaUploadRecords extends RetinaAction
 
         $queryBuilder = QueryBuilder::for($upload->records());
 
-        /*
-        foreach ($this->elementGroups as $key => $elementGroup) {
-            $queryBuilder->whereElementGroup(
-                prefix: $prefix,
-                key: $key,
-                allowedElements: array_keys($elementGroup['elements']),
-                engine: $elementGroup['engine']
-            );
-        }
-        */
-
         return $queryBuilder
             ->defaultSort('upload_records.id')
             ->with('excel')

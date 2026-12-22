@@ -50,7 +50,6 @@ class FetchAuroraWebpages extends FetchAuroraAction
                     return $webpage;
                 }
 
-                //    try {
                 if ($webpage->is_fixed) {
                     data_forget($webpageData, 'webpage.code');
                     data_forget($webpageData, 'webpage.url');
@@ -101,13 +100,6 @@ class FetchAuroraWebpages extends FetchAuroraAction
                     }
                 }
                 $this->recordChange($organisationSource, $webpage->wasChanged());
-                //                } catch (Exception $e) {
-                //                    $this->recordError($organisationSource, $e, $webpageData['webpage'], 'Webpage', 'update');
-                //
-                //                    return null;
-                //                }
-
-
             } else {
                 if (Arr::get($webpageData, 'is_home_logout')) {
                     return null;

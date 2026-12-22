@@ -27,7 +27,6 @@ class StoredItemAuditResource extends JsonResource
 {
     public function toArray($request): array
     {
-        // dd($this);
         return [
             'id'                               => $this->id,
             'scope_id'                         => $this->scope ? $this->scope->id : null,

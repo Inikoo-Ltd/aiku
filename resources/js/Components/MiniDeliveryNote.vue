@@ -409,7 +409,6 @@ onMounted(() => {
 
                 <!--  -->
                 <div class="grid gap-y-1 max-h-64 overflow-y-auto pr-2">
-                    <!-- {{parcelsCopy.length}} xx {{ boxStats.parcels.length }} -->
                     <TransitionGroup v-if="parcelsCopy?.length" name="list">
                         <div v-for="(parcel, parcelIndex) in parcelsCopy" :key="parcelIndex"
                             class="grid grid-cols-12 items-center gap-x-6">

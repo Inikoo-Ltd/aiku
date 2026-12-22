@@ -53,8 +53,6 @@ class FetchAuroraStockDelivery extends FetchAurora
             $this->parsedData["purchase_order_source_id"] = $this->organisation->id.':'.$this->auroraModelData->{'Supplier Delivery Purchase Order Key'};
         }
 
-
-        //print ">>".$this->auroraModelData->{'Supplier Delivery State'}."\n";
         $state = match ($this->auroraModelData->{'Supplier Delivery State'}) {
             "Cancelled"  => StockDeliveryStateEnum::CANCELLED,
             "NoReceived", => StockDeliveryStateEnum::NOT_RECEIVED,

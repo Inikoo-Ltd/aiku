@@ -87,7 +87,6 @@ class RepairMissingSubDepartments
 
         $command->info("Reading CSV file: {$filePath}");
 
-        //   try {
         $datas = $this->readCsvFile($filePath);
         foreach ($datas as $data) {
             $productCategory = ProductCategory::find($data['id']);
@@ -95,11 +94,6 @@ class RepairMissingSubDepartments
                 $this->handle($productCategory, $data);
             }
         }
-        //        } catch (\Exception $e) {
-        //            $command->error("Error reading CSV file: ".$e->getMessage());
-        //
-        //            return 1;
-        //        }
 
         return 0;
     }

@@ -65,7 +65,6 @@ class EditShippingZone extends OrgAction
                             'type'  => 'button',
                             'style' => 'exitEdit',
                             'route' => [
-                                // 'name'       => preg_replace('/edit$/', 'index', $request->route()->getName()),
                                 'name'  => $shippingZone->schema->is_current ? 'grp.org.shops.show.billables.shipping.current.show' : 'grp.org.shops.show.billables.shipping.discount.show',
                                 'parameters' => [
                                     'organisation' => $shippingZone->organisation->slug,

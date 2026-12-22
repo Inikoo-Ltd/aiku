@@ -29,7 +29,6 @@ class CreateStoredItemAuditFromPalletInWarehouse extends OrgAction
 
     public function handle(Pallet $pallet, array $modelData): StoredItemAudit
     {
-        // return CreateStoredItemAuditFromPallet::run($modelData, $pallet);
         return CreateStoredItemAuditFromPallet::run($pallet, $modelData);
     }
 

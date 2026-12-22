@@ -80,7 +80,6 @@ class RepairShopifyUsers
             $state .= " ($strippedName) ".$otherShopifyUsers ? ' 🐦‍🔥' : '';
 
             if ($shopifyUser->customerSalesChannel) {
-                //CloseCustomerSalesChannel::run($shopifyUser->customerSalesChannel);
             }
         } else {
             $name = preg_replace('/\.myshopify\.com$/', '', $strippedName);

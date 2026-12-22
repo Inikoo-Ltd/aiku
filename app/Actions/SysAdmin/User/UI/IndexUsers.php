@@ -57,6 +57,37 @@ class IndexUsers extends OrgAction
                     }
 
                 ],
+                'second_step' => [
+                    'label'    => __('Passkey or code app'),
+                    'elements' => [
+                        'required_missing' => [
+                            __('Admins and accountants without one'),
+                            User::secondStepRequired($group->id)->withoutSecondStep()->count()
+                        ],
+                        'advised_missing'  => [
+                            __('Other office staff without one'),
+                            User::secondStepAdvised($group->id)->withoutSecondStep()->count()
+                        ],
+                        'put_off'          => [
+                            __('Chose Later'),
+                            User::where('group_id', $group->id)->where('status', true)->withoutSecondStep()->where('settings->second_step_prompt->later_count', '>', 0)->count()
+                        ],
+                    ],
+                    'engine'   => function ($query, $elements) use ($group) {
+                        $query->where(function ($query) use ($elements, $group) {
+                            if (in_array('required_missing', $elements)) {
+                                $query->orWhereIn('users.id', User::secondStepRequired($group->id)->withoutSecondStep()->select('id'));
+                            }
+                            if (in_array('advised_missing', $elements)) {
+                                $query->orWhereIn('users.id', User::secondStepAdvised($group->id)->withoutSecondStep()->select('id'));
+                            }
+                            if (in_array('put_off', $elements)) {
+                                $query->orWhereIn('users.id', User::where('group_id', $group->id)->where('status', true)->withoutSecondStep()->where('settings->second_step_prompt->later_count', '>', 0)->select('id'));
+                            }
+                        });
+                    }
+
+                ],
             ];
     }
 

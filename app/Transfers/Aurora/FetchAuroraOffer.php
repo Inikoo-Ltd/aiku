@@ -56,7 +56,6 @@ class FetchAuroraOffer extends FetchAurora
         ) {
             print "No trigger key for ".$this->auroraModelData->{'Deal Trigger'}." \n";
 
-            //exit;
             return;
         }
 
@@ -141,7 +140,6 @@ class FetchAuroraOffer extends FetchAurora
 
         if ($state == OfferStateEnum::ACTIVE and $trigger_type == null and $trigger == null) {
             print "No trigger found for ".$this->auroraModelData->{'Deal Trigger'}."  ".$this->auroraModelData->{'Deal Trigger Key'}."  (Active Offer)  \n";
-            //  exit;
 
             return;
         }
@@ -198,7 +196,6 @@ class FetchAuroraOffer extends FetchAurora
         if ($createdBy) {
             $this->parsedData['offer']['created_by'] = $createdBy;
         }
-        //dd($this->parsedData);
     }
 
 

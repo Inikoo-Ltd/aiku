@@ -6116,7 +6116,6 @@ test('approve fulfilment customer', function (FulfilmentCustomer $fulfilmentCust
         ->and($customer->status)->toBe(CustomerStatusEnum::APPROVED)
         ->and($customer->is_fulfilment)->toBeTrue()
         ->and($customer->shop->crmStats->number_customers_status_approved)->toBe(4);
-    //  $fulfilmentCustomer->forceDelete();
 })->depends('create fulfilment customer (pending approval)');
 
 test('fulfilment rentals index uses time series aggregation', function () {

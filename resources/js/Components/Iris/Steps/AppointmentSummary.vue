@@ -39,18 +39,15 @@ const onClickMakeAppointment = async () => {
             event_address: 'zoom',
             type: 'lead'
         })
-        // console.log('response', response)
 
         notify({
             title: "Appointment successfuly created.",
-            // text: error,
             type: "success"
         })
         emits('onFinish')
     } catch (error) {
         notify({
             title: "Error while ",
-            // text: error,
             type: "error"
         })
         console.error(error)
@@ -91,11 +88,6 @@ onMounted(() => {
                 <div class="text-sm md:text-base leading-none italic">{{ dataAppointmentToSubmit.url }}</div>
                 <CopyButton :text="dataAppointmentToSubmit.url" />
             </div>
-            <!-- <div class="inline-flex items-center gap-x-1">
-                <FontAwesomeIcon fixed-width icon='fal fa-map-marker-alt' class='h-4 md:h-5 aspect-square text-gray-400 '
-                    aria-hidden='true' />
-                <div class="text-sm md:text-base leading-none">Zoom</div>
-            </div> -->
 
             <!-- Section: Name -->
             <div class="inline-flex items-center gap-x-1">

@@ -32,12 +32,6 @@ class GetOfferCampaignOverview
         $stats = $offerCampaign->stats;
         $shop = $offerCampaign->shop;
 
-        // $timeSeriesData = GetDiscountsDashboardTimeSeriesData::run($shop);
-        // $offerCampaignTimeSeriesStats = $timeSeriesData['offerCampaigns'];
-
-        // $timeSeriesStat = collect(DashboardOffersResource::collection($offerCampaignTimeSeriesStats)->resolve())->keyBy('slug');
-        // $totalSales = data_get($timeSeriesStat, "{$offerCampaign->slug}.columns.sales_grp_currency_external.all.formatted_value");
-
         return [
            [
                'label'         => __('Offers'),

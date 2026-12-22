@@ -21,10 +21,7 @@ class TestInvoiceInventoryCategory
 
     protected function handle(Invoice $invoice): void
     {
-
-        //$invoice=Invoice::find(275557);
         $aikuInvoiceCategory = CategoriseInvoice::make()->getInvoiceCategory($invoice);
-        // dd($aikuInvoiceCategory->slug);
 
         if ($aikuInvoiceCategory->source_id && $aikuInvoiceCategory->source_id != $invoice->source_invoice_category_id) {
 

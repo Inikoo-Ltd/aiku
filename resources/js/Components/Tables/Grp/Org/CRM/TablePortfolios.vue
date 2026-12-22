@@ -450,7 +450,6 @@ if (props.customerSalesChannel?.platform?.name === 'Ebay') {
             <div class="xh-full xmd:h-[570px] text-base font-normal">
                 <div class="col-span-4 pb-8 md:pb-2 h-fit overflow-auto flex flex-col">
                     <div class="flex justify-between items-center">
-                        <!-- <div class="font-semibold text-lg py-1">{{ ctrans("Result") }} ({{ locale?.number(portfoliosMeta?.total || 0) }})</div> -->
                     </div>
                     <div class="border-t border-gray-300 mb-1"></div>
                     <div class="h-full md:h-[400px] overflow-x-clip overflow-y-scroll py-2 relative" style="scrollbar-width: thin; scrollbar-gutter: stable;">

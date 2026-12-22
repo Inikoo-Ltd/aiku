@@ -87,18 +87,6 @@ class ShowRetinaApiDropshippingDashboard extends RetinaAction
                     'title'     => __('API'),
                     'icon'      => 'fal fa-plug',
                     'noCapitalise'  => true,
-                    // 'actions'   => [
-                    //     [
-                    //         'type'  => 'button',
-                    //         'style' => 'edit',
-                    //         'route' => [
-                    //             'name'       => preg_replace('/show$/', 'edit', $request->route()->getName()),
-                    //             'parameters' => $request->route()->originalParameters()
-                    //         ]
-                    //     ],
-
-                    // ],
-
                 ],
                 'breadcrumbs' => $this->getBreadcrumbs(
                     $request->route()->getName(),
@@ -120,22 +108,7 @@ class ShowRetinaApiDropshippingDashboard extends RetinaAction
                 ApiTokenRetinaTabsEnum::SHOWCASE->value => [
                     'staging_url' => 'https://canary.'.$this->website->domain.'/app',
                 ],
-                // 'data'       => [
-                //     // 'route_generate' => [
-                //     //     'name' => 'retina.dropshipping.customer_sales_channels.api.show.token',
-                //     //     'parameters' => [
-                //     //         'customerSalesChannel' => $customerSalesChannel->slug,
-                //     //     ],
-                //     // ],
-                //     // 'route_documentation' => '#',
-                //     // 'route_show' => [
-                //     //     'name' => 'retina.dropshipping.customer_sales_channels.api.show',
-                //     //     'parameters' => [
-                //     //         'customerSalesChannel' => $customerSalesChannel->slug,
-                //     //     ],
-                //     // ],
 
-                // ],
                 ApiTokenRetinaTabsEnum::API_TOKENS->value => $this->tab == ApiTokenRetinaTabsEnum::API_TOKENS->value ?
                     fn () => ApiTokensRetinaResource::collection($apiTokens)
                     : Inertia::optional(fn () => ApiTokensRetinaResource::collection($apiTokens)),

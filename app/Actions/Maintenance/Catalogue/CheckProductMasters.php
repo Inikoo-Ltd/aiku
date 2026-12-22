@@ -48,10 +48,6 @@ class CheckProductMasters
     public function asCommand(Command $command): void
     {
         Nightwatch::dontSample();
-        //        if ($command->argument('product')) {
-        //            $product = Product::find($command->argument('product'));
-        //            $this->handle($product, $command);
-        //        } else {
 
         $shop = Shop::where('slug', $command->argument('shop'))->firstOrFail();
 
@@ -74,6 +70,4 @@ class CheckProductMasters
                 }
             });
     }
-    //   }
-
 }

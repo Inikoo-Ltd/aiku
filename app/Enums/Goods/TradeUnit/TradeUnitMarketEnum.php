@@ -17,7 +17,6 @@ enum TradeUnitMarketEnum: string
 
     case UK = 'uk';
     case EU = 'eu';
-    // case ES = 'es';
     case OTHER = 'other';
 
     public static function labels(): array
@@ -25,7 +24,6 @@ enum TradeUnitMarketEnum: string
         return [
             'uk'    => __('UK'),
             'eu'    => __('EU'),
-            // 'es' => __('ES'),
             'other' => __('Other International Markets'),
         ];
     }

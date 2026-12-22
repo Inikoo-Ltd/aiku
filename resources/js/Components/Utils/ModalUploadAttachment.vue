@@ -56,10 +56,6 @@ const typeEmployee = props.options?.length ? props.options :  [
 	{ name: ctrans("Contract"), code: "Contract" },
 ]
 
-// const emits = defineEmits();
-
-// const { isUploaded } = toRefs(props)
-
 const isLoadingUpload = ref(false)
 const dataHistoryFileUpload: any = ref([])
 const isLoadingHistory = ref(false)
@@ -150,15 +146,8 @@ const submitUpload = async () => {
 			type: "success",
 		})
 		router.reload({
-			// onSuccess: () => {
-			// 	console.log("reload")
-			// },
-			// onError: () => {
-			// 	console.log("errorrrrrrrrr")
-			// }
 		})  // To reload the table to show new data
 		closeModal()
-		// useEchoGrpPersonal().isShowProgress = true
 	} catch (error: any) {
 		console.error(error)
 		errorMessage.value = error?.response?.data?.message
@@ -178,7 +167,6 @@ const clearAll = () => {
 }
 
 const closeModal = () => {
-	/*    useEchoGrpPersonal().isShowProgress = false */
 	useEchoGrpPersonal().isShowProgress = false
 	model.value = false
 	selectedFiles.value = []
@@ -332,8 +320,6 @@ onMounted(() => {
 					</div>
 
 					<!-- Section: Attachment preview -->
-					<!-- <Transition name="headlessui"> -->
-						<!-- <div v-if="selectedFile" class="text-xxs mt-3 max-w-3xl overflow-x-hidden"> -->
 							<div class="flex justify-end mt-4">
 								<Button
 									@click="() => submitUpload()"
@@ -343,9 +329,6 @@ onMounted(() => {
 									:disabled="!selectedFiles.length || !selectedType || isCaptionMissing"
 									:loading="isLoadingUpload" />
 							</div>
-						<!-- </div> -->
-						<!-- <div v-else /> -->
-					<!-- </Transition> -->
 				</div>
 			</div>
 		</div>

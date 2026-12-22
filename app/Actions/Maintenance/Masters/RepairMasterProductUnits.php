@@ -39,7 +39,6 @@ class RepairMasterProductUnits extends OrgAction
 
         if (!$seedShopID) {
             return $masterAsset;
-            //abort(419, 'Seed shop not found');
         }
 
 
@@ -191,7 +190,6 @@ class RepairMasterProductUnits extends OrgAction
                         $command->error("Error processing asset $asset->id: {$e->getMessage()}");
                     }
                     $count++;
-                    //$bar->advance();
                 }
             }
         );

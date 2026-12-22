@@ -14,15 +14,6 @@ defineProps<{
 }>()
 
 
-// function mailRoute(postRoom: PostRoom) {
-//     switch (route().current()) {
-//         case 'mail.post_rooms.index':
-//             return route(
-//                 'mail.post_rooms.show',
-//                 [postRoom.code]);
-//     }
-// }
-
 function postRoomRoute(postRoom: {}) {
       switch (route().current()) {
           case 'grp.overview.comms-marketing.post-rooms.index':

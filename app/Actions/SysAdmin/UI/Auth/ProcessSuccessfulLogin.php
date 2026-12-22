@@ -95,6 +95,7 @@ class ProcessSuccessfulLogin implements PasskeyLoginResponse
         $redirect = $this->handle($user, $request);
 
         (new Authenticator($request))->login();
+        ConfirmSecondStepWithPasskey::markPassed($request);
 
         if ($request->wantsJson()) {
             return new JsonResponse([

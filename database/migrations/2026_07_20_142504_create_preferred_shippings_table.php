@@ -33,8 +33,6 @@ return new class () extends Migration {
             $table->boolean('important')->default(false);
 
             $table->timestampsTz();
-
-            // $table->unique(['shop_id', 'country_id', 'postcode']);
         });
     }
 

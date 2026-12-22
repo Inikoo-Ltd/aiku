@@ -183,7 +183,6 @@ const fetchProducts = async (isLoadMore = false, ignoreOutOfStockFallback = fals
 
     loadError.value = null;
     const filters = buildFilters();
-    // console.log("Filters used in API call:", filters);
     const routes = getRoutes();
     const useOutOfStock = isFetchingOutOfStock.value;
 
@@ -267,7 +266,6 @@ watch([q, orderBy], () => {
 watch(filter, () => {
     page.value = 1
     isFetchingOutOfStock.value = false
-    /* updateQueryParams(); */
     debFetchProducts(false, false)
 }, { deep: true })
 
@@ -360,10 +358,6 @@ const updateQueryParams = () => {
     }
 
     // Update filters
-    /*    const filters = buildFilters(); */
-    /* for (const [key, val] of Object.entries(filters)) {
-        url.searchParams.set(`filter[${key}]`, val);
-    } */
 
     window.history.replaceState({}, "", url.toString())
 }
@@ -392,41 +386,7 @@ const toggleSort = (key: string) => {
 //     list: []
 // })
 
-/* const getRouteForProductInBasket = () => {
-    const { model_type, model_id } = props.fieldValue;
-    if (model_type == "ProductCategory") {
-        return `/json/product-category/${model_id}/transaction-data`
-    } else if (model_type == "Collection") {
-        return `/json/collection/${model_id}/transaction-data`
-    }
-}; */
-
 // Method: fetch each quantity_ordered of the products
-/* const fetchHasInBasket = async () => {
-    // productInBasket.value.isLoading = true;
-    set(layout, ['family_page', 'productInBasket', 'isLoading'], true)
-    try {
-        const apiUrl = getRouteForProductInBasket();
-
-        if (!apiUrl) {
-            throw new Error("Invalid model_type or missing route configuration");
-        }
-
-        const response = await axios.get(apiUrl);
-        set(layout, ['family_page', 'productInBasket', 'list'], response.data || [])
-    } catch (error) {
-        console.error('Failed to load product portfolio', error);
-        // notify({
-        //     title: "Error",
-        //     text: "Failed to load product portfolio.",
-        //     type: "error"
-        // });
-    } finally {
-        // productInBasket.value.isLoading = false;
-        set(layout, ['family_page', 'productInBasket', 'isLoading'], false)
-
-    }
-}; */
 
 
 
@@ -536,7 +496,6 @@ watch(
                 <!-- Product Grid -->
                 <div :style="gridColsVars"
                     class="products-grid grid gap-x-6 gap-y-10 p-3 px-3 md:gap-x-6 lg:gap-x-8 xl:gap-x-12 2xl:px-[50px]">
-                    <!-- <pre>{{ getStyles(fieldValue?.container?.properties, screenType) }}</pre> -->
                     <template v-if="isLoadingInitial">
                         <div v-for="n in 10" :key="n" class="border p-3 rounded shadow-sm bg-white">
                             <Skeleton height="200px" class="mb-3" />
@@ -549,7 +508,6 @@ watch(
 
 
                     <template v-else-if="products.length">
-                        <!-- <pre>{{ get(layout, ['family_page'], []) }}</pre> -->
                         <div v-for="(product, index) in products" :key="product.id"
                             :style="cardStyle"
                             class=" relative rounded flex md:flex-1 justify-center"
@@ -604,7 +562,6 @@ watch(
                 <p v-if="loadError" class="my-4 text-center text-xs text-red-500">{{ loadError }}</p>
 
                 <!-- Load More -->
-                <!--  {{ page   }}{{ lastPage }} -->
                 <div v-if="page < lastPage && !isLoadingInitial" class="flex justify-center my-4 mb-12"
                     :class="{ 'max-lg:hidden': isMobileCollapsed }">
                     <Button @click="loadMore" type="tertiary" :disabled="isLoadingMore"
@@ -628,7 +585,6 @@ watch(
         </div>
     </div>
 
-    <!-- <ReviewFamily v-if="layout?.iris?.website?.reviews_settings" :products="products" code="family" /> -->
 </template>
 
 

@@ -147,7 +147,6 @@ class CustomerSalesChannel extends Model implements Authenticatable, Auditable
     ];
 
     protected $attributes = [
-        // 'data'      => '{}',
         'settings'  => '{}'
     ];
 

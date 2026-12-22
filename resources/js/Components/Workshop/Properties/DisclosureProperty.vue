@@ -15,16 +15,6 @@ const emit = defineEmits(["update:modelValue"]);
 const model = defineModel();
 
 const blueprint = [
-   /*  {
-        key: ["properties", "padding"],
-        label: "Padding",
-        type: "padding",
-    },
-    {
-        key: ["properties", "margin"],
-        label: "Margin",
-        type: "margin",
-    }, */
 ];
 
 
@@ -32,7 +22,6 @@ const onSaveWorkshopFromId = () => {
     emit("update:modelValue", model.value);
 };
 
-/* provide("onSaveWorkshopFromId", onSaveWorkshopFromId); */
 </script>
 
 <template>

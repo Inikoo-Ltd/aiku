@@ -271,10 +271,6 @@ const onSubmitParcels = () => {
     router.patch(route(props.updateRoute.name, props.updateRoute.parameters),
         {
             parcels: parcelsCopy.value,
-            // parcels: [{
-            // 	weight: 1,
-            // 	dimensions: [5, 5, 5],
-            // }],
         },
         {
             preserveScroll: true,
@@ -578,45 +574,7 @@ const replacementRoute = (replacement) => {
                     </div>
 
                     <!-- Section: Trolleys -->
-                    <!-- <ManageTrolleysInDeliveryNote
-                        v-if="!(['unassigned', 'queued', 'dispatched', 'packed'].includes(deliveryNote.state)) && boxStats?.shop_type !== 'dropshipping'"
-                        :deliveryNote
-                        :trolleys="boxStats.trolleys"
-                        :warehouse
-                        :isEditable
-                    /> -->
                     
-                    <!-- Section: Picked Bays -->
-                    <!-- <div class="!mt-1.5 flex gap-x-2 items-center">
-                        <dl class=" border-l-4 border-pink-300 bg-pink-100 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
-                            <dt class="flex-none">
-                                {{ ctrans("Picked bays") }}:
-                            </dt>
-                            <dd v-if="boxStats?.picked_bays?.length" class="font-bold xtext-gray-500">
-                                <span
-                                    v-for="bay in boxStats?.picked_bays"
-                                    :key="bay.id"
-                                    :to="`/bays/${bay.id}`"
-                                    xclass="underline opacity-70 hover:opacity-100"
-                                >
-                                    {{ bay?.name ?? '-' }}
-                                </span>
-                            </dd>
-                            <dd v-else class="text-gray-500">
-                                -
-                            </dd>
-                        </dl>
-
-                        {{ boxStats?.picked_bays }}
-                        <ChangePickedBays
-                            :warehouse="warehouse"
-                            :deliveryNote="deliveryNote"
-                            :pickedBays="boxStats?.picked_bays"
-                        />
-                    </div>
-                    
-                    <div class="!mt-2 border-t border-gray-300 w-full" /> -->
-
 
                     <!-- Total Items -->
                     <dl class="flex items-center w-fit pr-3 flex-none gap-x-1.5">
@@ -724,7 +682,6 @@ const replacementRoute = (replacement) => {
                     <!-- Header Row -->
                     <div class="grid grid-cols-12 items-center gap-x-6 mb-2">
                         <div class="flex justify-center">
-                            <!-- <FontAwesomeIcon icon="fas fa-plus" class="" fixed-width aria-hidden="true" /> -->
                         </div>
 
                         <div class="col-span-2 flex items-center space-x-1">

@@ -124,12 +124,8 @@ onMounted(() => {
 
 
 <template>
-    <!--     <pre>{{ data.data }}</pre>-->
     <div
         class="grid max-w-2xl grid-cols-1 gap-x-8 gap-y-4 lg:gap-y-16 lg:max-w-7xl lg:grid-cols-2 px-4 lg:px-8 pb-10 pt-4">
-<!--        <div class="col-span-2 w-full pb-4 border-b border-gray-300 overflow-x-auto whitespace-nowrap">-->
-<!--            <Timeline :options="data.data.timeline" :slidesPerView="8" :state="data.data.state" />-->
-<!--        </div>-->
 
 
         <!-- Section: field data -->
@@ -147,10 +143,6 @@ onMounted(() => {
                 <dd class="mt-2 text-sm text-gray-500 text-justify">{{ blueprint.reference.value }}</dd>
             </div>
 
-            <!-- <div :class="[blueprint.note.value && 'border-t border-gray-200', 'pt-4']">
-                <dt class="font-medium">{{ blueprint.customer.label }}</dt>
-            </div> -->
-
             <!-- Field: Items -->
             <div class="border-t border-gray-200 pt-4" v-if="blueprint.items.value.length > 0">
                 <dt class="font-medium">{{ blueprint.items.label }}</dt>
@@ -162,10 +154,6 @@ onMounted(() => {
                     <span v-else class="text-gray-400 italic">{{ ctrans("No items in this pallet.") }}</span>
                 </dd>
             </div>
-            <!-- <div class="border-t border-gray-200 pt-4">
-                <dt class="font-medium">{{ blueprint.customer_reference.label }}</dt>
-                <dd class="mt-2 text-sm text-gray-500 text-justify">{{ blueprint.customer_reference.value }}</dd>
-            </div> -->
 
             <div class="border-gray-200 pt-4 border-t">
                 <dt class="font-medium">{{ blueprint.location.label }}</dt>
@@ -248,7 +236,6 @@ onMounted(() => {
                         <!-- Hover Buttons -->
                         <div
                             class="absolute inset-0 flex items-center gap-3 justify-center opacity-0 group-hover:opacity-100 group-hover:visible transition duration-300">
-                           <!--  <Button :icon="faPencil" size="xs" @click="() => setVisible('customer_reference')" /> -->
                             <Button v-if="props.data.data.customer_reference" :icon="faPrint" size="xs" type="white"
                                 @click="() => printBarcodePallet('customerReferenceBarcode', props.data.data.customer_reference)" />
                         </div>

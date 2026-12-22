@@ -37,7 +37,6 @@ class GetWebpageAlt
             $title = $webpage->title;
             if (!blank($title)) {
                 $alt = $title;
-                // dd($alt);
             }
         }
 

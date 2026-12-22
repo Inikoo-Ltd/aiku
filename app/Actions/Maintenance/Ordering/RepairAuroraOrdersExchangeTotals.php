@@ -63,7 +63,6 @@ class RepairAuroraOrdersExchangeTotals
                 $i++;
                 $order = Order::find($orderID->id);
                 if ($order) {
-                    ///  print "$i $order->id \n";
                     $this->handle($order);
                     $bar->advance();
                 }

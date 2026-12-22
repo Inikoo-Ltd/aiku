@@ -41,8 +41,6 @@ router.on('success', () => emits('finishVisit'))  // On success component 'Link'
                 <li>{{ data.label1 || '' }}</li>
                 <li>&middot;</li>
                 <li class="">{{ data?.label2 }}</li>
-                <!-- <li>&middot;</li> -->
-                <!-- <li>{{ data?.shareCount }} shares</li> -->
             </ul>
         </div>
     </component>

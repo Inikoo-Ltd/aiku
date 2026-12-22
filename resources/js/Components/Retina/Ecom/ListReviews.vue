@@ -236,7 +236,6 @@ const toggleReaction = (item: any, target: "review" | "reply", isLike: boolean) 
 						<div class="flex gap-3">
 							<div
 								class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
-								<!-- <FontAwesomeIcon :icon="faReply" class="text-[10px]" /> -->
 								<img :src="layout.iris.website.logo.avif" src="logo" />
 							</div>
 
@@ -244,7 +243,6 @@ const toggleReaction = (item: any, target: "review" | "reply", isLike: boolean) 
 								<!-- Reply Header -->
 								<div class="flex flex-wrap items-center gap-2">
 									<span class="text-sm font-semibold text-gray-900">
-										<!-- {{ item.review.reply.contact_name }} -->
 										{{ review_settings.show_staff_who_reply ?  item.review.reply.contact_name :  layout?.iris?.shop?.name }}
 									</span>
 

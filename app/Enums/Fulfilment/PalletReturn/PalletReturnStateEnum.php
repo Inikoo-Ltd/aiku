@@ -40,7 +40,6 @@ enum PalletReturnStateEnum: string
             'picked'       => __('Picked'),
             'dispatched'   => __('Dispatched'),
             'cancel'       => __('Cancel'),
-            // 'consolidated' => __('Consolidated')
         ];
     }
 

@@ -6,21 +6,12 @@
 -->
 
 <script setup lang="ts">
-// import { provide } from "vue"
-// import { useLayoutStore } from "@/Stores/layout"
 import { usePage } from '@inertiajs/vue3'
 import { loadLanguageAsync } from 'laravel-vue-i18n'
-// import ScreenWarning from "@/Components/Utils/ScreenWarning.vue"
-
-// provide('layout', useLayoutStore())
 
 if (usePage().props.language) {
     loadLanguageAsync(usePage().props.language)
 }
-
-// const layout = useLayoutStore()
-
-// console.log('environment:', layout.app.environment)
 
 
 </script>

@@ -83,7 +83,6 @@ class CreateLocation extends OrgAction
                         ],
                         [
                             'title'  => __('capacity'),
-                            // 'icon'   => 'fa-light fa-phone',
                             'fields' => [
                                 'max_weight' => [
                                     'type'  => 'input',

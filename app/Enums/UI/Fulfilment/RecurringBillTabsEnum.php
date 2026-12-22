@@ -20,7 +20,6 @@ enum RecurringBillTabsEnum: string
     case PALLET_DELIVERIES    = 'pallet_deliveries';
     case PALLET_RETURNS    = 'pallet_returns';
 
-    // case DATA    = 'data';
     case HISTORY = 'history';
 
     public function blueprint(): array
@@ -38,12 +37,6 @@ enum RecurringBillTabsEnum: string
                 'title' => __('Pallet returns'),
                 'icon'  => 'fal fa-ballot',
             ],
-            // RecurringBillTabsEnum::DATA => [
-            //     'align' => 'right',
-            //     'type'  => 'icon',
-            //     'title' => __('Data'),
-            //     'icon'  => 'fal fa-database',
-            // ],
             RecurringBillTabsEnum::HISTORY => [
                 'title' => __('History'),
                 'icon'  => 'fal fa-clock',

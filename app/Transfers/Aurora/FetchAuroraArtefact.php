@@ -60,10 +60,6 @@ class FetchAuroraArtefact extends FetchAurora
             default => ArtefactStateEnum::ACTIVE,
         };
 
-        //  if ($state == SupplierProductStateEnum::DISCONTINUED) {
-        //      $status = false;
-        //  }
-
         if ($this->auroraModelData->{'Supplier Part From'} == '0000-00-00 00:00:00') {
             $created_at = null;
         } else {
@@ -116,8 +112,6 @@ class FetchAuroraArtefact extends FetchAurora
                 'units_per_pack'        => $auroraPartData->{'Part Units Per Package'},
                 'units_per_carton'      => $this->auroraModelData->{'Supplier Part Packages Per Carton'} * $auroraPartData->{'Part Units Per Package'},
 
-
-                //  'status'                => $status,
                 'state'                 => $state,
                 'stock_quantity_status' => $stock_quantity_status,
 
@@ -133,8 +127,6 @@ class FetchAuroraArtefact extends FetchAurora
     {
         return DB::connection('aurora')
             ->table('Supplier Part Dimension as ssp')
-            //    ->leftjoin('Supplier Dimension', 'Supplier Part Supplier Key', 'Supplier Key')
-            //    ->leftjoin('Part Dimension', 'Supplier Part Part SKU', 'Part SKU')
             ->where('ssp.aiku_ignore', 'No')
             ->where('Supplier Part Key', $id)->first();
     }

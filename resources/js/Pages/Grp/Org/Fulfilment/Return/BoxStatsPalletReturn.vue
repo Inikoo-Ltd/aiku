@@ -441,10 +441,6 @@ const onSubmitParcels = () => {
 	router.patch(route(props.address_management.updateRoute.name, { ...props.address_management.updateRoute.parameters }),
 		{
 			parcels: parcelsCopy.value,
-			// parcels: [{
-			// 	weight: 1,
-			// 	dimensions: [5, 5, 5],
-			// }],
 		},
 		{
 			preserveScroll: true,
@@ -510,8 +506,6 @@ const base64HtmlToPdf = async (base64: string, index) => {
 
 	// Decode the Base64 HTML
 	const htmlContent = atob(base64);
-
-	// console.log("HTML Content:", htmlContent);
 
 	// Create a hidden container to render the HTML
 	const container = document.createElement('div');
@@ -1062,7 +1056,6 @@ const base64HtmlToPdf = async (base64: string, index) => {
 			<section
 				aria-labelledby="summary-heading"
 				class="lg:max-w-xl rounded-lg px-4 py-4 sm:px-6 lg:mt-0">
-				<!-- <h2 id="summary-heading" class="text-lg font-medium">Order summary</h2> -->
 				<div v-if="boxStats?.invoice" class="mb-1 text-sm text-gray-500 ">
 					<FontAwesomeIcon
 						icon="fal fa-file-invoice"
@@ -1197,7 +1190,6 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				<!-- Header Row -->
 				<div class="grid grid-cols-12 items-center gap-x-6 mb-2">
 					<div class="flex justify-center">
-						<!-- <FontAwesomeIcon icon="fas fa-plus" class="" fixed-width aria-hidden="true" /> -->
 					</div>
 
 					<div class="col-span-2 flex items-center space-x-1">
@@ -1212,7 +1204,6 @@ const base64HtmlToPdf = async (base64: string, index) => {
 
 				<!--  -->
 				<div class="grid gap-y-1 max-h-64 overflow-y-auto pr-2">
-					<!-- {{parcelsCopy.length}} xx {{ boxStats.parcels.length }} -->
 					<TransitionGroup v-if="parcelsCopy?.length" name="list">
 						<div v-for="(parcel, parcelIndex) in parcelsCopy" :key="parcelIndex" class="grid grid-cols-12 items-center gap-x-6">
 							<div @click="() => onDeleteParcel(parcelIndex)" class="flex justify-center">
@@ -1227,25 +1218,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 								<InputNumber :min="0.001" v-model="parcel.dimensions[1]" class="w-16" size="small" placeholder="0" fluid />
 								<div class="text-gray-400">x</div>
 								<InputNumber :min="0.001" v-model="parcel.dimensions[2]" class="w-16" size="small" placeholder="0" fluid />
-								<!-- <button class="text-gray-600">≡</button> -->
 
-								<!-- <Popover>
-									<template #button="{ open }">
-										<Button
-											@click="() => (open ? false : onOpenModalAddService())"
-											:style="action.style"
-											:label="action.label"
-											:icon="action.icon"
-											:key="`ActionButton${action.label}${action.style}`"
-											:tooltip="action.tooltip" />
-									</template>
-
-									<template #content="{ close: closed }">
-										<div class="w-[350px]">
-
-										</div>
-									</template>
-								</Popover> -->
 							</div>
 							<div v-if="palletTypes.length" class="col-span-12 flex items-center gap-x-2 pt-1 pl-6">
 							<span class="text-xs text-gray-500">{{ ctrans("Pallet") }}</span>

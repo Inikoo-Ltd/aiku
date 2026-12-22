@@ -887,6 +887,7 @@ use App\Actions\UI\Notification\MarkNotificationAsRead;
 use App\Actions\UI\Notification\MarkNotificationAsUnread;
 use App\Actions\UI\Profile\GetProfileAppLoginQRCode;
 use App\Actions\UI\Profile\RecordRailClick;
+use App\Actions\UI\Profile\RecordSecondStepPrompt;
 use App\Actions\UI\Profile\RecordUiUsage;
 use App\Actions\DevOps\StaffApps\RecordVerbaWebAppVisit;
 use App\Actions\UI\Profile\UpdateProfile;
@@ -1063,6 +1064,7 @@ use Laravel\Nightwatch\Http\Middleware\Sample;
 
 Route::patch('/profile', UpdateProfile::class)->name('profile.update');
 Route::post('/profile/rail-click', RecordRailClick::class)->name('profile.rail-click');
+Route::post('/profile/second-step-prompt', RecordSecondStepPrompt::class)->middleware('throttle:30,1')->name('profile.second-step-prompt');
 Route::post('video-upload-url', CreateVideoUploadUrl::class)->name('video_upload_url');
 Route::post('video-uploads', ConvertVideoUpload::class)->name('video_uploads.store');
 Route::patch('hosted-video/{hostedVideo:id}', UpdateHostedVideo::class)->name('hosted_video.update');

@@ -14,7 +14,9 @@ use App\Enums\HumanResources\Leave\LeaveStatusEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\User;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +30,9 @@ class StaffPresence
 {
     public const int ACTIVE_SECONDS = 15 * 60;
 
+    /** How long signing out keeps Slack presence from showing the person: a working day, after which Slack counts again. */
+    public const int SIGNED_OUT_HOURS = 12;
+
     /**
      * How long a status was set to last, kept with it so the next edit starts from the same choice: minutes, the end
      * of the day or week, never, or a time picked by hand.
@@ -38,9 +43,79 @@ class StaffPresence
 
     private const int DEFINITIONS_SECONDS = 30;
 
-    public static function markActive(int $userId): void
+    /**
+     * The sign-ins (a browser session, an app token) the person was active in within the window are kept beside the
+     * time, so signing out of one does not hide somebody still working in another.
+     * ponytail: read then write, so two sign-ins marking in the same instant can lose one mark until its next request; a Redis hash if that ever shows.
+     */
+    public static function markActive(int $userId, string $signIn = ''): void
     {
-        rescue(fn () => Cache::put('staff-last-active:'.$userId, now()->timestamp, now()->addHours(2)), report: false);
+        rescue(function () use ($userId, $signIn) {
+            $now     = now()->timestamp;
+            $signIns = self::liveSignIns($userId);
+            if (($signIns['in:'.$signIn] ?? 0) < 0) {
+                return;
+            }
+            Cache::forget(self::signedOutKey($userId));
+            Cache::put('staff-last-active:'.$userId, $now, now()->addHours(2));
+            Cache::put(self::signInsKey($userId), [...$signIns, 'in:'.$signIn => $now], self::ACTIVE_SECONDS);
+        }, report: false);
+    }
+
+    /**
+     * Signing out ends being online at once, unless the person was active in another sign-in within the window: then
+     * they stay, from when they were last active there. Signing out counts for more than Slack: somebody who left aiku
+     * is not shown as online because Slack still says active. The sign-in is kept as signed out (a negative time) so a request
+     * of it that was still running cannot mark the person again.
+     */
+    public static function markSignedOut(int $userId, string $signIn): void
+    {
+        rescue(function () use ($userId, $signIn) {
+            $signIns = [...self::liveSignIns($userId), 'in:'.$signIn => -now()->timestamp];
+            $others  = array_filter($signIns, fn (int $at) => $at > 0);
+            Cache::put(self::signInsKey($userId), $signIns, self::ACTIVE_SECONDS);
+            if ($others !== []) {
+                Cache::put('staff-last-active:'.$userId, max($others), now()->addHours(2));
+
+                return;
+            }
+            Cache::forget('staff-last-active:'.$userId);
+            Cache::forget(self::slackActiveKey($userId));
+            Cache::put(self::signedOutKey($userId), true, now()->addHours(self::SIGNED_OUT_HOURS));
+        }, report: false);
+    }
+
+    /**
+     * Set when the person signed out of their last active sign-in, gone at their next activity in aiku: while it is
+     * there Slack is not asked about them, so being active in Slack does not bring them back.
+     */
+    public static function signedOutKey(int $userId): string
+    {
+        return 'staff-signed-out:'.$userId;
+    }
+
+    public static function signInOf(Request $request): string
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        return match (true) {
+            $token instanceof Model => 'app-'.$token->getKey(),
+            $request->hasSession()  => 'web-'.hash('xxh3', $request->session()->getId()),
+            default                 => '',
+        };
+    }
+
+    private static function signInsKey(int $userId): string
+    {
+        return 'staff-active-sign-ins:'.$userId;
+    }
+
+    /**
+     * @return array<string, int> sign-in => when it was last active, or minus when it signed out
+     */
+    private static function liveSignIns(int $userId): array
+    {
+        return array_filter((array) Cache::get(self::signInsKey($userId), []), fn (mixed $at) => is_int($at) && now()->timestamp - abs($at) < self::ACTIVE_SECONDS);
     }
 
     public static function slackActiveKey(int $userId): string
@@ -137,7 +212,7 @@ class StaffPresence
 
     /**
      * The state of each person now. The definitions are shared by everybody for half a minute, and what expires in them
-     * is worked out on every read.
+     * is worked out on every read. A bot account is a program, never somebody who is there, so it has no activity.
      *
      * @param  array<int, int>  $userIds
      * @return array<int, array{last_active_at: int|null, slack_active: bool, status: array|null, quiet_until: string|null, leave_until: string|null}>
@@ -157,9 +232,10 @@ class StaffPresence
         $presence = [];
         foreach ($userIds as $id) {
             $definition = $definitions[$id] ?? [];
+            $isPerson   = !($definition['is_bot'] ?? false);
             $presence[$id] = [
-                'last_active_at' => $active['staff-last-active:'.$id] ?? null,
-                'slack_active'   => (bool) ($active[self::slackActiveKey($id)] ?? false),
+                'last_active_at' => $isPerson ? $active['staff-last-active:'.$id] ?? null : null,
+                'slack_active'   => $isPerson && ($active[self::slackActiveKey($id)] ?? false),
                 'status'         => self::liveStatus($definition['status'] ?? null) ?? self::liveStatus($definition['slack_status'] ?? null),
                 'quiet_until'    => self::quietUntil($definition, $definition['timezone'] ?? config('app.timezone'))?->toIso8601String(),
                 'leave_until'    => $definition['leave_until'] ?? null,
@@ -174,7 +250,7 @@ class StaffPresence
      */
     private static function definitions(int $groupId): array
     {
-        $users       = User::where('group_id', $groupId)->where('status', true)->with('timezone')->get(['id', 'settings', 'timezone_id', 'group_id']);
+        $users       = User::where('group_id', $groupId)->where('status', true)->with('timezone')->get(['id', 'settings', 'timezone_id', 'group_id', 'is_bot']);
         $leaves      = self::leaves($users->pluck('id')->all());
         $slackStatus = self::slackStatuses();
 
@@ -185,6 +261,7 @@ class StaffPresence
             'timezone'     => Arr::get($user->settings, 'quiet_hours') ? $user->timezone_name : null,
             'leave_until'  => $leaves[$user->id] ?? null,
             'slack_status' => $slackStatus[$user->id] ?? null,
+            'is_bot'       => (bool) $user->is_bot,
         ]])->all();
     }
 

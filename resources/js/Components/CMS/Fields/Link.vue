@@ -173,11 +173,6 @@ function getRoute() {
 			website: route().params['website'],
 		})
 	} else {
-		// return route('grp.org.shops.show.web.webpages.index', {
-		// 	organisation: route().params['organisation'],
-		// 	shop: route().params['shop'],
-		// 	website: route().params['website'],
-		// })
 		return route('grp.json.webpages_for_workshop_select', {
 			website: route().params['website'],
 		})

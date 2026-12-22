@@ -87,14 +87,12 @@ class GetRetinaFulfilmentHomeData
             'route_action'         => $routeActions,
             'addresses'            => [
                 'isCannotSelect'              => true,
-                // 'address_list'                  => $addressCollection,
                 'options'                     => [
                     'countriesAddressData' => GetAddressData::run()
                 ],
                 'pinned_address_id'           => $fulfilmentCustomer->customer->delivery_address_id,
                 'home_address_id'             => $fulfilmentCustomer->customer->address_id,
                 'current_selected_address_id' => $fulfilmentCustomer->customer->delivery_address_id,
-                // 'selected_delivery_addresses_id' => $palletReturnDeliveryAddressIds,
                 'routes_list'                 => [
                     'pinned_route' => [
                         'method'     => 'patch',

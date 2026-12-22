@@ -132,17 +132,6 @@ class EditSubDepartment extends OrgAction
                 'formData' => [
                     'blueprint' => array_filter(
                         [
-                            // [
-                            //     'label'  => __('Id'),
-                            //     'icon'   => 'fa-light fa-fingerprint',
-                            //     'fields' => [
-                            //         'code' => [
-                            //             'type'  => 'input',
-                            //             'label' => __('Code'),
-                            //             'value' => $subDepartment->code
-                            //         ],
-                            //     ]
-                            // ],
                             [
                                 'label'  => __('Name/Description'),
                                 'icon'   => 'fa-light fa-tag',
@@ -164,23 +153,6 @@ class EditSubDepartment extends OrgAction
                                             'label' => __('Name'),
                                             'value' => $subDepartment->name
                                         ],
-                                  /*   'description_title' => $subDepartment->masterProductCategory
-                                        ? [
-                                            'type'          => 'input_translation',
-                                            'label'         => __('Description Title'),
-                                            'language_from' => 'en',
-                                            'full'          => true,
-                                            'main'          => $subDepartment->masterProductCategory->description_title,
-                                            'languages'     => $languages,
-                                            'mode'          => 'single',
-                                            'value'         => $subDepartment->description_title,
-                                            'reviewed'      => $subDepartment->is_description_title_reviewed
-                                        ]
-                                        : [
-                                            'type'  => 'input',
-                                            'label' => __('Description Title'),
-                                            'value' => $subDepartment->description_title
-                                        ], */
                                     'description'       => $subDepartment->masterProductCategory
                                         ? [
                                             'type'          => 'textEditor_translation',

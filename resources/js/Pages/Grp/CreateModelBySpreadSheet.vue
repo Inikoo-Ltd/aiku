@@ -33,14 +33,4 @@ defineProps<{
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead"></PageHeading>
-    <!-- <SpreadSheet
-        :data="{ columns: props.sheetData.columns, value: [] }"
-        :actionRoute="saveRoute"
-        :documentName="documentName"
-    ></SpreadSheet> -->
-    <!-- <CustomTable
-    :data="{ columns: props.sheetData.columns, value: [] }"
-    :actionRoute="saveRoute"
-    :documentName="documentName"
-    /> -->
 </template>

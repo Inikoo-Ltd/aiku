@@ -103,11 +103,6 @@ class EditRedirect extends OrgAction
                                         'required'  => true,
                                         'value'    => $redirect->type
                                     ],
-                                    // 'path' => [
-                                    //     'type'     => 'input',
-                                    //     'label'    => __('path'),
-                                    //     'value'    => $redirect->path
-                                    // ],
                                     'to_webpage_id' => [
                                         'type'     => 'select_infinite',
                                         'fetchRoute'    => [

@@ -712,7 +712,6 @@ onBeforeUnmount(() => {
                          <div class="flex justify-between text-sm">
                             <div class="flex gap-2">
                                 <span>Bundle Price</span>
-                                <!-- <span class="text-green-600">({{bundle.summary.value.profit_percentage }}%)</span> -->
                             </div>
                             <span>
                                 {{ formatIndicative(useLocaleStore(), layout, layout.iris.currency?.code ?? 'usd', bundle.summary.value.total_bundle_price ?? 0) }}

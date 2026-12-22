@@ -12,6 +12,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Dropshipping/Allegro/** | .ai/rules/allegro.md |
 | app/Actions/Dropshipping/Ankorstore/** | .ai/rules/ankorstore.md |
 | app/Actions/Dispatching/Shipment/ApiCalls/** | .ai/rules/api-calls.md |
+| app/** | .ai/rules/app.md |
 | apps/** | .ai/rules/apps.md |
 | app/Actions/Production/Artisan/** | .ai/rules/artisan.md |
 | app/Actions/Accounting/BankTransaction/** | .ai/rules/bank-transaction.md |
@@ -46,7 +47,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Production/ManufactureArtisanDay/**, app/Actions/Production/ManufactureTaskSession/GetManufacturePayroll.php | .ai/rules/manufacture-artisan-day.md |
 | app/Actions/Production/ManufactureOvertime/** | .ai/rules/manufacture-overtime.md |
 | app/Mcp/** | .ai/rules/mcp.md |
-| app/Http/Middleware/Handle*InertiaRequests.php | .ai/rules/middleware.md |
+| app/Http/Middleware/Handle*InertiaRequests.php, app/Http/Middleware/** | .ai/rules/middleware.md |
 | app/Notifications/**, app/Actions/**/Notifications/**, app/Actions/Api/Group/**, apps/** | .ai/rules/notifications.md |
 | app/Actions/Ordering/Order/** | .ai/rules/order.md |
 | app/Actions/Ordering/**, resources/js/Pages/Grp/Org/Ordering/** | .ai/rules/ordering.md |

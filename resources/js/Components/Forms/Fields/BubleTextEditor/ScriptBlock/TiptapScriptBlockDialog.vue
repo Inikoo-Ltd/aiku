@@ -61,7 +61,7 @@ function save() {
 					rows="12"
 					class="w-full font-mono text-xs"
 					spellcheck="false"
-					placeholder="<div id=&quot;calculator&quot;></div>&#10;<script>…</script>"
+					placeholder="&lt;div id=&quot;calculator&quot;&gt;&lt;/div&gt;&#10;&lt;script&gt;…&lt;/script&gt;"
 				/>
 				<p v-if="codeError" class="mt-1 text-xs text-red-600">{{ codeError }}</p>
 				<p class="mt-1 text-xs text-gray-500">

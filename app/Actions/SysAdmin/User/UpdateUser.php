@@ -36,7 +36,7 @@ class UpdateUser extends OrgAction
     private User $user;
 
     /** What lets somebody sign in or gives them access */
-    public const array ACCESS_FIELDS = ['username', 'password', 'legacy_password', 'email', 'auth_type', 'status', 'reset_password', 'disable_2fa', 'is_two_factor_required'];
+    public const array ACCESS_FIELDS = ['username', 'password', 'legacy_password', 'email', 'auth_type', 'status', 'reset_password', 'disable_2fa', 'clear_passkeys', 'is_two_factor_required'];
 
     public function handle(User $user, array $modelData): User
     {
@@ -53,6 +53,10 @@ class UpdateUser extends OrgAction
         if (Arr::exists($modelData, 'disable_2fa')) {
             data_set($modelData, 'google2fa_secret', null);
             data_forget($modelData, 'disable_2fa');
+        }
+
+        if (Arr::pull($modelData, 'clear_passkeys')) {
+            $user->passkeys()->delete();
         }
 
         if (Arr::exists($modelData, 'is_two_factor_required')) {
@@ -190,6 +194,7 @@ class UpdateUser extends OrgAction
             'reason'         => [$this->needsReinstatementReason() ? 'required' : 'sometimes', 'nullable', 'string', 'max:1024'],
             'language_id'    => ['sometimes', 'required', 'exists:languages,id'],
             'disable_2fa'    => ['sometimes', 'boolean'],
+            'clear_passkeys' => ['sometimes', 'boolean'],
             'is_two_factor_required'   => ['sometimes', 'boolean']
         ];
 

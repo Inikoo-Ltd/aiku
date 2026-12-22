@@ -176,8 +176,6 @@ class IndexOrdersInGroup extends OrgAction
     {
         $navigation = OrdersTabsEnum::navigation();
 
-        // unset($navigation[OrdersTabsEnum::STATS->value]);
-
         $subNavigation = null;
 
 

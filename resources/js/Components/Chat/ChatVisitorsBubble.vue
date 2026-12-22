@@ -224,7 +224,6 @@ onUnmounted(() => {
 
                 <!-- Website header row -->
                 <div v-if="!websiteId" class="flex items-center gap-2 px-5 py-2 bg-gray-50 border-b border-gray-100">
-                    <!-- <span class="text-xs font-bold text-gray-700">www.{{ site.domain }}</span> -->
                     <span class="text-xs font-bold text-gray-600">{{ site.website_name }}</span>
                     <span class="ml-auto rounded-full bg-white border border-gray-200 px-2 py-0.5 text-xs font-semibold text-gray-600">
                         {{ site.total.toLocaleString() }}

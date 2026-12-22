@@ -71,7 +71,6 @@ class ShowPurge extends OrgAction
                             ]
                         ]
                     ],
-                    // 'subNavigation' => $this->getCollectionSubNavigation($collection),
                 ],
                 'tabs' => [
                     'current'    => $this->tab,

@@ -76,10 +76,6 @@ Route::prefix("settings")
     ->name("settings.")
     ->group(__DIR__ . "/settings.php");
 
-// Route::prefix("tags")
-//     ->name("tags.")
-//     ->group(__DIR__ . "/tags.php");
-
 Route::prefix("chat")
     ->name("chat.")
     ->group(__DIR__ . "/agents.php");

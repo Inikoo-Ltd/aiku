@@ -66,7 +66,6 @@ const filteredNulls = (corners: CornersData) => {
     return ''
 }
 
-// const componentEdited = toRef(() => props.data.components.filter(component => component.ulid == props.jumpToIndex))  // make jumpToIndex to reactive to watch() it
 const compIndexCurrentComponent = computed(() => {
     return visibleComponents.value.findIndex(component => component.ulid == props.jumpToIndex)
 })

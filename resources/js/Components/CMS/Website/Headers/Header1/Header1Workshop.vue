@@ -193,9 +193,6 @@ const isLoggedIn = inject("isPreviewLoggedIn", true)
                                 {{ layout?.user?.username }}
                             </div>
 
-                            <!-- <div class="text-[11px] text-amber-500 whitespace-nowrap">
-								Gold Reward until 26th Jan 2026
-							</div> -->
                         </div>
                     </div>
 

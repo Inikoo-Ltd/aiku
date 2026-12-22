@@ -248,7 +248,6 @@ function onCancel(item) {
         </template>
 
          <template #cell(unit)="{ item: product }"> 
-               <!--  <PureInput v-if="onEditOpen.includes(product.id)" :key="product.id" v-model="editingValues[product.id].unit"></PureInput> -->
                 <span >{{ product.unit }}</span>
         </template>
 

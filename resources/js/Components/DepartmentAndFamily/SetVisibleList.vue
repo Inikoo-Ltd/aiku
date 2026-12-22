@@ -80,8 +80,6 @@ const SaveShowAndHide = (item) => {
         <div class="bg-white p-6 rounded-2xl shadow-md border border-gray-200 ">
             <div class="flex justify-between items-center border-b pb-4 mb-4">
                 <h3 class="text-xl font-semibold">{{ title }}</h3>
-                <!-- <Button label="Preview" :size="'xs'" :type="'tertiary'" :icon="faEye"
-                @click="isModalFamiliesPreview = true" /> -->
             </div>
 
             <ul v-if="list_data?.length > 0" class="divide-y divide-gray-100 max-h-[calc(100vh-30vh)] min-h-12 overflow-auto">

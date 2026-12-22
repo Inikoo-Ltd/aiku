@@ -56,21 +56,6 @@ const valueForField = computed(() => {
   return rawVal?.[view] ?? rawVal?.desktop ?? rawVal ?? props.blueprint.defaultValue ?? null
 })
 
-/* const valueForField = computed(() => {
-  const rawVal = get(modelValue.value, props.blueprint.key)
-  const useIn = props.blueprint.useIn
-
-  if (!Array.isArray(useIn) || useIn.length === 0) {
-    return rawVal
-  }
-
-  if (!isPlainObject(rawVal)) {
-    return rawVal
-  }
-
-  return rawVal?.[currentView.value!]
-}) */
-
 
 const onPropertyUpdate = (newVal: any, path?: any) => {
   const rawKey = Array.isArray(path) ? path : props.blueprint.key

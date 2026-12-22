@@ -106,23 +106,6 @@ class FetchAuroraDeletedCustomer extends FetchAurora
         }
     }
 
-    /*
-    protected function fixAddress($prefix, $data)
-    {
-        if ($data->{"$prefix Address Country 2 Alpha Code"} == 'XX' and $data->{"$prefix Address Postal Code"} == '35550') {
-            $data->{"$prefix Address Country 2 Alpha Code"} = 'ES';
-        } elseif ($data->{"$prefix Address Country 2 Alpha Code"} == 'XX' and
-            $data->{"$prefix Address Postal Code"} == '' and
-            $data->{"$prefix Address Postal Town"} == '' and
-            $data->{"$prefix Address Postal Address Line 1"} == '') {
-            $data->{"$prefix Address Country 2 Alpha Code"} = config('app.country');
-        }
-
-
-        return $data;
-    }
-    */
-
     protected function fetchData($id): object|null
     {
         return DB::connection('aurora')

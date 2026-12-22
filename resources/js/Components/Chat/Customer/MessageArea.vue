@@ -293,7 +293,6 @@ const groupedMessages = computed(() => {
 })
 
 const sendMessage = async () => {
-    // if (!guestProfileSubmitted.value) return
     if (props.isRating) return
 
     const text = input.value.trim()

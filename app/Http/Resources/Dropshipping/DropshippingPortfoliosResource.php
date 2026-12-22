@@ -74,9 +74,6 @@ class DropshippingPortfoliosResource extends JsonResource
 {
     public function toArray($request): array
     {
-        //        if ($department = $this->item?->department) {
-        //            $department = $department->name.', ';
-        //        }
         $quantity         = $this->available_quantity;
         $itemId           = $this->current_historic_asset_id;
         $weight           = $this->gross_weight;
@@ -86,7 +83,6 @@ class DropshippingPortfoliosResource extends JsonResource
         $decodedWebImages = json_decode($this->web_images, true);
         $image = is_array($decodedWebImages) ? Arr::get($decodedWebImages, 'main.thumbnail') : null;
         $fullSizeImage = is_array($decodedWebImages) ? Arr::get($decodedWebImages, 'main.gallery') : null;
-        // $category         = $department.$this->item->family?->name;
 
         $shopifyUploadRoute = [];
         $wooUploadRoute     = [];
@@ -226,7 +222,6 @@ class DropshippingPortfoliosResource extends JsonResource
             'platform_possible_matches'              => $this->platform_possible_matches,
             'customer_sales_channel_platform_status' => $this->customer_sales_channels_platform_status,
 
-            //'category'         => $category,
             'platform'                               => $this->platform_type,
             'delete_portfolio'                       => [
                 'method'     => 'delete',

@@ -58,10 +58,6 @@ class ShowSysAdminAnalyticsDashboard extends OrgAction
                     'subNavigation' => $subNavigation,
                 ],
                 'analytics' => GetUserRequestAnalytics::run($group),
-                // 'tabs' => [
-                //     'current'    => $this->tab,
-                //     'navigation' => SysAdminAnalyticsDashboardTabsEnum::navigation()
-                // ],
             ]
         );
     }

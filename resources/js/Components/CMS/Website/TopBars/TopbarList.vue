@@ -5,8 +5,6 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 
-// import { Root, Daum } from "@/types/webBlockTypes"
-
 library.add(faPresentation, faCube, faText, faImage, faImages, faPaperclip, faShoppingBasket, faStar, faHandHoldingBox, faBoxFull, faBars, faBorderAll, faLocationArrow)
 const props = withDefaults(defineProps<{
     onSelectTopbar: Function
@@ -19,16 +17,6 @@ const props = withDefaults(defineProps<{
 }>(), {
     scope: "all",
 })
-
-// const data = ref<Daum[]>([])
-
-// // Define active item state
-// const active = ref<Daum>(props.webBlockTypes.data[0]);
-
-// // Function to set active item
-// const setActiveId = (value: Daum) => {
-//     active.value = value;
-// };
 
 // // Filter webBlockTypes based on scope and save in data
 // onMounted(() => {

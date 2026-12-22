@@ -39,7 +39,6 @@ import MemberPriceLabel from "@/Components/Utils/Iris/Family/MemberPriceLabel.vu
 import ProfitCalculationList from "@/Components/Utils/Iris/ProfitCalculationList.vue"
 
 import { Navigation, Thumbs } from 'swiper/modules'
-// import AvailableVolOfferLabel from "@/Components/Utils/Iris/AvailableVolOfferLabel.vue"
 import DiscountByType from "@/Components/Utils/Label/DiscountByType.vue"
 import { getBestOffer } from "@/Composables/useOffers"
 import { activeSpecialOfferPercentageOff } from "@/Composables/stepDiscountAgainstOffer"
@@ -352,10 +351,6 @@ onMounted(async () => {
                                     <Rating :modelValue="parseInt(fieldValue?.reviews?.review_summary)" readonly :cancel="false"
                                         class="review-rating-small absolute -right-9 top-0" />
                                 </div>
-
-                                <!-- <span v-if="!layout?.iris?.is_logged_in" class="text-primary font-semibold">
-                                    RRP : {{ locale.currencyFormatRrp(layout?.iris?.currency?.code, product?.rrp_per_unit) }} / {{ product.unit }}
-                                </span> -->
 
                             </div>
                         </div>

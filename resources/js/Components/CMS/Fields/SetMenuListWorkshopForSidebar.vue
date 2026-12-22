@@ -34,11 +34,9 @@ const emits = defineEmits<{
     (e: 'auto-save'): void
 }>()
 
-// const confirm = useConfirm()
 const visibleDrawer = ref(false);
 const selectedMenu = ref(0)
 const selectedArea = ref<'top' | 'bottom'>('top')
-// const deleteButtonRefs = ref<HTMLElement[]>([]);
 
 // Initialize arrays if they don't exist
 if (!props.data && !props.data?.data?.fieldValue?.navigation) {
@@ -47,24 +45,6 @@ if (!props.data && !props.data?.data?.fieldValue?.navigation) {
 if (!props.data && !props.data?.data?.fieldValue?.navigation_bottom) {
     props.data.data.fieldValue.navigation_bottom = [];
 }
-
-// Computed for merge the menu
-// const allNavigation = computed(() => {
-//     const topNav = props.data.data.fieldValue.navigation;
-//     const bottomNav = props.data.data.fieldValue.navigation_bottom;
-//     return [
-//         ...topNav.map(item => ({ ...item, area: 'top' })),
-//         ...bottomNav.map(item => ({ ...item, area: 'bottom' }))
-//     ];
-// });
-
-// const allowMove = (evt: any) => {
-//     // Allow move if drag handle is used OR if we're moving to empty area
-//     const isDragHandle = evt.originalEvent?.target?.closest('.drag-handle') !== null;
-//     const isEmptyTarget = evt.to && evt.to.children.length === 0;
-
-//     return isDragHandle || isEmptyTarget;
-// }
 
 const SetMenuActive = (item: any, isTop: boolean) => {
     const area = isTop ? 'top' : 'bottom';
@@ -252,7 +232,6 @@ const autoSave = async (event?) => {
 
     <!-- Static Menu Separator -->
     <div class="flex items-center my-6">
-        <!-- <div class="flex-grow border-t border-gray-300"></div> -->
         <div class="px-8 py-5 bg-gray-200 w-full text-center text-gray-600 font-medium text-sm border border-dashed border-gray-400 rounded">
             {{ ctrans("Area reserved by system") }}
             <InformationIcon :information="ctrans('Automatically showed Departments list')" />

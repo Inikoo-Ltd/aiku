@@ -166,9 +166,6 @@ const validImages = computed(() =>
 		</div>
 
 		<!-- Attachments -->
-		<!-- <div>
-			<AttachmentCard :private="data.attachment_box?.private" />
-		</div> -->
 	</div>
 	</div>
 </template>

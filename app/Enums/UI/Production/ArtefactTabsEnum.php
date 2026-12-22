@@ -19,22 +19,14 @@ enum ArtefactTabsEnum: string
     case SHOWCASE                = 'showcase';
     case CURRENT_ORDERS          = 'current_orders';
     case BATCHES                 = 'batches';
-    // case DASHBOARD               = 'dashboard';
     case MANUFACTURE_TASKS       = 'manufacture_tasks';
     case LABELS                  = 'labels';
     case COMPLIANCE              = 'compliance';
     case HISTORY                 = 'history';
-    // case DATA                    = 'data';
-
-
 
     public function blueprint(): array
     {
         return match ($this) {
-            // ArtefactTabsEnum::DASHBOARD => [
-            //     'title' => __('Stats'),
-            //     'icon'  => 'fal fa-chart-line',
-            // ],
             ArtefactTabsEnum::CURRENT_ORDERS => [
                 'title' => __('Current orders'),
                 'icon'  => 'fal fa-clipboard-list',
@@ -55,12 +47,6 @@ enum ArtefactTabsEnum: string
                 'title' => __('Compliance'),
                 'icon'  => 'fal fa-clipboard-check',
             ],
-            // ArtefactTabsEnum::DATA => [
-            //     'align' => 'right',
-            //     'type'  => 'icon',
-            //     'title' => __('Data'),
-            //     'icon'  => 'fal fa-database',
-            // ],
             ArtefactTabsEnum::HISTORY => [
                 'align' => 'right',
                 'type'  => 'icon',

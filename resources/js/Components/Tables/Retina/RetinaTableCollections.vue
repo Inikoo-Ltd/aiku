@@ -62,9 +62,7 @@ function collectionRoute(collection): string {
 
 
         <template #cell(department_code)="{ item: collection }">
-            <!--    <Link :href="departmentRoute(collection) as string" class="secondaryLink"> -->
             {{ collection["department_code"] }}
-            <!--   </Link> -->
         </template>
 
         <template #cell(parents)="{ item: collection }">

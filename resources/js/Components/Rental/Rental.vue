@@ -116,14 +116,6 @@ const onPutAllRentals = () => {
     props.form[props.fieldName] = [...pullData]
 }
 
-/* const onChecked = (value) => {
-    if (bulkData.value.length > props.form[props.fieldName].length)
-        checkedAll.value = false
-    if (bulkData.value.length == props.form[props.fieldName].length)
-        checkedAll.value = true
-    else checkedAll.value = false
-} */
-
 // Method: On select all rows
 const onSelectAllRows = (input) => {
     const value = []
@@ -155,21 +147,6 @@ const bulkDeleteAction = () => {
 
 // Method: Set discount on selected rows
 const onBulkDiscount = (close: Function) => {
-    // const data = [...props.form[props.fieldName]]
-
-    // console.log('tt', bulkData.value)
-    // console.log('ee', data)
-    // for (const [index, item] of data.entries()) {
-    //     if (bulkData.value.includes(item.id)) {
-    //         item.discount = bulkDiscInput.value
-    //         item.agreed_price = calculateDiscountedPrice(item.price, item.discount)
-    //     }
-    //     console.log('qqq', item, props.form[props.fieldName])
-    // }
-    
-    // props.form[props.fieldName] = data
-    // bulkData.value = []
-    // close()
 
 
     for (const rental of props.form[props.fieldName]) {
@@ -349,17 +326,9 @@ onMounted(() => {
                                     </template>
                                 </PureInput>
                             </td> 
-                           <!--  <td class="whitespace-nowrap px-3 py-4 text-sm">
-                                <span class="text-sm font-semibold">$ {{ itemData.agreed_price }}</span>
-                                <p v-if="form.errors[`${fieldName}.${index}.agreed_price`]"
-                                    class="mt-2 text-sm text-red-600" :id="`${fieldName}-${index}-error`">      
-                                    {{ form.errors[`${fieldName}.${index}.agreed_price`] }}
-                                </p>
-                            </td> -->
 
                             <!-- Column: Actions -->
                             <td class="whitespace-nowrap px-3 py-4 text-sm">
-                                <!-- <Button label="Reset" type="negative" @click="() => deleteRow(index)" /> -->
                                 <FontAwesomeIcon icon="far fa-trash" class="text-red-400 cursor-pointer hover:text-red-600"
                                     @click="() => deleteRow(index)" fixed-width />
                             </td>

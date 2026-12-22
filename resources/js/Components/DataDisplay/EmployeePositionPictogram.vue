@@ -620,7 +620,6 @@ const emits = defineEmits<{
 }>()
 watch(() => newForm, () => {
     const xxx = Object.keys(newForm[props.orgSlug])?.length
-    // console.log('newForm', xxx)
     emits('countPosition', xxx)
 }, { deep: true, immediate: true })
 
@@ -681,7 +680,6 @@ watch(() => newForm, () => {
                                                             (isRadioChecked('org-admin') && subDepartment.slug != 'org-admin' && !isLevelGroupAdmin(jobGroup.level)) || (isRadioChecked('group-admin') && subDepartment.slug != 'group-admin') || (isRadioChecked('shop-admin') && jobGroup.scope === 'shop' && subDepartment.slug !== 'shop-admin') ? 'text-gray-400' : ''
                                                         ]">
                                                             {{ subDepartment.label }}
-                                                            <!-- {{ subDepartment.optionsType?.every((optionType: string) => optionsList[optionType].map((list: TypeShop | TypeFulfilment | TypeWarehouse) => list.slug).every(optionSlug => get(newForm[orgSlug], [subDepartment.slug, optionType], []).includes(optionSlug))) }} -->
                                                         </span>
                                                     </div>
                                                 </div>

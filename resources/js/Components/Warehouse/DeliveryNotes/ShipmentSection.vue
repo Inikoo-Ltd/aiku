@@ -241,15 +241,6 @@ const onSubmitShipment = () => {
 					isLoadingButton.value = "addTrackingNumber"
 				},
 				onSuccess: (q) => {
-					// // Section: Notify if Faire Shipment is have error
-					// const getNewShipmentData = get(q, 'props.box_stats.shipments', [])[q.props?.box_stats?.shipments?.length - 1]
-					// if (getNewShipmentData?.data.faire_feedback.status !== 'success') {
-					// 	notify({
-					// 		title: ctrans("Something went wrong"),
-					// 		text: getNewShipmentData?.data.faire_feedback.msg,
-					// 		type: "error",
-					// 	})
-					// }
 
 					apiShipmentError.value = null
 					packetaRejectedSenderShipper.value = null
@@ -295,9 +286,7 @@ const onSaveAddress = (submitShipment: Function) => {
 	delete filterDataAddress.id
 	delete filterDataAddress.can_edit
 	delete filterDataAddress.can_delete
-	// filterDataAddress.shipper_id = formTrackingNumber.shipping_id?.id
 
-	// console.log('filterDataAddress', props.shipping_fields_update_route)
 	router.patch(
 		route(props.shipping_fields_update_route.name, {
 			...props.shipping_fields_update_route.parameters,
@@ -312,7 +301,6 @@ const onSaveAddress = (submitShipment: Function) => {
 			},
 			onSuccess: () => {
 				emits("editAddressSuccsess", { ...copyDeliveryAddress.value })
-				// submitShipment()
 				isModalShipment.value = false
 				isModalErrorShipment.value = false // Close the error modal
 				formTrackingNumber.reset()
@@ -334,11 +322,6 @@ const onSaveAddress = (submitShipment: Function) => {
 const onSubmitAddressThenShipment = () => {
 	onSaveAddress(onSubmitShipment)
 }
-
-// const DeleteShipment = (index) => {
-//     isModalShipment.value = false  // ✅ Close the modal after delete
-//     emits('deleteSuccsess', index)
-// }
 
 const confirm = useConfirm("confirm-delete")
 
@@ -609,7 +592,6 @@ const onClickButtonShipmentPlatform = () => {
 					:key="shipmentIdx"
 					class="px-2.5 py-2 rounded bg-gray-50 border border-gray-200 tabular-nums">
 					<div class="flex flex-col justify-between gap-x-2 relative">
-						<!-- <pre>{{ shipment }}</pre> -->
 						<div class="font-semibold text-sm flex items-center gap-2">
 							<img v-if="shipment.shipper_slug"
 								:src="
@@ -631,7 +613,6 @@ const onClickButtonShipmentPlatform = () => {
 								</div>
 							</template>
 						</div>
-						<!-- <div class="font-semibold text-sm">{{ shipment.name }}</div> -->
 						<div v-if="shipment.delivered_at" class="text-xs text-green-600">
 							<FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" />
 							{{ ctrans("Delivered :date", { date: useFormatTime(shipment.delivered_at, { formatTime: "short-datetime" }) }) }}
@@ -1008,11 +989,7 @@ const onClickButtonShipmentPlatform = () => {
 								</div>
 								<div class="text-sm text-gray-500 italic">
 									{{ shipment.code }}
-									<!-- {{ shipment.phone }} -->
 								</div>
-								<!-- <div class="text-xs text-gray-500 italic">
-                                    {{ shipment.tracking_url }}
-                                </div> -->
 								<LoadingIcon
 									v-if="
 										formTrackingNumber.shipping_id?.id == shipment.id &&
@@ -1033,23 +1010,6 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 
 						<!-- Field: Address -->
-						<!-- <template v-if="formTrackingNumber?.errors?.address">
-                            <div class="relative my-3 p-2 rounded bg-gray-100"
-                                :class="formTrackingNumber?.errors?.address ? 'errorShake' : ''">
-                                <PureAddress v-model="copyDeliveryAddress" :options="address?.options" xfieldLabel />
-                                <div v-if="isLoadingButton"
-                                    class="absolute inset-0 bg-black/40 text-white flex place-content-center items-center text-4xl">
-                                    <LoadingIcon />
-                                </div>
-                            </div>
-
-                            <div class="flex justify-end mt-3">
-                                <Button :style="'save'" :loading="isLoadingButton == 'addTrackingNumber'" :label="'save'"
-                                    :disabled="!formTrackingNumber.shipping_id || !(formTrackingNumber.shipping_id?.api_shipper ? true : formTrackingNumber.tracking_number)
-                                        " full
-                                    @click="() => onSubmitAddressThenShipment()" />
-                            </div>
-                        </template> -->
 					</div>
 				</div>
 
@@ -1246,10 +1206,6 @@ const onClickButtonShipmentPlatform = () => {
 				<div
 					class="relative my-3 p-2 pr-4 rounded bg-gray-100 max-h-[450px] overflow-y-auto"
 					:class="formTrackingNumber?.errors?.address ? 'errorShake' : ''">
-					<!-- <div class="flex justify-center mb-2">
-                        <Button @click="() => onCopyDataCustomer()" type="tertiary" size="xxs" key="1" icon="fal fa-user" :label="'Use customer data'">
-                        </Button>
-                    </div> -->
 
 					<!-- Field Address: Company Name -->
 					<div v-if="shipping_fields" class="col-span-2 mb-2">

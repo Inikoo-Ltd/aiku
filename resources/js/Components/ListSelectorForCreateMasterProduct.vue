@@ -175,7 +175,6 @@ const selectAllProducts = () => {
 
 const changeTab = (index: number) => {
     activeTab.value = index
-    /* queryPortfolio.value = '' */
     getPortfoliosList()
 }
 

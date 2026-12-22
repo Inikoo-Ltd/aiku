@@ -81,7 +81,6 @@ const onSaved = async (pallet: { form: {} }, fieldName: string) => {
 
 const onSavedRental = async (pallet: { form: {} }, fieldName: string) => {
     isLoading.value = fieldName + pallet.id
-    // console.log('ee', pallet, '===', fieldName, '==', pallet.form.data())
 	if (pallet[fieldName] != pallet.form.data()[fieldName]) {
 		pallet.form.processing = true
 		try {
@@ -141,13 +140,11 @@ const onDelete = (sendRoute: routeType, pallet_stored_items: {}[], data : { id :
     const stored_items = [...pallet_stored_items].filter((item) => item.id != data.id)
     const finalData = {}
     for (const d of stored_items) finalData[d.id] = { quantity: d.quantity }
-    // console.log('finalData', finalData)
 
     sendToServer(sendRoute, finalData)
 }
 
 const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boolean) => {
-    // console.log('-=-=-=-=', props.saveRoute.name, props.saveRoute.parameters)
     router.post(
 		route(sendRoute.name, sendRoute.parameters),
 		replaceData ? data : { stored_item_ids: data },
@@ -191,7 +188,6 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
 		<!-- Column: Type pallet -->
 		<template #cell(type)="{ item: pallet }">
             <div class="w-32">
-            <!-- <pre>{{ pallet.id }}</pre> -->
                 <FieldEditableTable
                     :key="'typePallet' + pallet.id"
                     :data="pallet"
@@ -245,15 +241,6 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
 
 		<!-- Column: Stored Items -->
 		<template #cell(stored_items)="{ item }">
-			<!-- <StoredItemProperty
-				
-                :pallet="item"
-				:saveRoute="item.storeStoredItemRoute"
-				:storedItemsRoute="storedItemsRoute"
-                :editable="props.state == 'in_process'"
-                @renderTable="() => emits('renderTableKey')"
-				prefixQuery="stored_items"
-            /> -->
 
 			<div v-if="props.state == 'in_process'" class="flex gap-x-1.5 gap-y-1.5 flex-wrap">
                 <template v-if="item?.stored_items?.length">
@@ -322,7 +309,6 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
 					-
 				</div>
             </div>
-			<!-- <pre>{{ item.stored_items }}</pre> -->
 		</template>
 
 

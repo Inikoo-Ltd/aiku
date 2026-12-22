@@ -1,5 +1,4 @@
 <script setup lang="ts">
-// import { getComponentWidget } from "@/Composables/Listing/DashboardWidgetsList"
 import { Pie } from "vue-chartjs"
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, Colors } from "chart.js";
 import { ctrans } from "@/Composables/useTrans"
@@ -49,7 +48,6 @@ const dataSetsSplit = computed(() => {
         const aValue = Number(a.columns.sales_org_currency_external[props.intervals.value]?.raw_value) || 0;
         const bValue = Number(b.columns.sales_org_currency_external[props.intervals.value]?.raw_value) || 0;
         return bValue - aValue; // Descending (highest first)
-        // return aValue - bValue; // Ascending (lowest first)
     });
 
     if (sortedShops.length <= 4) {
@@ -159,7 +157,6 @@ const isLoadingVisit = ref<number | null>(null)
                                 <span class="text-gray-500 font-semibold">{{ row.columns.label_minified?.formatted_value }}</span>
                                 ({{ row.columns.sales_org_currency_external_minified?.[intervals.value]?.formatted_value }})
                             </div>
-                            <!-- <span class="font-semibold">{{ row.columns.sales_org_currency_external[intervals.value]?.formatted_value }}</span> -->
                         </component>
                     </template>
                 </div>

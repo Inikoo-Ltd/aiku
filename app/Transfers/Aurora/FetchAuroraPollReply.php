@@ -18,14 +18,12 @@ class FetchAuroraPollReply extends FetchAurora
         if ($this->auroraModelData->{'Customer Poll Query Option Key'}) {
             $pollOption = $this->parsePollOption($this->organisation->id.':'.$this->auroraModelData->{'Customer Poll Query Option Key'});
             if (!$pollOption) {
-                //print "WTF option not found (".$this->auroraModelData->{'Customer Poll Query Option Key'}.") \n";
                 return;
             }
         }
 
         $customer = $this->parseCustomer($this->organisation->id.':'.$this->auroraModelData->{'Customer Poll Customer Key'});
         if (!$customer) {
-            //print "WTF customer not found (".$this->auroraModelData->{'Customer Poll Customer Key'}.") \n";
             return;
         }
 

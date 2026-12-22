@@ -404,22 +404,6 @@ const deleteReply = async () => {
         </div>
 
         <!-- Images -->
-        <!--
-        <div v-if="props.modelValue.image_thumbnail" class="space-y-2">
-            <div class="text-sm font-medium text-gray-800">
-                {{ ctrans("Images") }}
-            </div>
-
-            <div class="flex flex-wrap gap-2">
-                <img
-                    v-for="(img, i) in (props.modelValue.image_thumbnail as any[])"
-                    :key="i"
-                    :src="img"
-                    class="h-20 w-20 rounded-xl border object-cover"
-                />
-            </div>
-        </div>
-        -->
     </div>
 </template>
 

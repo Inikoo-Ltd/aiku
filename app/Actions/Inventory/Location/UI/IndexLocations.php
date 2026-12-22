@@ -279,8 +279,6 @@ class IndexLocations extends OrgAction
             $table->column(key: 'number_org_stock_slots', label: __("Slots"), canBeHidden: false, sortable: true, align: 'right');
             $table->column(key: 'number_empty_stock_slots', label: __("Empty slots"), canBeHidden: false, sortable: true, align: 'right');
 
-
-            //   $table->column(key: 'stock_value', label: __('Stock value'), canBeHidden: false, align: 'right');
             $table->defaultSort('code');
         };
     }

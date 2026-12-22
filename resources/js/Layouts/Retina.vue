@@ -119,7 +119,6 @@ const shootMultipleConfetti = async () => {
 
 // Flash: Confetti
 watch(() => usePage().props?.flash?.confetti, (newVal) => {
-    // console.log('confettixx ret', newVal)
     if (!newVal) return
 
     shootMultipleConfetti()
@@ -152,7 +151,6 @@ interface Modal {
 const selectedModal = ref<Notification | null>(null)
 const isModalOpen = ref(false)
 watch(() => usePage().props?.flash?.modal, (modal: Notification) => {
-    // console.log('modal ret', modal)
     if (!modal) return
 
     selectedModal.value = modal
@@ -165,7 +163,6 @@ watch(() => usePage().props?.flash?.modal, (modal: Notification) => {
 
 // Flash: Notification
 watch(() => usePage().props?.flash?.notification, (notification: Notification) => {
-    // console.log('ret', notification)
     if (!notification) return
 
     setTimeout(() => {
@@ -191,7 +188,6 @@ const hideSuperchatWidget = () => {
     const time = ref(0)
     const xxInterval = setInterval(() => {
         time.value += 150
-        // const _superchatWidget = document.querySelector('#superchat-widget')
         const _superchatWidget = document.querySelector('#cookiescript_badge')
         if (_superchatWidget) {
             _superchatWidget.style.display = 'none'
@@ -267,10 +263,8 @@ const getBgColorDependsOnStatus = (status: string) => {
 }
 
 onMounted(() => {
-    // if (layout.iris?.is_have_gtm) {
     setColorStyleRoot(layout?.app?.theme)
     hideSuperchatWidget()
-    // }
 })
 
 const fallbackTheme = useColorTheme[3]
@@ -324,13 +318,6 @@ useAppAccentVariables(() => safeTheme.value)
 
             <IrisFooter :colorThemed="irisTheme" />
         </template>
-        <!-- <main v-else
-            class="bg-gray-50 min-h-screen pt-16 pb-10 mx-auto flex justify-center transition-all px-8 lg:px-0"
-        >
-            <div class="bg-white border border-gray-300 w-full mx-auto max-w-5xl shadow-lg rounded-md h-fit relative flex flex-col text-gray-700">
-                <slot name="default" />
-            </div>
-        </main> -->
     </template>
 
     <div v-else class="fixed inset-0 bg-slate-100 flex items-center justify-center">

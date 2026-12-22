@@ -85,14 +85,6 @@ const props = defineProps<{
     basketButton?: boolean
 }>()
 
-/* const getBestOffer = (offerId: string) => {
-    if (!offerId) {
-        return
-    }
-
-    return Object.values(props.product?.product_offers_data?.offers || []).find(e => e.id == offerId)
-} */
-
 const bestOffer = computed(() => {
   return getBestOfferfromComposable(props.product?.product_offers_data)
 })
@@ -158,15 +150,6 @@ const _popoverProfit = ref(null)
                     </div>
                 </div>
 
-                <!-- <div v-if="product?.rrp_per_unit > 0"
-                    v-tooltip="ctrans('Recommended retail price') + ' (' + ctrans('Excl. Vat') + ')'"
-                    class="flex flex-col text-right break-safe">
-                    <div class="text-xs">{{ ctrans("RRP") }}:</div>
-                    <div class="font-bold text-xs break-safe">
-                        {{ locale.currencyFormatRrp(currency?.code, product?.rrp_per_unit || 0) }}
-                        <span class="font-normal">{{ product.unit}}</span>
-                    </div>
-                </div> -->
             </div>
 
             <!-- Price: Gold Member -->

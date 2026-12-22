@@ -79,16 +79,6 @@ class GetFulfilmentNavigation
                                 'parameters' => [$fulfilment->organisation->slug, $fulfilment->slug]
                             ],
                         ],
-                        // [
-                        //     'label'   => __('Returns'),
-                        //     'tooltip' => __('Returns'),
-                        //     'icon'    => ['fal', 'fa-sign-out'],
-                        //     'root'    => 'grp.org.fulfilments.show.operations.pallet-returns.',
-                        //     'route'   => [
-                        //         'name'       => 'grp.org.fulfilments.show.operations.pallet-returns.index',
-                        //         'parameters' => [$fulfilment->organisation->slug, $fulfilment->slug]
-                        //     ],
-                        // ],
                         [
                             'label'   => __('Labour'),
                             'tooltip' => __('Staff on fulfilment work and their hours'),

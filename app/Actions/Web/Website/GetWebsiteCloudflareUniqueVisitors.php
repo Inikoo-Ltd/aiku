@@ -166,23 +166,4 @@ class GetWebsiteCloudflareUniqueVisitors extends OrgAction
         }
     GQL;
     }
-
-    // public string $commandSignature = "cloudflareWebsite:unique-visitors {limit}";
-
-    // /**
-    //  * @throws \Exception
-    //  */
-    // public function asCommand($command): int
-    // {
-
-    //     $limit = $command->argument("limit");
-    //     $websites = Website::orderBy('id')->take($limit)->get();
-    //     $res = $this->handle($websites);
-    //     dd($res);
-
-
-    //     return 0;
-    // }
-
-
 }

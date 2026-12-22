@@ -16,8 +16,6 @@ import { useLocaleStore } from "@/Stores/locale"
 
 library.add( faPlug, faNarwhal, faHome, faBars, faUsersCog, faTachometerAltFast, faUser, faLanguage, faParachuteBox, faCube, faBallot, faConciergeBell, faGarage, faAlignJustify, faShippingFast, faPaperPlane, faTasks, faSearch, faBell )
 
-// console.log('sss', useLayoutStore().app.theme)
-
 provide('layout', useLayoutStore())
 provide('locale', useLocaleStore())
 initialiseRetinaApp()
@@ -71,10 +69,6 @@ const isStaging = layout.app.environment === 'staging'
                     />
                 </div>
                 <slot />
-                <!-- <transition name="slide-to-right" mode="out-in" appear>
-                    <div :key="$page.url">
-                    </div>
-                </transition> -->
             </div>
         </main>
 

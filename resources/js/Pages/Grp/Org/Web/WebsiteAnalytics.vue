@@ -567,24 +567,6 @@ watch(value, handleSelectChange)
 					:percentageChange="0"
 					:chartData="pageViewsChartData" />
 
-				<!-- 				<OverviewCard
-					label="Page Load Time"
-					value="1781ms"
-					:percentageChange="-72.34"
-					:chartData="{
-						labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-						datasets: [
-							{
-								label: 'Visits',
-								data: [10, 20, 15, 10, 5, 10, 5],
-								borderColor: '#3b82f6',
-								backgroundColor: 'rgba(59, 130, 246, 0.2)',
-								fill: true,
-							},
-						],
-					}" />
-
-				<HorizontalCard :labels="labels" :data="data" :backgroundColors="thresholdColors" /> -->
 			</div>
 
 			<!-- Main Content -->

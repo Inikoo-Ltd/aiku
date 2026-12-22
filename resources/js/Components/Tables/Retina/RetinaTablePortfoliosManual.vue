@@ -98,7 +98,6 @@ function portfolioRoute(product: Product) {
 const locale = inject("locale", aikuLocaleStructure)
 const layout = inject("layout", retinaLayoutStructure)
 
-// const selectedProducts = ref<Product[]>([])
 const onUnchecked = (itemId: number) => {
 	props.selectedData.products = props.selectedData.products.filter(
 		(product) => product !== itemId

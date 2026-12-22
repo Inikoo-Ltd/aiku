@@ -146,8 +146,6 @@ import { ref } from 'vue'
       .stopListening('.prospects.dashboard')
   })
   
-  // console.log('qwe', props.data.prospectStats)
-  
   const isLoadingVisit = ref<number | null>(null)
   </script>
   

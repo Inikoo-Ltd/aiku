@@ -55,13 +55,11 @@ const isOverLimit = computed(() => maxLength.value !== null && currentLength.val
         <div v-if="fieldData.counter"
             class="grid grid-flow-col text-xs italic text-gray-500 mt-2 space-x-12 justify-start">
             <p class="">
-                <!-- {{ pageBody.layout.profile.fields.about.notes }} -->
                 <span :class="isOverLimit ? 'text-red-500 font-semibold' : ''">
                     {{ ctrans("Characters") }}: {{ currentLength }}<template v-if="maxLength"> / {{ maxLength }}</template>
                 </span>
             </p>
             <p class="">
-                <!-- {{ pageBody.layout.profile.fields.about.notes }} -->
                 {{ ctrans("Words") }}: {{ form[fieldName]?.trim().split(/\s+/).filter(Boolean).length || 0 }}
             </p>
         </div>

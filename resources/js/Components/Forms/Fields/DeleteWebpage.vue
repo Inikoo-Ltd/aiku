@@ -14,7 +14,6 @@ import ButtonWithLink from '@/Components/Elements/Buttons/ButtonWithLink.vue'
 import { routeType } from '@/types/route'
 library.add(faAsterisk, faBroadcastTower)
 
-// const props = defineProps(['form', 'fieldName', 'fieldData'])
 const props = defineProps<{
     form: any,
     fieldName: string,
@@ -96,7 +95,6 @@ const xxx = ref('')
 
         
         <div class="mt-4 w-fit max-w-sm">
-            <!-- {{ fieldData.route_delete }} -->
             <ButtonWithLink
                 v-if="fieldData.current_state === 'closed' || fieldData.current_state === 'live'"
                 icon="far fa-trash-alt"

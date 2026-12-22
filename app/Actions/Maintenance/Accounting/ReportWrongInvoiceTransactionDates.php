@@ -27,7 +27,6 @@ class ReportWrongInvoiceTransactionDates
     {
         $numberTransactionsWrongDate = DB::table('invoice_transactions')
             ->leftJoin('invoices', 'invoice_transactions.invoice_id', '=', 'invoices.id')
-            //   ->whereNotNull('invoices.date')->whereNotNull('invoice_transactions.date')
             ->whereRaw('invoice_transactions.date::date != invoices.date::date')->count();
 
         $numberTransactions = DB::table('invoice_transactions')->count();

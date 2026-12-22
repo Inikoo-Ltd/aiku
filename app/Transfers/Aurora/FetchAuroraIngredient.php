@@ -548,8 +548,6 @@ class FetchAuroraIngredient extends FetchAurora
             return $ingredient;
         }
 
-        //print "try to store extra ingredient >>>$name<<<\n";
-
         return StoreIngredient::make()->action(
             group: group(),
             modelData: [

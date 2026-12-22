@@ -33,10 +33,6 @@ trait WithGuestSubNavigations
             [
                 "label"    => __("Requests"),
                 "route"     => [
-                    // "name"       => "grp.sysadmin.analytics.request.index",
-                    // "parameters" => [
-                    //     'user' => $user->username
-                    // ],
                 ],
                 "leftIcon" => [
                     "icon"    => ["fal", "fa-clock"],

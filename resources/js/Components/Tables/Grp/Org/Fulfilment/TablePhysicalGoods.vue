@@ -47,9 +47,6 @@ function physicalGoodsRoute(product: {}) {
     <Table :resource="data" :name="tab" class="mt-5">
         <!-- Column: Code -->
         <template #cell(code)="{ item: service }">
-            <!-- <Link :href="physicalGoodsRoute(service)" class="primaryLink">
-                {{ service['code'] }}
-            </Link> -->
             <component :is="physicalGoodsRoute(service) ? Link : 'div'" :href="physicalGoodsRoute(service) || '#'" :class="physicalGoodsRoute(service) ? 'primaryLink' : ''">
                 {{ service['code'] }}
             </component>

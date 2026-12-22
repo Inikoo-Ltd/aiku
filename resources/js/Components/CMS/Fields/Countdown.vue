@@ -14,23 +14,12 @@ import { EditorContent } from '@tiptap/vue-3'
 //     "expired_text": "<p><span style=\"color: #9e958b\"><em>Promo was ended</em></span></p>"
 // }
 
-// const Countdown = {
-//     date: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
-//     expired_text: ''
-// }
-
 const props = defineProps<{
     noToday?: boolean
 }>()
 
 const model = defineModel()
-// const announcementData = inject('announcementData', Countdown)
 
-// onMounted(() => {
-//     if (!get(announcementData, 'fields.countdown', false)) {
-//         set(announcementData, 'fields.countdown', Countdown)
-//     }
-// })
 </script>
 
 <template>
@@ -70,10 +59,6 @@ const model = defineModel()
                     </template>
                 </Editor2>
 
-                <!-- <SideEditorInputHTML
-                    :modelValue="get(model, 'expired_text', '')"
-                    @update:modelValue="(e) => set(model, 'expired_text', e)"
-                /> -->
             </div>
         </div>
     </div>

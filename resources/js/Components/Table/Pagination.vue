@@ -10,7 +10,6 @@
             </p>
             <!-- Button: Download Table -->
             <slot name="tableDownload" class="">
-                <!-- <TableDownload v-if="exportLinks?.export?.route" :exportLinks="exportLinks" /> -->
             </slot>
             <template v-if="hasPagination && meta?.total > 15">
                 <!-- simple and mobile -->
@@ -151,8 +150,6 @@ const props = withDefaults(defineProps<{
     perPageOptions: () => [10, 25, 50, 100, 250, 500, 1000],
     onPerPageChange: () => {}
 })
-
-// console.log(props.modelOperations)
 
 const pagination = computed(() => {
     return props.meta

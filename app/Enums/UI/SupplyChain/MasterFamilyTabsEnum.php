@@ -18,7 +18,6 @@ enum MasterFamilyTabsEnum: string
 
     case SHOWCASE  = 'showcase';
     case SALES_ANALYSIS = 'sales_analysis';
-    // case FAMILIES     = 'families';
     case IMAGES    = 'images';
     case SALES     = 'sales';
     case RELATED_PRODUCTS    = 'related_products';
@@ -41,10 +40,6 @@ enum MasterFamilyTabsEnum: string
                 'title' => __('Sales'),
                 'icon'  => 'fal fa-chart-line',
             ],
-            // MasterFamilyTabsEnum::FAMILIES => [
-            //     'title' => __('Families in shop'),
-            //     'icon'  => 'fal fa-store',
-            // ],
 
             MasterFamilyTabsEnum::IMAGES => [
                 'title' => __('Media'),

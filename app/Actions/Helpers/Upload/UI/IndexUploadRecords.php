@@ -37,17 +37,6 @@ class IndexUploadRecords
         $queryBuilder = QueryBuilder::for($upload->records())
             ->when($status, fn ($query) => $query->where('upload_records.status', $status));
 
-        /*
-        foreach ($this->elementGroups as $key => $elementGroup) {
-            $queryBuilder->whereElementGroup(
-                prefix: $prefix,
-                key: $key,
-                allowedElements: array_keys($elementGroup['elements']),
-                engine: $elementGroup['engine']
-            );
-        }
-        */
-
         return $queryBuilder
             ->defaultSort('upload_records.id')
             ->with('excel')

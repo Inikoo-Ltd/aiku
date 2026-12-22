@@ -74,7 +74,6 @@ class IndexDeliveryNotesInOrgStock extends OrgAction
                 'delivery_notes.reference',
                 'delivery_notes.date',
                 'delivery_notes.date as delivery_note_date',
-                // 'delivery_note_items.date',
                 'delivery_note_items.state',
                 'delivery_note_items.quantity_required',
                 'delivery_note_items.quantity_picked',

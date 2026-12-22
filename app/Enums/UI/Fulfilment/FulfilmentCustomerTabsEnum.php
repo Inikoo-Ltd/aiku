@@ -19,9 +19,6 @@ enum FulfilmentCustomerTabsEnum: string
     case SHOWCASE      = 'showcase';
     case AGREED_PRICES = 'agreed_prices';
     case HISTORY       = 'history';
-    /*     case ATTACHMENTS   = 'attachments';
-    case WEBHOOK       = 'webhook';
-    case NOTE          = 'note'; */
     case ATTACHMENTS = 'attachments';
     case COMMUNICATIONS = 'communications';
     case EMAIL = 'email';
@@ -58,12 +55,6 @@ enum FulfilmentCustomerTabsEnum: string
                 'title' => __('Balance'),
                 'icon'  => 'fal fa-wallet',
             ],
-            /* FulfilmentCustomerTabsEnum::WEBHOOK => [
-                'align' => 'right',
-                'type'  => 'icon',
-                'title' => __('Webhook'),
-                'icon'  => 'fal fa-clipboard-list-check',
-            ], */
             FulfilmentCustomerTabsEnum::SHOWCASE => [
                 'title' => __('Showcase'),
                 'icon'  => 'fal fa-tachometer-alt',
@@ -72,11 +63,6 @@ enum FulfilmentCustomerTabsEnum: string
                 'title' => __('Agreed prices'),
                 'icon'  => 'fal fa-usd-circle',
             ],
-
-            //            FulfilmentCustomerTabsEnum::NOTE => [
-            //                'title' => __('Note'),
-            //                'icon'  => 'fal fa-sticky-note',
-            //            ],
         };
     }
 }

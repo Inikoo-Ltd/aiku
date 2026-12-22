@@ -32,7 +32,6 @@ class FetchAuroraCustomerClients extends FetchAuroraAction
         if ($customerClientData) {
             if ($customerClient = CustomerClient::withTrashed()->where('source_id', $customerClientData['customer_client']['source_id'])
                 ->first()) {
-                // try {
                 $customerClient = UpdateCustomerClient::make()->action(
                     customerClient: $customerClient,
                     modelData: $customerClientData['customer_client'],
@@ -42,14 +41,7 @@ class FetchAuroraCustomerClients extends FetchAuroraAction
                 );
 
                 $this->recordChange($organisationSource, $customerClient->wasChanged());
-                //                } catch (Exception $e) {
-                //                    $this->recordError($organisationSource, $e, $customerClientData['customer_client'], 'CustomerClient', 'update');
-                //
-                //                    return null;
-                //                }
             } else {
-                //try {
-
                 $customer             = $customerClientData['customer'];
                 $platform             = Platform::where('type', PlatformTypeEnum::MANUAL)->first();
                 $customerSalesChannel = $customer->customerSalesChannels()
@@ -87,10 +79,6 @@ class FetchAuroraCustomerClients extends FetchAuroraAction
                 DB::connection('aurora')->table('Customer Client Dimension')
                     ->where('Customer Client Key', $sourceData[1])
                     ->update(['aiku_id' => $customerClient->id]);
-                //                } catch (Exception|Throwable $e) {
-                //                    $this->recordError($organisationSource, $e, $customerClientData['customer_client'], 'CustomerClient', 'store');
-                //                    return null;
-                //                }
             }
 
 

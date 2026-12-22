@@ -23,20 +23,8 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class IndexCustomerBalanceTransaction extends OrgAction
 {
-    // use WithFulfilmentShopAuthorisation;
-    // use WithFulfilmentCustomersSubNavigation;
-
-
     public function handle(Customer $customer, $prefix = null): LengthAwarePaginator
     {
-        // $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-        //     $query->where(function ($query) use ($value) {
-        //         $query->whereAnyWordStartWith('customers.name', $value)
-        //             ->orWhereStartWith('customers.email', $value)
-        //             ->orWhere('customers.reference', '=', $value);
-        //     });
-        // });
-
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
@@ -58,7 +46,6 @@ class IndexCustomerBalanceTransaction extends OrgAction
                 'currencies.code as currency_code',
             ])
             ->allowedSorts(['type', 'notes', 'date', 'amount', 'running_amount'])
-            // ->allowedFilters([$globalSearch])
             ->withPaginator(prefix: $prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }

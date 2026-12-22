@@ -262,20 +262,6 @@ class EditProduct extends OrgAction
                     ],
                 ],
             ],
-            // ($product->shop->engine == ShopEngineEnum::FAIRE && $product->state == ProductStateEnum::IN_PROCESS) ? [
-            //     'label'  => __('Product State'),
-            //     'icon'   => 'fa-light fa-fingerprint',
-            //     'fields' => [
-            //         'state'        => [
-            //             'type'      => 'select',
-            //             'label'     => __('Set Product State'),
-            //             'value'     => $product->state->value,
-            //             'options'   => Arr::except(ProductStateEnum::asOption(), [ProductStateEnum::DISCONTINUED->value, ProductStateEnum::DISCONTINUING->value]),
-            //             'mode'      => 'single',
-            //             'required'  => true,
-            //         ],
-            //     ]
-            // ] : null,
         ]);
     }
 
@@ -654,11 +640,6 @@ class EditProduct extends OrgAction
                     'label'  => __('Id'),
                     'icon'   => 'fa-light fa-fingerprint',
                     'fields' => [
-                        //     'code'        => [
-                        //         'type'  => 'input',
-                        //         'label' => __('Code'),
-                        //         'value' => $product->code
-                        //     ],
                         'cpnp_number' => [
                             'hidden' => $product->is_single_trade_unit,
                             'type'   => 'input',

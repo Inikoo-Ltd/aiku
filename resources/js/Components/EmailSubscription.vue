@@ -191,15 +191,6 @@ defineExpose({
 
                 <!-- Edit Mode: Toggle Switch -->
                 <div v-if="isEditingEmailSubscriptions && editable" class="flex items-center shrink-0 ml-2">
-                    <!-- <ToggleSwitch
-                        :modelValue="localSubscriptions[key]"
-                        @update:modelValue="(value) => toggleSubscription(key, value)"
-                        xclass="{
-                            'toggle-switch-active': localSubscriptions[key],
-                            'toggle-switch-inactive': !localSubscriptions[key]
-                        }"
-                        v-tooltip="localSubscriptions[key] ? ctrans('Subscribed') : ctrans('Unsubscribed')"
-                    /> -->
                     <Toggle
                         size="md"
                         :modelValue="localSubscriptions[key]"

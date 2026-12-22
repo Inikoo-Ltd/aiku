@@ -23,7 +23,6 @@ const props = defineProps<{
 </script>
 
 <template>
-    <!-- <pre>{{ data }}</pre> -->
     <Head :title="capitalize(title)"/>
     <PageHeading :data="pageHead"></PageHeading>
     <div class="overflow-x-auto border-r border-b border-gray-300">

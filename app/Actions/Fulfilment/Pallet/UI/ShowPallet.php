@@ -573,19 +573,6 @@ class ShowPallet extends OrgAction
                 ]
             ],
 
-            // 'grp.org.fulfilments.show.crm.customers.show.invoices.show'=> [
-            //     'label'=> $invoice->reference,
-            //     'route'=> [
-            //         'name'      => $routeName,
-            //         'parameters'=> [
-            //             'organisation'       => $invoice->organisation->slug,
-            //             'fulfilment'         => $this->parent->slug,
-            //             'fulfilmentCustomer' => $this->parent->slug,
-            //             'invoice'            => $invoice->slug
-            //         ]
-
-            //     ]
-            // ],
             default => null,
         };
     }

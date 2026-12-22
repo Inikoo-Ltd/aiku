@@ -134,10 +134,6 @@ class GetPalletsInReturnPalletWholePallets extends OrgAction
 
             $table->column(key: 'type_icon', label: ['fal', 'fa-yin-yang'], type: 'icon');
 
-
-            /* $table->column(key: 'state', label: ['fal', 'fa-yin-yang'], type: 'icon'); */
-
-
             $table->column(key: 'reference', label: __('pallet id'), canBeHidden: false, sortable: true, searchable: true);
 
 

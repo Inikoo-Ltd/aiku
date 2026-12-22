@@ -93,7 +93,6 @@ const scrollToRight = () => {
 
     const a = el.scrollWidth - el.clientWidth
     setTimeout(() => {
-        // el.scrollLeft = 2000
         el.scrollTo({ left: 2000, behavior: 'smooth' })
     }, 100)
 }

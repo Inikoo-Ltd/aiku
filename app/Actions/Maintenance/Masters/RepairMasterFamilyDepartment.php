@@ -39,13 +39,6 @@ class RepairMasterFamilyDepartment
             );
 
         }
-
-        //        if($masterFamily->masterDepartment){
-        //            if($masterFamily->masterDepartment->type != MasterProductCategoryTypeEnum::DEPARTMENT){
-        //                dd($masterFamily->masterDepartment);
-        //                dd('Error master sub department is no sub department');
-        //            }
-        //        }
     }
 
 

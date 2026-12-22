@@ -108,7 +108,6 @@ const submitSelectedImages = () => {
     }
     
     const selectedImages = toRaw(optionsList.value.filter((option) => selectedIdImages.value.includes(option.id)))
-    // console.log('oplistzzz', selectedImages)
     emits('submitSelectedImages',  selectedImages)
 }
 
@@ -141,11 +140,8 @@ const fetchProductList = async (url?: string) => {
         optionsMeta.value = xxx?.data.meta || null
         optionsLinks.value = xxx?.data.links || null
 
-        // console.log('fetch', optionsList.value)
-
         emits('optionsList', optionsList.value)
     } catch (error) {
-        // console.log(error)
         notify({
             title: ctrans('Something went wrong.'),
             text: ctrans('Failed to fetch product list'),
@@ -175,7 +171,6 @@ onMounted(() => {
 
 <template>
     <div class="relative isolate flex h-full flex-col" :class="fill ? 'min-h-0' : 'pr-4'">
-        <!-- <template v-if="!isLoading"> -->
             <div class="sticky top-0 z-10 shrink-0 bg-white pb-2" :class="fill ? 'px-0.5 pt-1' : ''">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-2" :class="fill ? '' : 'border-b border-gray-300'">
                     <div class="w-full min-w-[12rem] max-w-xs flex-1">
@@ -268,11 +263,6 @@ onMounted(() => {
                     <div v-for="index in 18" :key="index" class="aspect-square rounded border border-gray-200 skeleton" />
                 </div>
             </div>
-        <!-- </template> -->
 
-        <!-- <div v-else class="flex justify-center items-center">
-            <LoadingIcon class="text-4xl" />
-        </div> -->
-        
     </div>
 </template>

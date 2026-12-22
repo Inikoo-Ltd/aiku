@@ -495,7 +495,6 @@ const isOffersData = (offersData: any): boolean => {
         >
 
             <template #cell(image)="{ item }">
-                <!-- <pre>{{ item }}</pre> -->
                 <Image :src="item.image?.thumbnail" class="h-[50px] aspect-square" />
             </template>
 
@@ -592,20 +591,6 @@ const isOffersData = (offersData: any): boolean => {
                     <!-- Editable when creating and not in edit mode -->
                     <div v-else-if="(state === 'creating' || (state === 'submitted' && layout?.app?.name !== 'retina')) && !editingIds.has(item.id) && !is_shop_external && !locked"
                         class="w-fit flex gap-x-2">
-                       <!--  <NumberWithButtonSave
-                            :modelValue="Number(item.quantity_ordered)"
-                            :routeSubmit="item.updateRoute"
-                            isWithRefreshModel
-                            keySubmit="quantity_ordered" :isLoading="isLoading === 'quantity' + item.id"
-                            :readonly="readonly"
-                            @update:modelValue="(e: number) => debounceUpdateQuantity(item.updateRoute, item.id, e)"
-                            noUndoButton noSaveButton
-                            :bindToTarget="{
-                                min: 0,
-                                max: item.available_quantity,
-                            }"
-                            :denominator="isCutView(proxyItem) ? (Number(item.product_units) > 1 ? Number(item.product_units) : undefined) : undefined"
-                        /> -->
                         <InputNumber 
                             :model-value="isCutView(proxyItem) ? (
                                 (item.quantity_ordered_fractional[0] * item.quantity_ordered_fractional[1][1]) + item.quantity_ordered_fractional[1][0]
@@ -656,7 +641,6 @@ const isOffersData = (offersData: any): boolean => {
                         <span
                             v-tooltip="item.quantity_not_picked > 0 ? ctrans('Original quantity ordered') : ctrans('Quantity ordered')"
                         >
-                            <!-- {{ formatQuantity(item.quantity_ordered) }} -->
                             <FractionDisplay
                                 :fractionData="item.quantity_ordered_fractional"
                                 :strikethrough="(state === 'dispatched' && item.quantity_dispatched != item.quantity_ordered)
@@ -691,7 +675,6 @@ const isOffersData = (offersData: any): boolean => {
                         </template>
 
                         <span class="pl-3" v-if="state === 'dispatched' && item.quantity_dispatched != item.quantity_ordered">
-                            <!-- {{ formatQuantity(item.quantity_dispatched) }} -->
                             <FractionDisplay :fractionData="item.quantity_dispatched_fractional" v-tooltip="ctrans('Quantity dispatched')" />
                         </span>
 

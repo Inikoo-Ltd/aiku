@@ -114,7 +114,6 @@ const onSaveViaForm = async () => {
 			form.defaults("quantity", roundQuantity(form.quantity))
 			emits("onSuccess", form.quantity, formDefaultValue.value.quantity)
 			formDefaultValue.value.quantity = form.quantity
-			// console.log('ee axios', form.processing)
 		} catch (error) {
 			emits("onError", error?.response?.data)
 			if (!props.noErrorNotify) notify({

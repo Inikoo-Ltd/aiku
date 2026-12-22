@@ -11,6 +11,7 @@ namespace App\Http\Middleware;
 use App\Enums\SysAdmin\McpOauthAttempt\McpOauthAttemptOutcomeEnum;
 use App\Models\SysAdmin\McpOauthAttempt;
 use App\Models\SysAdmin\User;
+use App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -42,13 +43,15 @@ class HandleMcpOauthAuthorization
             return $next($request);
         }
 
-        if ($request->user('web') && !$this->passedTwoFactor($request)) {
+        $user          = $request->user('web');
+        $needsPasskey  = $user && !app()->isLocal() && ConfirmSecondStepWithPasskey::mustConfirm($request, $user);
+        if ($user && ($needsPasskey || !$this->passedTwoFactor($request))) {
             if ($request->isMethod('GET')) {
                 $request->session()->put('url.intended', $request->fullUrl());
             }
             $this->record($request, McpOauthAttemptOutcomeEnum::TWO_FA_REQUIRED, 302);
 
-            return redirect()->route('grp.login.show2fa');
+            return redirect()->route($needsPasskey ? 'grp.login.show_passkey' : 'grp.login.show2fa');
         }
 
         if (!$request->isMethod('GET')) {

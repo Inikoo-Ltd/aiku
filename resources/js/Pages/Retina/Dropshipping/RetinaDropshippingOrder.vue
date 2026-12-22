@@ -324,17 +324,8 @@ const syncOrderCancellationShopify = async (order) => {
 
         <div class="ml-2 font-normal flex justify-between w-full">
             <div class="flex items-center gap-x-2 text-sm">
-                <!-- {{ ctrans("You have unpaid amount of the order") }}: <span class="font-bold">{{
-                    locale.currencyFormat(locale.currencyInertia?.code, order?.data.unpaid_amount)
-                }}</span> -->
                 {{ ctrans("If your order is marked as unpaid, please add the required funds to your account balance. Once done, return back to orders and click to complete the payment by balance. Your order will then be automatically sent to the warehouse for fulfilment") }}.
             </div>
-            <!-- <ButtonWithLink
-                :routeTarget="routes.route_to_pay_unpaid"
-                :label="ctrans('Click to pay')"
-                type="positive"
-                class="bg-green-100"
-            /> -->
         </div>
     </Message>
 

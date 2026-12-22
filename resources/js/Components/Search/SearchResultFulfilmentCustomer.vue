@@ -24,7 +24,6 @@ const props = defineProps<{
             <ul class="mt-0.5 flex flex-col text-xs font-normal leading-4 text-gray-500">
                 <li>Created at: {{ useFormatTime(data?.created_at) }}</li>
                 <li>Pallets: {{ data.number_pallets }}</li>
-                <!-- <li>{{ data?.shareCount }} shares</li> -->
             </ul>
         </div>
     </Link>

@@ -57,10 +57,8 @@ watch(dateFilterValue, (newValue) => {
                 isLoadingReload.value = false
             },
             onSuccess: () => {
-                // console.log('success');
             },
             onError: (e) => {
-                // console.log('eeerr', e)
             },
             headers: {
                 'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -102,7 +100,6 @@ watch(selectedPeriodType, (newValue, oldValue) => {
                 onSuccess: () => {
                 },
                 onError: (e) => {
-                    // console.log('eeerr', e)
                 }
             }
         )

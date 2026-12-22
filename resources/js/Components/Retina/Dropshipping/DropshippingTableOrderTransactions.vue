@@ -267,7 +267,6 @@ defineExpose({
 
 
       <template #cell(image)="{ item }">
-         <!-- <pre>{{ item }}</pre> -->
           <Image :src="item.image?.thumbnail" class="h-[50px] aspect-square" />
       </template>
 
@@ -378,19 +377,6 @@ defineExpose({
           </Link>
 
           <!-- Edit / Cancel -->
-          <!-- <div v-if="state !== 'creating'" class="flex gap-2 items-center">
-            <button v-if="!editingIds.has(item.id) && layout?.app?.environment === 'local'"
-              class="h-9 align-bottom text-center" @click="startEdit(item)" aria-label="Edit Product Order"
-              v-tooltip="'Edit Product Order'">
-              <FontAwesomeIcon :icon="faPencil" class="h-5 text-gray-500 hover:text-gray-700" aria-hidden="true" />
-            </button>
-
-            <Button v-else-if="editingIds.has(item.id)" type="negative" v-tooltip="'Cancel edit'" :icon="faTimes"
-              @click="onCancel(item)" size="sm" aria-label="Cancel edit" />
-
-            <Button v-if="typeof item.id === 'string' && item.id.startsWith('new')" type="negative" v-tooltip="'delete'"
-              :icon="faTrashAlt" @click="() => onDeleteNewRow(item.rowIndex)" size="sm" />
-          </div> -->
         </div>
       </template>
 

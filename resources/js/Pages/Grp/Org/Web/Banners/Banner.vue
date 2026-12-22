@@ -57,7 +57,6 @@ const component = computed(() => {
 
 <template layout="CustomerApp">
     <Head :title="capitalize(title)"/>
-    <!-- <pre>{{ showcase }}</pre> -->
     <PageHeading :data="pageHead"></PageHeading>
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate"/>
     <component :is="component" :tab="currentTab" :data="props[currentTab]">

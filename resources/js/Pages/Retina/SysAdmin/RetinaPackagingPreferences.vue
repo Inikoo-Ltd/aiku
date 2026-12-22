@@ -592,7 +592,6 @@ const saveSettings = () => {
                             <tr class="text-left text-xs uppercase tracking-wide text-gray-500">
                                 <th class="py-2 pr-4 font-medium">{{ ctrans("File name") }}</th>
                                 <th class="py-2 pr-4 font-medium">{{ ctrans("Type") }}</th>
-                                <!-- <th class="py-2 pr-4 font-medium">{{ ctrans("Size") }}</th> -->
                                 <th class="py-2 pr-4 font-medium">{{ ctrans("Uploaded") }}</th>
                                 <th class="py-2 pr-4 font-medium">{{ ctrans("Status") }}</th>
                                 <th class="py-2 font-medium text-right">{{ ctrans("Actions") }}</th>

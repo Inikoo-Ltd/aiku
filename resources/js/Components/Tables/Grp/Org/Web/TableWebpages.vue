@@ -360,7 +360,6 @@ const onCheckedAll = (selectAll: boolean) => {
         </template>
 
         <template #cell(type)="{ item: webpage }">
-            <!-- <FontAwesomeIcon :icon="webpage.typeIcon.icon" class="" /> -->
             <Icon :data="webpage.typeIcon" class="px-1" />
         </template>
 

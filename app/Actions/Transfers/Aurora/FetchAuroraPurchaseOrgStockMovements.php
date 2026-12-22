@@ -28,7 +28,6 @@ class FetchAuroraPurchaseOrgStockMovements extends FetchAuroraAction
     private function fetchOrgStockMovement(SourceOrganisationService $organisationSource, int $organisationSourceId): ?OrgStockMovement
     {
         $orgStockMovementData = $organisationSource->fetchOrgStockMovement($organisationSourceId);
-        // print_r($orgStockMovementData['orgStockMovement']);
         if ($orgStockMovementData) {
             if ($orgStockMovement = OrgStockMovement::where('source_id', $orgStockMovementData['orgStockMovement']['source_id'])
                 ->first()) {
@@ -44,12 +43,7 @@ class FetchAuroraPurchaseOrgStockMovements extends FetchAuroraAction
                 DB::connection('aurora')->table('Inventory Transaction Fact')
                     ->where('Inventory Transaction Key', $sourceData[1])
                     ->update(['aiku_id' => $orgStockMovement->id]);
-                //   print "Updating source aiku_id:  ".$sourceData[1]." ->  ".$orgStockMovement->source_id."\n";
             } else {
-                //    try {
-
-
-
                 $orgStockMovement = StoreOrgStockMovement::make()->action(
                     orgStock: $orgStockMovementData['orgStock'],
                     location: $orgStockMovementData['location'],
@@ -60,12 +54,6 @@ class FetchAuroraPurchaseOrgStockMovements extends FetchAuroraAction
 
                 $this->recordNew($organisationSource);
                 print "New: ".$orgStockMovement->source_id."\n";
-
-                //                } catch (Exception $e) {
-                //                    $this->recordError($organisationSource, $e, $orgStockMovementData['orgStockMovement'], 'orgStockMovement', 'store');
-                //
-                //                    return null;
-                //                }
 
                 $sourceData = explode(':', $orgStockMovement->source_id);
 

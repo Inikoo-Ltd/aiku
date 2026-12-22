@@ -64,7 +64,6 @@ class RepairOrgStockMovements implements ShouldBeUnique
         foreach (OrgStock::orderBy('id')->get() as $orgStock) {
             $command->info('Processing '.$orgStock->slug.' ('.$orgStock->id.')');
             $this->handle($orgStock, $command);
-            //RepairOrgStockMovements::dispatch($orgStock);
         }
 
         return 0;

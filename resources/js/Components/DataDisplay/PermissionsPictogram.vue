@@ -68,7 +68,6 @@ const groupPositionList = {
             {
                 slug: "group-admin", // Note, this is not slug is job position code
                 label: ctrans("Group Administrator")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'group_admin')?.number_employees || 0,
             }
         ]
     },
@@ -81,7 +80,6 @@ const groupPositionList = {
             {
                 slug: "sys-admin", // Note, this is not slug is job position code
                 label: ctrans("System Administrator")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'system_admin')?.number_employees || 0,
             }
         ]
     },
@@ -107,7 +105,6 @@ const groupPositionList = {
                 slug: "gp-sc", // Note, this is not slug is job position code
                 grade: "manager",
                 label: ctrans("Manager")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'gp-sc')?.number_employees || 0,
             },
             {
                 slug: "gp-sc-w", // Note, this is not slug is job position code
@@ -139,7 +136,6 @@ const groupPositionList = {
                 slug: "gp-g", // Note, this is not slug is job position code
                 grade: "manager",
                 label: ctrans("Manager")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'gp-g')?.number_employees || 0,
             },
             {
                 slug: "gp-g-v", // Note, this is not slug is job position code
@@ -159,7 +155,6 @@ const groupPositionList = {
                 slug: "gp-mas", // Note, this is not slug is job position code
                 grade: "manager",
                 label: ctrans("Manager")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'gp-g')?.number_employees || 0,
             },
             {
                 slug: "gp-clk", // Note, this is not slug is job position code
@@ -285,7 +280,6 @@ const organisationPositionCounts = ref<{
                 </div>
             </div>
 
-            <!-- {{ data_pictogram.organisation_list.data }} -->
             <div v-for="(organisation, idxOrganisation) in data_pictogram.organisation_list?.data"
                  class="border-l-[3px] pl-2 flex flex-col mb-1 gap-y-1"
                  :class="selectedOrganisation?.slug == organisation.slug ? 'border-indigo-500' : 'border-gray-300'"

@@ -77,12 +77,6 @@ class GetGroupOverview extends OrgAction
                 'route' => route('grp.sysadmin.guests.index'),
                 'count' => $group->sysadminStats->number_guests ?? 0
             ],
-//            [
-//                'name'  => __('User Requests'),
-//                'icon'  => 'fal fa-road',
-//                'route' => route('grp.sysadmin.analytics.request.index'),
-//                'count' => $group->sysadminStats->number_user_requests ?? 0
-//            ],
         ];
     }
 
@@ -185,12 +179,6 @@ class GetGroupOverview extends OrgAction
     protected function getBillablesSections(Group $group): array
     {
         return [
-            // [
-            //     'name' => __('Shipping'),
-            //     'icon' => 'fal fa-shipping-fast',
-            //     'route' => 'grp.overview.billables.shipping.index',
-            //     'count' => $group->catalogueStats->number_shipping_zone_schemas ?? 0
-            // ],
             [
                 'name'  => __('Rentals'),
                 'icon'  => 'fal fa-garage',

@@ -413,14 +413,12 @@ const isMobileFilterOpen = ref(false)
             <div class="antialiased box-border pt-[30px] pb-[30px] md:pb-[50px]" :style="{
                 fontFamily: layout?.app?.webpage_layout?.container?.properties?.text?.fontFamily
             }">
-                <!-- <div id="results-scroll-to"></div> -->
                 <div class="box-border flex flex-col md:flex-row items-stretch gap-6 md:gap-0">
                     <!-- Aside: category facets with product counts (checkbox filters) -->
                     <aside class="w-full md:w-[300px] flex-shrink-0 md:border-r md:border-[#e8e8e8] md:pr-5"
                         :class="isMobileFilterOpen ? 'block' : 'hidden md:block'">
                         <div class="text-[26px] leading-[1.2em] font-bold mb-2.5">{{ ctrans('Filters') }}</div>
                         <div class="flex items-center justify-between gap-2 mb-4">
-                            <!-- <div class="text-sm text-[#767676]">{{ totalResults }} {{ ctrans('results') }}</div> -->
                             <button v-if="hasActiveFilters" type="button"
                                 class="text-sm underline hover:no-underline text-red-500 cursor-pointer"
                                 @click="resetFilters">

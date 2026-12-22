@@ -217,8 +217,6 @@ class FetchAuroraWebpage extends FetchAurora
             $migrationData = json_decode($auroraModelData->{'Page Store Content Published Data'}, true);
         }
 
-        // print ">>> $url <<<\n";
-
         $title = trim($auroraModelData->{'Webpage Name'});
         if ($title == '') {
             $title = $auroraModelData->{'Webpage Code'};
@@ -271,7 +269,6 @@ class FetchAuroraWebpage extends FetchAurora
 
         $webpage =
             [
-               // 'parent_id'       => $parentId,
                 'code'            => $url,
                 'title'           => $title,
                 'url'             => strtolower($url),

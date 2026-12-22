@@ -26,9 +26,6 @@ const emits = defineEmits<{
     (e: 'update:modelValue', value: string | number): void
 }>()
 
-/* const onSaveWorkshopFromId: Function = inject('onSaveWorkshopFromId', (e?: number) => { console.log('onSaveWorkshopFromId not provided') })
-const side_editor_block_id = inject('side_editor_block_id', () => { console.log('side_editor_block_id not provided') }) */
-
 const model = defineModel<TextProperty | any>({
     required: true
 })

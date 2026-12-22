@@ -46,12 +46,6 @@ class ImportTransactionInOrder extends OrgAction
             new TransactionImport($order, $upload, $byCustomer)
         );
         $upload->refresh();
-        // } else {
-        //     ImportUpload::dispatch(
-        //         $this->tmpPath.$upload->filename,
-        //         new TransactionImport($order, $upload)
-        //     );
-        // }
 
         return $upload;
     }

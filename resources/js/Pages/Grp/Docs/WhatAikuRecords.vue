@@ -50,6 +50,7 @@ const sections = [
         title: ctrans("Signing in"),
         what: [
             ctrans("Each sign-in: the date and time, IP address, approximate place, device, browser and operating system. Failed attempts are counted, with the time and IP address of the last one."),
+            ctrans("When Aiku asks you to add a passkey: that it asked, whether you chose Later, how many times and when. Whether you have a passkey or a code app is also shown there."),
         ],
         why: ctrans("To protect your account."),
         who: ctrans("Staff who manage users."),

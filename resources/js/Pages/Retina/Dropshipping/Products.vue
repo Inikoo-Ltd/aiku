@@ -50,7 +50,6 @@ const props = defineProps<{
     // token_request: string
 }>()
 
-// const xxToken = Object.keys(props.token)[1].match(/login_pupil_([a-f0-9]+)/)?.[1]
 const locale = useLocaleStore()
 
 const isModalGetStarted = ref(props.showIntro)
@@ -84,25 +83,6 @@ onMounted(async () => {
 
     })
 
-
-/*    setTimeout(async () => {
-        console.log('500 window sessionToken', window.sessionToken)
-        try {
-            const { data } = await axios.get(route(props.routes.products.name, props.routes.products.parameters),
-                {
-                    headers: {
-                        Authorization: `Bearer ${window.sessionToken}`,
-                        'Content-Type': 'application/x-www-form-urlencoded'
-                    }
-                }
-            )
-
-            realProducts.value = data.data
-            // console.log('aaa', realProducts.value)
-        } catch (error) {
-            console.error('error', error)
-        }
-    }, 500)*/
 
 
 
@@ -235,8 +215,6 @@ const onClickGetStarted = () => {
     <PageHeading :data="pageHead" />
 
     <div class="p-8">
-        <!-- <pre>{{ props }}</pre> -->
-        <!-- <h1>Hello from Vue Dashboard!</h1> -->
         <h4 class="font-bold text-2xl mb-3">Here you can add our Aw-Dropship products automatically to your shop 😲</h4>
 
         <!-- Select: Grid and List -->
@@ -292,14 +270,6 @@ const onClickGetStarted = () => {
                     </template>
                 </Column>
 
-                <!-- <Column :exportable="false" style="min-width: 12rem">
-                    <template #body="slotProps">
-                        <div class="flex gap-x-1">
-                            <Button type="edit" class="mr-2" @click="editProduct(slotProps.data)" />
-                            <Button type="delete" outlined rounded severity="danger" @click="confirmDeleteProduct(slotProps.data)" />
-                        </div>
-                    </template>
-                </Column> -->
             </DataTable>
 
             <!-- View: Grid -->
@@ -342,15 +312,10 @@ const onClickGetStarted = () => {
                                     <div class="p-1" style="border-radius: 30px">
                                         <div class="flex items-center gap-2 justify-center py-1 px-2" style="border-radius: 30px; box-shadow: 0 1px 2px 0px rgba(0, 0, 0, 0.04), 0px 1px 2px 0px rgba(0, 0, 0, 0.06)">
                                             <span class="font-medium text-sm">{{ item.rating || 0 }}</span>
-                                            <!-- <i class="pi pi-star-fill "></i> -->
                                             <FontAwesomeIcon v-if="item.rating > 0" icon='fas fa-star' class='text-yellow-500' fixed-width aria-hidden='true' />
                                             <FontAwesomeIcon v-else icon='fal fa-star' class='text-gray-500' fixed-width aria-hidden='true' />
                                         </div>
                                     </div>
-                                    <!-- <div class="flex gap-2">
-                                        <Button icon="pi pi-shopping-cart" label="Buy Now" :disabled="item.inventoryStatus === 'OUTOFSTOCK'" class="flex-auto whitespace-nowrap"></Button>
-                                        <Button icon="pi pi-heart" outlined></Button>
-                                    </div> -->
                                 </div>
                             </div>
                         </div>

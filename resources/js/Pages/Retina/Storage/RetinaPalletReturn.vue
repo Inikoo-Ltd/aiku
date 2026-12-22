@@ -28,8 +28,6 @@ import '@/Composables/Icon/Pallet/PalletType'
 
 
 import TablePalletReturnPallets from "@/Components/Tables/Grp/Org/Fulfilment/TablePalletReturnPallets.vue"
-// import TableServices from "@/Components/Tables/Grp/Org/Fulfilment/TableServices.vue"
-// import TablePhysicalGoods from "@/Components/Tables/Grp/Org/Fulfilment/TablePhysicalGoods.vue"
 import TableStoredItems from "@/Components/Tables/Grp/Org/Fulfilment/TableStoredItemReturnStoredItems.vue"
 import TableFulfilmentTransactions from "@/Components/Tables/Grp/Org/Fulfilment/TableFulfilmentTransactions.vue"
 import RetinaBoxStatsReturn from "@/Components/Retina/Storage/RetinaBoxStatsReturn.vue"
@@ -45,9 +43,6 @@ import { faNarwhal } from '@fas'
 import { library } from '@fortawesome/fontawesome-svg-core'
 library.add(faCube, faConciergeBell, faPaperclip, faNarwhal, faSpinnerThird, faStickyNote)
 
-// import '@/Composables/Icon/PalletStateEnum.ts'
-// import '@/Composables/Icon/PalletDeliveryStateEnum.ts'
-// import '@/Composables/Icon/PalletReturnStateEnum.ts'
 import { ctrans } from '@/Composables/useTrans'
 import { get } from 'lodash-es'
 import axios from "axios"
@@ -590,18 +585,6 @@ const openModalAddPallet = ref(false)
         </template>
     </component>
 
-    <!-- <UploadExcel
-        v-model="isModalUploadOpen"
-        scope="Pallet delivery"
-        :title="{
-            label: 'Upload your new pallet deliveries',
-            information: 'The list of column file: customer_reference, notes, stored_items'
-        }"
-        progressDescription="Adding Pallet Deliveries"        
-        :upload_spreadsheet
-        :additionalDataToSend="interest.pallets_storage ? ['stored_items'] : undefined"
-    /> -->
-    
     <UploadExcel
         v-if="upload_pallet"
         v-model="isModalUploadOpen"

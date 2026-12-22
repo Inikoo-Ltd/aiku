@@ -26,7 +26,6 @@ enum PalletDeliveriesTabsEnum: string
             PalletDeliveriesTabsEnum::UPLOADS => [
                 'title' => __('uploads'),
                 'icon'  => 'fal fa-upload',
-            //    'type'  => 'icon',
                 'align' => 'right',
             ],
             PalletDeliveriesTabsEnum::DELIVERIES => [

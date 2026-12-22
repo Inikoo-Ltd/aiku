@@ -18,7 +18,6 @@ enum PaymentAccountTabsEnum: string
 
     case OVERVIEW         = 'overview';
     case STATS            = 'stats';
-    // case PAYMENTS         = 'payments';
     case HISTORY          = 'history';
 
 
@@ -29,10 +28,6 @@ enum PaymentAccountTabsEnum: string
                 'title' => __('Stats'),
                 'icon'  => 'fal fa-chart-line',
             ],
-            // PaymentAccountTabsEnum::PAYMENTS     => [
-            //     'title' => __('Payments'),
-            //     'icon'  => 'fal fa-coins',
-            // ],
             PaymentAccountTabsEnum::HISTORY     => [
                 'title' => __('History'),
                 'icon'  => 'fal fa-clock',

@@ -39,16 +39,6 @@ class IndexRetinaPalletUploads extends RetinaAction
         $queryBuilder->where('parent_type', 'PalletDelivery');
 
         $queryBuilder->where('uploads.web_user_id', $webUser->id);
-        /*
-        foreach ($this->elementGroups as $key => $elementGroup) {
-            $queryBuilder->whereElementGroup(
-                prefix: $prefix,
-                key: $key,
-                allowedElements: array_keys($elementGroup['elements']),
-                engine: $elementGroup['engine']
-                );
-                }
-                */
 
         return $queryBuilder
             ->defaultSort('uploads.id')

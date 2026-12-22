@@ -21,19 +21,6 @@ library.add(faBoxUsd, faParking, faUsersCog, faLightbulb, faUserHardHat, faUser,
 
 const layout = inject('layout', {})
 
-// onMounted(() => {
-//     if (localStorage.getItem('leftSideBar')) {
-//         // Read from local storage then store to Pinia
-//         layout.leftSidebar.show = JSON.parse(localStorage.getItem('leftSideBar') ?? '')
-//     }
-// })
-
-// const iconList: { [key: string]: string } = {
-//     shop: 'fal fa-store-alt',
-//     warehouse: 'fal fa-warehouse-alt',
-//     fulfilment: 'fal fa-hand-holding-box',
-// }
-
 // Section: Popover
 const selectedNav = ref()
 const _op = ref()
@@ -79,7 +66,6 @@ const isSomeSubnavActive = (nav: {}) => {
                     astart="() => isLoading = true"
                     afinish="() => isLoading = false"
                 >
-                    <!-- <LoadingIcon v-if="'isLoading'" class="flex-shrink-0" /> -->
                     <FontAwesomeIcon xv-else-if="grpNav.icon" aria-hidden="true" :rotation="grpNav.before_horizontal?.subNavigation?.[0].icon_rotation" class="flex-shrink-0" fixed-width :icon="grpNav.before_horizontal?.subNavigation?.[0].icon" />
                     <FontAwesomeIcon icon="fal fa-chevron-right" class="text-xxs absolute top-1/2 -translate-y-1/2 right-1.5 transition-all" fixed-width aria-hidden="true"
                         :class="selectedNav == grpNav && _op.visible ? 'rotate-90' : '-rotate-90'"

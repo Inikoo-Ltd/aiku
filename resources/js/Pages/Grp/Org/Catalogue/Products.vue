@@ -232,7 +232,6 @@ const repairTradeUnitToChildren = async () => {
 }
 const loadingOrder = ref(false)
 const SaveOrder = () => {
-    // console.log(localData.value.index_ordering);
     const products = localData.value?.index_ordering || localData.value?.index_ordering?.data || []
 
     router.patch(route('grp.models.product_category.reorder_index', {
@@ -256,7 +255,6 @@ const SaveOrder = () => {
             })
         },
         onError: (errors) => {
-            // console.log(errors);
             notify({
                 title: ctrans("Something went wrong"),
                 text: errors.message || ctrans("Failed to reorder products"),

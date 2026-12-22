@@ -17,4 +17,3 @@ Route::get('/', IndexOrganisations::class)->name('index');
 Route::get('/create', CreateOrganisation::class)->name('create');
 Route::get('/{organisation}', ShowOrganisation::class)->name('show');
 Route::get('edit/{organisation}', EditOrganisation::class)->name('edit');
-// Route::get('group/org/{organisation}', ShowOrganisation::class)->name('show');

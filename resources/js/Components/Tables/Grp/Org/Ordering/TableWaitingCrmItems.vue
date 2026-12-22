@@ -323,7 +323,6 @@ const openReplaceProductModal = (item: Record<string, any>) => {
 
 const closeReplaceProductModal = () => {
     isOpenModalReplaceProduct.value = false
-    // selectedItem.value = null
 }
 
 const fetchModalProducts = debounce(async () => {

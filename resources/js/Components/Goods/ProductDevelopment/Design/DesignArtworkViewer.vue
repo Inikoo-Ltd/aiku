@@ -71,6 +71,9 @@ const ZOOM_STEP = 1.25
 const PAN_THRESHOLD = 4
 const MAX_CANVAS_PIXELS = 16_000_000
 const MAX_CANVAS_SIDE = 16_000
+const DARK_BACKDROP = 0.45
+const SAMPLE_COLUMNS = 24
+const SAMPLE_ROWS = 6
 
 const viewerId = ++viewerSequence
 const container = ref<HTMLElement | null>(null)
@@ -86,6 +89,8 @@ const drawing = ref<{ page: number, points: [number, number][] } | null>(null)
 const hovered = ref(false)
 const spaceHeld = ref(false)
 const panning = ref(false)
+const zoomBar = ref<HTMLElement | null>(null)
+const backdropIsDark = ref(false)
 let resizeObserver: ResizeObserver | null = null
 let visibilityObserver: IntersectionObserver | null = null
 const visiblePages = new Set<number>()
@@ -170,6 +175,7 @@ async function renderPages() {
         try {
             await task.promise
             renderedWidths[entry.number] = target
+            scheduleBarTone()
         } catch (error: any) {
             if (error?.name !== "RenderingCancelledException") {
                 throw error
@@ -230,7 +236,10 @@ watch(pages, async () => {
 watch(renderWidth, () => scheduleRender())
 
 onMounted(() => {
-    resizeObserver = new ResizeObserver(() => measureFit())
+    resizeObserver = new ResizeObserver(() => {
+        measureFit()
+        scheduleBarTone()
+    })
     if (container.value) {
         resizeObserver.observe(container.value)
     }
@@ -261,6 +270,7 @@ onBeforeUnmount(() => {
     resizeObserver?.disconnect()
     visibilityObserver?.disconnect()
     stopRendering()
+    cancelAnimationFrame(barToneFrame)
     const index = mountedZoomableViewers.indexOf(viewerId)
     if (index !== -1) {
         mountedZoomableViewers.splice(index, 1)
@@ -285,6 +295,7 @@ function onImageLoad(event: Event) {
     if (image.naturalWidth) {
         pages.value = [{ number: 1, ratio: image.naturalHeight / image.naturalWidth }]
     }
+    scheduleBarTone()
 }
 
 function clampZoom(value: number): number {
@@ -336,6 +347,7 @@ async function zoomTo(target: number, clientX?: number, clientY?: number) {
         element.scrollLeft += moved.left + anchor.fractionX * moved.width - pointX
         element.scrollTop += moved.top + anchor.fractionY * moved.height - pointY
     }
+    scheduleBarTone()
 }
 
 const zoomIn = () => zoomTo(zoom.value * ZOOM_STEP)
@@ -348,8 +360,7 @@ function wholePageZoom(): number {
         return 1
     }
     const styles = getComputedStyle(element)
-    const boxHeight = props.fill ? element.clientHeight : (parseFloat(styles.maxHeight) || element.clientHeight)
-    const available = boxHeight - parseFloat(styles.paddingTop) - parseFloat(styles.paddingBottom)
+    const available = element.clientHeight - parseFloat(styles.paddingTop) - parseFloat(styles.paddingBottom)
     return clampZoom(Math.min(1, available / (fitWidth.value * tallest)))
 }
 
@@ -418,6 +429,88 @@ useEventListener(window, "keyup", (event: KeyboardEvent) => {
         spaceHeld.value = false
     }
 })
+
+function luminance(pixels: Uint8ClampedArray): { total: number, count: number } {
+    let total = 0
+    let count = 0
+    for (let index = 0; index < pixels.length; index += 4) {
+        const alpha = pixels[index + 3] / 255
+        total += ((0.2126 * pixels[index] + 0.7152 * pixels[index + 1] + 0.0722 * pixels[index + 2]) / 255) * alpha + (1 - alpha)
+        count++
+    }
+    return { total, count }
+}
+
+let sampleCanvas: HTMLCanvasElement | null = null
+function samplePixels(source: CanvasImageSource, sourceX: number, sourceY: number, sourceWidth: number, sourceHeight: number): Uint8ClampedArray | null {
+    sampleCanvas ??= document.createElement("canvas")
+    sampleCanvas.width = SAMPLE_COLUMNS
+    sampleCanvas.height = SAMPLE_ROWS
+    const context = sampleCanvas.getContext("2d", { willReadFrequently: true })
+    if (!context || sourceWidth < 1 || sourceHeight < 1) {
+        return null
+    }
+    try {
+        context.clearRect(0, 0, SAMPLE_COLUMNS, SAMPLE_ROWS)
+        context.drawImage(source, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, SAMPLE_COLUMNS, SAMPLE_ROWS)
+        return context.getImageData(0, 0, SAMPLE_COLUMNS, SAMPLE_ROWS).data
+    } catch {
+        return null
+    }
+}
+
+function updateBarTone() {
+    const bar = zoomBar.value
+    if (!bar) {
+        return
+    }
+    const barBounds = bar.getBoundingClientRect()
+    const barArea = barBounds.width * barBounds.height
+    if (!barArea) {
+        return
+    }
+    let weighted = 0
+    let covered = 0
+    for (const entry of pages.value) {
+        const element = pageElements[entry.number]
+        if (!element) {
+            continue
+        }
+        const pageBounds = element.getBoundingClientRect()
+        const left = Math.max(barBounds.left, pageBounds.left)
+        const right = Math.min(barBounds.right, pageBounds.right)
+        const top = Math.max(barBounds.top, pageBounds.top)
+        const bottom = Math.min(barBounds.bottom, pageBounds.bottom)
+        if (right <= left || bottom <= top || !pageBounds.width || !pageBounds.height) {
+            continue
+        }
+        const area = (right - left) * (bottom - top)
+        const source: HTMLCanvasElement | HTMLImageElement | null = props.upload.kind === "pdf" ? canvases.value[entry.number] ?? null : element.querySelector("img")
+        const sourceWidth = source instanceof HTMLImageElement ? source.naturalWidth : source?.width ?? 0
+        const sourceHeight = source instanceof HTMLImageElement ? source.naturalHeight : source?.height ?? 0
+        const scaleX = sourceWidth / pageBounds.width
+        const scaleY = sourceHeight / pageBounds.height
+        const pixels = source && sourceWidth ? samplePixels(source, (left - pageBounds.left) * scaleX, (top - pageBounds.top) * scaleY, (right - left) * scaleX, (bottom - top) * scaleY) : null
+        const sample = pixels ? luminance(pixels) : { total: 1, count: 1 }
+        weighted += (sample.total / sample.count) * area
+        covered += area
+    }
+    weighted += 0.97 * (barArea - covered)
+    backdropIsDark.value = weighted / barArea < DARK_BACKDROP
+}
+
+let barToneFrame = 0
+function scheduleBarTone() {
+    if (!props.zoomable || barToneFrame) {
+        return
+    }
+    barToneFrame = requestAnimationFrame(() => {
+        barToneFrame = 0
+        updateBarTone()
+    })
+}
+
+useEventListener(scroller, "scroll", scheduleBarTone, { passive: true })
 
 useEventListener(window, "blur", () => {
     spaceHeld.value = false
@@ -561,6 +654,16 @@ const overlayCursor = computed(() => {
 const nextNumber = computed(() => props.nextNumber ?? ((props.pins?.length ?? 0) + (props.strokes?.length ?? 0) + 1))
 
 const polyline = (points: [number, number][]) => points.map(([x, y]) => `${x * 1000},${y * 1000}`).join(" ")
+const barSurface = computed(() => backdropIsDark.value
+    ? "bg-white/95 text-gray-700 ring-1 ring-black/10"
+    : "bg-gray-900/85 text-white ring-1 ring-white/25")
+const barButton = computed(() => [
+    "rounded p-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] disabled:opacity-40",
+    backdropIsDark.value ? "text-gray-600 hover:bg-black/5 hover:text-gray-900" : "text-white/80 hover:bg-white/10 hover:text-white",
+])
+const barReadout = computed(() => backdropIsDark.value ? "bg-gray-100 text-gray-800" : "bg-black/40 text-white")
+const barDivider = computed(() => backdropIsDark.value ? "bg-black/10" : "bg-white/20")
+
 const pageStyle = (ratio: number) => ({
     width: props.zoomable ? `${renderWidth.value}px` : undefined,
     height: ratio ? `${renderWidth.value * ratio}px` : undefined,
@@ -581,10 +684,10 @@ const pageStyle = (ratio: number) => ({
             :tabindex="zoomable ? 0 : undefined"
             :aria-label="zoomable ? ctrans('Artwork') : undefined"
             :class="zoomable
-                ? ['overflow-auto overscroll-contain rounded-md bg-gray-50 p-3 pb-16 [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]', fill ? 'h-full' : 'max-h-[70vh]']
+                ? ['overflow-auto overscroll-contain rounded-md bg-gray-50 p-3 pb-16 [scrollbar-gutter:stable] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]', fill ? 'h-full' : 'h-[70vh]']
                 : 'overflow-hidden'"
         >
-            <div :class="zoomable ? 'flex w-max min-w-full flex-col items-center gap-3' : 'space-y-3'">
+            <div :class="zoomable ? 'flex min-h-full w-max min-w-full flex-col items-center justify-center gap-3' : 'space-y-3'">
                 <div v-if="loading" class="flex h-48 w-full items-center justify-center text-sm text-gray-400">
                     <LoadingIcon />
                 </div>
@@ -649,19 +752,21 @@ const pageStyle = (ratio: number) => ({
 
         <div
             v-if="zoomable && pages.length && !failed"
+            ref="zoomBar"
             role="toolbar"
             :aria-label="ctrans('Zoom')"
-            class="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md bg-gray-900/85 p-1 text-white shadow-lg"
+            class="absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-md p-1 shadow-lg backdrop-blur-sm transition-colors"
+            :class="barSurface"
         >
-            <button type="button" class="rounded p-1.5 text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] disabled:opacity-40" :disabled="zoom <= ZOOM_MIN" v-tooltip="ctrans('Zoom out')" :aria-label="ctrans('Zoom out')" @click="zoomOut">
+            <button type="button" :class="barButton" :disabled="zoom <= ZOOM_MIN" v-tooltip="ctrans('Zoom out')" :aria-label="ctrans('Zoom out')" @click="zoomOut">
                 <FontAwesomeIcon icon="fal fa-search-minus" fixed-width aria-hidden="true" />
             </button>
-            <span class="min-w-[3.25rem] rounded bg-black/40 px-2 py-1 text-center text-xs tabular-nums" role="status" aria-live="polite" :aria-label="ctrans('Zoom :percent percent', { percent: String(zoomPercent) })">{{ zoomPercent }}%</span>
-            <button type="button" class="rounded p-1.5 text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] disabled:opacity-40" :disabled="zoom >= ZOOM_MAX" v-tooltip="ctrans('Zoom in')" :aria-label="ctrans('Zoom in')" @click="zoomIn">
+            <span class="min-w-[3.25rem] rounded px-2 py-1 text-center text-xs tabular-nums transition-colors" :class="barReadout" role="status" aria-live="polite" :aria-label="ctrans('Zoom :percent percent', { percent: String(zoomPercent) })">{{ zoomPercent }}%</span>
+            <button type="button" :class="barButton" :disabled="zoom >= ZOOM_MAX" v-tooltip="ctrans('Zoom in')" :aria-label="ctrans('Zoom in')" @click="zoomIn">
                 <FontAwesomeIcon icon="fal fa-search-plus" fixed-width aria-hidden="true" />
             </button>
-            <span class="mx-1 h-5 w-px bg-white/20" aria-hidden="true" />
-            <button type="button" class="rounded p-1.5 text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]" v-tooltip="ctrans('Zoom to show the whole page')" :aria-label="ctrans('Zoom to show the whole page')" @click="showWholePage">
+            <span class="mx-1 h-5 w-px" :class="barDivider" aria-hidden="true" />
+            <button type="button" :class="barButton" v-tooltip="ctrans('Zoom to show the whole page')" :aria-label="ctrans('Zoom to show the whole page')" @click="showWholePage">
                 <FontAwesomeIcon icon="fal fa-expand-arrows" fixed-width aria-hidden="true" />
             </button>
         </div>

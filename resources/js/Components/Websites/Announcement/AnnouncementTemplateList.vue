@@ -43,7 +43,6 @@ const layout = inject('layout', layoutStructure)
 const announcementData = inject<AnnouncementData | null>('announcementData', null)
 
 const announcements_list = ref<AnnouncementTemplateCode[] | null>(null)
-// const announcements_list_categories = ref<string[] | []>([])
 const selectedCategory = ref<string>('all')
 const compFilteredAnnouncementList = computed(() => {
     if (selectedCategory.value === 'all') {
@@ -58,21 +57,6 @@ const isSelectFullTemplate = ref(false)
 
 
 function mergeData(data1: {}, data2: {}) {
-    // const data1a = toRaw(data1)
-    // const data2a = toRaw(data2)
-
-    // console.log('data1', data1)
-
-    // for (const key in data2a) {
-    //     console.log('keey', key)
-    //     if (data1a.hasOwnProperty(key)) {
-    //         if (data2a[key].text) {
-    //             data1a[key].text = data2a[key].text;
-    //         }
-    //     } else {
-    //         data1a[key] = data2a[key];
-    //     }
-    // }
 
     for (const key in data2) {
         if (data1.hasOwnProperty(key)) {
@@ -87,8 +71,6 @@ function mergeData(data1: {}, data2: {}) {
         }
     }
 
-    // console.log('data 111', data1)
-    // return data1a;
 }
 
 const isLoadingSubmit = ref(false)
@@ -124,10 +106,6 @@ const fetchAnnouncementList = async () => {
 
         // Set category announcement
         if (announcements_list.value) {
-            // announcements_list_categories.value = Array.from(response.data.data.reduce((acc, item) => {
-            //     acc.add(item.category)
-            //     return acc
-            // }, new Set()))
         }
     } catch (error) {
         notify({
@@ -135,7 +113,6 @@ const fetchAnnouncementList = async () => {
             text: ctrans("Failed to fetch announcement templates."),
             type: "error"
         });
-        // loadingState.value = false
     }
     isLoadingFetch.value = false
 }
@@ -237,7 +214,6 @@ onMounted(() => {
                     </div>
                 </div>
             </div>
-            <!-- </section> -->
         </div>
 
         <div class="w-full mt-6">

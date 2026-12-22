@@ -52,23 +52,12 @@ class RetinaRecurringBillTransactionsResource extends JsonResource
         $desc_title = '';
         $desc_after_title = '';
         $desc_route = null;
-        // dump($this);
         if ($this->item_type == 'Pallet') {
             $pallet = Pallet::find($this->item_id);
-            // dump($pallet);
             if ($pallet) {
                 $desc_title = $pallet->reference;
 
                 $desc_model = __('Storage');
-                // $desc_route = [
-                //     'name'       => 'grp.org.fulfilments.show.crm.customers.show.pallets.show',
-                //     'parameters' => [
-                //         'organisation'       => $request->route()->originalParameters()['organisation'],
-                //         'fulfilment'         => $request->route()->originalParameters()['fulfilment'],
-                //         'fulfilmentCustomer' => $pallet->fulfilmentCustomer->slug,
-                //         'pallet'             => $pallet->slug
-                //     ]
-                // ];
             }
 
         } elseif ($this->pallet_delivery_id) {
@@ -156,7 +145,6 @@ class RetinaRecurringBillTransactionsResource extends JsonResource
             'discount'           => (int) $this->discount,
             'edit_type'          => $editType,
             'fulfilment_transaction_id' => $this->fulfilment_transaction_id,
-            // 'description'        => $description,
             'description'         => [
                 'model' => $desc_model,
                 'title' => $desc_title,

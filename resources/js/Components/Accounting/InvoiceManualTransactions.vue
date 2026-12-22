@@ -86,7 +86,6 @@ const locale = inject("locale", aikuLocaleStructure)
                     {{ locale.number(item.quantity) }}
                 </div>
                 <div v-else class="text-gray-500">
-                    <!-- {{ item.quantity }} -->
                 </div>
             </div>
         </template>

@@ -161,19 +161,11 @@ class IndexStoredItemPallets extends OrgAction
             $table->column(key: 'state_icon', label: ['fal', 'fa-yin-yang'], type: 'icon');
             $table->column(key: 'reference', label: __('Reference'), canBeHidden: false, sortable: false, searchable: true);
 
-            //  if ($storedItem) {
-            //      $table->column(key: 'fulfilment_customer_slug', label: __('Customer'), canBeHidden: false, searchable: true);
-            //  }
-
             $table->column(key: 'location_code', label: __('Location'), canBeHidden: false, searchable: true);
 
             $table->column(key: 'notes', label: __('Notes'), canBeHidden: false, searchable: true);
 
-            //   if ($this->parent ?? null) {
             $table->column(key: 'stored_items_quantity', label: __('Stored items'), canBeHidden: false, searchable: true);
-            // } else {
-            //      $table->column(key: 'stock', label: __('Stock'), canBeHidden: false, searchable: true);
-            //  }
 
             $table->defaultSort('reference');
         };

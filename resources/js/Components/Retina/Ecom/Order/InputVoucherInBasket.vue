@@ -135,8 +135,6 @@ const onApplyVoucher = () => {
             onError: (errors: Record<string, string>) => {
                 if (errors?.voucher) {
                     voucherNotFoundMessage.value = errors.voucher
-                    // isModalVoucherNotFound.value = true
-                    // // return
                 }
                 notify({
                     title: ctrans("Something went wrong"),
@@ -341,18 +339,4 @@ const onRemoveVoucher = () => {
 
     
 
-    <!-- <Modal :isOpen="isModalVoucherNotFound" @onClose="isModalVoucherNotFound = false" width="w-full max-w-md">
-        <div class="text-center">
-            <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
-                <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="text-xl text-red-500" fixed-width aria-hidden="true" />
-            </div>
-            <h3 class="mt-4 text-lg font-semibold text-gray-800">{{ ctrans("Voucher not found") }}</h3>
-            <p class="mt-2 text-sm text-gray-600">
-                {{ voucherNotFoundMessage || ctrans("The voucher code you entered was not found or is no longer available.") }}
-            </p>
-            <div class="mt-6 flex justify-center">
-                <Button :label="ctrans('OK')" @click="isModalVoucherNotFound = false" />
-            </div>
-        </div>
-    </Modal> -->
 </template>

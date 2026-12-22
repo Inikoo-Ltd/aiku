@@ -112,7 +112,6 @@ const isModalAddress = ref(false)
 
                                     <div v-if="data.addresses && data.address_update_route" @click="() => isModalAddress = true"
                                         class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-blue-600 underline cursor-pointer">
-                                        <!-- <FontAwesomeIcon icon='fal fa-pencil' size="sm" class='mr-1' fixed-width aria-hidden='true' /> -->
                                         <span>{{ ctrans('Edit') }}</span>
                                     </div>
                                 </div>

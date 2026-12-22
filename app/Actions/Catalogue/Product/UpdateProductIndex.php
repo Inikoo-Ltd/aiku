@@ -16,10 +16,6 @@ class UpdateProductIndex extends OrgAction
 
     public function handle(ProductCategory|Collection $parent, array $modelData): void
     {
-        // if ($parent->type !== ProductCategoryTypeEnum::FAMILY) {
-        //     abort(403, "Unable to modify this product index");
-        // }
-
         $indexOrders = collect(data_get($modelData, 'products', []))->keyBy('code')->toArray();
         $products = Product::whereIn('code', array_keys($indexOrders))->where('shop_id', $this->shop->id)->get();
 

@@ -60,7 +60,6 @@ const portfoliosList = ref<Portfolio[]>([])
 const portfoliosMeta = ref()
 const portfoliosLinks = ref()
 const getPortfoliosList = async (url?: string) => {
-    // console.log('getPortfoliosList', url)
     isLoadingFetch.value = true
     try {
         const urlToFetch = url || route(props.routeFetch.name, {
@@ -175,10 +174,6 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
                 </slot>
             </div>
             <div class="h-full md:h-[570px] text-base font-normal">
-                <!-- <div class="overflow-y-auto bg-gray-200 rounded h-full px-3 py-1">
-                    <div class="font-semibold text-lg py-1">{{ ctrans("Suggestions") }}</div>
-                    <div class="border-t border-gray-300 mb-1"></div>
-                </div> -->
                 <div class="col-span-4 pb-8 md:pb-2 h-fit overflow-auto flex flex-col">
                     <div class="flex justify-between items-center">
                         <div class="font-semibold text-lg py-1">{{ props.label_result ?? ctrans("Result") }} ({{
@@ -189,7 +184,6 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
                                 {{ ctrans("Select :number products in this page", { number: portfoliosList.length }) }}
 
                             </div>
-                            <!-- <ToggleSwitch :model-value="isAllSelected" @change="() => selectAllProducts()" /> -->
                             <div v-if="compSelectedProduct.length" @click="() => selectedProduct = []"
                                 class="cursor-pointer text-red-400 hover:text-red-600 hover:underline">
                                 {{ ctrans('Clear :number selections', { number: compSelectedProduct.length }) }}
@@ -293,21 +287,6 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
                         </div>
 
 
-                        <!-- <TransitionGroup name="list" tag="ul" class="mt-2 flex flex-wrap gap-x-2 gap-y-1">
-                            <li
-                                v-for="product in selectedProduct"
-                                :key="product.id"
-                            >
-                                <Tag
-                                    :label="product.name"
-                                    closeButton
-                                    noHoverColor
-                                    @onClose="() => {
-                                        selectProduct(product)
-                                    }"
-                                />
-                            </li>
-                        </TransitionGroup> -->
                     </div>
 
                     <!-- Pagination -->

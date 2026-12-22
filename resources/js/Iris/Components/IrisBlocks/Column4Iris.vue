@@ -31,7 +31,6 @@ watch(
     <div :id="fieldValue?.id ? fieldValue?.id  : 'column-4'+indexBlock"  component="column-4"  class="grid grid-cols-1 md:grid-cols-4 gap-4 items-center"
         :style="getStyles(fieldValue?.container?.properties,screenType)"
     >
-        <!-- <pre>{{ fieldValue }}</pre> -->
         <ColumnWebppage :fieldValue="fieldValue.column_1" :screenType="screenType"  :key="`col-1-${key}`"/>
         <ColumnWebppage :fieldValue="fieldValue.column_2" :screenType="screenType" 	:key="`col-2-${key}`"/>
         <ColumnWebppage :fieldValue="fieldValue.column_3" :screenType="screenType" 	:key="`col-3-${key}`"/>

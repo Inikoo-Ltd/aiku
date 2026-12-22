@@ -16,7 +16,6 @@ library.add(faAsterisk, faBroadcastTower,faPowerOff)
 
 defineOptions({ inheritAttrs: false })
 
-// const props = defineProps(['form', 'fieldName', 'fieldData'])
 const props = defineProps<{
     form: any,
     fieldName: string,

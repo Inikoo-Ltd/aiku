@@ -215,10 +215,6 @@ library.add(
 												{{ pick.org_stock_code }}
 											</Link>
 
-											<!-- <span class="text-[11px] italic text-gray-400">
-												({{ pick.org_stock_id }})
-											</span> -->
-
 											<span v-if="pick?.is_on_demand"
 												class="text-[10px] px-1.5 rounded bg-amber-100 text-amber-700">
 												{{ ctrans("On Demand") }}

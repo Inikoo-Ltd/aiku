@@ -128,7 +128,6 @@ class IndexTimeZones
 
     public function asController(): JsonResponse
     {
-        // $q = request()->string('q')->toString();
         $q = request()->input('filter.global');  // from parameter ?filter[global]=
 
         return response()->json($this->handle($q));

@@ -27,7 +27,6 @@ class GetDispatchHubExternalWidget
             'label'            => __('Marketplaces'),
             'tooltip'          => __('Marketplaces Delivery Notes'),
             'total_route'      => [
-                // 'name'       => 'grp.org.warehouses.show.dispatching.delivery-notes.shop',
                  'name'       => 'grp.org.warehouses.show.dispatching.in_warehouse.delivery-notes.shop',
                 'parameters' => [$organisation->slug, $warehouse->slug, ShopTypeEnum::EXTERNAL->value]
             ],

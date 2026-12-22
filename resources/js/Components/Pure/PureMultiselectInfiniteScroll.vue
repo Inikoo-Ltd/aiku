@@ -120,19 +120,15 @@ const onSearchQuery = debounce(async (query: string) => {
 // Method: fetching next page
 const onFetchNext = () => {
     const dropdown = _multiselectRef.value?.$el?.querySelector('.multiselect-dropdown')
-    // console.log(dropdown?.scrollTop, dropdown?.clientHeight, dropdown?.scrollHeight)
 
     const bottomReached = (dropdown?.scrollTop || 0) + (dropdown?.clientHeight || 0) >= (dropdown?.scrollHeight || 10) - 10
     if (bottomReached && optionsLinks.value?.next && isComponentLoading.value != 'fetchProduct') {
-        // console.log(dropdown?.scrollTop, dropdown?.clientHeight, dropdown?.scrollHeight)
         fetchProductList(optionsLinks.value.next, 'www')
     }
 }
 
 onMounted(() => {
-    // fetchProductList(getUrlFetch({'filter[global]': ''}), 'eee')
     const dropdown = _multiselectRef.value?.$el?.querySelector('.multiselect-dropdown')
-    // console.log('bb', dropdown, dropdown?.scrollTop)
     if (dropdown) {
         dropdown.addEventListener('scroll', onFetchNext)
     }
@@ -182,10 +178,6 @@ defineExpose({
 </script>
 
 <template>
-    <!-- <pre>{{ options }}</pre> -->
-    <!-- <div class="relative w-full text-gray-600 rounded-sm"> -->
-    <!-- {{ model }} -->
-    <!-- <pre>{{ optionsList.length ? optionsList : (initOptions || []) }}</pre> -->
     <Multiselect ref="_multiselectRef" v-model="model" @update:modelValue="(e) => {
         emits('selectedObject', optionsList.find(opt => (opt[valueProp ?? 'id'] === e)))
     }" :options="optionsList.length ? optionsList : (initOptions || [])" :classes="{
@@ -201,7 +193,6 @@ defineExpose({
         @search-change="(val: string) => { emits('searchChange', val ?? ''); val ? onSearchQuery(val) : (onSearchQuery.cancel(), fetchProductList(getUrlFetch({ 'filter[global]': '' }), 'search')) }">
 
         <template #singlelabel="{ value }">
-            <!-- {{ $attrs }} -->
             <slot name="singlelabel" :value>
                 <div class="w-full text-left pl-4 leading-4 truncate mr-2">{{ value[labelProp || 'name'] }} <span
                         v-if="labelAdditionalProp || value.code" class="text-sm text-gray-400">({{
@@ -228,12 +219,7 @@ defineExpose({
 
         <template #spinner>
             <LoadingIcon class="mr-3" />
-            <!-- <div /> -->
         </template>
-
-        <!-- <template #noresults>
-                xxxxxxxx
-            </template> -->
 
         <template #nooptions>
             <div v-if="isComponentLoading !== 'fetchProduct'"

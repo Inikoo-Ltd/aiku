@@ -83,33 +83,6 @@ const filterList = [
 ]
 const selectedList = ref(filterList[0])
 
-// const portfoliosList = ref([])
-// const stepLoading = ref(false)
-
-// const fetchIndexUnuploadedPortfolios = async () => {
-// 	stepLoading.value = true
-// 	const data = await axios.get(
-// 		route('retina.dropshipping.customer_sales_channels.portfolios.index',
-// 			{
-// 				customerSalesChannel: route().params.customerSalesChannel,
-// 				'filter[un_upload]': 'true',
-// 			}
-// 		)
-// 	)
-// 	portfoliosList.value = data.data.data
-// 	stepLoading.value = false
-// }
-
-// watch(() => props.step.current, async (newStep, oldStep) => {
-// 	// console.log('Step changed to:', oldStep, newStep)
-// 	if (newStep === 1 || newStep === 2) {
-// 		fetchIndexUnuploadedPortfolios()
-// 	}
-// })
-
-// onMounted(() => {
-//     fetchIndexUnuploadedPortfolios()
-// })
 </script>
 
 <template>

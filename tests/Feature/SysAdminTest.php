@@ -910,11 +910,12 @@ test('admins without a passkey or 2FA are asked to set one up', function ($guest
     setPermissionsTeamId($guest->group->id);
 
     expect($user->hasRole('org-admin-'.$guest->group->organisations()->first()->id) || $user->hasRole('group-admin'))->toBeTrue()
-        ->and($user->fresh()->shouldSetUpSecondFactor())->toBeTrue()
-        ->and(data_get(GetFirstLoadProps::run($user->fresh()), 'layout.second_factor_prompt'))->toBeTrue();
+        ->and($user->fresh()->secondStepTier())->toBe(User::SECOND_STEP_REQUIRED)
+        ->and(data_get(GetFirstLoadProps::run($user->fresh()), 'layout.second_step_prompt.tier'))->toBe(User::SECOND_STEP_REQUIRED);
 
     $user->update(['google2fa_secret' => 'ABCDEFGHIJKLMNOP']);
-    expect($user->fresh()->shouldSetUpSecondFactor())->toBeFalse();
+    expect($user->fresh()->secondStepPrompt())->toBeNull()
+        ->and(data_get(GetFirstLoadProps::run($user->fresh()), 'layout.second_step_prompt'))->toBeNull();
 
     $user->update(['google2fa_secret' => null]);
 
@@ -1105,9 +1106,12 @@ test('passkey enrollment satisfies 2fa requirement', function (Guest $guest) {
         'credential_id' => 'test-credential-id',
         'credential'    => [],
     ]);
+    session([App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::PASSED => true]);
+    session()->forget(App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::STATE);
 
     $response = $this->get(route('grp.dashboard.show'));
     $response->assertOk();
+    session()->forget([App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::PASSED, App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::STATE]);
 
     $passkey->delete();
     $user->update(['is_two_factor_required' => false]);
@@ -3143,3 +3147,152 @@ test('help desk clerks and QA never read accounting or financials, not even thro
     actingAs($engineer);
     get(route('grp.org.accounting.dashboard', $organisation->slug))->assertForbidden();
 })->depends('create guest');
+
+test('office staff are asked for a passkey and may put it off for a week, admins are asked at every login with the group date, floor staff are never asked', function () {
+    $group    = createOrganisation()->group;
+    $position = fn (string $code) => DB::table('job_positions')->where('group_id', $group->id)->where('code', $code)->value('id');
+    $person   = function (array $codes = [], array $attributes = []) use ($group, $position) {
+        $user = User::factory()->create(['group_id' => $group->id, 'status' => true, ...$attributes]);
+        foreach ($codes as $code) {
+            DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $user->id, 'job_position_id' => $position($code), 'group_id' => $group->id, 'scopes' => '{}']);
+        }
+
+        return $user;
+    };
+    expect($position('cus-c'))->not->toBeNull()->and($position('dist-pik'))->not->toBeNull()->and($position('prod-m'))->not->toBeNull();
+
+    $office = $person(['cus-c']);
+    expect($office->secondStepTier())->toBe(User::SECOND_STEP_ADVISED)
+        ->and($office->secondStepPrompt())->toBe(['tier' => User::SECOND_STEP_ADVISED, 'required_from' => null, 'peers_with_passkey' => null])
+        ->and($person(['dist-pik', 'prod-m'])->secondStepTier())->toBeNull()
+        ->and($person(['dist-pik', 'cus-c'])->secondStepTier())->toBe(User::SECOND_STEP_ADVISED)
+        ->and($person()->secondStepTier())->toBeNull()
+        ->and($person(['cus-c'], ['is_bot' => true])->secondStepTier())->toBeNull()
+        ->and($person(['cus-c'], ['status' => false])->secondStepTier())->toBeNull();
+
+    $this->actingAs($office)->post(route('grp.models.profile.second-step-prompt'), ['outcome' => 'other'])->assertSessionHasErrors('outcome');
+    $this->actingAs($office)->post(route('grp.models.profile.second-step-prompt'), ['outcome' => 'shown'])->assertNoContent()->assertSessionHas(App\Actions\UI\Profile\RecordSecondStepPrompt::SESSION_KEY, true);
+    expect(data_get(GetFirstLoadProps::run($office->fresh()), 'layout.second_step_prompt'))->toBeNull()
+        ->and($office->fresh()->secondStepPrompt())->not->toBeNull();
+    session()->forget(App\Actions\UI\Profile\RecordSecondStepPrompt::SESSION_KEY);
+    expect(data_get(GetFirstLoadProps::run($office->fresh()), 'layout.second_step_prompt.tier'))->toBe(User::SECOND_STEP_ADVISED);
+
+    App\Actions\UI\Profile\RecordSecondStepPrompt::run($office->fresh(), 'later');
+    expect($office->fresh()->secondStepPrompt())->toBeNull()
+        ->and(data_get($office->fresh()->settings, 'second_step_prompt.later_count'))->toBe(1)
+        ->and(data_get($office->fresh()->settings, 'second_step_prompt.shown_count'))->toBe(1);
+    $this->travel(User::SECOND_STEP_LATER_DAYS + 1)->days();
+    expect($office->fresh()->secondStepPrompt())->not->toBeNull();
+    $this->travelBack();
+
+    $admin = createAdminGuest($group)->getUser();
+    setPermissionsTeamId($group->id);
+    $group->update(['settings' => array_replace_recursive($group->settings ?? [], ['second_step' => ['required_from' => '2027-01-04']])]);
+    App\Actions\UI\Profile\RecordSecondStepPrompt::run($admin->fresh(), 'later');
+    expect($admin->fresh()->secondStepPrompt())->toMatchArray(['tier' => User::SECOND_STEP_REQUIRED, 'required_from' => '2027-01-04'])
+        ->and($admin->fresh()->secondStepPrompt()['peers_with_passkey'])->toBeInt();
+    $group->update(['settings' => Arr::except($group->fresh()->settings, ['second_step'])]);
+
+    $floor = $person(['dist-pik']);
+    expect(User::secondStepAdvised($group->id)->whereKey([$office->id, $floor->id, $admin->id])->pluck('id')->all())->toBe([$office->id])
+        ->and(User::secondStepRequired($group->id)->whereKey([$office->id, $floor->id, $admin->id])->pluck('id')->all())->toBe([$admin->id])
+        ->and(User::secondStepAdvised($group->id)->withoutSecondStep()->whereKey($office->id)->exists())->toBeTrue();
+    $office->update(['google2fa_secret' => 'ABCDEFGHIJKLMNOP']);
+    expect(User::secondStepAdvised($group->id)->withoutSecondStep()->whereKey($office->id)->exists())->toBeFalse();
+    $office->update(['google2fa_secret' => null]);
+
+    $usernames = fn (string $element) => collect(App\Actions\SysAdmin\User\UI\IndexUsers::make()->handle($group, 'all')->items())->pluck('username');
+    request()->merge(['elements' => ['second_step' => 'put_off']]);
+    expect($usernames('put_off'))->toContain($office->username)->not->toContain($floor->username);
+    request()->merge(['elements' => ['second_step' => 'required_missing']]);
+    expect($usernames('required_missing'))->toContain($admin->username)->not->toContain($office->username);
+    request()->merge(['elements' => []]);
+});
+
+test('someone who has a passkey is not in until a passkey confirmed that login, whether they came by password or a remembered browser', function () {
+    $group = createOrganisation()->group;
+    app()->instance('group', $group);
+    $passed = App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::PASSED;
+    $state  = App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::STATE;
+    $user   = User::factory()->create(['group_id' => $group->id, 'status' => true, 'username' => 'pk'.Str::lower(Str::random(8)), 'password' => 'secret-password']);
+    $user->stats()->firstOrCreate([]);
+    $passkey = $user->passkeys()->create(['name' => 'Test passkey', 'credential_id' => Str::random(32), 'credential' => ['publicKey' => 'test']]);
+
+    $this->post(route('grp.login.store'), ['username' => $user->username, 'password' => 'secret-password']);
+    $this->assertAuthenticatedAs($user);
+    $this->get(route('grp.dashboard.show'))->assertRedirect(route('grp.login.show_passkey'));
+    $this->getJson(route('grp.dashboard.show'))->assertStatus(423);
+    $this->get(route('grp.login.show_passkey'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page->component('SysAdmin/LoginPasskey'));
+    $this->get(route('grp.passkey.registration-options'))->assertRedirect(route('grp.login.show_passkey'));
+    $this->get(route('grp.login.require2fa'))->assertRedirect(route('grp.login.show_passkey'));
+    $this->post(route('grp.login.validate_save2fa'), ['secret_key' => 'JBSWY3DPEHPK3PXP', 'one_time_password' => (new Google2FA())->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertForbidden();
+    expect($user->fresh()->google2fa_secret)->toBeNull();
+    $this->get(route('grp.reset-password.edit'))->assertRedirect(route('grp.login.show_passkey'));
+    $this->patch(route('grp.reset-password.update'), ['password' => 'another-secret-1'])->assertRedirect(route('grp.login.show_passkey'));
+    $this->getJson(route('grp.api.profile'), ['Referer' => 'http://app.'.config('app.domain'), 'Origin' => 'http://app.'.config('app.domain')])->assertStatus(423);
+    $this->get('/oauth/authorize?client_id=x&response_type=code')->assertRedirect(route('grp.login.show_passkey'));
+    $this->post(route('grp.logout'))->assertRedirect();
+    $this->assertGuest('web');
+
+    $this->actingAs($user->fresh())->get(route('grp.dashboard.show'))->assertRedirect(route('grp.login.show_passkey'));
+    expect(session('url.intended'))->toBe(route('grp.dashboard.show'));
+
+    $confirmed = request();
+    $confirmed->setLaravelSession(session()->driver());
+    app(Laravel\Passkeys\Contracts\PasskeyConfirmationResponse::class)->toResponse($confirmed);
+    expect(session($passed))->toBeTrue()
+        ->and($this->actingAs($user->fresh())->get(route('grp.dashboard.show'))->headers->get('Location'))->not->toBe(route('grp.login.show_passkey'));
+    $this->actingAs($user->fresh())->get(route('grp.login.show_passkey'))->assertRedirect(route('grp.dashboard.show'));
+
+    session()->forget([$passed, $state]);
+    $user->update(['google2fa_secret' => 'JBSWY3DPEHPK3PXP']);
+    $this->actingAs($user->fresh())->get(route('grp.dashboard.show'))->assertRedirect(route('grp.login.show2fa'));
+    $user->update(['google2fa_secret' => null]);
+
+    session()->forget([$passed, $state]);
+    $passkey->delete();
+    expect($this->actingAs($user->fresh())->get(route('grp.dashboard.show'))->headers->get('Location'))->not->toBe(route('grp.login.show_passkey'));
+    session()->forget([$passed, $state]);
+});
+
+test('from the group date admins and accountants cannot work without a passkey or code app, others can; an admin can reset someone passkeys', function () {
+    $group = createOrganisation()->group;
+    app()->instance('group', $group);
+    setPermissionsTeamId($group->id);
+    $admin  = createAdminGuest($group)->getUser();
+    $office = User::factory()->create(['group_id' => $group->id, 'status' => true]);
+    $office->stats()->firstOrCreate([]);
+    $setDate = function (?string $date) use ($group) {
+        $group->update(['settings' => $date
+            ? array_replace_recursive($group->fresh()->settings ?? [], ['second_step' => ['required_from' => $date]])
+            : Arr::except($group->fresh()->settings ?? [], ['second_step'])]);
+        app()->instance('group', $group->fresh());
+        Cache::flush();
+        session()->forget(App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::STATE);
+    };
+
+    $setDate(now()->addDay()->toDateString());
+    expect($admin->fresh()->mustHaveSecondStep())->toBeFalse();
+    $this->actingAs($admin->fresh())->get(route('grp.dashboard.show'))->assertOk();
+
+    $setDate(now()->toDateString());
+    expect($admin->fresh()->mustHaveSecondStep())->toBeTrue()
+        ->and($office->fresh()->mustHaveSecondStep())->toBeFalse();
+    $this->actingAs($admin->fresh())->get(route('grp.dashboard.show'))->assertRedirect(route('grp.login.require2fa'));
+    $this->actingAs($admin->fresh())->get(route('grp.login.require2fa'))->assertOk();
+    $this->actingAs($admin->fresh())->get(route('grp.passkey.registration-options'))->assertOk();
+
+    $admin->passkeys()->create(['name' => 'Test passkey', 'credential_id' => Str::random(32), 'credential' => []]);
+    session([App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::PASSED => true]);
+    expect(session(App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::STATE))->toMatchArray(['has_passkeys' => false, 'must_have' => true]);
+    $this->actingAs($admin->fresh())->get(route('grp.login.require2fa'))->assertRedirect(route('grp.dashboard.show'));
+    $this->actingAs($admin->fresh())->get(route('grp.dashboard.show'))->assertOk();
+
+    $office->passkeys()->create(['name' => 'Test passkey', 'credential_id' => Str::random(32), 'credential' => []]);
+    $this->actingAs($admin->fresh())->patch(route('grp.models.user.update', $office->id), ['clear_passkeys' => true])->assertSessionHasNoErrors();
+    expect($office->passkeys()->count())->toBe(0);
+
+    $admin->passkeys()->delete();
+    $setDate(null);
+    session()->forget(App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey::PASSED);
+});

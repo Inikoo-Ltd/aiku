@@ -117,7 +117,6 @@ class IndexRetinaServices extends RetinaAction
 
     public function htmlResponse(LengthAwarePaginator $services, ActionRequest $request): Response
     {
-        // dd(ServicesResource::collection($services));
         return Inertia::render(
             'Pricing/RetinaServices',
             [

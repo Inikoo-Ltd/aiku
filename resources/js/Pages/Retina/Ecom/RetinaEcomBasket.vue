@@ -415,8 +415,6 @@ const onAddProducts = async (product: Product) => {
         }
     } : storeRoute
 
-    // return
-
     const onlyProps = product?.transaction_id ? ['transactions', 'box_stats', 'total_products', 'balance', 'total_to_pay', 'summary'] : {}
 
     router[routePost.method](
@@ -517,14 +515,6 @@ const onAddProductFromRecommender = async (productId: string, productCode: strin
             }
         })
 }
-
-// const blackListProductIds = computed(() => {
-//     if (!props.transactions?.data) return []
-
-//     return props.transactions.data
-//         .map(transaction => transaction.id.toString())
-//         .filter(Boolean)
-// })
 
 // Section: Charge Priority Dispatch
 const isLoadingPriorityDispatch = ref(false)
@@ -810,7 +800,6 @@ const onChangeInsurance = async (val: boolean) => {
                 <div class="w-full">
                     <div v-if="total_products > 0" class="flex flex-col md:flex-row xjustify-end px-3 md:px-6 gap-x-4">
                         <div class="grid md:grid-cols-2 gap-y-4 gap-x-4 w-full">
-                            <!-- <div></div> -->
                 
                             <!-- Input text: Delivery instructions -->
                             <button

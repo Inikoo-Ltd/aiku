@@ -202,7 +202,6 @@ const submitForm = () => {
                             </template>
 
                             <template #option="{ option, isSelected }">
-                                <!-- <pre>{{ option }}</pre> -->
                                 <div class="">{{ option.slug }} <span v-if="option.code" class="text-sm"
                                     :class="isSelected(option) ? 'text-indigo-200' : 'text-gray-400'">(/{{ option.href }})</span>
                                 </div>

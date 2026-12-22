@@ -32,7 +32,7 @@ class ValidateAndSave2FA extends OrgAction
      */
     public function handle(ActionRequest $request, array $modelData): RedirectResponse|Response
     {
-        if ($request->user()->google2fa_secret) {
+        if ($request->user()->google2fa_secret || ConfirmSecondStepWithPasskey::mustConfirm($request, $request->user())) {
             abort(403);
         }
 

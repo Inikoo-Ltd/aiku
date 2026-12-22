@@ -68,10 +68,6 @@ class ShowRedirect extends OrgAction
             'Org/Web/Redirect',
             [
                 'title'    => __('Redirect'),
-                // 'breadcrumbs' => $this->getBreadcrumbs(
-                //     $request->route()->getName(),
-                //     $request->route()->originalParameters()
-                // ),
                 'pageHead' => [
                     'model'   => __('redirect'),
                     'title'   => $redirect->path,

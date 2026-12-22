@@ -218,7 +218,6 @@ defineExpose({
                     :class="product.stock ? 'text-green-700' : (product.pre_order ? 'text-amber-700' : 'text-red-600')">
 
                     <span class="flex items-center gap-1 text-xs md:w-full " :class="!product?.stock >= 250 ? 'w-full' : 'w-[90%]'">
-                       <!--  <FontAwesomeIcon :icon="faCircle" class="text-[6px] shrink-0" /> -->
                         <span>
                            {{ product?.stock >= 250
                                     ? ctrans("Unlimited quantity available")

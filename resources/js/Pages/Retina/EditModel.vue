@@ -67,7 +67,6 @@ const props = defineProps<{
     }
 }>()
 
-// const layout = useLayoutStore()
 const layout: any = inject('layout')
 const currentTab = ref<string|number>(props.formData?.current || parseInt(Object.keys(props.formData?.blueprint)[0]))  // if formData.current not exist, take first navigation
 const buttonRefs = ref([])  // For click linked to Navigation
@@ -160,7 +159,6 @@ onBeforeUnmount(() => {
                                 ]"
                                 :icon="sectionData.icon" />
                             <span class="capitalize truncate">{{ sectionData.label }}</span>
-                            <!-- {{ tabActive }} -- {{ key == currentTab }} -->
                         </div>
                     </template>
                 </div>

@@ -185,8 +185,6 @@ class GetFulfilmentCustomerShowcase
         $stats['invoice'] = [
             'label' => __('Invoice'),
             'count' => $fulfilmentCustomer->customer->stats->number_invoices,
-            // 'tooltip'     => __('Pallets in warehouse'),
-            // 'description' => __('in warehouse'),
         ];
 
         return $stats;

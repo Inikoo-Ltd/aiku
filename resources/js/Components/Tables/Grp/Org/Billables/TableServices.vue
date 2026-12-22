@@ -31,10 +31,6 @@ function serviceRoute(service: {}) {
                 "grp.org.shops.show.billables.services.show",
                 [route().params["organisation"], route().params["shop"], service.slug])
 
-        // case "grp.org.fulfilments.show.catalogue.services.index":
-        //     return route(
-        //         'grp.org.fulfilments.show.catalogue.services.show',
-        //         [route().params['organisation'], route().params['fulfilment'], service.slug])
         default:
             return null
     }
@@ -53,11 +49,6 @@ function serviceRoute(service: {}) {
         </template>
 
         <!-- Column: Shop Code -->
-        <!-- <template #cell(shop_code)="{ item: service }">
-            <Link v-if="service['shop_slug']" :href="serviceRoute(service)" class="secondaryLink">
-                {{ service['shop_slug'] }}
-            </Link>
-        </template> -->
 
         <!-- Column: Icon -->
         <template #cell(state)="{ item: service }">
@@ -71,9 +62,6 @@ function serviceRoute(service: {}) {
         </template>
 
         <!-- Column: Total -->
-        <!-- <template #cell(total)="{ item: service }">
-            {{ useLocaleStore().currencyFormat(service['currency_code'], service['total']) }}
-        </template> -->
 
         <!-- Column: Workflow -->
         <template #cell(workflow)="{ item: service }">

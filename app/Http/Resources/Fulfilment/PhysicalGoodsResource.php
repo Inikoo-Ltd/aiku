@@ -39,8 +39,6 @@ class PhysicalGoodsResource extends JsonResource
             'price'                  => $this->price,
             'currency_code'          => $this->currency_code,
             'unit'                   => $this->unit,
-            // 'unit_abbreviation'      => $this->unit ? $this->unit->abbreviations()[$this->unit->value] : 's',
-            // 'unit_label'             => $this->unit ? $this->unit->labels()[$this->unit->value] : __('service'),
             'unit_abbreviation'       => 's',
             'unit_label'              => __('service'),
             'description'             => $this->description,

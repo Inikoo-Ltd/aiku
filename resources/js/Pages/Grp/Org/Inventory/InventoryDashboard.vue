@@ -256,21 +256,6 @@ const options = {
     </div>
 
     <dl class="px-4 mt-5 grid grid-cols-1 md:grid-cols-2 gap-x-2 gap-y-3">
-        <!-- <div class="col-span-12">
-            <div v-for="(column, colIdx) in dashboard.columns" :key="colIdx" class="flex flex-col md:flex-row gap-6">
-                <StatProgressCard
-                    v-for="(widget, key) in column.widgets"
-                    :if="widget.type === 'stat_progress_card'"
-                    :key="key"
-                    :title="widget.label"
-                    :utilization="widget.data.utilization"
-                    :stockValue="widget.data.stockValue"
-                />
-            </div>
-            <div class="flex flex-col md:flex-row gap-6 mt-5">
-            <AccuracyDashboardWidget/>
-            </div>
-        </div> -->
         <div
             v-for="stats in dashboardStats"
             class="px-4 py-5 sm:p-6 rounded-lg bg-white shadow tabular-nums ring-3 ring-gray-300">

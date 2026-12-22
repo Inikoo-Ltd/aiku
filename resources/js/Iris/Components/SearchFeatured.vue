@@ -165,12 +165,7 @@ const getPricePerUnit = (product: { price_per_unit?: number | null; discounted_p
 
                             <!-- Offers the customer can already claim on this product -->
                             <div v-if="product.product_offers_data?.number_offers" class="mt-1 flex flex-wrap items-center gap-1">
-                                <!-- <span v-if="product.discounted_percentage" class="rounded-full bg-[var(--theme-color-0)] px-2 py-0.5 text-xxs font-semibold text-[var(--theme-color-1)]">
-                                    {{ product.discounted_percentage }} {{ ctrans('OFF') }}
-                                </span> -->
 
-                                <!-- Offer: was cached even the product is ordered above the min qty -->
-                                <!-- <DiscountByType :offers_data="product.product_offers_data" template="products_triggers_label" /> -->
                             </div>
                         </div>
                     </LinkIris>

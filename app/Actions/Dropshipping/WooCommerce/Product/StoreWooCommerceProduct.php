@@ -199,8 +199,6 @@ class StoreWooCommerceProduct extends RetinaAction
 
             return $portfolio;
         } catch (\Exception $e) {
-            // Sentry::captureMessage("Failed to upload product due to: " . $e->getMessage());
-
             UpdatePortfolio::run($portfolio, [
                 'errors_response' => $this->portfolioErrorResponse($e->getMessage())
             ]);

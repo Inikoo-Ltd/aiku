@@ -66,7 +66,6 @@ class SetMailshotAsScheduled
     public function rules(): array
     {
         return [
-            // 'publisher_id'   => ['sometimes','exists:organisation_users,id'],
             'scheduled_at'    => ['required', 'date', 'after:now']
         ];
     }

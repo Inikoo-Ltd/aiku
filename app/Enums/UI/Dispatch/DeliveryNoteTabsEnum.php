@@ -26,8 +26,6 @@ enum DeliveryNoteTabsEnum: string
     case TARIFF_CODES = 'tariff_codes';
     case DISPATCHED_EMAILS = 'dispatched_emails';
     case HISTORY = 'history';
-    // case PICKINGS = 'pickings';
-
 
     public function blueprint(DeliveryNote|ReturnDeliveryNote $parent): array
     {
@@ -65,13 +63,6 @@ enum DeliveryNoteTabsEnum: string
                 'title' => __('Tariff codes / Origin'),
                 'icon'  => 'fal fa-globe',
             ],
-            // DeliveryNoteTabsEnum::PICKINGS => [
-            //     'title'     => __('pickings'),
-            //     'icon'      => 'fal fa-box-full',
-            //     'type'      => 'icon',
-            //     'align'     => 'right',
-            //     'indicator' => $indicator
-            // ],
             DeliveryNoteTabsEnum::DISPATCHED_EMAILS => [
                 'title' => __('Dispatched emails'),
                 'icon'  => 'fal fa-envelope',

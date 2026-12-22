@@ -112,9 +112,4 @@ const onSubmitEditAddress = (address: Address) => {
         </div>
     </div>
 
-    <!-- <div class="border-t border-gray-300 pt-3">
-        <Button @click="emits('onDone')" type="tertiary" label="done" full>
-
-        </Button>
-    </div> -->
 </template>

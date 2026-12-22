@@ -200,12 +200,6 @@ onMounted(async () => {
 
           <div class="discount-wrapper" :class="'invisible pointer-events-none'">
 
-           <!--  <DiscountByType v-if="showTriggers" :offers_data="modelValue?.family?.offers_data
-              " template="triggers_labels" class="discount-pill" />
-
-            <DiscountByType :offers_data="modelValue?.family?.offers_data
-              " template="active-inactive-gr" class="discount-pill" /> -->
-
           </div>
 
           <!-- DESCRIPTION -->

@@ -257,7 +257,7 @@ class ShowRetinaEcomBasket extends RetinaAction
                     'dic'         => UpdateRetinaCustomer::dicFor($this->customer),
                 ] : null,
 
-                'eu_vat_offer'          => request()->user()?->is_root && ($euVatOffer = CompanyIdLabels::basketEuVatOffer($this->customer, $order))
+                'eu_vat_offer'          => request()->user()?->is_root && ($euVatOffer = CompanyIdLabels::basketEuVatOffer($order?->customer ?? $this->customer, $order))
                     ? ['customer_id' => $this->customer->id, ...$euVatOffer]
                     : null,
 

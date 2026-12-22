@@ -126,7 +126,6 @@ const linkRedirectAsset = (item) => {
         </span>
       </template> 
       <template #cell(number_used_slots_for_sale)="{ item }"> 
-        <!-- {{ item.product_list }} -->
         <span class="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-medium font-medium border transition-colors duration-150 cursor-pointer" v-tooltip="ctrans('View All')" @click="openModalProducts(item.product_list)"> 
           <span :class="item.number_used_slots_for_sale == item.product_list.length ? 'text-green-500' : 'text-red-500'"> {{ item.number_used_slots_for_sale }} </span> / {{ item.product_list.length }} {{ ctrans(' Products for sale') }}
         </span>

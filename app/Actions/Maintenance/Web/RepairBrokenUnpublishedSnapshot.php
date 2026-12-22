@@ -257,7 +257,6 @@ class RepairBrokenUnpublishedSnapshot
     public function asCommand(Command $command): void
     {
         Nightwatch::dontSample();
-        // dd($command->argument('website_id'));
         $websites = Website::when(
             $command->argument('website_id'),
             function ($query) use ($command) {

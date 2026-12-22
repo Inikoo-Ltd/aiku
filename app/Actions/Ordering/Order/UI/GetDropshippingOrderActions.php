@@ -122,7 +122,6 @@ class GetDropshippingOrderActions
                     ] : [],
                     [
                         'type'    => 'button',
-                        // 'style'   => 'create',
                         'style'   => 'secondary',
                         'icon'    => 'fas fa-plus',
                         'tooltip' => __('Add a product'),

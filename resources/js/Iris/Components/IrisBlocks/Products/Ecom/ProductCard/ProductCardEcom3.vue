@@ -22,7 +22,6 @@ import LinkIris from '@/Iris/Components/LinkIris.vue'
 import ProductBadge from '@/Components/CMS/Webpage/Products/ProductBadge.vue'
 import { resolveProductBadge } from '@/Composables/useProductBadge'
 import { routeType } from '@/types/route'
-/* import LabelComingSoon from '@/Components/Iris/Products/LabelComingSoon.vue' */
 import Prices4 from '@/Iris/Components/BlocksUtils/Prices4.vue'
 import ChipExpectedBackInStock from '@/Components/Iris/Products/ChipExpectedBackInStock.vue'
 

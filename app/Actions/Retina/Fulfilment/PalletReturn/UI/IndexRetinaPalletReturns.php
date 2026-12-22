@@ -98,7 +98,6 @@ class IndexRetinaPalletReturns extends RetinaAction
                 ->column(key: 'created_at', label: __('Created at'), canBeHidden: false, sortable: true, type: 'date')
                 ->column(key: 'reference', label: __('reference number'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'customer_reference', label: __('Your reference'), canBeHidden: false, sortable: true, searchable: true)
-                // ->column(key: 'customer', label: __('Customer'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'number_pallets', label: __('pallets'), canBeHidden: false, sortable: true, searchable: true, type: 'number')
                 ->column(key: 'unique_stored_item_count', label: __('SKO'), canBeHidden: false, sortable: true, align: 'right')
                 ->column(key: 'dispatched_at', label: __('Dispatched'), canBeHidden: false, type: 'date')

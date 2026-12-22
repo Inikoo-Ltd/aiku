@@ -24,11 +24,6 @@ class SendPalletReturnNotification extends OrgAction
     {
         $palletReturn->refresh();
 
-        /*broadcast(new BroadcastFulfilmentCustomerNotification(
-            $palletReturn->group,
-            $palletReturn
-        ))->toOthers();*/
-
         StoreRetinaFulfilmentCustomerNotification::dispatch($palletReturn);
     }
 }

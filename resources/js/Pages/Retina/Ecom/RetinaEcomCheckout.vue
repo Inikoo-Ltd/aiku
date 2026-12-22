@@ -230,7 +230,6 @@ const locale = inject("locale", aikuLocaleStructure)
                     </div>
                 </div>
 
-                <!-- <KeepAlive> -->
                     <component
                         :is="component"
                         :data="paymentMethods[currentTab.index]"
@@ -238,7 +237,6 @@ const locale = inject("locale", aikuLocaleStructure)
                         :currency_code
                         :order="order"
                     />
-                <!-- </KeepAlive> -->
             </div>
         </div>
 

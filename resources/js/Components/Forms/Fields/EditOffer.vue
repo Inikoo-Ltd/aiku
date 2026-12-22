@@ -144,7 +144,6 @@ const offerType = props.fieldData.offer.type
         <div v-if="['Category Ordered', 'Category Quantity Ordered'].includes(offerType) && form[fieldName].hasOwnProperty('percentage_off')" class="w-full">
 
 
-            <!-- <div class="pl-4"> -->
                 <!-- Section: discounts -->
                 <div v-if="['Category Ordered', 'Category Quantity Ordered'].includes(offerType) && form[fieldName].hasOwnProperty('percentage_off')" class="flex flex-col">
                 
@@ -163,9 +162,7 @@ const offerType = props.fieldData.offer.type
                         />
                     </div>
                 </div>
-            <!-- </div> -->
         </div>
-        <!-- {{ form[fieldName] }} -->
     </div>
 
     <p v-if="get(form, ['errors', `${fieldName}`])" class="mt-2 text-sm text-red-600" :id="`${fieldName}-error`">

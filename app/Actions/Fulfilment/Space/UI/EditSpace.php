@@ -62,31 +62,6 @@ class EditSpace extends OrgAction
                                         'value' => $space->reference,
                                         'label'    => __('Reference')
                                     ],
-
-//                                    'start_at'        => [
-//                                        'type'     => 'date',
-//                                        'required' => true,
-//                                        'value' => $space->start_at,
-//                                        'label'    => __('start rent at')
-//                                    ],
-//                                    'end_at'          => [
-//                                        'type'  => 'date',
-//                                        'value' => $space->end_at,
-//                                        'label' => __('end rent at')
-//                                    ],
-//                                    'rental_id'       => [
-//                                        'type'     => 'select',
-//                                        'required' => true,
-//                                        'label'    => __('rental'),
-//                                        'value' => $space->rental_id,
-//                                        'options'  => Options::forModels(Rental::where('type', RentalTypeEnum::SPACE->value))
-//                                    ],
-//                                    'exclude_weekend' => [
-//                                        'type'     => 'toggle',
-//                                        'required' => true,
-//                                        'value'    => $space->exclude_weekend,
-//                                        'label'    => __('exclude weekend')
-//                                    ],
                                 ]
                             ]
                         ],

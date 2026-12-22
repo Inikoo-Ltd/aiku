@@ -68,7 +68,6 @@ const getBackgroundStyle = (bg: any): Record<string, string> => {
 							<span class="text-4xl font-semibold tracking-tight text-gray-900">{{
 								tier?.priceMonthly?.text
 							}}</span>
-							<!-- <span class="text-sm/6 font-semibold text-gray-600">/month</span> -->
 						</p>
 						<ul role="list" class="mt-8 space-y-3 text-sm/6 text-gray-600">
 							<li

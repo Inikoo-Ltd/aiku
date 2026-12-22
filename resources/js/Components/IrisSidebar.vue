@@ -145,13 +145,6 @@ const sidebarFieldValue = computed(() =>
 )
 
 
-// const sortedNavigation = computed(() => {
-//     if (!props.menu?.navigation) return [];
-//     return [...props.menu.navigation].sort((a, b) =>
-//         (a.label || '').localeCompare(b.label || '', undefined, { sensitivity: 'base' })
-//     );
-// });
-
 const sortedSubDepartments = computed(() => {
 	const category = sortedProductCategories.value?.[activeIndex.value]
 	if (!category) return []
@@ -257,17 +250,6 @@ onMounted(() => {
 onUnmounted(() => {
 	window.removeEventListener("resize", checkMobile)
 });
-
-// const getHref = (item) => {
-// 	if (item.type === 'external' && item.url !== null) {
-// 		if (item.url.startsWith('http://') || item.url.startsWith('https://')) {
-// 			return item.url;
-// 		}
-// 		return `https://${item.url}`;
-// 	}
-
-// 	return `${item.url}` // Internal
-// }
 
 const getTarget = (item) => {
 	if (item.target) {
@@ -409,7 +391,6 @@ const fetchSidebarOnce = async () => {
 		layout.iris.isSidebarLoading = true
 		const baseUrl = window.location.origin
         const { data } = await axios.get(`${baseUrl}/json/sidebar`) as { data: DataJsonSidebar }
-        // const { data } = await axios.get(route("iris.json.sidebar")) as { data: DataJsonSidebar }		
         layout.iris.sidebar  = data.sidebar
 
 		layout.iris.isSidebarLoading = false

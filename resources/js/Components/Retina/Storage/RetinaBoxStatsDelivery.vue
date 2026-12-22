@@ -155,14 +155,6 @@ const disableBeforeToday = (date: Date) => {
 
             </div>
             
-            <!-- <div class="flex items-end gap-x-3">
-                <dt class="flex-none">
-                    <span class="sr-only">Total pallet</span>
-                    <FontAwesomeIcon icon='fal fa-pallet' size="xs" class='text-gray-400' fixed-width
-                        aria-hidden='true' />
-                </dt>
-                <dd class="text-gray-600 leading-none text-3xl font-medium">{{ data_pallet.number_pallets }}</dd>
-            </div> -->
         </BoxStatPallet>
         
 

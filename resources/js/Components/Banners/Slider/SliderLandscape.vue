@@ -76,7 +76,6 @@ const filteredNulls = (corners: CornersData) => {
     return ''
 }
 
-// const componentEdited = toRef(() => props.data.components.filter(component => component.ulid == props.jumpToIndex))  // make jumpToIndex to reactive to watch() it
 const compIndexCurrentComponent = computed(() => {
     return visibleComponents.value.findIndex(component => component.ulid == props.jumpToIndex)
 })
@@ -208,11 +207,6 @@ const cardEdgeMargin = (card: any) => {
 
 
 
-/* const bannerHeight = computed(() => {
-    return get(props.data, ['common', 'height', props.view],
-        get(props.data, ['common', 'height', 'desktop'], 400))
-})
- */
 const getCardScale = computed(() => {
     if (props.view === 'mobile') return 0.6
     if (props.view === 'tablet') return 0.8

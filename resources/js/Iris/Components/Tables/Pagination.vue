@@ -135,8 +135,6 @@ const props = withDefaults(defineProps<{
     onPerPageChange: () => {}
 })
 
-// console.log(props.modelOperations)
-
 const pagination = computed(() => {
     return props.meta
 })

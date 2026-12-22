@@ -78,9 +78,6 @@ const props = defineProps<{
 
         <!-- Box: Status -->
         <BoxStatPallet class="py-1 sm:py-3 px-3" :label="capitalize('dataPalletDelivery.state')" icon="fal fa-truck-couch">
-            <!-- <div>
-                Stats
-            </div> -->
 
             <!-- Stats: count Pallets, Services, Physical Goods -->
             <div class="space-y-0.5">

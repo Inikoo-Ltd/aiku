@@ -42,18 +42,6 @@ class IndexPaymentServiceProviders extends OrgAction
 
         $queryBuilder->where('group_id', $group->id);
 
-
-        /*
-        foreach ($this->elementGroups as $key => $elementGroup) {
-            $queryBuilder->whereElementGroup(
-                key: $key,
-                allowedElements: array_keys($elementGroup['elements']),
-                engine: $elementGroup['engine'],
-                prefix: $prefix
-            );
-        }
-        */
-
         return $queryBuilder
             ->defaultSort('payment_service_providers.code')
             ->select(['code', 'slug', 'number_payment_accounts', 'number_payments','name'])

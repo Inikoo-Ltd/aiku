@@ -28,7 +28,6 @@ class ShippingPalletReturnResource extends JsonResource
         $customer = $parent instanceof DeliveryNote ? $parent->customer : $parent->fulfilmentCustomer->customer;
         $shop     = $parent instanceof DeliveryNote ? $parent->shop : $parent->fulfilment->shop;
 
-        // dd($customer->contact_name);
         $shopContactName = $shop->contact_name;
         if (!$shop->contact_name) {
             $shopContactName = 'A B';

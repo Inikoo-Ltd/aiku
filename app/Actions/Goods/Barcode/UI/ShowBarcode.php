@@ -57,10 +57,6 @@ class ShowBarcode extends OrgAction
                 $request->route()->getName(),
                 $request->route()->originalParameters()
             ),
-            // 'navigation'       => [
-            //     'previous' => $this->getPreviousModel($family, $request),
-            //     'next'     => $this->getNextModel($family, $request),
-            // ],
             'pageHead'         => [
                 'title'     => $barcode->number,
                 'model'     => __('Barcode'),

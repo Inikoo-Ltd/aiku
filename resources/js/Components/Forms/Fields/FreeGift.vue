@@ -61,10 +61,7 @@ const list = ref<Portfolio[]>([])
 const meta = ref()
 const link = ref()
 
-// const committedProducts = ref<Portfolio[]>(props.modelValue || [])
-
 const openDialog = () => {
-    // props.form[props.fieldName] = [...committedProducts.value]
     showDialog.value = true
 }
 
@@ -103,7 +100,6 @@ const compSelectedProduct = computed(() =>
     props.form[props.fieldName].map((item: Portfolio) => item.id)
 )
 
-// const selectedProduct = ref<Portfolio[]>(props.form[props.fieldName])
 const selectProduct = (item: Portfolio) => {
     props.form[props.fieldName]
     const exists = props.form[props.fieldName].find(p => p.id === item.id)
@@ -113,7 +109,6 @@ const selectProduct = (item: Portfolio) => {
         props.form[props.fieldName]?.push(item)
     }
 
-    // props.form[props.fieldName] = props.form[props.fieldName].map(p => p.id)
     props.form[props.fieldName] = props.form[props.fieldName]
 }
 
@@ -170,7 +165,6 @@ const onClickRadioProduct = (item) => {
 // Method: on click remove item
 const onRemoveItem = (item) => {
     props.form[props.fieldName] = props.form[props.fieldName].filter((p: Portfolio) => p.id !== item.id)
-    // props.form[props.fieldName] = props.form[props.fieldName]
 }
 </script>
 
@@ -208,14 +202,6 @@ const onRemoveItem = (item) => {
                         <FontAwesomeIcon :icon="faPlus" class="opacity-70 text-xs" fixed-width aria-hidden="true" />
                         {{ ctrans("Select") }}
                     </div>
-                    <!-- <Button
-                        
-                        :label="'select'"
-                        size="xs"
-                        full
-                        type="dashed"
-                        :icon="faPlus"
-                    /> -->
                 </div>
             </div>
         </div>
@@ -226,10 +212,6 @@ const onRemoveItem = (item) => {
             :content-style="{ overflow: 'hidden', paddingLeft: '20px', paddingRight: '20px', }" @hide="$emit('close')">
 
             <div class="relative isolate">
-                <!-- <div v-if="isLoadingSubmit"
-                    class="flex justify-center items-center text-7xl text-white absolute z-10 inset-0 bg-black/40">
-                    <LoadingIcon />
-                </div> -->
 
 
                 <div class="mb-2">
@@ -332,19 +314,10 @@ const onRemoveItem = (item) => {
             <!-- footer -->
             <template #footer>
                 <Button type="tertiary" full @click="showDialog = false" label="Close"></Button>
-                <!-- <Button type="create" full @click="confirmSelection" label="Select"></Button> -->
             </template>
         </Dialog>
 
         
 
-        <!-- <button if="!fieldData.verification" class="h-9 align-bottom text-center" :disabled="form.processing || !form.isDirty" type="submit">
-            <template v-if="form.isDirty">
-                <FontAwesomeIcon v-if="form.processing" icon='fad fa-spinner-third' class='text-2xl animate-spin' fixed-width aria-hidden='true' />
-                <FontAwesomeIcon v-else icon="fad fa-save" class="h-8" :style="{ '--fa-secondary-color': 'rgb(0, 255, 4)' }" aria-hidden="true" />
-            </template>
-            <FontAwesomeIcon v-else icon="fal fa-save" class="h-8 text-gray-300" aria-hidden="true" />
-        </button> -->
     </div>
-    <!-- <pre>{{ props.form[props.fieldName] }}</pre> -->
 </template>

@@ -92,15 +92,4 @@ class StoreFulfilmentCustomerNote extends OrgAction
 
         return $this->handle($fulfilmentCustomer, $this->validatedData);
     }
-
-    // public string $commandSignature = 'add:fulfilment-customer-note';
-
-    // public function asCommand($command)
-    // {
-    //     $c = FulfilmentCustomer::first();
-    //     $this->action($c, [
-    //         'note' => 'xxxxxx'
-    //     ]);
-    // }
-
 }

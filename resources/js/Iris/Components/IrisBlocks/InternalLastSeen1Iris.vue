@@ -96,7 +96,6 @@ onMounted(() => {
             <!-- Title -->
             <div class="px-3 py-6 pb-2">
                 <div class="text-3xl font-semibold">
-                    <!-- <div v-html="fieldValue.title"></div> -->
                     <div>
                         <p style="text-align: center">{{ ctrans("Last seen") }}<span v-if="layout.app.environment === 'local'" class="ml-2 bg-red-500">(Internal)</span></p>
                     </div>

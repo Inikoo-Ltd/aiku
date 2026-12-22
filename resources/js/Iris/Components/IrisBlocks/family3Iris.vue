@@ -173,7 +173,6 @@ const cleanedDescription = computed(() => {
 
           <!-- BUTTON -->
           <div class="mt-3 text-center md:text-right">
-           <!--  <LinkIris :href="fieldValue?.button?.link?.href" :target="fieldValue?.button?.link?.target"> -->
               <a href="#family-extra-description">
               <button id="family-3-button" :label="fieldValue?.button?.text" class="!bg-transparent !shadow-none !border-0 !p-0 !h-auto 
              text-sm md:text-base font-medium
@@ -183,7 +182,6 @@ const cleanedDescription = computed(() => {
             </a>
 
       
-     <!--        </LinkIris> -->
           </div>
         </div>
 

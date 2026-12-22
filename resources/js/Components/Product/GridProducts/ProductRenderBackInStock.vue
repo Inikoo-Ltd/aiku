@@ -123,40 +123,6 @@ const onUnselectFavourite = (product: ProductResource) => {
 }
 
 
-// const onAddBackInStock = (product: ProductResource) => {
-
-//     // Section: Submit
-//     router.post(
-//         route(props.attachBackInStockRoute.name, {
-//             product: product.id
-//         }),
-//         {
-//             // item_id: [product.id]
-//         },
-//         {
-//             preserveScroll: true,
-//             only: ['iris'],
-//             preserveState: true,
-//             onStart: () => {
-//                 isLoadingRemindBackInStock.value = true
-//             },
-//             onSuccess: () => {
-//                 product.is_back_in_stock = true
-//             },
-//             onError: errors => {
-//                 notify({
-//                     title: ctrans("Something went wrong"),
-//                     text: ctrans("Failed to add the product to remind back in stock"),
-//                     type: "error"
-//                 })
-//             },
-//             onFinish: () => {
-//                 isLoadingRemindBackInStock.value = false
-//                 emits('afterOnAddBackInStock', product)
-//             },
-//         }
-//     )
-// }
 const onUnselectBackInStock = (product: ProductResource) => {
     router.delete(
         route(props.detachBackInStockRoute.name, {

@@ -186,19 +186,6 @@ class IndexOvertime extends OrgAction
                     sortable: true,
                     align: 'right'
                 )
-                // ->column(
-                //     key: 'recorder_name',
-                //     label: __('Recorded by'),
-                //     canBeHidden: true,
-                //     sortable: true,
-                //     searchable: true
-                // )
-                // ->column(
-                //     key: 'lieu_requested_minutes',
-                //     label: __('Lieu requested'),
-                //     canBeHidden: true,
-                //     sortable: true
-                // )
                 ->column(
                     key: 'overtime_type_name',
                     label: __('Overtime type'),

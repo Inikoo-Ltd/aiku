@@ -66,7 +66,6 @@ watch(() => props.form[props.fieldName], (newData) => {
                             </td>
                         </tr>
                     </tbody>
-                    <!-- {{ componentList }} -->
                 </table>
             </div>
         </div>

@@ -2,7 +2,6 @@
 import { Link, router, useForm } from "@inertiajs/vue3"
 import { ref, onMounted, nextTick, watch, computed, inject } from "vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
-// import RetinaShowIris from "@/Layouts/RetinaShowIris.vue"
 import { ctrans } from "@/Composables/useTrans"
 import Multiselect from "@vueform/multiselect"
 import "@vueform/multiselect/themes/default.css"
@@ -84,7 +83,6 @@ const submitRegister = () => {
 				isLoading.value = false
 			},
 			onFinish: () => {
-				/* form.reset(); */
 			},
 		})
 	} else {
@@ -131,9 +129,7 @@ const isPasswordSame = computed(() => {
 
 const isLoadingGoogle = ref(false)
 const onCallbackGoogleLogin = (e) => {
-    // console.log('xxxxxx Google login callback', e)
     const userData = decodeCredential(e.credential)
-    // console.log("zzz Handle the userData", userData)
 
     // Section: Submit
     router.post(

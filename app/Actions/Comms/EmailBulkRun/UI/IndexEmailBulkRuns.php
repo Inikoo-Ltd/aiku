@@ -129,43 +129,6 @@ class IndexEmailBulkRuns extends OrgAction
         return $this->handle(parent: $this->parent);
     }
 
-    // public function inOrganisation(Organisation $organisation, ActionRequest $request): LengthAwarePaginator
-    // {
-    //     $this->parent = $organisation;
-    //     $this->initialisation($organisation, $request);
-    //     return $this->handle($organisation);
-    // }
-
-    // public function inShop(Organisation $organisation, Shop $shop, ActionRequest $request): LengthAwarePaginator
-    // {
-    //     $this->parent = $organisation;
-    //     $this->initialisationFromShop($shop, $request);
-
-    //     return $this->handle($organisation);
-    // }
-
-    // /** @noinspection PhpUnused */
-    // public function inOutbox(Outbox $outbox, ActionRequest $request): LengthAwarePaginator
-    // {
-    //     $this->initialisation($request);
-    //     return $this->handle($outbox);
-    // }
-
-    // /** @noinspection PhpUnused */
-    // public function inPostRoomInShop(PostRoom $postRoom, Outbox $outbox, ActionRequest $request): LengthAwarePaginator
-    // {
-    //     $this->initialisation($request);
-    //     return $this->handle($outbox);
-    // }
-
-
-    // /** @noinspection PhpUnused */
-    // public function inOutboxInShop(Outbox $outbox, ActionRequest $request): LengthAwarePaginator
-    // {
-    //     $this->initialisation($request);
-    //     return $this->handle($outbox);
-    // }
-
     public function getBreadcrumbs(string $routeName, array $routeParameters, ?string $suffix = null): array
     {
         $headCrumb = function (array $routeParameters, ?string $suffix) {

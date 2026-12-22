@@ -1,4 +1,4 @@
-a<script setup lang="ts">
+<script setup lang="ts">
 import Table from '@/Components/Table/Table.vue'
 
 defineProps<{

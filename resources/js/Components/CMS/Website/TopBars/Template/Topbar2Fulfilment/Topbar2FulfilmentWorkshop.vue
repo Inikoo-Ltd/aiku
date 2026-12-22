@@ -158,9 +158,5 @@ const screenType = inject("screenType", "desktop")
         </div>
     </div>
 
-    <!-- <pre>{{model?.register}}</pre>
-
-    ========== -->
-
 
 </template>

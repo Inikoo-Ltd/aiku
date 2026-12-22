@@ -60,7 +60,6 @@ const handleEyeIcon = () => {
     } else {
         showPassword.value = 'password'
     }
-    // showPassword.value = showPassword.value == 'text' ? 'password' : props.type
 }
 
 const clearValue=()=>{

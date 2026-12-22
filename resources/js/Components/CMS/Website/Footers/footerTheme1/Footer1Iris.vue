@@ -40,15 +40,10 @@ const isLoadingSubmit = ref(false)
 const currentState = ref("")
 const inputEmail = ref("")
 const errorMessage = ref("")
-// const hiddenField = ref("")
 const onSubmitSubscribe = async () => {
     isLoadingSubmit.value = true
     errorMessage.value = ""
     currentState.value = ""
-    // if (hiddenField.value) {  // If hidden field is filled, do not submit (it's may be a bot autofill the field)
-    //     isLoadingSubmit.value = false
-    //     return
-    // }
 
 
     if (!layout?.iris?.website?.id) {
@@ -69,7 +64,6 @@ const onSubmitSubscribe = async () => {
             inputEmail.value = ""
             currentState.value = 'success'
         } catch (error) {
-            // console.log('www', error)
             currentState.value = 'error'
             errorMessage.value = error.response?.data?.message || ctrans('An error occurred while subscribing.')
             notify({
@@ -85,7 +79,6 @@ const onSubmitSubscribe = async () => {
 
 
 const getValueTransleted = (value: Translatable) => {
-//   console.log(value)
 
   if (value.translate && value.translate[props.language]) {
     return value.translate[props.language]
@@ -384,11 +377,6 @@ const getValueColumn4Transleted = (value: string) => {
                     <form @submit.prevent="() => onSubmitSubscribe()"
                         class="w-full max-w-md md:w-fit mt-6 sm:flex items-center sm:max-w-md lg:mt-0 ">
                         <label for="email-address" class="sr-only">Email address</label>
-                        <!-- <input
-                            v-model="hiddenField"
-                            type="text"
-                            class="sr-only"
-                        /> -->
                         <input v-model="inputEmail" @input="currentState = ''" type="email" name="email-address"
                             id="email-address" autocomplete="email" required
                             class="w-full min-w-0 rounded-md bg-white/5 px-3 py-1 text-base text-white outline outline-1 -outline-offset-1 outline-white/10 placeholder:text-gray-500 focus:outline focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-500 md:w-56 md:text-sm/6"
@@ -429,10 +417,6 @@ const getValueColumn4Transleted = (value: string) => {
         <div
             class="mt-8 w-full border-0 border-t border-solid border-white/10 flex flex-col md:flex-row-reverse justify-between pt-6 items-center gap-y-8">
             <div class="grid gap-y-2 text-center md:text-left">
-                <!-- <h2 style="margin-bottom: 0; font-size: inherit; font-weight: inherit"
-                    class="hidden text-center tracking-wider">
-                    <div v-html="modelValue?.columns.column_4.data.textBox4"></div>
-                </h2> -->
 
                 <div v-if="modelValue?.socialMedia?.length" class="flex gap-x-5 justify-center">
                     <a v-for="(socmed,index) of modelValue?.socialMedia" target="_blank" :href="socmed.link" :name="socmed.type || 'sosmed' + index"

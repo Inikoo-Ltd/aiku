@@ -61,7 +61,6 @@ class GetOrgStockMovementCostPerSkuFromAurora
         foreach ($auroraData as $auroraDatum) {
             $orgStockMovement = OrgStockMovement::where('source_id', $organisation->id.':'.$auroraDatum->{'ITF POTF Costing Done ITF Key'})->first();
             if (!$orgStockMovement) {
-                // $command->error('No org stock movement found for ('.$organisation->id.':'.$auroraDatum->{'ITF POTF Costing Done ITF Key'});
             } else {
                 $auroraITFData = DB::connection('aurora')
                     ->table('Inventory Transaction Fact')

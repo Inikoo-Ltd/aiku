@@ -25,17 +25,6 @@ const onEditAddress = (address: {}) => {
 }
 const onSelectAddress = (selectedAddress) => {
 
-    // router.patch(
-    //     route(props.updateRoute.name, props.updateRoute.parameters),
-    //     {
-    //         delivery_address_id: selectedAddress.id
-    //     },
-    //     {
-    //         onStart: () => isSelectAddressLoading.value = selectedAddress.id,
-    //         onFinish: () => isSelectAddressLoading.value = false
-    //     }
-    // )
-// props.boxStats.fulfilment_customer.address.value = selectedAddress
 }
 
 
@@ -149,9 +138,6 @@ const xxxx = [
                             <FontAwesomeIcon icon='fal fa-times' class='text-gray-400 hover:text-gray-500' fixed-width
                                 aria-hidden='true' />
                         </div>
-                        <!-- <PureAddress v-model="selectedEditableAddress"
-                            :options="boxStats.fulfilment_customer.address.options"
-                            @update:modelValue="() => boxStats.fulfilment_customer.address.value.id = null" /> -->
                         <div class="mt-6 flex justify-center">
                             <Button @click="() => onSubmitEditAddress()" label="Edit address"
                                 :loading="isSubmitAddressLoading" full />

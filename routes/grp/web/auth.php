@@ -51,6 +51,7 @@ use App\Actions\SupplyChain\SupplierShareLink\UI\ShowSupplierShare;
 use App\Actions\SupplyChain\SupplierShareLink\VerifySupplierShareCode;
 use App\Http\Middleware\LogUserRequestMiddleware;
 use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\TwoFAMiddleware;
 use Laravel\Passkeys\Http\Controllers\PasskeyLoginController;
 use Laravel\Passkeys\Http\Controllers\PasskeyRegistrationController;
 
@@ -131,11 +132,15 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('logout', Logout::class)->name('logout');
 
-    Route::middleware('two_fa')->group(function () {
+    Route::middleware(TwoFAMiddleware::class)->group(function () {
         Route::get('user/passkeys/options', [PasskeyRegistrationController::class, 'index'])->name('passkey.registration-options');
         Route::post('user/passkeys', [PasskeyRegistrationController::class, 'store'])->name('passkey.store');
+    });
+    Route::middleware('two_fa')->group(function () {
         Route::delete('user/passkeys/{passkey}', [PasskeyRegistrationController::class, 'destroy'])->name('passkey.destroy');
     });
-    Route::get('reset/password', ShowSetNewPassword::class)->name('reset-password.edit');
-    Route::patch('reset/password', UpdateUserPassword::class)->name('reset-password.update');
+    Route::middleware(TwoFAMiddleware::class)->group(function () {
+        Route::get('reset/password', ShowSetNewPassword::class)->name('reset-password.edit');
+        Route::patch('reset/password', UpdateUserPassword::class)->name('reset-password.update');
+    });
 });

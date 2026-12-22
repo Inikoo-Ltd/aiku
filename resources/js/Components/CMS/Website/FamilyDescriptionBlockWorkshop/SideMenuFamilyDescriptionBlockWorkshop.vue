@@ -26,7 +26,6 @@ const emits = defineEmits<{
   (e: "update:data", value: any): void
 }>()
 
-/* const selectedBlock = ref<any>(null) */
 const selectedTab = ref(0)
 
 

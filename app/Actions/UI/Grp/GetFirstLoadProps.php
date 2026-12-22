@@ -9,6 +9,7 @@
 namespace App\Actions\UI\Grp;
 
 use App\Actions\SysAdmin\User\GetUserOrderAlerts;
+use App\Actions\UI\Profile\RecordSecondStepPrompt;
 use App\Actions\Helpers\Ticket\GetTicketBadgeData;
 use App\Actions\Tasks\GetStaffTaskBadgeData;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentWaitingOn;
@@ -85,7 +86,7 @@ class GetFirstLoadProps
                     'place'    => IndexTimeZones::make()->clockNameFor($timezone),
                 ])
                 ->all());
-            data_set($props, 'layout.second_factor_prompt', $user->shouldSetUpSecondFactor());
+            data_set($props, 'layout.second_step_prompt', session(RecordSecondStepPrompt::SESSION_KEY) ? null : $user->secondStepPrompt());
         }
 
         data_set($props, 'order_alerts', $user ? GetUserOrderAlerts::run($user) : null);
