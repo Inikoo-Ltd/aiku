@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from "vue"
+import { computed, ref, onMounted } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -13,6 +13,7 @@ defineOptions({ inheritAttrs: false })
 const props = defineProps<{
     fieldData: {
         value: {
+            can_connect?: boolean
             connected: boolean
             email: string | null
             connected_at: string | null
@@ -41,6 +42,8 @@ const props = defineProps<{
 const isDisconnecting = ref(false)
 const isSyncing = ref(false)
 const showSuccessDialog = ref(false)
+
+const canConnect = computed(() => props.fieldData.value.can_connect !== false)
 
 const connectedQuery = props.fieldData.value.connected_query ?? "mailbox_connected"
 
@@ -105,7 +108,7 @@ const sync = () => {
                     <div v-if="fieldData.value.revoked_at" class="text-xs text-amber-700">
                         {{ ctrans("Google stopped this connection") }} · {{ useFormatTime(fieldData.value.revoked_at) }}.
                         {{ fieldData.value.texts?.revoked ?? ctrans("No mail is fetched until it is reconnected.") }}
-                        <a :href="fieldData.value.connect_url" class="mt-2 block">
+                        <a v-if="canConnect" :href="fieldData.value.connect_url" class="mt-2 block">
                             <Button :label="fieldData.value.texts?.reconnect ?? ctrans('Reconnect Google mailbox')" :icon="faEnvelope" type="primary" size="xs" />
                         </a>
                     </div>
@@ -122,7 +125,7 @@ const sync = () => {
                             <FontAwesomeIcon :icon="faSyncAlt" class="text-gray-500" fixed-width />
                         </template>
                     </Button>
-                    <Button :label="ctrans('Disconnect')" type="negative" size="xs" :loading="isDisconnecting" @click="disconnect" />
+                    <Button v-if="canConnect" :label="ctrans('Disconnect')" type="negative" size="xs" :loading="isDisconnecting" @click="disconnect" />
                 </div>
             </div>
         </template>
@@ -135,11 +138,15 @@ const sync = () => {
                     <p class="mt-1 text-xs text-gray-500">
                         {{ fieldData.value.texts?.not_connected ?? ctrans("Sign in with the address customers write to, for example info@ or care@ of this shop, not with your own account. The account you pick is the inbox that gets connected.") }}
                     </p>
-                    <a :href="fieldData.value.connect_url" class="mt-3 inline-block">
+                    <a v-if="canConnect" :href="fieldData.value.connect_url" class="mt-3 inline-block">
                         <Button :label="fieldData.value.texts?.connect ?? ctrans('Connect Google mailbox')" :icon="faEnvelope" type="primary" size="xs" />
                     </a>
                 </div>
             </div>
         </template>
+
+        <p v-if="!canConnect" class="mt-3 text-xs font-medium text-gray-700">
+            {{ ctrans("Only an administrator of the organisation or shop can connect or disconnect this inbox.") }}
+        </p>
     </div>
 </template>

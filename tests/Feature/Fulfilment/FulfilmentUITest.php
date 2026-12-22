@@ -383,12 +383,24 @@ test('UI edit fulfilment', function () {
     $mailbox = collect($response->viewData('page')['props']['formData']['blueprint'])->firstWhere('label', 'Gmail inbox');
     expect($mailbox['fields'])->toHaveKey('mailbox')
         ->and($mailbox['fields'])->not->toHaveKey('mailbox_sender_name')
-        ->and($mailbox['fields']['mailbox']['value']['connect_url'])->toContain('from=fulfilment');
+        ->and($mailbox['fields']['mailbox']['value']['connect_url'])->toContain('from=fulfilment')
+        ->and($mailbox['fields']['mailbox']['value']['can_connect'])->toBeTrue();
 
     $googleUrl = \App\Actions\Comms\Mailbox\ConnectShopMailbox::make()->handle($this->fulfilment->shop, 1, null, 'fulfilment')->getTargetUrl();
     parse_str(parse_url($googleUrl, PHP_URL_QUERY), $query);
     expect(json_decode(\Illuminate\Support\Facades\Crypt::decryptString($query['state']), true)['return'])
         ->toStartWith(route('grp.org.fulfilments.show.settings.edit', [$this->organisation->slug, $this->fulfilment->slug]));
+});
+
+test('a fulfilment supervisor sees the Gmail inbox but only an admin can connect it', function () {
+    $supervisor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, [...\App\Models\SysAdmin\Guest::factory()->definition(), 'positions' => []])->getUser();
+    actingAsUserWithRoles($supervisor, [\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName('fulfilment-shop-supervisor', $this->fulfilment)]);
+
+    $response = get(route('grp.org.fulfilments.show.settings.edit', [$this->organisation->slug, $this->fulfilment->slug]))->assertOk();
+    $mailbox  = collect($response->viewData('page')['props']['formData']['blueprint'])->firstWhere('label', 'Gmail inbox');
+    expect($mailbox['fields']['mailbox']['value']['can_connect'])->toBeFalse();
+
+    get(route('grp.org.shops.show.settings.mailbox.connect', [$this->organisation->slug, $this->fulfilment->shop->slug]))->assertForbidden();
 });
 
 test('UI show fulfilment shop', function () {
