@@ -153,11 +153,6 @@ const onUnselectFavourite = (product: ProductResource) => {
                 isLoadingFavourite.value = true
             },
             onSuccess: () => {
-                // notify({
-                //     title: ctrans("Success"),
-                //     text: ctrans("Added to portfolio"),
-                //     type: "success"
-                // })
                 layout.reload_handle()
                 product.is_favourite = false
             },

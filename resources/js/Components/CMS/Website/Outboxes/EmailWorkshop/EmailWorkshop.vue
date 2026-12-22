@@ -1218,10 +1218,6 @@ defineExpose({
                         {{ ctrans('Save') }}
                     </button>
                  
-                    <!-- <span class="hidden items-center gap-x-1.5 text-xs text-gray-500 lg:flex" v-tooltip="ctrans('Saves and publishes the email. Drafts are saved automatically.')">
-                        {{ ctrans('Publish') }}
-                        <kbd class="rounded border border-b-2 border-gray-200 bg-gray-50 px-1.5 py-0.5 font-sans text-[11px] leading-none text-gray-600">{{ publishShortcutLabel }}</kbd>
-                    </span> -->
                 </div>
             </div>
 

@@ -84,7 +84,6 @@ const formattedEndDate = computed(() => {
         >
             <div class="flex justify-between text-xs">
                 <div class="text-xs text-gray-500">{{ ctrans("End date") }}</div>
-                <!-- <FontAwesomeIcon v-if="isEndDateToday" v-tooltip="isEndDateToday ? ctrans('Today is the end date') : undefined" icon='fal fa-exclamation-triangle' class='text-sm text-red-500' fixed-width aria-hidden='true' /> -->
             </div>
             <div class="font-medium">
                 <div v-if="isEndDateNotEditable">

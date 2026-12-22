@@ -10,4 +10,6 @@ enum GoodsOutRoute: Hashable, Codable, Sendable {
     case scanToPick(reference: String)
     case addShipment(reference: String)
     case askCRM(reference: String)
+    case externalShipment(reference: String)
+    case onlineOnly(reference: String)
 }

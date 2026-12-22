@@ -12,6 +12,7 @@ struct RootView: View {
     private let languages = LanguageStore.shared
     private let appVersions = AppVersionStore.shared
     private let live = LiveUpdates.shared
+    private let push = PikaPushCenter.shared
 
     var body: some View {
         Group {
@@ -22,12 +23,15 @@ struct RootView: View {
                     installedVersionName: appVersions.installed.name
                 )
             } else if authStore.isSignedIn {
-                MainView()
+                signedIn
                     .environment(\.signOut, SignOutAction { signOut() })
+            } else if authStore.sessionExpired {
+                SessionExpiredView { authStore.dismissSessionExpired() }
             } else {
                 AuthFlowView()
             }
         }
+        .startupSplash(destination: startupDestination)
         .environment(\.locale, languages.locale)
         .preferredColorScheme(theme.mode.colorScheme)
         .onChange(of: colorScheme, initial: true) { _, scheme in
@@ -69,7 +73,14 @@ struct RootView: View {
                 OfflineWork.shared.signedOut()
                 session.forgetProfile()
                 ScreenCache.shared.clear()
+                forgetSignedInWork()
             }
+        }
+        .onChange(of: warehouseStore.hasSessionEnded) { _, hasEnded in
+            endExpiredSession(hasEnded)
+        }
+        .onChange(of: ShellInboxStore.shared.hasSessionEnded) { _, hasEnded in
+            endExpiredSession(hasEnded)
         }
         .onChange(of: authStore.userID, initial: true) { _, userID in
             if let userID, userID > 0 {
@@ -111,6 +122,7 @@ struct RootView: View {
         }
         .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
             live.setSignedIn(isSignedIn)
+            Task { await push.setSignedIn(isSignedIn) }
         }
         .liveReload(on: personalChannel, events: LiveEventName.permissions) {
             await refreshWarehousesIfSignedIn()
@@ -133,6 +145,46 @@ struct RootView: View {
                 await refreshBadges()
             }
         }
+    }
+
+    @ViewBuilder
+    private var signedIn: some View {
+        if let userID = authStore.userID, userID > 0 {
+            let gate = warehouseStore.gate(for: userID)
+            if gate == .ready {
+                MainView()
+            } else {
+                WarehouseGateView(gate: gate, onRetry: { retryWarehouses(for: userID) }, onSignOut: { signOut() })
+            }
+        } else {
+            MainView()
+        }
+    }
+
+    private var startupDestination: StartupDestination {
+        let userID = authStore.userID.flatMap { $0 > 0 ? $0 : nil }
+        var isUpdateRequired = false
+        if case .required = appVersions.update {
+            isUpdateRequired = true
+        }
+        return StartupDestination.resolve(
+            isUpdateRequired: isUpdateRequired,
+            isSignedIn: authStore.isSignedIn,
+            isWaitingForProfile: userID == nil && authStore.isRefreshingProfile,
+            warehouseGate: userID.map { warehouseStore.gate(for: $0) }
+        )
+    }
+
+    private func retryWarehouses(for userID: Int) {
+        Task {
+            await warehouseStore.retry(for: userID, apiClient: apiClient)
+            applySelectedWarehouse()
+        }
+    }
+
+    private func endExpiredSession(_ hasEnded: Bool) {
+        guard hasEnded, authStore.isSignedIn else { return }
+        authStore.endSession(expired: true)
     }
 
     private var personalChannel: String? {
@@ -182,18 +234,24 @@ struct RootView: View {
         session.apply(warehouse: warehouse.name, code: warehouse.code, organisation: warehouse.organisation.name)
     }
 
-    private func signOut() {
+    private func forgetSignedInWork() {
         permissionStore.clear()
         warehouseStore.reset()
         session.modules = .everything
-        LocationsStore.shared.resetToSample()
+        LocationsStore.shared.reset()
         InventoryFamiliesFeed.shared.reset()
         GoodsInFeeds.shared.reset()
         PalletDeliveriesFeed.shared.reset()
         WorkBadgesStore.shared.reset()
         ShellInboxStore.shared.reset()
         RecentSearches().clear()
+    }
+
+    private func signOut() {
         languages.forgetAccount()
-        Task { await authStore.signOut() }
+        Task {
+            await push.signingOut()
+            await authStore.signOut()
+        }
     }
 }

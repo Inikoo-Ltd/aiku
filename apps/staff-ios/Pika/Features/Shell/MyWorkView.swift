@@ -51,6 +51,7 @@ struct MyWorkView: View {
         .screenRefreshable { await reload() }
         .onAppear { appearance += 1 }
         .task(id: ListLoadKey(request: warehouseStore.selectedID, appearance: appearance)) { await reload() }
+        .reloadOnReturnToApp { await reloadList() }
     }
 
     private func workRow(_ row: MobileMyWorkRow, now: Date) -> some View {
@@ -101,6 +102,11 @@ struct MyWorkView: View {
         case .info: AikuColor.primary
         default: AikuColor.borderStrong
         }
+    }
+
+    private func reloadList() async {
+        guard let warehouseID = warehouseStore.selectedID else { return }
+        await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
     }
 
     private func reload() async {

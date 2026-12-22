@@ -5,28 +5,59 @@ struct MainView: View {
     @State private var toasts = ToastCenter()
     @State private var hasOpenedStartScreen = false
     @Environment(AuthStore.self) private var authStore
+    @Environment(Session.self) private var session
+    @Environment(\.apiClient) private var apiClient
     private let warehouseStore = WarehouseStore.shared
     private let lastScreen = LastScreenStore.shared
+    private let push = PikaPushCenter.shared
 
     var body: some View {
         NavigationStack(path: $router.path) {
             tabRoot
                 .navigationDestination(for: ShellRoute.self) { ShellDestination(route: $0).remembered(as: .shell($0)) }
                 .navigationDestination(for: SystemRoute.self) { SystemDestination(route: $0).remembered(as: .system($0)) }
-                .navigationDestination(for: InventoryRoute.self) { InventoryDestination(route: $0).remembered(as: .inventory($0)) }
-                .navigationDestination(for: LocationsRoute.self) { LocationsDestination(route: $0).remembered(as: .locations($0)) }
-                .navigationDestination(for: GoodsInRoute.self) { GoodsInDestination(route: $0).remembered(as: .goodsIn($0)) }
-                .navigationDestination(for: GoodsOutRoute.self) { GoodsOutDestination(route: $0).remembered(as: .goodsOut($0)) }
-                .navigationDestination(for: DispatchRoute.self) { DispatchDestination(route: $0).remembered(as: .dispatch($0)) }
-                .navigationDestination(for: FulfilmentRoute.self) { FulfilmentDestination(route: $0).remembered(as: .fulfilment($0)) }
+                .navigationDestination(for: InventoryRoute.self) { route in
+                    SystemRouteAccessGate(requirement: RouteAccess.requirement(for: route)) { InventoryDestination(route: route) }
+                        .remembered(as: .inventory(route))
+                }
+                .navigationDestination(for: LocationsRoute.self) { route in
+                    SystemRouteAccessGate(requirement: RouteAccess.requirement(for: route)) { LocationsDestination(route: route) }
+                        .remembered(as: .locations(route))
+                }
+                .navigationDestination(for: GoodsInRoute.self) { route in
+                    SystemRouteAccessGate(requirement: RouteAccess.requirement(for: route)) { GoodsInDestination(route: route) }
+                        .remembered(as: .goodsIn(route))
+                }
+                .navigationDestination(for: GoodsOutRoute.self) { route in
+                    SystemRouteAccessGate(requirement: RouteAccess.requirement(for: route)) { GoodsOutDestination(route: route) }
+                        .remembered(as: .goodsOut(route))
+                }
+                .navigationDestination(for: DispatchRoute.self) { route in
+                    SystemRouteAccessGate(requirement: RouteAccess.requirement(for: route)) { DispatchDestination(route: route) }
+                        .remembered(as: .dispatch(route))
+                }
+                .navigationDestination(for: FulfilmentRoute.self) { route in
+                    SystemRouteAccessGate(requirement: RouteAccess.requirement(for: route)) { FulfilmentDestination(route: route) }
+                        .remembered(as: .fulfilment(route))
+                }
         }
         .environment(router)
         .environment(toasts)
         .environment(\.appTabBar, AppTabBar { AnyView(MainTabBar()) })
+        .environment(\.appOfflineIndicator, AppOfflineIndicator { AnyView(ShellOfflineIndicator(showsNeedYou: $0)) })
         .onChange(of: OfflineWork.shared.opensConflicts, initial: true) { _, opens in
             guard opens else { return }
             OfflineWork.shared.opensConflicts = false
             router.open(SystemRoute.conflicts)
+        }
+        .onChange(of: push.opened, initial: true) { _, message in
+            guard let message else { return }
+            push.opened = nil
+            PikaPushOpener(router: router, toasts: toasts, session: session, warehouseStore: warehouseStore, apiClient: apiClient, push: push).open(message)
+        }
+        .onChange(of: AppLinkInbox.shared.pending, initial: true) { _, link in
+            guard link != nil, let link = AppLinkInbox.shared.take() else { return }
+            PikaAppLinkOpener(router: router, toasts: toasts, session: session, warehouseStore: warehouseStore).open(link)
         }
         .onChange(of: router.path.isEmpty ? router.selectedTab : nil, initial: true) { _, tab in
             if let tab {

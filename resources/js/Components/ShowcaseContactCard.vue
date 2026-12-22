@@ -1,7 +1,6 @@
 <!--suppress JSDeprecatedSymbols -->
 <script setup lang="ts">
 import { ctrans } from '@/Composables/useTrans'
-// import AddressLocation from '@/Components/AddressLocation.vue'
 import {
     faEnvelope, faPhone,
     faMapMarkerAlt, faCopy,
@@ -33,7 +32,6 @@ const props = defineProps<{
         <!-- Images -->
         <div v-if="props.data?.photo"
             class="mb-4 md:mb-0 relative place-self-center md:place-self-start rounded-md h-40 w-40 shadow overflow-hidden grid justify-center text-xs items-center">
-            <!-- <img class="object-fit" :src="`/media/group/${props.data?.photo}`" :alt="ctrans('Supplier Photo')"> -->
             <ComponentImage :src="data?.photo" />
         </div>
 
@@ -72,12 +70,6 @@ const props = defineProps<{
                     <FontAwesomeIcon fixed-width icon="fal fa-male" class="mr-4 text-gray-400" aria-hidden="true" />
                     {{ props.data?.website }}
                     <CopyButton :text="props.data?.website" class="ml-2" />
-                    <!-- <div class="group cursor-pointer px-1.5 flex justify-center text-xl "
-                        @click="useCopyText(props.data?.website)">
-                        <FontAwesomeIcon icon="fal fa-copy"
-                            class="text-sm leading-none mr-1 opacity-20 group-hover:opacity-75 group-active:opacity-100"
-                            aria-hidden="true" />
-                    </div> -->
                 </div>
 
                 <!-- Email -->
@@ -117,7 +109,6 @@ const props = defineProps<{
             </div>
 
         </div>
-        <!-- <pre>{{ data }}</pre> -->
     </div>
 </template>
 

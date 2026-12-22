@@ -5,7 +5,7 @@ import Testing
 @MainActor
 struct InventoryTests {
     private var rose: InventorySko {
-        InventorySampleData.skos.first { $0.reference == "SKO-00733" }!
+        InventoryFixtures.skos.first { $0.reference == "SKO-00733" }!
     }
 
     @Test func stockIsTheSumOfLocationQuantities() {
@@ -14,7 +14,7 @@ struct InventoryTests {
     }
 
     @Test func sampleStatusesMatchTheDesign() {
-        let statuses = Dictionary(uniqueKeysWithValues: InventorySampleData.skos.map { ($0.reference, $0.status) })
+        let statuses = Dictionary(uniqueKeysWithValues: InventoryFixtures.skos.map { ($0.reference, $0.status) })
         #expect(statuses["SKO-00733"] == .low)
         #expect(statuses["SKO-00412"] == .ideal)
         #expect(statuses["SKO-01187"] == .critical)
@@ -30,14 +30,14 @@ struct InventoryTests {
     }
 
     @Test func abnormalitiesAreSkosInTheAbnormalityState() {
-        let abnormal = InventorySkoQuery.results(InventorySampleData.skos, scope: .abnormalities)
+        let abnormal = InventorySkoQuery.results(InventoryFixtures.skos, scope: .abnormalities)
         #expect(abnormal.map(\.reference) == ["SKO-X-0192", "SKO-X-0207"])
         #expect(abnormal.allSatisfy { $0.listChip == Chip("Abnormality", .danger) })
-        #expect(InventorySkoQuery.results(InventorySampleData.skos, scope: .current).allSatisfy { !$0.isAbnormal })
+        #expect(InventorySkoQuery.results(InventoryFixtures.skos, scope: .current).allSatisfy { !$0.isAbnormal })
     }
 
     @Test func searchMatchesReferenceNameAndSupplierCode() {
-        let skos = InventorySampleData.skos
+        let skos = InventoryFixtures.skos
         #expect(InventorySkoQuery.results(skos, search: "00733").map(\.reference) == ["SKO-00733"])
         #expect(InventorySkoQuery.results(skos, search: "eucalyptus").map(\.reference) == ["SKO-01402"])
         #expect(InventorySkoQuery.results(skos, search: "AWCA-VAN").map(\.reference) == ["SKO-01187"])
@@ -47,9 +47,9 @@ struct InventoryTests {
     @Test func filtersCombineAcrossSections() {
         var filter = InventorySkoFilter()
         filter.familyCodes = ["BB"]
-        #expect(InventorySkoQuery.results(InventorySampleData.skos, filter: filter).count == 3)
+        #expect(InventorySkoQuery.results(InventoryFixtures.skos, filter: filter).count == 3)
         filter.statuses = [.low]
-        #expect(InventorySkoQuery.results(InventorySampleData.skos, filter: filter).map(\.reference) == ["SKO-00733"])
+        #expect(InventorySkoQuery.results(InventoryFixtures.skos, filter: filter).map(\.reference) == ["SKO-00733"])
         #expect(filter.activeCount == 2)
         #expect(filter.summary == "2 filters · sorted by reference")
     }
@@ -57,15 +57,15 @@ struct InventoryTests {
     @Test func areaAndLocationTypeFiltersLookAtEveryLocation() {
         var filter = InventorySkoFilter()
         filter.areas = [.d]
-        #expect(InventorySkoQuery.results(InventorySampleData.skos, filter: filter).map(\.reference) == ["SKO-01402"])
+        #expect(InventorySkoQuery.results(InventoryFixtures.skos, filter: filter).map(\.reference) == ["SKO-01402"])
         filter = InventorySkoFilter(locationTypes: [.storing])
-        #expect(InventorySkoQuery.results(InventorySampleData.skos, filter: filter).allSatisfy { sko in
+        #expect(InventorySkoQuery.results(InventoryFixtures.skos, filter: filter).allSatisfy { sko in
             sko.locations.contains { $0.type == .storing }
         })
     }
 
     @Test func stockLowFirstSortPutsEmptySkosFirst() {
-        let sorted = InventorySkoQuery.sorted(InventorySampleData.skos.filter { !$0.isAbnormal }, by: .stockLowFirst)
+        let sorted = InventorySkoQuery.sorted(InventoryFixtures.skos.filter { !$0.isAbnormal }, by: .stockLowFirst)
         #expect(sorted.first?.reference == "SKO-00953")
         #expect(sorted.last?.reference == "SKO-01402")
     }
@@ -168,39 +168,10 @@ struct InventoryTests {
     }
 
     @Test func historyFiltersSplitInOutAndAudit() {
-        let movements = InventorySampleData.movements
+        let movements = InventoryFixtures.movements
         #expect(movements.filter(InventoryHistoryFilter.stockIn.includes).map(\.skoReference) == ["SKO-00412"])
         #expect(movements.filter(InventoryHistoryFilter.stockOut.includes).map(\.skoReference) == ["SKO-00733", "SKO-00740"])
         #expect(movements.filter(InventoryHistoryFilter.audit.includes).map(\.skoReference) == ["SKO-00953", "SKO-01402"])
         #expect(movements.filter(InventoryHistoryFilter.all.includes).count == 6)
-    }
-
-    @MainActor
-    @Test func storeAppliesMovesAddsHistoryAndUndoes() throws {
-        let store = InventoryStore()
-        let message = try store.move("SKO-00733", from: "A-03-02", to: "C-04-02", quantity: 10, reason: .warehouseTransfer)
-        #expect(message == "10 units moved to C-04-02")
-        #expect(store.sko(reference: "SKO-00733").location("C-04-02")?.quantity == 16)
-        #expect(store.movements.count == 7)
-        #expect(store.movements[0].kind == .locationTransfer)
-        store.undo()
-        #expect(store.sko(reference: "SKO-00733").location("C-04-02")?.quantity == 6)
-        #expect(store.movements.count == 6)
-        #expect(store.canUndo == false)
-    }
-
-    @MainActor
-    @Test func storeFallsBackToTheFirstSampleForUnknownReferences() {
-        let store = InventoryStore()
-        #expect(store.sko(reference: "SKO-99999").reference == InventorySampleData.skos[0].reference)
-        #expect(store.family(code: "ZZ").code == "BB")
-    }
-
-    @MainActor
-    @Test func storeListsOnlyFreeLocationsToAdd() {
-        let store = InventoryStore()
-        let options = store.availableLocations(for: store.sko(reference: "SKO-00733"), search: "")
-        #expect(!options.contains { $0.code == "A-03-02" || $0.code == "C-04-02" })
-        #expect(options.first?.code == "A-09-04")
     }
 }

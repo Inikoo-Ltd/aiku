@@ -250,7 +250,7 @@ struct DispatchCameraScan<Panel: View>: View {
     let onClose: () -> Void
     let onCode: (String) -> Void
     @ViewBuilder var panel: Panel
-    @State private var hasCamera = DispatchBarcodeCamera.isAvailable
+    private var scanCamera: ScanCameraState
 
     init(
         kicker: String,
@@ -266,43 +266,45 @@ struct DispatchCameraScan<Panel: View>: View {
         self.onClose = onClose
         self.onCode = onCode
         self.panel = panel()
+        scanCamera = ScanCameraState(isCameraChosen: true)
     }
 
     var body: some View {
-        if hasCamera {
-            ZStack {
-                DispatchBarcodeCamera(onCode: onCode)
+        ZStack {
+            if scanCamera.runsCamera {
+                DispatchBarcodeCamera(isTorchOn: scanCamera.isTorchOn, onCode: onCode)
                     .ignoresSafeArea()
-                VStack(spacing: 12) {
-                    topBar
-                    Spacer(minLength: 0)
-                    if let feedback {
-                        ScanFeedbackBanner(tone: feedback.tone, title: feedback.text)
-                            .padding(.horizontal, 16)
-                    }
-                    panelArea
-                }
+            } else {
+                RadialGradient(colors: [Color(hex: 0x374151), Color(hex: 0x111827)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 10, endRadius: 520)
+                    .ignoresSafeArea()
             }
-            .task { hasCamera = await CameraPermission.request() }
-            .hardwareScanner(onCode: onCode)
-            .accessibilityIdentifier("dispatch.camera")
-        } else {
-            CameraScanScreen(
-                kicker: kicker,
-                title: title,
-                hint: "The camera can’t scan here. Close it and type or scan the barcode in the field.",
-                onClose: onClose
-            ) {
+            VStack(spacing: 12) {
+                topBar
+                Spacer(minLength: 0)
+                if let reason = scanCamera.scannerReady {
+                    ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                } else if scanCamera.showsCameraBlocked {
+                    CameraBlockedNotice()
+                } else if scanCamera.cannotScanBarcodes {
+                    Text("The camera can’t scan here. Close it and type or scan the barcode in the field.")
+                        .font(.aiku(14))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                }
+                Spacer(minLength: 0)
                 if let feedback {
                     ScanFeedbackBanner(tone: feedback.tone, title: feedback.text)
+                        .padding(.horizontal, 16)
                 }
-            } panel: {
-                panel
-                AikuButton("Done", kind: .tertiary, action: onClose)
-                    .accessibilityIdentifier("dispatch.scan.done")
+                panelArea
             }
-            .hardwareScanner(onCode: onCode)
         }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
+        }
+        .hardwareScanner(onCode: onCode)
+        .accessibilityIdentifier("dispatch.camera")
     }
 
     private var topBar: some View {
@@ -326,7 +328,11 @@ struct DispatchCameraScan<Panel: View>: View {
             .padding(.vertical, 4)
             .background(AikuColor.scrim, in: Capsule())
             .frame(maxWidth: .infinity)
-            Color.clear.frame(width: 44, height: 44)
+            if scanCamera.offersTorch {
+                ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -350,13 +356,66 @@ struct DispatchCameraScan<Panel: View>: View {
     }
 }
 
+struct DispatchInlineCamera: View {
+    let onCode: (String) -> Void
+    private var scanCamera: ScanCameraState
+
+    init(onCode: @escaping (String) -> Void) {
+        self.onCode = onCode
+        scanCamera = ScanCameraState(isCameraChosen: true)
+    }
+
+    var body: some View {
+        Group {
+            if let reason = scanCamera.scannerReady {
+                ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
+                    .background(Color(hex: 0x111827), in: RoundedRectangle(cornerRadius: 12))
+            } else if scanCamera.showsCameraBlocked {
+                CameraBlockedNotice()
+            } else {
+                ZStack {
+                    if scanCamera.runsCamera {
+                        DispatchBarcodeCamera(isTorchOn: scanCamera.isTorchOn, onCode: onCode)
+                    } else if scanCamera.cannotScanBarcodes {
+                        Text("The camera can’t scan here. Close it and type or scan the barcode in the field.")
+                            .font(.aiku(14))
+                            .foregroundStyle(AikuColor.text3)
+                            .multilineTextAlignment(.center)
+                            .padding(16)
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .background(AikuColor.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(AikuColor.borderStrong))
+                .overlay(alignment: .topTrailing) {
+                    if scanCamera.offersTorch {
+                        ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+                            .padding(8)
+                    }
+                }
+            }
+        }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
+        }
+        .accessibilityIdentifier("dispatch.inlineCamera")
+    }
+}
+
 struct DispatchBarcodeCamera: UIViewControllerRepresentable {
     static let repeatDelay: TimeInterval = 1.5
 
+    var isTorchOn = false
     let onCode: (String) -> Void
 
-    static var isAvailable: Bool {
-        DataScannerViewController.isSupported && DataScannerViewController.isAvailable
+    static var isSupported: Bool {
+        DataScannerViewController.isSupported
     }
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
@@ -369,15 +428,18 @@ struct DispatchBarcodeCamera: UIViewControllerRepresentable {
         )
         scanner.delegate = context.coordinator
         try? scanner.startScanning()
+        CameraTorch.light(isTorchOn, for: context.coordinator)
         return scanner
     }
 
     func updateUIViewController(_ controller: DataScannerViewController, context: Context) {
         context.coordinator.onCode = onCode
+        CameraTorch.light(isTorchOn, for: context.coordinator)
     }
 
     static func dismantleUIViewController(_ controller: DataScannerViewController, coordinator: Coordinator) {
         controller.stopScanning()
+        CameraTorch.light(false, for: coordinator)
     }
 
     func makeCoordinator() -> Coordinator {

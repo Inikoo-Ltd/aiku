@@ -56,5 +56,6 @@ private struct LocationsMovementsList: View {
             await feed.reload(apiClient: apiClient)
         }
         .screenRefreshable { await feed.reload(apiClient: apiClient) }
+        .reloadOnReturnToApp { await feed.reload(apiClient: apiClient) }
     }
 }

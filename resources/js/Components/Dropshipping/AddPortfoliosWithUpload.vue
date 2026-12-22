@@ -65,14 +65,6 @@ const onSubmitAddPortfolios = async (idProduct: number[]) => {
             router.reload({only: ['pageHead', 'products']})
             emits('onDone')
 
-            // notify({
-            //     title: ctrans("Success!"),
-            //     text: ctrans("Successfully added portfolios"),
-            //     type: "success"
-            // })
-			// props.step.current = 1
-            // isOpenModalPortfolios.value = false
-            // idxSubmitSuccess.value += 1
         },
         onFinish: () => isLoadingSubmit.value = false
     })
@@ -125,7 +117,6 @@ const fetchIndexUnuploadedPortfolios = async () => {
 }
 
 watch(() => props.step.current, async (newStep, oldStep) => {
-	// console.log('Step changed to:', oldStep, newStep)
 	if (newStep === 1 || newStep === 2) {
 		fetchIndexUnuploadedPortfolios()
 	}
@@ -146,7 +137,6 @@ const updateSelectedProducts = async (portfolio: { id: number }, modelData: {}, 
 			), modelData
 		)
 
-        // console.log('11111 Portfolio updated successfully:', response.data)
         recentlyUpdatedProduct.value = response.data
 		set(listState.value, [portfolio.id, section], 'success')
 	} catch (error) {
@@ -170,7 +160,6 @@ const bulkUpload = () => {
 		},
 		{
 			preserveScroll: true,
-			// onBefore: () => isLoadingUpload.value = true,
 			onStart: () => {
 				isLoadingBulkDeleteUpload.value = true
 			},
@@ -179,11 +168,6 @@ const bulkUpload = () => {
 					set(progressToUploadToShopify.value, [product.id], 'loading')
 				})
 				selectedPortfoliosToSync.value = []
-				// notify({
-				// 	title: ctrans("Success!"),
-				// 	text: ctrans("Successfully uploaded portfolios"),
-				// 	type: "success",
-				// })
 			},
 			onFinish: () => {
 				isLoadingBulkDeleteUpload.value = false
@@ -206,14 +190,10 @@ const bulkDelete = () => {
 		},
 		{
 			preserveScroll: true,
-			// onBefore: () => isLoadingUpload.value = true,
 			onStart: () => {
 				isLoadingBulkDeleteUpload.value = true
 			},
 			onSuccess: () => {
-				// selectedPortfoliosToSync.value.forEach((product) => {
-				// 	set(progressToUploadToShopify.value, [product.id], 'loading')
-				// })
 				portfoliosList.value = portfoliosList.value.filter(
 					(portfolio) => !selectedPortfoliosToSync.value.some((p: any) => p.id === portfolio.id)
 				)
@@ -257,38 +237,9 @@ onMounted(() => {
                     {{ ctrans("Names and descriptions are added in :language", { language: productTextsLanguage }) }}
                 </div>
             </div>
-<!--            <div class="relative text-right">-->
-<!--                <Button-->
-<!--                    v-if="step.current == 0"-->
-<!--                    @click="step.current = 1"-->
-<!--                    :disabled="isLoadingSubmit"-->
-<!--                    :label="ctrans('Skip to edit products')"-->
-<!--                    iconRight="fal fa-arrow-right"-->
-<!--                    type="tertiary"-->
-<!--                />-->
-<!--            </div>-->
         </div>
 
         <!-- Head: step 1 (Edit portfolios) -->
-        <!-- <div v-if="step.current == 1" class="grid grid-cols-4">
-            <div class="relative">
-                <Button
-                    v-if="step.current == 1"
-                    @click="step.current = 0"
-                    :label="ctrans('Add products')"
-                    icon="fal fa-arrow-left"
-                    type="tertiary"
-                />
-            </div>
-            <div class="text-center col-span-2">
-                <div class="font-bold text-2xl">{{ ctrans("Edit portfolios") }}</div>
-                <div class="text-gray-500 text-sm italic tracking-wide">
-                    {{ `Edit the portfolios before syncing them to ${platform_data.name} if needed` }}
-                </div>
-            </div>
-            <div class="relative text-right">
-            </div>
-        </div> -->
 
         <!-- Head: step 2 (Sync to Shopify) -->
         <div v-if="step.current == 1" class="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -304,21 +255,12 @@ onMounted(() => {
             <div class="text-center col-span-2">
                 <div class="font-bold text-2xl">{{ `Sync to ${platform_data.name}` }}</div>
                 <div class="text-gray-500 text-sm italic tracking-wide">
-                    <!-- {{ ctrans("You can select them via checkbox to bulk syncing or sync 1 by 1.") }} -->
                     {{ ctrans("All you see is unsynced products. You can remove or sync it all in one click.") }}
                 </div>
             </div>
 
             <div class="xcol-start-2 xmd:col-start-auto relative space-x-2 space-y-1 text-right">
                 <!-- Button: bulk delete -->
-<!--                <Button-->
-<!--                    v-if="portfoliosList?.length"-->
-<!--                    @click="() => bulkDelete()"-->
-<!--                    :label="ctrans('Remove all unsynced products') + ' (' + portfoliosList?.length + ')'"-->
-<!--                    type="delete"-->
-<!--                    size="s"-->
-<!--                    :loading="isLoadingBulkDeleteUpload"-->
-<!--                />-->
 
             </div>
         </div>
@@ -361,40 +303,6 @@ onMounted(() => {
         </KeepAlive>
 
         <!-- 1: Edit Product -->
-        <!-- <KeepAlive>
-            <div v-if="step.current === 1">
-                <div class="relative px-4 min-h-[200px] max-h-[600px] mt-4 overflow-y-auto mb-4">
-                    <div v-if="stepLoading" class="absolute inset-0 flex items-center justify-center bg-white bg-opacity-50 text-7xl">
-                        <LoadingIcon />
-                    </div>
-                    <PortfoliosStepEdit
-                        v-else-if="portfoliosList?.length"
-                        :portfolios="portfoliosList"
-                        @updateSelectedProducts="updateSelectedProducts"
-                        :listState
-                        amounted="() => fetchIndexUnuploadedPortfolios()"
-                        :recentlyUpdatedProduct
-                    />
-                    <EmptyState
-                        v-else
-                        :data="{
-                            title: ctrans('No portfolios selected'),
-                        }"
-                    />
-                </div>
-                <div v-if="portfoliosList?.length" class="border-t border-gray-300 pt-4 w-full">
-                    <Button
-                        v-if="step.current == 1"
-                        @click="step.current = 2"
-                        xlabel="ctrans('Next step (sync to Shopify)')"
-                        :label="`Next step (sync to ${platform_data.name})`"
-                        full
-                        iconRight="fal fa-arrow-right"
-                        type="primary"
-                    />
-                </div>
-            </div>
-        </KeepAlive> -->
 
         <!-- 2: Upload product to Shopify -->
         <KeepAlive>
@@ -402,8 +310,6 @@ onMounted(() => {
                 <div class="px-4 h-[600px] mt-4 overflow-y-auto mb-4">
                     <!-- Section: Alert if Platform not connected yet -->
                     <Message v-if="!is_platform_connected" severity="error" class="my-4 ">
-                        <!-- <template #icon>
-                        </template> -->
                         
                         <div class="ml-2 font-normal flex flex-col gap-x-4 items-center sm:flex-row justify-between w-full">
                             <div>

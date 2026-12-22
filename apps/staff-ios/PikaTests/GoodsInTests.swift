@@ -262,4 +262,48 @@ struct GoodsInTests {
 
         #expect(GoodsInCloseDeliverySheet.quantities(line) == "Expected 33 · Received 35.5")
     }
+
+    private let placeLocations = [
+        MobileGoodsInItemLocation(locationOrgStockId: 70, location: MobileGoodsInPlaceRef(id: 7, code: "4W11"), type: "picking"),
+        MobileGoodsInItemLocation(locationOrgStockId: 80, location: MobileGoodsInPlaceRef(id: 8, code: "4W12"), type: "storing"),
+    ]
+
+    @Test func anotherLocationIsOfferedOnlyOnline() {
+        #expect(GoodsInPlaceOffline.offersAnotherLocation(isOnline: true))
+        #expect(!GoodsInPlaceOffline.offersAnotherLocation(isOnline: false))
+    }
+
+    @Test func aScannedLinkedLocationIsChosenOnlineAndOffline() {
+        #expect(GoodsInPlaceOffline.scanned(" 4w12 ", locations: placeLocations, isOnline: true) == .link(locationOrgStockID: 80))
+        #expect(GoodsInPlaceOffline.scanned("4W11", locations: placeLocations, isOnline: false) == .link(locationOrgStockID: 70))
+    }
+
+    @Test func aScannedUnlinkedLocationIsLookedUpOnlineAndRejectedOffline() {
+        #expect(GoodsInPlaceOffline.scanned("9Z99", locations: placeLocations, isOnline: true) == .lookUp(code: "9Z99"))
+        #expect(GoodsInPlaceOffline.scanned("9Z99", locations: placeLocations, isOnline: false) == .rejected)
+        #expect(GoodsInPlaceOffline.scanned("9Z99", locations: [], isOnline: false) == .rejected)
+    }
+
+    @Test func anotherLocationPickedOnlineIsNoTargetOffline() {
+        let picked = GoodsInPickedLocation(id: 9, code: "9Z99")
+        #expect(GoodsInPlaceOffline.target(choice: .another, locations: placeLocations, picked: picked, isOnline: true) == .location(locationID: 9, code: "9Z99"))
+        #expect(GoodsInPlaceOffline.target(choice: .another, locations: placeLocations, picked: picked, isOnline: false) == nil)
+        #expect(GoodsInPlaceOffline.target(choice: .another, locations: placeLocations, picked: nil, isOnline: true) == nil)
+    }
+
+    @Test func aPickedLocationTheSkoIsAlreadyInPlacesThroughItsLink() {
+        let picked = GoodsInPickedLocation(id: 8, code: "4W12")
+        #expect(GoodsInPlaceOffline.target(choice: .another, locations: placeLocations, picked: picked, isOnline: true) == .link(locationOrgStockID: 80, code: "4W12"))
+    }
+
+    @Test func aLinkedLocationStaysTheTargetOffline() {
+        #expect(GoodsInPlaceOffline.target(choice: .link(locationOrgStockID: 70), locations: placeLocations, picked: nil, isOnline: false) == .link(locationOrgStockID: 70, code: "4W11"))
+        #expect(GoodsInPlaceOffline.target(choice: .link(locationOrgStockID: 99), locations: placeLocations, picked: nil, isOnline: false) == nil)
+    }
+
+    @Test func addExtraButtonKeepsAFractionOfAnSko() {
+        #expect(GoodsInAddExtraItemSheet.addTitle(quantity: 3, skoCode: "SOAP-01", packedIn: 6) == "Add 3 SKOs of SOAP-01")
+        let fraction = GoodsInAddExtraItemSheet.addTitle(quantity: 100.5, skoCode: "SOAP-01", packedIn: nil)
+        #expect(fraction == "Add \(FractionGlyphs.apply("100 1/2")) SKOs of SOAP-01")
+    }
 }

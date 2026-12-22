@@ -55,8 +55,6 @@ watch(selectedState, (state) => {
                             <RadioGroupLabel as="span" class="select-none font-medium">{{ option.title }}</RadioGroupLabel>
                             <RadioGroupDescription as="span" class="select-none text-xs text-gray-400">{{ option.description }}</RadioGroupDescription>
                         </div>
-                        <!-- <FontAwesomeIcon icon='far fa-check' :class="[!checked ? 'invisible' : '', 'h-4 w-4 text-indigo-600']" aria-hidden="true" /> -->
-                        <!-- <span :class="[active ? 'border' : 'border-2', compareObjects(form[fieldName], option) ? 'border-indigo-600' : 'border-transparent', 'pointer-events-none absolute -inset-px rounded-lg']" aria-hidden="true" /> -->
                     </div>
                 </RadioGroupOption>
             </div>

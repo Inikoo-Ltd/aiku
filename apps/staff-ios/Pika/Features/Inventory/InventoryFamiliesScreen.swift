@@ -5,63 +5,23 @@ struct InventoryFamiliesScreen: View {
     @Environment(Session.self) private var session
     @State private var state: InventoryFamilyState = .active
     @State private var search = ""
-    @State private var isScanning = false
-    @State private var focusAfterScan = false
     @FocusState private var isSearchFocused: Bool
     @Environment(\.apiClient) private var apiClient
     @State private var warehouseStore = WarehouseStore.shared
     @State private var feed = InventoryFamiliesFeed.shared
-    private let store = InventoryStore.shared
 
     private var request: InventoryFamiliesRequest? {
         warehouseStore.selected.map { InventoryFamiliesRequest(warehouseID: $0.id, state: state, search: search.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
-    private var isRemote: Bool { warehouseStore.selected != nil }
-
     var body: some View {
-        let families = isRemote ? feed.families : store.families(in: state, search: search)
         AppScreen(title: "SKO families", kicker: L10n.format("Inventory · %@", session.warehouseLabel)) {
             ModuleTabs(.inventory, current: .skoFamilies)
         } content: {
-            InventoryScopeChips(
-                options: InventoryFamilyState.allCases,
-                selection: state,
-                title: \.title,
-                count: { option in
-                    let count = isRemote ? (feed.counts[option] ?? 0) : store.familyCount(option)
-                    return count > 0 ? count : nil
-                },
-                onSelect: { state = $0 }
-            )
-            InventorySearchField(text: $search, placeholder: "Code or name", isFocused: $isSearchFocused) {
-                isScanning = true
-            }
-            if isRemote, let message = feed.loadError {
-                InlineAlert(title: "Couldn’t load SKO families", problem: message)
-            }
-            if families.isEmpty, isRemote, feed.isLoading || feed.loadedRequest != request {
-                ProgressView()
-                    .frame(maxWidth: .infinity, minHeight: 88)
-                    .accessibilityLabel("Loading SKO families")
-            } else if families.isEmpty {
-                EmptyState(
-                    icon: .skoFamilies,
-                    title: search.isEmpty ? state.emptyTitle : L10n.format("No families match “%@”", search),
-                    message: search.isEmpty ? nil : "Try a different code or name."
-                )
+            if request == nil {
+                InventoryNoWarehouseState()
             } else {
-                CardList(families) { family in
-                    ListRow(family.title, subtitle: family.subtitle, icon: .sko, iconTone: .info) {
-                        router.open(InventoryRoute.family(code: family.code))
-                    }
-                    .accessibilityIdentifier("inventory.family.\(family.code)")
-                }
-                if isRemote, feed.hasMorePages {
-                    LocationsLoadMoreRow(isLoading: feed.isLoadingMore, page: feed.currentPage) {
-                        await feed.loadNextPage(apiClient: apiClient)
-                    }
-                }
+                familiesContent
             }
         }
         .task(id: request) {
@@ -72,26 +32,52 @@ struct InventoryFamiliesScreen: View {
             }
             await feed.reload(request, apiClient: apiClient)
         }
-        .fullScreenCover(isPresented: $isScanning, onDismiss: focusSearchIfNeeded) {
-            InventoryScanCover(
-                kicker: L10n.format("SKO families · %@", session.warehouseLabel),
-                onClose: { isScanning = false },
-                onScan: {
-                    isScanning = false
-                    router.open(InventoryRoute.sko(reference: store.skos[0].reference))
-                },
-                onTypeCode: {
-                    focusAfterScan = true
-                    isScanning = false
-                }
-            )
+        .reloadOnReturnToApp {
+            guard let request else { return }
+            await feed.reload(request, apiClient: apiClient)
         }
     }
 
-    private func focusSearchIfNeeded() {
-        guard focusAfterScan else { return }
-        focusAfterScan = false
-        isSearchFocused = true
+    @ViewBuilder
+    private var familiesContent: some View {
+        let families = feed.families
+        InventoryScopeChips(
+            options: InventoryFamilyState.allCases,
+            selection: state,
+            title: \.title,
+            count: { option in
+                let count = feed.counts[option] ?? 0
+                return count > 0 ? count : nil
+            },
+            onSelect: { state = $0 }
+        )
+        InventorySearchField(text: $search, placeholder: "Code or name", isFocused: $isSearchFocused)
+        if let message = feed.loadError {
+            InlineAlert(title: "Couldn’t load SKO families", problem: message)
+        }
+        if families.isEmpty, feed.isLoading || feed.loadedRequest != request {
+            ProgressView()
+                .frame(maxWidth: .infinity, minHeight: 88)
+                .accessibilityLabel("Loading SKO families")
+        } else if families.isEmpty {
+            EmptyState(
+                icon: .skoFamilies,
+                title: search.isEmpty ? state.emptyTitle : L10n.format("No families match “%@”", search),
+                message: search.isEmpty ? nil : "Try a different code or name."
+            )
+        } else {
+            CardList(families) { family in
+                ListRow(family.title, subtitle: family.subtitle, icon: .sko, iconTone: .info) {
+                    router.open(InventoryRoute.family(code: family.code))
+                }
+                .accessibilityIdentifier("inventory.family.\(family.code)")
+            }
+            if feed.hasMorePages {
+                LocationsLoadMoreRow(isLoading: feed.isLoadingMore, page: feed.currentPage) {
+                    await feed.loadNextPage(apiClient: apiClient)
+                }
+            }
+        }
     }
 }
 
@@ -119,7 +105,9 @@ struct InventoryFamilyDetailScreen: View {
                 }
             }
         } else {
-            InventorySampleFamilyDetail(code: code)
+            AppScreen(title: code, kicker: "Stock family") {
+                InventoryNoWarehouseState()
+            }
         }
     }
 
@@ -185,33 +173,8 @@ private struct InventoryRemoteFamilyDetail: View {
         .task {
             await feed.reload(apiClient: apiClient)
         }
-    }
-}
-
-private struct InventorySampleFamilyDetail: View {
-    @Environment(AppRouter.self) private var router
-    let code: String
-    private let store = InventoryStore.shared
-
-    var body: some View {
-        let family = store.family(code: code)
-        let skos = InventorySkoQuery.sorted(store.skos(inFamily: family.code), by: .reference)
-        AppScreen(title: family.title, kicker: L10n.format("Stock family · %@", L10n.text(family.state.title))) {
-            StatGrid(columns: 3) {
-                StatTile("\(family.skoCount)", label: "SKOs")
-                StatTile(family.stockValueLabel, label: "Stock value")
-                StatTile(family.coverLabel, label: "Cover")
-            }
-            SectionHeading("SKOs")
-            if skos.isEmpty {
-                EmptyState(icon: .sko, title: "No SKOs in this family yet")
-            } else {
-                CardList(skos) { sko in
-                    InventorySkoRow(reference: sko.reference, chip: sko.listChip, subtitle: sko.name, quantity: sko.stock) {
-                        router.open(InventoryRoute.sko(reference: sko.reference))
-                    }
-                }
-            }
+        .reloadOnReturnToApp {
+            await feed.reload(apiClient: apiClient)
         }
     }
 }

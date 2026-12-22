@@ -1177,6 +1177,10 @@ defineExpose({ focusComposer })
     gap: 2px;
 }
 
+.day-group:first-of-type {
+    margin-top: auto;
+}
+
 .day-group:has(> .day)::before {
     content: "";
     position: absolute;

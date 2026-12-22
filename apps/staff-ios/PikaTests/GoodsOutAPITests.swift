@@ -465,10 +465,21 @@ struct GoodsOutAPITests {
     }
 
     @MainActor
-    @Test func signingOutGoesBackToSampleData() throws {
+    @Test("Signing out or losing the warehouse leaves no delivery notes, no sample data")
+    func signingOutLeavesNoSampleData() throws {
         let store = try remoteStore(calls: GoodsOutCalls())
         store.configure(userID: nil, warehouse: nil, currentUser: "")
         #expect(store.isRemote == false)
-        #expect(store.notes == GoodsOutSampleData.notes)
+        #expect(store.notes.isEmpty)
+        #expect(store.listResults.isEmpty)
+        #expect(store.trolleys.isEmpty)
+        #expect(store.pickedBays.isEmpty)
+        #expect(store.pickers.isEmpty)
+        #expect(store.note("AR24816") == nil)
+
+        let fresh = GoodsOutStore()
+        #expect(!fresh.isRemote)
+        #expect(fresh.notes.isEmpty)
+        #expect(fresh.backlogRows.isEmpty)
     }
 }

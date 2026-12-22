@@ -9,7 +9,6 @@
 namespace App\Actions\Catalogue\Product\UI;
 
 use App\Actions\Catalogue\Product\CheckProductWebpage;
-use App\Enums\Web\ModelHasContent\ModelHasContentTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Web\CrawlPage;
 use Illuminate\Support\Collection;

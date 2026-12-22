@@ -22,7 +22,6 @@ import { Table as TSTable } from '@/types/Table'
 import { useTabChange } from "@/Composables/tab-change"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
-// import { Message } from "primevue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import RetinaApiShowcase from "@/Components/Tables/Retina/RetinaApiShowcase.vue"
 library.add()
@@ -40,9 +39,7 @@ const props = defineProps<{
         current: string
 		navigation: {}
     }
-	// dataTable: {
 
-	// }
 	routes: {
 		create_token: routeType
 	}
@@ -55,13 +52,8 @@ const isModalApiToken = ref(false);
 const newToken = ref("");
 const isLoadingGenerate = ref(false);
 const isReadOnlyToken = ref(false);
-// const isNewRegenerate = ref(false);
 const onGenerateApiToken = async () => {
     isLoadingGenerate.value = true;
-
-    // if (isRegenerate) {
-    //     isNewRegenerate.value = true;
-    // }
 
     try {
         const data = await axios.post(
@@ -106,7 +98,6 @@ const onClickCopyButton = async (text: string) => {
 const component = computed(() => {
     const components: Component = {
         showcase: RetinaApiShowcase,
-        // api_tokens: RetinaApiShowcase,
         api_tokens: RetinaTableApiKey,
         api_requests: RetinaTableApiRequests,
         history: TableHistories,
@@ -148,11 +139,6 @@ const component = computed(() => {
     <component :is="component" :data="props[currentTab as keyof typeof props]" :tab="currentTab" @generate-token="() => isModalApiToken = true"></component>
 
 
-	<!-- <RetinaTableApiKey
-		:data="data.api_tokens"
-		:tab="tabs.current"
-	/> -->
-
 	<Modal :isOpen="isModalApiToken" @onClose="() => (isModalApiToken = false)" width="w-fit max-w-xl"
 		height="h-[500px]">
 
@@ -190,10 +176,6 @@ const component = computed(() => {
                     </div>
 
 
-                    <!-- <div @click="() => onGenerateApiToken(true)" v-tooltip="ctrans('Regenerate API Token')" class="text-gray-400 hover:text-gray-700 cursor-pointer">
-                        <LoadingIcon v-if="isNewRegenerate" />
-                        <FontAwesomeIcon v-else icon="fal fa-sync-alt" class="" fixed-width aria-hidden="true" />
-                    </div> -->
                 </div>
 
                 <div class="mt-2 text-amber-500 text-sm items-center gap-x-2 text-center">

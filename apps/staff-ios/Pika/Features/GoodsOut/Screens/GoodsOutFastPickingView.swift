@@ -9,7 +9,9 @@ struct GoodsOutFastPickingView: View {
     private let store = GoodsOutStore.shared
 
     var body: some View {
-        if let note = store.note(reference) {
+        if !store.isRemote {
+            GoodsOutNoWarehouseScreen(title: reference)
+        } else if let note = store.note(reference) {
             ScreenScaffold(showsTabBar: false, spacing: 12) {
                 header(note)
             } content: {
@@ -31,7 +33,11 @@ struct GoodsOutFastPickingView: View {
             .aikuSheet(item: $activeSheet) { sheet in
                 if case .pickedBay = sheet {
                     GoodsOutPickedBaySheet(note: note, setsPicked: true, close: { activeSheet = nil }) { updated in
-                        goToPacking(updated)
+                        openNote(updated.reference)
+                    }
+                } else if case .confirm(let key) = sheet {
+                    GoodsOutConfirmActionSheet(note: note, key: key, close: { activeSheet = nil }) {
+                        openNote(note.reference)
                     }
                 } else {
                     GoodsOutNoteSheetView(sheet: sheet, reference: note.reference, present: { activeSheet = $0 }, close: { activeSheet = nil })
@@ -114,15 +120,7 @@ struct GoodsOutFastPickingView: View {
         if note.state == .picking {
             if note.allLinesHandled {
                 AikuButton("All handled · Go to packing", isLoading: store.isWorking(on: note.reference)) {
-                    if note.isRemote {
-                        finishRemote(note)
-                    } else if note.channel.skipsPacking || note.hasWaitingLines {
-                        let previous = store.setAsPicked(note.reference, bay: nil)
-                        GoodsOutFeedback.done(L10n.format("%@ set as %@", note.reference, (store.note(note.reference)?.state ?? .picked).title.lowercased()), previous: previous, toasts: toasts)
-                        router.replace(with: GoodsOutRoute.deliveryNote(reference: note.reference))
-                    } else {
-                        activeSheet = .pickedBay(setsPicked: true)
-                    }
+                    finish(note)
                 }
                 .accessibilityIdentifier("goodsOut.goToPacking")
             } else {
@@ -141,29 +139,23 @@ struct GoodsOutFastPickingView: View {
         note.remote?.settings.allowPickerSetNotPicked ?? true
     }
 
-    private func finishRemote(_ note: GoodsOutDeliveryNote) {
-        let reference = note.reference
-        if note.action(.setAsPicked) != nil {
+    private func finish(_ note: GoodsOutDeliveryNote) {
+        switch note.fastPickingFinish {
+        case .chooseBay:
             activeSheet = .pickedBay(setsPicked: true)
-        } else if let action = note.action(.putBackIncompleteSets) ?? note.action(.setAsPacked) {
-            let request: GoodsOutNoteAction = action.key == GoodsOutActionKey.setAsPacked.rawValue ? .post("set-as-packed") : .putBackIncompleteSets
-            GoodsOutRun.action(request, on: reference, fallback: action.label, toasts: toasts) {
-                router.replace(with: GoodsOutRoute.deliveryNote(reference: reference))
+        case .confirm(let key):
+            guard OfflineWork.shared.isOnline else {
+                router.open(GoodsOutRoute.onlineOnly(reference: note.reference))
+                return
             }
-        } else {
-            router.replace(with: GoodsOutRoute.deliveryNote(reference: reference))
+            activeSheet = .confirm(key)
+        case .openNote:
+            openNote(note.reference)
         }
     }
 
-    private func goToPacking(_ note: GoodsOutDeliveryNote) {
-        if note.isRemote {
-            router.replace(with: GoodsOutRoute.deliveryNote(reference: note.reference))
-            return
-        }
-        if note.state == .picked {
-            store.startPacking(note.reference)
-        }
-        router.replace(with: GoodsOutRoute.deliveryNote(reference: note.reference))
+    private func openNote(_ reference: String) {
+        router.replace(with: GoodsOutRoute.deliveryNote(reference: reference))
     }
 
     private func pickAction(_ note: GoodsOutDeliveryNote, _ line: GoodsOutLine) -> GoodsOutSwipeAction {
@@ -185,12 +177,8 @@ struct GoodsOutFastPickingView: View {
     }
 
     private func pickAll(_ note: GoodsOutDeliveryNote, _ line: GoodsOutLine) {
-        if let lineID = line.apiID {
-            sendInBackground(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), line: line, change: .pickAll, on: note.reference)
-            return
-        }
-        let previous = store.pickAll(note.reference, line: line.id)
-        GoodsOutFeedback.done(L10n.format("%@ picked ×%lld", line.sko, line.remaining), previous: previous, toasts: toasts)
+        guard let lineID = line.apiID else { return }
+        sendInBackground(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), line: line, change: .pickAll, on: note.reference)
     }
 
     private func sendInBackground(_ action: GoodsOutNoteAction, line: GoodsOutLine, change: GoodsOutQuickLineChange, on reference: String) {
@@ -208,12 +196,8 @@ struct GoodsOutFastPickingView: View {
     }
 
     private func notPicked(_ note: GoodsOutDeliveryNote, _ line: GoodsOutLine) {
-        if let lineID = line.apiID {
-            sendInBackground(.notPicked(line: lineID, quantity: nil, reason: .outOfStock, note: nil), line: line, change: .notPicked(.outOfStock), on: note.reference)
-            return
-        }
-        let previous = store.markNotPicked(note.reference, line: line.id, reason: .outOfStock)
-        GoodsOutFeedback.done(L10n.format("%@ not picked · out of stock", line.sko), tone: .danger, previous: previous, toasts: toasts)
+        guard let lineID = line.apiID else { return }
+        sendInBackground(.notPicked(line: lineID, quantity: nil, reason: .outOfStock, note: nil), line: line, change: .notPicked(.outOfStock), on: note.reference)
     }
 }
 

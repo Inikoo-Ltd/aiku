@@ -9,7 +9,6 @@
 namespace App\Actions\Production\RawMaterial\UI;
 
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Production\RawMaterial\RawMaterialTypeEnum;
 use App\Enums\Production\RawMaterial\RawMaterialUnitEnum;
 use App\Http\Resources\Fulfilment\PalletResource;

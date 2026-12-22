@@ -39,6 +39,7 @@ struct DispatchPickedBaysView: View {
             DispatchNote("Picked goods wait here for packing, or until missing products arrive.")
         }
         .screenRefreshable { await reload() }
+        .reloadOnReturnToApp { await reload() }
         .onAppear { appearance += 1 }
         .task(id: ListLoadKey(request: warehouseStore.selectedID, appearance: appearance)) { await reload() }
         .aikuSheet(item: $openBay) { bay in

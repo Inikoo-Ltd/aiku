@@ -5,7 +5,7 @@ import Testing
 @MainActor
 struct InventoryStockConfirmTests {
     private var rose: InventorySko {
-        InventorySampleData.skos.first { $0.reference == "SKO-00733" }!
+        InventoryFixtures.skos.first { $0.reference == "SKO-00733" }!
     }
 
     private var fractionalRose: InventorySko {

@@ -8,10 +8,14 @@ struct GoodsOutScanToPickView: View {
     @State private var focusLine: GoodsOutLine.ID?
     @State private var amount = 1
     @State private var scannedCounts: [String: Int] = [:]
+    @State private var isCameraOn = false
+    @AppStorage(ScanSettingsKey.inputMode) private var inputMode = ScanInputMode.automatic
     private let store = GoodsOutStore.shared
 
     var body: some View {
-        if let note = store.note(reference) {
+        if !store.isRemote {
+            GoodsOutNoWarehouseScreen(title: "Scan to pick")
+        } else if let note = store.note(reference) {
             AppScreen(title: "Scan to pick", kicker: L10n.format("Delivery note %@ · %lld / %lld picked", note.reference, note.pickedUnits, note.units)) {
                 content(note)
             } footer: {
@@ -20,6 +24,11 @@ struct GoodsOutScanToPickView: View {
             .hardwareScanner(isEnabled: note.state == .picking) { code in
                 if let current = store.note(reference) {
                     scan(code, in: current)
+                }
+            }
+            .onAppear {
+                if inputMode == .camera, DispatchBarcodeCamera.isSupported {
+                    isCameraOn = true
                 }
             }
         }
@@ -40,17 +49,12 @@ struct GoodsOutScanToPickView: View {
             GoodsOutScanPromptCard(
                 title: "Listening · camera or Bluetooth scanner",
                 location: line.pickLocation,
-                detail: L10n.format("Each scan picks 1 · tap here to simulate a scan of %@", line.sko)
-            ) {
-                scan(line.barcode ?? line.sko, in: note)
-            }
-            .accessibilityIdentifier("goodsOut.simulateScan")
-            if !note.isRemote {
-                LinkButton("Simulate a scan of the wrong item", size: 13) {
-                    scan(GoodsOutScanLogEntry.wrongItemCode(for: note), in: note)
-                }
-                .frame(minHeight: 44)
-            }
+                detail: listeningDetail(line, in: note)
+            )
+            .accessibilityIdentifier("goodsOut.scanToPick.listening")
+        }
+        if note.state == .picking, DispatchBarcodeCamera.isSupported {
+            camera
         }
         GoodsOutSectionTitle(title: "Scanned")
         if log.isEmpty {
@@ -99,12 +103,8 @@ struct GoodsOutScanToPickView: View {
             }
             AikuButton(L10n.format("Pick all %lld", line.remaining), icon: .checkDouble, kind: .secondary, isLoading: store.isWorking(on: note.reference)) {
                 amount = 1
-                if let lineID = line.apiID {
-                    GoodsOutRun.action(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, line.remaining), toasts: toasts)
-                    return
-                }
-                let previous = store.pickAll(note.reference, line: line.id)
-                GoodsOutFeedback.done(L10n.format("%@ picked ×%lld", line.sko, line.remaining), previous: previous, toasts: toasts)
+                guard let lineID = line.apiID else { return }
+                GoodsOutRun.action(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, line.remaining), toasts: toasts)
             }
             .accessibilityIdentifier("goodsOut.scan.pickAll")
             HStack(spacing: 6) {
@@ -118,16 +118,12 @@ struct GoodsOutScanToPickView: View {
                 stepButton("+", label: "More", isEnabled: pickAmount < line.remaining) { amount = pickAmount + 1 }
                 AikuButton(L10n.format("Pick %lld", pickAmount), kind: .primary, size: .regular) {
                     amount = 1
-                    if let lineID = line.apiID {
-                        guard let location = line.defaultStockLocation?.locationOrgStockID else {
-                            toasts.show(L10n.format("No location of %@ holds stock", line.sko), tone: .warn)
-                            return
-                        }
-                        GoodsOutRun.action(.pick(line: lineID, locationOrgStockID: location, quantity: Double(pickAmount)), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, pickAmount), toasts: toasts)
+                    guard let lineID = line.apiID else { return }
+                    guard let location = line.defaultStockLocation?.locationOrgStockID else {
+                        toasts.show(L10n.format("No location of %@ holds stock", line.sko), tone: .warn)
                         return
                     }
-                    let previous = store.pick(note.reference, line: line.id, quantity: pickAmount)
-                    GoodsOutFeedback.done(L10n.format("%@ picked ×%lld", line.sko, pickAmount), previous: previous, toasts: toasts)
+                    GoodsOutRun.action(.pick(line: lineID, locationOrgStockID: location, quantity: Double(pickAmount)), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, pickAmount), toasts: toasts)
                 }
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
@@ -148,6 +144,30 @@ struct GoodsOutScanToPickView: View {
         }
     }
 
+    private func listeningDetail(_ line: GoodsOutLine, in note: GoodsOutDeliveryNote) -> String {
+        var parts = [line.sko, L10n.format("%lld left on this item", line.remaining)]
+        let queued = store.queuedScanCount(on: note.reference)
+        if queued > 0 {
+            parts.append(L10n.format("%lld queued", queued))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    @ViewBuilder
+    private var camera: some View {
+        AikuButton(isCameraOn ? "Hide the camera" : "Use the camera", icon: .scan, kind: isCameraOn ? .tertiary : .scan) {
+            isCameraOn.toggle()
+        }
+        .accessibilityIdentifier("goodsOut.scanToPick.camera")
+        if isCameraOn {
+            DispatchInlineCamera { code in
+                if let current = store.note(reference) {
+                    scan(code, in: current)
+                }
+            }
+        }
+    }
+
     private func stepButton(_ symbol: String, label: LocalizedStringKey, isEnabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(symbol)
@@ -164,13 +184,9 @@ struct GoodsOutScanToPickView: View {
     }
 
     private func scan(_ code: String, in note: GoodsOutDeliveryNote) {
-        guard note.isRemote else {
-            record(store.scan(note.reference, code: code), code: code, in: note, message: nil)
-            return
-        }
-        let line = currentLine(note)
+        let queued = store.queueScanToPick(note.reference, code: code)
         Task {
-            let result = await store.scanToPick(note.reference, code: code, line: line)
+            let result = await queued.value
             record(result.outcome, code: code, in: note, message: result.message)
             if case .picked(let sko, _) = result.outcome, let updated = store.note(note.reference) {
                 focusLine = updated.lines.first { $0.sko == sko }?.id
@@ -185,10 +201,12 @@ struct GoodsOutScanToPickView: View {
                 toasts.show(message, sticky: false)
             case .lineComplete, .notPicking:
                 toasts.show(message, tone: .warn)
-            case .notOnNote:
+            case .nothingChanged:
+                toasts.show(message, tone: .info, sticky: false)
+            case .notOnNote, .failed:
                 toasts.show(message, tone: .danger, sticky: false)
             }
-            log.insert(GoodsOutScanLogEntry(code: code, time: store.now(), outcome: outcome), at: 0)
+            log.insert(GoodsOutScanLogEntry(code: code, time: store.now(), outcome: outcome, message: message), at: 0)
             if case .picked(let sko, _) = outcome {
                 scannedCounts[sko, default: 0] += 1
             }
@@ -205,6 +223,10 @@ struct GoodsOutScanToPickView: View {
             toasts.show(L10n.format("%@ is not on this delivery note", code), tone: .danger, sticky: false)
         case .notPicking:
             toasts.show(L10n.format("%@ is not being picked", note.reference), tone: .warn)
+        case .nothingChanged:
+            toasts.show("Nothing changed", tone: .info, sticky: false)
+        case .failed:
+            toasts.show("Could not pick", tone: .danger, sticky: false)
         }
     }
 }

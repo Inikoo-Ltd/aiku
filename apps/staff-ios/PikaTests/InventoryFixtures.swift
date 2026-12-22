@@ -1,32 +1,7 @@
 import Foundation
+@testable import Pika
 
-enum InventorySampleData {
-    static let dashboard = InventoryDashboardSummary(
-        currentSkos: 7,
-        abnormalities: 2,
-        replenishmentsWholesale: 22,
-        replenishmentsDropshipping: 3,
-        lowStockAudits: 14,
-        belowMinimum: 31,
-        withMinimum: 412,
-        negativeStocks: 2,
-        wrongWeights: 5,
-        withoutProduct: 3,
-        stockValueLabel: "[£ 412k]",
-        utilisationPercent: 86,
-        usedLocations: 1104,
-        totalLocations: 1284
-    )
-
-    static let families: [InventoryFamily] = [
-        InventoryFamily(code: "BB", name: "Bath bombs", state: .active, skoCount: 42, stockValueLabel: "[£ 3.9k]", coverWeeks: 6),
-        InventoryFamily(code: "EO", name: "Essential oils", state: .active, skoCount: 118, stockValueLabel: "[£ 21k]", coverWeeks: 9),
-        InventoryFamily(code: "CA", name: "Candles", state: .active, skoCount: 64, stockValueLabel: "[£ 8.2k]", coverWeeks: 4),
-        InventoryFamily(code: "IN", name: "Incense", state: .inProcess, skoCount: 27, stockValueLabel: "[£ 1.6k]", coverWeeks: 5),
-        InventoryFamily(code: "SO", name: "Soap", state: .discontinuing, skoCount: 19, stockValueLabel: "[£ 0.9k]", coverWeeks: 3),
-        InventoryFamily(code: "GE", name: "Gemstones", state: .discontinued, skoCount: 8, stockValueLabel: "[£ 0.4k]", coverWeeks: 0)
-    ]
-
+enum InventoryFixtures {
     static let skos: [InventorySko] = [
         InventorySko(
             reference: "SKO-00733", name: "Bath bomb – rose 180g", familyCode: "BB", state: .active,
@@ -140,15 +115,5 @@ enum InventorySampleData {
             skoReference: "SKO-00740", kind: .consumption, quantity: -1,
             summary: "A-05-03 · Internal consumption · showroom"
         )
-    ]
-
-    static let locationOptions: [InventoryLocationOption] = [
-        InventoryLocationOption(code: "A-09-04", detail: "Area A · empty"),
-        InventoryLocationOption(code: "A-07-01", detail: "Area A · 1 SKO"),
-        InventoryLocationOption(code: "A-03-02", detail: "Area A · 2 SKOs"),
-        InventoryLocationOption(code: "B-03-02", detail: "Area B · empty"),
-        InventoryLocationOption(code: "C-04-02", detail: "Area C · 1 SKO"),
-        InventoryLocationOption(code: "C-05-01", detail: "Area C · empty"),
-        InventoryLocationOption(code: "D-02-01", detail: "Area D · empty")
     ]
 }

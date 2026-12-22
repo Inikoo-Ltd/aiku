@@ -12,17 +12,21 @@ struct LocationsAreaDetailView: View {
             .task(id: code) {
                 await store.loadArea(code: code, apiClient: apiClient)
             }
-            .screenRefreshable {
-                await store.refreshWarehouse(apiClient: apiClient)
-                await store.loadArea(code: code, apiClient: apiClient)
-            }
+            .screenRefreshable { await reload() }
+            .reloadOnReturnToApp { await reload() }
+    }
+
+    private func reload() async {
+        await store.refreshWarehouse(apiClient: apiClient)
+        await store.loadArea(code: code, apiClient: apiClient)
     }
 
     @ViewBuilder
     private var areaContent: some View {
-        if let area = store.warehouse.areaOrFallback(code: code) {
+        if let area = store.warehouse.area(code: code) {
             let locations = store.warehouse.locations(inArea: area.code)
             AppScreen(title: area.title, kicker: L10n.format("Warehouse area · code %@", area.code)) {
+                LocationsLoadErrorBanner(store: store)
                 StatGrid(columns: 3) {
                     StatTile(area.locationCount.locationsGrouped, label: "Locations")
                     StatTile(area.emptyCount.locationsGrouped, label: "Empty", tone: .warn)
@@ -37,9 +41,17 @@ struct LocationsAreaDetailView: View {
                     }
                 }
             }
+        } else if store.warehouse.areas.isEmpty, store.isLoadingList, store.loadError == nil {
+            AppScreen(title: code, kicker: L10n.format("Warehouse area · code %@", code)) {
+                SkeletonRow()
+                SkeletonRow()
+            }
         } else {
-            AppScreen(title: "Area") {
-                EmptyState(icon: .areas, title: "Area not found")
+            AppScreen(title: code, kicker: L10n.format("Warehouse area · code %@", code)) {
+                LocationsLoadErrorBanner(store: store)
+                if store.loadError == nil {
+                    EmptyState(icon: .areas, title: "Area not found")
+                }
             }
         }
     }

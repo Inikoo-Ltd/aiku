@@ -6,17 +6,15 @@ struct InventoryStockHistoryScreen: View {
     @State private var warehouseStore = WarehouseStore.shared
 
     var body: some View {
-        if let warehouse = warehouseStore.selected {
-            if let target, let skoReference {
-                InventoryLiveStockHistory(
-                    feed: InventoryMovementsFeed(warehouseID: warehouse.id, target: target, skoCode: skoReference),
-                    skoReference: skoReference
-                )
-            } else {
-                InventorySampleStockHistory(skoReference: skoReference)
-            }
+        if let warehouse = warehouseStore.selected, let target, let skoReference {
+            InventoryLiveStockHistory(
+                feed: InventoryMovementsFeed(warehouseID: warehouse.id, target: target, skoCode: skoReference),
+                skoReference: skoReference
+            )
         } else {
-            InventorySampleStockHistory(skoReference: skoReference)
+            AppScreen(title: "Stock history", kicker: skoReference.map { L10n.format("SKO · %@", $0) }) {
+                InventoryNoWarehouseState()
+            }
         }
     }
 }
@@ -66,38 +64,8 @@ private struct InventoryLiveStockHistory: View {
         .task(id: filter) {
             await feed.reload(filter)
         }
-    }
-}
-
-private struct InventorySampleStockHistory: View {
-    @Environment(AppRouter.self) private var router
-    @Environment(Session.self) private var session
-    var skoReference: String?
-    @State private var filter: InventoryHistoryFilter = .all
-    private let store = InventoryStore.shared
-
-    var body: some View {
-        let movements = store.movements(filter: filter, skoReference: skoReference)
-        AppScreen(
-            title: "Stock history",
-            kicker: skoReference.map { L10n.format("SKO · %@", $0) } ?? L10n.format("Inventory · %@", session.warehouseLabel)
-        ) {
-            InventoryScopeChips(
-                options: InventoryHistoryFilter.allCases,
-                selection: filter,
-                title: \.title,
-                count: { _ in nil },
-                onSelect: { filter = $0 }
-            )
-            if movements.isEmpty {
-                EmptyState(icon: .history, title: "No stock movements", message: filter == .all ? nil : L10n.format("Nothing in “%@” yet.", L10n.text(filter.title)))
-            } else {
-                CardList(movements) { movement in
-                    InventoryMovementRow(movement: movement.display(), action: skoReference == nil ? {
-                        router.open(InventoryRoute.sko(reference: movement.skoReference))
-                    } : nil)
-                }
-            }
+        .reloadOnReturnToApp {
+            await feed.reload(filter)
         }
     }
 }

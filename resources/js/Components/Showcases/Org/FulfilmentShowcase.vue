@@ -109,18 +109,6 @@ function palletRoute(pallet: any) {
 
 	<div class="px-4 py-6">
 		<div class="grid grid-cols-3 gap-x-4">
-			<!-- <div class="col-span-2 flex flex-col gap-y-8">
-                <dl class="grid grid-cols-1 gap-x-8 gap-y-10 text-slate-600 sm:grid-cols-2 sm:gap-y-16 lg:mx-0 lg:max-w-none lg:grid-cols-4">
-                    <div v-for="stat in stats" :key="stat.id" class="flex flex-col gap-y-3 border-l border-indigo-700/20 pl-6">
-                        <dt class="text-sm leading-6">{{ stat.name }}</dt>
-                        <dd class="order-first text-3xl font-semibold tracking-tight" :style="{color: layout.app.theme[3]}">{{ stat.value }}</dd>
-                    </div>
-                </dl>
-
-                <div class="">
-                    <Line :data="dataStats" :options="config" />
-                </div>
-            </div> -->
 
 			<!-- Section: Scheduled activities -->
 			<div class="bg-slate-50 rounded-lg ring-1 ring-slate-300 py-4">

@@ -65,6 +65,10 @@ struct FulfilmentReturnsView: View {
             }
             await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
         }
+        .reloadOnReturnToApp {
+            guard let warehouseID else { return }
+            await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
+        }
         .screenRefreshable {
             guard let warehouseID else { return }
             await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
@@ -87,8 +91,12 @@ struct FulfilmentReturnsView: View {
                 )
                 .accessibilityIdentifier("fulfilment.return.\(row.reference)")
             }
-            if feed.hasMorePages {
-                LocationsLoadMoreRow(isLoading: feed.isLoadingMore, page: feed.currentPage) {
+            if let problem = feed.nextPageError {
+                GoodsOutLoadProblem(title: "Couldn’t load more returns", problem: problem) {
+                    Task { await feed.loadNextPage(apiClient: apiClient) }
+                }
+            } else if feed.hasMorePages {
+                LoadMoreRow(page: feed.currentPage) {
                     await feed.loadNextPage(apiClient: apiClient)
                 }
             }

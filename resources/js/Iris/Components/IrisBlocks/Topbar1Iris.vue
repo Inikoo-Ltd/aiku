@@ -178,7 +178,6 @@ const goToBundle = () => {
         </div>
 
         <div class="hidden md:flex justify-between md:justify-start items-center gap-x-1 flex-wrap md:flex-nowrap">
-            <!-- v-if="!layout.offer_data" -->
             <!-- Section: Profile -->
             <LinkIris  v-if="(checkVisible(model?.profile?.visible || null, isLoggedIn))" href="/app/dashboard" :type="'internal'" class="flex items-center justify-center" v-slot="{ isLoading } = { isLoading: false }">
                 <Button
@@ -194,9 +193,6 @@ const goToBundle = () => {
                         </span>
                     </template>
                     <template #label>
-                        <!-- <span v-tooltip="ctrans('Profile')" class="button" v-html="textReplaceVariables(model?.profile?.text, layout.iris_variables)" /> -->
-                        <!-- <span v-tooltip="ctrans('My Account')" class="button">{{ ctrans("My Account") }}</span> -->
-                        <!-- <GoldReward v-if="layout.offer_data?.type === 'gr'" /> -->
                     </template>
                 </Button>
             </LinkIris>

@@ -63,7 +63,6 @@ const props = defineProps<{
                         </template>
                     </ModalConfirmationDelete>
                 </div>
-                <!-- <Button type="dashed" :label="ctrans('Select new trolley')" icon="far fa-plus" size="xxs" /> -->
                 
                 <AttachTrolleyToDeliverynote
                     v-if="isEditable && ['handling', 'picked'].includes(deliveryNote.state)"
@@ -75,14 +74,6 @@ const props = defineProps<{
 
         <template>
             
-            <!-- <ButtonSelectTrolleys
-                :warehouse="warehouse"
-                :deliveryNote="deliveryNote"
-            >
-                <template #default="{ setOpenModal }">
-                    <Button @click="setOpenModal()" type="dashed" :label="ctrans('Attach trolley')" size="xxs" />
-                </template>
-            </ButtonSelectTrolleys> -->
         </template>
     </div>
 </template>

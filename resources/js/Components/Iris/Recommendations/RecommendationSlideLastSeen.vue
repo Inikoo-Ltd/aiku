@@ -3,16 +3,10 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
 import { RecommendationProduct } from '@/types/RecommendationProduct'
-/* import { faCircle } from '@fas'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { ctrans } from '@/Composables/useTrans'*/
 import { inject, ref } from 'vue'
 import LinkIris from '@/Iris/Components/LinkIris.vue'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
-/* import Prices3 from '@/Iris/Components/BlocksUtils/Prices3.vue' */
 import Image from "@common/Components/Image.vue"
-/* import Prices from '@/Iris/Components/BlocksUtils/Prices.vue'
-import NewAddToCartButton from '@/Components/CMS/Webpage/Products/NewAddToCartButton.vue' */
 
 const props = defineProps<{
   product: RecommendationProduct
@@ -39,17 +33,6 @@ const isLoadingVisit = ref(false)
         <Image :src="product?.web_images?.main?.original" :alt="product.name" class="object-contain w-full h-full" />
       </component>
 
-     <!--  <div v-if="layout?.iris?.is_logged_in" class="absolute right-2 bottom-2">
-        <NewAddToCartButton 
-          v-if="product.stock && layout.retina?.type === 'b2b'" 
-          :hasInBasket="layout?.family_page?.productInBasket?.[product.id]"
-          :product="product" :key="product.id" 
-          :addToBasketRoute="{ name: 'iris.models.transaction.store'}" 
-          :updateBasketQuantityRoute="{ name: 'iris.models.transaction.update'}" 
-          :buttonStyleHover="layout?.buttonBasket?.buttonStyleHover"
-          :buttonStyle="layout?.buttonBasket?.buttonStyle"
-        />
-      </div> -->
     </div>
 
     <!-- TITLE -->
@@ -78,13 +61,6 @@ const isLoadingVisit = ref(false)
     
 
     <!-- STOCK -->
-    <!-- <div v-if="layout?.iris?.is_logged_in" class="flex items-center gap-1 text-xs mb-3"
-      :class="Number(product.stock) > 0 ? 'text-green-600' : 'text-red-600'">
-      <FontAwesomeIcon :icon="faCircle" class="text-[7px]" />
-      <span>
-        {{ locale.number(Number(product.stock)) }} {{ ctrans('available') }}
-      </span>
-    </div> -->
 
     <!-- LOADING -->
     <div v-if="isLoadingVisit" class="absolute inset-0 z-10 grid place-items-center bg-black/50 text-white text-4xl">
@@ -94,8 +70,4 @@ const isLoadingVisit = ref(false)
   </div>
 
   <!-- PRICES (KEEP COMPONENTS) -->
-<!--   <div v-if="layout?.iris?.is_logged_in">
-    <Prices3 v-if="layout.retina?.type === 'b2b'" :product="product" :currency="currency" :basketButton="true" />
-    <Prices v-else :product="product" :currency="currency" :basketButton="true" />
-  </div> -->
 </template>

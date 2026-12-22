@@ -6,6 +6,7 @@ struct InboxView: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(AuthStore.self) private var authStore
     @State private var warehouseStore = WarehouseStore.shared
+    @State private var details: MobileInboxNotification?
     private let inbox = ShellInboxStore.shared
 
     var body: some View {
@@ -60,8 +61,16 @@ struct InboxView: View {
         }
         .screenRefreshable { await inbox.load() }
         .task { await inbox.load() }
+        .reloadOnReturnToApp { await inbox.load() }
         .liveReload(on: LiveChannelName.personal(signedInUserID: authStore.userID), events: LiveEventName.inbox) {
             await inbox.load()
+        }
+        .onChange(of: inbox.hasSessionEnded) { _, hasEnded in
+            guard hasEnded, authStore.isSignedIn else { return }
+            authStore.endSession(expired: true)
+        }
+        .aikuSheet(item: $details) { notification in
+            InboxDetailsSheet(notification: notification)
         }
     }
 
@@ -162,14 +171,16 @@ struct InboxView: View {
     }
 
     private func open(_ notification: MobileInboxNotification) {
-        if let openRecord {
-            openTarget(of: notification, with: openRecord)
+        let opening = InboxFormat.opening(for: notification, currentWarehouseID: warehouseStore.selectedID, warehouses: warehouseStore.warehouses)
+        if InboxFormat.showsDetails(opening, opensRecords: openRecord != nil) {
+            details = notification
+        } else if let openRecord {
+            open(opening, with: openRecord)
         }
         Task { await inbox.markRead(notification.id) }
     }
 
-    private func openTarget(of notification: MobileInboxNotification, with openRecord: (MobileInboxTarget) -> Void) {
-        let opening = InboxFormat.opening(for: notification, currentWarehouseID: warehouseStore.selectedID, warehouses: warehouseStore.warehouses)
+    private func open(_ opening: InboxOpening, with openRecord: (MobileInboxTarget) -> Void) {
         switch opening {
         case .textOnly:
             break
@@ -198,5 +209,31 @@ struct InboxView: View {
                 toasts.show(isUnread ? "Couldn’t mark it as read. Try again." : "Couldn’t mark it as unread. Try again.", tone: .danger)
             }
         }
+    }
+}
+
+private struct InboxDetailsSheet: View {
+    let notification: MobileInboxNotification
+
+    var body: some View {
+        let look = InboxFormat.look(kind: notification.kind, event: notification.event)
+        SheetScaffold(title: InboxFormat.detailsTitle(notification), subtitle: ElapsedText.since(notification.createdAt, now: Date())) {
+            HStack(alignment: .top, spacing: 12) {
+                look.icon.image
+                    .font(.system(size: 16))
+                    .foregroundStyle(look.tone.foreground)
+                    .frame(width: 36, height: 36)
+                    .background(look.tone.background, in: Circle())
+                    .accessibilityHidden(true)
+                if !notification.body.isEmpty {
+                    Text(notification.body)
+                        .font(.aiku(15))
+                        .foregroundStyle(AikuColor.text)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityIdentifier("shell.inbox.details")
     }
 }

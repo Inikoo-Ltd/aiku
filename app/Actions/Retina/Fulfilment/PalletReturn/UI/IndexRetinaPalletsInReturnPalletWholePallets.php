@@ -191,6 +191,10 @@ class IndexRetinaPalletsInReturnPalletWholePallets extends OrgAction
 
             $table->column(key: 'type_icon', label: ['fal', 'fa-yin-yang'], type: 'icon');
 
+
+            /* $table->column(key: 'state', label: ['fal', 'fa-yin-yang'], type: 'icon'); */
+
+
             $table->column(key: 'reference', label: __('pallet ID'), canBeHidden: false, sortable: true, searchable: true);
 
 
@@ -204,6 +208,10 @@ class IndexRetinaPalletsInReturnPalletWholePallets extends OrgAction
             if (!$request->user() instanceof WebUser) {
                 $table->column(key: 'location', label: __('Location'), canBeHidden: false, searchable: true);
             }
+
+
+            // $table->column(key: 'Actions', label: 'actions', canBeHidden: false, searchable: true);
+
 
             $table->defaultSort('reference');
         };

@@ -60,49 +60,6 @@ const isSubNavActive = (subNav: SubNav) => {
 <template>
     <div class="relative select-none w-full flex pr-4 sm:mt-1 lg:mt-0 border-b border-gray-300 sm:gap-y-1 items-end text-gray-400 text-xs">
         <!-- Tab: Home/dashboard -->
-        <!-- <div v-if="dataNavigation.length && false"
-    class="py-1 flex items-center transition-all"
-    :class="[
-        layout.currentRoute === dataNavigation[0]?.route?.name ? 'text-indigo-500 px-2 bg-white rounded-t-md rounded-tl-none sm:border sm:border-transparent sm:border-r-gray-300' : 'tabSubNav -ml-2 md:ml-0'
-    ]"
->
-    <component :is="dataNavigation[0].route?.name ? Link : 'div'"
-        class="flex items-center py-1.5 px-3 rounded transition-all"
-        :href="dataNavigation[0].route.name ? route(dataNavigation[0].route.name, dataNavigation[0].route.parameters) : '#'"
-        @start="() => isLoading = 'home'"
-        @finish="() => isLoading = false"
-        :class="[
-            layout.currentRoute === dataNavigation[0].route.name ? `` : `bg-gray-100 hover:bg-gray-200 text-gray-600`
-        ]"
-        :style="{
-            backgroundColor: layout.currentRoute === dataNavigation[0].route.name ? layout?.app?.theme[4] + '22' : '',
-            color: layout.currentRoute === dataNavigation[0].route.name ? `color-mix(in srgb, ${layout?.app?.theme[4]} 50%, black)` : ''
-        }"
-    >
-        <div v-if="dataNavigation[0].leftIcon" class="pr-1">
-            <FontAwesomeIcon v-if="isLoading === 'home'" icon="fad fa-spinner-third" fixed-width aria-hidden="true" class="animate-spin" />
-            <FontAwesomeIcon v-else :icon="dataNavigation[0].leftIcon.icon" fixed-width aria-hidden="true" class="" />
-        </div>
-
-        <div class="xl:whitespace-nowrap">
-            <span class="leading-none">{{ useTruncate(dataNavigation[0].label, 16) }}</span>
-
-            <span v-if="dataNavigation[0].number">
-                <template v-if="typeof dataNavigation[0].number == 'number'">
-                    <template v-if="dataNavigation[0].number > 0">
-                        ({{ locale.number(dataNavigation[0].number) }})
-                    </template>
-                    <template v-else>
-                        <FontAwesomeIcon icon='fal fa-empty-set' class='' fixed-width aria-hidden='true' />
-                    </template>
-                </template>
-                <template v-else>
-                    ({{ dataNavigation[0].number }})
-                </template>
-            </span>
-        </div>
-    </component>
-</div> -->
 
         <!-- Tabs: Left -->
         <div class="flex-1 min-w-0 flex customOverflowX">

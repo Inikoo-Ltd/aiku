@@ -173,8 +173,6 @@ const currentLocation = computed(() => {
 
 // For label
 const label = {
-    // organisationSelect: ctrans("Select organisation"),
-    // agentSelect: ctrans("Select Agent"),
     shopSelect: ctrans("Go to shop"),
     warehouseSelect: ctrans("Select warehouses"),
     fulfilmentSelect: ctrans("Select fulfilments")
@@ -451,8 +449,6 @@ const label = {
                             </Menu>
 
                             <!-- Dropdown: Warehouse -->
-                            <!-- {{ layoutStore.currentParams?.organisation }}
-                            {{ Object.keys(layoutStore.navigation.org[layoutStore.currentParams?.organisation]?.warehouses_navigation || []).length > 1 }} -->
                             <Menu
                                 v-if="
                     layoutStore.currentParams?.organisation

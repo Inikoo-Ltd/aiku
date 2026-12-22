@@ -8,6 +8,9 @@ struct ScanTabView: View {
     @State private var lookup = ShellScanLookup.live(.shared)
     @State private var warehouseStore = WarehouseStore.shared
     @State private var isCameraOpen = false
+    @State private var opensCameraChosen = false
+    @State private var hasStartedCameraByItself = false
+    @State private var externalScanner = ExternalScannerMonitor.shared
     @State private var isChoosingWarehouse = false
     @State private var lastCode: String?
     @State private var typedCode = ""
@@ -29,11 +32,11 @@ struct ScanTabView: View {
             look(up: code)
         }
         .shellWarehouseSheet(isPresented: $isChoosingWarehouse)
-        .onAppear {
-            if inputMode == .camera, lookup.outcome == nil, session.canScan {
-                isCameraOpen = true
-            }
-        }
+        .onAppear(perform: startCameraByItself)
+    }
+
+    private var scanChoice: ScanCameraChoice {
+        ScanCameraChoice(mode: inputMode, hasExternalScanner: externalScanner.isConnected)
     }
 
     @ViewBuilder
@@ -58,17 +61,16 @@ struct ScanTabView: View {
     private var listeningCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                AppIcon.scan.image
+                (scanChoice.scannerReady == nil ? AppIcon.scan : AppIcon.scannerDevice).image
                     .font(.system(size: 18, weight: .semibold))
                     .accessibilityHidden(true)
                 Text(L10n.text(listeningTitle))
                     .font(.aiku(14, .bold))
             }
-            Text("SKO, location, delivery note or stock delivery. Opens the right screen.")
+            Text(L10n.text(scanChoice.scannerReady?.message ?? "SKO, location, delivery note or stock delivery. Opens the right screen."))
                 .font(.aiku(13))
-            AikuButton("Scan with camera", icon: .camera, kind: .primary, size: .regular) {
-                lookup.clear()
-                isCameraOpen = true
+            AikuButton(scanChoice.scannerReady == nil ? "Scan with camera" : "Use the camera this time", icon: .camera, kind: .primary, size: .regular) {
+                openCamera(chosen: true)
             }
             .accessibilityIdentifier("shell.scan.camera")
         }
@@ -79,7 +81,10 @@ struct ScanTabView: View {
     }
 
     private var listeningTitle: String {
-        switch inputMode {
+        if scanChoice.scannerReady != nil {
+            return "Ready — scan with your scanner"
+        }
+        return switch inputMode {
         case .automatic: "Listening · camera or Bluetooth scanner"
         case .scannerDevice: "Listening · Bluetooth scanner"
         case .camera: "Camera scanning"
@@ -119,6 +124,7 @@ struct ScanTabView: View {
         ShellScanCameraView(
             kicker: session.warehouseLabel,
             lookup: lookup,
+            isCameraChosen: opensCameraChosen,
             onCode: scannedWithCamera,
             onClose: { isCameraOpen = false },
             onUseScanner: {
@@ -131,6 +137,19 @@ struct ScanTabView: View {
                 isTypingCode = true
             }
         )
+    }
+
+    private func startCameraByItself() {
+        guard !hasStartedCameraByItself else { return }
+        hasStartedCameraByItself = true
+        guard scanChoice.startsByItself, lookup.outcome == nil, session.canScan else { return }
+        openCamera(chosen: false)
+    }
+
+    private func openCamera(chosen: Bool) {
+        lookup.clear()
+        opensCameraChosen = chosen
+        isCameraOpen = true
     }
 
     private func scannedWithCamera(_ rawCode: String) {

@@ -76,4 +76,11 @@ struct ErrorCodeTests {
         references.clear()
         #expect(references.recent(now: now) == nil)
     }
+
+    @Test func theHelpPageShowsItsFailedStateWhenThePageCannotLoad() {
+        #expect(HelpPage.failsToLoad(after: URLError(.notConnectedToInternet)))
+        #expect(HelpPage.failsToLoad(after: URLError(.timedOut)))
+        #expect(HelpPage.failsToLoad(after: NSError(domain: "WebKitErrorDomain", code: 102)))
+        #expect(!HelpPage.failsToLoad(after: URLError(.cancelled)))
+    }
 }

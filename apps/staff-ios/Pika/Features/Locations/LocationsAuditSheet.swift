@@ -1,9 +1,16 @@
 import SwiftUI
 
+struct LocationsAuditReasons {
+    var choices: (Double) -> [InventoryReasonChoice]
+    var error: String?
+    var load: () async -> Void
+}
+
 struct LocationsAuditSheet: View {
     let location: LocationsLocation
     var onlySko: String?
     var onFindSko: ((String) async -> LocationsFoundSko)?
+    let reasons: LocationsAuditReasons
     let onSave: ([LocationsAuditCount]) -> Void
     let onCancel: () -> Void
 
@@ -11,12 +18,14 @@ struct LocationsAuditSheet: View {
         location: LocationsLocation,
         onlySko: String? = nil,
         onFindSko: ((String) async -> LocationsFoundSko)? = nil,
+        reasons: LocationsAuditReasons,
         onSave: @escaping ([LocationsAuditCount]) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.location = location
         self.onlySko = onlySko
         self.onFindSko = onFindSko
+        self.reasons = reasons
         self.onSave = onSave
         self.onCancel = onCancel
     }
@@ -30,11 +39,12 @@ struct LocationsAuditSheet: View {
                 title: L10n.format("Audit %@ in %@", onlySko, location.code),
                 subtitle: "Count this SKO in the location",
                 cancelTitle: "Cancel",
+                reasonOptions: reasons,
                 onSave: onSave,
                 onCancel: onCancel
             )
         } else {
-            LocationsBlindAuditSheet(location: location, onFindSko: onFindSko, onSave: onSave, onCancel: onCancel)
+            LocationsBlindAuditSheet(location: location, onFindSko: onFindSko, reasons: reasons, onSave: onSave, onCancel: onCancel)
         }
     }
 }
@@ -42,6 +52,7 @@ struct LocationsAuditSheet: View {
 private struct LocationsBlindAuditSheet: View {
     let location: LocationsLocation
     let onFindSko: ((String) async -> LocationsFoundSko)?
+    let reasons: LocationsAuditReasons
     let onSave: ([LocationsAuditCount]) -> Void
     let onCancel: () -> Void
     @State private var counted: [String: Double] = [:]
@@ -53,7 +64,6 @@ private struct LocationsBlindAuditSheet: View {
     @State private var scanProblem: String?
     @State private var lastRefusedCode: String?
     @State private var typedCode = ""
-    @State private var cameraAllowed: Bool?
 
     private var slots: [LocationsSlot] { location.slots }
 
@@ -69,6 +79,7 @@ private struct LocationsBlindAuditSheet: View {
                 title: L10n.format("%@: counted vs Aiku", location.code),
                 subtitle: "Check each difference, give its reason, then save.",
                 cancelTitle: "Back",
+                reasonOptions: reasons,
                 onSave: onSave,
                 onCancel: { isSummary = false }
             )
@@ -122,10 +133,6 @@ private struct LocationsBlindAuditSheet: View {
         .hardwareScanner(isEnabled: onFindSko != nil && findingSko == nil) { code in
             find(code)
         }
-        .task(id: isScanning) {
-            guard isScanning, cameraAllowed == nil else { return }
-            cameraAllowed = await CameraPermission.request()
-        }
     }
 
     private var completeTitle: String {
@@ -134,15 +141,8 @@ private struct LocationsBlindAuditSheet: View {
 
     @ViewBuilder
     private var scanner: some View {
-        if cameraAllowed == true, QRCodeScanner.isAvailable {
-            QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies) { code in
-                find(code)
-            }
-            .frame(height: 200)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .accessibilityLabel(L10n.text("Point at the item barcode"))
-        } else if let cameraAllowed {
-            HelperText(cameraAllowed ? "This device can’t scan barcodes. Type the code instead." : "Camera access is off. Allow it in Settings, or type the code.")
+        InlineScanCamera(hint: "Point at the item barcode") { code in
+            find(code)
         }
         SearchField(text: $typedCode, placeholder: "Barcode or SKO code", onSubmit: {
             lastRefusedCode = nil
@@ -159,7 +159,7 @@ private struct LocationsBlindAuditSheet: View {
                 editing = isEditing ? nil : slot.skoReference
             } label: {
                 HStack(spacing: 12) {
-                    LocationsSlotThumb(reference: slot.skoReference)
+                    LocationsSlotThumb(reference: slot.skoReference, imageURL: slot.imageURL)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(slot.skoReference)
                             .font(.aiku(15, .bold))
@@ -252,10 +252,11 @@ private struct LocationsAuditReviewSheet: View {
     let title: String
     let subtitle: String
     let cancelTitle: String
+    let reasonOptions: LocationsAuditReasons
     let onSave: ([LocationsAuditCount]) -> Void
     let onCancel: () -> Void
     @State private var counted: [String: Double]
-    @State private var reasons: [String: LocationsAuditReason] = [:]
+    @State private var reasons: [String: String] = [:]
     @State private var note = ""
     @State private var isConfirming = false
 
@@ -265,6 +266,7 @@ private struct LocationsAuditReviewSheet: View {
         title: String,
         subtitle: String,
         cancelTitle: String,
+        reasonOptions: LocationsAuditReasons,
         onSave: @escaping ([LocationsAuditCount]) -> Void,
         onCancel: @escaping () -> Void
     ) {
@@ -272,6 +274,7 @@ private struct LocationsAuditReviewSheet: View {
         self.title = title
         self.subtitle = subtitle
         self.cancelTitle = cancelTitle
+        self.reasonOptions = reasonOptions
         self.onSave = onSave
         self.onCancel = onCancel
         _counted = State(initialValue: counted)
@@ -286,8 +289,12 @@ private struct LocationsAuditReviewSheet: View {
             let difference = change(for: slot)
             guard difference != 0 else { return false }
             guard let reason = reasons[slot.skoReference] else { return true }
-            return !LocationsAuditReason.options(forChange: difference).contains(reason)
+            return !reasonOptions.choices(difference).contains { $0.id == reason }
         }.count
+    }
+
+    private var hasDifferences: Bool {
+        slots.contains { change(for: $0) != 0 }
     }
 
     var body: some View {
@@ -299,6 +306,13 @@ private struct LocationsAuditReviewSheet: View {
                     }
                     row(slot)
                 }
+            }
+            if let reasonsError = reasonOptions.error, hasDifferences {
+                FieldError(reasonsError)
+                LinkButton("Try again") {
+                    Task { await reasonOptions.load() }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             HelperText("Each difference needs a reason: decreases such as Count shortage or Damaged stock, increases such as Count gain (stock found). A note is optional.")
             AikuTextField("Note (optional)", text: $note, placeholder: "Broken in box")
@@ -313,6 +327,9 @@ private struct LocationsAuditReviewSheet: View {
         }
         .aikuConfirm("Save this count?", isPresented: $isConfirming, message: auditSummary, confirmTitle: "Save audit") {
             save()
+        }
+        .task {
+            await reasonOptions.load()
         }
     }
 
@@ -344,10 +361,10 @@ private struct LocationsAuditReviewSheet: View {
 
     private func row(_ slot: LocationsSlot) -> some View {
         let difference = change(for: slot)
-        let options = LocationsAuditReason.options(forChange: difference)
+        let options = difference == 0 ? [] : reasonOptions.choices(difference)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
-                LocationsSlotThumb(reference: slot.skoReference)
+                LocationsSlotThumb(reference: slot.skoReference, imageURL: slot.imageURL)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(slot.skoReference)
                         .font(.aiku(15, .bold))
@@ -361,9 +378,9 @@ private struct LocationsAuditReviewSheet: View {
             }
             if !options.isEmpty {
                 FlowLayout(spacing: 8, lineSpacing: 8) {
-                    ForEach(options, id: \.self) { reason in
-                        FilterChip(reason.title, isSelected: reasons[slot.skoReference] == reason) {
-                            reasons[slot.skoReference] = reason
+                    ForEach(options) { reason in
+                        FilterChip(reason.title, isSelected: reasons[slot.skoReference] == reason.id) {
+                            reasons[slot.skoReference] = reason.id
                         }
                     }
                 }

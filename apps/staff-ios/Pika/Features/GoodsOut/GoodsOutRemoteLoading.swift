@@ -11,7 +11,7 @@ struct GoodsOutRemoteLoading: ViewModifier {
         content.task(id: GoodsOutLoadKey(userID: authStore.userID ?? 0, warehouseID: warehouseStore.selectedID)) {
             let store = GoodsOutStore.shared
             guard let userID = authStore.userID, userID > 0 else {
-                store.resetToSample()
+                store.leaveWarehouse()
                 return
             }
             await warehouseStore.load(for: userID, apiClient: apiClient)
@@ -48,6 +48,17 @@ struct GoodsOutLoadProblem: View {
     }
 }
 
+struct GoodsOutNoWarehouseScreen: View {
+    let title: String
+
+    var body: some View {
+        AppScreen(title: title, kicker: "Goods out") {
+            DispatchNoWarehouse()
+                .accessibilityIdentifier("goodsOut.noWarehouse")
+        }
+    }
+}
+
 struct GoodsOutSkeletonCard: View {
     var rows = 4
 
@@ -73,7 +84,7 @@ enum GoodsOutRemoteFeedback {
             toasts.show(message ?? fallback, sticky: false)
             return true
         case .nothingChanged(let message):
-            toasts.show(message ?? "Nothing changed", tone: .warn, sticky: false)
+            toasts.show(message ?? "Nothing changed", tone: .info, sticky: false)
             return true
         case .failed(let message):
             if !message.isEmpty {

@@ -180,16 +180,6 @@ const debounceUpdateName = debounce((description: string) => {
                         {{ data.name }}
                     </div>
 
-<!--                    <Button-->
-<!--                        type="tertiary"-->
-<!--                        icon="fal fa-pencil"-->
-<!--                        size="xs"-->
-<!--                        :label="ctrans('Click to edit')"-->
-<!--                        @click="() => {-->
-<!--                            isModalName = true-->
-<!--                            selectedDataToEditName = data-->
-<!--                        }"-->
-<!--                    />-->
                 </div>
             </template>
         </Column>

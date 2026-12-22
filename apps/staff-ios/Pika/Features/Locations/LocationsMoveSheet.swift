@@ -4,16 +4,22 @@ struct LocationsMoveSheet: View {
     let source: LocationsLocation
     let warehouse: LocationsWarehouse
     let isRemote: Bool
-    let onMove: (String, [String: Double], Bool, Bool) -> Void
+    let onMove: (LocationsMovePlan) -> Void
     let onCancel: () -> Void
     let searchTargets: (String) async -> Void
+    let resolveScan: (String) async -> LocationsScannedTarget
+    private let offline = OfflineWork.shared
     @State private var isSome: Bool
     @State private var query = ""
     @State private var targetCode: String?
-    @State private var removeFromSource = false
+    @State private var removesAll = false
+    @State private var removing: Set<String> = []
     @State private var picked: Set<String>
     @State private var quantities: [String: Double]
-    @State private var isScanning = false
+    @State private var isCameraOn = false
+    @State private var lookingUp: String?
+    @State private var notALocation: String?
+    @State private var scanProblem: String?
 
     init(
         source: LocationsLocation,
@@ -22,13 +28,15 @@ struct LocationsMoveSheet: View {
         preselected: String? = nil,
         isRemote: Bool = false,
         searchTargets: @escaping (String) async -> Void = { _ in },
-        onMove: @escaping (String, [String: Double], Bool, Bool) -> Void,
+        resolveScan: @escaping (String) async -> LocationsScannedTarget = { .notALocation(code: $0) },
+        onMove: @escaping (LocationsMovePlan) -> Void,
         onCancel: @escaping () -> Void
     ) {
         self.source = source
         self.warehouse = warehouse
         self.isRemote = isRemote
         self.searchTargets = searchTargets
+        self.resolveScan = resolveScan
         self.onMove = onMove
         self.onCancel = onCancel
         _isSome = State(initialValue: startsWithSome)
@@ -56,6 +64,34 @@ struct LocationsMoveSheet: View {
         plannedQuantities.values.reduce(0, +)
     }
 
+    private var chosenTarget: String? {
+        guard let targetCode else { return nil }
+        if isOffline {
+            return offlineTargets.first { $0.code.caseInsensitiveCompare(targetCode) == .orderedSame }?.code
+        }
+        return warehouse.moveTargets(from: source.code, query: targetCode).first { $0.code.caseInsensitiveCompare(targetCode) == .orderedSame }?.code
+    }
+
+    private var offersRemoval: Bool {
+        LocationsStore.offersRemovalAfterMove(isRemote: isRemote, isOnline: offline.isOnline)
+    }
+
+    private var isOffline: Bool {
+        isRemote && !offline.isOnline
+    }
+
+    private var offlineTargets: [LocationsPlace] {
+        source.knownMoveTargets
+    }
+
+    private var plannedRemovals: Set<String> {
+        guard offersRemoval else { return [] }
+        if isSome {
+            return removing.intersection(plannedQuantities.keys)
+        }
+        return removesAll ? Set(source.slots.map(\.skoReference)) : []
+    }
+
     var body: some View {
         SheetScaffold(
             title: isSome ? L10n.format("Move SKOs from %@", source.code) : L10n.format("Move all SKOs from %@", source.code),
@@ -65,58 +101,136 @@ struct LocationsMoveSheet: View {
                 isSome.toggle()
             }
             .accessibilityIdentifier("locations.move.mode")
-            SearchField(text: $query, placeholder: "Target location code", onScan: isRemote ? nil : { isScanning = true })
-            if targets.isEmpty {
-                HelperText(L10n.format("No operational stock location starts with “%@”.", query))
-            }
-            ForEach(targets) { target in
-                RadioCard(target.code, subtitle: target.shortSubtitle, isSelected: targetCode == target.code) {
-                    targetCode = target.code
-                }
-                .accessibilityIdentifier("locations.move.target.\(target.code)")
+            if isOffline {
+                offlineTargetChoice
+            } else {
+                onlineTargetChoice
             }
             if isSome {
                 SheetSectionLabel("SKOs to move")
                 ForEach(movableSlots) { slot in
                     someRow(slot)
                 }
+            } else if offersRemoval {
+                CheckboxRow(L10n.format("Remove %@ from these SKOs after moving", source.code), isOn: $removesAll)
+                    .accessibilityIdentifier("locations.move.removeFromSource")
             }
-            CheckboxRow(L10n.format("Remove %@ from these SKOs after moving", source.code), isOn: $removeFromSource)
             RadioCard("Warehouse transfer", subtitle: "Reason", isSelected: true) {}
             if let warning = capacityWarning {
                 InlineAlert(tone: .warn, title: warning)
             }
         } footer: {
             AikuButton(primaryTitle, icon: .next) {
-                if let targetCode {
-                    onMove(targetCode, plannedQuantities, removeFromSource, !isSome)
+                if let chosenTarget {
+                    onMove(LocationsMovePlan(target: chosenTarget, quantities: plannedQuantities, removing: plannedRemovals, movesEverything: !isSome))
                 }
             }
-            .disabled(targetCode == nil || plannedUnits == 0)
+            .disabled(chosenTarget == nil || plannedUnits == 0)
             .accessibilityIdentifier("locations.move.confirm")
             AikuButton("Cancel", kind: .tertiary, action: onCancel)
         }
         .task(id: query) {
-            guard isRemote else { return }
+            guard isRemote, !isOffline else { return }
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
             await searchTargets(query)
         }
-        .fullScreenCover(isPresented: $isScanning) {
-            LocationsScanCover(title: "Scan target location") {
-                isScanning = false
-            } onScan: {
-                isScanning = false
-                if let first = warehouse.moveTargets(from: source.code, query: "").first {
-                    query = first.code
-                    targetCode = first.code
+        .hardwareScanner(isEnabled: lookingUp == nil) { code in
+            resolve(code)
+        }
+        .onChange(of: query) {
+            notALocation = nil
+            scanProblem = nil
+        }
+        .onChange(of: offersRemoval) { _, offers in
+            if !offers {
+                removesAll = false
+                removing = []
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var onlineTargetChoice: some View {
+        SearchField(text: $query, placeholder: "Target location code", onScan: { isCameraOn.toggle() }) {
+            resolve(query)
+        }
+        .accessibilityIdentifier("locations.move.search")
+        if isCameraOn {
+            InlineScanCamera(hint: "Point at the location label") { code in
+                resolve(code)
+            }
+        }
+        if let lookingUp {
+            Text(L10n.format("Looking up %@…", lookingUp))
+                .font(.aiku(13))
+                .foregroundStyle(AikuColor.text3)
+        }
+        if let notALocation {
+            FieldError(L10n.format("%@ is not a location in this warehouse", notALocation))
+        }
+        if let scanProblem {
+            FieldError(scanProblem)
+        }
+        if targets.isEmpty {
+            HelperText(L10n.format("No operational stock location starts with “%@”.", query))
+        }
+        ForEach(targets) { target in
+            RadioCard(target.code, subtitle: target.shortSubtitle, isSelected: chosenTarget == target.code) {
+                targetCode = target.code
+            }
+            .accessibilityIdentifier("locations.move.target.\(target.code)")
+        }
+    }
+
+    @ViewBuilder
+    private var offlineTargetChoice: some View {
+        if offlineTargets.isEmpty {
+            InlineAlert(tone: .warn, title: "Choosing another location needs a connection.")
+        } else {
+            HelperText("Offline you can move to the picking locations Aiku knows for these SKOs.")
+            ForEach(offlineTargets, id: \.id) { place in
+                RadioCard(place.code, isSelected: chosenTarget == place.code) {
+                    targetCode = place.code
                 }
+                .accessibilityIdentifier("locations.move.offlineTarget.\(place.code)")
+            }
+        }
+    }
+
+    private func resolve(_ code: String) {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !scanned.isEmpty, lookingUp == nil else { return }
+        if isOffline {
+            if let known = offlineTargets.first(where: { $0.code.caseInsensitiveCompare(scanned) == .orderedSame }) {
+                targetCode = known.code
+            } else {
+                ScanFeedback.shared.rejected()
+            }
+            return
+        }
+        isCameraOn = false
+        lookingUp = scanned
+        notALocation = nil
+        scanProblem = nil
+        Task {
+            let found = await resolveScan(scanned)
+            lookingUp = nil
+            switch found {
+            case .location(let code):
+                query = code
+                targetCode = code
+            case .notALocation(let code):
+                ScanFeedback.shared.rejected()
+                notALocation = code
+            case .failed(let message):
+                scanProblem = message
             }
         }
     }
 
     private var primaryTitle: String {
-        guard let targetCode else { return "Choose a target location" }
+        guard let targetCode = chosenTarget else { return "Choose a target location" }
         if isSome {
             if plannedUnits == plannedUnits.rounded() {
                 return L10n.format("Move %lld units to %@", Int(plannedUnits), targetCode)
@@ -127,7 +241,7 @@ struct LocationsMoveSheet: View {
     }
 
     private var capacityWarning: String? {
-        guard let targetCode, let target = warehouse.location(code: targetCode) else { return nil }
+        guard let targetCode = chosenTarget, let target = warehouse.location(code: targetCode) else { return nil }
         let weight = warehouse.movedWeight(from: source.code, quantities: plannedQuantities)
         let volume = warehouse.movedVolume(from: source.code, quantities: plannedQuantities)
         if target.exceedsWeight(adding: weight), let max = target.maxWeightKg {
@@ -167,6 +281,22 @@ struct LocationsMoveSheet: View {
                     valueText: FractionGlyphs.apply(StockFraction.label(moving, packedIn: slot.packedIn)),
                     range: 0...max(slot.quantity, 0)
                 )
+                if offersRemoval {
+                    CheckboxRow(
+                        L10n.format("Remove %@ from this SKO after moving", source.code),
+                        isOn: Binding(
+                            get: { removing.contains(slot.skoReference) },
+                            set: { isOn in
+                                if isOn {
+                                    removing.insert(slot.skoReference)
+                                } else {
+                                    removing.remove(slot.skoReference)
+                                }
+                            }
+                        )
+                    )
+                    .accessibilityIdentifier("locations.move.remove.\(slot.skoReference)")
+                }
             }
         }
     }

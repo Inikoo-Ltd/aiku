@@ -49,16 +49,10 @@ struct GoodsOutWaitingStateView: View {
             ListRow("Ask CRM", subtitle: askCRMSubtitle, icon: .chat) {
                 GoodsOutRun.openChat(note, router: router)
             }
-            if let resume = note.action(.resumePicking), resume.disabledReason == nil {
+            if note.remote?.isDropshipping != true, note.allows(.changeTrolley) {
                 RowDivider()
-                ListRow(resume.label, subtitle: "Nothing is waiting any more, carry on picking it", icon: .swipe) {
-                    GoodsOutRun.action(.startPicking(trolleyID: nil), on: note.reference, fallback: "Picking resumed", toasts: toasts)
-                }
-            }
-            if let autoFinish = note.action(.autoFinishWaiting), autoFinish.disabledReason == nil {
-                RowDivider()
-                ListRow(autoFinish.label, subtitle: "Check if all items are picked and finish waiting", icon: .check) {
-                    GoodsOutRun.action(.autoFinishWaiting, on: note.reference, fallback: L10n.format("%@ set as picked", note.reference), toasts: toasts)
+                ListRow(note.trolley.map { L10n.format("Trolley %@", $0) } ?? "No trolley", subtitle: "Picking into", icon: .trolley) {
+                    present(.trolley(startsPicking: false))
                 }
             }
             if note.allows(.changePickedBay) {
@@ -75,41 +69,5 @@ struct GoodsOutWaitingStateView: View {
             return L10n.format("Messages about %@", line.sko)
         }
         return "Chat with customer services about this note"
-    }
-}
-
-struct GoodsOutWaitingFooter: View {
-    let note: GoodsOutDeliveryNote
-    let present: (GoodsOutNoteSheet) -> Void
-    private let store = GoodsOutStore.shared
-
-    var body: some View {
-        if note.isRemote {
-            if let action = note.action(.backToPicking), action.disabledReason == nil {
-                AikuButton(action.label, isLoading: store.isWorking(on: note.reference)) {
-                    present(.unblock)
-                }
-                .accessibilityIdentifier("goodsOut.backToPicking")
-                GoodsOutFooterCaption("Supervisor only")
-            } else {
-                let count = note.waitingLines.count
-                GoodsOutFooterStatus(
-                    title: L10n.format("%lld lines waiting", count),
-                    detail: "A dispatching supervisor can send it back to picking."
-                )
-            }
-        } else if store.rights.isDispatchingSupervisor {
-            AikuButton("Back to picking") {
-                present(.unblock)
-            }
-            .accessibilityIdentifier("goodsOut.backToPicking")
-            GoodsOutFooterCaption("Supervisor only")
-        } else {
-            let count = note.waitingLines.count
-            GoodsOutFooterStatus(
-                title: L10n.format("%lld lines waiting", count),
-                detail: "A dispatching supervisor can send it back to picking."
-            )
-        }
     }
 }

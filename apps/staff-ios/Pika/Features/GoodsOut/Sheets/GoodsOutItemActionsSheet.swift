@@ -24,14 +24,20 @@ struct GoodsOutItemActionsSheet: View {
 
     var body: some View {
         SheetScaffold(title: L10n.format("%@ · %lld of %lld picked", line.sko, line.picked, line.required), subtitle: "\(line.pickLocation) · \(line.name)") {
-            HStack(spacing: 16) {
-                LinkButton(L10n.format("Open %@", line.sko), size: 13) {
-                    close()
-                    router.open(InventoryRoute.sko(reference: line.sko))
-                }
-                LinkButton(L10n.format("Open %@", line.pickLocation), size: 13) {
-                    close()
-                    router.open(LocationsRoute.location(code: line.pickLocation))
+            if store.rights.canViewInventory || store.rights.canViewLocations {
+                HStack(spacing: 16) {
+                    if store.rights.canViewInventory {
+                        LinkButton(L10n.format("Open %@", line.sko), size: 13) {
+                            close()
+                            router.open(InventoryRoute.sko(reference: line.sko))
+                        }
+                    }
+                    if store.rights.canViewLocations {
+                        LinkButton(L10n.format("Open %@", line.pickLocation), size: 13) {
+                            close()
+                            router.open(LocationsRoute.location(code: line.pickLocation))
+                        }
+                    }
                 }
             }
             if let chip = line.status.chip {

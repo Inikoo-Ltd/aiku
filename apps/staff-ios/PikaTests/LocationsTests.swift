@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct LocationsTests {
-    private var warehouse: LocationsWarehouse { LocationsSampleData.warehouse }
+    private var warehouse: LocationsWarehouse { LocationsFixtures.warehouse }
 
     private func location(_ code: String, in warehouse: LocationsWarehouse) -> LocationsLocation {
         warehouse.location(code: code)!
@@ -104,7 +104,7 @@ struct LocationsTests {
 
     @Test func auditUpdatesCountedQuantitiesAndCountsDifferences() {
         var warehouse = warehouse
-        let date = LocationsSampleData.date(10, 11)
+        let date = LocationsFixtures.date(10, 11)
 
         let differences = warehouse.audit(
             location: "A-03-02",
@@ -123,10 +123,8 @@ struct LocationsTests {
         #expect(audited.auditedOn == date)
     }
 
-    @Test func auditReasonsFollowTheDirectionOfTheChange() {
-        #expect(LocationsAuditReason.options(forChange: -2) == [.countShortage, .damagedStock])
-        #expect(LocationsAuditReason.options(forChange: 4) == [.countGain])
-        #expect(LocationsAuditReason.options(forChange: 0).isEmpty)
+    @Test func anAuditWithoutAChangeSendsRecount() {
+        #expect(LocationsAuditReason.unchangedRemoteValue == "recount")
     }
 
     @Test func movingAllSkosEmptiesTheSourceAndFillsTheTarget() {
@@ -135,7 +133,7 @@ struct LocationsTests {
         let moved = warehouse.move(
             from: "A-03-02", to: "A-09-04",
             quantities: warehouse.allQuantities(of: "A-03-02"),
-            removeFromSource: false
+            removing: []
         )
 
         #expect(moved == 206)
@@ -148,7 +146,7 @@ struct LocationsTests {
     @Test func movingWithRemoveTakesTheSourceOffTheSkos() {
         var warehouse = warehouse
 
-        warehouse.move(from: "A-03-02", to: "A-09-04", quantities: warehouse.allQuantities(of: "A-03-02"), removeFromSource: true)
+        warehouse.move(from: "A-03-02", to: "A-09-04", quantities: warehouse.allQuantities(of: "A-03-02"), removing: Set(warehouse.allQuantities(of: "A-03-02").keys))
 
         #expect(location("A-03-02", in: warehouse).slots.isEmpty)
     }
@@ -156,7 +154,7 @@ struct LocationsTests {
     @Test func movingSomeAddsToAnExistingSlotAndCapsAtStock() {
         var warehouse = warehouse
 
-        let moved = warehouse.move(from: "A-03-02", to: "B-01-04", quantities: ["SKO-00733": 50], removeFromSource: true)
+        let moved = warehouse.move(from: "A-03-02", to: "B-01-04", quantities: ["SKO-00733": 50], removing: ["SKO-00733"])
 
         #expect(moved == 30)
         #expect(location("B-01-04", in: warehouse).slot("SKO-00733")?.quantity == 36)
@@ -222,7 +220,7 @@ struct LocationsTests {
     @MainActor
     @Test func unknownCodesFallBackToTheFirstSampleRecord() {
         #expect(LocationsStore(warehouse: warehouse).location(code: "Z-99-99")?.code == "A-03-02")
-        #expect(warehouse.areaOrFallback(code: "Z")?.code == "A")
+        #expect(warehouse.area(code: "Z") == nil)
         #expect(warehouse.location(code: "a-03-02")?.code == "A-03-02")
     }
 
@@ -234,9 +232,9 @@ struct LocationsTests {
 
     @MainActor
     @Test func storeUndoRestoresTheWarehouseBeforeAMove() {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
 
-        let result = store.move(from: "A-03-02", to: "A-09-04", quantities: ["SKO-00733": 10], removeFromSource: false)
+        let result = store.move(from: "A-03-02", to: "A-09-04", quantities: ["SKO-00733": 10], removing: [])
         #expect(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733")?.quantity == 20)
 
         store.restore(result.snapshot)

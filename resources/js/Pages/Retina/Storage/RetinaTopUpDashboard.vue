@@ -50,7 +50,6 @@ const isLoading = ref(false)
 const onSubmitTopUp = () => {
     router.post(route("retina.models.top_up_payment_api_point.store"), {
         amount: amount.value
-        // notes: privateNote.value,
     }, {
         preserveState: true,
         preserveScroll: true,
@@ -61,11 +60,6 @@ const onSubmitTopUp = () => {
             isLoading.value = false
         },
         onSuccess: () => {
-            // notify({
-            //     title: ctrans("Success!"),
-            //     text: ctrans("Top up request has been submitted successfully."),
-            //     type: "success",
-            // })
             amount.value = 100
             privateNote.value = ""
         },

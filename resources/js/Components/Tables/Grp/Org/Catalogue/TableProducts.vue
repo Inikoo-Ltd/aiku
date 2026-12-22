@@ -246,7 +246,6 @@ function productRoute(product: Product) {
         return "ss"
     }
 
-    // console.log(routeCurrent)
     switch (routeCurrent) {
         case 'grp.org.shops.show.catalogue.products.not_online_products.index': 
             return route(
@@ -820,12 +819,6 @@ const familyRoute = (item) => {
                     v-model="editingValues[product.id].name"
                 />
                 <div v-else class="xtruncate">
-                    <!-- <ProductUnitLabel
-                        v-if="product?.units"
-                        :units="product?.units"
-                        :unit="product?.unit"
-                        class="mr-2"
-                    /> -->
                     {{ product.name }}
                 </div>
             </div>
@@ -895,9 +888,6 @@ const familyRoute = (item) => {
                             }
                         ]" />
                         <div class="border-t flex w-full justify-end gap-3 mt-4 pt-3">
-                          <!--   <div>
-                                <Button @click="() => cancelSaveTradeUnits()" type="negative" :label="'cancel'" />
-                            </div> -->
                             <div>
                                 <Button @click="() => saveTradeUnits(selectedTradeUnit, product)" type="save"  :loading="loadingSave.includes(product.id)"/>
                             </div>
@@ -1151,11 +1141,6 @@ const familyRoute = (item) => {
                     </span>
                 </span>
             </Link>
-        <!--     <span v-else class="inline-flex items-center gap-1.5 px-2 py-1
-               rounded-md text-medium font-medium
-               border transition-colors duration-150 cursor-normal" v-tooltip="ctrans('Not in a Variant')">
-                -
-            </span> -->
         </template>
 
         <template #cell(shop_code)="{ item: product }">

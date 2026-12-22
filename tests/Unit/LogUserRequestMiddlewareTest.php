@@ -80,6 +80,30 @@ test('a request from a tab with no recent mouse or keyboard input is not staff a
     expect(Cache::has('staff-last-active:1'))->toBeFalse();
 });
 
+test('what the browser asks for by itself counts as staff activity only when a person started it', function (array $headers, bool $countsAsActivity) {
+    config()->set('app.log_user_requests', true);
+    Cache::forget('staff-last-active:1');
+
+    $middleware = new class () extends LogUserRequestMiddleware {
+        protected function recordUserRequest(Request $request, User $user, string $ip, array $geoLocation): void
+        {
+        }
+    };
+
+    $request = logUserRequestMiddlewareRequest('grp.org.dashboard.show');
+    $request->headers->add($headers);
+
+    $middleware->handle($request, fn () => response('ok'));
+
+    expect(Cache::has('staff-last-active:1'))->toBe($countsAsActivity);
+})->with([
+    'a tab reloading itself, and any page load in Safari' => [['Sec-Fetch-Mode' => 'navigate'], false],
+    'a person opening the page'                           => [['Sec-Fetch-Mode' => 'navigate', 'Sec-Fetch-User' => '?1'], true],
+    'a picture the page shows'                            => [['Sec-Fetch-Mode' => 'no-cors', 'Sec-Fetch-Dest' => 'image'], false],
+    'a request made by the page'                          => [['Sec-Fetch-Mode' => 'cors'], true],
+    'a browser that says nothing'                         => [[], true],
+]);
+
 test('a browser gets one device id cookie and keeps it, so two devices on one login show apart', function () {
     $middleware = new class () extends LogUserRequestMiddleware {
         public function deviceIdOf(Request $request): string

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SystemLoadingDashboardView: View {
     @Environment(Session.self) private var session
+    var caption: String?
 
     var body: some View {
         ScreenScaffold(showsTabBar: false, scrolls: false) {
@@ -49,7 +50,7 @@ struct SystemLoadingDashboardView: View {
                                 }
                             }
                         }
-                        Text("Loading \(session.profile.warehouseName)…")
+                        Text(captionText)
                             .font(.aiku(13))
                             .foregroundStyle(AikuColor.text3)
                     }
@@ -60,10 +61,17 @@ struct SystemLoadingDashboardView: View {
             }
             .scrollDisabled(true)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Loading \(session.profile.warehouseName)")
+            .accessibilityLabel(captionText)
         } footer: {
             EmptyView()
         }
+    }
+
+    private var captionText: String {
+        if let caption {
+            return L10n.text(caption)
+        }
+        return L10n.format("Loading %@…", session.profile.warehouseName)
     }
 
     private var header: some View {

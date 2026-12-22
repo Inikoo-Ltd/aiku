@@ -34,24 +34,6 @@ const props = withDefaults(defineProps<{
 
 <template>
     <div class="flex border rounded-xl overflow-hidden">
-        <!-- <nav class="w-1/5 bg-gray-100 py-4" aria-label="Sidebar">
-            <ul role="list" class="space-y-1">
-                <li v-for="item in data"
-                    :key="item.id"
-                    :class="[item.id === active.id ? 'bg-white text-indigo-600' : 'hover:bg-white/50 hover:text-indigo-600']"
-                    @click="setActiveId(item)"
-                    class="group flex items-center gap-x-2 p-3 text-sm font-semibold cursor-pointer">
-                    <FontAwesomeIcon
-                        v-if="item.icon"
-                        :icon='item.icon'
-                        class='text-sm text-gray-400'
-                        fixed-width
-                        aria-hidden='true'
-                    />
-                    {{ item.name }}
-                </li>
-            </ul>
-        </nav> -->
 
         <div class="flex-1 p-4">
             <section aria-labelledby="products-heading" class="h-full mx-auto w-full sm:px-6 lg:px-8 overflow-y-auto">

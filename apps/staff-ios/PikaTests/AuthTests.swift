@@ -190,8 +190,13 @@ struct AuthStoreTests {
     }
 
     @Test func deviceNameIsCappedForTheApi() {
-        #expect(DeviceName.make(model: "iPhone", systemName: "iOS", systemVersion: "26.0") == "iPhone · iOS 26.0")
-        #expect(DeviceName.make(model: String(repeating: "x", count: 120), systemName: "iOS", systemVersion: "1").count == 100)
+        #expect(DeviceName.make(model: "iPhone", systemName: "iOS", systemVersion: "26.0", app: "Pika") == "iPhone · iOS 26.0 · Pika")
+        #expect(DeviceName.make(model: String(repeating: "x", count: 120), systemName: "iOS", systemVersion: "1", app: "Pika").count == 100)
+    }
+
+    @Test func eachAppSignsInUnderItsOwnDeviceName() {
+        let names = ["Pika", "Hiru", "Verba"].map { DeviceName.make(model: "iPhone", systemName: "iOS", systemVersion: "26.0", app: $0) }
+        #expect(Set(names).count == 3)
     }
 }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-enum ScanInputMode: String, CaseIterable, Identifiable {
+enum ScanInputMode: String, CaseIterable, Identifiable, Sendable {
     case automatic
     case scannerDevice
     case camera

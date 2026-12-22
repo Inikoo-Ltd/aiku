@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue"
 import axios from "axios"
 import { ulid } from "ulid"
+import { unattendedHeaders } from "@/Composables/unattendedTab"
 
 export interface LowStockAuditedEvent {
 	org_stock_id: number
@@ -184,22 +185,20 @@ export const useLowStockAuditBroadcast = (handlers: {
 	}
 
 	const releaseOnUnload = () => {
+		const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
 		heldLocks.value.forEach((held) => {
-			navigator.sendBeacon?.(
-				route("grp.json.warehouse.low_stock_audit_lock", { warehouse }),
-				new Blob(
-					[
-						JSON.stringify({
-							org_stock_id: held.org_stock_id,
-							location_org_stock_id: held.location_org_stock_id,
-							is_locked: false,
-							source: held.source,
-							holder: holderToken,
-						}),
-					],
-					{ type: "application/json" }
-				)
-			)
+			fetch(route("grp.json.warehouse.low_stock_audit_lock", { warehouse }), {
+				method: "POST",
+				keepalive: true,
+				headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token, ...unattendedHeaders() },
+				body: JSON.stringify({
+					org_stock_id: held.org_stock_id,
+					location_org_stock_id: held.location_org_stock_id,
+					is_locked: false,
+					source: held.source,
+					holder: holderToken,
+				}),
+			}).catch(() => {})
 		})
 	}
 

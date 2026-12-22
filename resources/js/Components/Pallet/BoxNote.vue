@@ -14,13 +14,10 @@ import axios from 'axios'
 import { router } from '@inertiajs/vue3'
 import { routeType } from '@/types/route'
 import { PDRNotes } from '@/types/Pallet'
-// import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { useBasicColor } from '@/Composables/useColors'
 import InformationIcon from '../Utils/InformationIcon.vue'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 library.add(faPencil, faStickyNote, farStickyNote, faSave, faTrash, faPlus, faLock, faTimes, faSyncAlt, faExclamationTriangle, faFilePdf)
-
-// const layout = inject('layout', layoutStructure)
 
 const props = defineProps<{
     noteData: PDRNotes
@@ -62,30 +59,6 @@ const onSubmitNote = () => {
         }
     )   
 }
-
-// const onFetchNotes = async () => {
-//     isSubmitNoteLoading.value = true
-//     try {
-//         const response = await axios.patch(route(props.fetchRoute.name, props.fetchRoute.parameters), {
-//             [props.noteData.field]: true
-//         },
-//         {
-//                 headers: { "Content-Type": 'application/json' },
-//         }
-//         )
-
-//         props.noteData.note = response.data?.[props.noteData.field] || ''
-//     } catch  {
-//         notify({
-// 			title: "Failed",
-// 			text: "Failed to fetch the note, try again.",
-// 			type: "error",
-// 		})
-//     }
-
-//     isSubmitNoteLoading.value = false
-//     isModalOpen.value = false
-// }
 
 const fallbackColor = '#374151'  // Color
 const fallbackAccentColor = '#9ca3af'
@@ -145,30 +118,8 @@ const openModal = () => {
                     </span>
                     
                     <!-- Button: fetch notes from Order -->
-                    <!-- <span 
-                        v-if="props.fetchRoute?.name"
-                        v-tooltip="ctrans('Duplicate note from Order (only :field)', { field: noteData.label })"
-                        @click="() => onFetchNotes()"
-                        class="ml-2 cursor-pointer text-xxs text-gray-500 hover:text-gray-700 underline">
-                        {{ ctrans('Click to sync from order') }}
-                        <span>
-                            <LoadingIcon v-if="isSubmitNoteLoading" />
-                            <FontAwesomeIcon v-else icon="fal fa-sync-alt" class="" fixed-width aria-hidden="true" />
-                        </span>
-                    </span> -->
 
 
-                    <!-- <Button
-                        
-                        
-                        :label=""
-                        :loading="isSubmitNoteLoading"
-                        icon="fal fa-sync-alt"
-                        size="xxs"
-                        key="1"
-                        class="ml-2"
-                        type="tertiary"
-                    /> -->
                 </div>
 
                 <!-- Section: Actions -->

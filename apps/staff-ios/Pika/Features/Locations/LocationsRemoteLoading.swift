@@ -11,7 +11,7 @@ struct LocationsRemoteLoading: ViewModifier {
         content.task(id: LocationsLoadKey(userID: authStore.userID ?? 0, warehouseID: warehouseStore.selectedID)) {
             guard let userID = authStore.userID, userID > 0 else {
                 if store.source == .remote {
-                    store.resetToSample()
+                    store.reset()
                     warehouseStore.reset()
                 }
                 return

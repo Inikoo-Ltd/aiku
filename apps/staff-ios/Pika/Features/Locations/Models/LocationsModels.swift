@@ -112,6 +112,8 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var remoteLinkID: Int? = nil
     var quantityLabel: String? = nil
     var packedIn: Double? = nil
+    var imageURL: String? = nil
+    var knownPickingLocations: [LocationsPlace] = []
 
     var id: String { skoReference }
     var isEmpty: Bool { quantity <= 0 }
@@ -123,6 +125,11 @@ struct LocationsSlot: Identifiable, Hashable, Sendable {
     var settings: LocationsSlotSettings {
         LocationsSlotSettings(type: type, roles: roles, minStock: minStock, maxStock: maxStock, replenishment: replenishment, note: note)
     }
+}
+
+struct LocationsPlace: Hashable, Sendable {
+    let id: Int
+    let code: String
 }
 
 struct LocationsSlotSettings: Hashable, Sendable {
@@ -207,6 +214,16 @@ struct LocationsLocation: Identifiable, Hashable, Sendable {
 
     func slot(_ reference: String) -> LocationsSlot? {
         slots.first { $0.skoReference.caseInsensitiveCompare(reference) == .orderedSame }
+    }
+
+    var knownMoveTargets: [LocationsPlace] {
+        var seen = Set<Int>()
+        return slots.flatMap(\.knownPickingLocations).filter { place in
+            place.id != remote?.id
+                && place.code.caseInsensitiveCompare(code) != .orderedSame
+                && !place.code.trimmingCharacters(in: .whitespaces).isEmpty
+                && seen.insert(place.id).inserted
+        }
     }
 
     var chip: Chip {
@@ -336,9 +353,10 @@ struct LocationsWarehouseSummary: Hashable, Sendable {
     var areaCount: Int
     var locationCount: Int
     var emptyCount: Int
-    var utilisationPercent: Int
+    var utilisationPercent: Int?
     var toRemoveNow: Int
     var removedLastWeek: Int
+    var stockValueLabel: String? = nil
 }
 
 struct LocationsAutoRemoval: Hashable, Sendable {

@@ -15,9 +15,7 @@ use App\Models\Accounting\Payment;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\Payment\PaymentTypeEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
-use App\Http\Resources\Accounting\RefundResource;
 use App\Models\Accounting\Invoice;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 trait WithInvoicePayBox

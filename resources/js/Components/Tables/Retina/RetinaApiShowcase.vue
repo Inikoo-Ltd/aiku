@@ -39,13 +39,6 @@ const layout = inject('layout', aikuLocaleStructure)
 
 
             <div xv-else class="xmx-auto max-w-2xl lg:mx-0 lg:shrink-0">
-                <!-- <div class="">
-                    <a href="#" class="inline-flex space-x-6">
-                        <span class="rounded-full bg-indigo-600/10 px-3 py-1 text-sm/6 font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-600/10">
-                            What's new?
-                        </span>
-                    </a>
-                </div> -->
 
                 <h1 class="text-pretty text-2xl font-semibold tracking-tight">
                     {{ ctrans("Connect to the API") }}

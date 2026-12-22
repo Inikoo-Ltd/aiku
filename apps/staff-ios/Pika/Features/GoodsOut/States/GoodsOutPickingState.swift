@@ -46,6 +46,9 @@ struct GoodsOutPickingStateView: View {
                 router.open(GoodsOutRoute.scanToPick(reference: note.reference))
             }
             .accessibilityIdentifier("goodsOut.scanToPick")
+            .hardwareScanner(isEnabled: note.state == .picking) { code in
+                scanned(code)
+            }
         }
         if !note.allLinesHandled, note.canWorkLines {
             Card {
@@ -64,6 +67,15 @@ struct GoodsOutPickingStateView: View {
             : "Scan to pick shows only when the organisation allows it. Tap a line for Pick all, another location, Not picked or Set as waiting.")
     }
 
+    private func scanned(_ code: String) {
+        let reference = note.reference
+        guard let queued = store.pickingScreenScan(reference, code: code) else { return }
+        Task {
+            let reply = await queued.value
+            GoodsOutScanFeedback.show(reply, reference: reference, toasts: toasts)
+        }
+    }
+
     private var pickerTitle: String {
         guard let picker = note.picker else { return "No picker" }
         return picker == store.currentUser ? L10n.format("%@ (you)", picker) : picker
@@ -76,69 +88,22 @@ struct GoodsOutPickingStateView: View {
     }
 }
 
-struct GoodsOutPickingFooter: View {
-    @Environment(ToastCenter.self) private var toasts
-    let note: GoodsOutDeliveryNote
-    let present: (GoodsOutNoteSheet) -> Void
-    private let store = GoodsOutStore.shared
-
-    var body: some View {
-        if note.isRemote {
-            remoteFooter
-        } else if note.allLinesHandled {
-            AikuButton(note.finishPickingTitle) {
-                if note.channel.skipsPacking, !note.hasWaitingLines {
-                    let previous = store.setAsPicked(note.reference, bay: nil)
-                    GoodsOutFeedback.done(L10n.format("%@ set as packed", note.reference), previous: previous, toasts: toasts)
-                } else {
-                    present(.pickedBay(setsPicked: true))
-                }
-            }
-            .accessibilityIdentifier("goodsOut.setAsPicked")
-        } else {
-            let count = note.linesStillToHandle
-            GoodsOutFooterStatus(
-                title: L10n.format("%lld lines still to handle", count),
-                detail: count == 1
-                    ? "Pick it, mark it not picked or set it as waiting. Then Set as picked appears."
-                    : "Pick them, mark them not picked or set them as waiting. Then Set as picked appears."
-            )
-        }
-    }
-
-    @ViewBuilder
-    private var remoteFooter: some View {
-        let working = store.isWorking(on: note.reference)
-        if let action = note.action(.putBackIncompleteSets) {
-            remoteButton(action, working: working) {
-                GoodsOutRun.action(.putBackIncompleteSets, on: note.reference, fallback: "Set parts handled", toasts: toasts)
-            }
-        } else if let action = note.action(.setAsPacked) {
-            remoteButton(action, working: working) {
-                GoodsOutRun.action(.post("set-as-packed"), on: note.reference, fallback: L10n.format("%@ set as packed", note.reference), toasts: toasts)
-            }
-        } else if let action = note.action(.setAsPicked) {
-            remoteButton(action, working: working) {
-                present(.pickedBay(setsPicked: true))
-            }
-        } else if note.canWorkLines {
-            let count = note.linesStillToHandle
-            GoodsOutFooterStatus(
-                title: L10n.format("%lld lines still to handle", count),
-                detail: "Pick, mark as not picked or set as waiting every line. Then Set as picked appears."
-            )
-        } else {
-            GoodsOutFooterStatus(title: "Picking", detail: note.remote?.readOnlyNotice ?? "Only the picker can work on this delivery note.")
-        }
-    }
-
-    @ViewBuilder
-    private func remoteButton(_ action: GoodsOutAvailableAction, working: Bool, run: @escaping () -> Void) -> some View {
-        if let reason = action.disabledReason {
-            GoodsOutFooterStatus(title: action.label, detail: reason)
-        } else {
-            AikuButton(action.label, look: GoodsOutActionKey.look(for: action.key), isLoading: working, action: run)
-                .accessibilityIdentifier("goodsOut.setAsPicked")
+@MainActor
+enum GoodsOutScanFeedback {
+    static func show(_ reply: GoodsOutScanReply, reference: String, toasts: ToastCenter) {
+        switch reply.outcome {
+        case .picked(let sko, _):
+            toasts.show(reply.message ?? L10n.format("%@ picked ×%lld", sko, 1), sticky: false)
+        case .lineComplete(let sko):
+            toasts.show(reply.message ?? L10n.format("%@ is already picked", sko), tone: .warn)
+        case .notOnNote(let scanned):
+            toasts.show(reply.message ?? L10n.format("%@ is not on this delivery note", scanned), tone: .danger, sticky: false)
+        case .notPicking:
+            toasts.show(reply.message ?? L10n.format("%@ is not being picked", reference), tone: .warn)
+        case .nothingChanged:
+            toasts.show(reply.message ?? L10n.text("Nothing changed"), tone: .info, sticky: false)
+        case .failed:
+            toasts.show(reply.message ?? L10n.text("Could not pick"), tone: .danger, sticky: false)
         }
     }
 }

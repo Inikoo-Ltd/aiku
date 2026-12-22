@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 private enum GoodsInCameraSheet: Identifiable, Hashable {
@@ -27,7 +26,7 @@ struct GoodsInCheckScanScreen: View {
     let feed: GoodsInDeliveryFeed
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewGoodsIn) {
+        Group {
             if let delivery = feed.delivery {
                 GoodsInCheckScanContent(feed: feed, delivery: delivery)
             } else {
@@ -55,9 +54,8 @@ private struct GoodsInCheckScanContent: View {
     @State private var feedback: GoodsInCameraFeedback?
     @State private var sheet: GoodsInCameraSheet?
     @State private var sheetProblem: String?
-    @State private var cameraAllowed: Bool?
+    var scanCamera = ScanCameraState()
     @State private var scannerAttempt = 0
-    @State private var isTorchOn = false
 
     private var current: MobileStockDeliveryItem? {
         currentItemID.flatMap(delivery.item) ?? delivery.items.first(where: \.needsCheck)
@@ -68,13 +66,20 @@ private struct GoodsInCheckScanContent: View {
             ScrollView {
                 VStack(spacing: 16) {
                     topBar
-                    modeSwitch
-                    camera
-                    Text(hint)
-                        .font(.aiku(14))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 16)
+                    ScanModeSwitch(isCameraOn: scanCamera.isOn, onCamera: { scanCamera.useCamera() }, onScanner: { router.back() })
+                    if let reason = scanCamera.scannerReady {
+                        ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                            .padding(.vertical, 24)
+                    } else if scanCamera.showsCameraBlocked {
+                        CameraBlockedNotice()
+                    } else {
+                        camera
+                        Text(hint)
+                            .font(.aiku(14))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 16)
+                    }
                     feedbackView
                         .padding(.horizontal, 16)
                 }
@@ -88,12 +93,9 @@ private struct GoodsInCheckScanContent: View {
         .hardwareScanner(isEnabled: sheet == nil) { code in
             Task { await feed.scanLine(code) }
         }
-        .task {
-            if cameraAllowed == nil {
-                cameraAllowed = await CameraPermission.request()
-            }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
         }
-        .onDisappear { setTorch(false) }
         .goodsInEvents(
             feed.event,
             onHandled: { feed.event = nil },
@@ -110,16 +112,15 @@ private struct GoodsInCheckScanContent: View {
     }
 
     private var hint: String {
-        if cameraAllowed == false { return L10n.text("Camera access is off. Allow it in Settings, or type the code.") }
-        if cameraAllowed == true, !QRCodeScanner.isAvailable { return L10n.text("This device can’t scan barcodes. Type the code instead.") }
+        if scanCamera.cannotScanBarcodes { return L10n.text("This device can’t scan barcodes. Type the code instead.") }
         return L10n.text("Point at the item barcode")
     }
 
     @ViewBuilder
     private var camera: some View {
         ZStack {
-            if cameraAllowed == true, QRCodeScanner.isAvailable, sheet == nil {
-                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies) { code in
+            if scanCamera.runsCamera, sheet == nil {
+                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies, isTorchOn: scanCamera.isTorchOn) { code in
                     Task { await feed.scanLine(code) }
                 }
                 .id(scannerAttempt)
@@ -132,17 +133,15 @@ private struct GoodsInCheckScanContent: View {
 
     private var topBar: some View {
         HStack(spacing: 8) {
-            roundButton(.close, label: "Close scanner", isActive: false) { router.back() }
+            roundButton(.close, label: "Close scanner") { router.back() }
             VStack(spacing: 0) {
                 Text("Goods in · Checking").font(.aiku(12)).foregroundStyle(Color(hex: 0xD1D5DB))
                 Text(delivery.reference).font(.aiku(16, .bold)).foregroundStyle(.white)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity)
-            if cameraAllowed == true, hasTorch {
-                roundButton(isTorchOn ? .torchOff : .torchOn, label: isTorchOn ? "Turn torch off" : "Turn torch on", isActive: isTorchOn) {
-                    setTorch(!isTorchOn)
-                }
+            if scanCamera.offersTorch {
+                ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
             } else {
                 Color.clear.frame(width: 44, height: 44)
             }
@@ -150,43 +149,16 @@ private struct GoodsInCheckScanContent: View {
         .padding(.horizontal, 16)
     }
 
-    private func roundButton(_ icon: AppIcon, label: String, isActive: Bool, action: @escaping () -> Void) -> some View {
+    private func roundButton(_ icon: AppIcon, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             icon.image
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(isActive ? AikuColor.onScan : .white)
+                .foregroundStyle(.white)
                 .frame(width: 44, height: 44)
-                .background(isActive ? AikuColor.scan : Color(hex: 0x111827, opacity: 0.6), in: Circle())
+                .background(Color(hex: 0x111827, opacity: 0.6), in: Circle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L10n.text(label))
-    }
-
-    private var modeSwitch: some View {
-        HStack(spacing: 4) {
-            HStack(spacing: 6) {
-                AppIcon.camera.image.font(.system(size: 14))
-                Text("Camera")
-            }
-            .foregroundStyle(AikuColor.onScan)
-            .padding(.horizontal, 12)
-            .frame(height: 34)
-            .background(AikuColor.scan, in: Capsule())
-            Button { router.back() } label: {
-                HStack(spacing: 6) {
-                    AppIcon.scannerDevice.image.font(.system(size: 14))
-                    Text("Bluetooth scanner")
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .frame(height: 34)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-        }
-        .font(.aiku(13, .semibold))
-        .padding(4)
-        .background(Color(hex: 0x111827, opacity: 0.6), in: Capsule())
     }
 
     @ViewBuilder
@@ -347,19 +319,5 @@ private struct GoodsInCheckScanContent: View {
             return L10n.format("%@ raised to %@: that much is already placed", code, GoodsInText.quantity(item?.skoChecked ?? 0, label: item?.skoCheckedLabel))
         }
         return sent == 0 ? L10n.format("%@ set as not received", code) : L10n.format("%@ · %@ checked", code, GoodsInText.number(sent))
-    }
-
-    private var hasTorch: Bool {
-        AVCaptureDevice.default(for: .video)?.hasTorch == true
-    }
-
-    private func setTorch(_ isOn: Bool) {
-        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch, (try? device.lockForConfiguration()) != nil else {
-            isTorchOn = false
-            return
-        }
-        device.torchMode = isOn ? .on : .off
-        device.unlockForConfiguration()
-        isTorchOn = isOn
     }
 }

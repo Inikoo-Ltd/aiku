@@ -91,6 +91,7 @@ private struct ReturnShipmentScreen: View {
             savedParcels = saved
             parcels = saved.isEmpty ? [ReturnParcelDraft()] : saved
         }
+        .reloadOnReturnToApp { await live.load() }
         .screenRefreshable {
             await live.load()
             await live.loadShippers()

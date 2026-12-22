@@ -13,7 +13,6 @@ namespace App\Actions\Dropshipping\Amazon;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dropshipping\AmazonUser;
-use Illuminate\Console\Command;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;

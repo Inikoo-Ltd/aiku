@@ -603,20 +603,6 @@ onMounted(() => {
                     <div v-else class="font-medium text-gray-400 italic">—</div>
                 </div>
             </div>
-            <!-- <div class="text-yellow-600 text-xs text-center mt-2 h-[16px]">
-                <span v-if="!moveStock.from">
-                    <FontAwesomeIcon :icon="faInfoCircle" />
-                    {{ ctrans('Select the source location by clicking the forklift icon on the left') }}
-                </span>
-                <span v-else-if="!moveStock.to">
-                    <FontAwesomeIcon :icon="faInfoCircle" />
-                    {{ ctrans('Select the destination location by clicking the forklift icon on the right') }}
-                </span>
-                <span v-else-if="!moveStock.quantity">
-                    <FontAwesomeIcon :icon="faInfoCircle" />
-                    {{ ctrans('Enter the quantity to move from the source') }}
-                </span>
-            </div> -->
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-2">

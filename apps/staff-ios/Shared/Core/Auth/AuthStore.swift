@@ -22,8 +22,8 @@ struct AuthService: Sendable {
 }
 
 enum DeviceName {
-    static func make(model: String, systemName: String, systemVersion: String) -> String {
-        String("\(model) · \(systemName) \(systemVersion)".prefix(100))
+    static func make(model: String, systemName: String, systemVersion: String, app: String) -> String {
+        String("\(model) · \(systemName) \(systemVersion) · \(app)".prefix(100))
     }
 }
 

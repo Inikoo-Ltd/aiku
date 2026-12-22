@@ -12,7 +12,6 @@ namespace App\Actions\Masters\MasterProductCategory\UI;
 
 use App\Models\Goods\TradeUnit;
 use App\Actions\Goods\TradeUnit\UI\GetTradeUnitDocuments;
-use App\Actions\Catalogue\ProductCategory\UI\IndexFamilies;
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
 use App\Actions\Catalogue\Shop\UI\IndexOpenShopsInMasterShop;

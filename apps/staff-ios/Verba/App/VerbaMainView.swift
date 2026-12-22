@@ -11,6 +11,7 @@ struct VerbaMainView: View {
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
     private let push = VerbaPush.shared
+    private let appLinks = AppLinkInbox.shared
 
     var body: some View {
         @Bindable var tabs = tabs
@@ -114,6 +115,10 @@ struct VerbaMainView: View {
                 push.opened = nil
             }
         }
+        .task(id: appLinks.pending) {
+            guard case .conversation(let ulid)? = appLinks.pending else { return }
+            await openLinkedConversation(ulid)
+        }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list) {
             await store.refreshAfterChange()
         }
@@ -198,6 +203,24 @@ struct VerbaMainView: View {
         }
         if tabs.visibleChatID != chatID {
             router.open(VerbaRoute.chat(id: chatID))
+        }
+    }
+
+    private func openLinkedConversation(_ ulid: String) async {
+        var step = ConversationLinkStep.next(chatID: store.chatID(forULID: ulid), hasRefreshed: false)
+        if step == .refresh {
+            await store.refresh()
+            step = ConversationLinkStep.next(chatID: store.chatID(forULID: ulid), hasRefreshed: true)
+        }
+        _ = appLinks.take()
+        switch step {
+        case .open(let chatID):
+            router.backToRoot()
+            router.open(VerbaRoute.chat(id: chatID))
+        case .notFound:
+            toasts.show(L10n.text("This conversation was not found."), tone: .warn)
+        case .refresh:
+            break
         }
     }
 

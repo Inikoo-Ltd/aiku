@@ -57,15 +57,5 @@ onMounted(() => {
             </div>
         </div>
 
-        <!-- <div class="w-screen max-w-md flex-auto overflow-hidden rounded-3xl bg-white text-sm/6 shadow-lg ring-1 ring-gray-900/5 lg:max-w-3xl">
-
-            <div class="bg-gray-50 px-8 py-6">
-                <div class="flex items-center gap-x-3">
-                <h3 class="text-sm/6 font-semibold">Enterprise</h3>
-                <p class="rounded-full bg-indigo-600/10 px-2.5 py-1.5 text-xs font-semibold text-indigo-600">New</p>
-                </div>
-                <p class="mt-2 text-sm/6 text-gray-600">Empower your entire team with even more advanced tools.</p>
-            </div>
-            </div> -->
     </Modal>
 </template>

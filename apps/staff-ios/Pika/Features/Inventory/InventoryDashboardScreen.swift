@@ -3,10 +3,8 @@ import SwiftUI
 struct InventoryDashboardScreen: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
-    @State private var isScanning = false
     @State private var warehouseStore = WarehouseStore.shared
     @State private var feed = InventoryDashboardFeed.shared
-    private let store = InventoryStore.shared
 
     private var warehouse: MobileWarehouse? { warehouseStore.selected }
 
@@ -14,24 +12,14 @@ struct InventoryDashboardScreen: View {
         AppScreen(
             title: "Inventory dashboard",
             kicker: L10n.format("Inventory · %@", session.warehouseLabel),
-            actions: [HeaderAction(.scan, label: "Manage barcodes") { scan() }]
+            actions: warehouse == nil ? [] : [HeaderAction(.scan, label: "Manage barcodes") { router.select(.scan) }]
         ) {
             ModuleTabs(.inventory, current: .inventoryDashboard)
         } content: {
             if warehouse != nil {
                 liveContent
             } else {
-                blocks(store.dashboard)
-                SectionHeading("Stock history · today")
-                if store.recentMovements.isEmpty {
-                    EmptyState(icon: .history, title: "No stock movements today")
-                } else {
-                    CardList(store.recentMovements) { movement in
-                        InventoryMovementRow(movement: movement.display(usesTodaySummary: true)) {
-                            router.open(InventoryRoute.sko(reference: movement.skoReference))
-                        }
-                    }
-                }
+                InventoryNoWarehouseState()
             }
         }
         .screenRefreshable {
@@ -40,19 +28,8 @@ struct InventoryDashboardScreen: View {
         .task(id: warehouse?.id) {
             await reload()
         }
-        .fullScreenCover(isPresented: $isScanning) {
-            InventoryScanCover(
-                kicker: L10n.format("Inventory · %@", session.warehouseLabel),
-                onClose: { isScanning = false },
-                onScan: {
-                    isScanning = false
-                    router.open(InventoryRoute.sko(reference: store.skos[0].reference))
-                },
-                onTypeCode: {
-                    isScanning = false
-                    router.open(InventoryRoute.skos)
-                }
-            )
+        .reloadOnReturnToApp {
+            await reload()
         }
     }
 
@@ -97,14 +74,6 @@ struct InventoryDashboardScreen: View {
             InventoryInfoLine(icon: .sko, text: L10n.format("Stock value %@", summary.stockValueLabel)),
             summary.utilisationLine.map { InventoryInfoLine(icon: .locations, text: $0) }
         ].compactMap { $0 })
-    }
-
-    private func scan() {
-        if warehouse != nil {
-            router.select(.scan)
-        } else {
-            isScanning = true
-        }
     }
 
     private func reload() async {

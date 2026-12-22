@@ -8,9 +8,7 @@
 
 namespace App\Actions\Discounts\OfferCampaign\UI;
 
-use App\Actions\Discounts\UI\GetDiscountsDashboardTimeSeriesData;
 use App\Http\Resources\Catalogue\OfferCampaignResource;
-use App\Http\Resources\Dashboards\DashboardOffersResource;
 use App\Models\Discounts\OfferCampaign;
 use Lorisleiva\Actions\Concerns\AsObject;
 

@@ -65,10 +65,11 @@ class EditProfileSettings
                         "icon"   => "fal fa-language",
                         "fields" => [
                             "language_id" => [
-                                "type"    => "select",
-                                "label"   => __("Language"),
-                                "value"   => $user->language_id,
-                                'options' => GetLanguagesOptions::make()->translated(),
+                                "type"       => "select",
+                                "label"      => __("Language"),
+                                "searchable" => true,
+                                "value"      => $user->language_id,
+                                'options'    => GetLanguagesOptions::make()->translated(),
                             ],
                         ],
                     ],

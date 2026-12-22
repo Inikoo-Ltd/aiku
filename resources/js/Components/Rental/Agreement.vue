@@ -125,7 +125,6 @@ onBeforeMount(() => {
 const onSavedAgreement = (updateAll: boolean) => {
     props.form.transform((data) => ({
         ...data,
-       /*  update_all: updateAll, */
     }))
     .post(route(props.updateRoute.name, props.updateRoute.parameters), { preserveScroll: true })
 }
@@ -164,25 +163,7 @@ const onSavedAgreement = (updateAll: boolean) => {
 
                     <div class="">
                         <LoadingIcon v-if="form.processing" class="text-[23px]" />
-                        <!-- <Popover v-else-if="form.isDirty && updateRoute?.name">
-                            <template #button="{ open }"> -->
                                 <FontAwesomeIcon @click="() => onSavedAgreement(false)" v-else-if="form.isDirty && updateRoute?.name" icon="fad fa-save" class="h-8" :style="{ '--fa-secondary-color': 'rgb(0, 255, 4)' }" fixed-width aria-hidden="true" />
-                            <!-- </template>
-                            
-                            <template #content="{ close: closed }">
-                                <div class="max-w-min">
-                                    <div class="mb-4 w-fit text-xs text-gray-500">{{ctrans('You can just update the discounts for future bills or apply it to current ones')}}</div>
-                                    <div class="flex gap-x-2">
-                                        <Button @click="() => (onSavedAgreement(false))" :label="ctrans('Update')" type="tertiary" />
-                                        <Button @click="() => onSavedAgreement(true)" :label="ctrans('Update & Change Open Bills')" />
-                                    </div>
-
-                                    <div v-if="form.processing" class="absolute inset-0 bg-black/20 rounded-md flex justify-center items-center">
-                                        <LoadingIcon class="text-white text-4xl" />
-                                    </div>
-                                </div>
-                            </template>
-                        </Popover> -->
                         <FontAwesomeIcon v-else icon="fal fa-save" class="h-8 text-gray-300" fixed-width aria-hidden="true" />
                     </div>
                 </div>
