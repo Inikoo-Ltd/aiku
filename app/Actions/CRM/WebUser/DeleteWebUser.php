@@ -25,8 +25,6 @@ use OwenIt\Auditing\Events\AuditCustom;
 
 class DeleteWebUser extends OrgAction
 {
-    // use WithCRMEditAuthorisation;
-
     protected WebUser $webUser;
 
 
