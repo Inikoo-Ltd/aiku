@@ -220,7 +220,6 @@ class ShowInventoryDashboard extends OrgAction
                         'value' => $this->warehouse->stats->number_org_stocks_without_products,
                     ],
                 ],
-                // 'dashboardStats' => $this->getDashboardStats(),
                 'dashboard'          => $this->getDashboard(),
                 'stockHistoryToday'  => $this->getOrganisationStockHistoryData($this->organisation, $routeParameters),
 
