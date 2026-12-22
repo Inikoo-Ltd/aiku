@@ -180,6 +180,7 @@ use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
 use App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum;
 use App\Enums\Fulfilment\FulfilmentCustomer\FulfilmentCustomerStatusEnum;
 use App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum;
+use App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum;
 use App\Enums\Fulfilment\StoredItemAudit\StoredItemAuditStateEnum;
 use App\Enums\Fulfilment\StoredItemAuditDelta\StoredItemAuditDeltaStateEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
@@ -836,6 +837,10 @@ test('create rental agreement for 4th customer', function (FulfilmentCustomer $f
 })->depends('create 4th fulfilment customer');
 
 test('update rental agreement', function (RentalAgreement $rentalAgreement) {
+    $clausePercentages = fn (): array => $rentalAgreement->clauses()->orderBy('id')->pluck('percentage_off', 'asset_id')->map(fn ($percentageOff) => (float) $percentageOff)->all();
+    $agreedBefore      = $clausePercentages();
+    expect($agreedBefore)->toHaveCount(2);
+
     UpdateRentalAgreement::make()->action(
         $rentalAgreement,
         [
@@ -849,8 +854,38 @@ test('update rental agreement', function (RentalAgreement $rentalAgreement) {
     expect($rentalAgreement->billing_cycle)->toBe(RentalAgreementBillingCycleEnum::WEEKLY)
         ->and($rentalAgreement->pallets_limit)->toBe(10)
         ->and($rentalAgreement->state)->toBe(RentalAgreementStateEnum::ACTIVE)
-        ->and($rentalAgreement->stats->number_rental_agreement_snapshots)->toBe(2);
+        ->and($rentalAgreement->stats->number_rental_agreement_snapshots)->toBe(2)
+        ->and($clausePercentages())->toEqual($agreedBefore);
 
+    DB::beginTransaction();
+    try {
+        [$firstAssetId, $secondAssetId] = array_keys($agreedBefore);
+        $serviceAssetId = $rentalAgreement->fulfilmentCustomer->fulfilment->shop->services()->first()->asset_id;
+        $saveClauses    = fn (array $clauses) => UpdateRentalAgreement::make()->action($rentalAgreement, ['clauses' => $clauses]);
+
+        $saveClauses([
+            'rentals'  => [
+                ['asset_id' => $firstAssetId, 'percentage_off' => 15],
+                ['asset_id' => $secondAssetId, 'percentage_off' => 0],
+            ],
+            'services' => [
+                ['asset_id' => $serviceAssetId, 'percentage_off' => 25],
+            ],
+        ]);
+        expect($clausePercentages())->toEqual([$firstAssetId => 15.0, $serviceAssetId => 25.0]);
+
+        $saveClauses(['rentals' => [['asset_id' => $firstAssetId, 'percentage_off' => 0]], 'services' => [['asset_id' => $serviceAssetId, 'percentage_off' => 0]]]);
+        expect($clausePercentages())->toBe([]);
+
+        $saveClauses(['rentals' => [['asset_id' => $firstAssetId, 'percentage_off' => 15]]]);
+        expect($clausePercentages())->toEqual([$firstAssetId => 15.0]);
+
+        $saveClauses([]);
+        expect($clausePercentages())->toBe([]);
+    } finally {
+        DB::rollBack();
+    }
+    $rentalAgreement->refresh();
 
     return $rentalAgreement;
 })->depends('create rental agreement for 4th customer');
@@ -970,6 +1005,18 @@ test('update second rental agreement cause', function (RentalAgreement $rentalAg
         ->and($rentalAgreement->clauses->last()->percentage_off)->toEqualWithDelta(50, .001)
         ->and($rentalAgreement->stats->number_rental_agreement_snapshots)->toBe(2);
 
+    DB::beginTransaction();
+    try {
+        $draftClauseIds = $rentalAgreement->clauses()->orderBy('id')->pluck('id')->all();
+        expect($rentalAgreement->clauses()->where('state', RentalAgreementCauseStateEnum::DRAFT)->count())->toBe(2);
+
+        UpdateRentalAgreement::make()->action($rentalAgreement, ['state' => RentalAgreementStateEnum::ACTIVE]);
+
+        expect($rentalAgreement->clauses()->where('state', RentalAgreementCauseStateEnum::ACTIVE)->orderBy('id')->pluck('id')->all())->toBe($draftClauseIds);
+    } finally {
+        DB::rollBack();
+    }
+    $rentalAgreement->refresh();
 
     return $rentalAgreement;
 })->depends('create second rental agreement for 5th customer');
