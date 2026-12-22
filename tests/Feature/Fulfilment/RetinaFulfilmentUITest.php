@@ -319,7 +319,9 @@ test('show storage dashboard', function () {
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.storage.dashboard'));
     $response->assertInertia(function (AssertableInertia $page) {
-        $page->component('Storage/RetinaStorageDashboard');
+        $page->component('Storage/RetinaStorageDashboard')
+            ->has('rental_agreement')
+            ->missing('discounts');
     });
 });
 

@@ -198,7 +198,9 @@ class GetShoppingAssistantFulfilmentTools
             ], $locale);
         }
 
-        $prices = self::agreedPrices($fulfilmentCustomer)->filter(fn (array $price) => $price['percentage_off'] < 100)->take(self::MAX_LINES);
+        $agreed       = self::agreedPrices($fulfilmentCustomer)->filter(fn (array $price) => $price['percentage_off'] < 100);
+        $arePublished = (bool) $fulfilmentCustomer->rentalAgreement?->hasPublishedPrices();
+        $prices       = $arePublished ? $agreed->take(self::MAX_LINES) : collect();
         if ($prices->isNotEmpty()) {
             $lines[] = __('Your agreed prices, plus VAT:', [], $locale);
             foreach ($prices as $price) {
@@ -206,9 +208,11 @@ class GetShoppingAssistantFulfilmentTools
             }
         }
 
-        $note = $prices->isNotEmpty()
-            ? 'Their stock counts, current bill and agreed prices are listed under your reply. Write one short lead-in without any figure. A price not listed is the list price in shop_information, or a question for our team: never work one out.'
-            : 'Their stock counts and current bill are listed under your reply. They have no agreed prices with us, so never say their prices are listed. Write one short lead-in without any figure. For what a service costs them, call shop_information and answer only from its texts with answer_kind shop_answer, else use answer_kind offer_person with offer_reason not_sure: never work a price out.';
+        $note = match (true) {
+            $prices->isNotEmpty() => 'Their stock counts, current bill and agreed prices are listed under your reply. Write one short lead-in without any figure. A price not listed is the list price in shop_information, or a question for our team: never work one out.',
+            $agreed->isNotEmpty() => 'Their stock counts and current bill are listed under your reply. Write one short lead-in without any figure. They may have prices agreed with our team that you cannot see: never say they have none and never give a list price from shop_information as what they pay. When they ask what something costs them, say our team can confirm their prices and use answer_kind offer_person with offer_reason not_sure.',
+            default               => 'Their stock counts and current bill are listed under your reply. They have no agreed prices with us, so never say their prices are listed. Write one short lead-in without any figure. For what a service costs them, call shop_information and answer only from its texts with answer_kind shop_answer, else use answer_kind offer_person with offer_reason not_sure: never work a price out.',
+        };
 
         return $this->result(['agreed_prices' => $prices->isNotEmpty(), 'note' => $note], implode("\n", $lines));
     }

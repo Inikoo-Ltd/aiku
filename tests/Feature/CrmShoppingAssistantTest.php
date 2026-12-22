@@ -5502,6 +5502,34 @@ test('on a fulfilment shop Merlin answers only fulfilment customers, with their 
         ->and($account['content']['agreed_prices'])->toBeFalse()
         ->and($account['content']['note'])->toContain('no agreed prices')->not->toContain('agreed prices are listed');
 
+    $service   = App\Actions\Billables\Service\StoreService::make()->action($fulfilment->shop, [
+        'code'  => 'HELP5372-'.Illuminate\Support\Str::random(6),
+        'name'  => 'Goods in per pallet',
+        'price' => 2.75,
+        'unit'  => 'pallet',
+        'state' => App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]);
+    $agreement = App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($mine, [
+        'state'         => App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+        'pallets_limit' => null,
+    ]);
+    App\Actions\Fulfilment\RentalAgreementClause\StoreRentalAgreementClause::run($agreement, [
+        'asset_id'       => $service->asset_id,
+        'percentage_off' => 20,
+        'state'          => App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE,
+    ]);
+
+    $hidden = $tools->execute($conversation->fresh(), 'fulfilment_account', []);
+    App\Actions\Fulfilment\RentalAgreement\PublishRentalAgreementPrices::run($agreement, true);
+    $published = $tools->execute($conversation->fresh(), 'fulfilment_account', []);
+
+    expect($hidden['fact'])->not->toContain('Goods in per pallet')
+        ->and($hidden['content']['agreed_prices'])->toBeFalse()
+        ->and($hidden['content']['note'])->toContain('never say they have none')->not->toContain('no agreed prices')
+        ->and($published['fact'])->toContain('Goods in per pallet')
+        ->and($published['content']['agreed_prices'])->toBeTrue();
+
     Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'fulfilment warehouse') && !str_contains($request['messages'][0]['content'], 'range advisor'));
 
     $wholesaleConversation = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND);

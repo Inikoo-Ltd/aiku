@@ -43,7 +43,6 @@ const props = defineProps<{
     storageData: {
         [key: string]: FulfilmentCustomerStats
     }
-    discounts: {}
     route_action: {
         route: routeType
         label: string
