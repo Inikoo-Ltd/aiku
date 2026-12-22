@@ -3203,7 +3203,6 @@ test('create supplier delivery items', function (StockDelivery $stockDelivery) {
     $supplierProduct     = StoreSupplierProduct::make()->action($supplier, $supplierProductData);
     $orgSupplierProduct  = StoreOrgSupplierProduct::make()->action($orgSupplier, $supplierProduct);
     $orgStock            = $this->orgStocks[0];
-    // dd($orgStock);
     $stockDeliveryItem = StoreStockDeliveryItem::make()->action($stockDelivery, $orgSupplierProduct->supplierProduct->historicSupplierProduct, $orgStock, StockDeliveryItem::factory()->definition());
 
     expect($stockDeliveryItem->stock_delivery_id)->toBe($stockDelivery->id);

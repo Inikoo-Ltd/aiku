@@ -483,7 +483,6 @@ test('index pallet deliveries (tabs upload)', function () {
 });
 
 test('show pallet delivery (pallet tab)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.storage.pallet_deliveries.show', [$this->palletDelivery->slug]));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -501,7 +500,6 @@ test('show pallet delivery (pallet tab)', function () {
 });
 
 test('show pallet delivery (attachments tab)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
 
     $response = $this->get(route('retina.fulfilment.storage.pallet_deliveries.show', [
@@ -524,7 +522,6 @@ test('show pallet delivery (attachments tab)', function () {
 });
 
 test('show pallet delivery state in process', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
 
     $palletDelivery = $this->palletDelivery;
@@ -558,7 +555,6 @@ test('show pallet delivery state in process', function () {
 });
 
 test('show pallet delivery state booked in or booking in', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
 
     $palletDelivery = $this->palletDelivery;
@@ -640,7 +636,6 @@ test('index pallet returns', function () {
 });
 
 test('show pallet return (pallet tab)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.storage.pallet_returns.show', [$this->palletReturn->slug]));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -677,7 +672,6 @@ test('show pallet return (stored item tab)', function () {
 });
 
 test('show pallet return (services tab)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get('/app/fulfilment/storage/pallet-returns/'.$this->palletReturn->slug.'?tab=services');
     $response->assertInertia(function (AssertableInertia $page) {
@@ -695,7 +689,6 @@ test('show pallet return (services tab)', function () {
 });
 
 test('show pallet return (physical goods tab)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get('/app/fulfilment/storage/pallet-returns/'.$this->palletReturn->slug.'?tab=physical_goods');
     $response->assertInertia(function (AssertableInertia $page) {
@@ -713,7 +706,6 @@ test('show pallet return (physical goods tab)', function () {
 });
 
 test('index web users', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.sysadmin.web-users.index'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -732,7 +724,6 @@ test('index web users', function () {
 });
 
 test('create web user', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.sysadmin.web-users.create'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -750,7 +741,6 @@ test('create web user', function () {
 });
 
 test('edit sysadmin settings', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.sysadmin.settings.edit'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -768,7 +758,6 @@ test('edit sysadmin settings', function () {
 });
 
 test('index stored items', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.itemised_storage.stored_items.index'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -834,7 +823,6 @@ test('show dropshipping dashboard', function () {
 });
 
 test('index pricing (goods)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.pricing.goods'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -852,7 +840,6 @@ test('index pricing (goods)', function () {
 });
 
 test('index pricing (services)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.pricing.services'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -870,7 +857,6 @@ test('index pricing (services)', function () {
 });
 
 test('index pricing (rentals)', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.pricing.rentals'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -888,7 +874,6 @@ test('index pricing (rentals)', function () {
 });
 
 test('index spaces', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.spaces.index'));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -906,7 +891,6 @@ test('index spaces', function () {
 });
 
 test('show space', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.spaces.show', [$this->space->slug]));
     $response->assertInertia(function (AssertableInertia $page) {
@@ -933,7 +917,6 @@ test('show billing dashboard', function () {
 });
 
 test('index invoices', function () {
-    // $this->withoutExceptionHandling();
     actingAs($this->webUser, 'retina');
     $response = $this->get(route('retina.fulfilment.billing.invoices.index'));
     $response->assertInertia(function (AssertableInertia $page) {

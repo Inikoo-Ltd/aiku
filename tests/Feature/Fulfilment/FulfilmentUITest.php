@@ -1445,7 +1445,6 @@ test('UI Index pallet deliveries', function () {
 });
 
 test('UI show pallet delivery', function () {
-    // $this->withoutExceptionHandling();
     $response = get(route('grp.org.fulfilments.show.operations.pallet-deliveries.show', [$this->organisation->slug, $this->fulfilment->slug, $this->palletDelivery->slug]));
     $response->assertInertia(function (AssertableInertia $page) {
         $page
@@ -1463,7 +1462,6 @@ test('UI show pallet delivery', function () {
 });
 
 test('UI edit pallet delivery', function () {
-    // $this->withoutExceptionHandling();
     $response = get(route('grp.org.fulfilments.show.operations.pallet-deliveries.edit', [$this->organisation->slug, $this->fulfilment->slug, $this->palletDelivery->slug]));
     $response->assertInertia(function (AssertableInertia $page) {
         $page
@@ -1949,7 +1947,6 @@ test('UI create rental agreement', function () {
 test('UI edit rental agreement', function () {
     $this->withoutExceptionHandling();
     $fulfilmentCustomer = FulfilmentCustomer::find($this->rentalAgreement->fulfilment_customer_id);
-    // dd($fulfilmentCustomer->fulfilment);
     $response = get(route('grp.org.fulfilments.show.crm.customers.show.rental-agreement.edit', [
         $fulfilmentCustomer->organisation->slug,
         $fulfilmentCustomer->fulfilment->slug,

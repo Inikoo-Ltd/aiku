@@ -6,29 +6,6 @@
  * Copyright (c) 2023, Raul A Perusquia Flores
  */
 
-//test('globals')
-//    ->expect(['dd', 'dump'])
-//    ->not->toBeUsedIn([
-//
-//        'App\Actions',
-//        'App\Adapter',
-//        'App\Concerns',
-//        'App\Console',
-//        'App\Enums',
-//        'App\Events',
-//        'App\Exceptions',
-//        'App\Exports',
-//        'App\Helpers',
-//        'App\Http',
-//        'App\Imports',
-//        'App\InertiaTable',
-//        'App\Models',
-//        'App\Notifications',
-//        'App\Rules',
-//        'App\Services',
-//        'App\Stubs',
-//    ]);
-
 test('feature test files that write to the database restore it first, so they never inherit rows from the file that ran before them in the same worker', function () {
     $writesToDatabase = '/factory\(|(?<!Request)::create\(|createShop|createGroup|createOrganisation|->save\(|::make\(\)->action/';
 
