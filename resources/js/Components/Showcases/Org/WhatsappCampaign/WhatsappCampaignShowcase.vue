@@ -13,7 +13,7 @@ import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 import { faUsers } from "@fortawesome/free-solid-svg-icons"
 import { faPauseCircle, faPlayCircle } from "@fal"
 import { Message, Popover } from "primevue"
-import VueDatePicker from "@vuepic/vue-datepicker"
+import { VueDatePicker } from "@vuepic/vue-datepicker"
 import { toZonedTime, formatInTimeZone } from "date-fns-tz"
 import { Pie } from "vue-chartjs"
 import { Chart as ChartJS, Title, Tooltip as ChartTooltip, Legend, ArcElement } from "chart.js"
@@ -632,9 +632,8 @@ const handleCancelSchedule = async () => {
 
                 <div class="mb-4 flex justify-center z-10">
                     <VueDatePicker v-model="scheduleDateTime" :min-date="minDateTime" :min-time="minTime"
-                        :text-input="true" :inline="true" :enable-time-picker="true" :is-24="true" :minutes-increment="1"
-                        :seconds-increment="1" model-type="iso" :auto-apply="true" :open-on-focus="true"
-                        :time-picker-inline="true" class="w-full" placeholder="" :teleport="true"
+                        :text-input="true" :inline="true"
+                        :time-config="{ enableTimePicker: true, is24: true, minutesIncrement: 1, secondsIncrement: 1, timePickerInline: true }" week-start="1" model-type="iso" :auto-apply="true" :open-on-focus="true" class="w-full" placeholder=""
                         :timezone="selectedTimezone" />
                 </div>
 

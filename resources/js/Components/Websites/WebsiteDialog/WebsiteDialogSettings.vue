@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref } from "vue"
 import { cloneDeep, get, set } from "lodash-es"
-import VueDatePicker from "@vuepic/vue-datepicker"
+import { VueDatePicker } from "@vuepic/vue-datepicker"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faPlus } from "@fal"
@@ -266,7 +266,7 @@ const visitorOptions = [
                         >
                             {{ ctrans("Now") }}
                         </button>
-                        <VueDatePicker v-model="schedule.schedule_at" time-picker-inline auto-apply :min-date="new Date()" :clearable="false" teleport>
+                        <VueDatePicker v-model="schedule.schedule_at" :time-config="{ timePickerInline: true }" week-start="1" auto-apply :min-date="new Date()" :input-attrs="{ clearable: false }" teleport>
                             <template #trigger>
                                 <button type="button" class="rounded px-2 py-1" :class="schedule.schedule_at ? 'bg-[var(--theme-color-0)] text-[var(--theme-color-1)]' : 'text-slate-500 hover:bg-slate-100'">
                                     {{ schedule.schedule_at ? useFormatTime(schedule.schedule_at, { formatTime: 'hm' }) : ctrans("Pick date") }}
@@ -289,10 +289,10 @@ const visitorOptions = [
                         </button>
                         <VueDatePicker
                             v-model="schedule.schedule_finish_at"
-                            time-picker-inline
+                            :time-config="{ timePickerInline: true }" week-start="1"
                             auto-apply
                             :min-date="schedule.schedule_at ? new Date(schedule.schedule_at) : new Date()"
-                            :clearable="false"
+                            :input-attrs="{ clearable: false }"
                             teleport
                         >
                             <template #trigger>

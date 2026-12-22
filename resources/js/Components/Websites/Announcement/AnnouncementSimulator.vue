@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import axios from 'axios'
 import { Link } from '@inertiajs/vue3'
-import VueDatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker } from '@vuepic/vue-datepicker'
 import { debounce } from 'lodash-es'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Tag from '@/Components/Tag.vue'
@@ -187,9 +187,11 @@ onBeforeUnmount(() => {
                     <VueDatePicker
                         :modelValue="simulatedDate"
                         @update:modelValue="onChangeSimulatedDate"
-                        time-picker-inline
+                        :time-config="{ timePickerInline: true }"
+                        week-start="1"
                         auto-apply
-                        :clearable="false"
+                        :input-attrs="{ clearable: false }"
+                        @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
                         class="w-fit"
                     >
                         <template #trigger>

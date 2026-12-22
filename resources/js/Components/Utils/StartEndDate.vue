@@ -2,7 +2,7 @@
 import { isToday } from 'date-fns'
 import Popover from '@/Components/Popover.vue'
 import { router } from '@inertiajs/vue3'
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { formatInTimeZone } from 'date-fns-tz'
 
@@ -107,7 +107,8 @@ const formattedEndDate = computed(() => {
                             :modelValue="endDate"
                             @update:modelValue="(newVal: Date) => onChangeEstimateDate(newVal, close)"
                             inline auto-apply
-                            :enable-time-picker="false"
+                            :time-config="{ enableTimePicker: false }"
+                            week-start="1"
                             :min-date="getTomorrowDate()"
                         />
                         <div v-if="isLoadingSetEstimatedDate" class="absolute inset-0 bg-white/70 flex items-center justify-center">

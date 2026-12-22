@@ -27,7 +27,7 @@ import axios from "axios"
 import { notify } from '@kyvg/vue3-notification'
 import { routeType } from "@/types/route";
 import { Popover, ToggleSwitch, InputText, InputNumber } from 'primevue';
-import VueDatePicker from '@vuepic/vue-datepicker';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
 import ModalConfirmation from '@/Components/Utils/ModalConfirmation.vue'
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
@@ -719,9 +719,8 @@ watch(
 
             <div class="mb-4 flex justify-center z-10">
                 <VueDatePicker v-model="scheduleDateTime" :min-date="minDateTime" :min-time="minTime" :text-input="true"
-                    :inline="true" :enable-time-picker="true" :is-24="true" :minutes-increment="1"
-                    :seconds-increment="1" model-type="iso" :auto-apply="true" :open-on-focus="true"
-                    :time-picker-inline="true" class="w-full" placeholder="" :teleport="true" :timezone="selectedTimezone" />
+                    :inline="true"
+                    :time-config="{ enableTimePicker: true, is24: true, minutesIncrement: 1, secondsIncrement: 1, timePickerInline: true }" week-start="1" model-type="iso" :auto-apply="true" :open-on-focus="true" class="w-full" placeholder="" :timezone="selectedTimezone" />
             </div>
             <div class="w-full mb-4 rounded-md border px-3 py-2"
                 :class="schedulePreview ? 'border-gray-300 bg-gray-50' : 'border-dashed border-gray-300'">

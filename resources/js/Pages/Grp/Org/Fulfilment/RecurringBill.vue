@@ -2,7 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Tabs from "@/Components/Navigation/Tabs.vue"
-import DatePicker from "@vuepic/vue-datepicker"
+import { VueDatePicker as DatePicker } from "@vuepic/vue-datepicker"
 
 import { useTabChange } from "@/Composables/tab-change"
 import { capitalize } from "@/Composables/capitalize"
@@ -263,7 +263,8 @@ const isLoading = ref(false)
                                         @update:modelValue="() => close()"
                                         inline
                                         auto-apply
-                                        :enable-time-picker="false"
+                                        :time-config="{ enableTimePicker: false }"
+                                        week-start="1"
                                     />
                                 </template>
                             </Popover>

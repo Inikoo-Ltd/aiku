@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { ref } from 'vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 
 const props = defineProps<{
@@ -27,10 +27,12 @@ defineOptions({
             v-bind="$attrs"
             ref="_dp"
             :modelValue="modelValue"
-            :enableTimePicker="timePicker"
-            :format="format ?? undefined"
+            :time-config="{ enableTimePicker: timePicker }"
+            week-start="1"
+            :formats="{ input: format }"
             auto-apply
-            :clearable="!$attrs.required || false"
+            :input-attrs="{ clearable: !$attrs.required, required: $attrs.required !== undefined && $attrs.required !== false }"
+            @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
             @update:modelValue="(newVal: Date) => emits('update:modelValue', newVal)"
         >
             <!-- Button: 'Today' -->

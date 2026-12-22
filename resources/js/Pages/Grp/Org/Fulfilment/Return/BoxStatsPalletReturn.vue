@@ -16,7 +16,7 @@ import { Link, router, useForm } from "@inertiajs/vue3"
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import Modal from "@/Components/Utils/Modal.vue"
 import { routeType } from "@/types/route"
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
@@ -703,7 +703,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 					<template #content="{ close }">
 						<DatePicker v-model="dataPalletReturn.estimated_delivery_date"
 							@update:modelValue="() => onChangeEstimateDate(close)" inline auto-apply
-							:xdisabled-dates="disableBeforeToday" :enable-time-picker="false" />
+							:xdisabled-dates="disableBeforeToday" :time-config="{ enableTimePicker: false }" week-start="1" />
 						<div v-if="isLoadingSetEstimatedDate" class="absolute inset-0 bg-white/70 flex items-center justify-center">
 							<LoadingIcon class="text-5xl" />
 						</div>

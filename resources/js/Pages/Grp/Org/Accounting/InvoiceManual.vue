@@ -10,7 +10,7 @@ import { Head, router, useForm } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { Link } from '@inertiajs/vue3'
 import Popover from '@/Components/Popover.vue'
-import DatePicker from "@vuepic/vue-datepicker"
+import { VueDatePicker as DatePicker } from "@vuepic/vue-datepicker"
 
 import { computed, defineAsyncComponent, inject, ref, watch } from "vue"
 import type { Component } from "vue"
@@ -313,7 +313,8 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                                             @update:modelValue="() => close()"
                                             inline
                                             auto-apply
-                                            :enable-time-picker="false"
+                                            :time-config="{ enableTimePicker: false }"
+                                            week-start="1"
                                         />
                                     </template>
                                 </Popover>
