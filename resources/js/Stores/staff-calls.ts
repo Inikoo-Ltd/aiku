@@ -8,6 +8,7 @@ import { defineStore } from "pinia"
 import axios from "axios"
 import { usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
+import { unattendedHeaders } from "@/Composables/unattendedTab"
 import { rememberedDataMode, type StaffCallQualitySample } from "@/Components/Messaging/Call/staffCallQuality"
 import { refreshVerbaCounts } from "@/Composables/useVerbaActivity"
 
@@ -120,7 +121,7 @@ const postLeave = (ulid: string, reason: LeaveReason, keepalive: boolean) => fet
     method: "POST",
     keepalive,
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-XSRF-TOKEN": xsrfToken() },
+    headers: { "Content-Type": "application/json", Accept: "application/json", "X-Requested-With": "XMLHttpRequest", "X-XSRF-TOKEN": xsrfToken(), ...unattendedHeaders() },
     body: JSON.stringify(reason === "ring_timeout" ? { reason } : {}),
 })
 

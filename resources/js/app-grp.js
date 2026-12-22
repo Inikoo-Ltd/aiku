@@ -25,6 +25,7 @@ import { ZiggyVue, route as ziggyRoute } from "ziggy-js";
 import { setAgentOrganisations, withAgentRoutes } from "@/Composables/useAgentRoutes";
 import { cacheCurrentRoute } from "@/Composables/cacheCurrentRoute";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
+import { noteUserInput, unattendedHeaders } from "@/Composables/unattendedTab";
 import { cancelPageLoadsOnLeave } from "@/Composables/cancelPageLoadsOnLeave";
 import { reloadOnEdgeChallenge } from "@/Composables/reloadOnEdgeChallenge";
 import { ctrans } from "@/Composables/useTrans";
@@ -41,16 +42,12 @@ import { formatAppTitle } from "@/Composables/useAppTitle";
 skipUnchangedTooltips(vTooltip);
 lazyPlainTextTooltips(vTooltip);
 
-// A request with no hand on the mouse or keyboard for this long came from a timer or a live
-// event reload, not a person: the server must not count it as the user being active. A page that
-// has just loaded has seen no input yet: the page load itself is judged by the server, and what a
-// tab asks for on opening is the tab, so a tab that reloads itself after a deploy stays in the background.
-// The first input after a load tells the server the person is there, once: the load may not have counted.
-const BACKGROUND_AFTER_MS = 30_000;
-let lastUserInputAt = 0;
+// The page load itself is judged by the server, and what a tab asks for on opening is the tab, so a
+// tab that reloads itself after a deploy stays in the background (unattendedTab.ts). The first input
+// after a load tells the server the person is there, once: the load may not have counted.
 let isPersonAnnounced = false;
 const onUserInput = () => {
-  lastUserInputAt = Date.now();
+  noteUserInput();
   if (!isPersonAnnounced && usePage().props?.auth?.user) {
     isPersonAnnounced = true;
     axios.post(route("grp.chat.staff.here")).catch(() => {});
@@ -61,9 +58,7 @@ const onUserInput = () => {
 );
 // Inertia visits go through Inertia's own http client, not axios, so both get the header.
 const markBackgroundRequest = (config) => {
-  if (Date.now() - lastUserInputAt > BACKGROUND_AFTER_MS) {
-    config.headers["X-Background-Request"] = "1";
-  }
+  Object.assign(config.headers, unattendedHeaders());
   return config;
 };
 axios.interceptors.request.use(markBackgroundRequest);
