@@ -82,8 +82,6 @@ const props = defineProps<{
     }
 }>()
 
-/* provide('layout', {})
-const layout = {} */
 let currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug) => useTabChange(tabSlug, currentTab)
 
@@ -215,7 +213,6 @@ const submitForm = () => {
                             </template>
 
                             <template #option="{ option, isSelected, isPointed }">
-                                <!-- <pre>{{ option }}</pre> -->
                                 <div class="">{{ option.slug }} <span v-if="option.code" class="text-sm"
                                     :class="isSelected(option) ? 'text-indigo-200' : 'text-gray-400'">(/{{ option.href }})</span>
                                 </div>

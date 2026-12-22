@@ -42,13 +42,11 @@ library.add(faCheck, faIdCardAlt, faMapMarkedAlt, faPhone, faFolder, faCube, faC
 const ModelChangelog = defineAsyncComponent(() => import('@/Components/ModelChangelog.vue'))
 
 
-// import { useLocaleStore } from '@/Stores/locale'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import TableInvoiceTransactions from "@/Components/Tables/Grp/Org/Accounting/TableInvoiceTransactions.vue";
 import { Address } from '@/types/PureComponent/Address'
 import { Icon } from '@/types/Utils/Icon'
-// import AddressLocation from '@/Components/Elements/Info/AddressLocation.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import PureMultiselect from '@/Components/Pure/PureMultiselect.vue'
 import PureInputNumber from '@/Components/Pure/PureInputNumber.vue'
@@ -64,7 +62,6 @@ import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfi
 import ServiceSelectOption from '@/Components/Fulfilment/ServiceSelectOption.vue'
 import { Action } from '@/types/Action'
 import { get } from 'lodash-es'
-// const locale = useLocaleStore()
 const locale = inject('locale', aikuLocaleStructure)
 
 
@@ -113,7 +110,6 @@ const props = defineProps<{
         workshop_route: routeType
     }
 
-    // service_lists?: [],
     service_list_route: routeType
 
     // physical_good_lists?: []
@@ -129,7 +125,6 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 const component = computed(() => {
     const components: Component = {
         items: InvoiceManualTransactions,
-        // items: TableInvoiceTransactions,
         payments: TablePayments,
         details: ModelDetails,
         history: ModelChangelog,
@@ -139,77 +134,6 @@ const component = computed(() => {
 })
 
 
-
-// Section: Payment invoice
-// const listPaymentMethod = ref([])
-// const isLoadingFetch = ref(false)
-// const fetchPaymentMethod = async () => {
-//     try {
-//         isLoadingFetch.value = true
-//         const { data } = await axios.get(route(props.box_stats.information.routes.fetch_payment_accounts.name, props.box_stats.information.routes.fetch_payment_accounts.parameters))
-//         listPaymentMethod.value = data.data
-//     } catch (error) {
-//         notify({
-//             title: ctrans('Something went wrong'),
-//             text: ctrans('Failed to fetch payment method list'),
-//             type: 'error',
-//         })
-//     }
-//     finally {
-//         isLoadingFetch.value = false
-//     }
-// }
-
-// const paymentData = ref({
-//     payment_method: null as number | null,
-//     payment_amount: 0 as number | null,
-//     payment_reference: ''
-// })
-// const isOpenModalPayment = ref(false)
-// const isLoadingPayment = ref(false)
-// const errorPaymentMethod = ref<null | unknown>(null)
-// const onSubmitPayment = () => {
-//     try {
-//         router[props.box_stats.information.routes.submit_payment.method || 'post'](
-//             route(props.box_stats.information.routes.submit_payment.name, {
-//                 ...props.box_stats.information.routes.submit_payment.parameters,
-//                 paymentAccount: paymentData.value.payment_method
-//             }),
-//             {
-//                 amount: paymentData.value.payment_amount,
-//                 reference: paymentData.value.payment_reference,
-//                 status: 'success',
-//                 state: 'completed',
-//             },
-//             {
-//                 onStart: () => isLoadingPayment.value = true,
-//                 onFinish: () => {
-//                     isLoadingPayment.value = false,
-//                     isOpenModalPayment.value = false,
-//                     notify({
-//                         title: ctrans('Success'),
-//                         text: 'Successfully add payment invoice',
-//                         type: 'success',
-//                     })
-//                 },
-//                 onSuccess: () => {
-//                     paymentData.value.payment_method = null,
-//                     paymentData.value.payment_amount = 0,
-//                     paymentData.value.payment_reference = ''
-//                 }
-//             }
-//         )
-
-//     } catch (error: unknown) {
-//         errorPaymentMethod.value = error
-//     }
-// }
-
-// watch(paymentData, () => {
-//     if (errorPaymentMethod.value) {
-//         errorPaymentMethod.value = null
-//     }
-// })
 
 // Section: Send Invoice
 const isVisitWorkshopOutbox = ref(false)
@@ -225,32 +149,10 @@ const isLoadingButton = ref<false | 'addService' | 'addPGood'>(false)
 
 // Tabs: Services
 const formAddService = useForm({ service_id: '', quantity: 1, pallet_id: null, handle_date: null })
-// const onOpenModalAddService = async () => {
-//     isLoadingData.value = 'addService'
-//     try {
-//         const xxx = await axios.get(
-//             route(props.service_list_route.name, props.service_list_route.parameters)
-//         )
-//         dataServiceList.value = xxx?.data?.data || []
-//     } catch (error) {
-//         notify({
-//             title: 'Something went wrong.',
-//             text: 'Failed to fetch Services list',
-//             type: 'error',
-//         })
-//     }
-//     isLoadingData.value = false
-// }
 const dataServiceList = ref([])
 const dataPalletList = ref([])
 const onSubmitAddService = (data: Action, closedPopover: Function) => {
-    // console.log('dataservicelist', dataServiceList.value)
-    // console.log('formAddService.service_id', formAddService.service_id)
     const selectedHistoricAssetId = dataServiceList.value.filter(service => service.id == formAddService.service_id)[0]?.historic_asset_id
-    /*  console.log('hhh', handleTabUpdate) */
-    // console.log('data.route?.name', data.route?.name )
-    // console.log('selectedHistoricAssetId', selectedHistoricAssetId)
-    // formAddService.historic_asset_id = selectedHistoricAssetId
     isLoadingButton.value = 'addService'
 
     formAddService.post(
@@ -260,7 +162,6 @@ const onSubmitAddService = (data: Action, closedPopover: Function) => {
             onSuccess: () => {
                 closedPopover()
                 formAddService.reset()
-                // handleTabUpdate('services')
             },
             onError: (errors) => {
                 notify({
@@ -307,7 +208,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
             onSuccess: () => {
                 closedPopover()
                 formAddPhysicalGood.reset()
-                // handleTabUpdate('physical_goods')
             },
             onError: (errors) => {
                 notify({
@@ -330,12 +230,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
     <PageHeading :data="pageHead">
 
         <!-- Button: PDF -->
-        <!-- <template #otherBefore>
-            <a v-if="exportPdfRoute?.name" :href="route(exportPdfRoute.name, exportPdfRoute.parameters)" target="_blank"
-                class="mt-4 sm:mt-0 sm:flex-none text-base" v-tooltip="ctrans('Download in')">
-                <Button label="PDF" icon="fas fa-file-pdf" type="tertiary" />
-            </a>
-        </template> -->
 
         
         <!-- Button: Add service -->
@@ -618,27 +512,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
             </div>
 
             <!-- Field: Tax number -->
-            <!-- <div v-if="box_stats?.customer.tax_number"
-                class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Email'" class="flex-none">
-                    <span class="sr-only">Tax Number</span>
-                    <FontAwesomeIcon icon='fal fa-passport' size="xs" class='text-gray-400' fixed-width
-                        aria-hidden='true' />
-                </dt>
-                <dd class="text-base text-gray-500">{{ box_stats?.customer.tax_number }}</dd>
-            </div> -->
-
-            <!-- Field: Location -->
-            <!-- <div v-if="box_stats?.customer.location"
-                class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Location'" class="flex-none">
-                    <span class="sr-only">Location</span>
-                    <FontAwesomeIcon icon='fal fa-map-marked-alt' size="xs" class='text-gray-400' fixed-width aria-hidden='true' />
-                </dt>
-                <dd class="text-base text-gray-500">
-                    <AddressLocation :data="box_stats?.customer.location" />
-                </dd>
-            </div> -->
 
             <!-- Field: Phone -->
             <div v-if="box_stats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
@@ -697,21 +570,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                     </dd>
                 </div>
 
-                <!-- <div class="relative flex items-start w-full flex-none gap-x-2">
-                    <dt class="flex-none pt-1">
-                        <FontAwesomeIcon icon='fal fa-dollar-sign' fixed-width aria-hidden='true' class="text-gray-500" />
-                    </dt>
-                    <NeedToPay
-                        @click="() => Number(box_stats.information.pay_amount) > 0 ? (isOpenModalPayment = true, fetchPaymentMethod()) : false"
-                        :totalAmount="Number(props.invoice.total_amount)"
-                        :paidAmount="Number(box_stats.information.paid_amount)"
-                        :payAmount="Number(box_stats.information.pay_amount)"
-                        :currencyCode="invoice.currency_code"
-                        :class="[Number(box_stats.information.pay_amount) ? 'hover:bg-gray-100 cursor-pointer' : '']"
-                    />
-
-
-                </div> -->
             </div>
         </BoxStatPallet>
 

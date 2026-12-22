@@ -13,8 +13,6 @@ import { PageHeadingTypes } from '@/types/PageHeading'
 import { Tabs as TSTabs } from '@/types/Tabs'
 import RawMaterialShowcase from './RawMaterialShowcase.vue'
 
-// import FileShowcase from '@/xxxxxxxxxxxx'
-
 const props = defineProps<{
     title: string,
     pageHead: PageHeadingTypes

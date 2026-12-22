@@ -156,13 +156,6 @@ const onExport = () => {
                                 </template>
                             </Button>
                             
-                            <!-- <LoadingIcon v-if="isExporting" />
-                            <div>
-                                {{ ctrans('Export') }}
-                                <span v-if="isExporting">
-                                    {{ progressExport }}/100%
-                                </span>
-                            </div> -->
                         </a>
                     </MenuItems>
                 </transition>

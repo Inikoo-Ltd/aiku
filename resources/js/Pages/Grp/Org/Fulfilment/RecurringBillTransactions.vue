@@ -50,7 +50,6 @@ const getRoute = (item: {}) => {
 }
 
 const onUpdateQuantity = (id:Number,fulfilment_transaction_id: number, value: number) => {
-	/* console.log(idFulfilmentTransaction, 'loasding', value); */
 
 	const routeUpdate = <routeType>{}
     if (fulfilment_transaction_id) {

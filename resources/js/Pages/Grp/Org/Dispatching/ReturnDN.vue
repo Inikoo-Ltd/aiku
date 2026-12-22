@@ -31,8 +31,6 @@ import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfi
 import { notify } from '@kyvg/vue3-notification'
 import { cloneDeep, set } from 'lodash'
 
-// import FileShowcase from '@/xxxxxxxxxxxx'
-
 const props = defineProps<{
     title: string,
     pageHead: PageHeadingTypes
@@ -184,7 +182,6 @@ library.add(
 )
 
 const setRefund = async (data: {}, fieldName: string) => {
-	// console.log(fieldName, refundedData.value, data);
 	set(refundedData.value, fieldName, data)
 }
 
@@ -679,8 +676,6 @@ const confirmAndSubmitRefund = () => {
 						>
 							{{ picker.contact_name }}
 						</div>
-						<!-- <div class="flex flex-wrap justify-center gap-2">
-						</div> -->
 					</div>
 				</dd>
 			</div>

@@ -93,7 +93,6 @@ const dataPalletList = ref([])
 
 const onSubmitAddService = (data: Action, closedPopover: Function) => {
     const selectedHistoricAssetId = dataServiceList.value.filter(service => service.id == formAddService.service_id)[0]?.historic_asset_id
-    // console.log('hhh', dataServiceList.value)
     formAddService.historic_asset_id = selectedHistoricAssetId
     isLoadingButton.value = 'addService'
 
@@ -374,7 +373,6 @@ const isLoading = ref(false)
         >
             <div class="flex flex-col lg:flex-row w-full justify-start lg:justify-between items-start lg:items-center gap-y-2 pr-4">
                 <div class="flex flex-col justify-center ">
-                    <!-- <div class="text-xs">Status</div> -->
                     <div class="font-semibold">
                         {{ status_rb === 'current' ? ctrans('On going') : ctrans('Expired') }}
                         <FontAwesomeIcon icon='far fa-wave-sine' class='' fixed-width aria-hidden='true' />
@@ -389,7 +387,6 @@ const isLoading = ref(false)
                     </div>
                 </div>
 
-<!--                    v-if="compareAsc(new Date(timeline_rb.end_date), new Date()) === 1 && status_rb === 'current'" class=""-->
                 <component
                     v-if="can_edit && timeline_rb.is_display_consolidate_button && status_rb === 'current'" class=""
                     :is="consolidateRoute?.name ? Link : 'div'"

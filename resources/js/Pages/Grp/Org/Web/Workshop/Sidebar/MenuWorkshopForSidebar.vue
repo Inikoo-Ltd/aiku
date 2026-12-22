@@ -115,7 +115,6 @@ watch(currentView, (newValue) => {
 })
 
 
-// Section: Save (auto)
 const statusSave = ref<null | 'loading' | 'success' | 'error'>(null)
 let statusTimeout: ReturnType<typeof setTimeout> | null = null
 const setStatus = (newStatus: null | 'loading' | 'success' | 'error') => {
@@ -177,12 +176,6 @@ const autoSave = async (value: any) => {
 			<Publish :isLoading="isLoading" :is_dirty="true" v-model="comment"
 				@onPublish="(popover) => onPublish(action.route, popover)" />
 		</template>
-		<!-- <template #other>
-			<div class="px-2 cursor-pointer text-gray-500 hover:text-black transition" v-tooltip="'Go to website'"
-				@click="openWebsite">
-				<FontAwesomeIcon :icon="faExternalLink" aria-hidden="true" size="xl" />
-			</div>
-		</template -->
 
 		<template #afterTitle2>
             <ConditionIcon v-if="statusSave" :state="statusSave" class="text-xl" />

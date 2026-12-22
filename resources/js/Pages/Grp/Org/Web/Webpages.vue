@@ -115,21 +115,9 @@ const resetSelection = () => {
                                     valueProp="id"
                                     aoptionsList="(options) => dataServiceList = options">
                                     <template #singlelabel="{ value }">
-                                        <!-- <div class="w-full text-left pl-4">
-                                            {{ value.name }}
-                                            <span
-                                                class="text-sm text-gray-400">
-                                                ({{
-                                                    locale.currencyFormat(value.currency_code, value.price) }}/{{ value.unit
-                                                }})
-                                            </span>
-                                        </div> -->
                                     </template>
 
                                     <template #option="{ option, isSelected, isPointed }">
-                                        <!-- <div class="">{{ option.name }} <span class="text-sm text-gray-400">({{
-                                            locale.currencyFormat(option.currency_code, option.price) }}/{{
-                                                option.unit }})</span></div> -->
                                     </template>
                                 </PureMultiselectInfiniteScroll>
 
@@ -325,7 +313,6 @@ const resetSelection = () => {
                                 </div>
                             </template>
                             <template #option="{ option, isSelected, isPointed }">
-                                <!-- <pre>{{ option }}</pre> -->
                                 <div class="">{{ option.slug }} <span v-if="option.code" class="text-sm"
                                     :class="isSelected(option) ? 'text-indigo-200' : 'text-gray-400'">(/{{ option.href }})</span>
                                 </div>

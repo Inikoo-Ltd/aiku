@@ -236,13 +236,6 @@ const showDialog = ref(false)
                     />
                 </div>
             </template>
-          <!--   <ModalCreateCategoryReviews
-                v-if="currentTab === 'reviews'"
-                :product_category_id="props.product_category_id"
-                :customers="reviewCustomers"
-                :rating_labels="reviewRatingLabels"
-                v-tooltip="'Create New Review'"
-            /> -->
         </template>
     </PageHeading>
 

@@ -24,7 +24,6 @@ const form = useForm({
 })
 
 const submit = () => {
-  // form.post(route('free-gift.store'))
 }
 
 const routeParams = route().params as {

@@ -137,21 +137,12 @@ const onSendPublish = async (data) => {
 
         if (response && response.status === 200) {
             isPublished.value = true
-            // if (response.data.has_unsubscribelink === false) {
-            //     visibleUnsubscribeWarningModal.value = true
 
-            //     notify({
-            //         title: "Warning",
-            //         text: "Saved successfully, but no unsubscribe link was found.",
-            //         type: "warning",
-            //     });
-            // } else {
             notify({
                 title: "Success",
                 text: "Saved successfully",
                 type: "success",
             });
-            // }
         }
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";

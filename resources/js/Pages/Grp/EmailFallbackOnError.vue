@@ -44,10 +44,6 @@ const isModalOpen = ref(true)
                         </div>
                     </div>
 
-                    <!-- <div class="mt-5 sm:mt-6 flex flex-col gap-4">
-                        <Button @click="() => onRefreshPage()" :label="ctrans('Refresh page')" full :loading="isLoadingRefreshPage" />
-                        <Button @click="() => isModalNeedToRefresh = false" :label="ctrans('Dismiss')" full type="tertiary" />
-                    </div> -->
                 </div>
             </div>
         </Modal>

@@ -117,7 +117,6 @@ const autoSave = async (data: Object) => {
                 sendToIframe({ key: 'reload', value: {} })
                 if (isIframeLoading.value) {
                     isIframeLoading.value = false
-                    /*    location.reload(); */
                 }
             },
             onCancelToken: (cancelToken) => {

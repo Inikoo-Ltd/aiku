@@ -695,9 +695,6 @@ function saveMark(date: string | null): void {
                     :label="deleteCandidates.length === 1 ? ctrans('Delete purchase order') : ctrans('Delete :count purchase orders', { count: deleteCandidates.length })"
                     :loading="isDeleting"
                     @click="confirmDelete">
-                    <!-- <template #icon>
-                        <FontAwesomeIcon class="text-amber-600" fixed-width aria-hidden="true" />
-                    </template> -->
                 </Button>
             </div>
         </template>

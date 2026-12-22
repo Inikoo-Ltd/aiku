@@ -68,15 +68,6 @@ const isModalAddress = ref(false)
 
 <template>
     <PageHeading :data="pageHead">
-        <!-- <template #other>
-            fffffffffff
-            <ButtonWithLink label="Reset channel" type="red" xrouteTarget="{
-                name: 'grp.models.customer_sales_channel.shopify_reset',
-
-            }">
-
-            </ButtonWithLink>
-        </template> -->
     </PageHeading>
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate" />
 

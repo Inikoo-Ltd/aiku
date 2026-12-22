@@ -4,7 +4,6 @@ import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { TabGroup, Tab, TabPanels, TabPanel } from '@headlessui/vue'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-// import WebBlockListDnd from "@/Components/CMS/Fields/WebBlockListDnd.vue"
 import SetMenuListWorkshopForSidebar from "@/Components/CMS/Fields/SetMenuListWorkshopForSidebar.vue"
 import axios from "axios"
 import {
@@ -25,8 +24,6 @@ import { notify } from "@kyvg/vue3-notification"
 import SideEditor from "@/Components/Workshop/SideEditor/SideEditor.vue"
 import Blueprint from "./Blueprint"
 import { get, set } from "lodash"
-// import SideEditor from "@/Components/Workshop/SideEditor/SideEditor.vue"
-// import Blueprint from "./Blueprint"
 
 library.add( faChevronRight, faEllipsisHAlt, faSignOutAlt, faShoppingCart, faHeart, faSearch, faChevronDown, faTimes, faPlusCircle, faBars, faLowVision )
 
@@ -112,10 +109,6 @@ const autoSave = async (value) => {
 			</Tab>
 		</TabList>
 		<TabPanels>
-			<!-- <TabPanel>
-				<WebBlockListDnd :webBlockTypes="webBlockTypes" @pick-block="onPickBlock"
-					:selectedWeblock="data.code" />
-			</TabPanel> -->
 
 			<!-- Panel: Appearance -->
 			<TabPanel  v-if="data">

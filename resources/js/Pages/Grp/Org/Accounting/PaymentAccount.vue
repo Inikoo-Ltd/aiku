@@ -13,8 +13,6 @@ import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { computed, defineAsyncComponent, ref } from "vue"
 import type { Component } from "vue"
 import { useTabChange } from "@/Composables/tab-change"
-// import TablePayments from "@/Components/Tables/Grp/Org/Accounting/TablePayments.vue"
-// import ModelDetails from "@/Components/ModelDetails.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import { capitalize } from "@/Composables/capitalize"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
@@ -44,8 +42,6 @@ const component = computed(() => {
     const components: Component = {
         overview: PaymentAccountOverview,
         stats: PaymentAccountStats,
-        // payments: TablePayments,
-        // details: ModelDetails,
         history: TableHistories
     }
     

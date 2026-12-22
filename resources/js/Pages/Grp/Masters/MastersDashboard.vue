@@ -32,6 +32,5 @@ defineProps<{
     <!-- Stats: box -->
     <div class="p-6">
         <Dashboard :dashboard="dashboard" />
-        <!-- <pre>{{dashboard}}</pre> -->
     </div>
 </template>

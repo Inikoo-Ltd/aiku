@@ -93,7 +93,6 @@ const setPalletUsable = (pallet) => {
             </Button>
         </template>
         <template #button-return-pallet="{ action }">
-            <!-- {{ action }} -->
             <ModalConfirmation
                 :routeYes="action.route"
                 :title="ctrans(`Return pallet :palletReference to customer?`, { palletReference: pallet.data?.reference ?? '' })"

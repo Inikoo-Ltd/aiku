@@ -68,10 +68,6 @@ const routeProduct = (gift: { id: string }) => {
         </template>
     </PageHeading>
 
-    <!-- <div v-if="layout.app.environment === 'production'">
-        <UnderConstruction />
-    </div> -->
-
     <div class="px-8 py-6">
         <div class="flex justify-between gap-8">
             <!-- Section: Trigger -->

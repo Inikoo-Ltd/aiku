@@ -33,7 +33,6 @@ const isOpen = ref(false)
 </script>
 
 <template>
-    <!-- <pre>{{ props }}</pre> -->
 
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead"></PageHeading>
