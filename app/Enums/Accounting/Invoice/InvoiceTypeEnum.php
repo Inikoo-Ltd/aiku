@@ -48,7 +48,6 @@ enum InvoiceTypeEnum: string
             'refund'    => [
                 'tooltip' => __('Refund'),
                 'icon'    => 'fal fa-hand-holding-usd',
-                // 'class'   => 'text-indigo-400',
                 'color'   => 'indigo',
                 'app'     => [
                     'name' => 'share',

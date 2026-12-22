@@ -21,7 +21,6 @@ enum MasterAssetTabsEnum: string
 
     case SHOWCASE = 'showcase';
     case SALES_ANALYSIS = 'sales_analysis';
-    // case PRODUCTS = 'products';
     case IMAGES = 'images';
     case SALES = 'sales';
     case COMPETITORS = 'competitors';
@@ -42,10 +41,6 @@ enum MasterAssetTabsEnum: string
                 'title' => __('Sales'),
                 'icon'  => 'fal fa-chart-line',
             ],
-            // MasterAssetTabsEnum::PRODUCTS => [
-            //     'title' => __('Products in shop'),
-            //     'icon'  => 'fal fa-store',
-            // ],
             MasterAssetTabsEnum::IMAGES => [
                 'title'      => __('Media'),
                 'icon'       => 'fal fa-camera-retro',

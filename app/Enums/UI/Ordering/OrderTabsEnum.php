@@ -23,16 +23,12 @@ enum OrderTabsEnum: string
     case HISTORY           = 'history';
 
     case PAYMENTS                    = 'payments';
-    // case DISCOUNTS                   = 'discounts';
     case INVOICES                    = 'invoices';
     case DELIVERY_NOTES              = 'delivery_notes';
     case RETURNS                     = 'returns';
 
-    // case HISTORY                     = 'history';
-
     case ATTACHMENTS                 = 'attachments';
 
-    // case SENT_EMAILS                 = 'sent_emails';
     case DISPATCHED_EMAILS           = 'dispatched_emails';
 
     public function blueprint(): array
@@ -61,13 +57,6 @@ enum OrderTabsEnum: string
                 'align' => 'right',
             ],
 
-            // OrderTabsEnum::DISCOUNTS => [
-            //     'title' => __('Discounts'),
-            //     'icon'  => 'fal fa-tag',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-
-            // ],
             OrderTabsEnum::INVOICES => [
                 'title' => __('Invoices'),
                 'icon'  => 'fal fa-file-invoice-dollar',

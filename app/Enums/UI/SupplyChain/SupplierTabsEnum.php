@@ -24,11 +24,6 @@ enum SupplierTabsEnum: string
     case ATTACHMENTS = 'attachments';
     case HISTORY     = 'history';
 
-    // case PURCHASES_SALES = 'purchase_sales';
-    // case SYSTEM_USERS    = 'system_users';
-    // case IMAGES          = 'images';
-    // case FEEDBACKS       = 'feedbacks';
-
     public function blueprint(): array
     {
         return match ($this) {
@@ -64,29 +59,6 @@ enum SupplierTabsEnum: string
                 'type'  => 'icon',
                 'align' => 'right',
             ],
-
-            // SupplierTabsEnum::PURCHASES_SALES => [
-            //     'title' => __('Purchases/Sales'),
-            //     'icon'  => 'fal fa-money-bill',
-            // ],
-            // SupplierTabsEnum::SYSTEM_USERS => [
-            //     'title' => __('System Users'),
-            //     'icon'  => 'fal fa-paper-plane',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-            // ],
-            // SupplierTabsEnum::IMAGES => [
-            //     'title' => __('Images'),
-            //     'icon'  => 'fal fa-camera-retro',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-            // ],
-            // SupplierTabsEnum::FEEDBACKS => [
-            //     'title' => __('Issues'),
-            //     'icon'  => 'fal fa-poop',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-            // ],
         };
     }
 }

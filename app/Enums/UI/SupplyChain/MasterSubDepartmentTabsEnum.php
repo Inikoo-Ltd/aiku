@@ -24,7 +24,6 @@ enum MasterSubDepartmentTabsEnum: string
     case HISTORY  = 'history';
     case IMAGES    = 'images';
     case RELATED_PRODUCT_CATEGORY = 'related_product_category';
-    // case SUB_DEPARTMENTS = 'sub_departments';
     case SALES    = 'sales';
 
     public function blueprint(): array
@@ -37,10 +36,6 @@ enum MasterSubDepartmentTabsEnum: string
                 'icon'  => 'fal fa-clock',
 
             ],
-            // MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS => [
-            //     'title' => __('Sub departments in shop'),
-            //     'icon'  => 'fal fa-store',
-            // ],
 
             MasterSubDepartmentTabsEnum::SHOWCASE => [
                 'title' => __('Overview'),

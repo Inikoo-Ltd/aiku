@@ -17,8 +17,6 @@ enum ServiceTabsEnum: string
     use HasTabs;
 
     case SHOWCASE   = 'showcase';
-    // case VARIATIONS = 'variations';
-    // case WEBPAGES   = 'webpages';
     case SALES      = 'sales';
     case ORDERS     = 'orders';
     case CUSTOMERS  = 'customers';
@@ -39,14 +37,6 @@ enum ServiceTabsEnum: string
                 'title' => __('Product'),
                 'icon'  => 'fas fa-info-circle',
             ],
-            // ServiceTabsEnum::VARIATIONS => [
-            //     'title' => __('Variations'),
-            //     'icon'  => 'fal fa-stream',
-            // ],
-            // ServiceTabsEnum::WEBPAGES => [
-            //     'title' => __('Webpages'),
-            //     'icon'  => 'fal fa-globe',
-            // ],
             ServiceTabsEnum::SALES => [
                 'title' => __('Sales'),
                 'icon'  => 'fal fa-money-bill-wave',
@@ -85,18 +75,6 @@ enum ServiceTabsEnum: string
                 'type'  => 'icon',
                 'align' => 'right',
             ],
-            // ServiceTabsEnum::SERVICE => [
-            //     'title' => __('Service'),
-            //     'icon'  => 'fal fa-box',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-            // ],
-            // ServiceTabsEnum::RENTAL => [
-            //     'title' => __('Rental'),
-            //     'icon'  => 'fal fa-box',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-            // ],
 
             ServiceTabsEnum::IMAGES => [
                 'title' => __('Images'),

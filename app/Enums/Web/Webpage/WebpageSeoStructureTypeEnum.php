@@ -19,12 +19,7 @@ enum WebpageSeoStructureTypeEnum: string
 
     case ECOMMERCE = 'ecommerce';
     case ORGANISATION = 'organisation';
-    /*   case SPORT = 'sport';
-      case JOB = 'job';
-      case ENTERTAINMENT = 'entertainment'; */
-    case NEWS = 'news';/*
-    case FOOD_AND_DRINK = 'food_and_drink';
-    case EDUCATION_AND_SCIENCE = 'education_and_science'; */
+    case NEWS = 'news';
 
 
 
@@ -33,12 +28,7 @@ enum WebpageSeoStructureTypeEnum: string
         return [
             'ecommerce' => __('E-commerce'),
             'organisation' => __('Organisation'),
-            /* 'sport' => __('Sport'),
-            'job' => __('Job'),
-            'entertainment' => __('Entertainment'), */
             'news' => __('News'),
-          /*   'food_and_drink' => __('Food and Drink'),
-            'education_and_science' => __('Education and Science'), */
         ];
     }
 

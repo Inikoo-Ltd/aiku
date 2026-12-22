@@ -22,7 +22,6 @@ enum MasterDepartmentTabsEnum: string
     case IMAGES = 'images';
     case RELATED_PRODUCT_CATEGORY = 'related_product_category';
     case FAMILIES_ORDER = 'families_order';
-    // case DEPARTMENTS = 'departments';
     case SALES = 'sales';
     case HISTORY = 'history';
 
@@ -38,10 +37,6 @@ enum MasterDepartmentTabsEnum: string
                 'title' => __('Sales'),
                 'icon'  => 'fal fa-chart-line',
             ],
-            // MasterDepartmentTabsEnum::DEPARTMENTS => [
-            //     'title' => __('Departments in shop'),
-            //     'icon'  => 'fal fa-store',
-            // ],
 
             MasterDepartmentTabsEnum::HISTORY => [
                 'title' => __('History'),
