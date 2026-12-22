@@ -43,7 +43,7 @@ const applyCode = () => {
 
         <Codemirror
             v-model="model"
-            placeholder="<script> console.log('Hello, World!') </script>"
+            placeholder="&lt;script&gt; console.log('Hello, World!') &lt;/script&gt;"
             :style="{ height: '300px', textOverflow: 'ellipsis' }"
             :autofocus="true"
             :indent-with-tab="true"
