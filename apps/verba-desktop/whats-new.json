@@ -1,5 +1,63 @@
 [
     {
+        "version": "0.2.34",
+        "date": "2026-12-22",
+        "title": "Meetings get a host",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Meetings",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "One host per meeting.",
+                        "text": "The person who made the meeting is its host, shown as Host. When the host leaves, the person who has been there longest takes over, and the host can hand it to someone else with Make host."
+                    },
+                    {
+                        "lead": "Only the host keeps order.",
+                        "text": "The host can mute someone, stop or allow their screen share, remove them from the meeting and lock it. You are told when the host does one of these to you."
+                    }
+                ]
+            },
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Forward V·Desk messages.",
+                        "text": "Messages in V·Desks and their threads can now be forwarded to any chat, with their files."
+                    },
+                    {
+                        "lead": "Copy and paste keep the formatting.",
+                        "text": "Copy text copies a message as you see it, and pasting it into the message box keeps its lines, lists and bold."
+                    },
+                    {
+                        "lead": "Mute a V·Desk from its menu.",
+                        "text": "A muted V·Desk stops counting and popping up mentions, and shows a muted bell."
+                    }
+                ]
+            },
+            {
+                "heading": "Fixes",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "The first message of a new chat pops up.",
+                        "text": "Someone writing to you for the first time now shows a notification."
+                    },
+                    {
+                        "lead": "Received shows after sleep.",
+                        "text": "Messages that arrived while your computer slept are marked received when Verba reconnects."
+                    },
+                    {
+                        "lead": "V·Desk names when editing.",
+                        "text": "Editing a message that names a V·Desk shows its name instead of a code."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.33",
         "date": "2026-12-21",
         "title": "Verba works the same everywhere",
