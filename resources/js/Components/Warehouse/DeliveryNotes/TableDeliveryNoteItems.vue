@@ -417,7 +417,6 @@ const initSocketListener = () => {
         }
     })
 
-    // console.log('Subscribed to channel for Stock Movement. Channel:', socketEvent, socketChannel);
 }
 
 const stopSocketListener = () => {
@@ -437,34 +436,6 @@ onUnmounted(() => {
     stopSocketListener();
 })
 
-
-// const onPickingQuantity = (pick_route: routeType, quantity: number) => {
-//     router[pick_route.method || "post"](
-//         route(pick_route.name, pick_route.parameters),
-//         {
-//             quantity: quantity
-//         },
-//         {
-//             preserveState: true,
-//             preserveScroll: true,
-//             onSuccess: () => {
-//                 notify({
-//                     title: ctrans("Success"),
-//                     text: "",
-//                     type: "error"
-//                 });
-//             },
-//             onError: (error) => {
-//                 notify({
-//                     title: ctrans("Something went wrong"),
-//                     text: "",
-//                     type: "error"
-//                 });
-//             }
-//         }
-//     );
-// };
-// const debounceOnPickingQuantity = debounce(onPickingQuantity, 500);
 
 
 const locationRouteCache = new Map<string, string>()
@@ -744,20 +715,16 @@ const isLoadingPackingDetail = ref(false)
 
 const openPackingModal = async (item: any) => {
     selectedPackingItem.value = item
-    // console.log("selectedPackingItem",selectedPackingItem.value)
     isModalPackingInfo.value = true
     isLoadingPackingDetail.value = true
 
-    // console.log("modalResource NOW", modalResource.value)
     try {
         const res = await axios.get(
             route("grp.json.fetch_single_delivery_note_item", {
                 deliveryNoteItem: item.data.id
             })
         )
-        // console.log("res",res)
         packingDetailRows.value = res.data
-        // console.log("packingDetailRows",packingDetailRows.value)
     } catch (e) {
         console.error(e)
         packingDetailRows.value = []
@@ -817,10 +784,6 @@ const urlItemsWaitingCrm = computed(() => {
         shopType: props.shop_type,
     })
 })
-
-// watch(modalResource, (val) => {
-//     // console.log("modalResource", val)
-// }, { deep: true })
 
 
 // Section: Picking batch code
@@ -961,7 +924,6 @@ watch(
         if (isOpened) {
             isLoadingImage.value = true
             let imageData = await fetchImage(selectedTransactionToSetAsWaiting.value?.id);
-            // console.log(imageData);
             if (imageData ) {
                 selectedTransactionToSetAsWaiting.value.org_stock_image_thumbnail = imageData;
             }
@@ -1375,32 +1337,6 @@ const onSaveSplitBoxes = async () => {
             </div>
 
             <!-- Section: DNI Expired date -->
-            <!-- <div v-if="false" class="flex items-center flex-wrap">
-                <ExpiryDateLabel v-if="(deliveryNoteItem.expiry_date || deliveryNoteItem.batch_code)" :expiry_date="deliveryNoteItem.expiry_date" :batch_code="deliveryNoteItem.batch_code" />
-
-                <div v-if="(deliveryNoteItem.is_picked || Number(deliveryNoteItem.quantity_picked) > 0) && state !== 'cancelled'">
-                    <Button
-                        v-if="deliveryNoteItem.expiry_date || deliveryNoteItem.batch_code"
-                        @click="() => (isModalEditExpiryDate = true, selectedItemToEditExpiryDate = deliveryNoteItem)"
-                        type="transparent"
-                        v-tooltip="ctrans('Edit expiry date and batch code')"
-                        size="xs"
-                        icon="fal fa-pencil"
-                    />
-                    <Button v-else
-                        @click="() => (isModalEditExpiryDate = true, selectedItemToEditExpiryDate = deliveryNoteItem)"
-                        type="tertiary"
-                        size="xs"
-                        :label="ctrans('Add expiry date and batch code')"
-                        icon="fas fa-plus"
-                        key="1"
-                    >
-                        <template #iconRight="">
-                            <FontAwesomeIcon icon="fad fa-viruses" class="text-red-500" fixed-width aria-hidden="true" />
-                        </template>
-                    </Button>
-                </div>
-            </div> -->
         </template>
 
         <!-- Column: Barcode -->
@@ -1538,19 +1474,7 @@ const onSaveSplitBoxes = async () => {
             </template>
 
             <template v-if="state === 'handling'">
-                <!-- <div v-if="item.quantity_to_pick > 0" class="whitespace-nowrap space-x-2 mt-1.5">
 
-                    <ButtonWithLink v-if="!item.is_handled" type="negative"
-                        :label="locale.number(item.quantity_to_pick)"  v-tooltip="ctrans('Set as not picked')" icon="fal fa-debug"
-                        size="xs" :routeTarget="item.not_picking_route" :bindToLink="{
-                            preserveScroll: true,
-                        }" />
-                </div> -->
-
-                <!-- <div v-else-if="Number(item.quantity_not_picked > 0)" v-tooltip="ctrans('Quantity not gonna be picked')" class="text-red-500 w-fit ml-auto">
-                    <FontAwesomeIcon icon="fas fa-skull" class="" fixed-width aria-hidden="true" />
-                    {{ Number(item.quantity_not_picked) }}
-                </div> -->
             </template>
 
         </template>
@@ -1564,10 +1488,6 @@ const onSaveSplitBoxes = async () => {
 
         <template #cell(quantity_picked)="{ item: item, proxyItem }">
             <FractionDisplayFE v-bind="quantityInUnitsOverPack(item.quantity_picked, item)" />
-
-            <!-- <span v-if="Number(item.quantity_not_picked) > 0" v-tooltip="ctrans('Not picked')"  class="text-red-500 rounded-sm border-red-400 bg-red-100  border px-1.5 ml-2">
-                {{ Number(item.quantity_not_picked) }}
-            </span> -->
 
             <!-- Number: waiting warehouse -->
             <Link v-if="isEditable && Number(item.quantity_waiting_warehouse) > 0" v-tooltip="ctrans('Waiting for warehouse')" :href="urlItemsWaitingWarehouse" class="relative text-amber-500 rounded-sm border-amber-400 bg-amber-100  border px-1.5 ml-2"
@@ -1726,7 +1646,6 @@ const onSaveSplitBoxes = async () => {
         <template #cell(pickings)="{ item }">
             <div v-if="item.pickings?.length" class="space-y-1">
                 <div v-for="picking in item.pickings" :key="picking.id" class="flex gap-x-2 w-fit">
-                    <!-- {{ picking.location_code }} -->
                     <div v-if="picking.type === 'pick'" class="flex gap-x-2 gap-y-1 items-center flex-wrap">
                         <span class="inline-flex items-center gap-x-2 whitespace-nowrap">
                             <Link v-if="!!(generateLocationRoute(picking))" :href="generateLocationRoute(picking)" class="secondaryLink">
@@ -1975,7 +1894,6 @@ const onSaveSplitBoxes = async () => {
 
                 <div v-else class="flex justify-between gap-x-2">
                     <div class="italic text-gray-400">{{ ctrans("No locations found") }}</div>
-                    <!-- {{ itemValue.quantity_to_pick }} -->
 
                     <div class="flex gap-x-2 gap-y-1 items-center">
                         <ButtonWithLink
@@ -2178,8 +2096,6 @@ const onSaveSplitBoxes = async () => {
             </template>
 
             <template #cell(action)="{ item: item }">
-                <!-- {{ item.not_picking_route }} -->
-                <!-- icon="fal fa-debug" -->
                 <ButtonWithLink
                     type="negative"
                     v-tooltip="ctrans('No quantity to pick. Click to ignore.')"

@@ -218,12 +218,6 @@ const visibleTooltip = computed(() => {
     return hasVisibleLabel && !isDisabled ? undefined : (props.tooltip ?? undefined)
 })
 
-// import { onRenderTriggered } from 'vue'
-
-// onRenderTriggered((event) => {
-//   console.log('Render triggered by:', event)
-// })
-
 </script>
 
 <template>

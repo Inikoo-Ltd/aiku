@@ -41,7 +41,6 @@ const locale = inject('locale', aikuLocaleStructure)
                     }"
                 />
             </div>
-            <!-- <div class="text-sm text-gray-400">{{ fake.meta.value }} {{ fake.meta.label }}</div> -->
         </div>
     </div>
 </template>

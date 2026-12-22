@@ -5,7 +5,6 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { ref, inject, computed, onBeforeUnmount } from "vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
-// import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 
 import { Popover } from "primevue"
@@ -18,7 +17,6 @@ const props = defineProps<{
 	currency_code: string
 	perOuter?: boolean
 }>()
-// console.log('zcxzcxzcxzcxz', props.currency_code)
 
 const locale = inject('locale', aikuLocaleStructure)
 

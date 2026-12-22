@@ -183,7 +183,6 @@ const onAddToBasket = async (productData: ProductResource, quantity: number) => 
             }
         }
         set(layout, ['family_page', 'productInBasket', 'list'], updatedList)
-        // router.reload({ only: ['iris'] })
         layout.reload_handle()
         fetchCustomerOrderingProduct()
 

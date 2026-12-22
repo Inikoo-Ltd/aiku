@@ -15,11 +15,6 @@ const props = defineProps<{
 <template>
     <div>
         <Table :resource="data" :name="tab">
-            <!-- <template #cell(created_at)="{ item }">
-                <div class="text-right">
-                    {{ useFormatTime(item.created_at, {formatTime: 'hms'}) }}
-                </div>
-            </template> -->
 
             <template #cell(actions)="{ item }">
                 <ModalConfirmationDelete

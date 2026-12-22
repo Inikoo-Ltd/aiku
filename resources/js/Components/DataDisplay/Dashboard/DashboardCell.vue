@@ -77,20 +77,6 @@ const getIntervalStateColor = (state?: string) => {
 	}
 }
 
-// const dashboardDateRange = inject('dashboardDateRange', '')
-// // console.log('vcxvcxvcx', dashboardDateRange)
-
-// // To take key_date_filter from route_target
-// const generateRouteParameter = (route_target: RouteTarget) => {
-//     if (route_target?.key_date_filter) {
-//         return {
-//             ...route_target?.parameters,
-//             [route_target?.key_date_filter]: dashboardDateRange
-//         }
-//     }
-
-//     return route_target?.parameters
-// }
 </script>
 
 <template>

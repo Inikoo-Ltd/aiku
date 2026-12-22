@@ -1,6 +1,5 @@
 <script setup lang='ts'>
 import { ref } from 'vue'
-// import { DatePicker } from 'v-calendar'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { RadioGroup, RadioGroupLabel, RadioGroupOption } from '@headlessui/vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
@@ -64,14 +63,10 @@ const meetOptions = [
 
 <template>
     <div class="mt-4 space-y-4">
-        <!-- <div class="bg-white rounded text-center text-gray-500">
-            Select date & time
-        </div> -->
         
         <div class="grid grid-cols-2 divide-x divide-gray-300">
             <!-- Section: Date picker -->
             <div class="w-full px-8">
-                <!-- <DatePicker :value="modelValue" @update:modelValue="(newVal: Date) => emits('update:modelValue', newVal)" expanded :attributes="attrs" :min-date='new Date()'/> -->
             </div>
 
             <!-- Section: Button Hour, Button Submit -->
@@ -112,14 +107,6 @@ const meetOptions = [
                                                 :key="`${index}${option.name}${checked}`"
                                                 :style="checked ? 'secondary' : 'dashed'"
                                             />
-                                            <!-- <div
-                                                :class="[
-                                                    'cursor-pointer focus:outline-none flex items-center justify-center rounded-md py-3 px-3 text-sm font-medium',
-                                                    active ? 'ring-2 ring-gray-600' : '',
-                                                    checked ? 'bg-gradient-to-r from-blue-500 to-purple-600 text-white' : 'border border-dashed border-gray-300 bg-white text-gray-700 hover:bg-gray-200',
-                                                ]">
-                                                <RadioGroupLabel as="span">{{ option.label }}</RadioGroupLabel>
-                                            </div> -->
                                         </RadioGroupOption>
                                     </div>
                                 </RadioGroup>

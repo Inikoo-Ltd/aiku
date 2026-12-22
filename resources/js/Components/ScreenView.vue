@@ -14,7 +14,6 @@ const props = withDefaults(defineProps<{
     // currentView?: string
     showList?: string[]
 }>(), {
-    // currentView: 'desktop',
     showList: () => ["mobile", "tablet", "desktop"]
 })
 
@@ -23,8 +22,6 @@ defineEmits<{
 }>()
 
 const layout = inject("layout", layoutStructure)
-
-// const screenView = ref(props.currentView)
 
 </script>
 

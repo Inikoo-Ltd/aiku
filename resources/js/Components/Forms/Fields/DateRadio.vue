@@ -58,9 +58,6 @@ const onSaveRecurringBills = (updateAll: boolean) => {
                                 </Transition>
                             </span>
                             on each month
-                            <!-- <span class="relative">
-                                <Transition name="spin-to-down"><div v-if="form[fieldName].isWeekdays" class="text-gray-500">(weekdays only)</div></Transition>
-                            </span> -->
                         </div>
                     </div>
                 </template>
@@ -83,10 +80,6 @@ const onSaveRecurringBills = (updateAll: boolean) => {
                             </div>
                         </div>
                     </div>
-                    <!-- <div class="flex items-center">
-                        <label for="weekday_checkbox" class="cursor-pointer pr-3 select-none">Only on weekday</label>
-                        <PureCheckbox v-model="form[fieldName].isWeekdays" @update:modelValue="() => props.form.errors[props.fieldName] = false" id="weekday_checkbox" />
-                    </div> -->
                 </template>
             </Popover>
             
@@ -121,7 +114,6 @@ const onSaveRecurringBills = (updateAll: boolean) => {
             </Popover>
 
             <FontAwesomeIcon v-else icon="fal fa-save" class="h-8 text-gray-300" fixed-width aria-hidden="true" />
-            <!-- <pre>{{ form }}</pre> -->
         </div>
     </div>
 </template>

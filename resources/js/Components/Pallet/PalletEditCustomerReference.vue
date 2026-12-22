@@ -27,7 +27,6 @@ const cloneCustomerReference = ref(props.dataPalletDelivery.customer_reference)
 const showModalEdit = ref(false)
 const isLoadingSaveCustomer = ref(false)
 const onUpdateCustomerReference = () => {
-    // console.log('eee', cloneCustomerReference.value)
     if (props.disabled) return
     router.patch(route(props.updateRoute.name, props.updateRoute.parameters),
     {

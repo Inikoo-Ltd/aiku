@@ -35,24 +35,6 @@ const printLabelByType = (label?: string, data: {}) => {
 <template>
 	<div class="bg-white text-gray-800 rounded-lg p-6 shadow-md border border-gray-200">
 		<!-- Search Header -->
-		<!-- <div class="flex items-center w-full mb-4">
-			<div
-				class="search-container transition-all duration-300 ease-in-out flex items-center w-full">
-				<IconField class="w-full">
-					<InputIcon class="mr-2">
-						<FontAwesomeIcon
-							fixed-width
-							icon="fal fa-filter"
-							class="text-gray-500 cursor-pointer hover:text-gray-700" />
-					</InputIcon>
-					<InputText
-						v-model="searchQuery"
-						type="text"
-						placeholder="Search ..."
-						class="border border-gray-300 rounded appearance-none block w-full px-3 py-2 text-sm leading-none transition-all duration-300 placeholder:text-gray-400 placeholder:italic focus:border-gray-500 focus:ring-0 focus:outline-none" />
-				</IconField>
-			</div>
-		</div> -->
 
 		<!-- Table Content -->
 		<div>
@@ -80,7 +62,6 @@ const printLabelByType = (label?: string, data: {}) => {
 						<!-- {{ item.currency_code }} == -->
 						<!-- total -->
 						<div class="text-right text-gray-700">
-							<!-- {{ locale.number(item.total) }} -->
 							{{ printLabelByType(item.total, item) }}
 						</div>
 					</div>

@@ -51,7 +51,6 @@ const isDebug = false   //  True will show the column key in the header
 
 <template>
 
-    <!-- <pre>{{ cell?.icon }}</pre> -->
     <th v-show="!cell?.hidden" scope="col" class="font-normal"
         :class="[
             cell?.type == 'avatar' || cell?.type == 'icon'
@@ -66,7 +65,6 @@ const isDebug = false   //  True will show the column key in the header
     >
         <component :is="cell?.sortable ? 'button' : 'div'" class="py-1"
             :dusk="cell?.sortable ? `sort-${cell?.key}` : null" @click.prevent="onClick">
-            <!-- <slot name="pagehead" :data="{isCellNumber : isCellNumber, cell}"> -->
                 <div class="relative flex items-center justify-start"
                     :class="{'justify-center': cell?.type == 'avatar' || cell?.type == 'icon', 'justify-end': isCellNumber() || cell?.align === 'right'}">
                     
@@ -144,7 +142,6 @@ const isDebug = false   //  True will show the column key in the header
                             d="M41 288h238c21.4 0 32.1 25.9 17 41L177 448c-9.4 9.4-24.6 9.4-33.9 0L24 329c-15.1-15.1-4.4-41 17-41z" />
                     </svg>
                 </div>
-            <!-- </slot> -->
         </component>
     </th>
 </template>

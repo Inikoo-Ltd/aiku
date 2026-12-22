@@ -180,11 +180,6 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 				<template #header>
 					<div class="flex justify-between items-center">
 						<div class="flex items-center">
-							<!-- <FontAwesomeIcon
-								@click="onClickProduct('products')"
-								icon="fal fa-compress-wide"
-								v-tooltip="'maximize '"
-								class="text-gray-500 hover:text-gray-700 text-lg cursor-pointer" /> -->
 						</div>
 
 						<div class="flex items-center gap-2">
@@ -235,24 +230,6 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 					</template>
 				</Column>
 
-				<!-- <Column field="quantity" header="Quantity">
-					<template #body="{ data }">
-						<pre>{{ data.id }}</pre>
-						<div class="w-fit">
-							<NumberWithButtonSave
-								v-if="!data.id"
-								:modelValue="get(data, ['quantity_selected'], 0)"
-								@update:modelValue="(e) => (set(data, ['quantity_selected'], e))"
-								@xonSave="(form) => set(data, ['quantity_selected'], form.quantity)"
-								noSaveButton
-								noUndoButton
-							/>
-
-							<div v-else></div>
-						</div>
-					</template>
-				</Column> -->
-
 				<Column header="Action" style="width: 12%">
 					<template #body="{ data }">
 						<Button
@@ -268,15 +245,8 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 					</template>
 				</Column>
 
-				<!-- <template #footer>
-					<div class="text-center">
-						In total there are
-						{{ products ? products.length : 0 }} products.
-					</div>
-				</template> -->
 			</DataTable>
 
-			<!-- <pre>{{ palletReturn }}</pre> -->
 		</div>
 	</div>
 </template>

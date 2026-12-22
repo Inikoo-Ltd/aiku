@@ -526,7 +526,6 @@ onMounted(() => {
                 v-tooltip="ctrans('Reset selection')"
                 class="absolute top-2 right-2 text-gray-400 hover:text-red-500 underline text-xs"
             >
-                <!-- <FontAwesomeIcon icon="fas fa-times" class="text-xs" /> -->
                 {{ ctrans("clear") }}
             </button>
 

@@ -90,47 +90,6 @@ const onUpdateQuantity = async (newVal?: number) => {
         })
     }
 
-    // router.post(
-    //     route('iris.models.transaction.update', {
-    //         transaction: props.product.transaction_id
-    //     }),
-    //     {
-    //         quantity_ordered: selectedQuantity
-    //     },
-    //     {
-    //         preserveScroll: true,
-    //         preserveState: true,
-    //         only: ['zzzziris'],
-    //         onStart: () => {
-    //             setStatus('loading')
-    //             // isLoadingSubmitQuantityProduct.value = true
-    //         },
-    //         onSuccess: () => {
-    //             setStatus('success')
-    //             layout.reload_handle()
-    //             props.product.quantity_ordered = props.product.quantity_ordered_new
-
-    //             if (selectedQuantity < 1) {
-    //                 emits('productRemoved')
-    //             }
-                
-    //             if (layout.temp?.fetchIrisProductCustomerData) {
-    //                 layout.temp.fetchIrisProductCustomerData()
-    //             }
-    //         },
-    //         onError: errors => {
-    //             setStatus('error')
-    //             notify({
-    //                 title: trans("Something went wrong"),
-    //                 text: errors.message || trans("Failed to update product quantity in basket"),
-    //                 type: "error"
-    //             })
-    //         },
-    //         onFinish: () => {
-    //             // isLoadingSubmitQuantityProduct.value = false
-    //         },
-    //     }
-    // )
 }
 
 const debUpdateQuantity = debounce((newVal?: number) => {

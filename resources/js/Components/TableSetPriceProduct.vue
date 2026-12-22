@@ -289,11 +289,6 @@ function roundDown2(num: number) {
                         <div class="flex flex-col items-end gap-[2px]">
 
                             <!-- STOCK -->
-                          <!--   <div v-if="item.product?.stock" class="flex items-baseline gap-1">
-                                <span class="text-sm font-semibold text-gray-800">
-                                    {{ item.product?.stock }}
-                                </span>
-                            </div> -->
 
                             <!-- VALUE -->
                             <div v-if="item.product?.org_value_in_warehouse" v-tooltip="ctrans('Value in warehouse')"
@@ -322,8 +317,6 @@ function roundDown2(num: number) {
                     </td>
 
                     <td class="px-3 py-2 text-right bg-blue-50 border-r border-blue-400">
-                        <!--  {{ Number(item.product?.price) }}
-                         {{ Number(item.product?.org_cost)  }}  -->
                         <span :class="{
                             'text-green-600 font-medium': getMargin(item) > 0,
                             'text-red-600 font-medium': getMargin(item) < 0,

@@ -150,7 +150,6 @@ const canEditStock = computed(() => props.stocks_management?.can_edit !== false)
 const setActivePickingLocation = (location: StockLocation, scope: string) => {
     if (!canEditStock.value) return
     // Leave it disabled for now. Always have active location. Checked through DB & Logic across actions. Need to ask Raul next
-    // activePickingLocationWholesale.value = activePickingLocationWholesale.value === location.id ? null : location.id;
     if (scope == 'wholesale') {
         if (activePickingLocationWholesale.value === location.id) return;
         activePickingLocationWholesale.value = location.id;
@@ -174,12 +173,6 @@ const locationMinMaxStock = ref<Record<number, { min_stock: number | null, max_s
 const questionPopovers = ref<Record<number, boolean>>({})
 const tempMinMaxStock = ref<Record<number, { min_stock: number | null, max_stock: number | null, replenishment_stock: number | null }>>({})
 
-
-// const setPopoverRef = (el: any, locationId: number) => {
-//     if (el) {
-//         popoverRefs.value[locationId] = el
-//     }
-// }
 
 const setQuestionPopoverRef = (el: any, locationId: number) => {
     if (el) {
@@ -295,8 +288,6 @@ const toggleNotePopover = async(event: Event, loc: StockLocation) => {
 
 }
 const onSaveNote = (editedLoc: StockLocation) => {
-    // locationNotes.value[locationId] = tempNotes.value[locationId] || ''
-    // notePopovers.value[locationId] = false
     if (_popoverNotes.value) {
         _popoverNotes.value.hide()
     }
@@ -305,23 +296,6 @@ const onSaveNote = (editedLoc: StockLocation) => {
         notes: editedLoc.notes
     })
 }
-
-// const cancelNote = (locationId: number) => {
-//     notePopovers.value[locationId] = false
-//     tempNotes.value[locationId] = ''
-//     if (_popoverNotes.value[locationId]) {
-//         _popoverNotes.value[locationId].hide()
-//     }
-// }
-
-// const hasNote = (locationId: number) => {
-//     return locationNotes.value[locationId] && locationNotes.value[locationId].trim().length > 0
-// }
-
-// const hasMinMaxStock = (locationId: number) => {
-//     return locationMinMaxStock.value[locationId] &&
-//         (locationMinMaxStock.value[locationId].min !== null || locationMinMaxStock.value[locationId].max !== null)
-// }
 
 const getQuestionTooltip = (locationId: number) => {
     if (isActivePickingLocation(locationId)) {
@@ -536,7 +510,6 @@ const onAddLocationShow = () => {
             <span>
                 <h2 v-if="header_title" class="text-xs font-medium uppercase tracking-wide text-gray-400 flex items-center gap-2">
                     {{ header_title }}
-                    <!-- <FontAwesomeIcon :icon="faBox"></FontAwesomeIcon> Active -->
                 </h2>
             </span>
             <div v-if="data.is_quantity_excess" v-tooltip="ctrans('Excess stock')" class="text-gray-500 hover:text-gray-700">

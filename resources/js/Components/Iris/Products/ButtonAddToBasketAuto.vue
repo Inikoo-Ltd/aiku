@@ -118,9 +118,6 @@ const debAddAndUpdateProduct = debounce(() => {
         onUpdateQuantity(props.product)
     }
 }, 900)
-// watch(() => get(props.product, ['quantity_ordered_new'], null), () => {
-//     debAddAndUpdateProduct()
-// })
 </script>
 
 <template>
@@ -140,46 +137,14 @@ const debAddAndUpdateProduct = debounce(() => {
             }"
         >
             <template #incrementbuttonicon>
-                <!-- <span class="pi pi-plus" /> -->
                 <FontAwesomeIcon icon="fas fa-plus" class="" fixed-width aria-hidden="true" />
             </template>
             <template #decrementbuttonicon>
-                <!-- <span class="pi pi-minus" /> -->
                 <FontAwesomeIcon icon="fas fa-minus" class="" fixed-width aria-hidden="true" />
             </template>
         </InputNumber>
 
         <ConditionIcon :state="status" class="absolute top-1/2 -translate-y-1/2 right-12"/>
         
-        <!-- <Button
-            v-if="!product.quantity_ordered"
-            @click="() => onAddToBasket(product)"
-            icon="fal fa-shopping-cart"
-            :label="ctrans('Add to basket')"
-            type="secondary"
-            full
-            :loading="isLoadingSubmitQuantityProduct"
-            :disabled="product.quantity_ordered_new === product.quantity_ordered"
-        />
-        <Button
-            v-else-if="product.quantity_ordered_new === 0"
-            @click="() => onUpdateQuantity(product)"
-            icon="fal fa-trash-alt"
-            :label="ctrans('Remove from basket')"
-            type="negative"
-            full
-            :loading="isLoadingSubmitQuantityProduct"
-            :disabled="product.quantity_ordered_new === product.quantity_ordered"
-        />
-        <Button
-            v-else
-            @click="() => onUpdateQuantity(product)"
-            icon="fal fa-plus"
-            :label="ctrans('Update quantity in basket')"
-            type="tertiary"
-            full
-            :loading="isLoadingSubmitQuantityProduct"
-            :disabled="product.quantity_ordered_new === product.quantity_ordered"
-        /> -->
     </div>
 </template>

@@ -99,11 +99,6 @@ const submitSelectTrolley = (trolleyId?: number|null) => {
             },
             onSuccess: () => {
                 isOpenModal.value = false
-                // notify({
-                //     title: ctrans("Success"),
-                //     text: ctrans("Successfully submit the data"),
-                //     type: "success"
-                // })
             },
             onError: errors => {
                 reportError(ctrans("Failed to select trolley"))

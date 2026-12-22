@@ -8,7 +8,6 @@
                 </label>
                 <input :id="(fakeLabel.title + index)" :name="(fakeLabel.title + index)" class="cursor-pointer focus:ring-0"
                     type="checkbox" v-model="fakeLabel.checked" />
-                <!-- <div>{{ fakeLabel.checked }}</div> -->
             </div>
         </div>
     </div>

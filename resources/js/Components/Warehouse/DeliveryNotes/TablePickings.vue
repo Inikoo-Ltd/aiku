@@ -18,7 +18,6 @@ import { notify } from "@kyvg/vue3-notification"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 
-// import { useFormatTime } from '@/Composables/useFormatTime'
 import { useTruncate } from '@/Composables/useTruncate'
 import Action from "@/Components/Forms/Fields/Action.vue"
 
@@ -34,12 +33,8 @@ const props = defineProps<{
 
 
 function deliveryNoteRoute(deliveryNote: Order) {
-    // console.log(route().current())
     switch (route().current()) {
         case "grp.org.warehouses.show.dispatching.delivery_notes.show":
-            // return route(
-            //     "grp.org.shops.show.discounts.campaigns.show",
-            //     [route().params["organisation"], , route().params["shop"], route().params["customer"], deliveryNote.slug])
         default:
             return ''
     }
@@ -101,7 +96,6 @@ const onClickPick = () => {
 </script>
 
 <template>
-    <!-- <pre>{{ data.data[0] }}</pre> -->
     <Table :resource="data" :name="tab" class="mt-5">
         <!-- Column: Reference -->
          {{ data }}

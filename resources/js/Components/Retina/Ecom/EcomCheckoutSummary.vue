@@ -247,7 +247,6 @@ const updateCollection = (value: boolean) => {
                             <span class="font-bold">{{ ctrans('Gift') }}</span>:
 
                             <InformationIcon v-if="offer.information" :information="offer.information" class="ml-1" />
-                            <!-- <FontAwesomeIcon v-if="!(convertToFloat2(offer.metadata?.current) < convertToFloat2(offer.metadata?.target))" icon="fas fa-check-circle" class="ml-1" fixed-width aria-hidden="true" /> -->
 
                             <span class="ml-2 xopacity-70">
                                 {{ offer.label }}

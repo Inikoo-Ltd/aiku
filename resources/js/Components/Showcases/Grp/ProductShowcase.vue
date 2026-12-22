@@ -153,18 +153,6 @@ const props = defineProps<{
 }>()
 
 
-// const tradeUnitTags = computed(() => {
-// 	const list = props.data?.trade_units ?? []
-// 	const tags = list.flatMap(item => item.tags ?? [])
-// 	const unique = new Map(tags.map(tag => [tag.id, tag]))
-// 	return [...unique.values()]
-// })
-
-
-// const tradeUnitBrands = computed(() => {
-//   return (props.data?.trade_units ?? [])
-//     .flatMap(unit => unit?.brand ?? [])
-// })
 
 
 const showLocations = ref(false)
@@ -320,11 +308,6 @@ const getTooltips = () => {
 		<div class="flex min-w-0 flex-col gap-4 xl:flex-row xl:gap-8">
 			<div class="shrink-0 space-y-4 xl:w-96 2xl:w-[550px]" v-if="data?.product?.data?.picking_factor?.length">
 				<!-- Product Tags -->
-				<!-- <dd v-if="data.tags && data.tags?.length > 0" class="font-medium flex flex-wrap gap-1 p-4">
-					<span v-for="tag in data.tags" :key="tag.id" v-tooltip="'tag'" class="px-2 py-0.5 rounded-full text-xs bg-green-50 border border-blue-100">
-						{{ tag.name }}
-					</span>
-				</dd> -->
 
 				<!-- Image Preview & Thumbnails -->
 				<ProductCategoryCard subtle :data="data.product.data">
@@ -469,9 +452,6 @@ const getTooltips = () => {
 
 			<!-- Section: Price -->
 			<ProductPriceGrp :product="data?.product?.data" :currency_code="data.product.data?.currency_code" :perOuter="data.is_dropship" />
-			<!-- <div>
-				<AttachmentCard :public="data.attachment_box.public" :private="data.attachment_box.private" />
-			</div> -->
 
 			<SalesAnalysisTeaser v-if="showSalesAnalysis" :teaser="salesAnalysisTeaser" class="mb-4" />
 

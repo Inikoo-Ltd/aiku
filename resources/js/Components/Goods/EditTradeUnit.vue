@@ -70,7 +70,6 @@ const onCreateNewTag = () => {
                 })
                 isModalTag.value = false
                 newTagName.value = ''
-                // selectedTags.value.push(response.data.id)
             },
             onFinish: () => {
                 isLoadingCreateTag.value = false
@@ -101,7 +100,6 @@ const fetchProductList = async (url?: string) => {
 
 
     } catch  {
-        // console.log(error)
         notify({
             title: ctrans('Something went wrong.'),
             text: ctrans('Failed to fetch product list'),
@@ -130,7 +128,6 @@ const onManageTags = () => {
                 })
                 isModalTag.value = false
                 newTagName.value = ''
-                // selectedTags.value.push(response.data.id)
             },
             onFinish: () => {
                 isLoadingCreateTag.value = false
@@ -201,7 +198,6 @@ const onEditTag = () => {
 
 // Section: modal create new brand
 const isModalBrand = ref(false)
-// const _multiselect_tags = ref(null)
 const newBrandImg = ref<File | null>(null)
 const newBrandName = ref('')
 const newBrandReference = ref('')
@@ -227,7 +223,6 @@ const onCreateNewBrand = () => {
                 isModalBrand.value = false
                 newBrandName.value = ''
                 newBrandReference.value = ''
-                // selectedTags.value.push(response.data.id)
             },
             onFinish: () => {
                 isLoadingCreateBrand.value = false

@@ -602,12 +602,6 @@ watch(
 
             <!-- RIGHT SUMMARY -->
              <div class="relative w-full sm:w-auto sm:shrink-0">
-                <!-- <button
-                    @click="handleClose"
-                    class="absolute -top-4 -right-4 text-gray-500 hover:text-red-500"
-                    >
-                    <FontAwesomeIcon icon="fal fa-times" class="text-lg" />
-                </button> -->
                 <div class="w-full sm:w-[320px] text-sm space-y-2">
                     <template v-if="bundle.isSummaryLoading.value">
                         <div v-for="idx in 4" :key="idx" class="flex items-center justify-between border-b pb-1 last:border-b-0">

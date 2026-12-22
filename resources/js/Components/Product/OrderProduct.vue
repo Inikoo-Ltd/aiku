@@ -55,12 +55,6 @@ const locale = inject("locale", aikuLocaleStructure)
                     <div class="text-[10px] text-gray-400">
                         RRP {{ locale.currencyFormat(item.currency_code, item.rrp) }}
                     </div>
-                    <!-- <div class="text-[10px] flex items-center justify-end gap-1">
-                        <span class="text-gray-400">Stk</span>
-                        <span :class="item.stock > 0 ? 'text-green-600' : 'text-red-500'">
-                            {{ item.stock ?? 0 }}
-                        </span>
-                    </div> -->
                 </div>
             </div>
         </template>
@@ -94,9 +88,6 @@ const locale = inject("locale", aikuLocaleStructure)
                         </span>
                     </div>
 
-                    <!-- <span :class="item.stock > 0 ? 'text-green-600' : 'text-red-500'">
-                        {{ item.stock ?? 0 }}
-                    </span> -->
                 </div>
             </div>
         </template>

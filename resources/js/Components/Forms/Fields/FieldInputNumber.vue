@@ -5,7 +5,6 @@
   -->
 
 <script setup lang="ts">
-// import PureInput from "@/Components/Pure/PureInput.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faExclamationCircle, faCheckCircle, faPlus, faMinus } from '@fas'
 import { faCopy } from '@fal'
@@ -86,12 +85,6 @@ const inputNumberBind = computed(() => {
                 v-bind="inputNumberBind"
                 showButtons
             >
-                <!--                <template #incrementbuttonicon>
-                                    <FontAwesomeIcon :icon="faPlus" class="" fixed-width aria-hidden="true" />
-                                </template>
-                                <template #decrementbuttonicon>
-                                    <FontAwesomeIcon :icon="faMinus" class="" fixed-width aria-hidden="true" />
-                                </template>-->
             </InputNumber>
 
             <div class="absolute top-1/2 -translate-y-1/2 pointer-events-none right-6">

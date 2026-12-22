@@ -25,7 +25,6 @@ const props = defineProps<{
                 <li>&middot;</li>
                 <li>{{ data?.status_label }}</li>
                 <li>&middot;</li>
-                <!-- <li>{{ data?.shareCount }} shares</li> -->
             </ul>
         </div>
     </Link>

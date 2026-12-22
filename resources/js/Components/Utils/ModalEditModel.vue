@@ -57,7 +57,6 @@ const props = defineProps<{
     }
 }>()
 
-// const layout = useLayoutStore()
 const layout: any = inject('layout')
 const currentTab = ref<string | number>(props.formData?.current || parseInt(Object.keys(props.formData?.blueprint)[0]))  // if formData.current not exist, take first navigation
 const _buttonRefs = ref([])  // For click linked to Navigation
@@ -140,7 +139,6 @@ function connectToPlatform(routeName, parameters) {
                                         : 'text-gray-400',
                                 ]" :icon="sectionData.icon" />
                             <span class="truncate">{{ sectionData.label }}</span>
-                            <!-- {{ tabActive }} -- {{ key == currentTab }} -->
                         </div>
                     </template>
                 </div>

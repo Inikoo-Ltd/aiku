@@ -133,9 +133,6 @@ const debAddAndUpdateProduct = debounce(() => {
 const compIsValueDirty = computed(() => {
     return get(props.product, ['quantity_ordered_new'], null) !== get(props.product, ['quantity_ordered'], null)
 })
-// watch(() => get(props.product, ['quantity_ordered_new'], null), () => {
-//     debAddAndUpdateProduct()
-// })
 </script>
 
 <template>
@@ -161,8 +158,6 @@ const compIsValueDirty = computed(() => {
             </template>
         </InputNumber>
         
-        <!-- <ConditionIcon :state="status" class="absolute top-1/2 -translate-y-1/2 -right-7"/> -->
-
         <Button
             @click="() => addAndUpdateProduct()"
             :icon="props.product.quantity_ordered_new === 0 ? 'fal fa-cart-arrow-down' : 'fal fa-cart-plus'"

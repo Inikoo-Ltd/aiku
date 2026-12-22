@@ -251,12 +251,6 @@ const searchCompetitors = async () => {
 	}
 }
 
-/* const tradeUnitTags = computed(() => {
-	const list = props.data?.masterProduct.trade_units ?? []
-	const tags = list.flatMap(item => item.tags ?? [])
-	const unique = new Map(tags.map(tag => [tag.id, tag]))
-	return [...unique.values()]
-}) */
 const locale = inject('locale', aikuLocaleStructure)
 const localeStore = useLocaleStore()
 
@@ -729,10 +723,6 @@ const isModalProductForSale = ref(false)
 
         </div>
 
-		<!-- <div>
-			<pre>{{ data.attachment_box }}</pre>
-			<AttachmentCard :private="data.attachment_box?.private" />
-		</div> -->
 	</div>
 
 

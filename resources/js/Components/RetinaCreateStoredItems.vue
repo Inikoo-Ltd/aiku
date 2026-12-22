@@ -247,7 +247,6 @@
                       </template>
 
                       <template #afterlist="{ search, options }: { search: string, options: any[] }">
-                          <!-- {{ options }} -->
                           <div v-if="search && options?.length" class="border-t border-gray-300">
                               <!-- {{ [...options.options.map(options => options.reference)] }} === -->
                               <div v-if="!options?.some(option => option.reference === search)" class="bg-[var(--app-accent-soft)] hover:bg-[var(--app-accent-muted)] px-2 py-3" @click="() => createStoredItems({ id: search, reference: search }, [])">
@@ -339,14 +338,6 @@
           <!-- Quantity: Input number -->
           <div class="mt-4 grid grid-cols-3 gap-x-4">
               <label class="mt-1 block text-sm font-medium text-gray-700">{{ ctrans("Quantity") }}</label>
-              <!--
-              <div class=" mt-1 flex items-center gap-2">
-                  <input v-model="form.quantity" id="quantity" name="quantity" :autofocus="true" type="number"
-                      autocomplete="quantity" :required="true" :min="1" @update:modelValue="form.errors.quantity = ''"
-                      class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
-                  <Button type="tertiary" :icon="faPlus" @click="incrementQuantity" />
-                  <Button type="tertiary" :icon="faMinus" @click="decrementQuantity" />
-              </div> -->
 
               <div class="col-span-2 self-end w-full justify-end flex gap-x-2">
                   <div
@@ -356,11 +347,6 @@
                       <FontAwesomeIcon icon='fas fa-minus' class='' fixed-width aria-hidden='true' />
                   </div>
                   <div class="text-center tabular-nums">
-                      <!-- <Transition name="spin-to-right">
-                          <span :key="data.audited_quantity" class="text-lg" :class="data.audited_quantity > data.quantity ? 'text-green-500' : data.audited_quantity === data.quantity ? 'text-gray-500' : 'text-red-500'">
-                              {{ data.audited_quantity }}
-                          </span>
-                      </Transition> -->
                       <InputNumber
                           v-model="form.quantity"
                           @update:modelValue="form.errors.quantity = ''"

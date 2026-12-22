@@ -10,11 +10,6 @@ import { get } from 'lodash-es';
 library.add(faPlus);
 
 const props = defineProps({
-    /*  form: {
-         type: Object,
-         default: useForm({}), // Initialize an empty form
-         required: false,
-     }, */
     blueprint: {
         type: Array, // Change type to Array for blueprint
         default: [], // Initialize with an empty array
@@ -68,19 +63,6 @@ const onCancel = (e) => {
     form.reset();
 }
 
-
-/* onMounted(() => {
-    // Initialize form data with default values from blueprint fields
-    if (Object.keys(form.data()).length === 0) {
-        const initialFormData = {};
-        for (const f of props.blueprint) {
-            for (const field in f.fields) {
-                initialFormData[field] = null; // Set default value to null, change as needed
-            }
-        }
-        form.setData(initialFormData); // Set initial form data
-    }
-}); */
 
 
 </script>

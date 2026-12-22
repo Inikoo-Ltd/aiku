@@ -149,5 +149,4 @@ const onChange = (value : Any) => {
     <div v-if="get(pallet, ['form', 'errors', `${fieldName}`])" class="mt-1 mb-1 w-fit italic text-sm text-red-500">
         {{ get(pallet, ['form', 'errors', `${fieldName}`]) }}
     </div>
-    <!-- <pre>{{ pallet.form.errors[fieldName] }}</pre> -->
 </template>

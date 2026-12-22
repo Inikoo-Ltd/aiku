@@ -114,7 +114,6 @@ const addComponent = async () => {
         return new Promise((resolve, reject) => {
             if (item.imagePosition) {
                 item.imagePosition.canvas.toBlob((blob) => {
-                    // SendData.push(blob)
                     form.value.append("blob", blob, item.originalFile.name)
                     resolve()
                 })
@@ -131,7 +130,6 @@ const addComponent = async () => {
 
     for (const [key, value] of form.value.entries()) {
         SendData.push(value)
-        // console.log((value.size / (1024 * 1024)).toFixed(2))
     }
 
     try {
@@ -150,7 +148,6 @@ const addComponent = async () => {
         console.error(error)
         form.value = new FormData()
         catchError.value = error.response.data.message || "Failed to Upload"
-        // props.response(error.response)
         loadingState.value = false
     }
 }

@@ -93,7 +93,6 @@ const updateFormValue = (newValue) => {
                             class="h-5 w-5 text-red-500" fixed-width aria-hidden="true" />
                         <FontAwesomeIcon v-if="form.recentlySuccessful" icon="fas fa-check-circle"
                             class="h-5 w-5 text-green-500" fixed-width aria-hidden="true" />
-                        <!-- <FontAwesomeIcon v-if="form.processing" icon="fad fa-spinner-third" class="h-5 w-5 animate-spin" /> -->
                     </div>
                 </template>
             </PureInput>

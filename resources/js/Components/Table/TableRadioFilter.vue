@@ -17,9 +17,6 @@ library.add(faCircle, faCheckCircle)
 
 
 const props = defineProps<{
-    // radioFilter: {
-    //     // value?: string
-    // }
     options: {
         label: string
         value: string
@@ -43,31 +40,9 @@ const layout = inject('layout', layoutStructure)
 
 
 onMounted(() => {
-    // // console.log('fff', props.elements)
-    // // To handle selected checkbox on hard-refresh
-    // const prefix = props.tableName === 'default' ? 'radioFilter' : props.tableName + '_' + 'radioFilter'  // To handle banners_elements, users_elements, etc
-    // const searchParams = new URLSearchParams(window.location.search)
-    // const stateParam = searchParams.get(prefix)
-    // stateParam ? selectedElement[selectedGroup.value] = stateParam.split(",") : false
 
-    // const asdfzxc = Object.keys(props.elements)
-    // console.log('rr', asdfzxc.some(elementName => window.location.search.includes(`elements[${elementName}]`)))
 })
 
-// const options = [
-//     {
-//         label: 'ccc',
-//         value: 'ccc'
-//     },
-//     {
-//         label: 'ddd',
-//         value: 'ddd'
-//     },
-//     {
-//         label: 'eee',
-//         value: 'eee'
-//     }
-// ]
 </script>
 
 <template>

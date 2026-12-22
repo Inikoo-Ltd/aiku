@@ -55,7 +55,6 @@ const isSubNavActive = (subNav: SubNav) => {
     return  isRouteIncludeRoot || isRouteSameAsRoot || isLayoutRootActiveExist
 }
 
-// const originUrl = location.origin
 </script>
 
 <template>
@@ -180,8 +179,6 @@ const isSubNavActive = (subNav: SubNav) => {
                 </template>
             </TransitionGroup>
         </div>
-
-        <!-- <div class="hidden border-b border-gray-300 px-1 sm:flex flex-auto">&nbsp</div> -->
 
     </div>
 </template>

@@ -32,7 +32,6 @@ const layout = inject('layout', layoutStructure)
             <div class="w-full overflow-hidden rounded-xl" :style="{ border: `2px solid ${layout.app?.theme?.[0]}88`}">
                 <div class=" flex flex-col justify-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6">
                     <div class="font-bold">
-                        <!-- <Icon :data="data.type_icon" /> -->
                         {{ data.reference }}
                     </div>
                     <div class="text-sm/6 text-gray-500">{{ useFormatTime(data.start_at) }} - {{ useFormatTime(data.end_at) }}</div>

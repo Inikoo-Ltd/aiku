@@ -144,7 +144,6 @@ const locale = inject("locale", aikuLocaleStructure);
 const layout = inject("layout", layoutStructure);
 
 // Tabs radio: v-model
-// const radioValue = ref<string[]>(Object.keys(props.data.fulfilment_customer.radioTabs).filter(key => props.data.fulfilment_customer.radioTabs[key]))
 const radioValue = computed(() => {
   return Object.keys(props.data.fulfilment_customer.radioTabs).filter(
     (key) => props.data.fulfilment_customer.radioTabs[key]
@@ -252,7 +251,6 @@ const isModalBalanceIncrease = ref(false)
       <!-- Section: Radio -->
       <div class="space-y-3 relative w-full max-w-[500px]">
         <!-- Section: Profile box -->
-        <!-- <Transition name="headlessui" mode="out-in"> -->
         <div class="col-span-2 grid">
           <div class="w-full">
             <div class="rounded-lg shadow-sm ring-1 ring-gray-300">
@@ -456,7 +454,6 @@ const isModalBalanceIncrease = ref(false)
         <div
           v-if="data.recurring_bill"
           class="block group relative w-full gap-x-2 border border-gray-300 px-4 py-4 rounded-lg mb-4">
-          <!-- <FontAwesomeIcon icon='fal fa-receipt' class='text-3xl text-gray-400' fixed-width aria-hidden='true' /> -->
           <div
             class="pl-2 leading-none text-lg"
             :style="{

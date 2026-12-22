@@ -9,8 +9,6 @@ const props = defineProps<{
         <span class="sticker" :data-text="label">
             <span>{{ label }}</span>
         </span>
-<!-- <br />
-        <span class="sticker" data-text="Steph" style="--shine-angle: 8deg;"><span>Steph</span></span> -->
     </div>
 </template>
 

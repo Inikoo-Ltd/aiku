@@ -16,7 +16,6 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 library.add(faExclamationCircle, faCheckCircle)
 
 
-// const props = defineProps(['form', 'fieldName','options', 'fieldData']);
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
     form: any

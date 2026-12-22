@@ -1229,48 +1229,6 @@ const onDispatchPalletReturn = async () => {
                     </div>
                 </div>
 
-                <!-- <Collapse
-                    v-if="groupMode === 'by_item'"
-                    as="section"
-                    :when="get(proxyItem, ['is_open_collapsed'], false)"
-                >
-                    <div class="space-y-2">
-                        <div v-for="palletStoredItem in getHiddenPallets(storedItem)" :key="`hid-${palletStoredItem.id}`" class="flex justify-between gap-x-4">
-                            <div>
-                                <Link v-if="palletRoute(palletStoredItem)" :href="palletRoute(palletStoredItem)" class="secondaryLink">
-                                    {{ palletStoredItem.reference }}
-                                </Link>
-                                <span v-else>
-                                    {{ palletStoredItem.reference || "-" }}
-                                </span>
-                                <span v-if="palletStoredItem.location?.code" class="text-gray-400"> [{{ palletStoredItem.location.code }}]</span>
-                            </div>
-                        </div>
-                    </div>
-                </Collapse>
-
-                <div
-                    v-if="groupMode === 'by_item' && getHiddenPallets(storedItem).length"
-                    class="w-full mt-2"
-                >
-                    <Button
-                        type="dashed"
-                        full
-                        size="sm"
-                        @click="() => set(proxyItem, ['is_open_collapsed'], !get(proxyItem, ['is_open_collapsed'], false))"
-                    >
-                        <div class="py-1 text-gray-500">
-                            <FontAwesomeIcon
-                                icon="fal fa-arrow-down"
-                                class="transition-all"
-                                :class="get(proxyItem, ['is_open_collapsed'], false) ? 'rotate-180' : ''"
-                                fixed-width
-                                aria-hidden="true"
-                            />
-                            {{ get(proxyItem, ['is_open_collapsed'], false) ? 'Close' : 'Open hidden pallets' }}
-                        </div>
-                    </Button>
-                </div> -->
             </div>
 
             <div v-else class="text-gray-400 italic">
@@ -1379,7 +1337,6 @@ const onDispatchPalletReturn = async () => {
             </div>
 
             <div class="rounded-lg border border-gray-200 bg-white p-4">
-                <!-- <div class="text-base font-semibold text-gray-800 mb-3">{{ ctrans("Pallet Return") }}</div> -->
 
                 <div class="space-y-2 text-sm">
                     <div class="flex items-center gap-x-2 border-l-4 border-gray-300 bg-gray-50 px-2 py-0.5">

@@ -209,12 +209,6 @@ watch(selectedProduct, (val) => {
                         <div class="font-semibold text-lg py-1">{{ props.label_result ?? ctrans("Result") }} ({{
                             locale?.number(portfoliosMeta?.total || 0) }})</div>
                         <div class="flex gap-2">
-                            <!-- <div @click="() => isAllSelected ? null : selectAllProducts()" class=" "
-                                :class="isAllSelected ? 'text-green-400' : 'cursor-pointer text-green-600 hover:text-green-700 hover:underline'">
-                                {{ ctrans("Select :number products in this page", { number: portfoliosList.length }) }}
-
-                            </div> -->
-                            <!-- <ToggleSwitch :model-value="isAllSelected" @change="() => selectAllProducts()" /> -->
                             <div v-if="compSelectedProduct.length" @click="() => selectedProduct = []"
                                 class="cursor-pointer text-red-400 hover:text-red-600 hover:underline">
                                 {{ ctrans('Clear :number selections', { number: compSelectedProduct.length }) }}

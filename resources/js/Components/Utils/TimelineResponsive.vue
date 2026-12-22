@@ -31,14 +31,12 @@ const props = defineProps<{
     formatTime?: string  // 'EEE, do MMM yy'
 }>()
 
-// console.log('ssss',props)
 const emits = defineEmits<{
     (e: 'updateButton', value: {step: Timeline, options: Timeline[]}): void
 }>()
 
 const _swiperRef = ref()
 const swiperInstance = ref()
-// const finalOptions = ref<Timeline[]>([])
 
 const computedXxx = computed(() => {
     const finalData = []
@@ -48,17 +46,6 @@ const computedXxx = computed(() => {
 
     return finalData
 })
-
-// const stepsWithIndex = (() => {
-//     const finalData = []
-//     Object.entries(props.options).forEach(([key, value], index) => {
-//         finalData.push({ ...value, index });
-//     });
-
-//     // Do something with finalData array
-//     finalOptions.value = finalData
-//     // console.log(finalData)
-// });
 
 const setupState = (step: Timeline) => {
     const foundState = computedXxx.value.find((item) => item.key === props.state)
@@ -192,8 +179,6 @@ const useFormatTime = (dateIso: string | Date, OptionsTime?: OptionsTime) => {
                         >
                         </div>
                     </div>
-
-                    <!-- <pre>{{ step }}</pre> -->
 
                     <!-- Step: Description -->
                     <div v-tooltip="step.timestamp ? useFormatTimeComposables(step.timestamp, { formatTime: 'PPPPpp' }) : undefined"

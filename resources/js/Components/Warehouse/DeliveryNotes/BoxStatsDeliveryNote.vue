@@ -366,10 +366,6 @@ const onSubmitParcels = () => {
     router.patch(route(props.updateRoute.name, props.updateRoute.parameters),
         {
             parcels: parcelsCopy.value,
-            // parcels: [{
-            // 	weight: 1,
-            // 	dimensions: [5, 5, 5],
-            // }],
         },
         {
             preserveScroll: true,
@@ -1107,25 +1103,7 @@ function returnNoteRoute(returnDeliveryNote) {
                                         :locale="locale.locale_iso"
                                         :max-fraction-digits="1"
                                     />
-                                    <!-- <button class="text-gray-600">≡</button> -->
 
-                                    <!-- <Popover>
-                                        <template #button="{ open }">
-                                            <Button
-                                                @click="() => (open ? false : onOpenModalAddService())"
-                                                :style="action.style"
-                                                :label="action.label"
-                                                :icon="action.icon"
-                                                :key="`ActionButton${action.label}${action.style}`"
-                                                :tooltip="action.tooltip" />
-                                        </template>
-
-                                        <template #content="{ close: closed }">
-                                            <div class="w-[350px]">
-
-                                            </div>
-                                        </template>
-                                    </Popover> -->
                                 </div>
 
                                 <div class="col-span-1 flex justify-center">

@@ -29,15 +29,6 @@ const props = defineProps<{
             currentPageReportTemplate="Showing {first} to {last} of {totalRecords} products"
         >
             <Column field="username" header="Username" sortable class="overflow-hidden transition-all">
-                <!-- <template #body="{ data }">
-                    <div class="relative">
-                        <Transition name="spin-to-down" mode="out-in">
-                            <div :key="data.code">
-                                {{ data.code }}
-                            </div>
-                        </Transition>
-                    </div>
-                </template> -->
             </Column>
 
 
@@ -61,5 +52,4 @@ const props = defineProps<{
 
         </DataTable>
     </div>
-    <!-- <pre>{{ data.data }}</pre> -->
 </template>

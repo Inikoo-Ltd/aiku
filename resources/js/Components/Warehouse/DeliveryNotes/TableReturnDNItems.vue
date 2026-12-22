@@ -115,7 +115,6 @@ const initSocketListener = () => {
         }
     })
 
-    // console.log('Subscribed to channel for Stock Movement. Channel:', socketEvent, socketChannel);
 }
 
 const stopSocketListener = () => {

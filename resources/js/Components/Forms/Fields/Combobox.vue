@@ -83,13 +83,6 @@ let filteredOptions = computed(() =>
                     <div v-if="query == '' && optionsResult?.length == 0" class="py-2 pl-4 pr-4">Query is empty</div>
                     <div v-if="query != '' && optionsResult?.length == 0" class="py-2 pl-4 pr-4">No result found</div>
                     <!-- State: Loading and Not Found -->
-                    <!-- <div v-if="isLoading" class="relative cursor-default select-none py-2 px-4 text-gray-700">
-                        Loading...
-                    </div>
-                    <div v-if="filteredOptions.length === 0 && !isLoading"
-                        class="relative cursor-default select-none py-2 px-4 text-gray-700">
-                        Nothing found.
-                    </div> -->
 
                     <!-- List -->
                     <template v-if="!isLoading">

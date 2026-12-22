@@ -13,11 +13,8 @@ import axios from 'axios'
 import { routeType } from '@/types/route'
 import { notify } from '@kyvg/vue3-notification'
 import { PDRNotes } from '@/types/Pallet'
-// import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { useTruncate } from '../../../Composables/useTruncate'
 library.add(faPencil, faStickyNote, faTrash, faPlus, faLock, faTimes)
-
-// const layout = inject('layout', layoutStructure)
 
 const props = defineProps<{
     noteData: PDRNotes
@@ -87,9 +84,6 @@ const onSubmitNote = async () => {
             :class="noteData.editable ? 'cursor-pointer hover:bg-gray-50' : 'bg-gray-50 text-gray-500'"
         >
             <template v-if="noteData.note">{{ useTruncate(noteData.note, 200) }}</template>
-          <!--   <span v-else class="italic select-none text-gray-400">
-                {{ ctrans('No note added') }}
-            </span> -->
         </p>
     </div>
 
