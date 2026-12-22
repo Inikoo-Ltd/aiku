@@ -28,7 +28,6 @@ class GetOrgPartnerShowcase
                 'email'    => $partner->email,
                 'phone'    => $partner->phone,
                 'location' => $partner->location,
-                // 'address'  => AddressResource::make($agent->organisation->address)->getArray(),
                 'photo'    => $partner->imageSources()
             ],
             'miniCart'    => GetPartnerMiniCart::run($orgPartner),
