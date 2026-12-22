@@ -39371,5 +39371,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "A sua impressão digital, o seu rosto ou o bloqueio de ecrã. Demora dez segundos.",
     "Reset passkeys": "Repor chaves de acesso",
     "Click again to reset": "Clique novamente para repor",
-    "Could not reset the passkeys": "Não foi possível repor as chaves de acesso"
+    "Could not reset the passkeys": "Não foi possível repor as chaves de acesso",
+    "Show agreed prices to the customer": "Mostrar os preços acordados ao cliente",
+    "The customer sees these prices in their portal exactly as they are saved here.": "O cliente vê estes preços no seu portal exatamente como estão guardados aqui."
 }

@@ -39522,5 +39522,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Váš odtlačok prsta, tvár alebo zámka obrazovky. Trvá to desať sekúnd.",
     "Reset passkeys": "Resetovať prístupové kľúče",
     "Click again to reset": "Kliknutím znova resetujete",
-    "Could not reset the passkeys": "Prístupové kľúče sa nepodarilo resetovať"
+    "Could not reset the passkeys": "Prístupové kľúče sa nepodarilo resetovať",
+    "Show agreed prices to the customer": "Zobraziť dohodnuté ceny zákazníkovi",
+    "The customer sees these prices in their portal exactly as they are saved here.": "Zákazník vidí tieto ceny vo svojom portáli presne tak, ako sú tu uložené."
 }

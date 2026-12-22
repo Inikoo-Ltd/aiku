@@ -38749,5 +38749,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Amprenta, fața sau blocarea ecranului. Durează zece secunde.",
     "Reset passkeys": "Resetați cheile de acces",
     "Click again to reset": "Faceți clic din nou pentru resetare",
-    "Could not reset the passkeys": "Cheile de acces nu au putut fi resetate"
+    "Could not reset the passkeys": "Cheile de acces nu au putut fi resetate",
+    "Show agreed prices to the customer": "Arată clientului prețurile convenite",
+    "The customer sees these prices in their portal exactly as they are saved here.": "Clientul vede aceste prețuri în portalul său exact așa cum sunt salvate aici."
 }

@@ -28620,5 +28620,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Votre empreinte digitale, votre visage ou le verrouillage de votre écran. Cela prend dix secondes.",
     "Reset passkeys": "Réinitialiser les clés d'accès",
     "Click again to reset": "Cliquez à nouveau pour réinitialiser",
-    "Could not reset the passkeys": "Impossible de réinitialiser les clés d'accès"
+    "Could not reset the passkeys": "Impossible de réinitialiser les clés d'accès",
+    "Show agreed prices to the customer": "Afficher les prix convenus au client",
+    "The customer sees these prices in their portal exactly as they are saved here.": "Le client voit ces prix dans son portail exactement tels qu'ils sont enregistrés ici."
 }

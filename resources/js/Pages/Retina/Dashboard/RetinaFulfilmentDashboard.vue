@@ -310,17 +310,18 @@ const radioValue = ref<string[]>(
 				<!-- Section: Rental Agreement -->
 				<div class="rounded-lg ring-1 ring-gray-300">
 					<div
-						class="border-b border-gray-300 py-2 px-2 pl-4 flex items-center justify-between">
+						class="border-b border-gray-300 py-2 px-2 pl-4 flex flex-wrap items-center justify-between gap-2">
 						<div class="">
 							{{ ctrans("Rental Agreement") }}
 							<span
 								v-if="data?.rental_agreement?.stats?.data?.reference"
-								class="text-gray-400 text-sm"
+								class="text-gray-400 text-sm whitespace-nowrap"
 								>#{{ data?.rental_agreement?.stats?.data?.reference }}</span
 							>
 						</div>
 						<Button
 							v-if="data?.rental_agreement?.agreed_prices?.length"
+							class="shrink-0 whitespace-nowrap"
 							type="tertiary"
 							size="xs"
 							icon="fal fa-tags"

@@ -149,6 +149,18 @@ class EditRentalAgreement extends OrgAction
                                         'value'       => $rentalAgreement->pallets_limit
                                     ],
                                     ...$stateOptions,
+                                    'agreed_prices_published' => [
+                                        'type'        => 'toggle',
+                                        'label'       => __('Show agreed prices to the customer'),
+                                        'information' => __('The customer sees these prices in their portal exactly as they are saved here.'),
+                                        'value'       => $rentalAgreement->hasPublishedPrices(),
+                                        'updateRoute' => [
+                                            'name'       => 'grp.models.rental-agreement.publish-prices',
+                                            'parameters' => [
+                                                'rentalAgreement' => $rentalAgreement->id,
+                                            ]
+                                        ],
+                                    ],
 
                                     'clauses'       => [
                                         'type'           => 'rental',

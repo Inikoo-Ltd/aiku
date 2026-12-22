@@ -39555,5 +39555,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "您的指纹、面容或屏幕锁。只需十秒钟。",
     "Reset passkeys": "重置通行密钥",
     "Click again to reset": "再次点击以重置",
-    "Could not reset the passkeys": "无法重置通行密钥"
+    "Could not reset the passkeys": "无法重置通行密钥",
+    "Show agreed prices to the customer": "向客户显示协议价格",
+    "The customer sees these prices in their portal exactly as they are saved here.": "客户在其门户中看到的价格与此处保存的完全一致。"
 }

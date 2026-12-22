@@ -72,7 +72,7 @@ class GetRetinaFulfilmentHomeData
             'rental_agreement'     => [
                 'updated_at'    => $fulfilmentCustomer->rentalAgreement->updated_at ?? null,
                 'stats'         => $fulfilmentCustomer->rentalAgreement ? RentalAgreementResource::make($fulfilmentCustomer->rentalAgreement) : false,
-                'agreed_prices' => $fulfilmentCustomer->rentalAgreement ? $this->agreedPrices($fulfilmentCustomer) : [],
+                'agreed_prices' => $fulfilmentCustomer->rentalAgreement?->hasPublishedPrices() ? $this->agreedPrices($fulfilmentCustomer) : [],
                 'createRoute'   => [
                     'name'       => 'grp.org.fulfilments.show.crm.customers.show.rental-agreement.create',
                     'parameters' => array_values($request->route()->originalParameters())

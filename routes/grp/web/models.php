@@ -395,6 +395,7 @@ use App\Actions\Fulfilment\RecurringBill\UpdateRecurringBilling;
 use App\Actions\Fulfilment\RecurringBillTransaction\DeleteRecurringBillTransaction;
 use App\Actions\Fulfilment\RecurringBillTransaction\StoreRecurringBillTransaction;
 use App\Actions\Fulfilment\RecurringBillTransaction\UpdateRecurringBillTransaction;
+use App\Actions\Fulfilment\RentalAgreement\PublishRentalAgreementPrices;
 use App\Actions\Fulfilment\RentalAgreement\UpdateRentalAgreement;
 use App\Actions\Fulfilment\Space\StopSpaceRental;
 use App\Actions\Fulfilment\Space\StoreSpace;
@@ -1674,6 +1675,7 @@ Route::name('printing.')->prefix('printing/{shipment:id}')->group(function () {
 
 Route::prefix('rental-agreement/{rentalAgreement:id}')->group(function () {
     Route::patch('', UpdateRentalAgreement::class)->name('rental-agreement.update');
+    Route::patch('publish-prices', PublishRentalAgreementPrices::class)->name('rental-agreement.publish-prices');
 });
 
 Route::post('static-website-snapshot/{snapshot:id}/restore', App\Actions\Web\StaticWebsite\RestoreStaticWebsiteSnapshot::class)->name('static_website_snapshot.restore');

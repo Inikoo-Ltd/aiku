@@ -28488,5 +28488,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Ihr Fingerabdruck, Ihr Gesicht oder Ihre Displaysperre. Es dauert zehn Sekunden.",
     "Reset passkeys": "Passkeys zurücksetzen",
     "Click again to reset": "Zum Zurücksetzen erneut klicken",
-    "Could not reset the passkeys": "Die Passkeys konnten nicht zurückgesetzt werden"
+    "Could not reset the passkeys": "Die Passkeys konnten nicht zurückgesetzt werden",
+    "Show agreed prices to the customer": "Vereinbarte Preise dem Kunden anzeigen",
+    "The customer sees these prices in their portal exactly as they are saved here.": "Der Kunde sieht diese Preise in seinem Portal genau so, wie sie hier gespeichert sind."
 }

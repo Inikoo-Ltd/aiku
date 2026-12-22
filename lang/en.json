@@ -28070,5 +28070,7 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Your fingerprint, face or screen lock. It takes ten seconds.",
     "Reset passkeys": "Reset passkeys",
     "Click again to reset": "Click again to reset",
-    "Could not reset the passkeys": "Could not reset the passkeys"
+    "Could not reset the passkeys": "Could not reset the passkeys",
+    "Show agreed prices to the customer": "Show agreed prices to the customer",
+    "The customer sees these prices in their portal exactly as they are saved here.": "The customer sees these prices in their portal exactly as they are saved here."
 }

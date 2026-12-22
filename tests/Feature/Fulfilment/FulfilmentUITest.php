@@ -1968,7 +1968,8 @@ test('UI edit rental agreement', function () {
         $page
             ->component('EditModel')
             ->has('title')
-            ->has('formData.blueprint.0.fields', 3)
+            ->has('formData.blueprint.0.fields', 4)
+            ->where('formData.blueprint.0.fields.agreed_prices_published.value', false)
             ->has('pageHead')
             ->has(
                 'formData.args.updateRoute',
@@ -1978,6 +1979,30 @@ test('UI edit rental agreement', function () {
             )
             ->has('breadcrumbs', 4);
     });
+});
+
+test('publishing the prices of a rental agreement changes neither its prices nor its last updated date', function () {
+    $clause = $this->rentalAgreement->clauses()->create([
+        'group_id'               => $this->rentalAgreement->group_id,
+        'organisation_id'        => $this->rentalAgreement->organisation_id,
+        'fulfilment_id'          => $this->rentalAgreement->fulfilment_id,
+        'fulfilment_customer_id' => $this->rentalAgreement->fulfilment_customer_id,
+        'type'                   => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementClauseTypeEnum::SERVICE,
+        'state'                  => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE,
+        'asset_id'               => $this->service->asset_id,
+        'percentage_off'         => 10,
+    ]);
+    $this->rentalAgreement->updateQuietly(['updated_at' => '2026-01-01 10:00:00']);
+    $publish = fn (bool $published) => $this->patch(route('grp.models.rental-agreement.publish-prices', $this->rentalAgreement->id), ['agreed_prices_published' => $published])->assertRedirect();
+
+    $publish(true);
+    $rentalAgreement = $this->rentalAgreement->fresh();
+    expect($rentalAgreement->hasPublishedPrices())->toBeTrue()
+        ->and($rentalAgreement->updated_at->toDateString())->toBe('2026-01-01')
+        ->and($clause->fresh()->state)->toBe(\App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE);
+
+    $publish(false);
+    expect($this->rentalAgreement->fresh()->hasPublishedPrices())->toBeFalse();
 });
 
 // Service

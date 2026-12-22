@@ -13,6 +13,7 @@ use App\Actions\Fulfilment\PalletDelivery\ConfirmPalletDelivery;
 use App\Actions\Fulfilment\PalletDelivery\StorePalletDelivery;
 use App\Actions\Fulfilment\PalletReturn\StorePalletReturn;
 use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
+use App\Actions\Fulfilment\RentalAgreement\PublishRentalAgreementPrices;
 use App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement;
 use App\Actions\Fulfilment\Space\StoreSpace;
 use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
@@ -290,7 +291,7 @@ test('the dashboard shows the customer their agreed prices as they are billed', 
         'percentage_off'         => $percentageOff,
     ]);
     $agreedPrices = function () use ($asset) {
-        actingAs($this->webUser, 'retina');
+        actingAs($this->webUser->fresh(), 'retina');
         $page = $this->get(route('retina.dashboard.show'))->assertOk()->viewData('page');
 
         return collect(data_get($page, 'props.data.rental_agreement.agreed_prices'))->where('code', $asset->code)->values();
@@ -301,6 +302,10 @@ test('the dashboard shows the customer their agreed prices as they are billed', 
     $clause(50);
     $clause(10);
     $clause(80, RentalAgreementCauseStateEnum::REMOVED);
+
+    expect($agreedPrices())->toBeEmpty();
+
+    PublishRentalAgreementPrices::run($this->rentalAgreement, true);
 
     expect($agreedPrices())->toHaveCount(1)
         ->and($agreedPrices()->first())->toMatchArray(['name' => $asset->name, 'unit' => 'day', 'list_price' => 0.35, 'agreed_price' => 0.315]);
