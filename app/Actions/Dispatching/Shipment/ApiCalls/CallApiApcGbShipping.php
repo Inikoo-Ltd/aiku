@@ -109,11 +109,6 @@ class CallApiApcGbShipping extends OrgAction
         $readyAt  = Carbon::createFromFormat('H:i', '16:00');
         $closedAt = Carbon::createFromFormat('H:i', '16:30');
 
-
-        // if ($pickupDate->gt($closedAt)) {
-        //     $pickupDate = $pickupDate->addDay();
-        // }
-
         $contactName = Str::limit(Arr::get($parentResource, 'to_contact_name'), 60);
         $companyName = Str::limit(Arr::get($parentResource, 'to_company_name'), 30);
 
