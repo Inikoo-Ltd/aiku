@@ -183,6 +183,7 @@ test('the app profile follows the linked variants and our rates, and is created 
         ->and($update['locationGroupsToUpdate'][0]['zonesToCreate'][0]['methodDefinitionsToCreate'])->toHaveCount(1);
 
     ShopifyFake::fake([
+        'shopFeatures'          => ShopifyFake::graphql(['shop' => ['features' => ['marketDrivenShipping' => true]]]),
         'getAppDeliveryProfile' => appDeliveryProfile([], null, null),
     ]);
     [$status, $message] = SyncShopifyDeliveryProfile::run($channel, true);
@@ -225,6 +226,32 @@ test('the frequent run only picks channels with a portfolio changed since they w
     $portfolio->forceFill(['updated_at' => now()->addMinute()])->save();
 
     expect($run())->toContain($channel->slug);
+});
+
+test('an app profile the merchant deleted on a store still on shipping profiles is forgotten, not created again (PRE-226)', function () {
+    [$channel, $shopifyUser] = deliveryProfileChannel($this);
+    $shopifyUser->update(['data' => [...$shopifyUser->data, 'delivery_profile' => ['id' => 'gid://shopify/DeliveryProfile/900']]]);
+    $replies = [
+        'getAppDeliveryProfile'            => appDeliveryProfile([], null, null),
+        'merchantDeliveryProfileLocations' => ShopifyFake::graphql(['deliveryProfiles' => ['nodes' => [[
+            'id'                    => 'gid://shopify/DeliveryProfile/1',
+            'default'               => true,
+            'profileLocationGroups' => [['locationGroup' => ['id' => 'gid://shopify/DeliveryLocationGroup/g1', 'locations' => ['nodes' => [['id' => 'gid://shopify/Location/1001', 'name' => 'aiku']]]]]],
+        ]]]]),
+    ];
+
+    ShopifyFake::fake([...$replies, 'shopFeatures' => ShopifyFake::graphql([], [['message' => 'Throttled']])]);
+    expect(SyncShopifyDeliveryProfile::run($channel->fresh()->setRelation('shop', $channel->shop)))->toBe([false, 'Could not read whether the store is on market-driven shipping, left as it is'])
+        ->and(ShopifyFake::calls('deliveryProfileCreate'))->toBe([])
+        ->and($shopifyUser->fresh()->data['delivery_profile']['id'])->toBe('gid://shopify/DeliveryProfile/900');
+
+    ShopifyFake::fake($replies);
+    [$status, $message] = SyncShopifyDeliveryProfile::run($channel->fresh()->setRelation('shop', $channel->shop));
+    expect($status)->toBeTrue()
+        ->and($message)->toContain('The merchant had already deleted the delivery profile')
+        ->and(ShopifyFake::calls('deliveryProfileCreate'))->toBe([])
+        ->and(ShopifyFake::calls('appDeliveryProfileUpdate'))->toBe([])
+        ->and($shopifyUser->fresh()->data)->not->toHaveKey('delivery_profile');
 });
 
 test('a store on shipping profiles that already ships from the aiku location is left alone until it moves to market-driven shipping', function () {

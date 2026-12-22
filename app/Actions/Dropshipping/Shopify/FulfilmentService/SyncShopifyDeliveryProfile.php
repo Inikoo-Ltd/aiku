@@ -42,7 +42,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * A store still on shipping profiles keeps the merchant's rates: the aiku- location joins the profiles the
  * previous aiku location was in, or the merchant's default profile, and nothing else is touched. The app
  * profile is created on the first sync after Shopify moves the store to market-driven shipping. Once
- * created, a profile is always kept in sync.
+ * created, a profile is always kept in sync. One the merchant deleted is created again only while the store
+ * is on market-driven shipping; otherwise it is forgotten and the merchant's rates apply (PRE-226).
  */
 class SyncShopifyDeliveryProfile
 {
@@ -140,6 +141,10 @@ class SyncShopifyDeliveryProfile
             if (!$status) {
                 return [false, $profile];
             }
+        }
+
+        if (!$profile && $profileId && !$this->isOnMarketDrivenShipping($shopifyUser)) {
+            return $this->restoreMerchantRates($shopifyUser, $dryRun);
         }
 
         if (!$profile) {
