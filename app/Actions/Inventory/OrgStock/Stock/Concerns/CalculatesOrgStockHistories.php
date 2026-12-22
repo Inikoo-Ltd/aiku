@@ -23,10 +23,11 @@ use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 trait CalculatesOrgStockHistories
 {
-    /** @var array<int, \Illuminate\Support\Collection>|null */
+    /** @var array<int, Collection<int, OrgStockMovement>>|null */
     protected ?array $packingConversions = null;
 
     public function getLppPerSku(OrgStock $orgStock, Carbon $date): float
@@ -35,7 +36,7 @@ trait CalculatesOrgStockHistories
 
         $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '<=', $endOfDate)->orderBy('date', 'desc')->orderBy('id', 'desc'));
         if ($purchase !== null) {
-            return $this->purchaseCostPerSku($purchase) * $this->packingCostScaleBetween($orgStock, Carbon::parse($purchase->date), $date->copy()->endOfDay());
+            return $this->purchaseCostPerSkuAt($orgStock, $purchase, $date->copy()->endOfDay());
         }
 
         $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '>', $endOfDate)->orderBy('date')->orderBy('id'));
@@ -56,6 +57,49 @@ trait CalculatesOrgStockHistories
     }
 
     /**
+     * What the last purchase says one SKO costs at $at, in the packing the SKO has then. A revaluation booked after
+     * a conversion states the cost in the present packing, so it replaces the purchase scaled by that conversion:
+     * EID-27 was converted from 1 to 12 while its shelf was already counted in packs, then recounted and revalued
+     * at 2.54, and its last purchase price stayed at 30.53. A revaluation with no conversion before it corrects
+     * what the stock on hand is worth, not the price paid (the Indonesia local costs, INI-751), so it is left out.
+     * The revaluation scales only by what the conversions after it add: one that reaches its last location once the
+     * stock is revalued is still the same conversion.
+     */
+    protected function purchaseCostPerSkuAt(OrgStock $orgStock, object $purchase, Carbon $at): float
+    {
+        $purchasedAt = Carbon::parse($purchase->date);
+        $scale       = $this->packingCostScaleBetween($orgStock, $purchasedAt, $at);
+
+        $revaluation = $this->packingConversionsAndRevaluations($orgStock)
+            ->filter(fn (OrgStockMovement $movement) => Carbon::parse($movement->date)->gt($purchasedAt) && Carbon::parse($movement->date)->lte($at))
+            ->skipUntil(fn (OrgStockMovement $movement) => $movement->reason == OrgStockMovementReasonEnum::UOM)
+            ->last(fn (OrgStockMovement $movement) => $movement->reason == OrgStockMovementReasonEnum::REVALUATION);
+
+        if ($revaluation) {
+            return (float)$revaluation->cost_per_sku * $scale / $this->packingCostScaleBetween($orgStock, $purchasedAt, Carbon::parse($revaluation->date));
+        }
+
+        return $this->purchaseCostPerSku($purchase) * $scale;
+    }
+
+    /**
+     * @return Collection<int, OrgStockMovement>
+     */
+    private function packingConversionsAndRevaluations(OrgStock $orgStock): Collection
+    {
+        $this->packingConversions ??= [];
+
+        return $this->packingConversions[$orgStock->id] ??= OrgStockMovement::on('aiku_no_sticky')
+            ->select(['date', 'reason', 'quantity', 'audited_quantity', 'cost_per_sku', 'location_id'])
+            ->where('org_stock_id', $orgStock->id)
+            ->where(fn ($query) => $query
+                ->where(fn ($query) => $query->where('reason', OrgStockMovementReasonEnum::UOM->value)->whereNotNull('audited_quantity'))
+                ->orWhere(fn ($query) => $query->where('reason', OrgStockMovementReasonEnum::REVALUATION->value)->where('cost_per_sku', '>', 0)))
+            ->orderBy('date')->orderBy('id')
+            ->get();
+    }
+
+    /**
      * A packing converted after the purchase recounts the same goods in a new unit, so the purchase's cost per
      * SKO scales the other way, as the FIFO layers do (applyPackingChangeToValuation): FGDB-05 in SK kept a
      * last purchase price of 0.11 per single bottle while its SKO had become a box of 192 (HELP-5221). Each
@@ -63,14 +107,8 @@ trait CalculatesOrgStockHistories
      */
     protected function packingCostScaleBetween(OrgStock $orgStock, Carbon $from, Carbon $to): float
     {
-        $this->packingConversions ??= [];
-        $conversions = $this->packingConversions[$orgStock->id] ??= OrgStockMovement::on('aiku_no_sticky')
-            ->select(['date', 'quantity', 'audited_quantity', 'location_id'])
-            ->where('org_stock_id', $orgStock->id)
-            ->where('reason', OrgStockMovementReasonEnum::UOM->value)
-            ->whereNotNull('audited_quantity')
-            ->orderBy('date')->orderBy('id')
-            ->get();
+        $conversions = $this->packingConversionsAndRevaluations($orgStock)
+            ->filter(fn (OrgStockMovement $movement) => $movement->reason == OrgStockMovementReasonEnum::UOM);
 
         $scale  = 1.0;
         $change = null;

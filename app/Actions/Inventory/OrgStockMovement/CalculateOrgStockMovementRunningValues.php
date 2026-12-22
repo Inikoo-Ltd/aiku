@@ -10,6 +10,7 @@ namespace App\Actions\Inventory\OrgStockMovement;
 
 use App\Actions\Inventory\OrgStock\Stock\Concerns\CalculatesOrgStockHistories;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementClassEnum;
+use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Models\SysAdmin\Organisation;
@@ -74,7 +75,8 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
 
     private function calculate(int $orgStockId): void
     {
-        $this->lppPerSkuByDay = [];
+        $this->lppPerSkuByDay     = [];
+        $this->packingConversions = null;
 
         $orgStock = OrgStock::find($orgStockId);
         if (!$orgStock) {
@@ -101,6 +103,7 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
             : ['onHand' => 0.0, 'wac' => null, 'layers' => []];
 
         $lppPerSku          = null;
+        $lastPurchase       = null;
         $locationQuantities = [];
         $runningValues      = [];
 
@@ -125,11 +128,12 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
             }
 
             if ($this->bringsCost($movement) && $movement->cost_per_sku > 0) {
-                $lppPerSku = (float) $movement->cost_per_sku;
+                $lastPurchase = $movement;
             }
-            if ($lppPerSku === null) {
-                $lppPerSku = $this->getLppPerSku($orgStock, Carbon::parse($movement->date));
+            if ($lastPurchase && ($lastPurchase === $movement || in_array($movement->reason, [OrgStockMovementReasonEnum::UOM, OrgStockMovementReasonEnum::REVALUATION], true))) {
+                $lppPerSku = $this->purchaseCostPerSkuAt($orgStock, $lastPurchase, Carbon::parse($movement->date));
             }
+            $lppPerSku ??= $this->getLppPerSku($orgStock, Carbon::parse($movement->date));
 
             $quantity   = array_sum($locationQuantities);
             $wacPerSku  = $inValuationWindow && $wacStartDate !== null ? $state['wac'] : null;

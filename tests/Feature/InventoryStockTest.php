@@ -650,6 +650,85 @@ describe('packing change guard', function () {
             ->and((float) $orgStock->value_in_locations)->toBe(35.0);
     });
 
+    test('the last purchase price follows a revaluation booked after a packing conversion, HELP-5380', function () {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+
+        $purchase    = OrgStockMovementTypeEnum::PURCHASE->value;
+        $audit       = OrgStockMovementTypeEnum::AUDIT->value;
+        $adjustment  = OrgStockMovementTypeEnum::ADJUSTMENT->value;
+        $uom         = OrgStockMovementReasonEnum::UOM;
+        $recount     = OrgStockMovementReasonEnum::RECOUNT;
+        $revaluation = OrgStockMovementReasonEnum::REVALUATION;
+
+        $steps = [
+            'purchase'                          => [20, ['type' => $purchase, 'quantity' => 120], ['cost_per_sku' => 2.5, 'org_amount' => 300], 120, 2.5],
+            'revaluation without a conversion'  => [18, ['type' => $adjustment, 'reason' => $revaluation, 'quantity' => 0], ['cost_per_sku' => 3], 120, 2.5],
+            'wrong conversion'                  => [15, ['type' => $audit, 'reason' => $uom, 'quantity' => -110, 'audited_quantity' => 10], [], 10, 30.0],
+            'recount back'                      => [14, ['type' => $audit, 'reason' => $recount, 'quantity' => 110, 'audited_quantity' => 120], [], 120, 30.0],
+            'revaluation after the conversion'  => [10, ['type' => $adjustment, 'reason' => $revaluation, 'quantity' => 0], ['cost_per_sku' => 2.8], 120, 2.8],
+            'conversion after the revaluation'  => [5, ['type' => $audit, 'reason' => $uom, 'quantity' => -60, 'audited_quantity' => 60], [], 60, 5.6],
+            'purchase after it all'             => [2, ['type' => $purchase, 'quantity' => 10], ['cost_per_sku' => 5, 'org_amount' => 50], 70, 5.0],
+        ];
+
+        $movements = [];
+        foreach ($steps as $step => [$daysAgo, $data, $fix]) {
+            $movements[$step] = StoreOrgStockMovement::make()->action($orgStock, $location, $data);
+            $movements[$step]->update(array_merge(['org_amount' => 0], $fix, ['date' => now()->subDays($daysAgo)]));
+        }
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+
+        foreach ($steps as $step => [$daysAgo, , , $quantity, $expectedPerSku]) {
+            $this->travelTo(now()->subDays($daysAgo), function () use ($orgStock, $movements, $step, $quantity, $expectedPerSku) {
+                \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+                expect(\App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make()->getLppPerSku($orgStock, now()))->toEqualWithDelta($expectedPerSku, 0.0001, $step)
+                    ->and((float) $orgStock->refresh()->lpp_per_sku)->toEqualWithDelta($expectedPerSku, 0.0001, $step)
+                    ->and((float) $movements[$step]->refresh()->running_lpp_value)->toEqualWithDelta($quantity * $expectedPerSku, 0.01, $step);
+            });
+        }
+    });
+
+    test('a conversion that reaches its last location after a revaluation is counted once, HELP-5380', function () {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $first  = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        $second = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $first, []);
+        StoreLocationOrgStock::make()->action($orgStock, $second, []);
+
+        $purchase    = ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 120];
+        $conversion  = ['type' => OrgStockMovementTypeEnum::AUDIT->value, 'reason' => OrgStockMovementReasonEnum::UOM, 'quantity' => -110, 'audited_quantity' => 10];
+        $revaluation = ['type' => OrgStockMovementTypeEnum::ADJUSTMENT->value, 'reason' => OrgStockMovementReasonEnum::REVALUATION, 'quantity' => 0];
+
+        foreach ([
+            [$first, $purchase, ['cost_per_sku' => 2.5, 'org_amount' => 300], 9],
+            [$second, $purchase, ['cost_per_sku' => 2.5, 'org_amount' => 300], 8],
+            [$first, $conversion, ['org_amount' => 0], 7],
+            [$first, $revaluation, ['org_amount' => 0, 'cost_per_sku' => 31], 5],
+            [$second, $conversion, ['org_amount' => 0], 3],
+        ] as [$location, $data, $fix, $daysAgo]) {
+            $lastMovement = StoreOrgStockMovement::make()->action($orgStock, $location, $data);
+            $lastMovement->update($fix + ['date' => now()->subDays($daysAgo)]);
+        }
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+        $calculator = \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make();
+        expect($calculator->getLppPerSku($orgStock, now()))->toEqualWithDelta(31.0, 0.0001)
+            ->and($calculator->getValuationPerSku($orgStock, now())['fifo'])->toEqualWithDelta(31.0, 0.0001)
+            ->and((float) $orgStock->refresh()->lpp_per_sku)->toEqualWithDelta(31.0, 0.0001)
+            ->and((float) $lastMovement->refresh()->running_lpp_value)->toEqualWithDelta(20 * 31.0, 0.01);
+    });
+
     test('staff who edit the organisation accounting revalue an sko from its page, others are refused, HELP-5221', function () {
         $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
 

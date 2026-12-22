@@ -264,7 +264,7 @@ class CalculateOrgStockCurrentStockHistories implements ShouldBeUnique
 
         $purchase = $this->firstPricedPurchase(array_slice(array_reverse($before), 0, 20));
         if ($purchase !== null) {
-            return $this->purchaseCostPerSku($purchase) * $this->packingCostScaleBetween($orgStock, Carbon::parse($purchase->date), $endOfDate);
+            return $this->purchaseCostPerSkuAt($orgStock, $purchase, $endOfDate);
         }
 
         return $this->firstPurchaseCostPerSku(array_slice($after, 0, 20))
