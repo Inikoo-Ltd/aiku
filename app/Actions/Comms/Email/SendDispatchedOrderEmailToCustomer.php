@@ -22,6 +22,7 @@ use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Http\Resources\Dispatching\RetinaShipmentsResource;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\Email;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Ordering\Order;
 use App\Enums\Ordering\Order\OrderStateEnum;
 
@@ -35,7 +36,7 @@ class SendDispatchedOrderEmailToCustomer extends OrgAction
 
     private Email $email;
 
-    public function handle(Order $order): ?DispatchedEmail
+    public function handle(Order $order, ?DeliveryNote $deliveryNote = null): ?DispatchedEmail
     {
         if ($order->shop->type === ShopTypeEnum::EXTERNAL) {
             return null;
@@ -57,7 +58,7 @@ class SendDispatchedOrderEmailToCustomer extends OrgAction
         $orderUrl   = $this->getOrderLink($order);
         $invoiceUrl = $this->getInvoiceLink($order->invoices()->first() ?? null);
 
-        $deliveryNote = $order->currentDeliveryNote();
+        $deliveryNote ??= $order->currentDeliveryNote();
         $deliveryNote?->dispatchedEmails()->attach($dispatchedEmail, ['outbox_id' => $outbox->id]);
         $shipments    = $deliveryNote?->shipments ? RetinaShipmentsResource::collection($deliveryNote->shipments()->with('shipper')->get())->resolve() : null;
 

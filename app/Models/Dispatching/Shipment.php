@@ -84,6 +84,8 @@ class Shipment extends Model
     use HasFactory;
     use InCustomer;
 
+    public const string NUMBER_TO_FOLLOW = 'Number to follow';
+
     protected $casts = [
         'data'          => 'array',
         'api_response'  => 'array',

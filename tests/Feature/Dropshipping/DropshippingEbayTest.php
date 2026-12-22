@@ -3250,6 +3250,10 @@ test('staff cannot change the shipment of a dispatched eBay delivery note, and a
     \Pest\Laravel\deleteJson(route('grp.models.shipment.delete', $shipment->id))->assertUnprocessable();
     expect(Shipment::find($shipment->id))->not->toBeNull();
 
+    \Pest\Laravel\patchJson(route('grp.models.shipment.tracking.correct', $shipment->id), ['shipper_id' => $manualShipper->id, 'tracking' => 'NEWNUMBER1'])->assertUnprocessable();
+    expect($shipment->refresh()->tracking)->toBe('2026110504810790208586001')
+        ->and($deliveryNote->refresh()->canCorrectTracking())->toBeFalse();
+
     request()->setUserResolver(fn () => null);
 });
 

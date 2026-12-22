@@ -11,6 +11,7 @@ namespace App\Models\Dispatching;
 use App\Models\Traits\BroadcastsMobileRecordChanges;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateQuantityInLocations;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum;
@@ -836,6 +837,25 @@ class DeliveryNote extends Model implements Auditable
     public function areShipmentsLocked(): bool
     {
         return $this->state === DeliveryNoteStateEnum::DISPATCHED;
+    }
+
+    public function canCorrectTracking(): bool
+    {
+        return $this->state === DeliveryNoteStateEnum::DISPATCHED && $this->canTrackingFollow();
+    }
+
+    /**
+     * HELP-5383. The tracking may be given or corrected after dispatch only where we are the ones telling the customer.
+     * Every sales channel DispatchOrder sends the tracking to gets it once, so those notes stay as dispatched.
+     */
+    public function canTrackingFollow(): bool
+    {
+        return $this->shop->type !== ShopTypeEnum::EXTERNAL
+            && $this->orders->isNotEmpty()
+            && $this->orders->every(
+                fn (Order $order) => !$order->isFromAnkorstore()
+                    && in_array($order->customerSalesChannel?->platform?->type, [null, PlatformTypeEnum::MANUAL], true)
+            );
     }
 
     /**

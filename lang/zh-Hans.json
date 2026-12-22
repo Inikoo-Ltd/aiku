@@ -1,4 +1,13 @@
 {
+    "Number to follow": "单号稍后提供",
+    "Correct tracking": "更正物流单号",
+    "No number yet": "暂无单号",
+    "The customer gets the dispatch email again with these details.": "客户将再次收到包含这些信息的发货邮件。",
+    "The customer sees this, so enter the real tracking number. If the carrier has not given it yet, write \"Number to follow\" and correct it after dispatch.": "客户会看到此内容，请输入真实的物流单号。如果承运商尚未提供，请填写 \"Number to follow\"，发货后再更正。",
+    "The customer sees this, so enter the real tracking number.": "客户会看到此内容，请输入真实的物流单号。",
+    "The tracking can be corrected only on a dispatched delivery note whose tracking was not sent to a sales channel.": "只有已发货且物流单号未发送到销售渠道的发货单才能更正物流单号。",
+    "This tracking number came from the carrier with its label, so it cannot be changed.": "此物流单号由承运商随面单提供，因此无法更改。",
+    "Choose an active carrier whose tracking numbers are typed by hand.": "请选择一个启用中且物流单号为手动输入的承运商。",
     "Only an administrator of the organisation or shop can connect or disconnect this inbox.": "只有组织或店铺的管理员才能连接或断开此收件箱。",
     "Messages in this chat now go to Slack. Send it again.": "此聊天的消息现在发送到 Slack。请重新发送。",
     "Muted by the host": "已被主持人静音",

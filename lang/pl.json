@@ -1,4 +1,13 @@
 {
+    "Number to follow": "Numer zostanie podany",
+    "Correct tracking": "Popraw śledzenie",
+    "No number yet": "Brak numeru",
+    "The customer gets the dispatch email again with these details.": "Klient ponownie otrzyma e-mail o wysyłce z tymi danymi.",
+    "The customer sees this, so enter the real tracking number. If the carrier has not given it yet, write \"Number to follow\" and correct it after dispatch.": "Klient to widzi, więc wpisz prawdziwy numer śledzenia. Jeśli przewoźnik jeszcze go nie podał, wpisz \"Number to follow\" i popraw go po wysyłce.",
+    "The customer sees this, so enter the real tracking number.": "Klient to widzi, więc wpisz prawdziwy numer śledzenia.",
+    "The tracking can be corrected only on a dispatched delivery note whose tracking was not sent to a sales channel.": "Śledzenie można poprawić tylko w wysłanym dokumencie dostawy, którego numeru śledzenia nie przekazano do kanału sprzedaży.",
+    "This tracking number came from the carrier with its label, so it cannot be changed.": "Ten numer śledzenia podał przewoźnik wraz z etykietą, więc nie można go zmienić.",
+    "Choose an active carrier whose tracking numbers are typed by hand.": "Wybierz aktywnego przewoźnika, którego numery śledzenia wpisuje się ręcznie.",
     "Only an administrator of the organisation or shop can connect or disconnect this inbox.": "Tylko administrator organizacji lub sklepu może połączyć lub odłączyć tę skrzynkę.",
     "Messages in this chat now go to Slack. Send it again.": "Wiadomości z tego czatu trafiają teraz do Slacka. Wyślij ją ponownie.",
     "Muted by the host": "Wyciszony przez gospodarza",

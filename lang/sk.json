@@ -1,4 +1,13 @@
 {
+    "Number to follow": "Číslo bude doplnené",
+    "Correct tracking": "Opraviť sledovanie",
+    "No number yet": "Zatiaľ bez čísla",
+    "The customer gets the dispatch email again with these details.": "Zákazník dostane e-mail o odoslaní znova s týmito údajmi.",
+    "The customer sees this, so enter the real tracking number. If the carrier has not given it yet, write \"Number to follow\" and correct it after dispatch.": "Zákazník to vidí, preto zadajte skutočné sledovacie číslo. Ak ho dopravca ešte neposlal, napíšte \"Number to follow\" a po odoslaní ho opravte.",
+    "The customer sees this, so enter the real tracking number.": "Zákazník to vidí, preto zadajte skutočné sledovacie číslo.",
+    "The tracking can be corrected only on a dispatched delivery note whose tracking was not sent to a sales channel.": "Sledovanie možno opraviť len na odoslanom dodacom liste, ktorého sledovacie číslo nebolo poslané do predajného kanála.",
+    "This tracking number came from the carrier with its label, so it cannot be changed.": "Toto sledovacie číslo prišlo od dopravcu spolu so štítkom, preto ho nemožno zmeniť.",
+    "Choose an active carrier whose tracking numbers are typed by hand.": "Vyberte aktívneho dopravcu, ktorého sledovacie čísla sa zadávajú ručne.",
     "Only an administrator of the organisation or shop can connect or disconnect this inbox.": "Túto schránku môže pripojiť alebo odpojiť iba administrátor organizácie alebo obchodu.",
     "Messages in this chat now go to Slack. Send it again.": "Správy v tomto chate teraz idú do Slacku. Pošlite ju znova.",
     "Muted by the host": "Stlmené hostiteľom",

@@ -46,6 +46,7 @@ class ShipmentsResource extends JsonResource
         return [
             'id'                      => $shipment->id,
             'name'                    => $shipment->shipper->name,
+            'shipper_id'              => $shipment->shipper_id,
             'shipper_slug'            => $shipment->shipper->slug,
             'shipper_code'            => $shipment->shipper->code,
             'reference'               => $shipment->reference,

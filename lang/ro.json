@@ -1,4 +1,13 @@
 {
+    "Number to follow": "Numărul va urma",
+    "Correct tracking": "Corectează urmărirea",
+    "No number yet": "Încă fără număr",
+    "The customer gets the dispatch email again with these details.": "Clientul primește din nou e-mailul de expediere cu aceste date.",
+    "The customer sees this, so enter the real tracking number. If the carrier has not given it yet, write \"Number to follow\" and correct it after dispatch.": "Clientul vede acest lucru, așa că introdu numărul de urmărire real. Dacă transportatorul nu l-a dat încă, scrie \"Number to follow\" și corectează-l după expediere.",
+    "The customer sees this, so enter the real tracking number.": "Clientul vede acest lucru, așa că introdu numărul de urmărire real.",
+    "The tracking can be corrected only on a dispatched delivery note whose tracking was not sent to a sales channel.": "Urmărirea poate fi corectată doar pe un aviz deja expediat al cărui număr de urmărire nu a fost trimis unui canal de vânzare.",
+    "This tracking number came from the carrier with its label, so it cannot be changed.": "Acest număr de urmărire a venit de la transportator împreună cu eticheta, așa că nu poate fi schimbat.",
+    "Choose an active carrier whose tracking numbers are typed by hand.": "Alege un transportator activ ale cărui numere de urmărire se introduc manual.",
     "Only an administrator of the organisation or shop can connect or disconnect this inbox.": "Doar un administrator al organizației sau al magazinului poate conecta sau deconecta această căsuță.",
     "Messages in this chat now go to Slack. Send it again.": "Mesajele din acest chat merg acum în Slack. Trimite-l din nou.",
     "Muted by the host": "Pus pe mut de gazdă",
