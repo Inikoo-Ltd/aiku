@@ -100,7 +100,6 @@ class DispatchOrder extends OrgAction
                         PlatformTypeEnum::EBAY => FulfillOrderToEbay::dispatch($order),
                         PlatformTypeEnum::MAGENTO => FulfillOrderToMagento::dispatch($order),
                         PlatformTypeEnum::TIKTOK => FulfillOrderToTiktok::dispatch($order),
-                        //                PlatformTypeEnum::AMAZON => FulfillOrderToAmazon::run($order),
                         PlatformTypeEnum::SHOPIFY => FulfillOrderToShopify::dispatch($order, $deliveryNote),
                         PlatformTypeEnum::ALLEGRO => FulfilOrderToAllegro::dispatch($order),
                         PlatformTypeEnum::WIX => FulfilOrderToWix::dispatch($order),
