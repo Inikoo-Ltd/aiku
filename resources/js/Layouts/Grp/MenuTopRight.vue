@@ -11,6 +11,7 @@ import FocusModeButton from "@/Layouts/Grp/FocusModeButton.vue"
 import VerbaFullButton from "@/Layouts/Grp/VerbaFullButton.vue"
 import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import VerbaWelcomeDialog from "@/Components/Messaging/VerbaWelcomeDialog.vue"
+import SecondStepPrompt from "@/Layouts/Grp/SecondStepPrompt.vue"
 import WaitingCrmList from "@/Layouts/Grp/WaitingCrmList.vue"
 
 import { layoutStructure } from "@/Composables/useLayoutStructure"
@@ -93,6 +94,7 @@ const isUserMac = navigator.platform.includes('Mac')
             </button>
 
             <VerbaWelcomeDialog class="sm:pl-4" />
+            <SecondStepPrompt />
             <QuickCallButton v-if="!isVerbaRoute" class="sm:pl-4 md:hidden" />
             <FocusModeButton class="pl-2" />
             <VerbaFullButton v-if="isVerbaRoute" class="sm:pl-4" />

@@ -12,10 +12,15 @@ use App\Extensions\CaseInsensitiveEloquentUserProvider;
 use App\Models\CRM\WebUser;
 use App\Models\Dropshipping\ShopifyUser;
 use App\Models\SysAdmin\User;
+use App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey;
 use App\Actions\SysAdmin\UI\Auth\ProcessSuccessfulLogin;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Session;
+use Laravel\Passkeys\Contracts\PasskeyConfirmationResponse;
+use Laravel\Passkeys\Events\PasskeyDeleted;
+use Laravel\Passkeys\Events\PasskeyRegistered;
 use Laravel\Passkeys\Contracts\PasskeyLoginResponse;
 use Laravel\Passkeys\Passkeys;
 use Laravel\Passport\Passport;
@@ -34,11 +39,15 @@ class AuthServiceProvider extends ServiceProvider
         Passkeys::ignoreRoutes();
         Passkeys::authorizeLoginUsing(fn ($request, User $user) => $user->status);
         $this->app->bind(PasskeyLoginResponse::class, ProcessSuccessfulLogin::class);
+        $this->app->bind(PasskeyConfirmationResponse::class, ConfirmSecondStepWithPasskey::class);
     }
 
     public function boot(): void
     {
         $this->registerPolicies();
+
+        Event::listen(PasskeyRegistered::class, fn () => request()->hasSession() && ConfirmSecondStepWithPasskey::markPassed(request()));
+        Event::listen(PasskeyDeleted::class, fn () => request()->hasSession() && request()->session()->forget(ConfirmSecondStepWithPasskey::STATE));
 
         Sanctum::authenticateAccessTokensUsing(
             fn ($token, bool $isValid) => $isValid && ($token->abilities !== ['seo-read'] || request()->routeIs('grp.api.seo.*'))

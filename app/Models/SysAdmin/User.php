@@ -220,7 +220,7 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
 
     public const int PASSWORD_HISTORY_SIZE = 4;
 
-    public const array SIGN_IN_FIELDS = ['username', 'password', 'legacy_password', 'email', 'auth_type', 'reset_password', 'disable_2fa', 'is_two_factor_required', 'api_token'];
+    public const array SIGN_IN_FIELDS = ['username', 'password', 'legacy_password', 'email', 'auth_type', 'reset_password', 'disable_2fa', 'clear_passkeys', 'is_two_factor_required', 'api_token'];
 
     protected static function booted(): void
     {
@@ -339,18 +339,143 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         }
     }
 
-    public function shouldSetUpSecondFactor(): bool
+    /**
+     * Who is asked for a passkey or a code app, and how firmly. Admins and accountants ('required') can move money and
+     * see pay, so they are asked at every login and must have one from the group's date. Everyone else with an office
+     * position is 'advised'. People whose positions are all on the warehouse or production floor share tablets, where a
+     * passkey protects nothing, and are never asked; nor is an account with no position, or a bot.
+     */
+    public const string SECOND_STEP_REQUIRED = 'required';
+
+    public const string SECOND_STEP_ADVISED = 'advised';
+
+    public const string SECOND_STEP_REQUIRED_ROLES = '^(group-admin|org-admin-\\d+|accounting-clerk-\\d+|accounting-supervisor-\\d+)$';
+
+    public const string SECOND_STEP_FLOOR_POSITIONS = '^(wah-|gi-|dist-|prod-|ful-wc$)';
+
+    public const int SECOND_STEP_LATER_DAYS = 7;
+
+    public function secondStepTier(): ?string
     {
-        if ($this->google2fa_secret || $this->passkeys()->exists()) {
-            return false;
+        if ($this->is_bot || !$this->status) {
+            return null;
         }
 
-        return DB::table('model_has_roles')
+        $isRequired = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
             ->where('model_has_roles.model_type', 'User')
             ->where('model_has_roles.model_id', $this->id)
-            ->where('roles.name', '~', '^(group-admin|org-admin-\\d+|accounting-clerk-\\d+|accounting-supervisor-\\d+)$')
+            ->where('roles.name', '~', self::SECOND_STEP_REQUIRED_ROLES)
             ->exists();
+        if ($isRequired) {
+            return self::SECOND_STEP_REQUIRED;
+        }
+
+        $hasOfficePosition = DB::table('job_positions')
+            ->where('code', '!~', self::SECOND_STEP_FLOOR_POSITIONS)
+            ->where(fn ($query) => $query
+                ->whereIn('id', DB::table('user_has_pseudo_job_positions')->where('user_id', $this->id)->select('job_position_id'))
+                ->orWhereIn('id', DB::table('employee_has_job_positions')
+                    ->join('user_has_models', fn ($join) => $join->on('user_has_models.model_id', '=', 'employee_has_job_positions.employee_id')->where('user_has_models.model_type', 'Employee'))
+                    ->where('user_has_models.user_id', $this->id)
+                    ->select('employee_has_job_positions.job_position_id')))
+            ->exists();
+
+        return $hasOfficePosition ? self::SECOND_STEP_ADVISED : null;
+    }
+
+    /**
+     * True when this person may not work without a passkey or a code app: flagged one by one, or an admin or
+     * accountant once the group's date (settings second_step.required_from) has come.
+     */
+    public function mustHaveSecondStep(?Group $group = null): bool
+    {
+        if ($this->is_two_factor_required) {
+            return true;
+        }
+
+        $requiredFrom = Arr::get(($group ?? $this->group)->settings, 'second_step.required_from');
+
+        return $requiredFrom && now()->toDateString() >= $requiredFrom && $this->secondStepTier() === self::SECOND_STEP_REQUIRED;
+    }
+
+    public function hasSecondStep(): bool
+    {
+        return $this->google2fa_secret || $this->passkeys()->exists();
+    }
+
+    /**
+     * What the dialog after login shows, or null when this person is not asked now. An advised person who chose Later is
+     * left alone for SECOND_STEP_LATER_DAYS; a required one is asked again at the next login.
+     *
+     * @return array{tier: string, required_from: string|null, peers_with_passkey: int|null}|null
+     */
+    public function secondStepPrompt(): ?array
+    {
+        if ($this->hasSecondStep()) {
+            return null;
+        }
+
+        $tier = $this->secondStepTier();
+        if ($tier === null) {
+            return null;
+        }
+
+        $laterAt = Arr::get($this->settings, 'second_step_prompt.later_at');
+        if ($tier === self::SECOND_STEP_ADVISED && $laterAt && now()->subDays(self::SECOND_STEP_LATER_DAYS)->lt($laterAt)) {
+            return null;
+        }
+
+        $isRequired = $tier === self::SECOND_STEP_REQUIRED;
+
+        return [
+            'tier'              => $tier,
+            'required_from'     => $isRequired ? Arr::get($this->group->settings, 'second_step.required_from') : null,
+            'peers_with_passkey' => $isRequired ? self::secondStepRequired($this->group_id)->whereHas('passkeys')->count() : null,
+        ];
+    }
+
+    /**
+     * The other office people of a group: an office position, and not an admin or accountant.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<self>
+     */
+    public static function secondStepAdvised(int $groupId): \Illuminate\Database\Eloquent\Builder
+    {
+        $officePositions = DB::table('job_positions')->where('code', '!~', self::SECOND_STEP_FLOOR_POSITIONS)->select('id');
+
+        return self::where('group_id', $groupId)->where('status', true)->where('is_bot', false)
+            ->whereNotIn('id', self::secondStepRequired($groupId)->select('id'))
+            ->where(fn ($query) => $query
+                ->whereIn('id', DB::table('user_has_pseudo_job_positions')->whereIn('job_position_id', $officePositions)->select('user_id'))
+                ->orWhereIn('id', DB::table('user_has_models')
+                    ->join('employee_has_job_positions', 'employee_has_job_positions.employee_id', '=', 'user_has_models.model_id')
+                    ->where('user_has_models.model_type', 'Employee')
+                    ->whereIn('employee_has_job_positions.job_position_id', $officePositions)
+                    ->select('user_has_models.user_id')));
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Builder<self>  $query
+     */
+    public function scopeWithoutSecondStep(\Illuminate\Database\Eloquent\Builder $query): void
+    {
+        $query->whereNull('google2fa_secret')->whereDoesntHave('passkeys');
+    }
+
+    /**
+     * The admins and accountants of a group: the people who must have a passkey or a code app.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<self>
+     */
+    public static function secondStepRequired(int $groupId): \Illuminate\Database\Eloquent\Builder
+    {
+        return self::where('group_id', $groupId)->where('status', true)->where('is_bot', false)
+            ->whereIn('id', DB::table('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->where('model_has_roles.model_type', 'User')
+                ->where('roles.name', '~', self::SECOND_STEP_REQUIRED_ROLES)
+                ->select('model_has_roles.model_id'));
     }
 
     public function getPasskeyUsername(): string

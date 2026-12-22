@@ -10,7 +10,8 @@ import { ctrans } from '@/Composables/useTrans'
 import PermissionsPictogram from '@/Components/DataDisplay/PermissionsPictogram.vue'
 import Toggle from '@/Components/Pure/Toggle.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faCheck, faRobot, faSkull, faTimes, faUserHardHat } from '@fal'
+import { faCheck, faExclamationTriangle, faRobot, faSkull, faTimes, faUserHardHat } from '@fal'
+import Button from '@/Components/Elements/Buttons/Button.vue'
 import { Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import { notify } from '@kyvg/vue3-notification'
@@ -20,6 +21,7 @@ const props = defineProps<{
     tab: string
     twoFAStatus: {
         has_2fa: boolean
+        passkeys?: number
         is_two_factor_required: boolean
     }
     data: {
@@ -79,6 +81,28 @@ const layout = inject('layout', layoutStructure)
 const activeUsers = useLiveUsers().liveUsers
 const isLoadingUpdate = ref(false);
 const isLoadingUpdateRequire2FA = ref(false);
+
+const isResettingPasskeys = ref(false)
+const isConfirmingPasskeyReset = ref(false)
+const passkeyResetError = ref<string | null>(null)
+
+const resetPasskeys = async () => {
+    if (!isConfirmingPasskeyReset.value) {
+        isConfirmingPasskeyReset.value = true
+        return
+    }
+    isResettingPasskeys.value = true
+    passkeyResetError.value = null
+    try {
+        await axios.patch(route('grp.models.user.update', { user: props.data.data.id }), { clear_passkeys: true })
+        props.twoFAStatus.passkeys = 0
+    } catch (error: any) {
+        passkeyResetError.value = error?.response?.data?.message ?? ctrans('Could not reset the passkeys')
+    } finally {
+        isResettingPasskeys.value = false
+        isConfirmingPasskeyReset.value = false
+    }
+}
 
 const disable2FA = async () => {
     isLoadingUpdate.value = true;
@@ -268,6 +292,18 @@ const force2FA = async () => {
                         </span>
                     </div>
                 </dd>
+            </div>
+            <div class="mb-3 mt-6 w-full">
+                <dt class="text-sm font-medium">{{ ctrans('Passkeys') }}: </dt>
+                <dd class="pt-1 flex items-center gap-x-2">
+                    <span class="border rounded-md px-2 py-1 whitespace-nowrap" :class="twoFAStatus.passkeys ? 'border-green-500' : 'border-gray-300 text-gray-500'">{{ twoFAStatus.passkeys ?? 0 }}</span>
+                    <Button v-if="twoFAStatus.passkeys" type="tertiary" size="xs" :label="isConfirmingPasskeyReset ? ctrans('Click again to reset') : ctrans('Reset passkeys')" :loading="isResettingPasskeys" :disabled="isResettingPasskeys" @click="resetPasskeys">
+                        <template #icon>
+                            <FontAwesomeIcon :icon="faExclamationTriangle" class="text-amber-500" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                </dd>
+                <p v-if="passkeyResetError" class="pt-1 text-xs text-red-500">{{ passkeyResetError }}</p>
             </div>
             <div class="mb-4 mt-8">
                 <dt class="text-sm font-medium">{{ ctrans('Force 2FA') }}: </dt>

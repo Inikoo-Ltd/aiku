@@ -162,7 +162,7 @@ class LoginMobileApp
             return;
         }
 
-        if ($user->is_two_factor_required) {
+        if ($user->is_two_factor_required && !$user->hasPasskeysEnabled()) {
             $this->setUpSecondFactor($user, $oneTimePassword, $setupToken);
         }
     }
