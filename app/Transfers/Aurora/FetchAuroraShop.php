@@ -90,11 +90,6 @@ class FetchAuroraShop extends FetchAurora
             $this->auroraModelData->code = 'AROMA';
         }
 
-
-        //        if ($type == ShopTypeEnum::FULFILMENT) {
-        //            $masterShopId = $this->organisation->group->masterShops()->where('type', ShopTypeEnum::FULFILMENT)->first()->id;
-        //        } else
-
         if ($type == ShopTypeEnum::DROPSHIPPING) {
             if ($this->auroraModelData->code != 'DS') {
                 $masterShopId = $this->organisation->group->masterShops()->where('type', ShopTypeEnum::DROPSHIPPING)->first()->id;

@@ -155,8 +155,6 @@ class FetchAuroraOrgStockMovement extends FetchAurora
 
         $orgStock = $this->parseOrgStock($this->organisation->id.':'.$this->auroraModelData->{'Part SKU'});
         if (!$orgStock) {
-            //print "!!!! Org stock do not found ".$this->organisation->id.':'.$this->auroraModelData->{'Part SKU'}." <<-\n";
-
             return;
         }
 
@@ -292,11 +290,6 @@ class FetchAuroraOrgStockMovement extends FetchAurora
             ?->setRelation('orgStock', $orgStock)
             ->orgStockMovementCost();
     }
-
-    //    public function parseNote($note):?array
-    //    {
-    //        print "-> ".$note." <-";
-    //    }
 
     protected function fetchData($id): object|null
     {
