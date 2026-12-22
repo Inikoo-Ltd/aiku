@@ -23,6 +23,15 @@ class StaffCallRoom
     public const array WITHOUT_SCREEN = ['microphone', 'camera'];
 
     /**
+     * @return list<string>
+     */
+    public static function sourcesFor(bool $isMicBlocked, bool $isScreenBlocked): array
+    {
+        return array_values(array_filter(self::ALL_SOURCES, fn (string $source) => !($isMicBlocked && $source === 'microphone')
+            && !($isScreenBlocked && in_array($source, ['screen_share', 'screen_share_audio'], true))));
+    }
+
+    /**
      * Turns off one kind of track a person publishes (their microphone, or their screen), as the call server sees it.
      * False when the call server could not be asked; true when there was nothing to turn off.
      *

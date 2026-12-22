@@ -26,6 +26,7 @@ class MakeStaffMeetingHost
     {
         abort_unless($call->presentUsers()->where('users.id', $userId)->exists(), 404);
         DB::table('staff_calls')->where('id', $call->id)->update(['host_user_id' => $userId]);
+        StaffMeetingHost::freeHost($call, $userId);
         StaffCallUpdated::dispatch($call->refresh());
     }
 

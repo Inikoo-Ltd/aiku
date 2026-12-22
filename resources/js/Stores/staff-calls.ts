@@ -39,6 +39,7 @@ export interface StaffCall {
     host_user_id?: number | null
     removed_user_ids?: number[]
     screen_share_blocked_identities?: string[]
+    mic_blocked_identities?: string[]
     outcome: "answered" | "declined" | "missed" | "cancelled" | null
     present_user_ids: number[]
     invites?: StaffCallInvite[]
@@ -298,7 +299,7 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
-        async actAsHost(call: StaffCall, action: "mute" | "remove" | "screen-share" | "host", body: Record<string, unknown>): Promise<string | null> {
+        async actAsHost(call: StaffCall, action: "mute" | "mute-all" | "remove" | "screen-share" | "host", body: Record<string, unknown>): Promise<string | null> {
             try {
                 const { data } = await axios.post(route(`grp.chat.staff.calls.${action}`, call.ulid), body)
                 this.handleBroadcast(data.call)

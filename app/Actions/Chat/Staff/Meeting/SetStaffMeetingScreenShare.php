@@ -12,9 +12,7 @@ namespace App\Actions\Chat\Staff\Meeting;
 use App\Actions\Chat\Staff\Call\StaffCallRoom;
 use App\Events\StaffCallUpdated;
 use App\Models\Chat\StaffCall;
-use App\Models\Chat\StaffMeetingGuest;
 use App\Models\SysAdmin\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -31,15 +29,11 @@ class SetStaffMeetingScreenShare
     {
         $person = StaffMeetingHost::personIn($call, $identity);
         abort_if($person === null || ($person instanceof User && $person->id === $host->id), 404);
-        $sources = $allowed ? StaffCallRoom::ALL_SOURCES : StaffCallRoom::WITHOUT_SCREEN;
-        if (!StaffCallRoom::allowSources($call, $identity, $sources) || (!$allowed && !StaffCallRoom::muteSources($call, $identity, ['screen_share', 'screen_share_audio']))) {
+        $wasBlocked = StaffMeetingHost::blocksOf($call, $person)['screen'];
+        StaffMeetingHost::setBlock($call, $person, 'screen_share_blocked_at', !$allowed);
+        if (!StaffCallRoom::allowSources($call, $identity, StaffMeetingHost::sourcesOf($call, $person)) || (!$allowed && !StaffCallRoom::muteSources($call, $identity, ['screen_share', 'screen_share_audio']))) {
+            StaffMeetingHost::setBlock($call, $person, 'screen_share_blocked_at', $wasBlocked);
             throw $this->refused();
-        }
-        $blockedAt = $allowed ? null : now();
-        if ($person instanceof StaffMeetingGuest) {
-            $person->update(['screen_share_blocked_at' => $blockedAt]);
-        } else {
-            DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $person->id)->update(['screen_share_blocked_at' => $blockedAt, 'updated_at' => now()]);
         }
         StaffCallRoom::tell($call, $identity, ['kind' => $allowed ? 'screen_share_allowed' : 'screen_share_stopped', 'by' => $host->chatName()]);
         StaffCallUpdated::dispatch($call->refresh()->unsetRelation('users'));

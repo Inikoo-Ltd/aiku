@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Вимкнено організатором",
+    "Let speak": "Дозволити говорити",
+    "Mute all": "Вимкнути мікрофон усім",
+    "Let everyone speak": "Дозволити всім говорити",
+    ":name let you speak again.": ":name знову дозволив вам говорити.",
+    "The host muted you.": "Організатор вимкнув вам мікрофон.",
+    "Some people could not be muted. Try again.": "Не вдалося вимкнути мікрофон деяким людям. Спробуйте ще раз.",
     "Forward…": "Переслати…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "У цьому повідомленні більше ніж :count файлів, тому його не можна переслати в чат Verba.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Файл цього повідомлення має тип, який Verba не приймає, тому його не можна переслати в чат Verba.",

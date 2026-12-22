@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Dibisukan oleh host",
+    "Let speak": "Izinkan bicara",
+    "Mute all": "Bisukan semua",
+    "Let everyone speak": "Izinkan semua bicara",
+    ":name let you speak again.": ":name mengizinkan Anda bicara lagi.",
+    "The host muted you.": "Host membisukan Anda.",
+    "Some people could not be muted. Try again.": "Beberapa orang tidak bisa dibisukan. Coba lagi.",
     "Forward…": "Teruskan…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "Pesan ini memiliki lebih dari :count file, jadi tidak bisa diteruskan ke chat Verba.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Salah satu file pesan ini jenisnya tidak diterima Verba, jadi tidak bisa diteruskan ke chat Verba.",

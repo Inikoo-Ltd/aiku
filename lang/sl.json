@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Utišal gostitelj",
+    "Let speak": "Dovoli govor",
+    "Mute all": "Utišaj vse",
+    "Let everyone speak": "Dovoli vsem govor",
+    ":name let you speak again.": ":name vam znova dovoli govoriti.",
+    "The host muted you.": "Gostitelj vas je utišal.",
+    "Some people could not be muted. Try again.": "Nekaterih ljudi ni bilo mogoče utišati. Poskusite znova.",
     "Forward…": "Posreduj…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "To sporočilo ima več kot :count datotek, zato ga ni mogoče posredovati v klepet Verba.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Datoteka tega sporočila je vrste, ki je Verba ne sprejme, zato ga ni mogoče posredovati v klepet Verba.",

@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Silenciado pelo anfitrião",
+    "Let speak": "Deixar falar",
+    "Mute all": "Silenciar todos",
+    "Let everyone speak": "Deixar todos falar",
+    ":name let you speak again.": ":name deixa-o falar novamente.",
+    "The host muted you.": "O anfitrião silenciou-o.",
+    "Some people could not be muted. Try again.": "Não foi possível silenciar algumas pessoas. Tente novamente.",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "Esta mensagem tem mais de :count ficheiros, por isso não pode ser reencaminhada para um chat do Verba.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Um ficheiro desta mensagem é de um tipo que o Verba não aceita, por isso não pode ser reencaminhada para um chat do Verba.",
     "A file of this message is over :size MB, so it cannot be forwarded to a Verba chat.": "Um ficheiro desta mensagem tem mais de :size MB, por isso não pode ser reencaminhada para um chat do Verba.",

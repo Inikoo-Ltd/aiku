@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "ホストがミュート",
+    "Let speak": "発言を許可",
+    "Mute all": "全員をミュート",
+    "Let everyone speak": "全員の発言を許可",
+    ":name let you speak again.": ":name があなたの発言を再び許可しました。",
+    "The host muted you.": "ホストがあなたをミュートしました。",
+    "Some people could not be muted. Try again.": "一部の人をミュートできませんでした。もう一度お試しください。",
     "Forward…": "転送…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "このメッセージには :count 個を超えるファイルがあるため、Verba のチャットに転送できません。",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "このメッセージのファイルは Verba が受け付けない種類のため、Verba のチャットに転送できません。",

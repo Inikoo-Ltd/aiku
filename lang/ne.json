@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "होस्टले म्युट गर्नुभयो",
+    "Let speak": "बोल्न दिनुहोस्",
+    "Mute all": "सबैलाई म्युट गर्नुहोस्",
+    "Let everyone speak": "सबैलाई बोल्न दिनुहोस्",
+    ":name let you speak again.": ":name ले तपाईंलाई फेरि बोल्न दिनुभयो।",
+    "The host muted you.": "होस्टले तपाईंलाई म्युट गर्नुभयो।",
+    "Some people could not be muted. Try again.": "केही मानिसहरूलाई म्युट गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
     "Forward…": "फर्वार्ड गर्नुहोस्…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "यो सन्देशमा :count भन्दा बढी फाइलहरू छन्, त्यसैले यसलाई Verba च्याटमा फर्वार्ड गर्न सकिँदैन।",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "यो सन्देशको एउटा फाइल Verba ले नलिने प्रकारको छ, त्यसैले यसलाई Verba च्याटमा फर्वार्ड गर्न सकिँदैन।",

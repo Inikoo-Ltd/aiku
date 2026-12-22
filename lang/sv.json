@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Avstängd av värden",
+    "Let speak": "Låt tala",
+    "Mute all": "Stäng av alla",
+    "Let everyone speak": "Låt alla tala",
+    ":name let you speak again.": ":name låter dig tala igen.",
+    "The host muted you.": "Värden stängde av din mikrofon.",
+    "Some people could not be muted. Try again.": "Vissa personer kunde inte stängas av. Försök igen.",
     "Forward…": "Vidarebefordra…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "Det här meddelandet har fler än :count filer och kan därför inte vidarebefordras till en Verba-chatt.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "En fil i det här meddelandet är av en sort som Verba inte tar emot och kan därför inte vidarebefordras till en Verba-chatt.",

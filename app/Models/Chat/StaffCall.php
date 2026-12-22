@@ -265,7 +265,7 @@ class StaffCall extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'staff_call_participants')
-            ->withPivot('joined_at', 'left_at', 'last_seen_at', 'removed_at', 'screen_share_blocked_at')
+            ->withPivot('joined_at', 'left_at', 'last_seen_at', 'removed_at', 'screen_share_blocked_at', 'mic_blocked_at')
             ->withTimestamps();
     }
 
@@ -304,7 +304,7 @@ class StaffCall extends Model
         $waitingGuests = $this->meeting
             ? $this->meeting->guests()->where('status', StaffMeetingGuest::STATUS_WAITING)->orderBy('id')->get(['ulid', 'name'])
             : collect();
-        $guestsIn = $this->guests()->where('status', StaffMeetingGuest::STATUS_ADMITTED)->orderBy('id')->get(['ulid', 'name', 'screen_share_blocked_at']);
+        $guestsIn = $this->guests()->where('status', StaffMeetingGuest::STATUS_ADMITTED)->orderBy('id')->get(['ulid', 'name', 'screen_share_blocked_at', 'mic_blocked_at']);
 
         return [
             'ulid'               => $this->ulid,
@@ -319,6 +319,10 @@ class StaffCall extends Model
             'meeting_made_by_user_id' => $this->meeting?->created_by_user_id,
             'host_user_id'       => $this->staff_meeting_id !== null ? $this->host_user_id : null,
             'removed_user_ids'   => $this->users->filter(fn (User $user) => $user->pivot->removed_at !== null)->pluck('id')->values()->all(),
+            'mic_blocked_identities' => [
+                ...$this->users->filter(fn (User $user) => $user->pivot->mic_blocked_at !== null && $user->pivot->left_at === null)->map(fn (User $user) => (string) $user->id)->values()->all(),
+                ...$guestsIn->filter(fn (StaffMeetingGuest $guest) => $guest->mic_blocked_at !== null)->map(fn (StaffMeetingGuest $guest) => $guest->identity())->values()->all(),
+            ],
             'screen_share_blocked_identities' => [
                 ...$this->users->filter(fn (User $user) => $user->pivot->screen_share_blocked_at !== null && $user->pivot->left_at === null)->map(fn (User $user) => (string) $user->id)->values()->all(),
                 ...$guestsIn->filter(fn (StaffMeetingGuest $guest) => $guest->screen_share_blocked_at !== null)->map(fn (StaffMeetingGuest $guest) => $guest->identity())->values()->all(),

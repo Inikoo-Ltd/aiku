@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "已被主持人静音",
+    "Let speak": "允许发言",
+    "Mute all": "全部静音",
+    "Let everyone speak": "允许所有人发言",
+    ":name let you speak again.": ":name 允许你再次发言。",
+    "The host muted you.": "主持人将你静音了。",
+    "Some people could not be muted. Try again.": "部分人员无法静音，请重试。",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "此消息的文件超过 :count 个，因此无法转发到 Verba 聊天。",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "此消息的一个文件是 Verba 不接受的类型，因此无法转发到 Verba 聊天。",
     "A file of this message is over :size MB, so it cannot be forwarded to a Verba chat.": "此消息的一个文件超过 :size MB，因此无法转发到 Verba 聊天。",

@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Gedempt door de host",
+    "Let speak": "Laten spreken",
+    "Mute all": "Iedereen dempen",
+    "Let everyone speak": "Iedereen laten spreken",
+    ":name let you speak again.": ":name laat je weer spreken.",
+    "The host muted you.": "De host heeft je gedempt.",
+    "Some people could not be muted. Try again.": "Sommige mensen konden niet worden gedempt. Probeer het opnieuw.",
     "Forward…": "Doorsturen…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "Dit bericht heeft meer dan :count bestanden en kan daarom niet naar een Verba-chat worden doorgestuurd.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Een bestand van dit bericht is van een soort die Verba niet aanneemt en kan daarom niet naar een Verba-chat worden doorgestuurd.",

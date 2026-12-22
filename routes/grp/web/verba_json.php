@@ -87,6 +87,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/calls/{staffCall}/link', \App\Actions\Chat\Staff\Meeting\ShareStaffCallLink::class)->name('calls.link');
     Route::post('/calls/{staffCall}/lock', \App\Actions\Chat\Staff\Meeting\LockStaffMeeting::class)->name('calls.lock');
     Route::post('/calls/{staffCall}/host', \App\Actions\Chat\Staff\Meeting\MakeStaffMeetingHost::class)->name('calls.host');
+    Route::post('/calls/{staffCall}/mute-all', \App\Actions\Chat\Staff\Meeting\MuteAllStaffMeetingParticipants::class)->middleware('throttle:30,1,staff-call-host')->name('calls.mute-all');
     Route::post('/calls/{staffCall}/mute', \App\Actions\Chat\Staff\Meeting\MuteStaffMeetingParticipant::class)->middleware('throttle:60,1,staff-call-host')->name('calls.mute');
     Route::post('/calls/{staffCall}/remove', \App\Actions\Chat\Staff\Meeting\RemoveStaffMeetingParticipant::class)->middleware('throttle:60,1,staff-call-host')->name('calls.remove');
     Route::post('/calls/{staffCall}/screen-share', \App\Actions\Chat\Staff\Meeting\SetStaffMeetingScreenShare::class)->middleware('throttle:60,1,staff-call-host')->name('calls.screen-share');

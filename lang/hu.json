@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "A házigazda némította",
+    "Let speak": "Beszélhet",
+    "Mute all": "Mindenki némítása",
+    "Let everyone speak": "Mindenki beszélhet",
+    ":name let you speak again.": ":name újra engedi, hogy beszélj.",
+    "The host muted you.": "A házigazda elnémított.",
+    "Some people could not be muted. Try again.": "Néhány résztvevőt nem sikerült elnémítani. Próbáld újra.",
     "Forward…": "Továbbítás…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "Ennek az üzenetnek több mint :count fájlja van, ezért nem továbbítható Verba-csevegésbe.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Az üzenet egyik fájlja olyan típusú, amelyet a Verba nem fogad, ezért nem továbbítható Verba-csevegésbe.",

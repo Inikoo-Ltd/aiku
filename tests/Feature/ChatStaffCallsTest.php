@@ -743,14 +743,25 @@ test('a meeting has one host: its maker while in it, else who has been in longes
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/SendData') && $request['destination_identities'] === [$callee] && $request['topic'] === 'host'
         && json_decode(base64_decode($request['data']), true) === ['kind' => 'muted', 'by' => $this->user->chatName()]);
 
+    expect($call->refresh()->toBroadcast()['mic_blocked_identities'])->toBe([$callee])
+        ->and(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['camera', 'screen_share', 'screen_share_audio']);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/UpdateParticipant') && $request['identity'] === $callee && $request['permission']['can_publish_sources'] === ['CAMERA', 'SCREEN_SHARE', 'SCREEN_SHARE_AUDIO']);
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $call->ulid), ['identity' => $callee, 'muted' => false])->assertOk()->assertJsonPath('call.mic_blocked_identities', []);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/SendData') && json_decode(base64_decode($request['data']), true) === ['kind' => 'unmuted', 'by' => $this->user->chatName()]);
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.mute-all', $call->ulid))->assertForbidden();
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute-all', $call->ulid))->assertOk()
+        ->assertJsonPath('call.mic_blocked_identities', [$callee, (string) $this->outsider->id]);
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute-all', $call->ulid), ['muted' => false])->assertOk()->assertJsonPath('call.mic_blocked_identities', []);
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $call->ulid), ['identity' => $callee])->assertOk();
+
     actingAs($this->user)->postJson(route('grp.chat.staff.calls.screen-share', $call->ulid), ['identity' => $callee, 'allowed' => false])->assertOk()
         ->assertJsonPath('call.screen_share_blocked_identities', [$callee]);
-    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/UpdateParticipant') && $request['identity'] === $callee && $request['permission']['can_publish_sources'] === ['MICROPHONE', 'CAMERA']);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/UpdateParticipant') && $request['identity'] === $callee && $request['permission']['can_publish_sources'] === ['CAMERA']);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/MutePublishedTrack') && $request['track_sid'] === 'TR_SCREEN');
-    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['microphone', 'camera']);
+    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['camera']);
     actingAs($this->user)->postJson(route('grp.chat.staff.calls.screen-share', $call->ulid), ['identity' => $callee, 'allowed' => true])->assertOk()
         ->assertJsonPath('call.screen_share_blocked_identities', []);
-    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['microphone', 'camera', 'screen_share', 'screen_share_audio']);
+    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['camera', 'screen_share', 'screen_share_audio']);
 
     actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $call->ulid), ['identity' => (string) $this->user->id])->assertNotFound();
     actingAs($this->user)->postJson(route('grp.chat.staff.calls.host', $call->ulid), ['user_id' => $this->outsider->id])->assertOk()->assertJsonPath('call.host_user_id', $this->outsider->id);
@@ -760,7 +771,7 @@ test('a meeting has one host: its maker while in it, else who has been in longes
     actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.remove', $call->ulid), ['identity' => $callee])->assertOk()
         ->assertJsonPath('call.removed_user_ids', [$this->callee->id]);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/RemoveParticipant') && $request['identity'] === $callee);
-    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertForbidden()->assertJsonPath('message', __('The host removed you from this meeting.'));
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertForbidden()->assertJsonPath('message', __('The host removed you from this meeting.'))->assertJsonPath('reason', 'removed');
 
     \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call, $this->outsider);
     expect($call->refresh()->host_user_id)->toBe($this->user->id);

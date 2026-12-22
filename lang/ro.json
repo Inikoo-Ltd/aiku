@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Pus pe mut de gazdă",
+    "Let speak": "Lasă să vorbească",
+    "Mute all": "Pune pe mut pe toți",
+    "Let everyone speak": "Lasă pe toți să vorbească",
+    ":name let you speak again.": ":name te lasă din nou să vorbești.",
+    "The host muted you.": "Gazda te-a pus pe mut.",
+    "Some people could not be muted. Try again.": "Unele persoane nu au putut fi puse pe mut. Încearcă din nou.",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "Acest mesaj are mai mult de :count fișiere, așa că nu poate fi redirecționat într-un chat Verba.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "Un fișier al acestui mesaj este de un tip pe care Verba nu îl acceptă, așa că nu poate fi redirecționat într-un chat Verba.",
     "A file of this message is over :size MB, so it cannot be forwarded to a Verba chat.": "Un fișier al acestui mesaj depășește :size MB, așa că nu poate fi redirecționat într-un chat Verba.",

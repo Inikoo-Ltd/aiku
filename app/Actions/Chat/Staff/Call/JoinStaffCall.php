@@ -31,7 +31,9 @@ class JoinStaffCall
     public function handle(StaffCall $call, User $user): array
     {
         abort_unless($call->mayBeJoinedBy($user), 403);
-        abort_if(DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $user->id)->whereNotNull('removed_at')->exists(), 403, __('The host removed you from this meeting.'));
+        if (DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $user->id)->whereNotNull('removed_at')->exists()) {
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(response()->json(['message' => __('The host removed you from this meeting.'), 'reason' => 'removed'], 403));
+        }
 
         $token = IssueStaffCallToken::run($call, $user);
 

@@ -51,8 +51,59 @@ class StaffMeetingHost
             if ($host !== $call->host_user_id) {
                 DB::table('staff_calls')->where('id', $call->id)->update(['host_user_id' => $host]);
                 $call->host_user_id = $host;
+                if ($host !== null) {
+                    self::freeHost($call, (int) $host);
+                }
             }
         });
+    }
+
+    /**
+     * A host can never be muted or kept from sharing by an earlier host: whoever becomes host gets both back.
+     */
+    public static function freeHost(StaffCall $call, int $userId): void
+    {
+        $changed = DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $userId)
+            ->where(fn ($query) => $query->whereNotNull('mic_blocked_at')->orWhereNotNull('screen_share_blocked_at'))
+            ->update(['mic_blocked_at' => null, 'screen_share_blocked_at' => null, 'updated_at' => now()]);
+        if ($changed) {
+            \App\Actions\Chat\Staff\Call\StaffCallRoom::allowSources($call, (string) $userId, \App\Actions\Chat\Staff\Call\StaffCallRoom::ALL_SOURCES);
+        }
+    }
+
+    /**
+     * What the host has taken from someone: their microphone and their screen share.
+     *
+     * @return array{mic: bool, screen: bool}
+     */
+    public static function blocksOf(StaffCall $call, User|StaffMeetingGuest $person): array
+    {
+        $row = $person instanceof StaffMeetingGuest
+            ? $person->refresh()
+            : DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $person->id)->first(['mic_blocked_at', 'screen_share_blocked_at']);
+
+        return ['mic' => $row?->mic_blocked_at !== null, 'screen' => $row?->screen_share_blocked_at !== null];
+    }
+
+    public static function setBlock(StaffCall $call, User|StaffMeetingGuest $person, string $column, bool $isBlocked): void
+    {
+        $value = $isBlocked ? now() : null;
+        if ($person instanceof StaffMeetingGuest) {
+            StaffMeetingGuest::whereKey($person->id)->update([$column => $value, 'updated_at' => now()]);
+
+            return;
+        }
+        DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $person->id)->update([$column => $value, 'updated_at' => now()]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public static function sourcesOf(StaffCall $call, User|StaffMeetingGuest $person): array
+    {
+        $blocks = self::blocksOf($call, $person);
+
+        return \App\Actions\Chat\Staff\Call\StaffCallRoom::sourcesFor($blocks['mic'], $blocks['screen']);
     }
 
     /**

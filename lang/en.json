@@ -1,4 +1,11 @@
 {
+    "Muted by the host": "Muted by the host",
+    "Let speak": "Let speak",
+    "Mute all": "Mute all",
+    "Let everyone speak": "Let everyone speak",
+    ":name let you speak again.": ":name let you speak again.",
+    "The host muted you.": "The host muted you.",
+    "Some people could not be muted. Try again.": "Some people could not be muted. Try again.",
     "Forward…": "Forward…",
     "This message has more than :count files, so it cannot be forwarded to a Verba chat.": "This message has more than :count files, so it cannot be forwarded to a Verba chat.",
     "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.": "A file of this message is a kind Verba does not take, so it cannot be forwarded to a Verba chat.",
