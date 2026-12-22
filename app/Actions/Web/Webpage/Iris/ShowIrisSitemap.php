@@ -24,7 +24,6 @@ class ShowIrisSitemap
     {
         /** @var Website $website */
         $website = $request->input('website');
-        // dd($website->id);
         $filePath = "sitemaps/sitemap_{$website->id}.xml";
 
         if (!Storage::disk('local')->exists($filePath)) {

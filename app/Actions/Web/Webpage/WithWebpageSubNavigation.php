@@ -53,19 +53,7 @@ trait WithWebpageSubNavigation
                     "tooltip" => __("Landing Page"),
                 ],
             ] : null,
-            // [
-            //     "isAnchor" => true,
-            //     "label"    => __("Structure"),
 
-            //     "route"    => [
-            //         "name"       => "grp.org.shops.show.web.webpages.tree",
-            //         "parameters" => [$shop->organisation->slug, $shop->slug, $website->slug],
-            //     ],
-            //     "leftIcon" => [
-            //         "icon"    => ["fal", "fa-code-branch"],
-            //         "tooltip" => __("Tree view of the webpages"),
-            //     ],
-            // ],
             [
                 "number"   => $website->webStats->number_webpages_type_catalogue,
                 "label"    => __("Catalogue"),
@@ -114,43 +102,6 @@ trait WithWebpageSubNavigation
                     "tooltip" => __("System pages"),
                 ],
             ],
-           /*  [
-                "number"   => $website->webStats->number_webpages_type_info,
-                "label"    => __("Info"),
-                "route"    => [
-                    "name"       => "grp.org.shops.show.web.webpages.index.type.info",
-                    "parameters" => [$shop->organisation->slug, $shop->slug, $website->slug],
-                ],
-                "leftIcon" => [
-                    "icon"    => ["fal", "fa-info-circle"],
-                    "tooltip" => __("Info pages"),
-                ],
-            ],
-            [
-                "number"   => $website->webStats->number_webpages_type_operations,
-                "label"    => __("Operations"),
-                "route"    => [
-                    "name"       => "grp.org.shops.show.web.webpages.index.type.operations",
-                    "parameters" => [$shop->organisation->slug, $shop->slug, $website->slug],
-                ],
-                "leftIcon" => [
-                    "icon"    => ["fal", "fa-sign-in-alt"],
-                    "tooltip" => __("Operations webpages"),
-                ],
-            ], */
-
-            // [
-            //     "number"   => $website->webStats->number_webpages_type_blog,
-            //     "label"    => __("Blog"),
-            //     "route"    => [
-            //         "name"       => "grp.org.shops.show.web.webpages.index.type.blog",
-            //         "parameters" => [$shop->organisation->slug, $shop->slug, $website->slug],
-            //     ],
-            //     "leftIcon" => [
-            //         "icon"    => ["fal", "fa-newspaper"],
-            //         "tooltip" => __("Operations blog"),
-            //     ],
-            // ],
 
             [
                 "number"   => $website->webStats->number_webpages,
@@ -256,23 +207,6 @@ trait WithWebpageSubNavigation
                     "tooltip" => __("Operations webpages"),
                 ],
             ],
-
-//            [
-//                "number"   => $website->webStats->number_webpages_type_blog,
-//                "label"    => __("Blog"),
-//                "route"    => [
-//                    "name"       => "grp.org.fulfilments.show.web.webpages.index.type.blog",
-//                    "parameters" => [
-//                        $fulfilment->organisation->slug,
-//                        $fulfilment->slug,
-//                        $website->slug
-//                    ],
-//                ],
-//                "leftIcon" => [
-//                    "icon"    => ["fal", "fa-newspaper"],
-//                    "tooltip" => __("Operations blog"),
-//                ],
-//            ],
 
             [
                 "number"   => $website->webStats->number_webpages,

@@ -78,7 +78,6 @@ class ShowWebpageWorkshop extends OrgAction
 
         $canonicalPath = parse_url($webpage->canonical_url ?? '', PHP_URL_PATH);
 
-        // dd($webBlockTypes);
         return Inertia::render(
             'Org/Web/WebpageWorkshop',
             [

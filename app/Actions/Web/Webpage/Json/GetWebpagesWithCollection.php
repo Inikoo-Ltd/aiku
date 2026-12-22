@@ -42,7 +42,6 @@ class GetWebpagesWithCollection extends OrgAction
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
         $queryBuilder->where('webpages.website_id', $website->id);
-        //$queryBuilder->join('webpage_has_collections', 'webpages.id', '=', 'webpage_has_collections.webpage_id');
         $queryBuilder->distinct();
 
         $queryBuilder->leftJoin('organisations', 'webpages.organisation_id', '=', 'organisations.id');

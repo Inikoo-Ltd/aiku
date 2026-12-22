@@ -53,16 +53,6 @@ class ShowDeletedBanner extends InertiaAction
         return $banner;
     }
 
-    /*
-    public function inPortfolioWebsite(PortfolioWebsite $portfolioWebsite, Banner $banner, ActionRequest $request): Banner
-    {
-        $this->initialisation($request)->withTab(BannerTabsEnum::values());
-
-        return $banner;
-    }
-    */
-
-
     public function htmlResponse(Banner $banner, ActionRequest $request): Response
     {
         $customer = $request->input('customer');

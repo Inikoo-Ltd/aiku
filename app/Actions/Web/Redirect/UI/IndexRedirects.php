@@ -51,7 +51,6 @@ class IndexRedirects extends OrgAction
                     'title' => __('Redirects'),
                     'icon'  => 'fal fa-terminal'
                 ],
-                // 'iconRight' => $this->website->state->stateIcon()[$this->website->state->value],
                 'actions' => [
                 ]
             ],
