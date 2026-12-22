@@ -13,14 +13,14 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { Link } from "@inertiajs/vue3"
 import Tag from "@/Components/Tag.vue"
-import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
+import { useLocaleStore } from "@/Stores/locale"
 import Dialog from "primevue/dialog"
 import { get } from "lodash-es"
 import ButtonPrimeVue from "primevue/button"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faLink, faLongArrowRight } from "@far"
-import { faPencil, faWallet } from "@fal"
+import { faPencil, faTags, faWallet } from "@fal"
 import {
 	faSync,
 	faCalendarAlt,
@@ -35,6 +35,7 @@ import { Address, AddressManagement } from "@/types/PureComponent/Address"
 import CountUp from "vue-countup-v3"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { faCheck, faCheckCircle } from "@fas"
+import Modal from "@/Components/Utils/Modal.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import { textReplaceVariables } from "@/Composables/Workshop"
 import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
@@ -51,7 +52,8 @@ library.add(
 	faAddressCard,
 	faLongArrowRight,
 	faCheck,
-	faCheckCircle
+	faCheckCircle,
+	faTags
 )
 
 const props = defineProps<{
@@ -107,6 +109,14 @@ const props = defineProps<{
 					route: routeType
 				}
 			}
+			agreed_prices: {
+				code: string
+				name: string
+				unit: string | null
+				list_price: number
+				percentage_off: number
+				agreed_price: number
+			}[]
 			createRoute: routeType
 			updated_at: string
 		}
@@ -130,7 +140,7 @@ const props = defineProps<{
 }>()
 
 
-const locale = inject("locale", aikuLocaleStructure)
+const locale = useLocaleStore()
 const layout = inject("layout", retinaLayoutStructure)
 
 const optionRadio = [
@@ -149,6 +159,7 @@ const optionRadio = [
 ]
 
 const isLoading = ref<string | boolean>(false)
+const isAgreedPricesOpen = ref(false)
 const radioValue = ref<string[]>(
 	Object.keys(props?.data?.fulfilment_customer?.radioTabs).filter(
 		(key) => props?.data?.fulfilment_customer?.radioTabs[key]
@@ -308,6 +319,13 @@ const radioValue = ref<string[]>(
 								>#{{ data?.rental_agreement?.stats?.data?.reference }}</span
 							>
 						</div>
+						<Button
+							v-if="data?.rental_agreement?.agreed_prices?.length"
+							type="tertiary"
+							size="xs"
+							icon="fal fa-tags"
+							:label="ctrans('Agreed prices')"
+							@click="isAgreedPricesOpen = true" />
 					</div>
 
 					<!-- Stats -->
@@ -455,4 +473,42 @@ const radioValue = ref<string[]>(
 		</div>
 
 	</div>
+
+	<Modal
+		:isOpen="isAgreedPricesOpen"
+		width="w-full max-w-2xl"
+		closeButton
+		@onClose="isAgreedPricesOpen = false">
+		<div class="mb-3 text-sm font-semibold text-gray-500">
+			{{ ctrans("Agreed prices") }}
+			<span class="font-normal text-gray-400">({{ ctrans("excl. VAT") }})</span>
+		</div>
+		<div class="overflow-x-auto">
+			<table class="w-full text-sm">
+				<thead class="whitespace-nowrap border-b border-gray-300 text-gray-500">
+					<tr>
+						<th scope="col" class="py-2 pr-4 text-left font-medium">{{ ctrans("Item") }}</th>
+						<th scope="col" class="px-4 py-2 text-right font-medium">{{ ctrans("Standard price") }}</th>
+						<th scope="col" class="px-4 py-2 text-right font-medium">{{ ctrans("Discount") }}</th>
+						<th scope="col" class="py-2 pl-4 text-right font-medium first-letter:uppercase">{{ ctrans("agreed price") }}</th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-gray-200 tabular-nums">
+					<tr v-for="price in data.rental_agreement.agreed_prices" :key="price.code">
+						<td class="py-2 pr-4">{{ price.name }}</td>
+						<td class="whitespace-nowrap px-4 py-2 text-right text-gray-500">
+							{{ locale.currencyFormat(data.currency_code, price.list_price) }}
+						</td>
+						<td class="whitespace-nowrap px-4 py-2 text-right text-gray-500">
+							{{ price.percentage_off.toFixed(2) }}%
+						</td>
+						<td class="whitespace-nowrap py-2 pl-4 text-right font-semibold">
+							{{ locale.currencyFormatUnitCost(data.currency_code, price.agreed_price) }}
+							<span v-if="price.unit" class="font-normal text-gray-500">/ {{ price.unit }}</span>
+						</td>
+					</tr>
+				</tbody>
+			</table>
+		</div>
+	</Modal>
 </template>

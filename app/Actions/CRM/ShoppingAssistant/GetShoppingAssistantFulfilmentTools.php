@@ -42,23 +42,28 @@ class GetShoppingAssistantFulfilmentTools
 
     /**
      * The newest active clause per item, exactly as CalculateRecurringBillTransactionDiscountPercentage
-     * bills it. Shared with Aura's fulfilment block so both quote the same price.
+     * bills it. Rent is billed from the rental's own price, which the asset's copy can lag behind. Shared with
+     * Aura's fulfilment block and the customer portal so all quote the same price.
      *
      * @return Collection<int, array{code: string, name: string, unit: ?string, list_price: float, percentage_off: float, agreed_price: float}>
      */
     public static function agreedPrices(FulfilmentCustomer $fulfilmentCustomer): Collection
     {
-        return $fulfilmentCustomer->rentalAgreementClauses()->where('state', RentalAgreementCauseStateEnum::ACTIVE)->with('asset:id,code,name,price,unit')->get()
+        return $fulfilmentCustomer->rentalAgreementClauses()->where('state', RentalAgreementCauseStateEnum::ACTIVE)->with(['asset:id,code,name,price,unit', 'asset.rental:id,asset_id,price'])->get()
             ->unique('asset_id')
             ->filter(fn (RentalAgreementClause $clause) => $clause->asset)
-            ->map(fn (RentalAgreementClause $clause) => [
-                'code'           => $clause->asset->code,
-                'name'           => $clause->asset->name,
-                'unit'           => $clause->asset->unit,
-                'list_price'     => (float) $clause->asset->price,
-                'percentage_off' => (float) $clause->percentage_off,
-                'agreed_price'   => round((float) $clause->asset->price * (100 - (float) $clause->percentage_off) / 100, 4),
-            ])
+            ->map(function (RentalAgreementClause $clause): array {
+                $listPrice = (float) ($clause->asset->rental?->price ?? $clause->asset->price);
+
+                return [
+                    'code'           => $clause->asset->code,
+                    'name'           => $clause->asset->name,
+                    'unit'           => $clause->asset->unit,
+                    'list_price'     => $listPrice,
+                    'percentage_off' => (float) $clause->percentage_off,
+                    'agreed_price'   => round($listPrice * (100 - (float) $clause->percentage_off) / 100, 4),
+                ];
+            })
             ->values();
     }
 

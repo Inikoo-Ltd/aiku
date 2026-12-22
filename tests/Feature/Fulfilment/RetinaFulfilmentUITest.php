@@ -33,6 +33,8 @@ use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum;
 use App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum;
+use App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum;
+use App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementClauseTypeEnum;
 use App\Enums\UI\Fulfilment\PalletDeliveriesTabsEnum;
 use App\Enums\UI\Fulfilment\PalletDeliveryTabsEnum;
 use App\Enums\UI\Fulfilment\StoredItemTabsEnum;
@@ -273,6 +275,39 @@ test('show dashboard', function () {
     $response->assertInertia(function (AssertableInertia $page) {
         $page->component('Dashboard/RetinaFulfilmentDashboard');
     });
+});
+
+test('the dashboard shows the customer their agreed prices as they are billed', function () {
+    $asset  = $this->rental->asset;
+    $clause = fn (float $percentageOff, RentalAgreementCauseStateEnum $state = RentalAgreementCauseStateEnum::ACTIVE) => $this->rentalAgreement->clauses()->create([
+        'group_id'               => $this->rentalAgreement->group_id,
+        'organisation_id'        => $this->rentalAgreement->organisation_id,
+        'fulfilment_id'          => $this->rentalAgreement->fulfilment_id,
+        'fulfilment_customer_id' => $this->rentalAgreement->fulfilment_customer_id,
+        'type'                   => RentalAgreementClauseTypeEnum::RENTAL,
+        'state'                  => $state,
+        'asset_id'               => $asset->id,
+        'percentage_off'         => $percentageOff,
+    ]);
+    $agreedPrices = function () use ($asset) {
+        actingAs($this->webUser, 'retina');
+        $page = $this->get(route('retina.dashboard.show'))->assertOk()->viewData('page');
+
+        return collect(data_get($page, 'props.data.rental_agreement.agreed_prices'))->where('code', $asset->code)->values();
+    };
+
+    $asset->update(['price' => 0.2, 'unit' => 'day']);
+    $this->rental->update(['price' => 0.35]);
+    $clause(50);
+    $clause(10);
+    $clause(80, RentalAgreementCauseStateEnum::REMOVED);
+
+    expect($agreedPrices())->toHaveCount(1)
+        ->and($agreedPrices()->first())->toMatchArray(['name' => $asset->name, 'unit' => 'day', 'list_price' => 0.35, 'agreed_price' => 0.315]);
+
+    $clause(100);
+
+    expect($agreedPrices())->toBeEmpty();
 });
 
 test('show storage dashboard', function () {

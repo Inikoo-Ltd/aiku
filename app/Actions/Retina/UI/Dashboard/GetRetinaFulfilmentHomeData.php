@@ -10,8 +10,10 @@
 
 namespace App\Actions\Retina\UI\Dashboard;
 
+use App\Actions\CRM\ShoppingAssistant\GetShoppingAssistantFulfilmentTools;
 use App\Actions\Fulfilment\FulfilmentCustomer\UI\GetFulfilmentCustomerShowcase;
 use App\Actions\Retina\Fulfilment\PalletReturn\UI\GetRetinaDispatchActions;
+use App\Enums\Billables\Rental\RentalUnitEnum;
 use App\Http\Resources\Fulfilment\FulfilmentCustomerResource;
 use App\Http\Resources\Catalogue\RentalAgreementResource;
 use App\Models\Fulfilment\FulfilmentCustomer;
@@ -68,9 +70,10 @@ class GetRetinaFulfilmentHomeData
         return [
             'fulfilment_customer'  => FulfilmentCustomerResource::make($fulfilmentCustomer)->getArray(),
             'rental_agreement'     => [
-                'updated_at'  => $fulfilmentCustomer->rentalAgreement->updated_at ?? null,
-                'stats'       => $fulfilmentCustomer->rentalAgreement ? RentalAgreementResource::make($fulfilmentCustomer->rentalAgreement) : false,
-                'createRoute' => [
+                'updated_at'    => $fulfilmentCustomer->rentalAgreement->updated_at ?? null,
+                'stats'         => $fulfilmentCustomer->rentalAgreement ? RentalAgreementResource::make($fulfilmentCustomer->rentalAgreement) : false,
+                'agreed_prices' => $fulfilmentCustomer->rentalAgreement ? $this->agreedPrices($fulfilmentCustomer) : [],
+                'createRoute'   => [
                     'name'       => 'grp.org.fulfilments.show.crm.customers.show.rental-agreement.create',
                     'parameters' => array_values($request->route()->originalParameters())
                 ],
@@ -146,4 +149,25 @@ class GetRetinaFulfilmentHomeData
         ];
     }
 
+    /**
+     * A 100% discount marks a charge our team adds by hand, so it is left out rather than shown as free.
+     *
+     * @return array<int, array{code: string, name: string, unit: ?string, list_price: float, percentage_off: float, agreed_price: float}>
+     */
+    private function agreedPrices(FulfilmentCustomer $fulfilmentCustomer): array
+    {
+        return GetShoppingAssistantFulfilmentTools::agreedPrices($fulfilmentCustomer)
+            ->filter(fn (array $price) => $price['percentage_off'] < 100)
+            ->map(fn (array $price) => [
+                ...$price,
+                'unit'         => RentalUnitEnum::tryFrom((string) $price['unit']) ? RentalUnitEnum::labels()[$price['unit']] : null,
+                'agreed_price' => round($price['agreed_price'], 3),
+            ])
+            ->sortBy([
+                fn (array $a, array $b) => ($a['unit'] === null) <=> ($b['unit'] === null),
+                fn (array $a, array $b) => strnatcasecmp($a['name'], $b['name']),
+            ])
+            ->values()
+            ->all();
+    }
 }
