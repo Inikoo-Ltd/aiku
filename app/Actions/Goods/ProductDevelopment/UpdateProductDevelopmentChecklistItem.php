@@ -10,6 +10,7 @@
 namespace App\Actions\Goods\ProductDevelopment;
 
 use App\Actions\Goods\ProductDevelopment\Hydrators\ProductDevelopmentHydrateChecklist;
+use App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentChecklistEditor;
 use App\Actions\Goods\TradeUnit\UpdateTradeUnit;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\ProcurementNote\StoreProcurementNote;
@@ -17,6 +18,7 @@ use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentChecklistItemStateEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentTargetFieldEnum;
+use App\Models\Goods\ProductDevelopment;
 use App\Models\Goods\ProductDevelopmentChecklistItem;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
@@ -64,7 +66,36 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
      */
     public function handle(ProductDevelopmentChecklistItem $checklistItem, User $user, array $modelData): ProductDevelopmentChecklistItem
     {
+        $wasComplete = $checklistItem->state === ProductDevelopmentChecklistItemStateEnum::COMPLETE;
+        $change      = $this->write($checklistItem, $user, $modelData);
+
+        if ($wasComplete && $modelData['operation'] === self::SAVE && RecordProductDevelopmentActivity::valueChanged($change['old'], $change['new'])) {
+            RecordProductDevelopmentActivity::checklistChanges($checklistItem->productDevelopment, collect([$change]));
+        }
+
+        $this->syncDevelopment($checklistItem->productDevelopment, $user);
+
+        return $checklistItem->refresh();
+    }
+
+    public function syncDevelopment(ProductDevelopment $productDevelopment, User $user): void
+    {
+        ProductDevelopmentHydrateChecklist::run($productDevelopment);
+        CreateProductDevelopmentTask::make()->syncProgress($productDevelopment, $user);
+        SyncProductDevelopmentStages::run($productDevelopment->refresh(), $user);
+    }
+
+    /**
+     * Saves one item without moving the development on, so several can be saved before syncDevelopment runs once.
+     *
+     * @return array{item: ProductDevelopmentChecklistItem, operation: string, reason: string|null, old: mixed, new: mixed}
+     *
+     * @throws ValidationException
+     */
+    public function write(ProductDevelopmentChecklistItem $checklistItem, User $user, array $modelData): array
+    {
         $operation = $modelData['operation'];
+        $old       = $this->currentValue($checklistItem);
 
         DB::transaction(function () use ($checklistItem, $user, $modelData, $operation) {
             if ($operation === self::REOPEN) {
@@ -123,11 +154,22 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
             }
         });
 
-        ProductDevelopmentHydrateChecklist::run($checklistItem->productDevelopment);
-        CreateProductDevelopmentTask::make()->syncProgress($checklistItem->productDevelopment, $user);
-        SyncProductDevelopmentStages::run($checklistItem->productDevelopment->refresh(), $user);
+        return [
+            'item'      => $checklistItem,
+            'operation' => $operation,
+            'reason'    => $checklistItem->na_reason,
+            'old'       => $old,
+            'new'       => $this->currentValue($checklistItem),
+        ];
+    }
 
-        return $checklistItem->refresh();
+    private function currentValue(ProductDevelopmentChecklistItem $checklistItem): mixed
+    {
+        $targetField = ProductDevelopmentTargetFieldEnum::tryFrom((string) $checklistItem->target_field);
+
+        return $targetField
+            ? GetProductDevelopmentChecklistEditor::liveValue($targetField, $checklistItem->item)
+            : ($checklistItem->value['text'] ?? null);
     }
 
     /**
@@ -249,30 +291,54 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
 
     public function afterValidator(Validator $validator): void
     {
-        $operation = $this->get('operation');
+        foreach ($this->inputErrors($this->target(), $this->all()) as $field => $message) {
+            $validator->errors()->add($field, $message);
+        }
+    }
 
-        if ($operation === self::NOT_APPLICABLE && trim((string) $this->get('na_reason')) === '') {
-            $validator->errors()->add('na_reason', __('Say why this does not apply'));
+    /**
+     * What is wrong with a typed value or a not applicable reason, before anything is written.
+     *
+     * @param array<string, mixed> $modelData
+     *
+     * @return array<string, string>
+     */
+    public function inputErrors(ProductDevelopmentChecklistItem $checklistItem, array $modelData): array
+    {
+        $operation = Arr::get($modelData, 'operation');
+
+        if ($operation === self::NOT_APPLICABLE && trim((string) Arr::get($modelData, 'na_reason')) === '') {
+            return ['na_reason' => __('Say why this does not apply')];
         }
 
-        if ($operation === self::SAVE && $this->target()->key === UploadProductDevelopmentFactoryPhoto::KEY) {
-            $validator->errors()->add('value', __('Upload a photo for each angle'));
-
-            return;
+        if ($operation !== self::SAVE) {
+            return [];
         }
 
-        if ($operation === self::SAVE) {
-            $value = $this->get('value');
-            if ($this->clearsNetWeightOfLiquid($this->target(), $value)) {
-                return;
-            }
-            $empty = $value === null || (is_string($value) && trim($value) === '') || (is_array($value) && collect($value)->only(['h', 'l', 'w'])->filter(fn ($measure) => (float) $measure > 0)->isEmpty() && array_key_exists('h', $value));
-            if ($empty) {
-                $validator->errors()->add('value', $this->target()->target_field === ProductDevelopmentTargetFieldEnum::TRADE_UNIT_NET_WEIGHT->value
-                    ? __('Enter the net weight, or fill in the net volume first for a liquid')
-                    : __('Enter a value, or mark it as not applicable'));
-            }
+        if ($checklistItem->key === UploadProductDevelopmentFactoryPhoto::KEY) {
+            return ['value' => __('Upload a photo for each angle')];
         }
+
+        $value = Arr::get($modelData, 'value');
+        if ($this->clearsNetWeightOfLiquid($checklistItem, $value)) {
+            return [];
+        }
+
+        $empty = $value === null || (is_string($value) && trim($value) === '') || (is_array($value) && collect($value)->only(['h', 'l', 'w'])->filter(fn ($measure) => (float) $measure > 0)->isEmpty() && array_key_exists('h', $value));
+        if (!$empty) {
+            $inputType = ProductDevelopmentTargetFieldEnum::tryFrom((string) $checklistItem->target_field)?->inputType();
+
+            return match (true) {
+                !in_array($inputType, ['integer', 'decimal', 'country'], true)  => [],
+                !is_numeric($value)                                             => ['value' => __('Enter a number')],
+                $inputType !== 'decimal' && floor((float) $value) !== (float) $value => ['value' => __(':text is not a whole number', ['text' => $value])],
+                default                                                         => [],
+            };
+        }
+
+        return ['value' => $checklistItem->target_field === ProductDevelopmentTargetFieldEnum::TRADE_UNIT_NET_WEIGHT->value
+            ? __('Enter the net weight, or fill in the net volume first for a liquid')
+            : __('Enter a value, or mark it as not applicable')];
     }
 
     /**

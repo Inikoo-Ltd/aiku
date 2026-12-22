@@ -22,8 +22,15 @@ export interface ChecklistMaterial {
     percentage: number | null
 }
 
+export interface ChecklistCountry {
+    value: number
+    label: string
+    codes?: string[]
+}
+
 export interface ChecklistRow {
     id: number
+    key: string
     label: string
     role: { value: string, label: string, icon: string, color: string }
     required: boolean
@@ -99,9 +106,10 @@ export interface ChecklistEditorData {
     in_house?: boolean
     template?: { value: string, options: { value: string, label: string }[], can_change: boolean, route: routeType | null }
     options: ChecklistGroupOptions
-    countries: { value: number, label: string }[]
+    countries: ChecklistCountry[]
     routes: {
         update: string
+        bulk_update: routeType
         on_label?: string
         supplier_product: string
         supplier_products_search: routeType | null

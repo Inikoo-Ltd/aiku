@@ -36,6 +36,7 @@ use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSecti
 use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionPrices;
 use App\Actions\Goods\ProductDevelopment\Design\StoreProductDevelopmentDesignSectionPurchaseOrder;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItem;
+use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemOnLabel;
 use App\Actions\Goods\ProductDevelopment\SetProductDevelopmentComplianceTemplate;
 use App\Actions\Goods\ProductDevelopment\LinkProductDevelopmentSupplierProduct;
@@ -2629,6 +2630,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/comments', StoreProductDevelopmentComment::class)->name('comments.store')->withoutScopedBindings();
     Route::patch('stage/{productDevelopmentStage:id}/due-date', UpdateProductDevelopmentStageDueDate::class)->name('stage.due_date')->withoutScopedBindings();
     Route::post('checklist-item/{productDevelopmentChecklistItem:id}/factory-photo', UploadProductDevelopmentFactoryPhoto::class)->name('checklist_item.factory_photo')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/checklist-items', UpdateProductDevelopmentChecklistItems::class)->name('checklist_items.update')->withoutScopedBindings();
     Route::patch('checklist-item/{productDevelopmentChecklistItem:id}', UpdateProductDevelopmentChecklistItem::class)->name('checklist_item.update')->withoutScopedBindings();
     Route::patch('item/{productDevelopmentItem:id}/on-label', UpdateProductDevelopmentItemOnLabel::class)->name('item.on_label')->withoutScopedBindings();
     Route::patch('{productDevelopment:id}/compliance-template', SetProductDevelopmentComplianceTemplate::class)->name('compliance_template')->withoutScopedBindings();

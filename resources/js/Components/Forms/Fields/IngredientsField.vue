@@ -24,6 +24,8 @@ const props = defineProps<{
     submit?: () => void
 }>()
 
+const emit = defineEmits<{ known: [ingredients: { slug: string; name: string }[]] }>()
+
 const localOptions = ref([...(props.options ?? [])])
 const selectRemountKey = ref(0)
 const isModalOpen = ref(false)
@@ -38,6 +40,7 @@ const rememberOptions = (options: { slug: string; name: string }[]) => {
             localOptions.value.push({ slug: option.slug, name: option.name })
         }
     }
+    emit("known", localOptions.value)
 }
 
 const ingredientName = (slug: string) => localOptions.value.find((option) => option.slug === slug)?.name ?? slug

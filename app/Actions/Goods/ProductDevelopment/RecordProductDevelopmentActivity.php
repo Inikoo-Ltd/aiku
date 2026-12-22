@@ -10,6 +10,8 @@
 namespace App\Actions\Goods\ProductDevelopment;
 
 use App\Models\Goods\ProductDevelopment;
+use App\Models\Goods\ProductDevelopmentChecklistItem;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use OwenIt\Auditing\Events\AuditCustom;
 
@@ -122,6 +124,41 @@ class RecordProductDevelopmentActivity
     public const string CONVERTED_TO_IN_HOUSE = 'converted_to_in_house';
 
     public const string CONVERTED_TO_SOURCED = 'converted_to_sourced';
+
+    public const string CHECKLIST_VALUES_SET = 'checklist_values_set';
+
+    public const string CHECKLIST_NOT_APPLICABLE = 'checklist_not_applicable';
+
+    /**
+     * One entry per field with the value each SKU had and has now, kept raw so the reader sees them in their own language.
+     *
+     * @param Collection<int, array{item: ProductDevelopmentChecklistItem, operation: string, reason: string|null, old: mixed, new: mixed}> $changes
+     */
+    public static function checklistChanges(ProductDevelopment $productDevelopment, Collection $changes): void
+    {
+        $changes->groupBy(fn (array $change) => $change['item']->key.'|'.$change['operation'].'|'.$change['reason'])
+            ->each(function (Collection $group) use ($productDevelopment) {
+                $first           = $group->first();
+                $isNotApplicable = $first['operation'] === UpdateProductDevelopmentChecklistItem::NOT_APPLICABLE;
+                $bySku           = fn (string $side) => $group->mapWithKeys(fn (array $change) => [(string) $change['item']->item?->tradeUnit?->code => $change[$side]])->all();
+
+                self::record(
+                    $productDevelopment,
+                    $isNotApplicable ? self::CHECKLIST_NOT_APPLICABLE : self::CHECKLIST_VALUES_SET,
+                    $isNotApplicable ? [] : ['values' => $bySku('old')],
+                    [
+                        'label'        => $first['item']->label,
+                        'target_field' => $first['item']->target_field,
+                        ...$isNotApplicable ? ['reason' => $first['reason'], 'skus' => array_keys($bySku('new'))] : ['values' => $bySku('new')],
+                    ]
+                );
+            });
+    }
+
+    public static function valueChanged(mixed $old, mixed $new): bool
+    {
+        return is_numeric($old) && is_numeric($new) ? (float) $old !== (float) $new : $old != $new;
+    }
 
     /**
      * @param array<string, mixed> $old

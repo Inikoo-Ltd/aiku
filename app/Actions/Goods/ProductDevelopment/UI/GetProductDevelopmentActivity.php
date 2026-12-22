@@ -94,6 +94,8 @@ class GetProductDevelopmentActivity
 
         if ($audit->auditable_type === 'ProductDevelopmentChecklistItem') {
             [$sentence, $changes] = $this->checklistSentence($checklistItem, $new);
+        } elseif (in_array($audit->event, [RecordProductDevelopmentActivity::CHECKLIST_VALUES_SET, RecordProductDevelopmentActivity::CHECKLIST_NOT_APPLICABLE], true)) {
+            [$sentence, $changes] = $this->checklistChangesSentence($audit->event, $old, $new);
         } else {
             [$sentence, $changes] = match ($audit->event) {
                 'created' => [__('Created :code', ['code' => $productDevelopment->code]), []],
@@ -227,6 +229,43 @@ class GetProductDevelopmentActivity
         $changes = filled($new['na_reason'] ?? null) ? [['label' => __('Reason'), 'old' => null, 'new' => $new['na_reason']]] : [];
 
         return [$sentence, $changes];
+    }
+    /**
+     * @return array{0: string|null, 1: array<int, array{label: string, old: string|null, new: string|null}>}
+     */
+    private function checklistChangesSentence(string $event, array $old, array $new): array
+    {
+        $targetField = ProductDevelopmentTargetFieldEnum::tryFrom((string) ($new['target_field'] ?? ''));
+        if (!$this->canSeeCosts && $targetField?->isCost()) {
+            return [null, []];
+        }
+
+        $isNotApplicable = $event === RecordProductDevelopmentActivity::CHECKLIST_NOT_APPLICABLE;
+        $label           = $new['label'] ?? '';
+        $skus            = array_map('strval', $isNotApplicable ? ($new['skus'] ?? []) : array_keys($new['values'] ?? []));
+
+        if ($isNotApplicable) {
+            return [
+                trans_choice('Marked :field not applicable on :count SKU|Marked :field not applicable on :count SKUs', count($skus), ['field' => $label, 'count' => count($skus)]),
+                [
+                    ['label' => __('Reason'), 'old' => null, 'new' => $new['reason'] ?? null],
+                    ['label' => __('SKUs'), 'old' => null, 'new' => implode(', ', $skus)],
+                ],
+            ];
+        }
+
+        $display = fn (mixed $value) => $targetField ? $targetField->displayValue($value) : Str::limit((string) $value, 140);
+
+        if ($skus === ['']) {
+            return [__('Changed :field', ['field' => $label]), [['label' => $label, 'old' => $display($old['values'][''] ?? null), 'new' => $display($new['values'][''])]]];
+        }
+
+        return [
+            count($skus) === 1
+                ? __('Set :field of :sku', ['field' => $label, 'sku' => $skus[0]])
+                : trans_choice('Set :field on :count SKU|Set :field on :count SKUs', count($skus), ['field' => $label, 'count' => count($skus)]),
+            array_map(fn (string $sku) => ['label' => $sku, 'old' => $display($old['values'][$sku] ?? null), 'new' => $display($new['values'][$sku] ?? null)], $skus),
+        ];
     }
 
     /**

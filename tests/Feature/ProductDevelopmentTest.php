@@ -4469,3 +4469,109 @@ test('the Compliance OK on every artwork counts as its final sign-off until some
         ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))
         ->toContain('Compliance signed off automatically, from its OK on every artwork', 'Compliance has to sign off again: something changed after its OK');
 });
+
+test('HELP-5377 a value is applied to all SKUs or the selected ones at once, one SKU is changed afterwards, and the activity log says so', function () {
+    $productDevelopment = storeDevelopmentWithNewSkus($this, 3);
+    $items              = $productDevelopment->items()->with('tradeUnit')->orderBy('id')->get();
+    $row                = fn (int $index, string $key) => $productDevelopment->checklistItems()->where('product_development_item_id', $items[$index]->id)->where('key', $key)->firstOrFail();
+    $code               = fn (int $index) => $items[$index]->tradeUnit->code;
+    $activity           = fn () => collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()));
+    $update             = route('grp.models.product_development.checklist_items.update', ['productDevelopment' => $productDevelopment->id]);
+
+    patch($update, ['changes' => [
+        ...array_map(fn (int $index) => ['id' => $row($index, 'trade_unit.gpsr_manufacturer')->id, 'operation' => 'save', 'value' => 'Ancient Wisdom Marketing Ltd'], [0, 1, 2]),
+        ...array_map(fn (int $index) => ['id' => $row($index, 'trade_unit.net_weight')->id, 'operation' => 'save', 'value' => 250], [0, 2]),
+    ]])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($items->map(fn ($item) => $item->tradeUnit->fresh()->gpsr_manufacturer)->all())->toBe(array_fill(0, 3, 'Ancient Wisdom Marketing Ltd'))
+        ->and($items->map(fn ($item) => $item->tradeUnit->fresh()->net_weight)->all())->toBe([250, null, 250])
+        ->and($row(1, 'trade_unit.net_weight')->state)->toBe(ProductDevelopmentChecklistItemStateEnum::MISSING)
+        ->and($row(2, 'trade_unit.net_weight')->completed_by_id)->toBe($this->user->id);
+
+    $setWeight = $activity()->first(fn (array $entry) => str_starts_with($entry['sentence'], 'Set Net weight on 2 SKUs'));
+    expect($setWeight)->not->toBeNull()
+        ->and(array_column($setWeight['changes'], 'label'))->toBe([$code(0), $code(2)])
+        ->and($activity()->pluck('sentence')->filter(fn (string $sentence) => str_contains($sentence, 'on 3 SKUs')))->toHaveCount(1);
+
+    UpdateProductDevelopmentChecklistItem::make()->action($row(2, 'trade_unit.net_weight'), $this->user, ['operation' => 'save', 'value' => 300]);
+    $changed = $activity()->first(fn (array $entry) => $entry['sentence'] === 'Set Net weight of '.$code(2));
+    expect($items->map(fn ($item) => $item->tradeUnit->fresh()->net_weight)->all())->toBe([250, null, 300])
+        ->and($changed['changes'][0]['old'])->toContain('250')
+        ->and($changed['changes'][0]['new'])->toContain('300');
+});
+
+test('HELP-5377 units per carton go to the supplier product of the selected SKUs only', function () {
+    $productDevelopment = developmentWithSupplier($this);
+    $item               = $productDevelopment->items->first();
+    LinkProductDevelopmentSupplierProduct::make()->action($item, $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
+    $rows = fn (string $key) => $productDevelopment->checklistItems()->where('product_development_item_id', $item->id)->where('key', $key)->firstOrFail();
+
+    App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems::make()->action($productDevelopment->fresh(), $this->user, ['changes' => [
+        ['id' => $rows('supplier_product.units_per_carton')->id, 'operation' => 'save', 'value' => 48],
+        ['id' => $rows('trade_unit.net_weight')->id, 'operation' => 'save', 'value' => 90],
+    ]]);
+
+    expect($item->fresh()->supplierProduct->units_per_carton)->toBe(48)
+        ->and($item->fresh()->tradeUnit->net_weight)->toBe(90)
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))->toContain('Set Units per carton of '.$item->tradeUnit->code);
+
+    App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems::make()->action($productDevelopment->fresh(), $this->user, ['changes' => [
+        ['id' => $rows('supplier_product.cost')->id, 'operation' => 'save', 'value' => 7.77],
+    ]]);
+    $sentences = fn ($viewer) => collect(GetProductDevelopmentActivity::run($productDevelopment->fresh(), viewer: $viewer))->pluck('sentence')->implode(' / ');
+    $designer  = newGuestUser($this);
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [['user_id' => $designer->id, 'role' => 'designer']]]);
+    expect((float) $item->fresh()->supplierProduct->cost)->toBe(7.77)
+        ->and($sentences(null))->toContain('Supplier cost')
+        ->and($sentences($designer->fresh()))->toContain('Units per carton')->not->toContain('Supplier cost');
+});
+
+test('HELP-5377 a field is marked not applicable for several SKUs with one reason, and a bulk save is all or nothing', function () {
+    $productDevelopment = storeDevelopmentWithNewSkus($this, 3);
+    $items              = $productDevelopment->items()->with('tradeUnit')->orderBy('id')->get();
+    $rows               = fn (string $key) => $productDevelopment->checklistItems()->whereNotNull('product_development_item_id')->where('key', $key)->orderBy('product_development_item_id')->get();
+    $update             = route('grp.models.product_development.checklist_items.update', ['productDevelopment' => $productDevelopment->id]);
+
+    patch($update, ['changes' => $rows('trade_unit.un_number')->map(fn ($row) => ['id' => $row->id, 'operation' => 'not_applicable', 'na_reason' => 'Not dangerous goods'])->all()])->assertSessionHasNoErrors();
+
+    expect($rows('trade_unit.un_number')->pluck('na_reason')->all())->toBe(array_fill(0, 3, 'Not dangerous goods'))
+        ->and($rows('trade_unit.un_number')->every(fn ($row) => $row->state === ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE))->toBeTrue()
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence')->filter(fn (string $sentence) => str_contains($sentence, 'not applicable on 3 SKUs')))->toHaveCount(1);
+
+    $weights = $rows('trade_unit.net_weight');
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100],
+        ['id' => $weights[1]->id, 'operation' => 'save', 'value' => 'heavy'],
+    ]])->assertSessionHasErrors('changes.1.value');
+    expect(session('errors')->first('changes.1.value'))->toStartWith($items[1]->tradeUnit->code.' · Net weight: ')
+        ->and($items[0]->tradeUnit->fresh()->net_weight)->toBeNull();
+
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 12.5],
+    ]])->assertSessionHasErrors('changes.0.value');
+    expect($items[0]->tradeUnit->fresh()->net_weight)->toBeNull();
+
+    $materials = $rows('trade_unit.materials');
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100],
+        ['id' => $materials[1]->id, 'operation' => 'save', 'value' => [['material' => 'Soy wax', 'percentage' => 150]]],
+    ]])->assertSessionHasErrors('changes.1.value');
+    expect($items[0]->tradeUnit->fresh()->net_weight)->toBeNull()
+        ->and($weights[0]->fresh()->state)->toBe(ProductDevelopmentChecklistItemStateEnum::MISSING);
+
+    UpdateProductDevelopmentChecklistItem::make()->action($materials[1]->fresh(), $this->user, ['operation' => 'save', 'value' => [['material' => 'Soy wax', 'percentage' => 100]]]);
+    expect(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence')->filter(fn (string $sentence) => str_contains($sentence, 'Materials') && str_contains($sentence, $items[1]->tradeUnit->code)))->toHaveCount(1);
+
+    $other = storeDevelopmentWithNewSkus($this, 1);
+    patch($update, ['changes' => [['id' => $other->checklistItems()->where('key', 'trade_unit.net_weight')->value('id'), 'operation' => 'save', 'value' => 100]]])->assertSessionHasErrors('changes.0.id');
+
+    $agent = newAgentUser($this);
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [['user_id' => $agent->id, 'role' => 'agent']]]);
+    actingAs($agent);
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100],
+        ['id' => $rows('trade_unit.gpsr_manufacturer')->first()->id, 'operation' => 'save', 'value' => 'Not theirs to fill in'],
+    ]])->assertForbidden();
+    patch($update, ['changes' => [['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100]]])->assertRedirect();
+    expect($items[0]->tradeUnit->fresh()->net_weight)->toBe(100);
+});
