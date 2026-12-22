@@ -88,18 +88,6 @@ trait WithLayoutNavigation
                                 'parameters' => [$organisation->slug],
                             ]
                         ],
-                        /*
-                        [
-                            'label' => __('Providers'),
-                            'icon'  => ['fal', 'fa-cash-register'],
-                            'root'  => 'grp.org.accounting.org_payment_service_providers.',
-                            'route' => [
-                                'name'       => 'grp.org.accounting.org_payment_service_providers.index',
-                                'parameters' => [$organisation->slug],
-
-                            ]
-                        ],
-                        */
                         [
                             'label'   => null,
                             'tooltip' => __('Accounts'),

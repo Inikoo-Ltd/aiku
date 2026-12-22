@@ -143,15 +143,6 @@ class GetGroupNavigation
                             'name' => 'grp.chat.reports',
                         ],
                     ],
-                    // [
-                    //     'label'   => __('Agents'),
-                    //     'tooltip' => __('Agents'),
-                    //     'icon'    => ['fal', 'fa-headset'],
-                    //     'root'    => 'grp.chat.agents.',
-                    //     'route'   => [
-                    //         'name' => 'grp.chat.agents.show',
-                    //     ],
-                    // ],
                 ],
             ],
         ];
