@@ -1056,7 +1056,7 @@ const resendSlack = async (message: SlackStreamMessage) => {
     const box = await openSlackBox()
     if (!box || box.isBusy()) return
     slack.dropMessage(message.id)
-    await box.sendText(message.text ?? "")
+    await box.sendText(message.text ?? "", false, true)
 }
 const onSlackSent = (sent: SlackSentMessage) => {
     stick.pin()
@@ -1126,7 +1126,7 @@ const scheduleCurrent = async (local: string) => {
             parent_id: parentMessage.value?.id ?? null,
             idempotency_key: idempotencyKey,
         })
-        scheduleKey.clear(idempotencyKey)
+        scheduleKey.forget(ulid)
         if (!isStillIn(ulid)) {
             const left = withoutSent(store.draftByUlid[ulid]?.text ?? loadChatDraft(ulid), body)
             if (left.trim() && store.draftByUlid[ulid]) store.draftByUlid[ulid].text = left

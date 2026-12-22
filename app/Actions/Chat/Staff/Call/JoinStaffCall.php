@@ -31,6 +31,7 @@ class JoinStaffCall
     public function handle(StaffCall $call, User $user): array
     {
         abort_unless($call->mayBeJoinedBy($user), 403);
+        abort_if(DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $user->id)->whereNotNull('removed_at')->exists(), 403, __('The host removed you from this meeting.'));
 
         $token = IssueStaffCallToken::run($call, $user);
 
@@ -60,6 +61,7 @@ class JoinStaffCall
         $call->invites()->where('user_id', $user->id)->delete();
         StaffCallRecording::noteJoined($call, $user);
         $call->refresh()->unsetRelation('users');
+        \App\Actions\Chat\Staff\Meeting\StaffMeetingHost::settle($call, $user);
         StaffCallUpdated::dispatch($call);
         if ($isFirstAnswer) {
             PushStaffCall::queue($call, PushStaffCall::OVER);

@@ -242,6 +242,22 @@ const editor = useEditor({
         DeskKeys,
     ],
     editorProps: {
+        transformPastedHTML: (html) => {
+            const pasted = new DOMParser().parseFromString(html, "text/html").body
+            const walker = document.createTreeWalker(pasted, NodeFilter.SHOW_TEXT)
+            const keptLines: Text[] = []
+            while (walker.nextNode()) {
+                const text = walker.currentNode as Text
+                const style = text.parentElement?.closest("[style*='white-space']")?.getAttribute("style") ?? ""
+                if (text.data.includes("\n") && /white-space(-collapse)?\s*:\s*(pre|break-spaces|preserve)/i.test(style) && !text.parentElement?.closest("pre, code")) {
+                    keptLines.push(text)
+                }
+            }
+            for (const text of keptLines) {
+                text.replaceWith(...text.data.split("\n").flatMap((part, index) => (index ? [document.createElement("br"), document.createTextNode(part)] : [document.createTextNode(part)])))
+            }
+            return pasted.innerHTML
+        },
         handlePaste: (_view, event) => {
             emit("paste", event)
             return event.defaultPrevented

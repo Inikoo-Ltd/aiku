@@ -36,6 +36,9 @@ export interface StaffCall {
     ended_at: string | null
     silenced_user_ids?: number[]
     meeting_made_by_user_id?: number | null
+    host_user_id?: number | null
+    removed_user_ids?: number[]
+    screen_share_blocked_identities?: string[]
     outcome: "answered" | "declined" | "missed" | "cancelled" | null
     present_user_ids: number[]
     invites?: StaffCallInvite[]
@@ -181,7 +184,10 @@ export const useStaffCalls = defineStore("staff-calls", {
 
         handleBroadcast(call: StaffCall) {
             const before = this.calls[call.ulid]
-            if (call.ended_at && !before?.ended_at && ["missed", "cancelled"].includes(call.outcome ?? "") && call.started_by_user_id !== this.myId && !call.present_user_ids.includes(this.myId as number)) {
+            const isAway = call.started_by_user_id !== this.myId && !call.present_user_ids.includes(this.myId as number)
+            const wasRingingMe = before ? this.myInvite(before)?.state === "ringing" : false
+            const stoppedRingingMe = wasRingingMe && this.myInvite(call)?.state !== "ringing"
+            if (isAway && ((call.ended_at && !before?.ended_at && (["missed", "cancelled"].includes(call.outcome ?? "") || !!this.myInvite(call))) || stoppedRingingMe)) {
                 refreshVerbaCounts()
             }
             call.local_started_at = this.calls[call.ulid]?.local_started_at ?? Date.now() - (call.elapsed_seconds ?? 0) * 1000
@@ -289,6 +295,19 @@ export const useStaffCalls = defineStore("staff-calls", {
                 return true
             } catch {
                 return false
+            }
+        },
+
+        async actAsHost(call: StaffCall, action: "mute" | "remove" | "screen-share" | "host", body: Record<string, unknown>): Promise<string | null> {
+            try {
+                const { data } = await axios.post(route(`grp.chat.staff.calls.${action}`, call.ulid), body)
+                this.handleBroadcast(data.call)
+                return null
+            } catch (failure: any) {
+                const status = failure?.response?.status
+                if (status === 403) return ctrans("Only the host can do this.")
+                if (status === 404) return ctrans("They are no longer in the call.")
+                return failure?.response?.data?.errors?.call?.[0] ?? ctrans("That did not work. Try again.")
             }
         },
 
