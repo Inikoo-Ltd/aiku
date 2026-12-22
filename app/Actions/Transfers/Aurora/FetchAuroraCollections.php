@@ -48,7 +48,6 @@ class FetchAuroraCollections extends FetchAuroraAction
                     return null;
                 }
             } else {
-                // try {
                 $collection = StoreCollection::make()->action(
                     parent: $collectionData['shop'],
                     modelData: $collectionData['collection'],
@@ -68,11 +67,6 @@ class FetchAuroraCollections extends FetchAuroraAction
                 DB::connection('aurora')->table('Category Dimension')
                     ->where('Category Key', $sourceData[1])
                     ->update(['aiku_id' => $collection->id]);
-                //                } catch (Exception|Throwable $e) {
-                //                    $this->recordError($organisationSource, $e, $collectionData['collection'], 'Collection', 'store');
-                //
-                //                    return null;
-                //                }
             }
 
 

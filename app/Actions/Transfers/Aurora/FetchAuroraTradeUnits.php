@@ -154,10 +154,6 @@ class FetchAuroraTradeUnits extends FetchAuroraAction
             $country = Country::where('iso3', $countryOrigin)->first();
         }
 
-        //        if (!$country) {
-        //            print "\nXXXXX-->".$countryOrigin.'<--\n';
-        //        }
-
         return $country?->id;
     }
 

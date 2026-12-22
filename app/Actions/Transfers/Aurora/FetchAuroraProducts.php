@@ -68,7 +68,6 @@ class FetchAuroraProducts extends FetchAuroraAction
                 }
             }
 
-            //     try {
             if ($productData['family']) {
                 if ($product->shop->type != ShopTypeEnum::DROPSHIPPING) {
                     $productData['product']['family_id'] = $productData['family']->id;
@@ -84,13 +83,7 @@ class FetchAuroraProducts extends FetchAuroraAction
                 strict: false,
                 audit: false
             );
-            //            } catch (Exception $e) {
-            //                $this->recordError($organisationSource, $e, $productData['product'], 'Product', 'update');
-            //
-            //                return null;
-            //            }
         } else {
-            //  try {
             $sourceData = explode(':', $productData['product']['source_id']);
             $orgStocks  = $organisationSource->fetchProductHasOrgStock($sourceData[1])['org_stocks'];
 
@@ -122,11 +115,6 @@ class FetchAuroraProducts extends FetchAuroraAction
             DB::connection('aurora')->table('Product Dimension')
                 ->where('Product ID', $sourceData[1])
                 ->update(['aiku_id' => $product->id]);
-            //            } catch (Exception|Throwable $e) {
-            //                $this->recordError($organisationSource, $e, $productData['product'], 'Product', 'store');
-            //
-            //                return null;
-            //            }
         }
 
         $sourceData = explode(':', $product->source_id);
@@ -171,7 +159,6 @@ class FetchAuroraProducts extends FetchAuroraAction
     public function count(): ?int
     {
         $query = DB::connection('aurora')->table('Product Dimension')
-            //    ->where('is_variant', 'No')
             ->where('Product Type', 'Product');
 
         if ($this->onlyNew) {

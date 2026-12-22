@@ -265,20 +265,6 @@ class FetchAuroraWebBlocks
 
                 // ignore collections and departments
 
-                //                foreach ($categoriesId as $categoryId) {
-                //                    $family = $this->parseFamily($webpage->organisation->id.':'.$categoryId);
-                //                    if ($family) {
-                //                        $models[] = $family;
-                //                    }
-                //                    else {
-                //                        $department = $this->parseDepartment($webpage->organisation->id.':'.$categoryId);
-                //                        if ($department) {
-                //                            $models[] = $department;
-                //                        }
-                //                    }
-                //                }
-
-
                 $layout = $this->processSeeAlsoData();
                 break;
 
@@ -372,7 +358,6 @@ class FetchAuroraWebBlocks
         $this->postProcessLayout($webBlock, $webpage, $layout);
 
         UpdateWebpageContent::run($webpage->refresh());
-        /*   BroadcastPreviewWebpage::dispatch($webpage); */
     }
 
     private function postExternalLinks(WebBlock $webBlock, Webpage $webpage, &$layout, bool $webBlockShow): void

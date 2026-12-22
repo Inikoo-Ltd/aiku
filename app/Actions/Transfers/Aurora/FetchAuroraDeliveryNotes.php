@@ -43,7 +43,6 @@ class FetchAuroraDeliveryNotes extends FetchAuroraAction
 
 
         if ($deliveryNote = DeliveryNote::withTrashed()->where('source_id', $deliveryNoteData['delivery_note']['source_id'])->first()) {
-            //  try {
             /** @var Address $deliveryAddress */
             $deliveryAddress = Arr::pull($deliveryNoteData, 'delivery_note.delivery_address');
             if ($deliveryNote->delivery_locked) {
@@ -68,11 +67,6 @@ class FetchAuroraDeliveryNotes extends FetchAuroraAction
                 audit: false
             );
             $this->recordChange($organisationSource, $deliveryNote->wasChanged());
-            //            } catch (Exception $e) {
-            //                $this->recordError($organisationSource, $e, $deliveryNoteData['delivery_note'], 'DeliveryNote', 'update');
-            //
-            //                return null;
-            //            }
 
             if (in_array('transactions', $this->with) || in_array('full', $this->with) ||  $forceWithTransactions) {
                 $this->fetchDeliveryNoteTransactions($organisationSource, $deliveryNote);
@@ -83,7 +77,6 @@ class FetchAuroraDeliveryNotes extends FetchAuroraAction
             return $deliveryNote;
         } else {
             if ($deliveryNoteData['order']) {
-                //try {
                 $deliveryNote = StoreDeliveryNote::make()->action(
                     $deliveryNoteData['order'],
                     $deliveryNoteData['delivery_note'],
@@ -104,12 +97,6 @@ class FetchAuroraDeliveryNotes extends FetchAuroraAction
                 DB::connection('aurora')->table('Delivery Note Dimension')
                     ->where('Delivery Note Key', $sourceData[1])
                     ->update(['aiku_id' => $deliveryNote->id]);
-                //                } catch (Exception|Throwable $e) {
-                //                    $this->recordError($organisationSource, $e, $deliveryNoteData['delivery_note'], 'DeliveryNote', 'store');
-                //
-                //                    return null;
-                //                }
-
 
                 if (in_array('transactions', $this->with) or in_array('full', $this->with) or  $forceWithTransactions) {
                     $this->fetchDeliveryNoteTransactions($organisationSource, $deliveryNote);

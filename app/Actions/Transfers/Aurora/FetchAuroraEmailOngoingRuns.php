@@ -215,17 +215,6 @@ class FetchAuroraEmailOngoingRuns extends FetchAuroraAction
         //enum('Newsletter','Marketing','GR Reminder','AbandonedCart','Invite EmailOngoingRun','OOS Notification','Invite Full EmailOngoingRun')
         $query = DB::connection('aurora')
             ->table('Email Campaign Type Dimension');
-        //            ->whereIn(
-        //                'Email Campaign Type Code',
-        //                [
-        //                    'Registration',
-        //                    'Registration Rejected',
-        //                    'Registration Approved',
-        //                    'Password Reminder',
-        //                    'Order Confirmation',
-        //                    'Delivery Confirmation'
-        //                ]
-        //            );
 
         if ($this->onlyNew) {
             $query->whereNull('aiku_id');
@@ -239,17 +228,6 @@ class FetchAuroraEmailOngoingRuns extends FetchAuroraAction
     {
         $query = DB::connection('aurora')
             ->table('Email Campaign Type Dimension');
-        //            ->whereIn(
-        //                'Email Campaign Type Code',
-        //                [
-        //                    'Registration',
-        //                    'Registration Rejected',
-        //                    'Registration Approved',
-        //                    'Password Reminder',
-        //                    'Order Confirmation',
-        //                    'Delivery Confirmation'
-        //                ]
-        //            );
         if ($this->onlyNew) {
             $query->whereNull('aiku_id');
         }
