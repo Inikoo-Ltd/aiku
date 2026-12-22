@@ -115,7 +115,7 @@ final class StaffUnreadNumber
     }
 
     /**
-     * The Slack channels of the connected V·Desks the person muted: their mentions count nowhere.
+     * The Slack channels of the V·Desks the person muted, through their connected Verba conversation or from the desk itself: their mentions count nowhere.
      *
      * @return list<int>
      */
@@ -123,7 +123,19 @@ final class StaffUnreadNumber
     {
         return StaffConversation::whereNotNull('slack_channel_id')
             ->whereHas('participants', fn ($query) => $query->where('users.id', $user->id)->whereNotNull('staff_conversation_participants.muted_at'))
-            ->pluck('slack_channel_id')->map(fn ($id) => (int) $id)->values()->all();
+            ->pluck('slack_channel_id')->map(fn ($id) => (int) $id)
+            ->merge(self::mutedDeskIdsOf($user))->unique()->values()->all();
+    }
+
+    /**
+     * The V·Desks the person muted from the desk itself, kept in their settings.
+     *
+     * @return list<int>
+     */
+    public static function mutedDeskIdsOf(User $user): array
+    {
+        return collect((array) (Arr::get($user->settings, 'desk_muted') ?? []))
+            ->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     private static function inVerba(User $user): int

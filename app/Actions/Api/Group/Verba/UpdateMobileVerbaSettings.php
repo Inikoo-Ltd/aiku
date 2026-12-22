@@ -20,7 +20,7 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
 
 /**
- * Saves the Verba choices the staff app offers (look and feel, push, Polish button, starred chats, alert sounds and
+ * Saves the Verba choices the staff app offers (look and feel, push, Polish button, starred chats, muted V·Desks, alert sounds and
  * preview time, more room, send on drop) through the same profile update the web uses, so they follow the account.
  * Only these keys: password, email and the rest of the profile stay on their own endpoints. A chosen sound is merged
  * into the stored ones, so the sounds of the other kinds stay as the web set them.
@@ -55,6 +55,8 @@ class UpdateMobileVerbaSettings
             'chat_auto_translate'          => ['sometimes', 'boolean'],
             'desk_starred'                 => ['sometimes', 'nullable', 'array', 'max:200'],
             'desk_starred.*'               => ['string', 'regex:/^(slack-\d+|dm-[0-9A-Za-z]{26})$/'],
+            'desk_muted'                   => ['sometimes', 'nullable', 'array', 'max:500'],
+            'desk_muted.*'                 => ['integer', 'min:1'],
             ...UpdateProfile::chatCategoryRules(),
             'chat_alert_sound'             => ['sometimes', Rule::in(UpdateProfile::ALERT_SOUNDS)],
             'colleague_alert_sound'        => ['sometimes', Rule::in(UpdateProfile::ALERT_SOUNDS)],

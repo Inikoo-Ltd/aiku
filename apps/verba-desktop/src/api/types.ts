@@ -182,6 +182,7 @@ export interface VerbaSettings {
     chat_auto_translate: boolean
     timezone?: string | null
     starred: string[]
+    muted_desks?: number[]
     categories?: ChatCategory[]
     nicknames: Record<string, string>
     calls_enabled: boolean

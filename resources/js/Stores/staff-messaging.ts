@@ -391,6 +391,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         slackDesksFetched: false,
         slackDeskLive: { channel: null as string | null, teams: [] as string[] },
         slackDeskCounted: {} as Record<number, string[]>,
+        slackMutedDesks: [] as number[],
+        slackDeskMuteFailed: null as number | null,
         keptUnread: {} as Record<string, true>,
     }),
 
@@ -551,6 +553,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             try {
                 const { data } = await axios.get(route("grp.chat.staff.slack.desk-unread"), { headers: { "X-Background-Request": "1" } })
                 this.slackDesks = data.desks ?? []
+                this.slackMutedDesks = data.muted_desks ?? []
                 this.slackDeskLive = { channel: data.live_channel ?? null, teams: data.live_team_channels ?? [] }
                 this.slackDeskCounted = {}
             } catch { } finally {
@@ -607,6 +610,34 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.loadSlackDirects()
                 if (this.slackDesksFetched) this.loadSlackDesks()
             }, SLACK_COUNTS_WAIT_MS)
+        },
+
+        canToggleDeskMute(desk: SlackDesk) {
+            return !desk.is_muted || this.slackMutedDesks.includes(desk.id)
+        },
+
+        async toggleDeskMute(desk: SlackDesk) {
+            const mutedBefore = this.slackMutedDesks
+            const wasMuted = !!desk.is_muted
+            const mentionsBefore = desk.mentions
+            this.slackMutedDesks = wasMuted ? mutedBefore.filter((id) => id !== desk.id) : [...mutedBefore.filter((id) => id !== desk.id), desk.id]
+            this.slackDeskMuteFailed = null
+            desk.is_muted = !wasMuted
+            if (!wasMuted) desk.mentions = 0
+            try {
+                await axios.patch(route("grp.models.profile.update"), { desk_muted: this.slackMutedDesks })
+                this.loadSlackDesks()
+            } catch {
+                this.slackMutedDesks = mutedBefore
+                desk.is_muted = wasMuted
+                desk.mentions = mentionsBefore
+                this.slackDeskMuteFailed = desk.id
+            }
+        },
+
+        applyMutedDesks(mutedDesks: number[]) {
+            this.slackMutedDesks = mutedDesks
+            if (this.slackDesksFetched) this.loadSlackDesks()
         },
 
         setSlackDeskUnread(channelId: number, unread: number) {
