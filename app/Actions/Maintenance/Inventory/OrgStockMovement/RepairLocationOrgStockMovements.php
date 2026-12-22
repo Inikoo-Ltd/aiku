@@ -155,7 +155,6 @@ class RepairLocationOrgStockMovements
                 $movement = OrgStockMovement::find($movementId);
                 if ($movement) {
                     $this->fixAssociatePostTransactions($movement, $command);
-                    //  exit;
                 }
             }
         }
@@ -276,7 +275,6 @@ class RepairLocationOrgStockMovements
         $previousMovement = null;
 
         foreach ($movements as $movementKey => $movement) {
-            //  print_r($movement);
             $ok = true;
             if (!in_array($movement->type, $expectedTypes)) {
                 $command?->warn("Movement ** type $movement->type ".$movement->date."   should be in ".count($expectedTypes)." $movement->id");
@@ -472,7 +470,6 @@ class RepairLocationOrgStockMovements
         $numberAdjustments   = 0;
 
         foreach ($movements as $movement) {
-            // print_r($movement);
             if ($movement->type == OrgStockMovementTypeEnum::ADJUSTMENT->value) {
                 $sumAdjustments += $movement->quantity;
                 $numberAdjustments++;
@@ -579,11 +576,6 @@ class RepairLocationOrgStockMovements
                 'fixed_internal_helper' => true,
             ]);
         }
-
-
-        //   if ($numberValidMovements > 0 and $dateFirstValidMovement) {
-        // dd($dateFirstValidMovement, $nextDisassociateMovement);
-        //   }
     }
 
 
@@ -682,7 +674,6 @@ class RepairLocationOrgStockMovements
         $numberAdjustments = 0;
 
         foreach ($movements as $movement) {
-            //print_r($movement);
             if ($movement->type == OrgStockMovementTypeEnum::ADJUSTMENT->value) {
                 $sumAdjustments += $movement->quantity;
                 $numberAdjustments++;
@@ -788,7 +779,6 @@ class RepairLocationOrgStockMovements
         $numberAdjustments   = 0;
 
         foreach ($movements as $movement) {
-            //print_r($movement);
             if ($movement->type == OrgStockMovementTypeEnum::ADJUSTMENT->value) {
                 $sumAdjustments += $movement->quantity;
                 $numberAdjustments++;

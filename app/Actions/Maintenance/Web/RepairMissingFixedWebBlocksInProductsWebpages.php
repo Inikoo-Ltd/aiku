@@ -48,11 +48,6 @@ class RepairMissingFixedWebBlocksInProductsWebpages
         if (!$product->is_main) {
             $command->line("Product is not main product, skipping");
 
-            // Delete Webpage
-            /*  $redirect = $product->family?->webpage?->id ?? $product->subDepartment?->webpage?->id ?? $product->department?->webpage?->id ?? $webpage->website->storefront_id;
-             DeleteWebpage::make()->action($webpage, false, $redirect ? [
-                 'redirects' => $redirect
-             ] : []); */
             return;
         }
 

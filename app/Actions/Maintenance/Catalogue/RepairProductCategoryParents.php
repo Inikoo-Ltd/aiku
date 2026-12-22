@@ -38,8 +38,6 @@ class RepairProductCategoryParents
                 break;
             case ProductCategoryTypeEnum::FAMILY:
                 if (!$productCategory->parent_id) {
-                    //$command->error('Family '.$productCategory->code.' has no parent');
-
                     if ($productCategory->department_id) {
                         $command->line('Family '.$productCategory->code.' has no parent but has department_id '.$productCategory->department_id);
                         dd('>>>>>>> E1');

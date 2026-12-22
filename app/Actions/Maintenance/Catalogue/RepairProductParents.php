@@ -23,8 +23,6 @@ class RepairProductParents
     public function handle(Product $product, Command $command): void
     {
         if (!$product->family_id) {
-            // $command->error('P: '.$product->code.' has no family');
-
             if ($product->sub_department_id) {
                 $command->line('P: '.$product->code.' has no family but has sub_department_id '.$product->sub_department_id);
                 dd('>>>>>>> E2');
