@@ -298,7 +298,6 @@ class IndexIrisCatalogue extends IrisAction
                 ],
                 'sub_department' => [
                     ['key' => 'number_current_families', 'label' => __('Families'), 'sortable' => true],
-                    // ['key' => 'number_current_collections', 'label' => __('Collections'), 'sortable' => true],
                 ],
                 'family'      => [
                     ['key' => 'number_current_products', 'label' => __('Products'), 'sortable' => true],
