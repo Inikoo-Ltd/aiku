@@ -174,13 +174,17 @@ class HandOverShoppingAssistantConversation
      * the team replies. Once a reply since the hand-over has said when the team replies, in the same
      * words, only "I have added this" is said, even with an order card or a short line in between. Null when they have no such chat.
      */
-    public function addToOpenChat(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantMessage $customerMessage): ?string
+    public function addToOpenChat(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantMessage $customerMessage, bool $fromThisConversation = false): ?string
     {
         $open = $this->openChat($conversation, $customer);
         if (!$open) {
             return null;
         }
         [$handOver, $session] = $open;
+
+        if ($fromThisConversation && $handOver->shopping_assistant_conversation_id !== $conversation->id) {
+            return null;
+        }
 
         $text   = trim((string) $customerMessage->body);
         $images = $customerMessage->imagesAsUploads();

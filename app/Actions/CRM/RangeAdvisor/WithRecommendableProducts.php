@@ -21,12 +21,17 @@ trait WithRecommendableProducts
      * shown on the website (a standalone product for sale or a variant leader) and visible to the customer.
      * Same rule as GenerateCustomerProductSuggestions::forSaleTo. With $inStock false the stock rule is
      * left out, to tell a customer that a product they asked for exists but is out of stock.
+     * With $lastStock true a product being discontinued counts too while it is for sale and has stock
+     * left: right where a customer looks for something, never where we recommend by ourselves.
      */
-    protected function recommendableProducts(Shop $shop, ?Customer $customer, bool $inStock = true): Builder
+    protected function recommendableProducts(Shop $shop, ?Customer $customer, bool $inStock = true, bool $lastStock = false): Builder
     {
         return Product::query()
             ->where('products.shop_id', $shop->id)
-            ->where('products.state', ProductStateEnum::ACTIVE->value)
+            ->where(fn (Builder $query) => $query->where('products.state', ProductStateEnum::ACTIVE->value)
+                ->when($lastStock, fn (Builder $query) => $query->orWhere(fn (Builder $query) => $query->where('products.state', ProductStateEnum::DISCONTINUING->value)
+                    ->where('products.is_for_sale', true)
+                    ->where('products.available_quantity', '>', 0))))
             ->where('products.has_live_webpage', true)
             ->when($inStock, fn (Builder $query) => $query->where('products.available_quantity', '>', 0))
             ->where('products.price', '>', 0)

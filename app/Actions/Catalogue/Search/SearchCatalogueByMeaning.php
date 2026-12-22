@@ -42,7 +42,7 @@ class SearchCatalogueByMeaning
             return collect();
         }
 
-        return $this->recommendableProducts($shop, $customer, $inStock)
+        return $this->recommendableProducts($shop, $customer, $inStock, true)
             ->join('catalogue_search_embeddings', fn (JoinClause $join) => $join->on('catalogue_search_embeddings.model_id', '=', 'products.id')->where('catalogue_search_embeddings.model_type', 'Product'))
             ->addSelect('products.*')
             ->selectVectorDistance('catalogue_search_embeddings.embedding', $vector, 'distance')

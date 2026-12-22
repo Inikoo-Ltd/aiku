@@ -2142,14 +2142,23 @@ test('a customer whose question already waits with our team is not offered a per
     $conversation->messages()->create(['role' => \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantMessageRoleEnum::ASSISTANT, 'body' => 'Your order AR27430 is on hold.']);
     $afterOrderCard = \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), 'Thats a poor response');
 
-    expect($afterOrderCard['reply'])->toBe('I have added this to your question for our team.')
+    $hello = \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), 'Hello?');
+
+    $otherConversation = \App\Actions\CRM\ShoppingAssistant\StartShoppingAssistantConversation::run($customer, \App\Enums\CRM\ShoppingAssistant\ShoppingAssistantEntryPointEnum::SEARCH, ['web_user_id' => $webUser->id]);
+    $otherConversation->update(['handed_over_at' => now()->subDays(10)]);
+    $helloElsewhere = \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($otherConversation->fresh(), 'Hello?');
+
+    expect($helloElsewhere['message']->flags)->toBe(['greeting'])
+        ->and($hello['reply'])->toBe('I have added this to your question for our team.')
+        ->and($hello['message']->flags)->toBe(['greeting', 'added_to_hand_over'])
+        ->and($afterOrderCard['reply'])->toBe('I have added this to your question for our team.')
         ->and($added['reply'])->toStartWith('I have added this to your question for our team. Our team is back on Friday at ')
         ->and($added['reply'])->toEndWith(' and will reply in the chat on this website.')
         ->and($added['message']->hand_over_offer)->toBeNull()
         ->and($added['message']->flags)->toContain('added_to_hand_over')
         ->and($repeated['message']->hand_over_offer)->toBeNull()
         ->and($repeated['reply'])->toBe('I have added this to your question for our team.')
-        ->and($session->messages()->orderBy('id')->pluck('message_text')->all())->toBe(['Do you deliver to Jersey?', 'Please make sure they do', 'Thats a poor response'])
+        ->and($session->messages()->orderBy('id')->pluck('message_text')->all())->toBe(['Do you deliver to Jersey?', 'Please make sure they do', 'Thats a poor response', 'Hello?'])
         ->and($conversation->handOvers()->count())->toBe(1);
 
     outOfHoursTestCleanUp($schedule, [$session]);
