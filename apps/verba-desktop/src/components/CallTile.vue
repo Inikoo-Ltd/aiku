@@ -2,7 +2,7 @@
 import { emitTo } from "@tauri-apps/api/event"
 import type { Track } from "livekit-client"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
-import { faCommentDots, faCrown, faDesktop, faMicrophoneSlash } from "../icons"
+import { faCommentDots, faCrown, faDesktop, faMicrophone, faMicrophoneLock, faMicrophoneSlash } from "../icons"
 import { avatarColourFor } from "../state/messageText"
 import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
@@ -11,20 +11,29 @@ import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignalBars from "./SignalBars.vue"
 
-const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean, isRinging?: boolean, isHost?: boolean }>()
+const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean, isRinging?: boolean, isHost?: boolean, isHostMuted?: boolean, canHostAct?: boolean }>()
+const emit = defineEmits<{ hostMenu: [event: MouseEvent], toggleHostMute: [] }>()
 
 const video = ref<HTMLVideoElement | null>(null)
-const isCardOpen = ref(false)
+const isHovered = ref(false)
 
 const userId = computed(() => Number(props.person.identity) || null)
 const avatarUrl = computed(() => avatarUrlOf(userId.value))
 const canMessage = computed(() => !props.person.isLocal && !!userId.value)
+const showsCornerActions = computed(() => isHovered.value && !props.showScreen && !props.isRinging && (canMessage.value || !!props.canHostAct))
+const hostMuteLabel = computed(() => (props.isHostMuted ? t("Let speak") : t("Mute")))
 
 function messagePerson() {
     if (userId.value) {
         void emitTo("main", "call:message", { userId: userId.value }).catch(() => undefined)
     }
-    isCardOpen.value = false
+}
+
+function openHostMenu(event: MouseEvent) {
+    if (props.canHostAct) {
+        event.preventDefault()
+        emit("hostMenu", event)
+    }
 }
 let attached: Track | null = null
 let attachedTo: HTMLVideoElement | null = null
@@ -57,7 +66,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge, ringing: isRinging }" @mouseenter="isCardOpen = canMessage && !showScreen" @mouseleave="isCardOpen = false">
+    <div class="tile" :class="{ speaking: person.isSpeaking && !showScreen, large: isLarge, ringing: isRinging }" @mouseenter="isHovered = true" @mouseleave="isHovered = false" @contextmenu="openHostMenu">
         <video v-show="showScreen ? person.screenTrack : person.cameraTrack" ref="video" autoplay playsinline :muted="person.isLocal" :class="{ mirrored: person.isLocal && !showScreen, contain: showScreen || isLarge }" />
         <span v-if="isRinging" class="ringing-avatar">
             <span class="pulse" />
@@ -72,12 +81,12 @@ onBeforeUnmount(() => {
             <span v-if="isHost && !showScreen && !isRinging" class="host-badge"><Icon :icon="faCrown" /> {{ t("Host") }}</span>
             <SignalBars v-if="!person.isLocal && (person.quality === 'weak' || person.quality === 'lost')" :quality="person.quality" :title="person.quality === 'lost' ? t(':name has lost the connection', { name: person.name }) : t(':name has a weak connection', { name: person.name })" />
         </span>
-        <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
+        <span v-if="isHostMuted && !showScreen" class="muted by-host" :title="t('Muted by the host')" :aria-label="t('Muted by the host')"><Icon :icon="faMicrophoneLock" /></span>
+        <span v-else-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')" :aria-label="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
         <Transition name="card">
-            <div v-if="isCardOpen" class="person-card">
-                <PersonAvatar :name="person.name" :url="avatarUrl" :colour-id="userId ?? 0" :size="36" :radius="999" />
-                <strong>{{ person.name }}</strong>
-                <button type="button" @click.stop="messagePerson"><Icon :icon="faCommentDots" /> {{ t("Message") }}</button>
+            <div v-if="showsCornerActions" class="corner-actions">
+                <button v-if="canMessage" type="button" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click.stop="messagePerson"><Icon :icon="faCommentDots" /></button>
+                <button v-if="canHostAct" type="button" :class="{ 'by-host': isHostMuted }" :title="hostMuteLabel" :aria-label="hostMuteLabel" @click.stop="emit('toggleHostMute')"><Icon :icon="isHostMuted ? faMicrophone : faMicrophoneSlash" /></button>
             </div>
         </Transition>
         <slot />
@@ -202,6 +211,12 @@ video.mirrored {
 
 .muted {
     right: 8px;
+    background: #dc2626;
+}
+
+.muted.by-host {
+    background: #f59e0b;
+    color: #241400;
 }
 
 .host-badge {
@@ -217,43 +232,36 @@ video.mirrored {
     font-weight: 700;
 }
 
-.person-card {
+.corner-actions {
     position: absolute;
     top: 8px;
-    left: 8px;
     right: 8px;
     display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    background: rgba(20, 18, 26, 0.92);
-    border: 1px solid var(--call-line-strong);
-    color: var(--call-text);
+    gap: 6px;
     z-index: 3;
 }
 
-.person-card strong {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+.corner-actions button {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1px solid var(--call-line-strong);
+    border-radius: 999px;
+    background: rgba(20, 18, 26, 0.85);
+    color: #ffffff;
     font-size: 13px;
 }
 
-.person-card button {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    border: 0;
-    border-radius: 999px;
-    padding: 6px 12px;
+.corner-actions button.by-host {
+    background: #f59e0b;
+    border-color: #f59e0b;
+    color: #241400;
+}
+
+.corner-actions button:hover {
     background: var(--desk-accent, #7c5cff);
     color: var(--desk-accent-text, #ffffff);
-    font-size: 12px;
-    font-weight: 700;
 }
 
 .card-enter-active,

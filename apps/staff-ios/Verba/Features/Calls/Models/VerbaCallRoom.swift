@@ -97,6 +97,7 @@ struct VerbaMicrophoneCleaning: Codable, Hashable, Sendable {
 
 enum VerbaHostAction: String, Hashable, Sendable {
     case muted
+    case unmuted
     case removed
     case screenShareStopped = "screen_share_stopped"
     case screenShareAllowed = "screen_share_allowed"

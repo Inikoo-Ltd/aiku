@@ -78,7 +78,11 @@ data class WriteRequest(val method: WriteMethod, val path: String, val body: Jso
 private data class GoodsOutRefusal(
     val message: String = "",
     val errors: Map<String, JsonElement> = emptyMap(),
+    val reason: JsonElement? = null,
 ) {
+    val reasonKey: String?
+        get() = (reason as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
+
     val errorMessages: Map<String, List<String>>
         get() = errors.mapValues { (_, value) -> value.messages() }.filterValues { it.isNotEmpty() }
 
@@ -352,7 +356,7 @@ object GoodsOutResponses {
         val message = refusal?.firstMessage.orEmpty()
         return when (statusCode) {
             HTTP_UNAUTHORISED -> GoodsOutResult.SessionExpired
-            HTTP_FORBIDDEN -> GoodsOutResult.Forbidden(message)
+            HTTP_FORBIDDEN -> GoodsOutResult.Forbidden(message, refusal?.reasonKey)
             HTTP_NOT_FOUND -> GoodsOutResult.NotFound(message)
             HTTP_CONFLICT, HTTP_UNPROCESSABLE -> GoodsOutResult.Invalid(message, refusal?.errorMessages.orEmpty())
             else -> GoodsOutResult.ServerError(statusCode)

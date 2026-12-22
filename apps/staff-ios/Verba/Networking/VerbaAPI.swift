@@ -983,6 +983,7 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var hostUserId: Int?
     var removedUserIds: [Int]?
     var screenShareBlockedIdentities: [String]?
+    var micBlockedIdentities: [String]?
 
     var isVideo: Bool { kind == "video" }
     var isMeeting: Bool { conversationType == "meeting" }
@@ -993,6 +994,17 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return try? decoder.decode(VerbaAPICall.self, from: data)
     }
+}
+
+struct VerbaRemovedFromMeeting: LocalizedError, Sendable {
+    let message: String
+
+    var errorDescription: String? { message }
+}
+
+private struct VerbaJoinRefusal: Decodable {
+    let message: String?
+    let reason: String?
 }
 
 struct VerbaAPICallJoin: Decodable, Sendable {
@@ -1190,7 +1202,18 @@ struct VerbaAPI: Sendable {
     }
 
     func joinCall(_ callUlid: String) async throws -> VerbaAPICallJoin {
-        try await client.send(Endpoint(path: path("calls/\(callUlid)/join"), method: .post), as: VerbaAPICallJoin.self)
+        try await join(Endpoint(path: path("calls/\(callUlid)/join"), method: .post))
+    }
+
+    private func join(_ endpoint: Endpoint) async throws -> VerbaAPICallJoin {
+        let (data, response) = try await client.perform(endpoint)
+        if response.statusCode == 403, let refusal = try? JSONDecoder().decode(VerbaJoinRefusal.self, from: data), refusal.reason == "removed" {
+            throw VerbaRemovedFromMeeting(message: refusal.message ?? "")
+        }
+        try client.check(response, data: data)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(VerbaAPICallJoin.self, from: data)
     }
 
     func createMeeting(title: String) async throws -> VerbaAPIMeeting {
@@ -1198,7 +1221,7 @@ struct VerbaAPI: Sendable {
     }
 
     func joinMeeting(code: String) async throws -> VerbaAPICallJoin {
-        try await client.send(Endpoint(path: path("meetings/\(code)/join"), method: .post), as: VerbaAPICallJoin.self)
+        try await join(Endpoint(path: path("meetings/\(code)/join"), method: .post))
     }
 
     func declineCall(_ callUlid: String) async throws {
@@ -1232,8 +1255,12 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("calls/\(callUlid)/guests/\(guestUlid)"), method: .post, body: json(["decision": decision])), as: VerbaAPICallEnvelope.self).call
     }
 
-    func muteInCall(_ callUlid: String, identity: String) async throws -> VerbaAPICall {
-        try await client.send(Endpoint(path: path("calls/\(callUlid)/mute"), method: .post, body: json(["identity": identity])), as: VerbaAPICallEnvelope.self).call
+    func muteInCall(_ callUlid: String, identity: String, isMuted: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/mute"), method: .post, body: json(["identity": identity, "muted": isMuted])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func muteEveryoneInCall(_ callUlid: String, isMuted: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/mute-all"), method: .post, body: json(["muted": isMuted])), as: VerbaAPICallEnvelope.self).call
     }
 
     func removeFromCall(_ callUlid: String, identity: String) async throws -> VerbaAPICall {

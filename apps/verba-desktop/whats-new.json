@@ -1,5 +1,45 @@
 [
     {
+        "version": "0.2.35",
+        "date": "2026-12-22",
+        "title": "A host mute that holds",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Meetings",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "When the host mutes you, it holds.",
+                        "text": "You stay muted until the host lets you speak again, and your microphone button says so. Then you turn your microphone back on yourself."
+                    },
+                    {
+                        "lead": "Mute all.",
+                        "text": "The host can mute everyone else at once from the people list, and let everyone speak again the same way."
+                    },
+                    {
+                        "lead": "See who muted whom.",
+                        "text": "Orange with a padlock means the host muted that person; red means they muted themselves."
+                    }
+                ]
+            },
+            {
+                "heading": "Easier to use",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "One menu everywhere.",
+                        "text": "Right-clicking a person or a tile opens the same host menu as the dots button."
+                    },
+                    {
+                        "lead": "Quieter tiles.",
+                        "text": "Hovering a tile shows small buttons to message the person and, for the host, to mute them."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.34",
         "date": "2026-12-22",
         "title": "Meetings get a host",

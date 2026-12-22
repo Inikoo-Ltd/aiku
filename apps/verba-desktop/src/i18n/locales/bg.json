@@ -1364,5 +1364,11 @@
     "Stop screen share": "Спри споделянето на екрана",
     "The host": "Домакинът",
     "The host stopped your screen share.": "Домакинът спря споделянето на екрана ви.",
-    "The host removed you from this meeting.": "Домакинът ви премахна от тази среща."
+    "The host removed you from this meeting.": "Домакинът ви премахна от тази среща.",
+    ":name let you speak again.": ":name ви позволи да говорите отново.",
+    "Let everyone speak": "Нека всички говорят",
+    "Let speak": "Нека говори",
+    "Mute all": "Изключи микрофона на всички",
+    "Muted by the host": "Изключен от домакина",
+    "The host muted you.": "Домакинът изключи микрофона ви."
 }

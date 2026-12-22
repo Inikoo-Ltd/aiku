@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s ekranınızı yeniden paylaşmanıza izin verdi.</string>
     <string name="verba_call_host_removed_you">%1$s sizi toplantıdan çıkardı.</string>
     <string name="verba_call_removed_by_host">Toplantı sahibi sizi bu toplantıdan çıkardı.</string>
+    <string name="verba_call_muted_by_host">Toplantı sahibi sesi kapattı</string>
+    <string name="verba_call_let_speak">Konuşmasına izin ver</string>
+    <string name="verba_call_mute_all">Herkesin sesini kapat</string>
+    <string name="verba_call_let_everyone_speak">Herkesin konuşmasına izin ver</string>
+    <string name="verba_call_host_let_you_speak">%1$s yeniden konuşmanıza izin verdi.</string>
+    <string name="verba_call_host_muted_you_note">Toplantı sahibi sesinizi kapattı.</string>
 </resources>

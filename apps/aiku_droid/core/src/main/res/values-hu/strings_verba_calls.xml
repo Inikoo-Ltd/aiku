@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s újra engedélyezte, hogy megoszd a képernyődet.</string>
     <string name="verba_call_host_removed_you">%1$s eltávolított az értekezletről.</string>
     <string name="verba_call_removed_by_host">A házigazda eltávolított erről az értekezletről.</string>
+    <string name="verba_call_muted_by_host">A házigazda lenémította</string>
+    <string name="verba_call_let_speak">Szólhat</string>
+    <string name="verba_call_mute_all">Mindenki némítása</string>
+    <string name="verba_call_let_everyone_speak">Mindenki szólhat</string>
+    <string name="verba_call_host_let_you_speak">%1$s újra engedi, hogy beszélj.</string>
+    <string name="verba_call_host_muted_you_note">A házigazda lenémított.</string>
 </resources>

@@ -1404,5 +1404,11 @@
     "Stop screen share": "Зупинити показ екрана",
     "The host": "Організатор",
     "The host stopped your screen share.": "Організатор зупинив показ вашого екрана.",
-    "The host removed you from this meeting.": "Організатор видалив вас із цієї зустрічі."
+    "The host removed you from this meeting.": "Організатор видалив вас із цієї зустрічі.",
+    ":name let you speak again.": ":name знову дозволив(-ла) вам говорити.",
+    "Let everyone speak": "Дозволити всім говорити",
+    "Let speak": "Дозволити говорити",
+    "Mute all": "Вимкнути мікрофон усім",
+    "Muted by the host": "Мікрофон вимкнув організатор",
+    "The host muted you.": "Організатор вимкнув ваш мікрофон."
 }

@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s laat je je scherm weer delen.</string>
     <string name="verba_call_host_removed_you">%1$s heeft je uit de vergadering verwijderd.</string>
     <string name="verba_call_removed_by_host">De host heeft je uit deze vergadering verwijderd.</string>
+    <string name="verba_call_muted_by_host">Gedempt door de host</string>
+    <string name="verba_call_let_speak">Laten spreken</string>
+    <string name="verba_call_mute_all">Iedereen dempen</string>
+    <string name="verba_call_let_everyone_speak">Iedereen laten spreken</string>
+    <string name="verba_call_host_let_you_speak">%1$s laat je weer spreken.</string>
+    <string name="verba_call_host_muted_you_note">De host heeft je gedempt.</string>
 </resources>

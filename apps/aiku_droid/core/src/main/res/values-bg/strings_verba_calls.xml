@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s ви позволи отново да споделяте екрана си.</string>
     <string name="verba_call_host_removed_you">%1$s ви премахна от срещата.</string>
     <string name="verba_call_removed_by_host">Домакинът ви премахна от тази среща.</string>
+    <string name="verba_call_muted_by_host">Заглушен от домакина</string>
+    <string name="verba_call_let_speak">Позволи да говори</string>
+    <string name="verba_call_mute_all">Заглуши всички</string>
+    <string name="verba_call_let_everyone_speak">Позволи на всички да говорят</string>
+    <string name="verba_call_host_let_you_speak">%1$s ви позволи отново да говорите.</string>
+    <string name="verba_call_host_muted_you_note">Домакинът изключи микрофона ви.</string>
 </resources>

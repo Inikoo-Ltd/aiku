@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s atkal atļāva jums kopīgot ekrānu.</string>
     <string name="verba_call_host_removed_you">%1$s noņēma jūs no sapulces.</string>
     <string name="verba_call_removed_by_host">Vadītājs noņēma jūs no šīs sapulces.</string>
+    <string name="verba_call_muted_by_host">Vadītājs izslēdza mikrofonu</string>
+    <string name="verba_call_let_speak">Ļaut runāt</string>
+    <string name="verba_call_mute_all">Izslēgt skaņu visiem</string>
+    <string name="verba_call_let_everyone_speak">Ļaut visiem runāt</string>
+    <string name="verba_call_host_let_you_speak">%1$s atkal ļāva jums runāt.</string>
+    <string name="verba_call_host_muted_you_note">Vadītājs izslēdza jūsu mikrofonu.</string>
 </resources>

@@ -1404,5 +1404,11 @@
     "Stop screen share": "Zastavit sdílení obrazovky",
     "The host": "Hostitel",
     "The host stopped your screen share.": "Hostitel zastavil sdílení vaší obrazovky.",
-    "The host removed you from this meeting.": "Hostitel vás z této schůzky odebral."
+    "The host removed you from this meeting.": "Hostitel vás z této schůzky odebral.",
+    ":name let you speak again.": ":name vám znovu dovolil(a) mluvit.",
+    "Let everyone speak": "Nechat mluvit všechny",
+    "Let speak": "Nechat mluvit",
+    "Mute all": "Ztlumit všechny",
+    "Muted by the host": "Ztlumeno hostitelem",
+    "The host muted you.": "Hostitel vám vypnul mikrofon."
 }

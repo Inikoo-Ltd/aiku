@@ -1364,5 +1364,11 @@
     "Stop screen share": "Ekran paylaşımını durdur",
     "The host": "Toplantı sahibi",
     "The host stopped your screen share.": "Toplantı sahibi ekran paylaşımınızı durdurdu.",
-    "The host removed you from this meeting.": "Toplantı sahibi sizi bu toplantıdan çıkardı."
+    "The host removed you from this meeting.": "Toplantı sahibi sizi bu toplantıdan çıkardı.",
+    ":name let you speak again.": ":name yeniden konuşmanıza izin verdi.",
+    "Let everyone speak": "Herkesin konuşmasına izin ver",
+    "Let speak": "Konuşmasına izin ver",
+    "Mute all": "Herkesi sessize al",
+    "Muted by the host": "Toplantı sahibi tarafından sessize alındı",
+    "The host muted you.": "Toplantı sahibi sesinizi kapattı."
 }

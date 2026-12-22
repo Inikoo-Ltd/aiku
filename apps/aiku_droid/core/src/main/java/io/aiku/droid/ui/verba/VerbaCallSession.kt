@@ -94,6 +94,7 @@ data class VerbaCall(
     @SerialName("host_user_id") val hostUserId: Long? = null,
     @SerialName("removed_user_ids") val removedUserIds: List<Long> = emptyList(),
     @SerialName("screen_share_blocked_identities") val screenShareBlockedIdentities: List<String> = emptyList(),
+    @SerialName("mic_blocked_identities") val micBlockedIdentities: List<String> = emptyList(),
 ) {
     val isVideo: Boolean get() = kind == KIND_VIDEO
 
@@ -180,7 +181,10 @@ suspend fun VerbaClient.decideGuest(callUlid: String, guestUlid: String, decisio
     postAs("calls/$callUlid/guests/$guestUlid", buildJsonObject { put("decision", decision.key) })
 
 suspend fun VerbaClient.hostAct(callUlid: String, action: VerbaHostAction): GoodsOutResult<VerbaCallEnvelope> = when (action) {
-    is VerbaHostAction.Mute -> postAs("calls/$callUlid/mute", buildJsonObject { put("identity", action.identity) })
+    is VerbaHostAction.Mute -> postAs("calls/$callUlid/mute", buildJsonObject {
+        put("identity", action.identity)
+        put("muted", action.isMuted)
+    })
     is VerbaHostAction.Remove -> postAs("calls/$callUlid/remove", buildJsonObject { put("identity", action.identity) })
     is VerbaHostAction.ScreenShare -> postAs("calls/$callUlid/screen-share", buildJsonObject {
         put("identity", action.identity)
@@ -188,6 +192,9 @@ suspend fun VerbaClient.hostAct(callUlid: String, action: VerbaHostAction): Good
     })
     is VerbaHostAction.MakeHost -> postAs("calls/$callUlid/host", buildJsonObject { put("user_id", action.userId) })
 }
+
+suspend fun VerbaClient.muteAll(callUlid: String, isMuted: Boolean): GoodsOutResult<VerbaCallEnvelope> =
+    postAs("calls/$callUlid/mute-all", buildJsonObject { put("muted", isMuted) })
 
 suspend fun VerbaClient.startRecording(callUlid: String, keepAudioMonths: Int): GoodsOutResult<VerbaCallEnvelope> =
     postAs("calls/$callUlid/recording", buildJsonObject { put("keep_audio_months", keepAudioMonths) })
@@ -276,6 +283,7 @@ data class VerbaCallUiState(
     val markedScreen: String? get() = sharedScreen?.identity
     val isSharerDrawingOff: Boolean get() = markedScreen in drawingOffBy
     val canDraw: Boolean get() = markedScreen != null && !isSharerDrawingOff
+    val isHostMuted: Boolean get() = VerbaHostRules.isMicBlocked(call, myIdentity)
 }
 
 data class VerbaCameraPreview(val video: VideoTrack? = null)
@@ -456,7 +464,7 @@ class VerbaCallEngine(
         scope.launch {
             when (val result = client.joinCall(callUlid)) {
                 is GoodsOutResult.Loaded -> enter(result.value)
-                is GoodsOutResult.Forbidden -> if (VerbaHostRules.isMeeting(mutableState.value.call) || isMeeting) removed(byName = null) else lose(VerbaCallProblem.Refused)
+                is GoodsOutResult.Forbidden -> if (VerbaHostRules.isJoinRefusedAsRemoved(result.reason)) removed(byName = null) else lose(VerbaCallProblem.Refused)
                 is GoodsOutResult.NotFound -> lose(VerbaCallProblem.Refused)
                 else -> lose(VerbaCallProblem.Unreachable)
             }
@@ -483,9 +491,19 @@ class VerbaCallEngine(
 
     fun toggleMicrophone() {
         val next = !mutableState.value.isMicrophoneOn
+        if (next && isHostMutedHere()) {
+            return
+        }
         mutableState.update { it.copy(isMicrophoneOn = next) }
-        scope.launch { microphoneChanges.withLock { applyMicrophone() } }
+        scope.launch {
+            microphoneChanges.withLock { applyMicrophone() }
+            refreshPeople()
+        }
     }
+
+    private fun myCallIdentity(): String = mutableState.value.myIdentity.ifBlank { myId.takeIf { it > 0 }?.toString().orEmpty() }
+
+    private fun isHostMutedHere(): Boolean = !VerbaHostRules.mayTurnMicrophoneOn(mutableState.value.call, myCallIdentity())
 
     fun chooseMicrophoneCleaning(cleaning: VerbaMicrophoneCleaning) {
         backgrounds.microphoneCleaning = cleaning
@@ -502,7 +520,15 @@ class VerbaCallEngine(
     }
 
     private suspend fun applyMicrophone() {
-        runCatching { room?.localParticipant?.setMicrophoneEnabled(mutableState.value.isMicrophoneOn) }
+        if (isHostMutedHere()) {
+            mutableState.update { it.copy(isMicrophoneOn = false) }
+        }
+        val local = room?.localParticipant ?: return
+        val isWanted = mutableState.value.isMicrophoneOn
+        val isApplied = runCatching { local.setMicrophoneEnabled(isWanted) }.getOrDefault(false)
+        if (!isApplied && isWanted) {
+            mutableState.update { it.copy(isMicrophoneOn = local.isMicrophoneEnabled) }
+        }
     }
 
     fun toggleCamera() {
@@ -588,6 +614,14 @@ class VerbaCallEngine(
 
     suspend fun actAsHost(action: VerbaHostAction): VerbaChangeOutcome {
         val result = client.hostAct(callUlid, action)
+        if (result is GoodsOutResult.Loaded) {
+            applyCall(result.value.call)
+        }
+        return VerbaChatViewModel.changeOutcomeOf(result)
+    }
+
+    suspend fun muteAll(isMuted: Boolean): VerbaChangeOutcome {
+        val result = client.muteAll(callUlid, isMuted)
         if (result is GoodsOutResult.Loaded) {
             applyCall(result.value.call)
         }
@@ -695,13 +729,7 @@ class VerbaCallEngine(
 
     private fun receiveHostNotice(notice: VerbaHostNotice) {
         when (notice.kind) {
-            VerbaHostNoticeKind.Muted -> {
-                mutableState.update { it.copy(isMicrophoneOn = false) }
-                scope.launch {
-                    microphoneChanges.withLock { applyMicrophone() }
-                    refreshPeople()
-                }
-            }
+            VerbaHostNoticeKind.Muted, VerbaHostNoticeKind.Unmuted -> turnMicrophoneOff()
             VerbaHostNoticeKind.Removed -> {
                 removed(byName = notice.by)
                 return
@@ -709,6 +737,14 @@ class VerbaCallEngine(
             VerbaHostNoticeKind.ScreenShareStopped, VerbaHostNoticeKind.ScreenShareAllowed -> Unit
         }
         hostNoticeFlow.tryEmit(notice)
+    }
+
+    private fun turnMicrophoneOff() {
+        mutableState.update { it.copy(isMicrophoneOn = false) }
+        scope.launch {
+            microphoneChanges.withLock { applyMicrophone() }
+            refreshPeople()
+        }
     }
 
     private fun removed(byName: String?) {
@@ -913,6 +949,9 @@ class VerbaCallEngine(
             removed(byName = null)
             return
         }
+        if (mutableState.value.isMicrophoneOn && isHostMutedHere()) {
+            turnMicrophoneOff()
+        }
         val phase = mutableState.value.phase
         when {
             call.endedAt != null -> finish(wasUnanswered = call.answeredAt == null)
@@ -934,7 +973,7 @@ class VerbaCallEngine(
             val join = VerbaCallHandoff.take(callUlid) ?: when (val result = client.joinCall(callUlid)) {
                 is GoodsOutResult.Loaded -> result.value
                 else -> {
-                    fail()
+                    if (result is GoodsOutResult.Forbidden && VerbaHostRules.isJoinRefusedAsRemoved(result.reason)) removed(byName = null) else fail()
                     return@launch
                 }
             }

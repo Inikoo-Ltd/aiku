@@ -1344,5 +1344,11 @@
     "Stop screen share": "停止屏幕共享",
     "The host": "主持人",
     "The host stopped your screen share.": "主持人已停止你的屏幕共享。",
-    "The host removed you from this meeting.": "主持人已将你移出此会议。"
+    "The host removed you from this meeting.": "主持人已将你移出此会议。",
+    ":name let you speak again.": ":name 已允许你再次发言。",
+    "Let everyone speak": "允许所有人发言",
+    "Let speak": "允许发言",
+    "Mute all": "全员静音",
+    "Muted by the host": "已被主持人静音",
+    "The host muted you.": "主持人已将你静音。"
 }

@@ -1344,5 +1344,11 @@
     "Stop screen share": "画面共有を停止",
     "The host": "ホスト",
     "The host stopped your screen share.": "ホストがあなたの画面共有を停止しました。",
-    "The host removed you from this meeting.": "ホストがあなたをこの会議から外しました。"
+    "The host removed you from this meeting.": "ホストがあなたをこの会議から外しました。",
+    ":name let you speak again.": ":name があなたの発言を再び許可しました。",
+    "Let everyone speak": "全員の発言を許可",
+    "Let speak": "発言を許可",
+    "Mute all": "全員をミュート",
+    "Muted by the host": "ホストによりミュート中",
+    "The host muted you.": "ホストがあなたをミュートしました。"
 }

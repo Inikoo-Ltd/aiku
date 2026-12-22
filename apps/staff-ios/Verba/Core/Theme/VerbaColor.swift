@@ -44,6 +44,9 @@ enum VerbaColor {
     static let callControl = Color.white.opacity(0.08)
     static let callPositive = Color(hex: 0x6EDDB0)
     static let callRecording = Color(hex: 0xF07A98)
+    static let callHostMuted = Color(hex: 0xF59E0B)
+    static let callHostMutedInk = Color(hex: 0x241400)
+    static let callSelfMuted = Color(hex: 0xDC2626)
 
     static let avatarColours: [Color] = [
         Color(hex: 0x7AA6D8), Color(hex: 0xB07CC6), Color(hex: 0x6AA57C), Color(hex: 0xD97757),

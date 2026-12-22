@@ -1384,5 +1384,11 @@
     "Stop screen share": "Oprește partajarea ecranului",
     "The host": "Gazda",
     "The host stopped your screen share.": "Gazda a oprit partajarea ecranului dvs.",
-    "The host removed you from this meeting.": "Gazda te-a eliminat din această întâlnire."
+    "The host removed you from this meeting.": "Gazda te-a eliminat din această întâlnire.",
+    ":name let you speak again.": ":name vă permite din nou să vorbiți.",
+    "Let everyone speak": "Lasă pe toată lumea să vorbească",
+    "Let speak": "Lasă să vorbească",
+    "Mute all": "Dezactivează microfonul tuturor",
+    "Muted by the host": "Microfon dezactivat de gazdă",
+    "The host muted you.": "Gazda v-a dezactivat microfonul."
 }

@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s さんが画面共有を再び許可しました。</string>
     <string name="verba_call_host_removed_you">%1$s さんがあなたを会議から退出させました。</string>
     <string name="verba_call_removed_by_host">ホストがあなたをこの会議から退出させました。</string>
+    <string name="verba_call_muted_by_host">ホストによりミュート</string>
+    <string name="verba_call_let_speak">発言を許可</string>
+    <string name="verba_call_mute_all">全員をミュート</string>
+    <string name="verba_call_let_everyone_speak">全員の発言を許可</string>
+    <string name="verba_call_host_let_you_speak">%1$s さんが再び発言を許可しました。</string>
+    <string name="verba_call_host_muted_you_note">ホストがあなたをミュートしました。</string>
 </resources>

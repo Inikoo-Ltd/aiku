@@ -1364,5 +1364,11 @@
     "Stop screen share": "Stoppa skärmdelning",
     "The host": "Värden",
     "The host stopped your screen share.": "Värden stoppade din skärmdelning.",
-    "The host removed you from this meeting.": "Värden tog bort dig från det här mötet."
+    "The host removed you from this meeting.": "Värden tog bort dig från det här mötet.",
+    ":name let you speak again.": ":name lät dig tala igen.",
+    "Let everyone speak": "Låt alla tala",
+    "Let speak": "Låt tala",
+    "Mute all": "Stäng av allas mikrofon",
+    "Muted by the host": "Avstängd av värden",
+    "The host muted you.": "Värden stängde av din mikrofon."
 }

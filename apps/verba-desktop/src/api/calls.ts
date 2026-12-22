@@ -43,6 +43,7 @@ export interface StaffCall {
     host_user_id?: number | null
     removed_user_ids?: number[]
     screen_share_blocked_identities?: string[]
+    mic_blocked_identities?: string[]
 }
 
 export interface CallConnection {
@@ -117,7 +118,9 @@ export const pingCall = (ulid: string, quality?: Record<string, unknown>) => api
 
 export const lockCall = (ulid: string, locked: boolean) => apiRequest<{ call: StaffCall }>("POST", `verba/calls/${ulid}/lock`, { locked }).then((response) => response.call)
 
-export const muteInCall = (ulid: string, identity: string) => apiRequest<{ call: StaffCall }>("POST", `verba/calls/${ulid}/mute`, { identity }).then((response) => response.call)
+export const muteInCall = (ulid: string, identity: string, muted = true) => apiRequest<{ call: StaffCall }>("POST", `verba/calls/${ulid}/mute`, { identity, muted }).then((response) => response.call)
+
+export const muteAllInCall = (ulid: string, muted: boolean) => apiRequest<{ call: StaffCall }>("POST", `verba/calls/${ulid}/mute-all`, { muted }).then((response) => response.call)
 
 export const removeFromCall = (ulid: string, identity: string) => apiRequest<{ call: StaffCall }>("POST", `verba/calls/${ulid}/remove`, { identity }).then((response) => response.call)
 
