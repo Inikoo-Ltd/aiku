@@ -315,6 +315,9 @@ trait CalculatesOrgStockHistories
      * Stock that comes back on an empty shelf takes the last purchase price of that moment: the price
      * at the end of the day already has a packing conversion booked later that day, which the
      * conversion's own row then applied a second time (CGDB-05 in Aroma, 145 GBP valued at 1.65).
+     * A move between locations is an out row and an in row, in either order: the goods are the same, so
+     * their layers stay as they are. Taking the oldest layers out and booking the stock back at the average
+     * of the rest cost SRBL-44 in AW 2,281 GBP in one move of 168 out of 317.
      */
     protected function applyMovementToValuation(array &$state, object $movement, OrgStock $orgStock): void
     {
@@ -336,6 +339,11 @@ trait CalculatesOrgStockHistories
         }
         if ($movement->reason == OrgStockMovementReasonEnum::REVALUATION) {
             $this->applyRevaluation($state, (float)$movement->cost_per_sku);
+
+            return;
+        }
+        if ($movement->type == OrgStockMovementTypeEnum::LOCATION_TRANSFER) {
+            $state['onHand'] += $quantity;
 
             return;
         }

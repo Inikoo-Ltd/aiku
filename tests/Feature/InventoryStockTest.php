@@ -759,6 +759,37 @@ describe('packing change guard', function () {
         'a purchase a minute later'           => [[['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 36], ['cost_per_sku' => 6.04, 'org_amount' => 217.44]], 72, 5.04],
     ]);
 
+    test('stock moved to another location keeps its cost', function (int $moved) {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $warehouse = createWarehouse();
+        $shelf     = StoreLocationOrgStock::make()->action($orgStock, StoreLocation::make()->action($warehouse, Location::factory()->definition()), []);
+        $elsewhere = StoreLocationOrgStock::make()->action($orgStock, StoreLocation::make()->action($warehouse, Location::factory()->definition()), []);
+        OrgStockMovement::where('org_stock_id', $orgStock->id)->update(['date' => now()->subDays(6)]);
+
+        foreach ([[1, 5], [2, 4]] as [$cost, $daysAgo]) {
+            StoreOrgStockMovement::make()->action($orgStock, $shelf->location, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 10])
+                ->update(['cost_per_sku' => $cost, 'org_amount' => 10 * $cost, 'date' => now()->subDays($daysAgo)]);
+        }
+
+        \App\Actions\Inventory\LocationOrgStock\MoveOrgStockToOtherLocation::make()->action($shelf->refresh(), $elsewhere->refresh(), ['quantity' => $moved]);
+        $arrival = OrgStockMovement::where('org_stock_id', $orgStock->id)->where('type', OrgStockMovementTypeEnum::LOCATION_TRANSFER)->where('quantity', '>', 0)->sole();
+
+        expect((float) $arrival->running_fifo_value)->toEqualWithDelta(30, 0.01);
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+        expect((float) $arrival->refresh()->running_fifo_value)->toEqualWithDelta(30, 0.01)
+            ->and((float) $orgStock->refresh()->sku_value)->toEqualWithDelta(1.5, 0.000001);
+
+        $dayTheOldPurchaseRanOut = (object) ['date' => now()->toDateString(), 'previous_fifo_per_sku' => 1.5, 'quantity_in_locations' => 10, 'previous_quantity' => 20, 'quantity_two_days_before' => 20];
+        \App\Actions\Inventory\OrgStock\UI\IndexOrgStockFifoChanges::make()->addReasons(collect([$dayTheOldPurchaseRanOut]), $orgStock);
+        expect($dayTheOldPurchaseRanOut->reasons)->toBe([['key' => 'older_purchase_ran_out']]);
+    })->with(['all of it' => 20, 'part of it' => 12]);
+
     test('staff who edit the organisation accounting revalue an sko from its page, others are refused, HELP-5221', function () {
         $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
 
