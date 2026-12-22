@@ -107,10 +107,6 @@ class IndexPalletsInDelivery extends OrgAction
             $table->withEmptyState($emptyStateData)
                 ->withModelOperations($modelOperations);
 
-
-            // $table->column(key: 'id', label: __('Id'), canBeHidden: false, sortable: true, searchable: true);
-
-
             if ($palletDelivery->state == PalletDeliveryStateEnum::IN_PROCESS) {
                 $table->column(key: 'type', label: __('Type'), canBeHidden: false, sortable: true, searchable: true);
             } else {

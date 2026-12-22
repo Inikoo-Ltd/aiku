@@ -147,7 +147,6 @@ class ShowPalletDeliveryDeleted extends OrgAction
                     $request->route()->originalParameters()
                 ),
                 'pageHead'    => [
-                    // 'container' => $container,
                     'title'         => $palletDelivery->reference,
                     'icon'          => [
                         'icon'  => ['fal', 'fa-truck-couch'],
@@ -156,7 +155,6 @@ class ShowPalletDeliveryDeleted extends OrgAction
                     'subNavigation' => $subNavigation,
                     'model'         => __('pallet delivery'),
                     'iconRight'     => $palletDelivery->state->stateIcon()[$palletDelivery->state->value],
-                    // 'actions'       => $actions,
                 ],
 
                 'can_edit_transactions' => true,

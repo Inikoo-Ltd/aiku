@@ -38,10 +38,6 @@ class IndexRecurringBillTransactions extends OrgAction
         $queryBuilder->leftjoin('fulfilment_customers', 'recurring_bill_transactions.fulfilment_customer_id', '=', 'fulfilment_customers.id');
         $queryBuilder->leftjoin('fulfilments', 'recurring_bill_transactions.fulfilment_id', '=', 'fulfilments.id');
 
-
-
-        // $queryBuilder->leftjoin('organisations', 'recurring_bill_transactions.organisation_id', '=', 'organisations.id');
-
         $queryBuilder
             ->defaultSort('recurring_bill_transactions.id')
             ->select([
@@ -71,7 +67,6 @@ class IndexRecurringBillTransactions extends OrgAction
 
                 'fulfilment_customers.slug as fulfilment_customer_slug',
                 'fulfilments.slug as fulfilment_slug',
-              //  'organisations.slug as organisation_slug',
 
                 'recurring_bill_transactions.temporal_quantity',
                 'recurring_bill_transactions.quantity',
@@ -109,7 +104,6 @@ class IndexRecurringBillTransactions extends OrgAction
                 ->column(key: 'type', label: __('Type'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'description', label: __('Description'))
                 ->column(key: 'asset_code', label: __('billable'), canBeHidden: false, sortable: true, searchable: true)
-             //   ->column(key: 'asset_name', label: __('rental name'))
                 ->column(key: 'asset_price', label: __('base price'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'quantity', label: __('quantity'), align: 'right')
                 ->column(key: 'total', label: __('net'), canBeHidden: false, sortable: true, searchable: true, className: 'text-right font-mono')

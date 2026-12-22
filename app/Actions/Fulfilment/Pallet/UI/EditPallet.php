@@ -73,7 +73,6 @@ class EditPallet extends OrgAction
                 'placeholder'   => __('Add note to pallet'),
                 'label'   => __('notes'),
                 'value'   => $pallet->notes,
-                // 'required' => true
             ],
 
 

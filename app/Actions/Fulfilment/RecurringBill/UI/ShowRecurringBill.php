@@ -137,7 +137,6 @@ class ShowRecurringBill extends OrgAction
             ];
         }
 
-        //   dd($recurringBill->end_date);
         return Inertia::render(
             'Org/Fulfilment/RecurringBill',
             [
