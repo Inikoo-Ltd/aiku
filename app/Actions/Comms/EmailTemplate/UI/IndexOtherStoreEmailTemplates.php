@@ -41,8 +41,6 @@ class IndexOtherStoreEmailTemplates extends OrgAction
             ->where('email_templates.builder', EmailTemplateBuilderEnum::BEEFREE->value)
             ->where('email_templates.state', EmailTemplateStateEnum::ACTIVE->value)
             ->commonOutbox($isCommonOutbox);
-        // ->whereNotNull('email_templates.compiled_layout')
-        // ->where('email_templates.compiled_layout', '!=', '');
 
         $queryBuilder
             ->select([
