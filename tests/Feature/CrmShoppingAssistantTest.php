@@ -5132,6 +5132,41 @@ test('a premium or replacement delivery note only waits for the older premium an
     Carbon::setTestNow();
 });
 
+test('no dispatch estimate falls inside a company closure, the pace comes from the week before it, and waiting through it is not overdue', function () {
+    $warehouse = createWarehouse();
+    $timezone  = $warehouse->organisation->timezone?->name ?? 'UTC';
+    $closure   = $warehouse->organisation->holidays()->create([
+        'group_id' => $warehouse->group_id,
+        'type'     => \App\Enums\HumanResources\Holiday\HolidayTypeEnum::COMPANY->value,
+        'year'     => 2026,
+        'label'    => 'Winter closure',
+        'from'     => '2026-12-24',
+        'to'       => '2027-01-01',
+    ]);
+    $outlook  = GetOrderDispatchOutlook::make();
+    $at       = fn (string $when) => Carbon::parse($when, $timezone);
+    $call     = fn (Closure $callback) => $callback->call($outlook);
+    $closures = $call(fn () => $this->closures($warehouse->organisation_id, $at('2026-12-22 10:00')));
+    $day      = fn (string $now, int $days) => $call(fn () => $this->workingDaysFrom($at($now), $days, $timezone, $closures))->toDateString();
+
+    expect($day('2026-12-22 15:00', 0))->toBe('2026-12-22')
+        ->and($day('2026-12-22 15:00', 1))->toBe('2026-12-23')
+        ->and($day('2026-12-22 15:00', 2))->toBe('2027-01-04')
+        ->and($day('2026-12-23 09:00', 0))->toBe('2026-12-23')
+        ->and($day('2026-12-23 11:30', 0))->toBe('2027-01-04')
+        ->and($day('2026-12-29 10:00', 1))->toBe('2027-01-05')
+        ->and($call(fn () => $this->closedDaysBetween($at('2026-12-22 10:00'), $at('2027-01-04 10:00'), $timezone, $closures)))->toBe(9);
+
+    $paceAsOf = fn (string $now) => $call(fn () => $this->paceAsOf($at($now), $timezone, $closures))?->setTimezone($timezone)->toDateString();
+
+    expect($paceAsOf('2026-12-22 10:00'))->toBeNull()
+        ->and($paceAsOf('2026-12-30 10:00'))->toBe('2026-12-24')
+        ->and($paceAsOf('2027-01-04 09:00'))->toBe('2026-12-24')
+        ->and($paceAsOf('2027-01-11 09:00'))->toBeNull();
+
+    $closure->delete();
+});
+
 test('coming soon lists, by family name only, the new ranges whose stock is on an open order (submitted counts), never one made for a customer or one with nothing on its way', function () {
     $department = $this->shop->productCategories()->where('type', \App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::DEPARTMENT)->first();
     $family     = fn (string $name) => \App\Actions\Catalogue\ProductCategory\StoreProductCategory::make()->action($department, array_merge(\App\Models\Catalogue\ProductCategory::factory()->definition(), ['type' => \App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::FAMILY->value, 'name' => $name]));

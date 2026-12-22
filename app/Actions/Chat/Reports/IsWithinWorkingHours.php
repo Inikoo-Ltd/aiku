@@ -12,6 +12,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\Holiday;
 use App\Models\HumanResources\WorkScheduleDay;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -65,14 +66,14 @@ class IsWithinWorkingHours
      * The agent's contracted hours are the truth when HR holds them, because they carry
      * the days somebody does not work and their breaks. Without them the shop's work schedule
      * answers (its own, else its organisation's: the same hours the chat widget shows), and
-     * without one a plain weekday eight to four. A public holiday of the shop's organisation
-     * is never working time.
+     * without one a plain weekday eight to four. A public holiday or a company closure of the
+     * shop's organisation is never working time.
      */
     public function handle(Shop $shop, Carbon $at, ?Employee $employee = null): bool
     {
         $local = $at->copy()->setTimezone($shop->timezoneName());
 
-        if ($this->isPublicHoliday($shop, $local)) {
+        if ($this->isClosedDay($shop, $local)) {
             return false;
         }
 
@@ -98,7 +99,7 @@ class IsWithinWorkingHours
     }
 
     /**
-     * When the shop is next open after a moment, skipping public holidays: later today when it
+     * When the shop is next open after a moment, skipping public holidays and company closures: later today when it
      * has not opened yet, else the first working day after. Null when nothing opens in the
      * next five weeks, which only a schedule with no working day at all can cause.
      *
@@ -112,7 +113,7 @@ class IsWithinWorkingHours
             $date = $local->copy()->startOfDay()->addDays($offset);
             $day  = $this->dayHours(null, $shop, (int) $date->isoWeekday());
 
-            if (!$day || $this->isPublicHoliday($shop, $date)) {
+            if (!$day || $this->isClosedDay($shop, $date)) {
                 continue;
             }
 
@@ -182,17 +183,20 @@ class IsWithinWorkingHours
         return self::$shopWeeks[$shop] ??= $shop->getEffectiveWorkSchedule()['schedule']?->days()->get() ?? collect();
     }
 
-    private function isPublicHoliday(Shop $shop, Carbon $local): bool
+    private function isClosedDay(Shop $shop, Carbon $local): bool
     {
-        return $this->publicHoliday($shop, $local) !== null;
+        return $this->holidaysOn($shop, $local)->exists();
     }
 
     public function publicHoliday(Shop $shop, Carbon $local): ?Holiday
     {
+        return $this->holidaysOn($shop, $local)->where('type', HolidayTypeEnum::PUBLIC)->first();
+    }
+
+    private function holidaysOn(Shop $shop, Carbon $local): HasMany
+    {
         return $shop->organisation->holidays()
-            ->where('type', HolidayTypeEnum::PUBLIC)
             ->whereDate('from', '<=', $local->toDateString())
-            ->whereDate('to', '>=', $local->toDateString())
-            ->first();
+            ->whereDate('to', '>=', $local->toDateString());
     }
 }

@@ -8,8 +8,10 @@
 
 namespace App\Actions\CRM\ShoppingAssistant;
 
+use App\Actions\Chat\ChatSession\SendOutOfHoursReply;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
 use App\Actions\Comms\Email\SendChatNotificationToCustomer;
+use App\Actions\HumanResources\WorkSchedule\GetChatConfig;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
@@ -72,10 +74,10 @@ class TellShoppingAssistantCustomersTeamIsAway
         $locale   = $conversation->language_code;
         $customer = $conversation->customer;
         $shop     = $customer->shop;
-        $hours    = IsWithinWorkingHours::make()->chatHours();
-        $opening  = $hours->handle($shop, now()) ? null : $hours->nextOpening($shop, now());
+        $isOpen   = SendOutOfHoursReply::holidayEndsAt($shop) === null && IsWithinWorkingHours::make()->chatHours()->handle($shop, now());
+        $opening  = $isOpen ? null : GetChatConfig::make()->nextOpening($shop);
         $replace  = $opening ? [
-            'day'  => $opening['opens']->copy()->locale($locale)->isoFormat('dddd'),
+            'day'  => HandOverShoppingAssistantConversation::openingDay($opening['opens'], $locale),
             'time' => $shop->organisation->formatClockTime($opening['opens']),
         ] : [];
 

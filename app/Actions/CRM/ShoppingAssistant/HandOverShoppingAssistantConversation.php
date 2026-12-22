@@ -10,7 +10,7 @@ namespace App\Actions\CRM\ShoppingAssistant;
 
 use App\Actions\Chat\ChatSession\SendChatMessage;
 use App\Actions\Chat\ChatSession\StoreChatSession;
-use App\Actions\Chat\Reports\IsWithinWorkingHours;
+use App\Actions\HumanResources\WorkSchedule\GetChatConfig;
 use App\Enums\CRM\Livechat\ChatChannelEnum;
 use App\Enums\CRM\Livechat\ChatMessageTypeEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
@@ -25,6 +25,7 @@ use App\Models\CRM\ShoppingAssistant\ShoppingAssistantConversation;
 use App\Models\CRM\ShoppingAssistant\ShoppingAssistantHandOver;
 use App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage;
 use App\Models\Web\Website;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -362,13 +363,21 @@ class HandOverShoppingAssistantConversation
         return $message;
     }
 
+    /**
+     * The weekday alone within the week, with its date when it is further away.
+     */
+    public static function openingDay(Carbon $opens, ?string $locale): string
+    {
+        return $opens->copy()->locale($locale ?? 'en')->isoFormat($opens->gt(now()->addDays(6)) ? 'dddd D MMMM' : 'dddd');
+    }
+
     private function whenTheyReply(ShoppingAssistantConversation $conversation, ShoppingAssistantHandOverRouteEnum $route, bool $inHours): string
     {
         $locale  = $conversation->language_code;
         $shop    = $conversation->shop;
-        $opening = $inHours ? null : IsWithinWorkingHours::make()->chatHours()->nextOpening($shop, now());
+        $opening = $inHours ? null : GetChatConfig::make()->nextOpening($shop);
         $replace = $opening ? [
-            'day'  => $opening['opens']->copy()->locale($locale)->isoFormat('dddd'),
+            'day'  => self::openingDay($opening['opens'], $locale),
             'time' => $shop->organisation->formatClockTime($opening['opens']),
         ] : [];
 
