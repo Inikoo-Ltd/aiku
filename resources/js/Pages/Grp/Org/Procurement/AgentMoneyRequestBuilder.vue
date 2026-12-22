@@ -402,7 +402,7 @@ const sending = ref(false)
 const sendError = ref<string | null>(null)
 const sendBarEnd = ref<HTMLElement | null>(null)
 const isSendBarFloating = ref(false)
-useIntersectionObserver(sendBarEnd, ([entry]) => (isSendBarFloating.value = !entry.isIntersecting))
+useIntersectionObserver(sendBarEnd, ([entry]) => (isSendBarFloating.value = !entry.isIntersecting), { threshold: 0.1 })
 
 const advanceMessages = reactive<Record<number, { text: string; isError: boolean }>>({})
 
