@@ -145,7 +145,6 @@ const props = defineProps<{
 	channels: object
 	count_product_not_synced: number
 
-	// inactive: {}
 	product_count: number
 	download_portfolio_customer_sales_channel_url: string | null
 	last_created_at_download_portfolio_customer_sales_channel: string | null
@@ -457,7 +456,6 @@ watch(
 
 // Section: Bulk upload to Shopify/Ebay/etc
 const isLoadingBulkDeleteUpload = ref(false)
-// const selectedPortfoliosToSync = ref([])
 const bulkUpload = () => {
 	router[props.routes.bulk_upload.method || "post"](
 		route(props.routes.bulk_upload.name, props.routes.bulk_upload.parameters),
@@ -466,12 +464,10 @@ const bulkUpload = () => {
 		},
 		{
 			preserveScroll: true,
-			// onBefore: () => isLoadingUpload.value = true,
 			onStart: () => {
 				isLoadingBulkDeleteUpload.value = true
 			},
 			onSuccess: () => {
-				// set(progressToUploadToShopify.value, [product.id], 'loading')
 			},
 			onFinish: () => {
 				isLoadingBulkDeleteUpload.value = false
@@ -2723,20 +2719,6 @@ const layout = inject("layout", layoutStructure)
 						</div>
 
 						<!-- Progress Bar -->
-						<!--						<div class="mt-4 px-4">
-							<PureProgressBar
-								v-if="uploadProgressData.total > 0"
-								:progressBars="uploadProgressData" />
-							<div
-								v-else
-								class="flex items-center justify-center gap-2 text-gray-500">
-								<FontAwesomeIcon
-									icon="fas fa-spinner"
-									class="animate-spin"
-									aria-hidden="true" />
-								<span>{{ ctrans("Preparing...") }}</span>
-							</div>
-						</div>-->
 
 						<div
 							v-if="

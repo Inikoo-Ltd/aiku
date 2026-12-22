@@ -159,7 +159,6 @@ watch(
             for="business-name"
             class="capitalize block text-sm font-medium text-gray-700"
         >
-            <!-- <FontAwesomeIcon icon="fas fa-asterisk" class="text-red-500 text-xxs" fixed-width aria-hidden="true" /> -->
             {{  registration_settings.company_name_label ??  ctrans("Business Name") }}
         </label>
         <div class="mt-2">

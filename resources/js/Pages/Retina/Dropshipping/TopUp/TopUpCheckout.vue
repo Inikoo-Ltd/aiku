@@ -116,7 +116,6 @@ onMounted(async () => {
         return
     }
 
-    // isLoading.value = true
     const checkout = await loadCheckoutWebComponents({
         paymentSession: props.checkout_com_data?.data,
         publicKey: props.checkout_com_data.public_key,

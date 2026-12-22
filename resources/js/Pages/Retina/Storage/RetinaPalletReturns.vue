@@ -24,10 +24,6 @@ library.add(faNarwhal, faSeedling, faShare, faSpellCheck, faTruck, faCheck, faCh
 const props = defineProps<{
     title: string,
     pageHead: {},
-    // tabs: {
-    //     current: string
-    //     navigation: {}
-    // }
     data: {}
 }>()
 
@@ -52,7 +48,6 @@ function setIsOpen(value) {
 }
 
 const webUserForm = useForm({
-    // username: props["customer"].email,
     username: null,
     password: null,
 })
@@ -82,7 +77,6 @@ const warehouseChange = (value) => {
 
 <template>
     <Head :title="capitalize(title)" />
-    <!-- <pre>{{ usePage().props.data }}</pre> -->
     <PageHeading :data="pageHead">
         <template #button-create-delivery="{ action }">
             <div v-if="action.options.warehouses.data.length > 1" class="relative">

@@ -24,7 +24,6 @@ import { get } from "lodash-es"
 library.add(faEnvelope, faUser, faAsterisk, faExclamationTriangle, faInfoCircle, faPhone, faBuilding, faGlobe)
 
 // Set default layout
-// defineOptions({ layout: RetinaShowIris })
 const props = defineProps<{
   	requiresPhoneNumber: boolean,
 	countriesAddressData: {},
@@ -54,7 +53,6 @@ const props = defineProps<{
 const initialPollReplies = props.polls.map((poll) => ({
 	...poll,
 	answer: poll.type === "option" ? null : "",
-	// is_required: poll.in_registration_required,
 }))
 
 

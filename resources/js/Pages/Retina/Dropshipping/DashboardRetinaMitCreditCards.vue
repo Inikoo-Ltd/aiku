@@ -113,7 +113,6 @@ const page = usePage<PagePropsWithFlash>();
               <td class="whitespace-nowrap px-3 py-5 text-sm text-gray-500">{{ useFormatTime(card.processed_at) }}</td>
 
               <td class="relative whitespace-nowrap py-5 pl-3 pr-4 text-right text-sm font-medium sm:pr-0 space-y-2 space-x-2">
-                <!-- <pre>{{ card }}</pre> -->
                 <ModalConfirmationDelete
                     :routeDelete="{
                       name: delete_route.name,

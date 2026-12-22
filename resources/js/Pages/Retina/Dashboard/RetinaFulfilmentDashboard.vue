@@ -142,10 +142,6 @@ const optionRadio = [
 		value: "items_storage",
 		label: ctrans("Dropshipping"),
 	},
-	/*    {
-            value: 'dropshipping',
-            label: ctrans('Dropshipping')
-        },*/
 	{
 		value: "space_rental",
 		label: ctrans("Space (Parking)"),
@@ -153,12 +149,6 @@ const optionRadio = [
 ]
 
 const isLoading = ref<string | boolean>(false)
-// const tabs = {
-// 	pallets_storage: true,
-// 	items_storage: true,
-// 	dropshipping: false,
-// 	space_rental: true,
-// }
 const radioValue = ref<string[]>(
 	Object.keys(props?.data?.fulfilment_customer?.radioTabs).filter(
 		(key) => props?.data?.fulfilment_customer?.radioTabs[key]
@@ -215,7 +205,6 @@ const radioValue = ref<string[]>(
 				</div>
 			</div>
 
-			<!-- <TabSelector :optionRadio="optionRadio" :radioValue="radioValue" :updateRoute="data.updateRoute" /> -->
 			<div class="grid md:grid-cols-2 gap-y-2 gap-x-1 sm:gap-x-2">
 				<div
 					v-for="radio in optionRadio"
@@ -243,7 +232,6 @@ const radioValue = ref<string[]>(
 				<div
 					v-if="data?.recurring_bill"
 					class="block group relative w-full gap-x-2 border border-gray-300 px-4 py-4 rounded-lg mb-4">
-					<!-- <FontAwesomeIcon icon='fal fa-receipt' class='text-3xl text-gray-400' fixed-width aria-hidden='true' /> -->
 					<div
 						class="pl-2 leading-none text-lg"
 						:style="{

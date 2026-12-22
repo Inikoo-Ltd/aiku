@@ -122,13 +122,6 @@ const closePage = () => {
 						You can close this page and go back to your previous page.
 					</div>
 
-					<!-- <div class="mx-auto w-fit mt-2">
-						<Button
-							label="Close page"
-							type="gray"
-							@click="closePage()"
-						/>
-					</div> -->
 				</div>
 
 			</div>
