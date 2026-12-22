@@ -25,7 +25,6 @@ library.add(
 )
 
 const layout = useLayoutStore()
-// console.log(layout.navigation?.[layout.currentParentModule]?.subNav)
 
 
 

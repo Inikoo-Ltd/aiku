@@ -97,7 +97,6 @@ const navigateToShoware = (showare: typeof sortedShowareList.value[number]) => {
             visitNormally()
         }
     } else if (paramsLength === 3 && layout.currentParams?.website) {
-        // const targetWebsite = layout.organisationsState?.[showare.org_slug || '']?.currentWebsite
         const targetWebsite = get(layout, ['organisationsState', showare.org_slug, 'currentWebsite'], null)
 
         if (layout.currentParams?.organisation && props.navKey === 'fulfilment') {
@@ -157,7 +156,6 @@ const navigateToShoware = (showare: typeof sortedShowareList.value[number]) => {
         <!-- List -->
         <div class="max-h-96 overflow-y-auto space-y-1.5 pr-1">
             <template v-for="(showare, idxSH) in sortedShowareList" :key="showare.id || idxSH">
-                <!-- {{showare}} -->
                 <MenuItem v-if="showare.state != 'closed'" v-slot="{ active }" as="div"
                     @click="() => navigateToShoware(showare)" :class="[
                         showare.slug == layout.organisationsState?.[layout.currentParams.organisation]?.[`current${capitalize(navKey)}`] && (navKey == layout.organisationsState?.[layout.currentParams.organisation]?.currentType)

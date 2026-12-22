@@ -146,8 +146,6 @@ const getTooltip = (subSection: SubSection) => {
                     ? 'bottomNavigationActive'
                     : 'bottomNavigation'
             ]" />
-            <!-- {{ route(subSection.route.name, subSection.route.parameters) }} -->
-            <!-- <FontAwesomeIcon :icon="subSection.icon" fixed-width class="h-5 lg:h-3.5 w-auto group-hover:opacity-100 opacity-70 transition duration-100 ease-in-out" aria-hidden="true" /> -->
             <LoadingIcon v-if="isLoading === 'subSection' + idxSubSec" class="h-5 lg:h-3.5 w-auto " />
             <FontAwesomeLayers v-else-if="subSection.icon_layers" class="inline-block shrink-0 h-5 w-5 lg:h-4 lg:w-4 mr-1 text-base lg:text-sm group-hover:opacity-100 opacity-70" aria-hidden="true">
                 <FontAwesomeIcon :icon="subSection.icon_layers[0]" transform="shrink-2 left-2 up-1" />

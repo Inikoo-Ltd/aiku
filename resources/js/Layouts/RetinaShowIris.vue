@@ -8,7 +8,6 @@ import { useColorTheme } from '@/Composables/useStockList'
 import { usePage } from '@inertiajs/vue3'
 import ScreenWarning from '@/Components/Utils/ScreenWarning.vue'
 import { onMounted, provide, ref } from 'vue'
-// import { useIrisLayoutStore } from "@/Stores/irisLayout"
 import { irisStyleVariables } from '@/Composables/Workshop'
 import { ctrans } from '@/Composables/useTrans'
 import Modal from '@/Components/Utils/Modal.vue'
@@ -30,7 +29,6 @@ initialiseIrisApp()  // Init Iris app
 initialiseRetinaApp()  // Init Retina app
 
 const props = defineProps<{}>()
-// const layout = useIrisLayoutStore()
 const layout = useLayoutStore()
 provide('layout', layout)
 

@@ -9,7 +9,6 @@
 import { inject, onMounted } from "vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBoxUsd, faParking, faUsersCog, faLightbulb, faUserHardHat, faUser, faInventory, faConveyorBeltAlt, faChevronDown, faPalletAlt, faUserFriends } from "@fal"
-// import { useLayoutStore } from "@/Stores/retinaLayout.js"
 
 import PupilNavigationSimple from '@/Layouts/Pupil/PupilNavigationSimple.vue'
 import PupilNavigationHorizontal from '@/Layouts/Pupil/PupilNavigationHorizontal.vue'
@@ -40,7 +39,6 @@ const iconList: { [key: string]: string } = {
 <template>
     <nav class="isolate relative flex flex-grow flex-col pt-3 pb-4 px-2 h-full overflow-y-auto custom-hide-scrollbar flex-1 gap-y-1.5" aria-label="Sidebar">
         <!-- LeftSidebar: Org -->
-        <!-- <span class="text-white">{{ layout.currentShop }} -- {{ layout.currentWarehouse }}</span> -->
         <template v-if="get(layout, ['navigation', 'org', layout.currentParams?.organisation], false)">
             <template v-for="(orgNav, itemKey) in layout.navigation.org[layout.currentParams.organisation]" :key="itemKey" >
                 <!-- shops_index, warehouses_index, fulfilments_index -->
@@ -74,15 +72,7 @@ const iconList: { [key: string]: string } = {
                 <template v-else-if="itemKey == 'shops_navigation' || itemKey == 'warehouses_navigation' || itemKey == 'fulfilments_navigation'">
                     <template v-if="itemKey == 'shops_navigation' && (layout.organisationsState?.[layout.currentParams.organisation]?.currentType == 'shop') && layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_shops.length">
                         <!-- If: Shops length is 1 (show the subNav directly) -->
-                        <!-- <PupilNavigationSimple v-if="layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_shops.length === 1"
-                            :nav="Object.values(Object.values(orgNav)[0])[0]"
-                            :navKey="generateNavigationName(Object.keys(orgNav)[0])"
-                        /> -->
                         <template v-if="layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_shops.length === 1">
-                            <!-- <PupilNavigationSimple v-for="nav, navKey in Object.values(orgNav)[0]"
-                                :nav="nav"
-                                :navKey="navKey"
-                            /> -->
 
                             <PupilNavigationGroup
                                 :orgNav="orgNav"
@@ -102,15 +92,7 @@ const iconList: { [key: string]: string } = {
 
                     <template v-if="itemKey == 'warehouses_navigation' && layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_warehouses.length">
                         <!-- If: Warehouses length is 1 -->
-                        <!-- <PupilNavigationSimple v-if="layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_warehouses.length === 1"
-                            :nav="Object.values(Object.values(orgNav)[0])[0]"
-                            :navKey="generateNavigationName(Object.keys(orgNav)[0])"
-                        /> -->
                         <template v-if="layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_warehouses.length === 1">
-                            <!-- <PupilNavigationSimple v-for="nav, navKey in Object.values(orgNav)[0]"
-                                :nav="nav"
-                                :navKey="navKey"
-                            /> -->
 
                             <PupilNavigationGroup
                                 :orgNav="orgNav"
@@ -135,10 +117,6 @@ const iconList: { [key: string]: string } = {
                     ">
                         <!-- If Fulfilment length is 1 -->
                         <template v-if="layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_fulfilments.length === 1">
-                            <!-- <PupilNavigationSimple v-for="nav, navKey in Object.values(orgNav)[0]"
-                                :nav="nav"
-                                :navKey="navKey"
-                            /> -->
 
                             <PupilNavigationGroup
                                 :orgNav="orgNav"

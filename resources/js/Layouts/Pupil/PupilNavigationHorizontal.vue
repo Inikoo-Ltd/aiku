@@ -8,7 +8,6 @@
 import { Navigation } from '@/types/Navigation'
 import { Link } from '@inertiajs/vue3'
 import { isNavigationActive } from '@/Composables/useUrl'
-// import { generateCurrentString } from '@/Composables/useConvertString'
 import { inject, ref } from 'vue'
 import PupilNavigationSimple from '@/Layouts/Pupil/PupilNavigationSimple.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -39,26 +38,7 @@ interface MergeNavigation {
 }
 
 const layout = inject('layout', retinaLayoutStructure)
-// console.log('www', props.nav.platforms_navigation.navigation)
-// const platformsNav: () => MergeNavigation[] = () => {
-//     const filterPlatformsOpen = Object.entries(props.nav.platforms_navigation.navigation);
 
-//     console.log('filterPlatformsOpen', filterPlatformsOpen)
-//     return filterPlatformsOpen.map(([key, subNavObject]) => {
-//         return {
-//             key: key,
-//             value: {
-//                 slug: subNavObject.slug,
-//                 type: subNavObject.type,
-//                 subNavigation: subNavObject.subNavigation
-//             },
-//             type: 'shopify',
-//             root: 'retina.dropshipping.platform.'
-//         }
-//     })
-// }
-
-// const mergeNavigations = platformsNav();
 const mergeNavigations = props.nav.platforms_navigation.navigation;
 
 const currentNavigation = () => {
@@ -80,32 +60,16 @@ const isSomeSubnavActive = () => {
     return Object.values(currentNavigation() || {}).some(nav => (isNavigationActive(layout.currentRoute, currentNavigation()?.root)))
 }
 
-// Method: detect the active Nav is 'fulfilment' or 'shop'
-// const activeNav = () => {
-//     return 'shopify';
-// }
-
-// Method: to get current slug depend on the type ('AWF')
-// const currentTypeSlug = () => {
-//     const currentType = 'shopify';  // 'shop' || 'fulfilment'
-//     return layout.navigation;
-// }
-
 // Route for arrow chevron
 const previousNavigation = () => {
-    // const keySlug = currentTypeSlug()
-    // const indexNavigation = mergeNavigations.findIndex(navigation => navigation.key === keySlug)  // -1, 0, 2, 3
 
     return mergeNavigations[currentIndexNavigation()-1] || undefined
 }
 const nextNavigation = () => {
-    // const keySlug = currentTypeSlug()
-    // const indexNavigation = mergeNavigations.findIndex(navigation => navigation.key === keySlug)  // -1, 0, 2, 3
 
     return mergeNavigations[currentIndexNavigation()+1] || undefined
 }
 const routeArrow = (nav?: MergeNavigation) => {
-    // console.log('routeArrow', nav)
     if(!nav) return '#'
 
     return route('retina.dropshipping.customer_sales_channels.portfolios.index', { platform: nav.slug })

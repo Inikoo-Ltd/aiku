@@ -18,7 +18,6 @@ import { ref } from "vue"
 import { router } from '@inertiajs/vue3'
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-// import NavigationSimple from '@/Layouts/Grp/NavigationSimple.vue'
 library.add(faChevronLeft)
 
 const layout = useLayoutStore()

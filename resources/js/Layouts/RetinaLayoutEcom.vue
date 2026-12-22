@@ -81,13 +81,6 @@ const screenType = inject('screenType', ref<'mobile' | 'tablet' | 'desktop'>('de
 				<!-- RetinaLayoutDS -->
 				<div class="flex-1 min-w-0 flex flex-col pb-6 text-gray-800 relative">
 					<div class="overflow-x-auto flex flex-row justify-between items-center md:items-end absolute bottom-full w-full border-b-0 xmx-auto transition-all mb-1">
-						<!-- <Breadcrumbs
-							class=""
-							:breadcrumbs="usePage().props.breadcrumbs ?? []"
-							:navigation="usePage().props.navigation ?? []"
-							:layout="layout"
-							style="max-width: calc(1280px - 200px)"
-						/> -->
 
 						<div v-if="layout.iris?.is_logged_in"
 							class="xbg-slate-300 xborder border-slate-500 px-0 md:px-4 py-0.5 rounded-full flex items-center gap-x-2 xtext-indigo-600"
