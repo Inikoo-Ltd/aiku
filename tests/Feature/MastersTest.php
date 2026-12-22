@@ -1812,7 +1812,7 @@ test('UI Index Master Products in family has pricing tab', function () {
                 return $keys->search('effective_cost') === $keys->search('price') - 1
                     && $column['sortable'] === true
                     && $column['tooltip_icon'] === true
-                    && str_contains($column['tooltip'], 'weighted by the outers each one has available');
+                    && str_contains($column['tooltip'], 'averaged by their sales of the product to outside customers');
             })
             ->has(
                 'pricing.data.0',
@@ -2106,7 +2106,7 @@ test('bulk update master assets prices applies per-unit rrp and skips independen
     );
 });
 
-test('hydrate effective cost weights org costs by available stock', function () {
+test('hydrate effective cost costs an outer and weights it by the outside sales of the product, not those to sister companies', function () {
     $masterShop = createFreshMasterShop();
 
     $masterDepartment = StoreMasterDepartment::make()->action($masterShop, [
@@ -2140,7 +2140,25 @@ test('hydrate effective cost weights org costs by available stock', function () 
         'quantity_available'        => 50,
     ]);
 
+    $asset         = $product->asset;
+    $masterAssetId = $asset->master_asset_id;
+    $asset->updateQuietly(['master_asset_id' => $masterAsset->id]);
+    $series  = $asset->timeSeries()->firstOrCreate(['frequency' => \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::MONTHLY]);
+    $records = fn (\Illuminate\Support\Carbon $month, float $external) => [
+        'asset_time_series_id' => $series->id, 'frequency' => 'M', 'period' => $month->format('Y-m'), 'from' => $month->copy()->startOfMonth(), 'to' => $month->copy()->endOfMonth(),
+        'sales_grp_currency_external' => $external, 'sales_grp_currency_internal' => 900,
+    ];
+    DB::table('asset_time_series_records')->where('asset_time_series_id', $series->id)->delete();
+    DB::table('asset_time_series_records')->insert([
+        $records(now()->startOfMonth(), 300),
+        $records(now()->startOfMonth()->subMonths(11), 200),
+        $records(now()->startOfMonth()->subMonths(12), 5000),
+    ]);
+
     \App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost::run($masterAsset->refresh());
+
+    DB::table('asset_time_series_records')->where('asset_time_series_id', $series->id)->delete();
+    $asset->updateQuietly(['master_asset_id' => $masterAssetId]);
 
     $exchange = \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::run(
         $this->organisation->currency,
@@ -2150,7 +2168,8 @@ test('hydrate effective cost weights org costs by available stock', function () 
     expect((float) $masterAsset->refresh()->effective_cost)
         ->toBe(round(6 / 2 * 2 * $exchange, 4))
         ->and(data_get($masterAsset->data, 'effective_cost_breakdown.trade_units.0.organisations.0'))
-        ->toMatchArray(['source' => 'supplier', 'share' => 1, 'excluded' => null, 'fifo' => null, 'lpp' => null, 'supplier' => round(6 / 2 * 2 * $exchange, 4)])
+        ->toMatchArray(['source' => 'supplier', 'share' => 1, 'sales' => 500, 'excluded' => null, 'fifo' => null, 'lpp' => null, 'supplier' => round(6 / 2 * 2 * $exchange, 4)])
+        ->and(data_get($masterAsset->data, 'effective_cost_breakdown.trade_units.0.weight'))->toBe('product')
         ->and(data_get($masterAsset->data, 'effective_cost_breakdown.flagged'))->toBeFalse();
 
     $showcaseCost = \App\Actions\Masters\MasterAsset\UI\GetMasterProductShowcase::run($masterAsset->refresh())['costBreakdown'];
@@ -2158,40 +2177,26 @@ test('hydrate effective cost weights org costs by available stock', function () 
         ->and($showcaseCost['currency_code'])->toBe($this->organisation->group->currency->code);
 });
 
-test('effective cost of a trade unit made in-house counts only its makers, never what partners paid them', function () {
-    $orgStock = fn (bool $made, array $costs) => new \App\Models\Inventory\OrgStock(['is_made_in_house' => $made, 'packed_in' => 1, ...$costs]);
-    $costing  = fn (array $orgStocks) => MasterAssetHydrateEffectiveCost::costingOrgStocks(collect($orgStocks))->all();
+test('effective cost counts the organisations selling the master shop, and the others only when no seller has a possible cost', function () {
+    $line     = fn (int $organisationId, ?string $excluded = null) => ['organisation_id' => $organisationId, 'excluded' => $excluded];
+    $excluded = fn (array $lines, array $sellingOrganisationIds) => array_column(MasterAssetHydrateEffectiveCost::keepSellers($lines, $sellingOrganisationIds), 'excluded');
 
-    $maker     = $orgStock(true, ['lpp_per_sku' => 4.10]);
-    $partner   = $orgStock(false, ['lpp_per_sku' => 7.72]);
-    $placeholder = $orgStock(true, ['sku_value' => 1]);
-    $dearer      = $orgStock(true, ['lpp_per_sku' => 9]);
-    $tooCheap    = $orgStock(true, ['lpp_per_sku' => 0.5]);
-
-    expect($costing([$maker, $partner]))->toBe([$maker])
-        ->and($costing([$partner]))->toBe([$partner])
-        ->and($costing([$maker]))->toBe([$maker])
-        ->and($costing([$placeholder, $partner]))->toBe([$placeholder, $partner])
-        ->and($costing([$dearer, $partner]))->toBe([$dearer, $partner])
-        ->and($costing([$tooCheap, $partner]))->toBe([$tooCheap, $partner]);
+    expect($excluded([$line(1), $line(2, 'no_cost'), $line(4)], [1, 2]))->toBe([null, 'no_cost', 'not_selling'])
+        ->and($excluded([$line(1), $line(4)], [4]))->toBe(['not_selling', null])
+        ->and($excluded([$line(1), $line(4, 'above_price')], [4]))->toBe([null, 'above_price'])
+        ->and($excluded([$line(1, 'no_cost'), $line(4)], [1]))->toBe(['no_cost', null]);
 });
 
-test('a master shop its maker does not sell in is costed by the organisations selling there, at what they paid', function () {
-    $orgStock = fn (int $organisationId, bool $made, array $costs) => new \App\Models\Inventory\OrgStock(['organisation_id' => $organisationId, 'is_made_in_house' => $made, 'packed_in' => 1, ...$costs]);
-    $costing  = fn (array $orgStocks, array $sellingOrganisationIds) => MasterAssetHydrateEffectiveCost::costingOrgStocks(collect($orgStocks), null, $sellingOrganisationIds)->values()->all();
+test('effective cost weighs each organisation by its sales of the product, or of the whole master shop with too few of those', function () {
+    $shares = fn (array $organisationIds, array $productSales, array $masterShopSales) => MasterAssetHydrateEffectiveCost::shares($organisationIds, $productSales, $masterShopSales);
 
-    $maker         = $orgStock(4, true, ['lpp_per_sku' => 5.16]);
-    $buyer         = $orgStock(1, false, ['sku_value' => 9.44]);
-    $otherBuyer    = $orgStock(2, false, ['sku_value' => 9.40]);
-    $uncosted      = $orgStock(3, false, []);
-    $flaggedSeller = $orgStock(1, true, ['lpp_per_sku' => 9.30]);
-
-    expect($costing([$maker, $buyer, $uncosted], [1, 3]))->toBe([$buyer, $uncosted])
-        ->and($costing([$maker, $buyer, $otherBuyer], [1]))->toBe([$buyer])
-        ->and($costing([$maker, $flaggedSeller, $otherBuyer], [1, 2]))->toBe([$flaggedSeller])
-        ->and($costing([$maker, $buyer], [1, 4]))->toBe([$maker])
-        ->and($costing([$maker, $uncosted], [3]))->toBe([$maker])
-        ->and($costing([$buyer, $uncosted], [1, 3]))->toBe([$buyer, $uncosted]);
+    expect($shares([1, 2, 3], [1 => 600, 2 => 300, 3 => 100], [1 => 1000]))->toEqual(['product', [0.6, 0.3, 0.1]])
+        ->and($shares([1, 2], [1 => 60, 2 => 39], [1 => 3000, 2 => 1000]))->toEqual(['master_shop', [0.75, 0.25]])
+        ->and($shares([1, 2], [1 => 500, 2 => -50, 3 => 900], []))->toEqual(['product', [1, 0]])
+        ->and($shares([1, 1, 2], [1 => 600, 2 => 400], []))->toEqual(['product', [0.3, 0.3, 0.4]])
+        ->and($shares([1, 2], [], []))->toEqual(['equal', [0.5, 0.5]])
+        ->and($shares([1, 1, 2], [], []))->toEqual(['equal', [0.25, 0.25, 0.5]])
+        ->and($shares([1, 2], [], [3 => 5000]))->toEqual(['equal', [0.5, 0.5]]);
 });
 
 test('effective cost takes each organisation\'s FIFO stock value first, then last purchase price, then supplier cost', function () {
@@ -2204,24 +2209,22 @@ test('effective cost takes each organisation\'s FIFO stock value first, then las
 });
 
 test('effective cost leaves out only organisation values above the price, and flags organisations that disagree', function () {
-    $line     = fn (float $unitCost, float $quantity = 1) => ['unit_cost' => $unitCost, 'cost' => $unitCost * $quantity, 'excluded' => null];
-    $excluded = fn (array $result) => array_map(fn (array $line) => $line['excluded'], $result[0]);
+    $excluded = fn (array $costs, float $price) => array_column(
+        MasterAssetHydrateEffectiveCost::leaveOutOutliers(array_map(fn (float $cost) => ['cost' => $cost, 'excluded' => null], $costs), $price),
+        'excluded'
+    );
 
     // BLDB-01 on prod: three organisations cost a box of 255 as one unit
-    $result = MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(0.0249, 255), $line(7.59, 255), $line(6.20, 255), $line(9.28, 255)], 43.70);
-    expect($excluded($result))->toBe([null, 'above_price', 'above_price', 'above_price'])->and($result[1])->toBeTrue()->and($result[2])->toBeFalse();
-
-    // A little over the price is a real loss, not a mix-up: kept
-    $result = MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(5.0), $line(3.0)], 4.50);
-    expect($excluded($result))->toBe([null, null])->and($result[1])->toBeFalse();
-
-    // ACTC-13 on prod: two organisations about £2 an outer, two about £12: all kept, flagged
-    $result = MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(1.89, 6), $line(0.28, 6), $line(0.41, 6), $line(2.27, 6)], 36.60);
-    expect($excluded($result))->toBe([null, null, null, null])->and($result[1])->toBeTrue()->and($result[2])->toBeTrue();
-
-    // Organisations that agree: nothing left out, no flag; every organisation above the price is left to the above-price flag
-    expect(MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(3.3), $line(2.7), $line(3.0)], 19.80)[1])->toBeFalse()
-        ->and($excluded(MasterAssetHydrateEffectiveCost::leaveOutOutliers([$line(1741.65), $line(1750.01)], 43.70)))->toBe([null, null]);
+    expect($excluded([6.35, 1935.45, 1581.0, 2366.4], 43.70))->toBe([null, 'above_price', 'above_price', 'above_price'])
+        // A little over the price is a real loss, not a mix-up: kept
+        ->and($excluded([5.0, 3.0], 4.50))->toBe([null, null])
+        // ACTC-13 on prod: two organisations about £2 an outer, two about £12: all kept, flagged
+        ->and($excluded([11.34, 1.68, 2.46, 13.62], 36.60))->toBe([null, null, null, null])
+        ->and(MasterAssetHydrateEffectiveCost::areFarApart([1.89, 0.28, 0.41, 2.27]))->toBeTrue()
+        ->and(MasterAssetHydrateEffectiveCost::areFarApart([3.3, 2.7, 3.0]))->toBeFalse()
+        ->and(MasterAssetHydrateEffectiveCost::areFarApart([3.3]))->toBeFalse()
+        // Every organisation above the price is left to the above-price flag
+        ->and($excluded([1741.65, 1750.01], 43.70))->toBe([null, null]);
 });
 
 test('ask to fix suggests whoever last changed the SKO packing, else the products department', function () {
