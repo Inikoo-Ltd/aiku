@@ -39566,5 +39566,9 @@
     "Click again to reset": "再次点击以重置",
     "Could not reset the passkeys": "无法重置通行密钥",
     "Show agreed prices to the customer": "向客户显示协议价格",
-    "The customer sees these prices in their portal exactly as they are saved here.": "客户在其门户中看到的价格与此处保存的完全一致。"
+    "The customer sees these prices in their portal exactly as they are saved here.": "客户在其门户中看到的价格与此处保存的完全一致。",
+    "Signed off from the artwork OK by :user, :date": "根据:user对设计稿的确认签批，:date",
+    "Compliance signed off automatically, from its OK on every artwork": "合规已根据其对所有设计稿的确认自动签批",
+    "Compliance signed off automatically, from its OK on every artwork; the artwork is now locked": "合规已根据其对所有设计稿的确认自动签批；设计稿现已锁定",
+    "Compliance has to sign off again: something changed after its OK": "合规需要重新签批：其确认后有内容发生变化"
 }

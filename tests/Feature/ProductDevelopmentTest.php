@@ -4404,3 +4404,68 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
     expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position())
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment->fresh()))->toBeNull();
 });
+
+test('the Compliance OK on every artwork counts as its final sign-off until something changes, and withdrawing it keeps it by hand', function () {
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
+    $item                          = $productDevelopment->items()->firstOrFail();
+    $sections                      = $productDevelopment->designSections()->get();
+    $label                         = $sections->firstWhere('needs_compliance_text', true);
+    $review                        = \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make();
+    $signOff                       = \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make();
+    $compliance                    = fn () => \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::signOffs($productDevelopment->fresh())['compliance'];
+    $isLocked                      = fn () => \App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds::isArtworkLocked($productDevelopment->fresh());
+    $complianceTask                = fn () => developmentTasks($productDevelopment)->first(fn ($task) => ($task->data['product_development_event'] ?? null) === CreateProductDevelopmentTask::SIGN_OFF_COMPLIANCE);
+    $approve                       = function ($section) use ($people, $item, $review) {
+        $artwork = uploadArtwork($section, $people['designer'], $item->id, null, false);
+        \App\Actions\Goods\ProductDevelopment\Design\GiveProductDevelopmentArtworkComplianceOk::make()->action($artwork->fresh(), $people['compliance']);
+        $review->action($artwork->fresh(), $people['approver'], ['operation' => 'approve']);
+    };
+
+    $productDevelopment->checklistItems()->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value, 'completed_at' => now()->subHour()]);
+    $productDevelopment->updateQuietly(['current_position' => ProductDevelopmentStageEnum::FINAL_APPROVAL->position()]);
+
+    $sections->each($approve);
+    expect($compliance()['user_id'])->toBe($people['compliance']->id)
+        ->and($compliance()['automatic'])->toBeTrue()
+        ->and($isLocked())->toBeFalse()
+        ->and($complianceTask()?->status->isOpen() ?? false)->toBeFalse();
+
+    $textItem = $productDevelopment->checklistItems()->where('role', 'compliance')->where('product_development_item_id', $item->id)->firstOrFail();
+    $textItem->update(['completed_at' => now()->addMinute()]);
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($compliance())->toBeNull()
+        ->and($complianceTask()->status->isOpen())->toBeTrue();
+    $textItem->update(['completed_at' => now()->subHour()]);
+
+    $item->tradeUnit->update(['name' => 'Renamed after the OK']);
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($compliance())->toBeNull();
+
+    $approve($label);
+    expect($compliance()['automatic'])->toBeTrue();
+
+    $changedBeforeApproval = uploadArtwork($label, $people['designer'], $item->id, null, false);
+    \App\Actions\Goods\ProductDevelopment\Design\GiveProductDevelopmentArtworkComplianceOk::make()->action($changedBeforeApproval->fresh(), $people['compliance']);
+    $item->tradeUnit->update(['net_weight' => 432]);
+    $review->action($changedBeforeApproval->fresh(), $people['approver'], ['operation' => 'approve']);
+    expect($compliance())->toBeNull();
+
+    $productDevelopment->fresh()->updateQuietly(['data' => [...$productDevelopment->fresh()->data, 'sign_off' => ['buyer' => ['user_id' => $people['buyer']->id, 'name' => 'Buyer', 'at' => now()->subMinute()->toIso8601String()]]]]);
+    $approve($label);
+    expect($compliance())->toBeNull()
+        ->and($isLocked())->toBeFalse();
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
+    expect($compliance()['automatic'])->toBeTrue();
+
+    $signOff->action($productDevelopment->fresh(), $people['compliance'], ['role' => 'compliance', 'operation' => 'withdraw']);
+    expect($complianceTask()->status->isOpen())->toBeTrue();
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($compliance())->toBeNull();
+
+    $productDevelopment->fresh()->updateQuietly(['data' => \Illuminate\Support\Arr::except($productDevelopment->fresh()->data, 'compliance_signs_by_hand')]);
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
+    expect($compliance()['automatic'])->toBeTrue()
+        ->and($isLocked())->toBeTrue()
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))
+        ->toContain('Compliance signed off automatically, from its OK on every artwork', 'Compliance has to sign off again: something changed after its OK');
+});

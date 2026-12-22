@@ -26,7 +26,8 @@ use Lorisleiva\Actions\ActionRequest;
 /**
  * The final approval: the buyer and compliance each sign off the finished artwork. Once both have,
  * the artwork is locked and the development can move on to the supplier; until it does, a signer can
- * withdraw their sign-off, which unlocks it again.
+ * withdraw their sign-off, which unlocks it again. Compliance is signed off by itself while its OK on every
+ * artwork still stands (SyncProductDevelopmentComplianceSignOff).
  */
 class SignOffProductDevelopment extends OrgAction
 {
@@ -54,6 +55,9 @@ class SignOffProductDevelopment extends OrgAction
     public function handle(ProductDevelopment $productDevelopment, User $user, array $modelData): ProductDevelopment
     {
         $role = ProductDevelopmentMemberRoleEnum::from($modelData['role']);
+        if ($role !== ProductDevelopmentMemberRoleEnum::COMPLIANCE) {
+            $productDevelopment = SyncProductDevelopmentComplianceSignOff::run($productDevelopment);
+        }
         $data = $productDevelopment->data ?? [];
 
         if ($modelData['operation'] === self::SIGN) {
@@ -67,8 +71,12 @@ class SignOffProductDevelopment extends OrgAction
             unset($data['sign_off'][$role->value]);
         }
 
-        $allSigned                 = collect(self::SIGNERS)->every(fn (ProductDevelopmentMemberRoleEnum $signer) => !empty($data['sign_off'][$signer->value] ?? null));
-        $data['artwork_locked_at'] = $allSigned ? ($data['artwork_locked_at'] ?? now()->toIso8601String()) : null;
+        if ($role === ProductDevelopmentMemberRoleEnum::COMPLIANCE) {
+            $data['compliance_signs_by_hand'] = $modelData['operation'] === self::WITHDRAW;
+        }
+
+        $data      = self::withArtworkLock($data);
+        $allSigned = !empty($data['artwork_locked_at']);
 
         $productDevelopment->updateQuietly(['data' => $data]);
 
@@ -77,13 +85,28 @@ class SignOffProductDevelopment extends OrgAction
             'locked' => $allSigned,
         ]);
 
-        CreateProductDevelopmentTask::make()->syncProgress($productDevelopment, $user);
+        CreateProductDevelopmentTask::make()->ensureForDevelopment($productDevelopment, $user);
 
         return $productDevelopment;
     }
 
     /**
-     * @return array<string, array{user_id: int, name: string, at: string}|null>
+     * The artwork is locked while every signer has signed off.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    public static function withArtworkLock(array $data): array
+    {
+        $allSigned                 = collect(self::SIGNERS)->every(fn (ProductDevelopmentMemberRoleEnum $signer) => !empty($data['sign_off'][$signer->value] ?? null));
+        $data['artwork_locked_at'] = $allSigned ? ($data['artwork_locked_at'] ?? now()->toIso8601String()) : null;
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, array{user_id: int, name: string, at: string, automatic?: bool}|null>
      */
     public static function signOffs(ProductDevelopment $productDevelopment): array
     {

@@ -100,7 +100,8 @@ class CreateProductDevelopmentTask
      */
     public function ensureForDevelopment(ProductDevelopment $productDevelopment, User $actor): void
     {
-        $notifier = NotifyProductDevelopmentUsers::make();
+        $productDevelopment = SyncProductDevelopmentComplianceSignOff::run($productDevelopment);
+        $notifier           = NotifyProductDevelopmentUsers::make();
 
         foreach ([self::SPECS, self::COMPLIANCE_SCOPE, self::SEND_ARTWORK, self::CONFIRM_ARTWORK, ...array_values(self::DESIGN_TASKS), self::DESIGN_ARTWORK, ...array_values(self::SIGN_OFF_TASKS)] as $key) {
             if (!$this->isDue($productDevelopment, $key)) {
@@ -268,7 +269,8 @@ class CreateProductDevelopmentTask
             self::CONFIRM_ARTWORK => $productDevelopment->kind !== ProductDevelopmentKindEnum::RECIPE
                 && $productDevelopment->current_position === $artworkPosition
                 && $this->existing($productDevelopment, self::SEND_ARTWORK)?->status === StaffTaskStatusEnum::DONE,
-            self::SIGN_OFF_BUYER, self::SIGN_OFF_COMPLIANCE => SignOffProductDevelopment::isOpenForSignOff($productDevelopment),
+            self::SIGN_OFF_BUYER, self::SIGN_OFF_COMPLIANCE => SignOffProductDevelopment::isOpenForSignOff($productDevelopment)
+                && empty(SignOffProductDevelopment::signOffs($productDevelopment)[array_search($key, self::SIGN_OFF_TASKS, true)]),
             self::DESIGN_CONCEPT => !ProductDevelopmentDesignRounds::isSettled($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT),
             self::DESIGN_ARTWORK => !ProductDevelopmentArtworks::isAllApproved($productDevelopment),
             default => false,

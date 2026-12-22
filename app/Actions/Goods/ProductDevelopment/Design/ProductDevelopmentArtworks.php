@@ -175,11 +175,19 @@ class ProductDevelopmentArtworks
 
     /**
      * A fingerprint of everything the label shows for a SKU (pack text, marks, pictograms and barcodes), to
-     * tell when it changed after its artwork was approved.
+     * tell when it changed after its artwork was approved. Always taken in English, so it is the same whoever
+     * reads it and in the hourly run.
      */
     public static function labelHash(ProductDevelopment $productDevelopment, ProductDevelopmentItem $item): string
     {
-        $content = GetProductDevelopmentLabelContent::run($productDevelopment, $item->loadMissing('tradeUnit'));
+        $locale = app()->getLocale();
+        app()->setLocale('en');
+
+        try {
+            $content = GetProductDevelopmentLabelContent::run($productDevelopment, $item->loadMissing('tradeUnit'));
+        } finally {
+            app()->setLocale($locale);
+        }
 
         return hash('sha256', json_encode([$content['values'], $content['marks']]));
     }

@@ -39533,5 +39533,9 @@
     "Click again to reset": "Kliknutím znova resetujete",
     "Could not reset the passkeys": "Prístupové kľúče sa nepodarilo resetovať",
     "Show agreed prices to the customer": "Zobraziť dohodnuté ceny zákazníkovi",
-    "The customer sees these prices in their portal exactly as they are saved here.": "Zákazník vidí tieto ceny vo svojom portáli presne tak, ako sú tu uložené."
+    "The customer sees these prices in their portal exactly as they are saved here.": "Zákazník vidí tieto ceny vo svojom portáli presne tak, ako sú tu uložené.",
+    "Signed off from the artwork OK by :user, :date": "Schválené na základe OK ku grafike od :user, :date",
+    "Compliance signed off automatically, from its OK on every artwork": "Compliance schválené automaticky na základe jeho OK ku všetkým grafikám",
+    "Compliance signed off automatically, from its OK on every artwork; the artwork is now locked": "Compliance schválené automaticky na základe jeho OK ku všetkým grafikám; grafika je teraz uzamknutá",
+    "Compliance has to sign off again: something changed after its OK": "Compliance musí schváliť znova: po jeho OK sa niečo zmenilo"
 }

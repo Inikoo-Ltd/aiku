@@ -281,6 +281,7 @@ class ShowProductDevelopment extends OrgAction
                 'signed_by' => $signOffs[$role->value]['name'] ?? null,
                 'signed_at' => $signOffs[$role->value]['at'] ?? null,
                 'as_owner'  => (bool) ($signOffs[$role->value]['as_owner'] ?? false),
+                'automatic' => (bool) ($signOffs[$role->value]['automatic'] ?? false),
                 'nobody_holds' => !SignOffProductDevelopment::isRoleHeld($productDevelopment, $role),
                 'can_sign'  => $open && SignOffProductDevelopment::maySignFor($viewer, $productDevelopment, $role),
             ])->all(),

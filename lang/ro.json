@@ -38760,5 +38760,9 @@
     "Click again to reset": "Faceți clic din nou pentru resetare",
     "Could not reset the passkeys": "Cheile de acces nu au putut fi resetate",
     "Show agreed prices to the customer": "Arată clientului prețurile convenite",
-    "The customer sees these prices in their portal exactly as they are saved here.": "Clientul vede aceste prețuri în portalul său exact așa cum sunt salvate aici."
+    "The customer sees these prices in their portal exactly as they are saved here.": "Clientul vede aceste prețuri în portalul său exact așa cum sunt salvate aici.",
+    "Signed off from the artwork OK by :user, :date": "Aprobat pe baza OK-ului pentru grafică dat de :user, :date",
+    "Compliance signed off automatically, from its OK on every artwork": "Conformitatea a fost aprobată automat, pe baza OK-ului pentru fiecare grafică",
+    "Compliance signed off automatically, from its OK on every artwork; the artwork is now locked": "Conformitatea a fost aprobată automat, pe baza OK-ului pentru fiecare grafică; grafica este acum blocată",
+    "Compliance has to sign off again: something changed after its OK": "Conformitatea trebuie să aprobe din nou: ceva s-a schimbat după OK"
 }

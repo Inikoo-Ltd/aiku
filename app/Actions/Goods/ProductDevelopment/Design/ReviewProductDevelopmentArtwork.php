@@ -60,7 +60,7 @@ class ReviewProductDevelopmentArtwork extends OrgAction
             'review_comment' => trim((string) ($modelData['comment'] ?? '')) ?: null,
             'reviewed_by_id' => $user->id,
             'reviewed_at'    => now(),
-            'approved_label_hash' => $approved ? ProductDevelopmentArtworks::labelHash($artwork->productDevelopment, $artwork->item) : null,
+            'approved_label_hash' => $approved ? ($artwork->approved_label_hash ?? ProductDevelopmentArtworks::labelHash($artwork->productDevelopment, $artwork->item)) : null,
             'sample_reopened_at'  => $approved ? null : $artwork->sample_reopened_at,
         ]);
         ProductDevelopmentArtworks::recordVersion($artwork);

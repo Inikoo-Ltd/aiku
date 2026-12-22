@@ -110,10 +110,10 @@ class GetProductDevelopmentActivity
                 RecordProductDevelopmentActivity::DESIGN_SUBMITTED => [__('Sent :round v:version for review', $this->designWords($new)), []],
                 RecordProductDevelopmentActivity::DESIGN_APPROVED => [__('Approved :round v:version', $this->designWords($new)), []],
                 RecordProductDevelopmentActivity::DESIGN_CHANGES_REQUESTED => [__('Requested changes on :round v:version', $this->designWords($new)), []],
-                RecordProductDevelopmentActivity::SIGNED_OFF => [($new['locked'] ?? false)
+                RecordProductDevelopmentActivity::SIGNED_OFF => [($new['automatic'] ?? false) ? (($new['locked'] ?? false) ? __('Compliance signed off automatically, from its OK on every artwork; the artwork is now locked') : __('Compliance signed off automatically, from its OK on every artwork')) : (($new['locked'] ?? false)
                     ? __('Signed off the artwork as :role, the artwork is now locked', ['role' => mb_strtolower(ProductDevelopmentMemberRoleEnum::labels()[$new['role'] ?? ''] ?? '')])
-                    : __('Signed off the artwork as :role', ['role' => mb_strtolower(ProductDevelopmentMemberRoleEnum::labels()[$new['role'] ?? ''] ?? '')]), []],
-                RecordProductDevelopmentActivity::SIGN_OFF_WITHDRAWN => [__('Withdrew the :role sign-off, the artwork is unlocked', ['role' => mb_strtolower(ProductDevelopmentMemberRoleEnum::labels()[$new['role'] ?? ''] ?? '')]), []],
+                    : __('Signed off the artwork as :role', ['role' => mb_strtolower(ProductDevelopmentMemberRoleEnum::labels()[$new['role'] ?? ''] ?? '')])), []],
+                RecordProductDevelopmentActivity::SIGN_OFF_WITHDRAWN => [($new['automatic'] ?? false) ? __('Compliance has to sign off again: something changed after its OK') : __('Withdrew the :role sign-off, the artwork is unlocked', ['role' => mb_strtolower(ProductDevelopmentMemberRoleEnum::labels()[$new['role'] ?? ''] ?? '')]), []],
                 RecordProductDevelopmentActivity::REMINDERS_SENT => [($new['roles'] ?? []) ? __('Sent reminders to :roles', ['roles' => implode(', ', $new['roles'])]) : __('Sent reminders, but nobody holds the roles it is waiting on'), []],
                 RecordProductDevelopmentActivity::DESIGN_ROUND_SKIPPED => [__('Skipped the :round round', $this->designWords($new)), []],
                 RecordProductDevelopmentActivity::DESIGN_ROUND_UNSKIPPED => [__('Brought back the :round round', $this->designWords($new)), []],
