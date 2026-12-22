@@ -142,25 +142,6 @@ class ShowAgent extends OrgAction
                     fn () => GetAgentShowcase::run($agent)
                     : Inertia::optional(fn () => GetAgentShowcase::run($agent)),
 
-                // AgentTabsEnum::SUPPLIERS->value => $this->tab == AgentTabsEnum::SUPPLIERS->value
-                //     ?
-                //     fn () => SuppliersResource::collection(
-                //         IndexSuppliers::run(
-                //             parent: $agent,
-                //             prefix: 'suppliers'
-                //         )
-                //     )
-                //     : Inertia::optional(fn () => SuppliersResource::collection(
-                //         IndexSuppliers::run(
-                //             parent: $agent,
-                //             prefix: 'suppliers'
-                //         )
-                //     )),
-
-                // AgentTabsEnum::SUPPLIER_PRODUCTS->value => $this->tab == AgentTabsEnum::SUPPLIER_PRODUCTS->value ?
-                //     fn () => SupplierProductsResource::collection(IndexSupplierProducts::run($agent))
-                //     : Inertia::optional(fn () => SupplierProductsResource::collection(IndexSupplierProducts::run($agent))),
-
                 AgentTabsEnum::ATTACHMENTS->value => $this->tab == AgentTabsEnum::ATTACHMENTS->value ?
                     fn () => AttachmentsResource::collection(IndexAttachments::run($agent, AgentTabsEnum::ATTACHMENTS->value))
                     : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run($agent, AgentTabsEnum::ATTACHMENTS->value))),
