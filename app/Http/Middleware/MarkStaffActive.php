@@ -23,8 +23,8 @@ class MarkStaffActive
         $response = $next($request);
         $user     = $request->user();
 
-        if ($user instanceof User && !$this->isBackgroundRequest($request)) {
-            StaffPresence::markActive($user->id);
+        if ($user instanceof User && !$this->isBackgroundRequest($request) && !$request->routeIs('grp.api.mobile.logout')) {
+            StaffPresence::markActive($user->id, StaffPresence::signInOf($request));
         }
 
         return $response;

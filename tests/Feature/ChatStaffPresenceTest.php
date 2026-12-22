@@ -186,6 +186,61 @@ describe('status and presence (INI-476)', function () {
         expect(presenceRow($this->user, $this->other)['last_active_at'])->toBeGreaterThan(now()->subMinute()->timestamp);
     });
 
+    test('signing out ends being online at once, unless the person was active in another sign-in (INI-770)', function () {
+        config(['app.log_user_requests' => true, 'app.mobile_app_keys' => ['mobile-test-key']]);
+        $key       = 'staff-last-active:'.$this->other->id;
+        $messages  = route('grp.chat.staff.conversations.messages.index', $this->dm->ulid);
+        $inBrowser = fn (string $session) => actingAs($this->other)->flushHeaders()->withCredentials()->withCookie(config('session.cookie'), $session);
+        [$laptop, $tablet, $laptopAgain] = [str_repeat('a', 40), str_repeat('b', 40), str_repeat('c', 40)];
+        \Illuminate\Support\Facades\Cache::forget($key);
+
+        $inBrowser($laptop)->getJson($messages);
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->not->toBeNull();
+        $inBrowser($laptop)->post(route('grp.logout'));
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->toBeNull();
+
+        $this->travel(-5)->minutes();
+        $inBrowser($tablet)->getJson($messages);
+        $activeOnTabletAt = \Illuminate\Support\Facades\Cache::get($key);
+        $this->travelBack();
+        $inBrowser($laptop)->getJson($messages);
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBe($activeOnTabletAt);
+        $inBrowser($laptopAgain)->getJson($messages);
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBeGreaterThan($activeOnTabletAt);
+        $inBrowser($laptopAgain)->post(route('grp.logout'));
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->toBe($activeOnTabletAt);
+        $inBrowser($tablet)->post(route('grp.logout'));
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->toBeNull();
+
+        \Laravel\Sanctum\Sanctum::actingAs($this->other, ['mobile']);
+        $inApp = fn () => test()->flushHeaders()->withHeaders(['X-Aiku-App-Key' => 'mobile-test-key']);
+        $inApp()->getJson(route('grp.api.mobile.chat.messages.index', ['staffConversation' => $this->dm->ulid]))->assertOk();
+        expect(\Illuminate\Support\Facades\Cache::get($key))->not->toBeNull();
+        $inApp()->postJson(route('grp.api.mobile.logout'))->assertNoContent();
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBeNull();
+
+        $presence = \App\Actions\Chat\Staff\Presence\StaffPresence::class;
+        $presence::markActive($this->other->id, 'app-1');
+        $presence::markActive($this->other->id, 'app-2');
+        $presence::markSignedOut($this->other->id, 'app-1');
+        expect(\Illuminate\Support\Facades\Cache::get($key))->not->toBeNull();
+        $presence::markSignedOut($this->other->id, 'app-2');
+        $presence::markActive($this->other->id, 'app-2');
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBeNull();
+    });
+
+    test('a bot account is never shown as online (INI-770)', function () {
+        \Illuminate\Support\Facades\Cache::put('staff-last-active:'.$this->other->id, now()->timestamp, 60);
+        \Illuminate\Support\Facades\Cache::put(\App\Actions\Chat\Staff\Presence\StaffPresence::slackActiveKey($this->other->id), true, 60);
+        $card = fn () => actingAs($this->user)->getJson(route('grp.chat.staff.people.show', $this->other->id))->assertOk()->json('data.last_active_at');
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->not->toBeNull()
+            ->and($card())->not->toBeNull();
+
+        $this->other->forceFill(['is_bot' => true])->save();
+        expect(presenceRow($this->user, $this->other))->toMatchArray(['last_active_at' => null, 'slack_active' => false])
+            ->and($card())->toBeNull();
+    });
+
     test('a status is saved, shown to colleagues and gone when its time comes', function () {
         actingAs($this->other)->patchJson(route('grp.models.profile.update'), ['staff_status' => ['emoji' => '🍽️', 'text' => 'At lunch', 'until' => now()->addHour()->toIso8601String()]])->assertSessionHasNoErrors();
         expect(presenceRow($this->user, $this->other)['status'])->toMatchArray(['emoji' => '🍽️', 'text' => 'At lunch']);
@@ -306,7 +361,7 @@ describe('status and presence (INI-476)', function () {
         expect(presenceRow($this->user, $this->other)['leave_until'])->toBe($at('23:59:59')->utc()->toIso8601ZuluString());
     });
 
-    test('someone only in Slack shows their Slack status and presence, and no history is kept', function () {
+    test('someone only in Slack shows their Slack status and presence, no history is kept, and signing out of aiku counts for more than Slack', function () {
         \App\Models\Chat\SlackUser::create(['slack_id' => $slackId = 'UPRES'.strtoupper(\Illuminate\Support\Str::random(6)), 'email' => strtolower($this->other->email), 'user_id' => $this->other->id, 'data' => ['profile' => ['status_text' => 'Trade show', 'status_emoji' => ':airplane:', 'status_expiration' => 0]]]);
         config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
         \Illuminate\Support\Facades\Cache::forget('staff-slack-presence-cursor');
@@ -326,6 +381,21 @@ describe('status and presence (INI-476)', function () {
         expect($row['slack_active'])->toBeTrue()
             ->and($row['status'])->toMatchArray(['emoji' => '✈️', 'text' => 'Trade show', 'until' => null])
             ->and($before())->toEqual($state);
+
+        $presence  = \App\Actions\Chat\Staff\Presence\StaffPresence::class;
+        $askSlack  = function () {
+            \Illuminate\Support\Facades\Cache::forget('staff-slack-presence-cursor');
+            \App\Actions\Chat\Staff\Presence\RefreshSlackPresence::run();
+        };
+        $presence::markActive($this->other->id, 'web-desk');
+        $presence::markSignedOut($this->other->id, 'web-desk');
+        $askSlack();
+        expect(presenceRow($this->user, $this->other))->toMatchArray(['last_active_at' => null, 'slack_active' => false]);
+
+        $presence::markActive($this->other->id, 'web-desk-again');
+        $this->travel(16)->minutes();
+        $askSlack();
+        expect(presenceRow($this->user, $this->other)['slack_active'])->toBeTrue();
     });
 
     test('a change reaches the person\'s own tabs and devices only, and the minute refresh carries it too', function () {

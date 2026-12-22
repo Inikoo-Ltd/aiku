@@ -17,7 +17,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Slack tells presence only over RTM or one person at a time (users.getPresence, 50 a minute, scope users:read), so each
- * run asks about the next people of the main workspace who are not active in aiku.
+ * run asks about the next people of the main workspace who are not active in aiku and did not sign out of it.
  */
 class RefreshSlackPresence
 {
@@ -50,6 +50,7 @@ class RefreshSlackPresence
         $cursor  = (int) Cache::get(self::CURSOR_KEY, 0);
         $waiting = $people->where('id', '>', $cursor)->concat($people->where('id', '<=', $cursor))
             ->reject(fn (object $person) => now()->timestamp - (int) Cache::get('staff-last-active:'.$person->user_id, 0) < StaffPresence::ACTIVE_SECONDS)
+            ->reject(fn (object $person) => Cache::has(StaffPresence::signedOutKey($person->user_id)))
             ->take(self::PEOPLE_PER_RUN);
 
         $asked = 0;

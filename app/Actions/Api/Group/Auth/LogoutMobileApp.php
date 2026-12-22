@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Group\Auth;
 
+use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateApiTokens;
 use App\Actions\SysAdmin\User\Hydrators\UserHydrateApiTokens;
 use App\Models\SysAdmin\User;
@@ -34,6 +35,7 @@ class LogoutMobileApp
     {
         /** @var User $user */
         $user = $request->user();
+        StaffPresence::markSignedOut($user->id, StaffPresence::signInOf($request));
 
         return $this->handle($user);
     }
