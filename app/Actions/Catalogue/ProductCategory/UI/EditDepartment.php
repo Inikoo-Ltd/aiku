@@ -133,17 +133,6 @@ class EditDepartment extends OrgAction
                     'blueprint' =>
                         array_filter(
                             [
-                                // [
-                                //     'label'  => __('Id'),
-                                //     'icon'   => 'fa-light fa-fingerprint',
-                                //     'fields' => [
-                                //         'code' => [
-                                //             'type'  => 'input',
-                                //             'label' => __('Code'),
-                                //             'value' => $department->code
-                                //         ],
-                                //     ]
-                                // ],
                                [
                                 'label'  => __('FAQ'),
                                 'icon'   => 'fa-light fa-question-circle',
@@ -199,24 +188,6 @@ class EditDepartment extends OrgAction
                                                 'label' => __('Name'),
                                                 'value' => $department->name
                                             ],
-                                        /*   'description_title' => $department->masterProductCategory
-                                              ? [
-                                                  'type'          => 'input_translation',
-                                                  'label'         => __('description title'),
-                                                  'language_from' => 'en',
-                                                  'full'          => true,
-                                                  'main'          => $department->masterProductCategory->description_title,
-                                                  'languages'     => $languages,
-                                                  'mode'          => 'single',
-                                                  'value'         => $department->description_title,
-                                                  'reviewed'      => $department->is_description_title_reviewed
-
-                                              ]
-                                              : [
-                                                  'type'  => 'input',
-                                                  'label' => __('description title'),
-                                                  'value' => $department->description_title
-                                              ], */
                                         'description'       => $department->masterProductCategory
                                             ? [
                                                 'type'          => 'textEditor_translation',

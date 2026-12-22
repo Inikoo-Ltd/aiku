@@ -30,7 +30,6 @@ class GetProductCategoryImages
             'can_edit'            => $canEdit,
             'video_editable'      => true,
             'id'                  => $productCategory->id,
-            // 'images_category_box' => $this->getSingleImageData($productCategory), // Old One
             'images_category_box' => $productCategory->type == ProductCategoryTypeEnum::DEPARTMENT ? array_merge(
                 $this->getSingleImageData($productCategory),
                 $this->getShowcaseImageData($productCategory),

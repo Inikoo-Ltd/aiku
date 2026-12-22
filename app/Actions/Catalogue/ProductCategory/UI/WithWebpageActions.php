@@ -14,9 +14,6 @@ trait WithWebpageActions
 {
     public function getWebpageActions(ProductCategory $productCategory): array
     {
-        // if (!$productCategory->children()->exists()) {
-        //     return [];
-        // }
         if ($productCategory->webpage) {
             return [
                 'type'  => 'button',
