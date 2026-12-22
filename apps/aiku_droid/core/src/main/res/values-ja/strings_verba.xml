@@ -214,6 +214,7 @@
     <string name="verba_left_group">グループを退出しました</string>
     <string name="verba_mute">ミュート</string>
     <string name="verba_muted_label">ミュート中</string>
+    <string name="verba_desk_muted_note">ここでのメンションはカウントされず、通知も届きません。</string>
     <string name="verba_muted_toast">ミュートしました</string>
     <string name="verba_open">開く</string>
     <string name="verba_open_to_everyone">全員に公開</string>

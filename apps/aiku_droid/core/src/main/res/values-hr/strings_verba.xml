@@ -218,6 +218,7 @@
     <string name="verba_left_group">Napustio si grupu</string>
     <string name="verba_mute">Utišaj</string>
     <string name="verba_muted_label">Utišano</string>
+    <string name="verba_desk_muted_note">Spominjanja ovdje se ne broje i ne šalju obavijesti.</string>
     <string name="verba_muted_toast">Utišano</string>
     <string name="verba_open">Otvori</string>
     <string name="verba_open_to_everyone">Otvoreno svima</string>

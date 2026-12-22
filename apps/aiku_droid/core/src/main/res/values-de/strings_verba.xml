@@ -216,6 +216,7 @@
     <string name="verba_left_group">Du hast die Gruppe verlassen</string>
     <string name="verba_mute">Stummschalten</string>
     <string name="verba_muted_label">Stumm</string>
+    <string name="verba_desk_muted_note">Erwähnungen hier werden nicht gezählt und senden keine Benachrichtigungen.</string>
     <string name="verba_muted_toast">Stummgeschaltet</string>
     <string name="verba_open">Öffnen</string>
     <string name="verba_open_to_everyone">Für alle offen</string>

@@ -221,6 +221,11 @@ extension Error {
         return fields["notify_everyone"] != nil
     }
 
+    var isMovedToSlack: Bool {
+        guard let error = self as? APIError, case .validation(_, _, let fields) = error else { return false }
+        return fields["slack"] != nil
+    }
+
     func shownReason(orElse sentence: String) -> String {
         if let blocked = self as? VerbaSendBlocked { return blocked.reason ?? sentence }
         guard let error = self as? APIError else { return sentence }

@@ -115,8 +115,13 @@ class VerbaSlackWriter(private val client: VerbaClient, private val channelId: L
 
     fun delete(message: VerbaSlackMessage, onDone: (VerbaChangeOutcome) -> Unit) = change(onDone) { client.deleteSlack(channelId, message.ts) }
 
-    fun forward(message: VerbaSlackMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
-        scope.launch { onDone(VerbaChatViewModel.changeOutcomeOf(client.forwardSlack(channelId, message.ts, conversationUlid))) }
+    fun forward(message: VerbaSlackMessage, conversationUlid: String, keys: VerbaForwardKeys, onDone: (VerbaChangeOutcome) -> Unit) {
+        val key = keys.keyFor(conversationUlid)
+        scope.launch {
+            val result = client.forwardSlack(channelId, message.ts, conversationUlid, key)
+            keys.settle(conversationUlid, result)
+            onDone(VerbaChatViewModel.changeOutcomeOf(result))
+        }
     }
 
     suspend fun ownText(message: VerbaSlackMessage): GoodsOutResult<String> = client.ownSlackText(channelId, message.ts)
@@ -216,7 +221,7 @@ fun VerbaSlackMessageSheets(
         VerbaForwardSheet(
             hub = hub,
             myId = hub.settings?.userId?.takeIf { it > 0 } ?: myId,
-            onPick = { target, onDone -> writer.forward(message, target.ulid, onDone) },
+            onPick = { target, keys, onDone -> writer.forward(message, target.ulid, keys, onDone) },
             onDismiss = { sheets.forwardFor = null },
         )
     }

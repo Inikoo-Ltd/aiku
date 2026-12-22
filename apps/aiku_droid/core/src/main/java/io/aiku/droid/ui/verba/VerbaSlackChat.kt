@@ -209,6 +209,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
     val live = LocalLiveChannels.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val channel = state.channel
+    val deskControls = rememberConversationControls()
     val isPersonalNotes = hub.desks.personalNotes?.id == chat.channelId
     val notesTitle = stringResource(R.string.verba_personal_notes)
     val otherPersonId = channel?.takeIf { it.isDirect }?.otherUserId
@@ -389,6 +390,12 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
                 null
             },
             pinnedCount = channel?.pinnedCount,
+            isMuted = hub.isDeskMuted(chat.channelId),
+            onToggleMute = if (channel?.let { VerbaDeskMutes.canMute(it) } == true) {
+                { deskControls.toggleDeskMute(chat.channelId, hub.isDeskMuted(chat.channelId)) }
+            } else {
+                null
+            },
         )
     }
     if (isPinnedOpen) {

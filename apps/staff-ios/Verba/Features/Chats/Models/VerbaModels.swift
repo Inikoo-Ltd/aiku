@@ -184,6 +184,10 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         ulid != nil && !isSlack
     }
 
+    var canMuteDesk: Bool {
+        isDesk && isSlack && !isArchived
+    }
+
     var isSlack: Bool {
         slackChannelID != nil
     }

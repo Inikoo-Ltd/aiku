@@ -326,6 +326,7 @@ export interface SlackMessage {
     voice_listened_by?: number[]
     local_state?: "sending" | "failed"
     local_error?: string | null
+    local_asks_everyone?: boolean
     local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]
 }
 
@@ -406,6 +407,17 @@ export interface SlackChannelHeader {
     is_mine?: boolean
     is_listed?: boolean
     write?: SlackWrite | null
+    options?: SlackDeskOptions | null
+}
+
+export interface SlackDeskOptions {
+    can_add_people: boolean
+    can_change_topic: boolean
+    can_rename: boolean
+    can_leave: boolean
+    can_archive: boolean
+    can_join: boolean
+    can_move_to_verba: boolean
 }
 
 export interface SlackDeskMember {

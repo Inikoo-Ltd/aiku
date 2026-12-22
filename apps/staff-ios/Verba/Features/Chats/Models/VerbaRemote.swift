@@ -177,6 +177,7 @@ enum VerbaRemote {
             kind: .desk(isPrivate: isPrivate || channel.isPrivate == true),
             unread: channel.unreadCount ?? 0,
             hasMention: (channel.unreadMentions ?? 0) > 0,
+            isMuted: channel.isMuted ?? false,
             isStarred: starred.contains("slack-\(channel.id)"),
             isMember: channel.isMember ?? true,
             isArchived: channel.isArchived ?? false,

@@ -10,6 +10,7 @@ import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
 import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
 import io.aiku.droid.ui.verba.VerbaChatKeys
+import io.aiku.droid.ui.verba.VerbaDeskMutes
 
 data class PushOpen(val notificationId: String, val record: WorkRecord?, val verba: VerbaPushOpen? = null)
 
@@ -123,8 +124,9 @@ object PushData {
 
     fun isVerba(data: Map<String, String?>): Boolean = data[TYPE].trimmedOrNull() in setOf(TYPE_VERBA, TYPE_VERBA_CALL)
 
-    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null, openThread: String? = null): Boolean = when {
+    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null, openThread: String? = null, mutedDesks: Set<Long> = emptySet()): Boolean = when {
         data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL -> true
+        !VerbaDeskMutes.showsPush(slackChannelOf(data), mutedDesks) -> false
         isInThread(data) -> isPhonePushOn && (openThread == null || openThread != threadKeyOf(data))
         openChat != null && openChat in chatKeysOf(data) -> false
         else -> isPhonePushOn

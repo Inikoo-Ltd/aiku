@@ -133,6 +133,23 @@ const deskMenuButton = ref<HTMLElement | null>(null)
 const isAddingPeople = ref(false)
 const prompt = ref<"bookmark" | "topic" | "purpose" | "rename" | "leave" | "archive" | null>(null)
 
+const deskMenu = computed(() => {
+    const header = slackHeader.value
+    const options = header?.options
+    if (options) {
+        return {
+            addPeople: options.can_add_people,
+            changeTopic: options.can_change_topic,
+            rename: options.can_rename,
+            leave: options.can_leave,
+            archive: options.can_archive,
+        }
+    }
+    const isOpenDesk = !header?.is_private && !header?.is_direct
+    return { addPeople: isOpenDesk, changeTopic: isOpenDesk, rename: isOpenDesk, leave: isOpenDesk, archive: isOpenDesk }
+})
+const hasDeskMenu = computed(() => Object.values(deskMenu.value).some(Boolean))
+
 async function deskPeopleAdded() {
     isAddingPeople.value = false
     if (verba.active?.kind === "slack") {
@@ -639,7 +656,7 @@ defineExpose({ focusComposer })
                     <button type="button" class="icon-button" :title="t('Search in this V·Desk (Ctrl+F)')" :aria-label="t('Search in this V·Desk')" @click="searchInChat(verba.active)"><Icon :icon="faSearch" /></button>
                     <button type="button" class="icon-button" :title="t('Pinned (:count)', { count: slackHeader?.pinned_count ?? 0 })" :aria-label="t('Pinned messages')" @click="slackPanel = { mode: 'pins' }"><Icon :icon="faThumbtack" /></button>
                     <button type="button" class="icon-button" :title="t('Add a bookmark')" :aria-label="t('Add a bookmark')" @click="prompt = 'bookmark'"><Icon :icon="faBookmark" /></button>
-                    <button v-if="!slackHeader?.is_private && !slackHeader?.is_direct" ref="deskMenuButton" type="button" class="icon-button" :title="t('V·Desk options')" :aria-label="t('V·Desk options')" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
+                    <button v-if="hasDeskMenu" ref="deskMenuButton" type="button" class="icon-button" :title="t('V·Desk options')" :aria-label="t('V·Desk options')" @click="isDeskMenuOpen = true"><Icon :icon="faEllipsisH" /></button>
                 </template>
             </header>
             <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" :aria-label="t('Bookmarks')">
@@ -776,13 +793,13 @@ defineExpose({ focusComposer })
         </FloatingLayer>
         <FloatingLayer v-if="isDeskMenuOpen" :anchor="deskMenuButton" @close="isDeskMenuOpen = false">
             <div class="menu">
-                <button type="button" @click="isDeskMenuOpen = false; isAddingPeople = true"><Icon :icon="faUserPlus" /> {{ t("Add people") }}</button>
-                <button type="button" @click="isDeskMenuOpen = false; prompt = 'purpose'"><Icon :icon="faPencil" /> {{ t("Change description") }}</button>
-                <button type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> {{ t("Change topic") }}</button>
-                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'rename'"><Icon :icon="faPencil" /> {{ t("Rename") }}</button>
-                <hr>
-                <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'leave'"><Icon :icon="faSignOut" /> {{ t("Leave") }}</button>
-                <button v-if="!slackHeader?.is_direct" type="button" class="danger-item" @click="isDeskMenuOpen = false; prompt = 'archive'"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
+                <button v-if="deskMenu.addPeople" type="button" @click="isDeskMenuOpen = false; isAddingPeople = true"><Icon :icon="faUserPlus" /> {{ t("Add people") }}</button>
+                <button v-if="deskMenu.changeTopic" type="button" @click="isDeskMenuOpen = false; prompt = 'purpose'"><Icon :icon="faPencil" /> {{ t("Change description") }}</button>
+                <button v-if="deskMenu.changeTopic" type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> {{ t("Change topic") }}</button>
+                <button v-if="deskMenu.rename" type="button" @click="isDeskMenuOpen = false; prompt = 'rename'"><Icon :icon="faPencil" /> {{ t("Rename") }}</button>
+                <hr v-if="(deskMenu.addPeople || deskMenu.changeTopic || deskMenu.rename) && (deskMenu.leave || deskMenu.archive)">
+                <button v-if="deskMenu.leave" type="button" @click="isDeskMenuOpen = false; prompt = 'leave'"><Icon :icon="faSignOut" /> {{ t("Leave") }}</button>
+                <button v-if="deskMenu.archive" type="button" class="danger-item" @click="isDeskMenuOpen = false; prompt = 'archive'"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
             </div>
         </FloatingLayer>
         <PromptDialog v-if="prompt === 'bookmark'" :title="t('Add a bookmark')" :action-label="t('Add')" :fields="[{ key: 'title', label: t('Title'), required: true }, { key: 'link', label: t('Link'), placeholder: 'https://', required: true }]" @close="prompt = null" @submit="addBookmark" />

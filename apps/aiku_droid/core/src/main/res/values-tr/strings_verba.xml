@@ -216,6 +216,7 @@
     <string name="verba_left_group">Gruptan ayrıldın</string>
     <string name="verba_mute">Sessize al</string>
     <string name="verba_muted_label">Sessizde</string>
+    <string name="verba_desk_muted_note">Buradaki bahsetmeler sayılmaz ve bildirim göndermez.</string>
     <string name="verba_muted_toast">Sessize alındı</string>
     <string name="verba_open">Aç</string>
     <string name="verba_open_to_everyone">Herkese açık</string>

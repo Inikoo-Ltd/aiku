@@ -8,6 +8,7 @@ struct VerbaForwardSheet: View {
     @State private var query = ""
     @State private var isSending = false
     @State private var problem: String?
+    @State private var attempt: VerbaForwardAttempt?
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -65,8 +66,10 @@ struct VerbaForwardSheet: View {
         guard !isSending else { return }
         isSending = true
         problem = nil
+        let current = attempt.flatMap { $0.chatID == chat.id ? $0 : nil } ?? VerbaForwardAttempt(chatID: chat.id)
+        attempt = current
         Task {
-            problem = await store.forward(message, from: currentChatID, to: chat.id)
+            problem = await store.forward(message, from: currentChatID, to: chat.id, key: current.key)
             isSending = false
             if problem == nil {
                 onForwarded(store.place(of: chat.id))
@@ -80,6 +83,11 @@ struct VerbaForwardSheet: View {
         guard !needle.isEmpty else { return Array(all.prefix(6)) }
         return Array(all.filter { store.place(of: $0.id).localizedCaseInsensitiveContains(needle) }.prefix(8))
     }
+}
+
+struct VerbaForwardAttempt: Equatable {
+    let chatID: String
+    let key = UUID().uuidString
 }
 
 struct VerbaSendLaterSheet: View {

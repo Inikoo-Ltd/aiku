@@ -216,6 +216,7 @@
     <string name="verba_left_group">Du lämnade gruppen</string>
     <string name="verba_mute">Tysta</string>
     <string name="verba_muted_label">Tystad</string>
+    <string name="verba_desk_muted_note">Omnämnanden här räknas inte och skickar inga aviseringar.</string>
     <string name="verba_muted_toast">Tystad</string>
     <string name="verba_open">Öppna</string>
     <string name="verba_open_to_everyone">Öppen för alla</string>

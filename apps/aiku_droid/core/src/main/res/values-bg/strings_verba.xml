@@ -216,6 +216,7 @@
     <string name="verba_left_group">Напусна групата</string>
     <string name="verba_mute">Заглуши</string>
     <string name="verba_muted_label">Заглушено</string>
+    <string name="verba_desk_muted_note">Споменаванията тук не се броят и не изпращат известия.</string>
     <string name="verba_muted_toast">Заглушено</string>
     <string name="verba_open">Отвори</string>
     <string name="verba_open_to_everyone">Отворена за всички</string>

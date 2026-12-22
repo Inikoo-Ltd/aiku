@@ -220,6 +220,7 @@
     <string name="verba_left_group">Ви вийшли з групи</string>
     <string name="verba_mute">Вимкнути звук</string>
     <string name="verba_muted_label">Без звуку</string>
+    <string name="verba_desk_muted_note">Згадки тут не рахуються й не надсилають сповіщень.</string>
     <string name="verba_muted_toast">Звук вимкнено</string>
     <string name="verba_open">Відкрити</string>
     <string name="verba_open_to_everyone">Відкрита для всіх</string>

@@ -378,10 +378,10 @@ export const editStaffMessage = (messageId: number, body: string) =>
 
 export const deleteStaffMessage = (messageId: number) => apiRequest<unknown>("DELETE", `verba/messages/${messageId}`)
 
-export const forwardSlackMessage = (channelId: number, ts: string, conversationUlid: string) =>
-    apiRequest<{ message: Message | null, sends_to?: "slack" | "aiku" }>("POST", `verba/slack/${channelId}/forward`, { ts, conversation: conversationUlid })
-export const forwardMessage = (messageId: number, conversationUlid: string) =>
-    apiRequest<{ data: Message, sends_to?: "slack" | "aiku" }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid })
+export const forwardSlackMessage = (channelId: number, ts: string, conversationUlid: string, key: string) =>
+    apiRequest<{ message: Message | null, sends_to?: "slack" | "aiku" }>("POST", `verba/slack/${channelId}/forward`, { ts, conversation: conversationUlid, idempotency_key: key })
+export const forwardMessage = (messageId: number, conversationUlid: string, key: string) =>
+    apiRequest<{ data: Message, sends_to?: "slack" | "aiku" }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid, idempotency_key: key })
 
 export const remindAbout = (messageId: number, remindAt: string) => apiRequest<{ remind_at: string }>("POST", `verba/messages/${messageId}/reminders`, { remind_at: remindAt })
 
@@ -711,7 +711,9 @@ export async function uploadSlackFile(channelId: number, file: File | Blob, name
     return apiRequest<{ file_id: string }>("POST", `verba/slack/${channelId}/files`, fields).then((response) => response.file_id)
 }
 
-export const asksAboutEveryone = (error: unknown) => error instanceof ApiError && error.status === 422 && !!(error.body.errors as Record<string, unknown> | undefined)?.notify_everyone
+export const nowGoesToSlack = (error: unknown) => error instanceof ApiError && error.status === 422 && !!(error.body.errors as Record<string, unknown> | undefined)?.slack
+
+export const asksAboutEveryone =(error: unknown) => error instanceof ApiError && error.status === 422 && !!(error.body.errors as Record<string, unknown> | undefined)?.notify_everyone
 
 export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean, threadTs?: string | null, key?: string }) =>
     apiRequest<{ file_ids: string[] }>("POST", `verba/slack/${channelId}/files/send`, {

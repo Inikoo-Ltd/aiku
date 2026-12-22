@@ -26,14 +26,24 @@ const targets = computed(() => {
         .slice(0, 40)
 })
 
+let pick: { ulid: string, key: string } | null = null
+
+function keyFor(ulid: string) {
+    if (pick?.ulid !== ulid) {
+        pick = { ulid, key: crypto.randomUUID() }
+    }
+    return pick.key
+}
+
 async function send(ulid: string, title: string) {
     isBusy.value = true
     problem.value = null
+    const key = keyFor(ulid)
     try {
         if (props.slack) {
-            await forwardSlack(props.slack.channelId, props.slack.ts, ulid)
+            await forwardSlack(props.slack.channelId, props.slack.ts, ulid, key)
         } else if (props.message) {
-            await forward(props.message, ulid)
+            await forward(props.message, ulid, key)
         }
         emit("done", title)
     } catch (error) {
