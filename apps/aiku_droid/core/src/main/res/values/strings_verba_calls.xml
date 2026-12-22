@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">Guests who are waiting are turned away and nobody new can ask to join. Colleagues can still join.</string>
     <string name="verba_call_locked_note">Locked: nobody new can ask to join. Colleagues can still join.</string>
     <string name="verba_call_camera_failed">Could not start the camera. It may be in use by another app.</string>
+    <string name="verba_call_host">Host</string>
+    <string name="verba_call_stop_share">Stop screen share</string>
+    <string name="verba_call_allow_share">Allow screen share</string>
+    <string name="verba_call_remove_from_meeting">Remove from meeting</string>
+    <string name="verba_call_remove_confirm">Remove %1$s from the meeting?</string>
+    <string name="verba_call_make_host">Make host</string>
+    <string name="verba_call_host_muted_you">%1$s muted you.</string>
+    <string name="verba_call_host_stopped_share">%1$s stopped your screen share.</string>
+    <string name="verba_call_host_allowed_share">%1$s let you share your screen again.</string>
+    <string name="verba_call_host_removed_you">%1$s removed you from the meeting.</string>
+    <string name="verba_call_removed_by_host">The host removed you from this meeting.</string>
 </resources>

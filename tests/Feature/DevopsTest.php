@@ -1831,6 +1831,59 @@ describe('Alerts feed in Verba, INI-665', function () {
         $this->postJson(route('webhooks.server_alerts'), ['key' => $key, 'state' => 'firing', 'title' => 'x'], ['Authorization' => 'Bearer '])->assertForbidden();
     });
 
+    test('an unattended routine raises an alert only as the alerts account, on its own address, under its own keys, a few per hour', function () {
+        $bot = fn (string $username) => User::where('group_id', $this->group->id)->where('username', $username)->first()
+            ?? User::factory()->create(['group_id' => $this->group->id, 'username' => $username, 'is_bot' => true, 'status' => true, 'can_use_mcp' => true]);
+        $routine = $bot(App\Mcp\Tools\RaiseAlertTool::ROUTINE_USERNAME);
+        $aiku    = $bot('aiku');
+        $agents  = $bot(App\Models\Chat\VerbaAgent::ROUTINE_USERNAME);
+        foreach ([$routine, $aiku, $agents, $this->engineer] as $user) {
+            $user->update(['can_use_mcp' => true, 'is_bot' => $user->isNot($this->engineer)]);
+        }
+        Illuminate\Support\Facades\RateLimiter::clear('mcp-raise-alert:'.$routine->id);
+        $key       = 'advisory-'.Str::uuid();
+        $arguments = ['key' => $key, 'title' => 'Upload library needs an update', 'body' => 'Fixed in the next patch release.'];
+        $raise     = fn (User $user, array $arguments) => App\Mcp\Servers\AlertServer::actingAs($user)->tool(App\Mcp\Tools\RaiseAlertTool::class, $arguments);
+
+        $raise($this->engineer, $arguments)->assertHasErrors();
+        $raise($aiku, $arguments)->assertHasErrors();
+        expect(App\Models\Chat\StaffAlert::where('key', App\Mcp\Tools\RaiseAlertTool::KEY_PREFIX.$key)->exists())->toBeFalse()
+            ->and((new ReflectionClass(App\Mcp\Servers\AikuServer::class))->getDefaultProperties()['tools'])->not->toContain(App\Mcp\Tools\RaiseAlertTool::class);
+
+        $raise($routine, $arguments)->assertOk();
+        $alert = App\Models\Chat\StaffAlert::where('key', App\Mcp\Tools\RaiseAlertTool::KEY_PREFIX.$key)->sole();
+        expect($alert->group_id)->toBe($this->group->id)
+            ->and($alert->message->body)->toBe("Upload library needs an update\n\nFixed in the next patch release.")
+            ->and($alert->message->staff_conversation_id)->toBe($this->feed->id)
+            ->and($alert->status)->toBe('open');
+
+        $raise($routine, $arguments)->assertOk();
+        expect($alert->refresh()->occurrences)->toBe(2);
+
+        $raise($routine, [...$arguments, 'key' => 'bad key!'])->assertHasErrors();
+
+        foreach (range(1, App\Mcp\Tools\RaiseAlertTool::ALERTS_PER_HOUR) as $ignored) {
+            $raise($routine, $arguments);
+        }
+        $raise($routine, $arguments)->assertHasErrors(['Too many alerts']);
+        Illuminate\Support\Facades\RateLimiter::clear('mcp-raise-alert:'.$routine->id);
+
+        $gate = fn (User $as, string $path) => rescue(
+            fn () => (new App\Http\Middleware\EnsureCanUseMcp())->handle(Illuminate\Http\Request::create($path)->setUserResolver(fn () => $as), fn () => response('ok'))->getStatusCode(),
+            fn (Throwable $exception) => $exception instanceof Symfony\Component\HttpKernel\Exception\HttpException ? $exception->getStatusCode() : 500,
+            false
+        );
+        expect($gate($routine, '/mcp/alerts'))->toBe(200)
+            ->and($gate($routine, '/mcp/aiku'))->toBe(403)
+            ->and($gate($routine, '/mcp/verba-routine'))->toBe(403)
+            ->and($gate($routine, '/mcp/verba-agents'))->toBe(403)
+            ->and($gate($agents, '/mcp/alerts'))->toBe(403)
+            ->and($gate($agents, '/mcp/verba-agents'))->toBe(200)
+            ->and($gate($aiku, '/mcp/alerts'))->toBe(403)
+            ->and($gate($this->engineer, '/mcp/alerts'))->toBe(403)
+            ->and($gate($this->engineer, '/mcp/aiku'))->toBe(200);
+    });
+
     test('Aiku alerts in the Alerts feed push to its members, while Aiku notices in a direct message still do not', function () {
         Http::fake();
         Config::set('services.webpush.public_key', 'public');

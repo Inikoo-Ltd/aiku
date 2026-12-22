@@ -382,3 +382,74 @@ class VerbaMarkBoard {
         const val STALE_STROKE_MILLIS = 10_000L
     }
 }
+
+enum class VerbaHostNoticeKind(val key: String) {
+    Muted("muted"),
+    Removed("removed"),
+    ScreenShareStopped("screen_share_stopped"),
+    ScreenShareAllowed("screen_share_allowed"),
+}
+
+data class VerbaHostNotice(val kind: VerbaHostNoticeKind, val by: String)
+
+data class VerbaRemoval(val byName: String?)
+
+data class VerbaHostActions(
+    val canMute: Boolean = false,
+    val canStopScreenShare: Boolean = false,
+    val canAllowScreenShare: Boolean = false,
+    val canRemove: Boolean = false,
+    val canMakeHost: Boolean = false,
+) {
+    val isEmpty: Boolean get() = !canMute && !canStopScreenShare && !canAllowScreenShare && !canRemove && !canMakeHost
+}
+
+sealed interface VerbaHostAction {
+    val identity: String
+
+    data class Mute(override val identity: String) : VerbaHostAction
+    data class Remove(override val identity: String) : VerbaHostAction
+    data class ScreenShare(override val identity: String, val isAllowed: Boolean) : VerbaHostAction
+    data class MakeHost(override val identity: String, val userId: Long) : VerbaHostAction
+}
+
+object VerbaHostRules {
+    const val TOPIC = "host"
+    private const val MAX_PAYLOAD_BYTES = 2048
+
+    fun hostOf(call: VerbaCall?): Long? = call?.hostUserId?.takeIf { isMeeting(call) }
+
+    fun isMeeting(call: VerbaCall?): Boolean = call != null && (call.conversationType == VerbaCall.TYPE_MEETING || !call.meetingUrl.isNullOrBlank())
+
+    fun isHost(call: VerbaCall?, myId: Long): Boolean = myId > 0 && hostOf(call) == myId
+
+    fun isHostIdentity(call: VerbaCall?, identity: String): Boolean = hostOf(call)?.toString() == identity
+
+    fun mayManageMeeting(call: VerbaCall?, myId: Long): Boolean = hostOf(call) == null || isHost(call, myId)
+
+    fun isRemoved(call: VerbaCall?, myId: Long): Boolean = call != null && myId > 0 && myId in call.removedUserIds
+
+    fun isRemovedFromMeeting(call: VerbaCall?, myId: Long, isParticipantRemoved: Boolean): Boolean = isParticipantRemoved && isMeeting(call) && isRemoved(call, myId)
+
+    fun actionsFor(call: VerbaCall?, myId: Long, person: VerbaCallTile): VerbaHostActions {
+        if (!isHost(call, myId) || person.isLocal || person.identity.isBlank() || isHostIdentity(call, person.identity)) {
+            return VerbaHostActions()
+        }
+        val isBlocked = person.identity in call?.screenShareBlockedIdentities.orEmpty()
+        return VerbaHostActions(
+            canMute = person.isMicrophoneOn,
+            canStopScreenShare = person.isSharingScreen && !isBlocked,
+            canAllowScreenShare = isBlocked,
+            canRemove = true,
+            canMakeHost = !person.isGuest && person.identity.toLongOrNull() != null,
+        )
+    }
+
+    fun read(payload: ByteArray): VerbaHostNotice? {
+        val data = VerbaCallData.parse(payload, MAX_PAYLOAD_BYTES) ?: return null
+        val key = (data["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val kind = VerbaHostNoticeKind.entries.firstOrNull { it.key == key } ?: return null
+        val by = (data["by"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+        return VerbaHostNotice(kind, by)
+    }
+}

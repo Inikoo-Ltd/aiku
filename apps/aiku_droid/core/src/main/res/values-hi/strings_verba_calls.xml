@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">प्रतीक्षा कर रहे मेहमानों को लौटा दिया जाता है और कोई नया व्यक्ति जुड़ने का अनुरोध नहीं कर सकता। सहकर्मी अब भी जुड़ सकते हैं।</string>
     <string name="verba_call_locked_note">लॉक है: कोई नया व्यक्ति जुड़ने का अनुरोध नहीं कर सकता। सहकर्मी अब भी जुड़ सकते हैं।</string>
     <string name="verba_call_camera_failed">कैमरा शुरू नहीं हो सका। हो सकता है कोई दूसरा ऐप इसका उपयोग कर रहा हो।</string>
+    <string name="verba_call_host">होस्ट</string>
+    <string name="verba_call_stop_share">स्क्रीन शेयर रोकें</string>
+    <string name="verba_call_allow_share">स्क्रीन शेयर की अनुमति दें</string>
+    <string name="verba_call_remove_from_meeting">मीटिंग से हटाएं</string>
+    <string name="verba_call_remove_confirm">%1$s को मीटिंग से हटाएं?</string>
+    <string name="verba_call_make_host">होस्ट बनाएं</string>
+    <string name="verba_call_host_muted_you">%1$s ने आपको म्यूट कर दिया।</string>
+    <string name="verba_call_host_stopped_share">%1$s ने आपका स्क्रीन शेयर रोक दिया।</string>
+    <string name="verba_call_host_allowed_share">%1$s ने आपको फिर से स्क्रीन शेयर करने की अनुमति दी।</string>
+    <string name="verba_call_host_removed_you">%1$s ने आपको मीटिंग से हटा दिया।</string>
+    <string name="verba_call_removed_by_host">होस्ट ने आपको इस मीटिंग से हटा दिया।</string>
 </resources>

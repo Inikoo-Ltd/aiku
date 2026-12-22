@@ -435,6 +435,8 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var moreFiles: [VerbaExtraFile] = []
     var isChangeable = true
     var isGap = false
+    var isSystem = false
+    var hasAudioFile = false
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body

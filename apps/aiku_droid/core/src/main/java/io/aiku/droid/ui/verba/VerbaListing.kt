@@ -109,6 +109,7 @@ sealed interface VerbaOwnRead {
 
 class VerbaFront(
     private val dismissReadNotifications: (shownBefore: Long, isRead: (tag: String) -> Boolean) -> Unit = { _, _ -> },
+    private val dismissThreadNotifications: (threadKey: String) -> Unit = {},
     private val dismissNotification: (tag: String) -> Unit = {},
 ) {
 
@@ -125,8 +126,10 @@ class VerbaFront(
         private set
 
     fun openThread(channelId: Long, threadTs: String) {
-        openThread = VerbaChatKeys.slackThread(channelId, threadTs)
+        val threadKey = VerbaChatKeys.slackThread(channelId, threadTs)
+        openThread = threadKey
         dismiss(VerbaPushTags.of(listOf(VerbaChatKeys.slack(channelId))))
+        dismissThreadNotifications(threadKey)
     }
 
     fun closeThread(channelId: Long, threadTs: String) {

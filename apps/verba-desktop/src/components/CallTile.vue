@@ -2,7 +2,7 @@
 import { emitTo } from "@tauri-apps/api/event"
 import type { Track } from "livekit-client"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
-import { faCommentDots, faDesktop, faMicrophoneSlash } from "../icons"
+import { faCommentDots, faCrown, faDesktop, faMicrophoneSlash } from "../icons"
 import { avatarColourFor } from "../state/messageText"
 import { t } from "../i18n"
 import type { CallPerson } from "../state/calls"
@@ -11,7 +11,7 @@ import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignalBars from "./SignalBars.vue"
 
-const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean, isRinging?: boolean }>()
+const props = defineProps<{ person: CallPerson, showScreen?: boolean, isLarge?: boolean, isRinging?: boolean, isHost?: boolean }>()
 
 const video = ref<HTMLVideoElement | null>(null)
 const isCardOpen = ref(false)
@@ -69,6 +69,7 @@ onBeforeUnmount(() => {
             <Icon v-if="showScreen" :icon="faDesktop" class="screen-icon" />
             <span v-if="isRinging" class="name-text">{{ t(":name · Ringing…", { name: person.name }) }}</span>
             <span v-else class="name-text">{{ showScreen ? (person.isLocal ? t("Your screen") : t(":name's screen", { name: person.name })) : person.isLocal ? t("You") : person.name }}</span>
+            <span v-if="isHost && !showScreen && !isRinging" class="host-badge"><Icon :icon="faCrown" /> {{ t("Host") }}</span>
             <SignalBars v-if="!person.isLocal && (person.quality === 'weak' || person.quality === 'lost')" :quality="person.quality" :title="person.quality === 'lost' ? t(':name has lost the connection', { name: person.name }) : t(':name has a weak connection', { name: person.name })" />
         </span>
         <span v-if="person.isMuted && !showScreen" class="muted" :title="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
@@ -201,6 +202,19 @@ video.mirrored {
 
 .muted {
     right: 8px;
+}
+
+.host-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 6px;
+    border-radius: 4px;
+    background: var(--desk-accent, #4f7cff);
+    color: var(--desk-accent-text, #ffffff);
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .person-card {

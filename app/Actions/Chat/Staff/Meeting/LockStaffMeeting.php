@@ -42,7 +42,7 @@ class LockStaffMeeting
     {
         abort_unless(StaffCall::isEnabled(), 404);
 
-        return DecideStaffMeetingGuest::isInCall($request->route('staffCall'), $request->user());
+        return StaffMeetingHost::isHost($request->route('staffCall'), $request->user());
     }
 
     public function rules(): array

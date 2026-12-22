@@ -1,6 +1,51 @@
 import type { Message } from "../api/types"
 import { localeTag, t } from "../i18n"
 
+const LINE_BREAKING = "pre, code"
+
+export function withLineBreaks(root: ParentNode, isBreakingWhitespace: (text: Text) => boolean) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const texts: Text[] = []
+    while (walker.nextNode()) {
+        const text = walker.currentNode as Text
+        if (text.data.includes("\n") && !text.parentElement?.closest(LINE_BREAKING) && isBreakingWhitespace(text)) {
+            texts.push(text)
+        }
+    }
+    for (const text of texts) {
+        const parts = text.data.split("\n")
+        const pieces = parts.flatMap((part, index) => (index ? [document.createElement("br"), document.createTextNode(part)] : [document.createTextNode(part)]))
+        text.replaceWith(...pieces)
+    }
+}
+
+export function shownMessageHtml(element: HTMLElement): string {
+    const copy = element.cloneNode(true) as HTMLElement
+    copy.querySelectorAll("img[alt]").forEach((image) => image.replaceWith(document.createTextNode(image.getAttribute("alt") ?? "")))
+    copy.querySelectorAll("button, [aria-hidden='true']").forEach((node) => node.remove())
+    if (/^(pre|break-spaces)/.test(getComputedStyle(element).whiteSpace)) {
+        withLineBreaks(copy, () => true)
+    }
+    return copy.innerHTML
+}
+
+export async function copyShownMessage(element: HTMLElement | null | undefined, fallback: string) {
+    const plain = element?.innerText.trim() || fallback
+    if (element && typeof ClipboardItem !== "undefined") {
+        try {
+            await navigator.clipboard.write([new ClipboardItem({
+                "text/plain": new Blob([plain], { type: "text/plain" }),
+                "text/html": new Blob([shownMessageHtml(element)], { type: "text/html" }),
+            })])
+            return
+        } catch {
+            await navigator.clipboard.writeText(plain)
+            return
+        }
+    }
+    await navigator.clipboard.writeText(plain)
+}
+
 export function plainTextOf(body: string | null | undefined): string {
     return body ?? ""
 }

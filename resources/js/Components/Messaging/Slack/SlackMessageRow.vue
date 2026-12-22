@@ -13,7 +13,7 @@ import { router, usePage } from "@inertiajs/vue3"
 import { Dialog, Popover } from "primevue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
+import { faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faShare, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
@@ -34,11 +34,12 @@ import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDi
 import SlackMessageVersions from "@/Components/Messaging/Slack/SlackMessageVersions.vue"
 import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
+import ForwardMessageDialog from "@/Components/Messaging/ForwardMessageDialog.vue"
 import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
 import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 import { markSlackMessageUnread } from "@/Components/Messaging/Slack/slackUnread"
 
-library.add(faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
+library.add(faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faShare, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
 
 export interface SlackStreamMessage {
     id: number
@@ -258,9 +259,20 @@ const markUnread = async () => {
     if (!(await markSlackMessageUnread(slackChannel.value.id, shown.value.ts))) error.value = ctrans("Could not mark as unread, try again")
 }
 const recordDialogs = ref<InstanceType<typeof MessageRecordDialogs> | null>(null)
+const forwarding = ref<{ channelId: number; ts: string; preview: string } | null>(null)
+const textOfNodes = (nodes: SlackNode[]): string => nodes.map((node: any) => {
+    if (Array.isArray(node.items)) return node.items.map((item: SlackNode[], index: number) => `${node.ordered ? `${(node.start ?? 1) + index}.` : "•"} ${textOfNodes(item)}\n`).join("")
+    if (Array.isArray(node.children)) return textOfNodes(node.children) + (["paragraph", "header", "context", "quote"].includes(node.type) ? "\n" : "")
+    if (node.type === "user") return `@${node.name ?? ""}`
+    if (node.type === "emoji") return node.unicode ?? `:${node.name}:`
+    return node.text ?? ""
+}).join("")
+const canForward = computed(() => channelId.value !== null && !shown.value.is_deleted && !shown.value.is_system && !shown.value.is_gap && !shown.value.client_status
+    && !(shown.value.files ?? []).some((file) => file.audio_type) && (!!shown.value.nodes?.length || !!shown.value.files?.length))
 const toolbarMenu = computed<DeskToolbarMenuItem[]>(() => [
     ...(canMarkUnread.value ? [{ label: ctrans("Mark unread"), icon: "fal fa-envelope", command: markUnread }] : []),
     { label: ctrans("Copy link"), icon: "fal fa-link", command: copyLink },
+    ...(canForward.value ? [{ label: ctrans("Forward…"), icon: "fal fa-share", command: () => (forwarding.value = { channelId: channelId.value as number, ts: shown.value.ts, preview: textOfNodes(shown.value.nodes ?? []).trim() }) }] : []),
     ...(shown.value.is_gap ? [] : [
         { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", shown.value.id) },
         { label: ctrans("Create a task"), icon: "fal fa-tasks", command: () => recordDialogs.value?.open("task", shown.value.id) },
@@ -538,6 +550,7 @@ const confirmDelete = async () => {
         </button>
         <span v-if="copied" class="absolute -top-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" :class="onRight ? 'left-4' : 'right-4'" role="status">{{ ctrans("Link copied") }}</span>
         <span v-else-if="reminderSet" class="absolute -top-4 z-20 rounded bg-[#1d1c1d] px-2 py-1 text-xs text-white" :class="onRight ? 'left-4' : 'right-4'" role="status">{{ reminderSet }}</span>
+        <ForwardMessageDialog v-if="forwarding" :message="null" :slack="forwarding" @close="forwarding = null" />
         <ScheduleTimeDialog v-if="choosingReminder" v-model:visible="choosingReminder" :header="ctrans('Remind me')" :confirm-label="ctrans('Set reminder')" :error="reminderError" @pick="remind" />
 
         <MessageRecordDialogs ref="recordDialogs" source="slack" />

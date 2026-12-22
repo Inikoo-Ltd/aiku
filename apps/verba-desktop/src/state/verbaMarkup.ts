@@ -91,7 +91,7 @@ export const slackTextToBox = (stored: string, people: { id: string }[] = [], ch
         .split(/(<[^<>]*>)/)
         .map((part, index) => {
             if (index % 2) {
-                const code = part.slice(1, -1)
+                const code = part.slice(1, -1).replace(/^(#C[A-Z0-9]+)\|.*$/, "$1")
                 return MENTION_TOKEN.test(code) && known.has(code) ? SEPARATOR + code + SEPARATOR : part
             }
             return part.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&")

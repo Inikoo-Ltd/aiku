@@ -67,7 +67,7 @@ Louis, 21 Dec 2026, after the review of that day (its section 1; the numbers are
 | M8 | Times | Every time picked or shown for Send later and reminders is in the account's time zone (INI-471): `timezone` in `GET verba/settings`. The device's own zone only while that is unknown |
 | M9 | No double posts | One `idempotency_key` belongs to one message, in Slack, in Verba, for Send later and for Pika's Ask CRM. Trying that message again reuses it; another message never does. aiku saves it once (`StaffWriteOnce` for Verba and Send later, a day long) and answers a repeat with what the first try saved, or 409 while that is still being saved. A Send later tried again with another time moves the waiting message to that time; one cancelled or failed meanwhile is scheduled anew. A request without a key, from an older app, is saved as before. The key of a send without an answer stays with the text, also after switching chat. It covers text, files, thread replies and Send later (`messageKeys.ts` on the web and Desktop), until an answer arrives or the person signs out. aiku remembers a message Slack has for a day. Emptying the box by hand ends the message: the same words typed again are a new one. |
 | M10 | Unsent work | Kept per chat when you switch: text, files and the reply. The text also survives closing the app, on that device only, and is wiped at sign-out. What is typed while a message is being sent or scheduled stays; only the sent words go. AI polishing stops when the chat or the text changed meanwhile. |
-| M11 | Forwarding | "Forwarded to …" only after aiku agreed; otherwise aiku's reason |
+| M11 | Forwarding | "Forwarded to …" only after aiku agreed; otherwise aiku's reason. V·Desk and Slack direct messages forward too (`POST verba/slack/{channel}/forward` with `ts`, `ForwardSlackMessage`): offered on any message that is not deleted, system, a gap, still sending or a voice note, with words or files; people named in it are never told; files come from aiku's copy (copied from Slack first when missing) and a missing one stops the forward with the reason |
 | M12 | Ticks | One tick until everyone has received it (`last_delivered_at`), two when they have, blue when everyone has read it. An app that names no chat acknowledges all of its own (`MarkStaffConversationsDelivered`). |
 | M13 | Slack messages not brought over (`is_gap`) | A line says some messages could not be brought over, never an empty row |
 | M14 | Too many files | The box takes as many as allowed (5 in Verba, 10 in Slack) and says how many were left out |
@@ -77,6 +77,7 @@ Louis, 21 Dec 2026, after the review of that day (its section 1; the numbers are
 | M18 | Scheduled messages | Text and time can both be changed; only the time when `has_mentions`. A failed scheduled message can only be deleted. |
 | M19 | Suggested replies | A tap puts the words in the box. The person sends |
 | M20 | "Translate messages into my language" (`chat_auto_translate`) | On: other people's messages show translated, "Show original" turns one back. Off: the original shows, "Show translation" turns one. Your own messages are never translated |
+| M21 | Copying a message and pasting it | Copy text copies the message as it shows (its lines, lists, bold and the rest, translated when the translation shows) as formatted text with a plain-text version. Pasting into the message box keeps the lines, lists and formatting; line breaks in copied message text stay line breaks |
 
 ## Lists, unread counts, notifications and people: what every app does
 Louis, 21 Dec 2026, section 2 of the review of that day (the numbers are the review's). L1 and L17 were his choice when asked; the rest follows the web or an older rule. Every app does exactly this:
@@ -128,6 +129,7 @@ Louis, 21 Dec 2026, section 3 of the review of that day (the numbers are the rev
 | C18 | Back during a call | Keeps the call and offers a way back to it. Only the red button hangs up |
 | C19 | Call controls | In every app: camera also in a voice call, noise removal, echo removal and automatic volume as switches (all on at first, remembered on the device), remove a guest, copy and end a meeting link, data use remembered |
 | C20 | V·Desk and ticket fields | In every app: add people to a Slack V·Desk, change topic and description, add the whole thread to a ticket, and the same ticket fields with the same preselection as the web |
+| C21 | Meeting host | A meeting (never an ordinary call) has one host (`host_user_id`): its maker whenever they are in it, otherwise who it was, and when the host leaves whoever has been in longest; the host can hand it over (Make host, colleagues only). Only the host mutes someone (they can unmute themselves), removes someone (a colleague cannot join that call again, `removed_user_ids`; a guest as before), locks the meeting, removes a guest, and stops or allows someone's screen share (`screen_share_blocked_identities`, enforced by the call server's permissions). Admit and deny stay open to everyone in the call. Every app shows "Host" on the host, offers these actions to the host only, waits for aiku's answer, and tells the person on the LiveKit `host` topic (muted, removed, screen_share_stopped, screen_share_allowed) who did it. Chosen 22 Dec 2026 after comparing Teams (organizer and co-organizers), Meet (host and co-hosts) and Slack huddles (no host) |
 
 Who may end a meeting link: `meeting_made_by_user_id` on every call (added 21 Dec 2026) says who made it, and only that person sees "End meeting link".
 
@@ -145,6 +147,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Difference | Where | Reason |
 | --- | --- | --- |
 | Pin a Verba message and see a Verba chat's pins (Slack pins work) | Verba Desktop | None recorded |
+| Copy text copies the message as formatted text (M21); the phones copy plain text, and the web has no Copy text action (selecting and copying works) | Android, iOS, web | The phone message boxes are plain text, so formatting has nowhere to go. Android copies `text` for a V·Desk message, which may be empty for a message aiku sends only as parts: not checked |
 | Live cards for order, ticket and task links, and the chips of a message's own tickets and tasks | Verba Desktop | None recorded |
 | Find and join open V·Desks; change who may open one | Verba Desktop | None recorded |
 | Connect a V·Desk to Slack, move one to Verba, show or hide a private one's name | Verba Desktop | None recorded |
@@ -156,7 +159,6 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
 | Pictures and "Mute this ticket for me" when raising a ticket from a message | iOS | Left out on 21 Dec 2026; the form has the other fields |
 | An iPhone does not ring for a call while Verba is closed: it shows an alert, which stays after the call is over | iOS | Ringing and taking it off need a VoIP push (CallKit), not built. Found 21 Dec 2026 |
-| Forward a Slack message | All four | Never built |
 | Notifications while the app is closed (L2) | iOS | Built on both sides on 21 Dec 2026, but Apple delivers nothing until an APNs key is uploaded to each Firebase project and the push capability is on the App IDs. Needs the Apple developer account |
 
 **Different answer to the same question.**

@@ -23,7 +23,7 @@ import { useStaffMessaging, type StaffConversation, type StaffMessage } from "@/
 
 library.add(faCheck, faSearch, faShare, faTimes, faUsers)
 
-const props = defineProps<{ message: StaffMessage | null }>()
+const props = defineProps<{ message: StaffMessage | null; slack?: { channelId: number; ts: string; preview: string } | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const store = useStaffMessaging()
@@ -34,11 +34,11 @@ const isSending = ref(false)
 const error = ref<string | null>(null)
 
 const visible = computed({
-    get: () => !!props.message,
+    get: () => !!props.message || !!props.slack,
     set: (open: boolean) => !open && emit("close"),
 })
 
-watch(() => props.message?.id, () => {
+watch(() => props.message?.id ?? props.slack?.ts, () => {
     query.value = ""
     chosenUlid.value = null
     error.value = null
@@ -59,6 +59,7 @@ const targets = computed(() => {
 })
 
 const preview = computed(() => {
+    if (props.slack) return props.slack.preview || ctrans("Attachment")
     const message = props.message
     if (!message) return ""
     if (message.body?.trim()) return message.plain ?? message.body
@@ -66,11 +67,15 @@ const preview = computed(() => {
 })
 
 const forward = async () => {
-    if (!props.message || !chosenUlid.value) return
+    if ((!props.message && !props.slack) || !chosenUlid.value) return
     isSending.value = true
     error.value = null
     try {
-        await axios.post(route("grp.chat.staff.messages.forward", props.message.id), { conversation: chosenUlid.value })
+        if (props.slack) {
+            await axios.post(route("grp.chat.staff.slack.forward", { slackChannel: props.slack.channelId }), { ts: props.slack.ts, conversation: chosenUlid.value })
+        } else if (props.message) {
+            await axios.post(route("grp.chat.staff.messages.forward", props.message.id), { conversation: chosenUlid.value })
+        }
         emit("close")
     } catch (failure: any) {
         error.value = failure?.response?.status === 403 ? ctrans("You can't write in that chat.") : failure?.response?.data?.message ?? ctrans("Could not forward the message. Try again.")

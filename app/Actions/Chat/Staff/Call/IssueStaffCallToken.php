@@ -27,16 +27,18 @@ class IssueStaffCallToken
      */
     public function handle(StaffCall $call, User $user): string
     {
-        return $this->sign($call, (string) $user->id, $user->chatName());
+        $isBlocked = \Illuminate\Support\Facades\DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $user->id)->whereNotNull('screen_share_blocked_at')->exists();
+
+        return $this->sign($call, (string) $user->id, $user->chatName(), $isBlocked);
     }
 
     /** The same room grants for a guest someone let in, under an identity that can never be a user id. */
     public function forGuest(StaffCall $call, StaffMeetingGuest $guest): string
     {
-        return $this->sign($call, $guest->identity(), $guest->name);
+        return $this->sign($call, $guest->identity(), $guest->name, $guest->screen_share_blocked_at !== null);
     }
 
-    private function sign(StaffCall $call, string $identity, string $name): string
+    private function sign(StaffCall $call, string $identity, string $name, bool $isScreenShareBlocked = false): string
     {
         $now = time();
 
@@ -54,7 +56,7 @@ class IssueStaffCallToken
                 'canSubscribe'         => true,
                 'canPublishData'       => true,
                 'canUpdateOwnMetadata' => false,
-                'canPublishSources'    => ['microphone', 'camera', 'screen_share', 'screen_share_audio'],
+                'canPublishSources'    => $isScreenShareBlocked ? StaffCallRoom::WITHOUT_SCREEN : StaffCallRoom::ALL_SOURCES,
             ],
         ], config('services.livekit.api_secret'), 'HS256');
     }

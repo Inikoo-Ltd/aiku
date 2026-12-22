@@ -725,7 +725,7 @@ struct VerbaChatView: View {
                     sheet = nil
                     openThread(message.id)
                 },
-                onForward: { sheet = .forward(message) },
+                onForward: message.isSlack && !store.canForwardSlack(message, in: chatID) ? nil : { sheet = .forward(message) },
                 onCreateTask: { sheet = .createTask(message) },
                 onMoreReactions: { sheet = .reactions(message) },
                 onRaiseTicket: { sheet = .raiseTicket(message) },

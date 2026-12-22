@@ -25,6 +25,42 @@ class VerbaVideoTest {
     }
 
     @Test
+    fun `a video keeps its upload id while parts are missing and gets a new one once every part arrived`() {
+        val video = upload("pallet.mp4", "video/mp4", 20L * 1024 * 1024)
+        val interrupted = video.uploadId
+
+        assertEquals(interrupted, video.uploadId)
+
+        video.forgetUploadId()
+
+        assertFalse(interrupted == video.uploadId)
+        assertEquals(video.uploadId, video.uploadId)
+    }
+
+    @Test
+    fun `a download is kept only when every byte arrived, so a cut one is never played as whole`() {
+        val folder = java.nio.file.Files.createTempDirectory("verba-download").toFile()
+        val target = java.io.File(folder, "recording.m4a")
+        val partial = CompleteDownloads.partialOf(target)
+
+        partial.writeBytes(ByteArray(10))
+        assertFalse(CompleteDownloads.keepIfComplete(partial, target, expectedBytes = 25))
+        assertFalse(target.exists())
+        assertFalse(partial.exists())
+
+        partial.writeBytes(ByteArray(25))
+        assertTrue(CompleteDownloads.keepIfComplete(partial, target, expectedBytes = 25))
+        assertEquals(25L, target.length())
+        assertFalse(partial.exists())
+
+        assertTrue(CompleteDownloads.isComplete(expectedBytes = -1, writtenBytes = 5))
+        assertTrue(CompleteDownloads.isComplete(expectedBytes = -1, writtenBytes = 0))
+        assertFalse(CompleteDownloads.isComplete(expectedBytes = 25, writtenBytes = 0))
+        assertTrue(CompleteDownloads.isComplete(expectedBytes = 0, writtenBytes = 0))
+        folder.deleteRecursively()
+    }
+
+    @Test
     fun `the total size is read from the content range aiku answers with`() {
         assertEquals(73473235L, VerbaRange.totalOf("bytes 0-524287/73473235"))
         assertNull(VerbaRange.totalOf("bytes 0-524287/*"))

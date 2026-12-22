@@ -359,6 +359,7 @@ const uploadVideoInChunks = async (ulid: string, file: File): Promise<string> =>
         form.append("chunk", file.slice(offset, offset + VIDEO_CHUNK_BYTES), file.name)
         await axios.post(route("grp.chat.staff.conversations.video-chunks.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
     }
+    videoUploadIds.delete(file)
     return uploadId
 }
 

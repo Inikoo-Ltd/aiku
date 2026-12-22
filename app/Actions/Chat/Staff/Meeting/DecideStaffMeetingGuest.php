@@ -24,7 +24,7 @@ class DecideStaffMeetingGuest
 
     /**
      * Anyone in the call answers a knock; the first answer counts, because only a guest still waiting can be let in or
-     * turned away. Removing takes a guest who is in out of the room for good.
+     * turned away. Removing takes a guest who is in out of the room for good, and only the host may do it.
      */
     public function handle(StaffCall $call, StaffMeetingGuest $guest, User $user, string $decision): StaffMeetingGuest
     {
@@ -69,7 +69,9 @@ class DecideStaffMeetingGuest
     {
         abort_unless(StaffCall::isEnabled(), 404);
 
-        return self::isInCall($request->route('staffCall'), $request->user());
+        return $request->input('decision') === 'remove'
+            ? StaffMeetingHost::isHost($request->route('staffCall'), $request->user())
+            : self::isInCall($request->route('staffCall'), $request->user());
     }
 
     public static function isInCall(StaffCall $call, User $user): bool

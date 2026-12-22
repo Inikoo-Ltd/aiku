@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">Gaidošie viesi tiek noraidīti, un neviens jauns nevar lūgt pievienoties. Kolēģi joprojām var pievienoties.</string>
     <string name="verba_call_locked_note">Slēgta: neviens jauns nevar lūgt pievienoties. Kolēģi joprojām var pievienoties.</string>
     <string name="verba_call_camera_failed">Neizdevās palaist kameru. Iespējams, to izmanto cita lietotne.</string>
+    <string name="verba_call_host">Vadītājs</string>
+    <string name="verba_call_stop_share">Apturēt ekrāna kopīgošanu</string>
+    <string name="verba_call_allow_share">Atļaut ekrāna kopīgošanu</string>
+    <string name="verba_call_remove_from_meeting">Noņemt no sapulces</string>
+    <string name="verba_call_remove_confirm">Vai noņemt %1$s no sapulces?</string>
+    <string name="verba_call_make_host">Iecelt par vadītāju</string>
+    <string name="verba_call_host_muted_you">%1$s izslēdza jūsu mikrofonu.</string>
+    <string name="verba_call_host_stopped_share">%1$s apturēja jūsu ekrāna kopīgošanu.</string>
+    <string name="verba_call_host_allowed_share">%1$s atkal atļāva jums kopīgot ekrānu.</string>
+    <string name="verba_call_host_removed_you">%1$s noņēma jūs no sapulces.</string>
+    <string name="verba_call_removed_by_host">Vadītājs noņēma jūs no šīs sapulces.</string>
 </resources>

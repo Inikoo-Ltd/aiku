@@ -1351,5 +1351,18 @@
     "Your background could not be changed. The others still see what they saw before.": "A hátteret nem sikerült módosítani. A többiek továbbra is azt látják, amit korábban.",
     "Your camera": "Az Ön kamerája",
     "Your picture": "Saját kép",
-    "Your picture stays on this device.": "A képe ezen az eszközön marad."
+    "Your picture stays on this device.": "A képe ezen az eszközön marad.",
+    ":name let you share your screen again.": ":name újra engedi, hogy megosszad a képernyődet.",
+    ":name muted you.": ":name lenémított.",
+    ":name removed you from the meeting.": ":name eltávolított a megbeszélésről.",
+    ":name stopped your screen share.": ":name leállította a képernyőmegosztásodat.",
+    "Allow screen share": "Képernyőmegosztás engedélyezése",
+    "Host": "Házigazda",
+    "Make host": "Legyen a házigazda",
+    "Remove :name from the meeting?": "Eltávolítod :name résztvevőt a megbeszélésről?",
+    "Remove from meeting": "Eltávolítás a megbeszélésről",
+    "Stop screen share": "Képernyőmegosztás leállítása",
+    "The host": "A házigazda",
+    "The host stopped your screen share.": "A házigazda leállította a képernyőmegosztásodat.",
+    "The host removed you from this meeting.": "A házigazda eltávolított erről a megbeszélésről."
 }

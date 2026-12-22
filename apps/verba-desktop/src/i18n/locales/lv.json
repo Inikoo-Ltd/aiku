@@ -1371,5 +1371,18 @@
     "Your background could not be changed. The others still see what they saw before.": "Jūsu fonu neizdevās nomainīt. Pārējie joprojām redz to pašu, ko iepriekš.",
     "Your camera": "Jūsu kamera",
     "Your picture": "Jūsu attēls",
-    "Your picture stays on this device.": "Jūsu attēls paliek šajā ierīcē."
+    "Your picture stays on this device.": "Jūsu attēls paliek šajā ierīcē.",
+    ":name let you share your screen again.": ":name atkal ļāva jums kopīgot ekrānu.",
+    ":name muted you.": ":name izslēdza jūsu mikrofonu.",
+    ":name removed you from the meeting.": ":name noņēma jūs no sapulces.",
+    ":name stopped your screen share.": ":name apturēja jūsu ekrāna kopīgošanu.",
+    "Allow screen share": "Atļaut ekrāna kopīgošanu",
+    "Host": "Rīkotājs",
+    "Make host": "Padarīt par rīkotāju",
+    "Remove :name from the meeting?": "Noņemt :name no sapulces?",
+    "Remove from meeting": "Noņemt no sapulces",
+    "Stop screen share": "Apturēt ekrāna kopīgošanu",
+    "The host": "Rīkotājs",
+    "The host stopped your screen share.": "Rīkotājs apturēja jūsu ekrāna kopīgošanu.",
+    "The host removed you from this meeting.": "Vadītājs noņēma jūs no šīs sapulces."
 }

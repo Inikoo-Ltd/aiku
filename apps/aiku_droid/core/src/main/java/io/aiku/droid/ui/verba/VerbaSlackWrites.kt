@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
@@ -44,6 +45,7 @@ import io.aiku.droid.data.api.VerbaSlackWrite
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.deleteSlack
 import io.aiku.droid.data.api.editSlack
+import io.aiku.droid.data.api.forwardSlack
 import io.aiku.droid.data.api.pinSlack
 import io.aiku.droid.data.api.ownSlackText
 import io.aiku.droid.data.api.reactSlack
@@ -73,6 +75,12 @@ object VerbaSlackRules {
     fun canPin(message: VerbaSlackMessage, canWrite: Boolean): Boolean = canWrite && !message.isDeleted && !message.isSystem
 
     fun canTurnIntoWork(message: VerbaSlackMessage): Boolean = message.id > 0 && !message.isDeleted && !message.isSystem
+
+    fun canForward(message: VerbaSlackMessage): Boolean {
+        val files = message.fileList
+        return message.id > 0 && message.ts.isNotBlank() && !message.isDeleted && !message.isSystem && !message.isGap &&
+            files.none { it.audioType != null } && (message.text.isNotBlank() || files.isNotEmpty())
+    }
 
     fun isAdding(message: VerbaSlackMessage, reaction: VerbaSlackReaction): Boolean = reaction.name !in message.myReactions
 
@@ -106,6 +114,10 @@ class VerbaSlackWriter(private val client: VerbaClient, private val channelId: L
     }
 
     fun delete(message: VerbaSlackMessage, onDone: (VerbaChangeOutcome) -> Unit) = change(onDone) { client.deleteSlack(channelId, message.ts) }
+
+    fun forward(message: VerbaSlackMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
+        scope.launch { onDone(VerbaChatViewModel.changeOutcomeOf(client.forwardSlack(channelId, message.ts, conversationUlid))) }
+    }
 
     suspend fun ownText(message: VerbaSlackMessage): GoodsOutResult<String> = client.ownSlackText(channelId, message.ts)
 
@@ -146,6 +158,7 @@ class VerbaSlackSheets {
     var versionsFor by mutableStateOf<VerbaSlackMessage?>(null)
     var editFor by mutableStateOf<VerbaSlackMessage?>(null)
     var deleteFor by mutableStateOf<VerbaSlackMessage?>(null)
+    var forwardFor by mutableStateOf<VerbaSlackMessage?>(null)
 }
 
 @Composable
@@ -177,6 +190,7 @@ fun VerbaSlackMessageSheets(
             message = message,
             onReact = { emoji -> writer.react(message, VerbaSlackReactionChoice.Emoji(emoji), isAdding = true, onDone = failedOnly) },
             onReplyInThread = onReplyInThread?.let { open -> { open(message) } },
+            onForward = if (VerbaSlackRules.canForward(message)) { { sheets.forwardFor = message } } else null,
             onEditedVersions = if (message.versionsUrl != null || message.isEdited) { { sheets.versionsFor = message } } else null,
             onTogglePin = if (VerbaSlackRules.canPin(message, canWrite = write == null || write.allowed)) {
                 { writer.togglePin(message, showOutcome(if (message.isPinned) R.string.verba_unpinned else R.string.verba_pinned, R.string.verba_pin_failed)) }
@@ -197,6 +211,15 @@ fun VerbaSlackMessageSheets(
     sheets.deleteFor?.let { message ->
         VerbaDeleteMessageDialog(onDelete = { onDone -> writer.delete(message, onDone) }, onDismiss = { sheets.deleteFor = null })
     }
+    sheets.forwardFor?.let { message ->
+        val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+        VerbaForwardSheet(
+            hub = hub,
+            myId = hub.settings?.userId?.takeIf { it > 0 } ?: myId,
+            onPick = { target, onDone -> writer.forward(message, target.ulid, onDone) },
+            onDismiss = { sheets.forwardFor = null },
+        )
+    }
 }
 
 @Composable
@@ -204,6 +227,7 @@ fun VerbaSlackMessageActionsSheet(
     message: VerbaSlackMessage,
     onReact: (String) -> Unit,
     onReplyInThread: (() -> Unit)?,
+    onForward: (() -> Unit)?,
     onEditedVersions: (() -> Unit)?,
     onTogglePin: (() -> Unit)?,
     onEdit: (() -> Unit)?,
@@ -242,6 +266,7 @@ fun VerbaSlackMessageActionsSheet(
         }
         RowDivider()
         onReplyInThread?.let { VerbaSheetAction(icon = R.drawable.ic_ui_chat, label = stringResource(R.string.verba_action_reply_thread), onClick = close(it)) }
+        onForward?.let { VerbaSheetAction(icon = R.drawable.ic_verba_forward, label = stringResource(R.string.verba_action_forward), onClick = close(it)) }
         if (message.text.isNotBlank()) {
             VerbaSheetAction(
                 icon = R.drawable.ic_verba_copy,

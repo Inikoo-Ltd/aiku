@@ -103,14 +103,27 @@ interface SlackNode {
     range?: string
     elements?: SlackNode[]
     children?: SlackNode[]
+    items?: SlackNode[][]
+    ordered?: boolean
+    start?: number
     nodes?: SlackNode[]
 }
 
 function slackNodeText(node: SlackNode): string {
+    if (node.type === "list" && Array.isArray(node.items)) {
+        const first = node.start ?? 1
+        return node.items.map((item, index) => `${node.ordered ? `${first + index}.` : "•"} ${item.map(slackNodeText).join("").trim()}\n`).join("")
+    }
+    if (node.type === "br") {
+        return "\n"
+    }
+    if (node.type === "pre") {
+        return `${node.text ?? ""}\n`
+    }
     const children = node.elements ?? node.children ?? node.nodes
     if (children) {
         const joined = children.map(slackNodeText).join("")
-        return node.type && /quote|preformatted|section|list/.test(node.type) && joined ? `${joined}\n` : joined
+        return node.type && /quote|preformatted|section|list|paragraph|header|context/.test(node.type) && joined ? `${joined}\n` : joined
     }
     if (node.type === "emoji") {
         if (node.unicode && !/^[0-9a-f]+(-[0-9a-f]+)*$/i.test(node.unicode)) {

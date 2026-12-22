@@ -711,6 +711,71 @@ test('a guest knocks, waits, is let in by someone in the call and gets a token f
     expect($this->postJson(route('grp.meet.guests.poll', [$meeting->code, $guest->ulid]), ['secret' => $secret])->json('call.ended_at'))->not->toBeNull();
 });
 
+test('a meeting has one host: its maker while in it, else who has been in longest; only the host mutes, removes, locks and stops a screen share, and an ordinary call has none (verba-platforms.md C21)', function () {
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake([
+        'localhost:7880/twirp/livekit.RoomService/GetParticipant' => fn ($request) => Http::response(['identity' => $request['identity'], 'tracks' => [
+            ['sid' => 'TR_MIC', 'source' => 'MICROPHONE', 'muted' => false],
+            ['sid' => 'TR_CAM', 'source' => 'CAMERA', 'muted' => false],
+            ['sid' => 'TR_SCREEN', 'source' => 'SCREEN_SHARE', 'muted' => false],
+        ]]),
+        'localhost:7880/*' => Http::response([], 200),
+    ]);
+    Http::preventStrayRequests();
+    $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user, 'Weekly');
+    $callee  = (string) $this->callee->id;
+    $join    = fn (User $user) => \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $user)['call'];
+    $call    = $join($this->callee);
+    expect($call->refresh()->host_user_id)->toBe($this->callee->id);
+
+    $join($this->user);
+    $join($this->outsider);
+    expect($call->refresh()->host_user_id)->toBe($this->user->id)
+        ->and($call->toBroadcast()['host_user_id'])->toBe($this->user->id);
+
+    foreach ([['calls.mute', ['identity' => $callee]], ['calls.remove', ['identity' => $callee]], ['calls.screen-share', ['identity' => $callee, 'allowed' => false]], ['calls.lock', ['locked' => true]], ['calls.host', ['user_id' => $this->outsider->id]]] as [$name, $body]) {
+        actingAs($this->outsider)->postJson(route('grp.chat.staff.'.$name, $call->ulid), $body)->assertForbidden();
+    }
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $call->ulid), ['identity' => $callee])->assertOk();
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/MutePublishedTrack') && $request['track_sid'] === 'TR_MIC' && $request['identity'] === $callee && $request['muted'] === true);
+    Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/MutePublishedTrack') && $request['track_sid'] === 'TR_CAM');
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/SendData') && $request['destination_identities'] === [$callee] && $request['topic'] === 'host'
+        && json_decode(base64_decode($request['data']), true) === ['kind' => 'muted', 'by' => $this->user->chatName()]);
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.screen-share', $call->ulid), ['identity' => $callee, 'allowed' => false])->assertOk()
+        ->assertJsonPath('call.screen_share_blocked_identities', [$callee]);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/UpdateParticipant') && $request['identity'] === $callee && $request['permission']['can_publish_sources'] === ['MICROPHONE', 'CAMERA']);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/MutePublishedTrack') && $request['track_sid'] === 'TR_SCREEN');
+    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['microphone', 'camera']);
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.screen-share', $call->ulid), ['identity' => $callee, 'allowed' => true])->assertOk()
+        ->assertJsonPath('call.screen_share_blocked_identities', []);
+    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['microphone', 'camera', 'screen_share', 'screen_share_audio']);
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $call->ulid), ['identity' => (string) $this->user->id])->assertNotFound();
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.host', $call->ulid), ['user_id' => $this->outsider->id])->assertOk()->assertJsonPath('call.host_user_id', $this->outsider->id);
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.lock', $call->ulid), ['locked' => true])->assertForbidden();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.lock', $call->ulid), ['locked' => true])->assertOk();
+
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.remove', $call->ulid), ['identity' => $callee])->assertOk()
+        ->assertJsonPath('call.removed_user_ids', [$this->callee->id]);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/RemoveParticipant') && $request['identity'] === $callee);
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertForbidden()->assertJsonPath('message', __('The host removed you from this meeting.'));
+
+    \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call, $this->outsider);
+    expect($call->refresh()->host_user_id)->toBe($this->user->id);
+    $join($this->outsider);
+    \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call, $this->user);
+    expect($call->refresh()->host_user_id)->toBe($this->outsider->id);
+    $join($this->user);
+    expect($call->refresh()->host_user_id)->toBe($this->user->id);
+
+    $direct = actingAs($this->user)->postJson(route('grp.chat.staff.conversations.calls.store', $this->dm->ulid))->assertOk()->json('call.ulid');
+    $directCall = StaffCall::where('ulid', $direct)->firstOrFail();
+    expect($directCall->toBroadcast()['host_user_id'])->toBeNull();
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $direct), ['identity' => $callee])->assertForbidden();
+});
+
 test('a denied guest never gets a token, and a locked meeting turns away the waiting and takes no new knocks', function () {
     $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user);
     $call    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->user)['call'];
