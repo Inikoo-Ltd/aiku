@@ -90,7 +90,6 @@ const loadingRedirect = ref(false)
 			</div>
 		</div>
 
-		<!-- <MobileHeader :header-data="fieldValue" :menu-data="{}" :screenType="screenType" /> -->
 	</div>
 </template>
 

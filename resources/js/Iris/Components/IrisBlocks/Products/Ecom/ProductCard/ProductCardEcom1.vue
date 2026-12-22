@@ -314,32 +314,8 @@ defineExpose({
                 </div>
 
                 <!-- Product Code -->
-               <!--  <div class="flex items-center text-xs mt-1">
-                    {{ product?.code }}
-                </div> -->
 
 
-                <!-- <div v-if="layout?.iris?.is_logged_in"
-                    class="text-xs text-gray-600 xmb-1 w-full flex justify-between gap-x-2 items-center">
-                    <div class="flex items-center w-full">
-                        <LabelComingSoon v-if="product.is_coming_soon" :product class="w-full text-center " />
-                        <div v-else v-tooltip="ctrans('Available product stocks')"
-                            class="flex items-center gap-1 py-1 font-medium w-fit break-words leading-snug"
-                            :class="(product.stock > 0) ? 'xbg-green-50 xtext-green-700' : 'bg-red-50 text-red-600'">
-                            <FontAwesomeIcon :icon="faCircle" class="xtext-[6px] shrink-0" fixed-width
-                                :class="(product.stock > 0) ? 'text-green-600' : 'bg-red-50 text-red-600'" />
-                            <span>
-                                ({{
-                                    product?.stock >= 250
-                                        ? ctrans("Unlimited quantity")
-                                        : (product.stock > 0
-                                            ? product.stock
-                                            : '0')
-                                }})
-                            </span>
-                        </div>
-                    </div>
-                </div> -->
             </div>
         </div>
 

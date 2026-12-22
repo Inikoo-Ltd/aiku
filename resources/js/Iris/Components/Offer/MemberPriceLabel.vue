@@ -44,11 +44,6 @@ const webpage_data = inject("webpage_data", null)
 </script>
 
 <template>
-       <!--  <img :src="active
-            ? `/assets/promo/gr-aw.png`
-            // : `/assets/promo/gr-inactive.png`
-            : `/assets/promo/gr-inactive-2.png`
-            " alt="Gold Reward" v-tooltip="ctrans('Gold Reward')" class="h-7 w-auto shrink-0" /> -->
 
     <div class="inline-flex items-center gap-1 rounded cursor-pointer transition-all duration-150 "
         @mouseenter="showInfo"

@@ -88,17 +88,6 @@ const onErrorLogout = () => {
 				v-html="textReplaceVariables(model.main_title.text, layout.iris_variables)" />
 
 			<!-- Section: Profile -->
-			<!--  <a v-if="checkVisible(model?.profile?.visible || null, isLoggedIn)"
-                id="profile_button"
-                :href="'/app/profile'"
-                :target="model?.profile?.link?.target"
-                class="hidden space-x-1.5 md:flex flex-nowrap items-center"
-                :style="getStyles(model?.profile.container?.properties)"
-
-            >
-                <FontAwesomeIcon icon='fal fa-user' class='' v-tooltip="ctrans('Profile')" fixed-width aria-hidden='true' />
-                <span v-html="textReplaceVariables(model?.profile?.text, layout.iris_variables)" />
-            </a> -->
 			<ButtonWithLink
 				v-if="checkVisible(model?.profile?.visible || null, isLoggedIn)"
 				v-tooltip="ctrans('Profile')"
@@ -177,18 +166,6 @@ const onErrorLogout = () => {
 
             <!-- Register -->
              <span v-if="checkVisible(model?.register?.visible || null, isLoggedIn)" class="">
-                <!-- <a v-if="checkVisible(model?.register?.visible || null, isLoggedIn)"
-                    :href="model?.register?.link.href"
-                    :target="model?.register?.link.target"
-                    class="space-x-1.5 cursor-pointer"
-                    id=""
-                    :style="getStyles(model?.register.container?.properties)"
-
-
-                >
-                    <FontAwesomeIcon icon='fal fa-user-plus' class='' fixed-width aria-hidden='true' />
-                    <span v-html="textReplaceVariables(model?.register.text, layout.iris_variables)" />
-                </a> -->
 
                 <ButtonWithLink
                     url="/app/register"
@@ -208,18 +185,6 @@ const onErrorLogout = () => {
 
             <!-- Login -->
             <span v-if="checkVisible(model?.login?.visible || null, isLoggedIn)" class="">
-                <!-- <a
-                    v-if="checkVisible(model?.login?.visible || null, isLoggedIn)"
-                    :href="model?.login?.link.href"
-                    :target="model?.login?.link.target"
-                    class="space-x-1.5 cursor-pointer"
-                    id=""
-                    :style="getStyles(model?.login?.container?.properties)"
-
-                >
-                    <FontAwesomeIcon icon='fal fa-sign-in' class='' fixed-width aria-hidden='true' />
-                    <span v-html="textReplaceVariables(model?.login?.text, layout.iris_variables)" />
-                </a> -->
 
                 <ButtonWithLink
                     url="/app/login"

@@ -83,9 +83,7 @@ const updateWindowWidth = () => {
 onMounted(() => {
     updateWindowWidth() // get actual width after hydration
     window.addEventListener("resize", updateWindowWidth)
-    // if (mayHaveReviewsToShow.value) {
         fetchMoreReviews()
-    // }
 })
 
 onBeforeUnmount(() => {
