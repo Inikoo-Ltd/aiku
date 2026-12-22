@@ -67,10 +67,6 @@ const headerTooltip = (header: unknown) => {
 
 const selectedEchopersonal = inject('selectedEchopersonal', {})
 
-// const emits = defineEmits();
-
-// const { isUploaded } = toRefs(props)
-
 const isLoadingUpload = ref(false)
 const dataHistoryFileUpload: any = ref([])
 const isLoadingHistory = ref(false)
@@ -93,7 +89,6 @@ const onUploadFile = async (fileUploaded: File) => {
             skipEmptyLines: true,
             complete: (results) => {
                 csvData.value = results.data;
-                // console.log('csvData', results.data);
             },
             error: (error) => {
                 console.error('Error parsing CSV:', error);
@@ -110,7 +105,6 @@ const onUploadFile = async (fileUploaded: File) => {
             const worksheet = workbook.Sheets[sheetName];
             const json = XLSX.utils.sheet_to_json(worksheet, {header: 1, raw: false});
             csvData.value = json;
-            // console.log('xlsx', json);
         };
         reader.onerror = (error) => {
             console.error('Error reading Excel file:', error);
@@ -140,10 +134,6 @@ const submitUpload = async () => {
             },
             {
                 headers: { "Content-Type": "multipart/form-data" },
-                // onUploadProgress: function(progressEvent) {
-                //     var percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total)
-                //     console.log('percent', percentCompleted)
-                // }
             }
         )
 
@@ -175,7 +165,6 @@ const clearAll = () => {
 }
 
 const closeModal = () =>{
-    // selectedEchopersonal.isShowProgress = false
     set(selectedEchopersonal, 'isShowProgress', false)
     model.value = false
 }
@@ -278,7 +267,6 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
 
 <template>
     <Modal :isOpen="model" @onClose="() => closeModal()" :closeButton="true" width="w-[800px]">
-        <!-- <pre>{{ selectedEchopersonal }}</pre> -->
         <div class="flex flex-col justify-between h-[500px] overflow-y-auto pb-4 px-3">
             <div>
                 <!-- Title -->
@@ -375,10 +363,6 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                         </div>
 
                         <!-- Section: Loading state (if upload progress) -->
-                        <!-- <div v-else class="text-center">
-                            <FontAwesomeIcon icon='fad fa-spinner-third' class='animate-spin h-8' aria-hidden='true' />
-                            <p class="text-gray-500">Uploading..</p>
-                        </div> -->
 
                     </div>
 
@@ -393,11 +377,6 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                 <div>{{ ctrans('Preview your data') }}</div>
 
                                 <!-- Hide for now -->
-                                <!-- <div v-if="additionalDataToSend?.includes('stored_items')" class="text-xxs flex items-center gap-x-1 text-gray-500 hover:text-gray-600 italic">
-                                    <label for="include_stored_items" class="select-none cursor-pointer">Include stored items</label>
-                                    <input v-model="isIncludeStoreItems" id="include_stored_items" type="checkbox"
-                                        class="h-3.5 w-3.5 rounded-sm text-indigo-600 focus:ring-0 cursor-pointer" />
-                                </div> -->
                             </div>
 
                             <p v-if="title?.information" class="mb-2 flex items-start gap-1.5 rounded-md border border-blue-100 bg-blue-50 px-2.5 py-1.5 text-xs text-blue-800">

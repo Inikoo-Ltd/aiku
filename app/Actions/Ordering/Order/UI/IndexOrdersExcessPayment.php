@@ -73,16 +73,6 @@ class IndexOrdersExcessPayment extends OrgAction
         $query->leftJoin('shops', 'orders.shop_id', '=', 'shops.id');
 
         $query->whereColumn('orders.payment_amount', '>', 'orders.total_amount');
-        // foreach ($this->getElementGroups($parent) as $key => $elementGroup) {
-        //     $query->whereElementGroup(
-        //         key: $key,
-        //         allowedElements: array_keys($elementGroup['elements']),
-        //         engine: $elementGroup['engine'],
-        //         prefix: $prefix
-        //     );
-        // }
-
-
 
         return $query->defaultSort('-orders.date')
         ->select([
@@ -101,8 +91,6 @@ class IndexOrdersExcessPayment extends OrgAction
             'customers.slug as customer_slug',
             'customer_clients.name as client_name',
             'customer_clients.ulid as client_ulid',
-            //'payments.state as payment_state',
-            //'payments.status as payment_status',
             'currencies.code as currency_code',
             'currencies.id as currency_id',
             'shops.name as shop_name',
@@ -155,15 +143,6 @@ class IndexOrdersExcessPayment extends OrgAction
                         'count' => $stats->number_orders ?? 0
                     ]
                 );
-
-            // foreach ($this->getElementGroups($parent) as $key => $elementGroup) {
-            //     $table->elementGroup(
-            //         key: $key,
-            //         label: $elementGroup['label'],
-            //         elements: $elementGroup['elements']
-            //     );
-            // }
-
 
             $table->column(key: 'state', label: '', canBeHidden: false, searchable: true, type: 'icon');
             $table->column(key: 'reference', label: __('Reference'), canBeHidden: false, sortable: true, searchable: true);

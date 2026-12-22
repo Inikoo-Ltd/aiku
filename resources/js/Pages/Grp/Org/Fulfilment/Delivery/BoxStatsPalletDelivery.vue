@@ -24,7 +24,6 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import PalletEditCustomerReference from "@/Components/Pallet/PalletEditCustomerReference.vue"
-// import { useTruncate } from '@/Composables/useTruncate'
 
 library.add(faQuestionCircle, faExpandArrows, faHashtag, faLevelDown, faFileInvoice)
 
@@ -78,7 +77,6 @@ const cloneCustomerReference = ref(props.dataPalletDelivery.customer_reference)
 const showModalEdit = ref(false)
 const isLoadingSaveCustomer = ref(false)
 const onUpdateCustomerReference = () => {
-	// console.log('eee', cloneCustomerReference.value)
 	router.patch(
 		route(props.updateRoute.name, props.updateRoute.parameters),
 		{
@@ -221,7 +219,6 @@ const onUpdateCustomerReference = () => {
 			<!-- Customer reference -->
 			<div class="mb-1">
 				<PalletEditCustomerReference :dataPalletDelivery :updateRoute />
-				<!-- :disabled="dataPalletDelivery?.state !== 'in_process' && dataPalletDelivery?.state !== 'submit'" -->
 			</div>
 
 			<!-- Barcode -->
@@ -233,7 +230,6 @@ const onUpdateCustomerReference = () => {
 				</div>
 			</div>
 
-			<!-- <pre>{{ dataPalletDelivery }}</pre> -->
 			<div class="flex items-center w-full flex-none gap-x-2 mb-2">
 				<dt class="flex-none">
 					<span class="sr-only">{{ boxStats?.delivery_state.tooltip }}</span>
@@ -381,7 +377,6 @@ const onUpdateCustomerReference = () => {
 		<!-- Box: Order summary -->
 		<BoxStatPallet class="sm:col-span-2 border-t sm:border-t-0 border-gray-300">
 			<section aria-labelledby="summary-heading" class="rounded-lg px-4 py-4 sm:px-6 lg:mt-0">
-				<!-- <h2 id="summary-heading" class="text-lg font-medium">Order summary</h2> -->
 				<div v-if="boxStats?.invoice" class="mb-1 text-sm text-gray-500 ">
 					<FontAwesomeIcon
 						icon="fal fa-file-invoice"
@@ -420,10 +415,6 @@ const onUpdateCustomerReference = () => {
 					:order_summary="boxStats?.order_summary"
 					:currency_code="boxStats?.order_summary.currency.data.code" />
 
-				<!-- <div class="mt-6">
-                    <button type="submit"
-                        class="w-full rounded-md border border-transparent bg-indigo-600 px-4 py-3 text-base font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-gray-50">Checkout</button>
-                </div> -->
 			</section>
 		</BoxStatPallet>
 	</div>

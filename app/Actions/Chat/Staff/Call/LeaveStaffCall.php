@@ -45,6 +45,7 @@ class LeaveStaffCall
                     && $call->started_at->diffInSeconds(now()) >= StaffCall::RING_SECONDS - StaffCall::RING_TIMEOUT_GRACE_SECONDS;
                 EndStaffCall::run($call, $rangOut ? StaffCall::OUTCOME_MISSED : null);
             } else {
+                \App\Actions\Chat\Staff\Meeting\StaffMeetingHost::settle($call);
                 StaffCallUpdated::dispatch($call);
             }
         }

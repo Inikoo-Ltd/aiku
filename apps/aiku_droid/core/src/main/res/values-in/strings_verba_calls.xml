@@ -168,4 +168,21 @@
     <string name="verba_call_lock_note">Tamu yang menunggu ditolak dan tidak ada orang baru yang dapat meminta bergabung. Rekan kerja tetap dapat bergabung.</string>
     <string name="verba_call_locked_note">Terkunci: tidak ada orang baru yang dapat meminta bergabung. Rekan kerja tetap dapat bergabung.</string>
     <string name="verba_call_camera_failed">Kamera tidak bisa dinyalakan. Mungkin sedang dipakai aplikasi lain.</string>
+    <string name="verba_call_host">Host</string>
+    <string name="verba_call_stop_share">Hentikan berbagi layar</string>
+    <string name="verba_call_allow_share">Izinkan berbagi layar</string>
+    <string name="verba_call_remove_from_meeting">Keluarkan dari rapat</string>
+    <string name="verba_call_remove_confirm">Keluarkan %1$s dari rapat?</string>
+    <string name="verba_call_make_host">Jadikan host</string>
+    <string name="verba_call_host_muted_you">%1$s membisukan Anda.</string>
+    <string name="verba_call_host_stopped_share">%1$s menghentikan berbagi layar Anda.</string>
+    <string name="verba_call_host_allowed_share">%1$s mengizinkan Anda berbagi layar lagi.</string>
+    <string name="verba_call_host_removed_you">%1$s mengeluarkan Anda dari rapat.</string>
+    <string name="verba_call_removed_by_host">Host mengeluarkan Anda dari rapat ini.</string>
+    <string name="verba_call_muted_by_host">Dibisukan oleh host</string>
+    <string name="verba_call_let_speak">Izinkan bicara</string>
+    <string name="verba_call_mute_all">Bisukan semua</string>
+    <string name="verba_call_let_everyone_speak">Izinkan semua bicara</string>
+    <string name="verba_call_host_let_you_speak">%1$s mengizinkan Anda berbicara lagi.</string>
+    <string name="verba_call_host_muted_you_note">Host membisukan Anda.</string>
 </resources>

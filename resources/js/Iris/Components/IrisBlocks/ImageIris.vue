@@ -205,49 +205,6 @@ const imgAttrsFor = (image: any, index: number) => {
       </Swiper>
 
       <!-- Desktop/Tablet Grid -->
-     <!--  <div v-else class="flex  flex-wrap" :style="{
-        gap: resolvedGap
-      }">
-        <div v-for="index in fieldValue?.value?.images?.length"
-          :key="`${index}-${fieldValue?.value?.images?.[index - 1]?.source}`"
-          class="flex flex-col group relative  hover:bg-white/40 h-full"
-          :class="getColumnWidthClass(getVal(fieldValue?.value.layout_type), index - 1)">
-          <template v-if="fieldValue?.value?.images?.[index - 1]?.source">
-
-            <a v-if="getHref(index - 1)" :href="getHref(index - 1)" :target="getTarget(index - 1)"
-              rel="noopener noreferrer" class="block w-full h-full">
-              <Image :src="fieldValue?.value?.images?.[index - 1]?.source"
-              :srcset="fieldValue?.value?.images?.[index - 1]?.srcset"
-              :sizes="imageSizes"
-                :alt="fieldValue?.value?.images?.[index - 1]?.properties?.alt || `image ${index}`" :imageCover="true"
-                class="w-full h-full aspect-square object-cover rounded-lg" :style="{
-                  ...getStyles(fieldValue?.value?.layout?.properties, screenType),
-                  ...getStyles(fieldValue?.value?.images?.[index - 1]?.properties, screenType)
-                }" :imgAttributes="{ ...fieldValue?.value?.images?.[index - 1]?.attributes, loading: 'lazy' }" />
-            </a>
-
-            <div v-else class="block w-full h-full">
-              <Image :src="fieldValue?.value?.images?.[index - 1]?.source"
-              :srcset="fieldValue?.value?.images?.[index - 1]?.srcset"
-              :sizes="imageSizes"
-                :alt="fieldValue?.value?.images?.[index - 1]?.properties?.alt || `image ${index}`" :imageCover="true"
-                class="w-full h-full aspect-square object-cover rounded-lg" :style="{
-                  ...getStyles(fieldValue?.value?.layout?.properties, screenType),
-                  ...getStyles(fieldValue?.value?.images?.[index - 1]?.properties, screenType),
-                }" :imgAttributes="{ ...fieldValue?.value?.images?.[index - 1]?.attributes, loading: 'lazy' }" />
-            </div>
-
-            <div v-if="fieldValue?.value?.caption?.use_caption" class="flex justify-center">
-              <span v-if="fieldValue?.value?.images?.[index - 1]?.caption"
-                :style="getStyles(fieldValue?.value?.caption?.properties, screenType)">{{
-                fieldValue?.value?.images?.[index
-                - 1]?.caption}}</span>
-              <span v-else class="text-gray-300 font-semibold">No caption</span>
-
-            </div>
-          </template>
-        </div>
-      </div> -->
     
     
     

@@ -70,12 +70,27 @@ targetTemplates:
 targets:
   Pika:
     templates: [StaffApp]
+    dependencies:
+      - package: Firebase
+        product: FirebaseMessaging
     info:
       path: Pika/Resources/Info.plist
       properties:
         NSCameraUsageDescription: Pika uses the camera to scan barcodes.
-        UIBackgroundModes: [fetch, processing]
+        UIBackgroundModes: [fetch, processing, remote-notification]
         BGTaskSchedulerPermittedIdentifiers: [io.aiku.pika.offline-sync, io.aiku.pika.offline-sync-processing]
+        FirebaseAppDelegateProxyEnabled: false
+        CFBundleURLTypes:
+          - CFBundleURLName: io.aiku.pika.links
+            CFBundleURLSchemes: ["io.aiku.pika$(BUNDLE_ID_SUFFIX)"]
+        LSApplicationQueriesSchemes: ["io.aiku.verba$(BUNDLE_ID_SUFFIX)"]
+    entitlements:
+      path: Pika/Resources/Pika.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)io.aiku.staff.shared
+        aps-environment: $(APS_ENVIRONMENT)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.pika$(BUNDLE_ID_SUFFIX)
@@ -102,6 +117,10 @@ targets:
         NSCameraUsageDescription: Verba uses the camera for video calls.
         UIBackgroundModes: [audio, remote-notification]
         FirebaseAppDelegateProxyEnabled: false
+        CFBundleURLTypes:
+          - CFBundleURLName: io.aiku.verba.links
+            CFBundleURLSchemes: ["io.aiku.verba$(BUNDLE_ID_SUFFIX)"]
+        LSApplicationQueriesSchemes: ["io.aiku.pika$(BUNDLE_ID_SUFFIX)"]
     entitlements:
       path: Verba/Resources/Verba.entitlements
       properties:

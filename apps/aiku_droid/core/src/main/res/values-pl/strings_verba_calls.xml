@@ -168,4 +168,21 @@
     <string name="verba_call_lock_note">Oczekujący goście zostaną odrzuceni i nikt nowy nie może poprosić o dołączenie. Współpracownicy nadal mogą dołączyć.</string>
     <string name="verba_call_locked_note">Zablokowane: nikt nowy nie może poprosić o dołączenie. Współpracownicy nadal mogą dołączyć.</string>
     <string name="verba_call_camera_failed">Nie udało się uruchomić kamery. Może jej używać inna aplikacja.</string>
+    <string name="verba_call_host">Gospodarz</string>
+    <string name="verba_call_stop_share">Zatrzymaj udostępnianie ekranu</string>
+    <string name="verba_call_allow_share">Zezwól na udostępnianie ekranu</string>
+    <string name="verba_call_remove_from_meeting">Usuń ze spotkania</string>
+    <string name="verba_call_remove_confirm">Usunąć %1$s ze spotkania?</string>
+    <string name="verba_call_make_host">Ustaw jako gospodarza</string>
+    <string name="verba_call_host_muted_you">%1$s wyciszył(a) Cię.</string>
+    <string name="verba_call_host_stopped_share">%1$s zatrzymał(a) udostępnianie Twojego ekranu.</string>
+    <string name="verba_call_host_allowed_share">%1$s znów pozwala Ci udostępniać ekran.</string>
+    <string name="verba_call_host_removed_you">%1$s usunął(-ęła) Cię ze spotkania.</string>
+    <string name="verba_call_removed_by_host">Gospodarz usunął Cię z tego spotkania.</string>
+    <string name="verba_call_muted_by_host">Wyciszony przez gospodarza</string>
+    <string name="verba_call_let_speak">Pozwól mówić</string>
+    <string name="verba_call_mute_all">Wycisz wszystkich</string>
+    <string name="verba_call_let_everyone_speak">Pozwól wszystkim mówić</string>
+    <string name="verba_call_host_let_you_speak">%1$s znów pozwala Ci mówić.</string>
+    <string name="verba_call_host_muted_you_note">Gospodarz Cię wyciszył.</string>
 </resources>

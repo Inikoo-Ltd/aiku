@@ -95,7 +95,6 @@ const onPayWithBalance = () => {
                         <span v-else>
                             {{ ctrans("Unpaid") }}
                         </span>
-                        <!-- <FontAwesomeIcon v-tooltip="ctrans('Not fully paid yet')" icon="fas fa-times-circle" class="text-red-600" fixed-width aria-hidden="true" /> -->
                     </div>
     
                     <div class="opacity-70">
@@ -113,7 +112,6 @@ const onPayWithBalance = () => {
                         <span v-else>
                             {{ ctrans("Unpaid") }}
                         </span>
-                        <!-- <FontAwesomeIcon v-tooltip="ctrans('Not fully paid yet')" icon="fas fa-times-circle" class="text-red-600" fixed-width aria-hidden="true" /> -->
                     </div>
     
                     <div class="opacity-70">

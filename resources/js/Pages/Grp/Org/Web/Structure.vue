@@ -57,18 +57,6 @@ const treeData = ref<TreeNode[]>([
 // ----- Fetch Data from Backend -----
 // When you’re ready to switch to dynamic data, use the following function.
 // Make sure to adjust the API endpoint and parameters as needed.
-/* const fetchData = async () => {
-  const dataId = route.query.dataId || '';
-  try {
-    const response = await axios.get('/api/tree', {
-      params: { dataId },
-    });
-    // Assume the API returns an array of TreeNode items
-    treeData.value = response.data;
-  } catch (error) {
-    console.error('Error fetching tree data:', error);
-  }
-}; */
 
 // Uncomment the following lines to fetch dynamic data instead of dummy data.
 // onMounted(() => {

@@ -40,11 +40,6 @@ class EmployeeImport implements ToCollection, WithHeadingRow, SkipsOnFailure, Wi
 
     public function storeModel($row, $uploadRecord): void
     {
-        // $parent = organisation();
-        // if ($row['workplace'] and $workplace = Workplace::where('slug', $row['workplace'])->first()) {
-        //     $parent = $workplace;
-        // }
-
         $row->put('contact_name', $row->get('name'));
         $row->put('employment_start_at', $row->get('starting_date'));
 

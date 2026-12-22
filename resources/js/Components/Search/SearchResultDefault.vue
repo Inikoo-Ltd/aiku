@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { routeType } from "@/types/route"
-//import { useFormatTime } from "@/Composables/useFormatTime"
 import { inject, ref } from "vue"
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -95,10 +94,6 @@ const isLoading = ref(false)
                         </div>
                     </div>
 
-                    <!-- <div
-                        class="border-[2px] border-gray-400 text-gray-500 rounded-md h-10 aspect-square flex items-center justify-center">
-                        <Image :src="data?.image" />
-                    </div> -->
                 </div>
 
                 <!-- Section: mini Tabs -->
@@ -109,7 +104,6 @@ const isLoading = ref(false)
 
                     <template v-for="meta, index in data?.meta">
                         <div v-tooltip="meta.tooltip" class="flex items-center gap-x-1 text-gray-500 text-xs">
-                            <!-- <Icon v-if='meta?.icon' :data="meta.icon" size="sm" /> -->
                             <FontAwesomeIcon v-if="meta?.icon" v-tooltip="meta?.icon?.title ? meta?.icon?.title : meta?.icon?.tooltip" aria-hidden="true" :icon="meta?.icon?.icon" size="sm" :class="meta?.icon?.class" fixed-width />
 
                             <template v-if="meta.type === 'date'">

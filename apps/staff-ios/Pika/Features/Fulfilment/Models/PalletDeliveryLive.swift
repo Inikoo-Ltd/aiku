@@ -306,6 +306,7 @@ final class PalletDeliveriesFeed {
     private(set) var isLoading = false
     private(set) var isLoadingMore = false
     private(set) var loadError: LoadProblem?
+    private(set) var nextPageError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -354,6 +355,7 @@ final class PalletDeliveriesFeed {
         counts = nil
         total = nil
         loadError = nil
+        nextPageError = nil
         currentPage = 0
         lastPage = 0
         loadedRequest = nil
@@ -366,6 +368,7 @@ final class PalletDeliveriesFeed {
     func reload(warehouseID: Int, apiClient: APIClient) async {
         let request = request(warehouseID: warehouseID)
         isLoading = true
+        nextPageError = nil
         defer { isLoading = false }
         do {
             let page = try await apiClient.fetchPalletDeliveries(warehouseID: warehouseID, query: query(request, page: 1))
@@ -406,6 +409,7 @@ final class PalletDeliveriesFeed {
     func loadNextPage(apiClient: APIClient) async {
         guard let request = loadedRequest, hasMorePages, !isLoadingMore else { return }
         isLoadingMore = true
+        nextPageError = nil
         defer { isLoadingMore = false }
         do {
             let page = try await apiClient.fetchPalletDeliveries(warehouseID: request.warehouseID, query: query(request, page: currentPage + 1))
@@ -419,7 +423,8 @@ final class PalletDeliveriesFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
+            guard request == loadedRequest else { return }
+            nextPageError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 

@@ -238,15 +238,11 @@ const showMemberPrice = computed(() => {
     return bestOffer.value?.category_qty_trigger <= familyQuantityOrdered.value
 })
 
-// console.log("showMemberPrice", showMemberPrice.value)
-
 const showDiscount = computed(() => {
     if (props.product?.is_coming_soon) return false
     if (layout?.user?.gr_data?.amnesty) return false
     return !layout?.user?.gr_data?.customer_is_gr
 })
-
-// console.log("product_discounted_price", props.product?.discounted_price)
 
 const showLeftBlock = computed(() => {
     return showMemberPrice.value || showDiscount.value
@@ -360,7 +356,6 @@ const onHideStepsPopover = () => {
                     : 'grid-cols-[1fr_minmax(0,70%)] lg:grid-cols-[1fr_minmax(0,75%)] 2xl:grid-cols-[1fr_minmax(0,75%)]'">
 
                 <div class="font-semibold whitespace-nowrap">
-                  <!--   <span>{{ ctrans("Price") }}</span> -->
                     <span class="text-[8px] sm:text-[9px] font-light">
                         ({{ ctrans("Excl. Vat") }})
                     </span>

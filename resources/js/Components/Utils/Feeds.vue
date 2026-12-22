@@ -16,7 +16,6 @@ const props = defineProps<{
 </script>
 
 <template>
-    <!-- <pre>{{dataFeeds}}</pre> -->
     <!-- Vertical -->
     <ul role="list" class="space-y-6 text-gray-600">
         <li v-for="(feed, feedDate, feedIdx) in dataFeeds" :key="feedIdx" class="relative flex gap-x-4">

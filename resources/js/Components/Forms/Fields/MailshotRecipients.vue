@@ -103,23 +103,8 @@ const onChangeCustomLastContact = (event) => {
     }
 }
 
-/* const getPropspects = () =>{
-    router.get(route(props.options.query.name, props.options.query.parameters), {
-    onFinish: (response) => {
-        console.log('Request finished', response);
-    },
-    onSuccess: (response) => {
-        console.log('Request successful', response);
-    },
-    onError: (error) => {
-        console.error('Request failed', error);
-    },
-});
-} */
-
 onMounted(() => {
     prospect.value = [props.options.query.data, []]
-   /*  getPropspects() */
 })
 
 </script>

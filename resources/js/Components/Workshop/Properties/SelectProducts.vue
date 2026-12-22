@@ -100,21 +100,7 @@ const fetchProductFromFamily = async (idFamily: number | null) => {
         isLoadingOtherFamily.value = false
     }
 }
-// const fetchFamiliesList = async () => {
-//     isLoadingOtherFamily.value = true
-//     try {
-//         const response = await axios.get(route('grp.json.shop.families', { shop: props.shop.id }))
-//         console.log('Fetched Families qqqq:', response.data)
-//         normalizedModelValue.value.other_family = response.data
-//     } catch (error) {
-//         console.error('Error fetching products:', error)
-//     } finally {
-//         isLoadingOtherFamily.value = false
-//     }
-// }
 onMounted(() => {
-  // fetchProductFromFamily()
-//   fetchFamiliesList()
 })
 
 const localType = computed({
@@ -206,21 +192,6 @@ const listType = [
     <!-- Type Selection -->
     <div>
         <label class="block text-sm text-gray-700">Select view type:</label>
-        <!-- <select
-            v-model="localType"
-            class="border border-gray-300 px-4 py-2 rounded w-full focus:ring-2 focus:ring-primary focus:outline-none"
-        >
-            <option value="">Select type</option>
-            <option value="custom">Custom</option>
-            <option value="best-seller">Best Seller</option>
-            <option value="other-family">Other Family</option>
-            <option value="current-family">
-                <div>
-                    Current Family
-                    <FontAwesomeIcon icon="fas fa-plus" class="text-gray-500" fixed-width aria-hidden="true" />
-                </div>
-            </option>
-        </select> -->
 
         <Select
             v-model="localType"
@@ -334,7 +305,6 @@ const listType = [
                 <div class="col-span-4">
                     <!-- Static Icon -->
                     <div class="text-gray-400 text-sm xmb-2 flex items-center gap-1">
-                        <!-- <FontAwesomeIcon :icon="faGripVertical" /> -->
                         <span>Best seller product {{ index + 1 }} </span>
                     </div>
                     <!-- Read-only Product Info -->
@@ -353,7 +323,6 @@ const listType = [
 
     <!-- Section: Other Family -->
     <div v-else-if="localType === 'other-family'" class="space-y-4" >
-        <!-- {{ normalizedModelValue.other_family?.id }} -->
         <div>
             <div class="xmb-2 text-gray-700 text-sm">
                 <FontAwesomeIcon icon="fas fa-asterisk" class="text-red-500 text-xxs" fixed-width aria-hidden="true" />
@@ -460,7 +429,6 @@ const listType = [
                 <div class="col-span-4">
                     <!-- Static Icon -->
                     <div class="text-gray-400 text-xs mb-2 flex items-start gap-1">
-                        <!-- <FontAwesomeIcon :icon="faGripVertical" class="mt-1" fixed-width aria-hidden="true" /> -->
                         <span>Product {{ index + 1 }} from <span class="font-semibold">{{normalizedModelValue.current_family.name}}</span> </span>
                     </div>
                     <!-- Read-only Product Info -->

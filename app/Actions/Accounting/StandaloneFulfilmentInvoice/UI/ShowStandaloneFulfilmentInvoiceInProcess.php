@@ -143,7 +143,6 @@ class ShowStandaloneFulfilmentInvoiceInProcess extends OrgAction
             $actions[] =
                 [
                     'type'  => 'button',
-                    // 'style' => 'tertiary',
                     'label' => __('complete invoice'),
                     'key'   => 'send-invoice',
                     'disabled' => $disable,
@@ -204,17 +203,14 @@ class ShowStandaloneFulfilmentInvoiceInProcess extends OrgAction
                     [
                         [
                             'label'       => __('Charges'),
-                            // 'information'   => __('Shipping fee to your address using DHL service.'),
                             'price_total' => $invoice->charges_amount
                         ],
                         [
                             'label'       => __('Shipping'),
-                            // 'information'   => __('Tax is based on 10% of total order.'),
                             'price_total' => $invoice->shipping_amount
                         ],
                         [
                             'label'       => __('Insurance'),
-                            // 'information'   => __('Tax is based on 10% of total order.'),
                             'price_total' => $invoice->insurance_amount
                         ],
                         [

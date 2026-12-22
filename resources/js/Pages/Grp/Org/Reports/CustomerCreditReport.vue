@@ -29,7 +29,6 @@ const applyFilter = () => {
     const formatted = `${year}-${month}-${day}`
 
 
-  //  const formatted = beforeDate.value.toISOString().split("T")[0]
     router.get(route(route().current(), route().params), { before_date: formatted }, {
         preserveState: true,
         preserveScroll: true,

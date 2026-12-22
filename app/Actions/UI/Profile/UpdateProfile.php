@@ -13,6 +13,7 @@ use App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent;
 use App\Rules\StaffPassword;
 use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\OrgAction;
 use App\Actions\SysAdmin\User\GetUserOrderAlerts;
@@ -244,7 +245,12 @@ class UpdateProfile extends OrgAction
             $modelData['settings']['tickets_list_mine'] = (string) Arr::pull($modelData, 'tickets_list_mine');
         }
 
-        $chatListsSubmitted = Arr::exists($modelData, 'desk_starred') || Arr::exists($modelData, 'chat_categories');
+        $chatListsSubmitted = Arr::exists($modelData, 'desk_starred') || Arr::exists($modelData, 'chat_categories') || Arr::exists($modelData, 'desk_muted');
+        $isDeskMuteSubmitted = Arr::exists($modelData, 'desk_muted');
+
+        if ($isDeskMuteSubmitted) {
+            $modelData['settings']['desk_muted'] = array_values(array_unique(array_map('intval', Arr::pull($modelData, 'desk_muted') ?? [])));
+        }
 
         if (Arr::exists($modelData, 'desk_starred')) {
             $modelData['settings']['desk_starred'] = array_values(array_unique(Arr::pull($modelData, 'desk_starred') ?? []));
@@ -430,6 +436,10 @@ class UpdateProfile extends OrgAction
             StaffPresenceChanged::dispatch($user);
         }
 
+        if ($isDeskMuteSubmitted) {
+            StaffUnreadNumber::forgetSlack($user->id);
+        }
+
         if ($chatListsSubmitted) {
             StaffChatCategoriesChanged::dispatch($user);
         }
@@ -577,6 +587,8 @@ class UpdateProfile extends OrgAction
             'po_stages_view'                      => ['sometimes', 'string', Rule::in(['compact', 'full'])],
             'desk_starred'                        => ['sometimes', 'nullable', 'array', 'max:200'],
             'desk_starred.*'                      => ['string', 'regex:/^(slack-\d+|dm-[0-9A-Za-z]{26})$/'],
+            'desk_muted'                          => ['sometimes', 'nullable', 'array', 'max:500'],
+            'desk_muted.*'                        => ['integer', 'min:1'],
             ...self::chatCategoryRules(),
             'rail_hidden_badges'                  => ['sometimes', 'nullable', 'array'],
             'rail_hidden_badges.*'                => ['string', Rule::in(self::RAIL_BADGES)],

@@ -77,7 +77,6 @@ class ShowTrafficSource extends OrgAction
                     'icon'  => ['fal', 'fa-traffic-light'],
                     'title' => __('Traffic Source')
                 ],
-                // 'actions' => $actions,
             ],
             'tabs'        => [
                 'current'    => $this->tab,

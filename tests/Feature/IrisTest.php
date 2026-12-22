@@ -2527,7 +2527,7 @@ test('a fulfilment website serves its own guides, not the dropshipping ones', fu
 
     expect($slugs)->toContain('sending-orders-from-your-stock')
         ->not->toContain('placing-orders-manually')
-        ->and(ShowIrisDoc::make()->handle($website, 'sending-orders-from-your-stock')['doc']['html'])->toContain('Dropshipping dispatch');
+        ->and(ShowIrisDoc::make()->handle($website, 'sending-orders-from-your-stock')['doc']['html'])->toContain('Send items')->not->toContain('Dropshipping dispatch');
 
     expect(fn () => ShowIrisDoc::make()->handle($website, 'placing-orders-manually'))->toThrow(NotFoundHttpException::class);
 });

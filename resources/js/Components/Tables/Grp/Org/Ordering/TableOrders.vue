@@ -368,8 +368,6 @@ const setNewMarkerDate = (newVal: Date) => {
     			/>
                 <FontAwesomeIcon v-if="order.has_extra_packing" v-tooltip="ctrans('Extra packing')" icon="fas fa-box-heart"
                                  class="text-yellow-500" fixed-width aria-hidden="true" />
-                <!-- <FontAwesomeIcon v-if="order.has_insurance" v-tooltip="ctrans('Insurance')" :icon="faShieldAlt"
-                  class="text-yellow-500" fixed-width aria-hidden="true" /> -->
                 <NotesDisplay :item="order" reference-field="reference" />
 
                 <a v-if="JSON.parse(order.tracking_urls || '{}')?.[0]"

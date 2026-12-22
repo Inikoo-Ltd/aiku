@@ -185,8 +185,6 @@ class FetchAuroraEmailOngoingRun extends FetchAurora
         if ($code == EmailOngoingRunCodeEnum::BASKET_PUSH) {
             $this->parsedData['snapshot']['identifier'] = $this->auroraModelData->{'Email Campaign Type Code'};
         }
-
-        //dd($this->auroraModelData);
     }
 
 

@@ -29,7 +29,6 @@ const locale = inject("locale", aikuLocaleStructure);
 
 // TODO: Check and make sure this route
 function mailshotRoute(mailshot: Mailshot) {
-    // console.log(route().current())
     switch (route().current()) {
         case "grp.org.shops.show.dashboard.comms.templates.index":
             return route(

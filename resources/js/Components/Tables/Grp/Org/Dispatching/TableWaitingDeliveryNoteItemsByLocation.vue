@@ -170,13 +170,6 @@ const getWaitingCrmFractional = (item: any) => {
                         <template v-else>{{ picking.quantity_picked }}</template>
                     </div>
 
-                    <!-- <ButtonWithLink
-                        v-tooltip="ctrans('Undo')" type="negative" size="xxs" icon="fal fa-undo-alt"
-                        :routeTarget="picking.undo_picking_route"
-                        :bindToLink="{ preserveScroll: true }"
-                        @click="onUndoPick(picking.undo_picking_route, `undo-pick-${picking.id}`)"
-                        :loading="get(isLoadingUndoPick, `undo-pick-${picking.id}`, false)"
-                    /> -->
                 </div>
             </div>
             <span v-else class="text-xs text-gray-400 italic">{{ ctrans('No item picked yet') }}</span>

@@ -15,8 +15,10 @@ struct InventoryService: Sendable {
     var findLocations: @Sendable (Int, String) async throws -> [MobileLocation] = { _, _ in throw APIError.unexpectedBody }
     var families: @Sendable (Int, Int) async throws -> MobileOrgStockFamiliesPage = { _, _ in throw APIError.unexpectedBody }
     var scan: @Sendable (Int, String) async throws -> MobileScanResult = { _, _ in throw APIError.unexpectedBody }
+    var recentMovements: @Sendable (Int, Int) async throws -> MobileOrgStockMovementsPage = { _, _ in throw APIError.unexpectedBody }
 
     static let movementsPageSize = 50
+    static let recentMovementsCount = 5
     static let familyOptionsPageSize = 150
 
     static func live(_ client: APIClient) -> InventoryService {
@@ -35,7 +37,8 @@ struct InventoryService: Sendable {
                 try await client.fetchLocations(warehouseID: warehouseID, query: MobileLocationsQuery(search: search, perPage: 20)).data
             },
             families: { try await client.fetchOrgStockFamilies(warehouseID: $0, state: InventoryFamilyState.active.remoteValue, page: $1, perPage: familyOptionsPageSize) },
-            scan: { try await client.scan(warehouseID: $0, code: $1) }
+            scan: { try await client.scan(warehouseID: $0, code: $1) },
+            recentMovements: { try await client.fetchOrgStockMovements(warehouseID: $0, id: $1, flow: nil, page: 1, perPage: recentMovementsCount) }
         )
     }
 }
@@ -128,7 +131,8 @@ enum InventoryLive {
             subtitle: [name?.isEmpty == false ? name : nil, detail].compactMap { $0 }.joined(separator: " · "),
             chip: InventorySkoState.listChip(remote: row.state, label: row.stateLabel),
             quantityText: isAbnormalities ? nil : quantityText(row.quantityAvailable?.value, label: row.quantityAvailableLabel),
-            location: location
+            location: location,
+            imageURL: nonEmpty(row.imageUrl)
         )
     }
 
@@ -222,7 +226,8 @@ enum InventoryLive {
                 toBePickedLabel: quantityText(remote.quantityToBePicked?.value, label: remote.quantityToBePickedLabel),
                 canEditStocks: remote.can?.editStocks ?? fallback,
                 stockQuantity: stock,
-                packedIn: remote.packedIn?.value
+                packedIn: remote.packedIn?.value,
+                imageURL: nonEmpty(remote.imageUrl)
             )
         )
     }
@@ -349,6 +354,18 @@ struct InventoryFamilyOption: Identifiable, Hashable, Sendable {
     var title: String { name.isEmpty || name == code ? code : "\(code) · \(name)" }
 }
 
+enum InventorySkoScanOutcome: Equatable, Sendable {
+    case open(id: Int)
+    case noMatch(code: String)
+    case failed(code: String, message: String)
+}
+
+enum InventoryScannedLocation: Equatable, Sendable {
+    case found(InventoryLocationOption)
+    case notALocation(code: String)
+    case failed(message: String)
+}
+
 @MainActor
 @Observable
 final class InventorySkoListFeed {
@@ -367,6 +384,7 @@ final class InventorySkoListFeed {
     private(set) var loadedRequest: InventorySkoListRequest?
     private(set) var familyOptions: [InventoryFamilyOption]?
     private(set) var filterOptions: MobileOrgStocksPage.FilterOptions?
+    private(set) var lookingUpCode: String?
     @ObservationIgnored private let service: InventoryService
 
     init(service: InventoryService = .live(.shared)) {
@@ -439,6 +457,22 @@ final class InventorySkoListFeed {
         return result.scanType == .sko ? result.sko?.id : nil
     }
 
+    func lookUpScan(_ code: String, warehouseID: Int) async -> InventorySkoScanOutcome? {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !scanned.isEmpty, lookingUpCode == nil else { return nil }
+        lookingUpCode = scanned
+        defer { lookingUpCode = nil }
+        do {
+            let result = try await service.scan(warehouseID, scanned)
+            guard result.scanType == .sko, let sko = result.sko else { return .noMatch(code: scanned) }
+            return .open(id: sko.id)
+        } catch APIError.http(404) {
+            return .noMatch(code: scanned)
+        } catch {
+            return .failed(code: scanned, message: GoodsInText.scanProblem(code: scanned, error: error))
+        }
+    }
+
     private func apply(_ page: MobileOrgStocksPage) {
         total = page.meta.total
         currentPage = page.meta.currentPage
@@ -471,6 +505,7 @@ final class InventorySkoFeed {
     private(set) var loadError: LoadProblem?
     private(set) var reasons: MobileStockMovementReasons?
     private(set) var reasonsError: String?
+    private(set) var recentMovements: [InventoryMovementDisplay]?
     @ObservationIgnored private let service: InventoryService
     @ObservationIgnored private let reasonsMemory: StockMovementReasonsMemory
     @ObservationIgnored private var isFollowingOfflineWork = false
@@ -521,6 +556,7 @@ final class InventorySkoFeed {
             apply(try await service.orgStock(warehouseID, id))
             copyAt = nil
             loadError = nil
+            await loadRecentMovements(id: id)
         } catch where error.isCancellation {
             return
         } catch APIError.http(statusCode: 404) {
@@ -536,6 +572,12 @@ final class InventorySkoFeed {
         } catch {
             loadError = LoadProblem(error, InventoryLive.message(for: error))
         }
+    }
+
+    private func loadRecentMovements(id: Int) async {
+        guard let page = try? await service.recentMovements(warehouseID, id) else { return }
+        let code = detail?.code ?? title
+        recentMovements = page.data.prefix(InventoryService.recentMovementsCount).map { InventoryLive.movement($0, skoCode: code) }
     }
 
     func loadReasons() async {
@@ -656,6 +698,25 @@ final class InventorySkoFeed {
         return try await service.findLocations(warehouseID, query)
             .filter { $0.allowStocks && !taken.contains($0.id) }
             .map { InventoryLive.locationOption($0) }
+    }
+
+    func scannedLocationOption(_ code: String) async -> InventoryScannedLocation {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !scanned.isEmpty else { return .notALocation(code: scanned) }
+        do {
+            let result = try await service.scan(warehouseID, scanned)
+            guard result.scanType == .location, let found = result.location else { return .notALocation(code: scanned) }
+            if sko?.locations.contains(where: { $0.link?.locationID == found.id }) == true {
+                return .failed(message: InventoryStockError.locationAlreadyAssigned(found.code).message)
+            }
+            let options = (try? await locationOptions(search: found.code)) ?? []
+            let area = found.warehouseArea.flatMap { $0.name ?? $0.code }.map { L10n.format("Area %@", $0) } ?? ""
+            return .found(options.first { $0.locationID == found.id } ?? InventoryLocationOption(code: found.code, detail: area, locationID: found.id))
+        } catch APIError.http(404) {
+            return .notALocation(code: scanned)
+        } catch {
+            return .failed(message: GoodsInText.scanProblem(code: scanned, error: error))
+        }
     }
 
     private func resolvedID() async throws -> Int? {

@@ -390,7 +390,7 @@ describe('mcp authentication', function () {
         ], [
             'Accept'        => 'application/json, text/event-stream',
             'Authorization' => 'Bearer '.$plainTextToken,
-        ])->assertOk();
+        ])->assertStatus(400)->assertJsonPath('error.message', 'Tool [shop-sales] not found.');
 
         expect(McpRequest::count())->toBe($countBefore + 1);
 
@@ -5395,23 +5395,40 @@ describe('customer service tools', function () {
             'Authorization' => 'Bearer '.StoreProfileApiToken::make()->handle($this->user, 'McpClientName')['token'],
         ];
 
-        $sessionId = postJson('/mcp/aiku', [
+        postJson('/mcp/aiku', [
             'jsonrpc' => '2.0',
             'id'      => 1,
             'method'  => 'initialize',
             'params'  => ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'TestAssistant', 'version' => '1.0']],
-        ], $headers)->assertOk()->headers->get('Mcp-Session-Id');
-
-        expect($sessionId)->not->toBeEmpty();
+        ], $headers)->assertOk()->assertHeaderMissing('Mcp-Session-Id');
 
         postJson('/mcp/aiku', [
             'jsonrpc' => '2.0',
             'id'      => 2,
             'method'  => 'tools/call',
             'params'  => ['name' => 'customer-service-chat-write-tool', 'arguments' => ['chat_id' => $this->chat->ulid, 'action' => 'save_draft', 'message' => 'Sorry about that.']],
-        ], [...$headers, 'Mcp-Session-Id' => $sessionId])->assertOk()->assertSee('draft_id');
+        ], $headers)->assertOk()->assertSee('draft_id');
 
         expect(App\Actions\Chat\ChatSession\DraftChatReply::pendingDraft($this->chat)->facts['client'])->toBe('TestAssistant');
+
+        postJson('/mcp/aiku', [
+            'jsonrpc' => '2.0',
+            'id'      => 3,
+            'method'  => 'tools/call',
+            'params'  => [
+                'name'      => 'customer-service-chat-write-tool',
+                'arguments' => ['chat_id' => $this->chat->ulid, 'action' => 'save_draft', 'message' => 'So sorry about that.'],
+                '_meta'     => [
+                    'io.modelcontextprotocol/protocolVersion'    => '2026-07-28',
+                    'io.modelcontextprotocol/clientCapabilities' => (object) [],
+                    'io.modelcontextprotocol/clientInfo'         => ['name' => 'NewAssistant', 'version' => '1.0'],
+                ],
+            ],
+        ], [...$headers, 'MCP-Protocol-Version' => '2026-07-28', 'Mcp-Method' => 'tools/call', 'Mcp-Name' => 'customer-service-chat-write-tool'])->assertOk()->assertSee('draft_id');
+
+        expect(App\Actions\Chat\ChatSession\DraftChatReply::pendingDraft($this->chat)->facts['client'])->toBe('NewAssistant');
+
+        postJson('/mcp/aiku', ['jsonrpc' => '2.0', 'id' => 4, 'method' => 'no/such-method'], $headers)->assertNotFound()->assertHeaderMissing('Mcp-Session-Id');
     });
     test('the assistant puts an obvious mailshot in spam without blocking the sender, and the change reverts', function () {
         $email    = 'promo'.uniqid().'@mailshot.test';

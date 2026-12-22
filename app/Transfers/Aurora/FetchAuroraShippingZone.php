@@ -40,9 +40,6 @@ class FetchAuroraShippingZone extends FetchAurora
             $this->parsedData['shipping-zone']['territories'] = json_decode($territories, true);
         }
 
-
-        // dd( $this->parsedData['shipping-zone']);
-
         $createdBy = $this->auroraModelData->{'Shipping Zone Creation Date'};
 
         if ($createdBy) {

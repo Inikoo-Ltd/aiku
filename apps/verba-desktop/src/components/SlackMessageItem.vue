@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { copyShownMessage } from "../state/messageText"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
 import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import type { Avatar, SlackMessage } from "../api/types"
 import { asksAboutEveryone, editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
-import { faAlarmClock, faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faLifeRing, faPaperclip, faPencil, faPlus, faRedo, faSmilePlus, faTasks, faThumbtack, faTrashAlt, faUsers } from "../icons"
+import { faAlarmClock, faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faLifeRing, faPaperclip, faPencil, faPlus, faRedo, faShare, faSmilePlus, faTasks, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import EmojiGlyph from "./EmojiGlyph.vue"
 import ReactionHint from "./ReactionHint.vue"
@@ -14,7 +15,7 @@ import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
 import { slackTextToBox } from "../state/verbaMarkup"
-import { directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, markSlackVoicePlayed, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
+import { allDesks, directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, markSlackVoicePlayed, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import EveryoneConfirmDialog from "./EveryoneConfirmDialog.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -28,7 +29,7 @@ import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean, isBubbles?: boolean, ownOnRight?: boolean }>()
 const previewItems = computed(() => previewItemsOf(props.message.files ?? []))
-const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number], updated: [message: SlackMessage], record: [kind: "task" | "ticket" | "add", message: SlackMessage], remind: [message: SlackMessage, when: "hour" | "tomorrow" | "choose"] }>()
+const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], forward: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number], updated: [message: SlackMessage], record: [kind: "task" | "ticket" | "add", message: SlackMessage], remind: [message: SlackMessage, when: "hour" | "tomorrow" | "choose"] }>()
 const mentions = computed(() => mentionsIn(props.message.nodes))
 const mentionsMe = computed(() => !!verba.myId && mentions.value.some((mention) => mention.userId === verba.myId))
 const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
@@ -67,6 +68,7 @@ const gifUrl = computed(() => {
     return address && KLIPY_GIF.test(address) ? address : null
 })
 const canAct = computed(() => !props.message.local_state && !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
+const canForward = computed(() => canAct.value && !(props.message.files ?? []).some((file) => file.audio_type) && (!!text.value.trim() || !!props.message.files?.length))
 
 const isMenuOpen = ref(false)
 const reactionGroups = computed<ReactionGroup[]>(() => (props.message.reactions ?? []).map((reaction) => ({ key: reaction.name, emoji: reaction.unicode ?? `:${reaction.name}:`, count: reaction.count, people: reaction.people ?? [] })))
@@ -105,7 +107,8 @@ async function startEdit() {
     problem.value = null
     try {
         editProblem.value = null
-        editText.value = slackTextToBox(await loadOwnSlackText(props.channelId, props.message.ts), editPeople.value)
+        const desks = allDesks.value.filter((desk) => desk.slack_id).map((desk) => ({ id: desk.slack_id as string }))
+        editText.value = slackTextToBox(await loadOwnSlackText(props.channelId, props.message.ts), editPeople.value, desks)
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
@@ -186,7 +189,8 @@ function openPickerFromMenu() {
     isPickerOpen.value = true
 }
 
-const copyText = () => void navigator.clipboard.writeText(text.value)
+const shownBody = ref<HTMLElement | null>(null)
+const copyText = () => void copyShownMessage(shownBody.value, text.value).catch(() => undefined)
 
 const canMarkUnread = computed(() => !props.inThread && !isMine.value && !(props.message.thread_ts && props.message.thread_ts !== props.message.ts && !props.message.is_broadcast))
 
@@ -243,8 +247,8 @@ function onBodyClick(event: MouseEvent) {
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
             <InlineMessageEditor v-else-if="editText !== null" :text="editText" mode="slack" :people="editPeople" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
             <img v-else-if="gifUrl" :src="gifUrl" alt="GIF" class="gif" loading="lazy">
-            <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
-            <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
+            <div v-else-if="nodes" ref="shownBody" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
+            <div v-else-if="text" ref="shownBody" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
                 <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
@@ -292,6 +296,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> {{ t("Reply in thread") }}</button>
                 <button v-if="canMarkUnread" type="button" @click="choose(markUnreadFromHere)"><Icon :icon="faEnvelope" /> {{ t("Mark unread") }}</button>
                 <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="canForward" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
                 <button v-if="isMine" type="button" @click="startEdit"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
                 <button v-if="isMine" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>

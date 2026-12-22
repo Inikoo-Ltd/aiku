@@ -44,7 +44,6 @@ const props = defineProps<{
     currency_code: string
 }>()
 
-// console.log('Checkout payment Card props', props.data)
 const locale = inject('locale', {})
 const layout = inject('layout', retinaLayoutStructure)
 
@@ -127,7 +126,6 @@ onMounted(async () => {
         return
     }
 
-    // isLoading.value = true
     const checkout = await loadCheckoutWebComponents({
         paymentSession: props.data?.data,
         publicKey: props.data.public_key,

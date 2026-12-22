@@ -111,8 +111,6 @@ function palletRoute(pallet: Pallet) {
         <BoxNote v-for="(note, index) in notes_data" :key="index + note.label" :noteData="note"
             :updateRoute="route_list.update" />
     </div>
-    <!-- <BoxAuditStoredItems :auditData="data.data" :boxStats="fulfilment_customer" /> -->
-    <!-- <TableStoredItemsAudits :data="pallets" tab="pallets" :storedItemsRoute="storedItemsRoute" /> -->
 
     <Table :resource="pallets" name="pallets" class="mt-5">
         <!-- Column: Reference -->

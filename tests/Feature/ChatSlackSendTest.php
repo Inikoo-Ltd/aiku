@@ -1449,6 +1449,71 @@ test('a message forwarded into a direct chat goes where a new message there goes
     expect($target->messages()->count())->toBe(1);
 });
 
+test('a V·Desk message is forwarded like a Verba one: a copy marked Forwarded with its own files, people named but never told, into aiku or to Slack where the chat sends, and refused when it cannot be read or a file is missing (verba-platforms.md M11)', function () {
+    Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class, \App\Events\StaffMessageSent::class]);
+    \Illuminate\Support\Facades\Queue::fake();
+    Config::set('services.slack.team_id', 'T1');
+    Storage::fake(config('media-library.disk_name'));
+    Storage::fake('local');
+    Storage::fake(CopySlackMessageFile::LARGE_DISK);
+    Storage::disk(CopySlackMessageFile::LARGE_DISK)->put("slack/FQ{$this->s}", "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+    $uploads = [];
+    Http::fake([
+        'slack.com/api/conversations.open'           => Http::response(['ok' => true, 'channel' => ['id' => "DFWS{$this->s}"]]),
+        'slack.com/api/files.getUploadURLExternal'   => Http::response(['ok' => true, 'file_id' => 'FFWS'.$this->s, 'upload_url' => 'https://files.slack.com/upload/v1/x']),
+        'files.slack.com/upload/*'                   => Http::response('OK'),
+        'slack.com/api/files.completeUploadExternal' => function (Request $request) use (&$uploads) {
+            $uploads[] = [$request['channel_id'], $request['initial_comment'], (is_string($request['files']) ? json_decode($request['files'], true) : $request['files'])[0]['title']];
+
+            return Http::response(['ok' => true, 'files' => []]);
+        },
+    ]);
+    $target = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => StaffConversation::dmKey([$this->writer->id, $this->reader->id])]);
+    $target->addParticipants([$this->writer->id, $this->reader->id]);
+    $slackMessage = fn (SlackChannel $channel, string $ts, array $attributes = []) => SlackMessage::create(array_merge(['slack_channel_id' => $channel->id, 'ts' => $ts, 'slack_user_id' => "UBOB{$this->s}", 'user_id' => $this->bob->id, 'text' => '', 'sent_at' => now(), 'data' => []], $attributes));
+    $words   = $slackMessage($this->general, '1700000001.000100', ['text' => "*Hi* <@UREAD{$this->s}> see <https://x.test/a|the sheet> &amp; <#CGENERAL{$this->s}|general> <!here>"]);
+    $file    = $slackMessage($this->general, '1700000002.000100', ['text' => 'The quote', 'data' => ['files' => [['id' => "FQ{$this->s}", 'name' => 'Quote.pdf', 'mimetype' => 'application/pdf', 'size' => 70]]]]);
+    SlackFile::create(['group_id' => $this->group->id, 'slack_id' => "FQ{$this->s}", 'slack_message_id' => $file->id, 'name' => 'Quote.pdf', 'mime_type' => 'application/pdf', 'size' => 70, 'state' => \App\Enums\CRM\Livechat\SlackFileStateEnum::COPIED, 'disk' => CopySlackMessageFile::LARGE_DISK, 'path' => "slack/FQ{$this->s}", 'is_private' => false]);
+    $missing = $slackMessage($this->general, '1700000003.000100', ['text' => 'Lost', 'data' => ['files' => [['id' => "FLOST{$this->s}", 'name' => 'Lost.pdf', 'size' => 70]]]]);
+    $deleted = $slackMessage($this->general, '1700000004.000100', ['text' => 'Gone', 'deleted_at' => now()]);
+    $hidden  = $slackMessage($this->private, '1700000005.000100', ['text' => 'Secret']);
+    $forward = fn (SlackMessage $message, ?User $as = null) => actingAs($as ?? $this->writer)->postJson(route('grp.chat.staff.slack.forward', ['slackChannel' => $message->slack_channel_id]), ['ts' => $message->ts, 'conversation' => $target->ulid]);
+
+    $forward($words)->assertSuccessful()->assertJsonPath('sends_to', 'aiku')->assertJsonPath('message.is_forwarded', true);
+    $copy = $target->messages()->latest('id')->first();
+    expect($copy->body)->toBe("*Hi* <@{$this->reader->id}> see [the sheet](https://x.test/a) & #general @here")
+        ->and($copy->mentions ?? [])->toBe([])
+        ->and($copy->is_forwarded)->toBeTrue()
+        ->and(($this->posts)())->toHaveCount(0);
+
+    $forward($file)->assertSuccessful()->assertJsonPath('sends_to', 'aiku');
+    $withFile = $target->messages()->latest('id')->first();
+    expect($withFile->body)->toBe('The quote')->and(collect($withFile->attachments)->pluck('name')->all())->toBe(['Quote.pdf']);
+
+    $count = $target->messages()->count();
+    $forward($missing)->assertUnprocessable()->assertJsonValidationErrors('files');
+    $tooMany = $slackMessage($this->general, '1700000006.000100', ['text' => 'Six', 'data' => ['files' => array_map(fn (int $n) => ['id' => "FSIX{$n}{$this->s}", 'name' => "Sheet{$n}.pdf", 'size' => 70], range(1, 6))]]);
+    $script  = $slackMessage($this->general, '1700000007.000100', ['text' => 'Script', 'data' => ['files' => [['id' => "FEXE{$this->s}", 'name' => 'tool.exe', 'size' => 70]]]]);
+    $forward($tooMany)->assertUnprocessable()->assertJsonValidationErrors('files');
+    $forward($script)->assertUnprocessable()->assertJsonValidationErrors('files');
+    $forward($deleted)->assertForbidden();
+    $forward($hidden)->assertForbidden();
+    $forward($words, $this->bob)->assertForbidden();
+    expect($target->messages()->count())->toBe($count);
+
+    optInPrivately($this);
+    $theirs = SlackConnection::create(['user_id' => $this->reader->id, 'slack_user_id' => "UREAD{$this->s}", 'team_id' => 'T1', 'token' => 'xoxp-reader-'.$this->s, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    $theirs->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+    $forward($words)->assertSuccessful()->assertJsonPath('sends_to', 'slack')->assertJsonPath('message', null);
+    expect(($this->posts)()->last()[0]['channel'])->toBe("DFWS{$this->s}")
+        ->and(($this->posts)()->last()[0]['text'])->toBe('_'.__('Forwarded')."_\n*Hi* @Reader Person see the sheet (https://x.test/a) &amp; #general @here")
+        ->and($target->messages()->count())->toBe($count);
+
+    $forward($file)->assertSuccessful()->assertJsonPath('sends_to', 'slack');
+    expect($uploads)->toBe([["DFWS{$this->s}", '_'.__('Forwarded')."_\nThe quote", 'Quote.pdf']]);
+});
+
 describe('Verba through MCP, INI-596', function () {
     beforeEach(function () {
         $this->verbaDm = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => "verba-{$this->s}", 'last_message_at' => now()]);

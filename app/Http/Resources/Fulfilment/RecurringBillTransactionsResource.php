@@ -190,7 +190,6 @@ class RecurringBillTransactionsResource extends JsonResource
             'discount'                  => (int)$this->discount,
             'edit_type'                 => $editType,
             'fulfilment_transaction_id' => $this->fulfilment_transaction_id,
-            // 'description'        => $description,
             'description'               => [
                 'model'       => $desc_model,
                 'title'       => $desc_title,
@@ -207,10 +206,6 @@ class RecurringBillTransactionsResource extends JsonResource
             return [
                 'tooltip' => __('Pallet'),
                 'icon'    => 'fal fa-pallet',
-                // 'app'     => [
-                //     'name' => 'bell',
-                //     'type' => 'font-awesome-5'
-                // ]
             ];
         } else {
             return null;

@@ -389,9 +389,6 @@ const getIntervalStateColor = (isPositive: boolean) => {
         </template>
 
         <template #cell(product_categories)="{ item: family }">
-            <!-- <Link v-if="family.department_slug" :href="departmentRoute(family)" class="secondaryLink">
-                {{ family["department_code"] }}
-            </Link> -->
         </template>
 
         <template #cell(sub_department_name)="{ item: family }">

@@ -288,22 +288,6 @@ const borderWidth = computed(() => {
                     </template>
 
                     <!-- Collections: from Department -->
-                  <!--   <template v-if="sortedProductCategories?.[activeIndex]?.collections.length">
-                        <div class="">
-                            <div>
-                                <template v-for="(sub, sIndex) in sortedProductCategories[activeIndex]?.collections" :key="sIndex">
-                                    <SidebarDesktopNavigation
-                                        :nav="sub"
-                                        :internalHref
-                                        :activeSubIndex
-                                        :closeSidebar
-                                        :isWithArrowRight="!!sub?.families?.length"
-                                         @click="sub?.families?.length ? changeActiveSubIndex(sIndex) : false"
-                                    />
-                                </template>
-                            </div>
-                        </div>
-                    </template> -->
 
                     <div class="p-2 px-4">
                         <Button 
@@ -385,9 +369,6 @@ const borderWidth = computed(() => {
                         
                         <!-- Collections: from Sub Department -->
                         <template v-if="sortedSubDepartments?.[activeSubIndex]?.collections?.length">
-                            <!-- <div v-if="activeIndex !== null" class="borderTopColorSameAsText flex items-center justify-between mt-2 pt-4 pb-2 px-4">
-                                <h3 class="font-semibold">{{ ctrans("Collections") }}</h3>
-                            </div> -->
                             <div class="">
                                 <div>
                                     <template v-for="(sub, sIndex) in sortedSubDepartments?.[activeSubIndex]?.collections" :key="sIndex">

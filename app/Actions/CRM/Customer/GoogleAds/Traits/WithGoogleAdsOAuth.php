@@ -12,6 +12,8 @@ use App\Models\Catalogue\Shop;
 use Exception;
 use Google_Client;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Crypt;
+use Throwable;
 
 trait WithGoogleAdsOAuth
 {
@@ -43,12 +45,23 @@ trait WithGoogleAdsOAuth
            or Google answers redirect_uri_mismatch before the consent screen is ever shown. */
         $client->setRedirectUri(route('google_ads.callback'));
         $client->setScopes([self::GOOGLE_ADS_SCOPE, self::DATA_MANAGER_SCOPE]);
-        $client->setState($shop->id);
+        $client->setState(Crypt::encryptString($shop->id.'|'.now()->addMinutes(15)->timestamp));
         $client->setAccessType('offline');
         // consent: Google only returns a refresh token when the consent screen is shown, so a reconnect without it saved nothing
         $client->setPrompt('select_account consent');
 
         return $client;
+    }
+
+    private function shopFromGoogleAdsState(string $state): ?Shop
+    {
+        try {
+            [$shopId, $expiresAt] = explode('|', Crypt::decryptString($state));
+        } catch (Throwable) {
+            return null;
+        }
+
+        return (int) $expiresAt >= now()->timestamp ? Shop::find((int) $shopId) : null;
     }
 
     /**

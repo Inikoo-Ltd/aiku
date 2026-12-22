@@ -259,7 +259,6 @@ const firstSectionWithVisibleFields = Object.keys(props.formData?.blueprint ?? {
 const sectionFromQuery = (section: string | number) =>
     Object.keys(props.formData?.blueprint ?? {}).find((sectionKey) => props.formData.blueprint[sectionKey].key === section) ?? section
 const paramsSection = (route().params['section'] && sectionFromQuery(route().params['section'])) || firstSectionWithVisibleFields || 0
-// const layout = useLayoutStore()
 const layout: any = inject("layout")
 const currentTab = ref<string | number>(
     props.formData?.current || paramsSection
@@ -381,12 +380,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener("resize", updateViewportWidth)
 })
-
-// Error
-// const errorInModels = usePage().props?.errors?.error_in_models
-// const splitError = usePage().props?.errors?.error_in_models?.match(/^(\d{3}):\s(.+)$/)?.[1]
-// const statusError = splitError?.[1]
-// const messageError = splitError?.[2]
 
 function connectToPlatform(routeName, parameters) {
     axios.post(route(routeName, parameters)).then((response) => {

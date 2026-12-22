@@ -13,7 +13,6 @@ use App\Actions\CRM\Customer\Hydrators\CustomerHydrateWebUsers;
 use App\Actions\OrgAction;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateWebUsers;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateWebUsers;
-use App\Actions\Traits\Authorisations\WithCRMEditAuthorisation;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\CRM\WebUser;
 use App\Models\SysAdmin\User;
@@ -25,8 +24,6 @@ use OwenIt\Auditing\Events\AuditCustom;
 
 class DeleteWebUser extends OrgAction
 {
-    // use WithCRMEditAuthorisation;
-
     protected WebUser $webUser;
 
 

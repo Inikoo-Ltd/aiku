@@ -327,14 +327,10 @@ enum GoodsOutFooterItem: Hashable, Sendable {
 }
 
 extension GoodsOutDeliveryNote {
-    static let packingFooterKeys: [GoodsOutActionKey] = [
-        .setAsPacked, .startPacking, .addShipment, .getExternalShipment, .finaliseAndDispatch, .finalise, .dispatch, .takeOver
-    ]
-
     var packer: String? { packingDetails?.packerName }
 
     var remoteFooterActions: [GoodsOutAvailableAction] {
-        Self.packingFooterKeys.compactMap { key in
+        Self.footerKeys.compactMap { key in
             guard let action = action(key) else { return nil }
             if key == .addShipment, !shipments.isEmpty { return nil }
             if key == .takeOver, state == .packed { return nil }
@@ -384,6 +380,18 @@ extension GoodsOutDeliveryNote {
     var remoteFooterStatus: (title: String, detail: String) {
         let stateTitle = remote?.stateLabel.isEmpty == false ? remote?.stateLabel ?? state.title : state.title
         if let notice = remote?.readOnlyNotice { return (stateTitle, notice) }
+        switch state {
+        case .todo:
+            return (L10n.text("You can’t start picking this delivery note"), L10n.text("It may be in a picking session or you can only view it."))
+        case .waiting:
+            return (L10n.format("%lld lines waiting", waitingLines.count), L10n.text("A dispatching supervisor can send it back to picking."))
+        case .picking where canWorkLines && linesStillToHandle > 0:
+            return (L10n.format("%lld lines still to handle", linesStillToHandle), L10n.text("Pick, mark as not picked or set as waiting every line. Then Set as picked appears."))
+        case .picking where !canWorkLines:
+            return (stateTitle, L10n.text("Only the picker can work on this delivery note."))
+        default:
+            break
+        }
         if state == .packed, parcels.isEmpty { return (stateTitle, L10n.text("Add at least one parcel before this delivery note can be finalised.")) }
         return (stateTitle, L10n.text("There is nothing to do on this delivery note in the app right now."))
     }

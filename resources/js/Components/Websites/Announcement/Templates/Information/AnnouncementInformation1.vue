@@ -1,8 +1,6 @@
 <script setup lang='ts'>
 import Moveable from "vue3-moveable"
-// import { propertiesToHTMLStyle, onDrag, styleToString } from '@/Composables/usePropertyWorkshop'
 import { getStyles } from "@/Composables/styles"
-// import type { BlockProperties } from '@/Composables/usePropertyWorkshop'
 import type { BlockProperties, LinkProperties } from "@/types/Announcement"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faTimes } from '@fal'
@@ -89,19 +87,6 @@ const fieldSideEditor = [
             }
         ]
     },
-    // {
-    //     name: "Button",
-    //     icon: {
-    //         icon: "fal fa-hand-pointer",
-    //         tooltip: "Main title"
-    //     },
-    //     replaceForm: [
-    //         {
-    //             key: ['fields', 'button_1'],
-    //             type: "button"
-    //         }
-    //     ]
-    // },
 ]
 
 // Data: Container (default on pick template)
@@ -198,34 +183,15 @@ const defaultContainerData = {
         "fontFamily": "Arial, sans-serif"
     },
     "isCenterHorizontal": true,
-    // "additional_style": {
-    //     "display": "flex",
-    //     "align-items": "center",
-    //     "justify-content": "space-between"
-    // }
 }
 
 // Data: Fields (default on pick template)
 const defaultFieldsData = {
     "text_1": {
         "text": "<span style=\"color: #fff700\"><strong>Christmas Sale</strong></span> • Enjoy big sales between Dec 1-25 2024&nbsp;<span aria-hidden=\"true\">&rarr;</span>",
-        // "block_properties": {
-        //     "position": {
-        //         "x": "50%",
-        //         "y": "50%",
-        //         "type": "absolute"
-        //     }
-        // }
     },
     "text_2": {
         "text": "<p><span style=\"font-size: 20px; color: #ffffff\"><strong>Hot Deals Ever🔥!</strong></span></p>",
-        // "block_properties": {
-        //     "position": {
-        //         "x": "20%",
-        //         "y": "30%",
-        //         "type": "absolute"
-        //     }
-        // }
     },
     // "button_1": {
     //     "url": "https://example.com",
@@ -316,7 +282,6 @@ const onClickOpenFieldWorkshop = (index?: number) => {
 
 
 defineExpose({
-    // compiled_layout,
     fieldSideEditor
 })
 
@@ -328,7 +293,6 @@ defineExpose({
         class="relative isolate flex flex-wrap justify-center md:justify-between items-center gap-x-6 px-6 sm:px-3.5 transition-all"
         :style="getStyles(announcementData?.container_properties)"
     >
-        <!-- <template> -->
             <div
                 ref="_text_2"
                 @click="() => onClickOpenFieldWorkshop(2)"

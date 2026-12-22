@@ -33,16 +33,19 @@ class SendStaffMessage
     use AsAction;
 
     /**
-     * @param array{body?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, attachments?: array<int, UploadedFile>, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null, forward_of?: StaffMessage} $modelData
+     * @param array{body?: string, forwarded_text?: string, parent_id?: int, image?: UploadedFile, file?: UploadedFile, attachments?: array<int, UploadedFile>, voice?: UploadedFile, voice_duration?: float, verba_question_id?: int, language_id?: int|null, forward_of?: StaffMessage} $modelData
      */
     public function handle(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
     {
         self::ensureMayStart($conversation, $sender, $modelData['parent_id'] ?? null);
 
-        $forwardOf = ($modelData['forward_of'] ?? null) instanceof StaffMessage ? $modelData['forward_of'] : null;
-        $written   = $forwardOf
-            ? ['body' => (string) $forwardOf->body, 'mentions' => [], 'format' => $forwardOf->format]
-            : [...\App\Actions\Chat\Staff\Text\WriteVerbaText::fromTyped($conversation, trim((string) ($modelData['body'] ?? ''))), 'format' => \App\Actions\Chat\Staff\Text\WriteVerbaText::FORMAT];
+        $forwardOf     = ($modelData['forward_of'] ?? null) instanceof StaffMessage ? $modelData['forward_of'] : null;
+        $forwardedText = isset($modelData['forwarded_text']) ? (string) $modelData['forwarded_text'] : null;
+        $written       = match (true) {
+            $forwardOf !== null     => ['body' => (string) $forwardOf->body, 'mentions' => [], 'format' => $forwardOf->format],
+            $forwardedText !== null => ['body' => $forwardedText, 'mentions' => [], 'format' => \App\Actions\Chat\Staff\Text\WriteVerbaText::FORMAT],
+            default                 => [...\App\Actions\Chat\Staff\Text\WriteVerbaText::fromTyped($conversation, trim((string) ($modelData['body'] ?? ''))), 'format' => \App\Actions\Chat\Staff\Text\WriteVerbaText::FORMAT],
+        };
 
         $message = $conversation->messages()->create([
             'user_id'     => $sender->id,
@@ -50,10 +53,10 @@ class SendStaffMessage
             'body'        => $written['body'],
             'format'      => $written['format'],
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
-            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : $written['mentions'],
+            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || $forwardedText !== null || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : $written['mentions'],
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
             'is_important'      => (bool) ($modelData['is_important'] ?? false),
-            'is_forwarded'      => $forwardOf !== null,
+            'is_forwarded'      => $forwardOf !== null || $forwardedText !== null,
         ]);
 
         if ($forwardOf) {

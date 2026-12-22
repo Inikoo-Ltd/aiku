@@ -134,12 +134,9 @@ async function copyStoredItemValue(item: { name?: string; reference?: string; qu
 // })  // Helper on which pallet selected to move
 // const isLoading = ref(false)
 
-// const showCheckboxes = false
-
 </script>
 
 <template>
-    <!-- <pre>{{ props.data.data[0] }}</pre> -->
     <Table :resource="data" :name="tab" class="mt-5">
         <!-- Column: Reference -->
         <template #cell(reference)="{ item: pallet }">

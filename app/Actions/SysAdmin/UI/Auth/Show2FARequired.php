@@ -13,7 +13,6 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\Concerns\AsController;
-use PragmaRX\Google2FALaravel\Support\Authenticator;
 
 class Show2FARequired
 {
@@ -22,9 +21,10 @@ class Show2FARequired
     public function handle(): Response|RedirectResponse
     {
 
-        $authenticator = new Authenticator(request());
+        $user = request()->user();
+        request()->session()->forget(ConfirmSecondStepWithPasskey::STATE);
 
-        if (!request()->user()?->is_two_factor_required || $authenticator->isActivated()) {
+        if (!$user?->mustHaveSecondStep() || $user->hasSecondStep()) {
             return redirect()->route('grp.dashboard.show');
         }
         return Inertia::render('SysAdmin/Requires2FA', []);

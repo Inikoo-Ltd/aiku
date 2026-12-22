@@ -23,6 +23,8 @@ final class LocationsStore {
     private(set) var lastPage = 0
     private(set) var loadError: LoadProblem?
     private(set) var detailLoadedCodes: Set<String> = []
+    private(set) var lookingUpCode: String?
+    @ObservationIgnored var isOnline: @MainActor () -> Bool = { OfflineWork.shared.isOnline }
     @ObservationIgnored var selectedWarehouseID: @MainActor () -> Int? = { WarehouseStore.shared.selectedID }
     @ObservationIgnored var selectedWarehouse: @MainActor () -> MobileWarehouse? = { WarehouseStore.shared.selected }
     private(set) var abilities: [String: MobileLocation.Abilities] = [:]
@@ -31,8 +33,11 @@ final class LocationsStore {
     @ObservationIgnored private var remoteLoad: (key: LocationsLoadKey, task: Task<Void, Never>)?
     @ObservationIgnored private var offlineBases: [String: MobileLocation] = [:]
     private(set) var copyDates: [String: Date] = [:]
+    private(set) var reasons: MobileStockMovementReasons?
+    private(set) var reasonsError: String?
+    @ObservationIgnored var reasonsMemory = StockMovementReasonsMemory.shared
 
-    init(warehouse: LocationsWarehouse = LocationsSampleData.warehouse) {
+    init(warehouse: LocationsWarehouse = .empty) {
         self.warehouse = warehouse
         OfflineWork.shared.onQueueChanged { [weak self] in
             self?.reapplyOfflineWork()
@@ -86,12 +91,7 @@ final class LocationsStore {
 
     func beginRemoteLoad() {
         guard source == .sample else { return }
-        warehouse = LocationsWarehouse(
-            areas: [],
-            locations: [],
-            summary: LocationsWarehouseSummary(areaCount: 0, locationCount: 0, emptyCount: 0, utilisationPercent: 0, toRemoveNow: 0, removedLastWeek: 0),
-            autoRemoval: LocationsAutoRemoval(isOn: false, changedBy: nil, changedOn: nil, canEdit: false)
-        )
+        warehouse = .empty
         source = .remote
         listCodes = []
         isLoadingList = true
@@ -336,8 +336,56 @@ final class LocationsStore {
         }
     }
 
-    func resetToSample() {
-        warehouse = LocationsSampleData.warehouse
+    func lookUpScan(_ code: String, apiClient: APIClient) async -> LocationsScanOutcome? {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !scanned.isEmpty, lookingUpCode == nil else { return nil }
+        guard source == .remote, let warehouseID = remoteWarehouse?.id ?? selectedWarehouseID() else {
+            guard let known = warehouse.location(code: scanned) else { return .noMatch(code: scanned) }
+            return .open(code: known.code)
+        }
+        lookingUpCode = scanned
+        defer { lookingUpCode = nil }
+        do {
+            let result = try await apiClient.scan(warehouseID: warehouseID, code: scanned)
+            guard result.scanType == .location, let found = result.location else { return .noMatch(code: scanned) }
+            return .open(code: found.code)
+        } catch APIError.http(404) {
+            return .noMatch(code: scanned)
+        } catch APIError.offline {
+            if let known = warehouse.location(code: scanned) {
+                return .open(code: known.code)
+            }
+            return .failed(code: scanned, message: GoodsInText.scanProblem(code: scanned, error: APIError.offline))
+        } catch {
+            return .failed(code: scanned, message: GoodsInText.scanProblem(code: scanned, error: error))
+        }
+    }
+
+    func scannedMoveTarget(_ code: String, apiClient: APIClient) async -> LocationsScannedTarget {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !scanned.isEmpty else { return .notALocation(code: scanned) }
+        if let known = warehouse.location(code: scanned) {
+            return .location(code: known.code)
+        }
+        guard source == .remote, let warehouseID = remoteWarehouse?.id ?? selectedWarehouseID() else {
+            return .notALocation(code: scanned)
+        }
+        do {
+            let result = try await apiClient.scan(warehouseID: warehouseID, code: scanned)
+            guard result.scanType == .location, let found = result.location else { return .notALocation(code: scanned) }
+            guard let located = await locationMatching(scannedCode: found.code, apiClient: apiClient) else {
+                return .failed(message: LocationsActionError.targetNotFound(found.code).localizedDescription)
+            }
+            return .location(code: located.code)
+        } catch APIError.http(404) {
+            return .notALocation(code: scanned)
+        } catch {
+            return .failed(message: GoodsInText.scanProblem(code: scanned, error: error))
+        }
+    }
+
+    func reset() {
+        warehouse = .empty
         source = .sample
         remoteWarehouse = nil
         remoteOverview = nil
@@ -355,6 +403,31 @@ final class LocationsStore {
         remoteLoad = nil
         loadedKey = nil
         remoteUserID = nil
+        reasons = nil
+        reasonsError = nil
+    }
+
+    func loadReasons(apiClient: APIClient) async {
+        guard reasons == nil else { return }
+        if let remembered = reasonsMemory.reasons {
+            reasons = remembered
+            reasonsError = nil
+            return
+        }
+        do {
+            let loaded = try await apiClient.fetchStockMovementReasons()
+            reasonsMemory.reasons = loaded
+            reasons = loaded
+            reasonsError = nil
+        } catch where error.isCancellation {
+            return
+        } catch {
+            reasonsError = InventoryLive.message(for: error)
+        }
+    }
+
+    func reasonChoices(change: Double) -> [InventoryReasonChoice] {
+        reasons.map { InventoryLive.reasonChoices($0, change: change) } ?? []
     }
 
     private func merge(_ fetched: [LocationsLocation], replacingAll: Bool) {
@@ -385,10 +458,6 @@ final class LocationsStore {
         warehouse.list(tab: listTab, query: listQuery, filter: filter).count
     }
 
-    var firstScannableCode: String {
-        warehouse.locations.first?.code ?? ""
-    }
-
     func restore(_ snapshot: LocationsWarehouse) {
         warehouse = snapshot
     }
@@ -398,9 +467,9 @@ final class LocationsStore {
         warehouse.audit(location: code, counts: counts, on: date)
     }
 
-    func move(from source: String, to target: String, quantities: [String: Double], removeFromSource: Bool) -> (moved: Double, snapshot: LocationsWarehouse) {
+    func move(from source: String, to target: String, quantities: [String: Double], removing: Set<String>) -> (moved: Double, snapshot: LocationsWarehouse) {
         let snapshot = warehouse
-        let moved = warehouse.move(from: source, to: target, quantities: quantities, removeFromSource: removeFromSource)
+        let moved = warehouse.move(from: source, to: target, quantities: quantities, removing: removing)
         return (moved, snapshot)
     }
 
@@ -418,12 +487,28 @@ final class LocationsStore {
         source == .remote
     }
 
+    private var warehouseAbilities: MobileWarehouse.Abilities? {
+        (remoteWarehouse ?? selectedWarehouse())?.can
+    }
+
     func canEditStocks(in code: String) -> Bool {
-        source == .sample || abilities[code]?.editStocks == true
+        source == .sample || LocationsRights.canEditStocks(abilities[code], warehouse: warehouseAbilities)
     }
 
     func canEditLocations(in code: String) -> Bool {
-        source == .sample || abilities[code]?.editLocations == true
+        source == .sample || LocationsRights.canEditLocations(abilities[code], warehouse: warehouseAbilities)
+    }
+
+    var canViewInventory: Bool {
+        source == .sample || warehouseAbilities?.viewInventory == true
+    }
+
+    func allowedActions(for location: LocationsLocation) -> [LocationsAction] {
+        LocationsRights.actions(
+            hasSkos: !location.slots.isEmpty,
+            canEditStocks: canEditStocks(in: location.code),
+            canEditLocations: canEditLocations(in: location.code)
+        )
     }
 
     func offlineQueue(locationID: Int) -> OfflineRecordQueue? {
@@ -504,36 +589,32 @@ final class LocationsStore {
     }
 
     @discardableResult
-    func moveRemotely(from sourceCode: String, to targetCode: String, quantities: [String: Double], removeFromSource: Bool, movesEverything: Bool, apiClient: APIClient) async throws -> LocationsWriteOutcome {
+    func moveRemotely(from sourceCode: String, to targetCode: String, quantities: [String: Double], removing: Set<String>, movesEverything: Bool, apiClient: APIClient) async throws -> LocationsWriteOutcome {
         guard let source = warehouse.location(code: sourceCode), let sourceID = source.remote?.id, let queue = offlineQueue(locationID: sourceID) else {
             throw LocationsActionError.notLoaded
         }
-        guard let target = await locationMatching(scannedCode: targetCode, apiClient: apiClient), let targetID = target.remote?.id else {
+        if !removing.isEmpty, !isOnline() {
+            throw LocationsActionError.needsConnection
+        }
+        guard let target = await moveTarget(code: targetCode, from: source, apiClient: apiClient) else {
             throw LocationsActionError.targetNotFound(targetCode)
         }
+        let targetID = target.id
         let moved = quantities.values.reduce(0, +)
         let requestID = queue.newClientRequestID()
-        let moves = offlineMoves(from: source, quantities: quantities, movesEverything: movesEverything, queue: queue)
-        let queued = moves.enumerated().map { index, move in
-            OfflineQueuedStockWrite(
-                operation: .moveStock,
-                payload: StockOfflinePayloads.moveToLocation(
-                    sourceLinkID: move.linkID,
-                    targetLocationID: targetID,
-                    quantity: move.quantity,
-                    clientRequestID: index == 0 ? requestID : queue.newClientRequestID()
-                )
-            )
-        }
+        let queued = Self.queuedMoves(
+            offlineMoves(from: source, quantities: quantities, movesEverything: movesEverything, queue: queue),
+            to: targetID,
+            removeFromSource: !removing.isEmpty,
+            requestID: requestID,
+            newRequestID: { queue.newClientRequestID() }
+        )
         if try await queueFirst(queued, on: queue) { return .queued }
         do {
             if movesEverything {
-                applyDetail(try await apiClient.moveAllFromLocation(id: sourceID, targetID: targetID, removeAfterMove: removeFromSource, clientRequestID: requestID))
+                applyDetail(try await apiClient.moveAllFromLocation(id: sourceID, targetID: targetID, removeAfterMove: !removing.isEmpty, clientRequestID: requestID))
             } else {
-                let orgStocks = quantities.compactMap { reference, quantity -> MobileMovedOrgStock? in
-                    guard quantity > 0, let orgStockID = source.slot(reference)?.remoteOrgStockID else { return nil }
-                    return MobileMovedOrgStock(orgStockId: orgStockID, quantity: quantity, removeAfterMove: removeFromSource)
-                }
+                let orgStocks = Self.movedOrgStocks(from: source, quantities: quantities, removing: removing)
                 guard !orgStocks.isEmpty else { return .saved(0) }
                 applyDetail(try await apiClient.moveSomeFromLocation(id: sourceID, targetID: targetID, orgStocks: orgStocks, clientRequestID: requestID))
             }
@@ -564,6 +645,24 @@ final class LocationsStore {
         applyDetail(try await apiClient.updateLocationOrgStock(linkID: linkID, update: LocationsRemoteUpdate.body(from: slot, to: settings)))
     }
 
+    private func moveTarget(code: String, from source: LocationsLocation, apiClient: APIClient) async -> LocationsPlace? {
+        if let known = warehouse.location(code: code), let id = known.remote?.id {
+            return LocationsPlace(id: id, code: known.code)
+        }
+        if let picking = source.knownMoveTargets.first(where: { $0.code.caseInsensitiveCompare(code) == .orderedSame }) {
+            return picking
+        }
+        guard let found = await locationMatching(scannedCode: code, apiClient: apiClient), let id = found.remote?.id else { return nil }
+        return LocationsPlace(id: id, code: found.code)
+    }
+
+    static func movedOrgStocks(from source: LocationsLocation, quantities: [String: Double], removing: Set<String>) -> [MobileMovedOrgStock] {
+        quantities.keys.sorted().compactMap { reference -> MobileMovedOrgStock? in
+            guard let quantity = quantities[reference], quantity > 0, let orgStockID = source.slot(reference)?.remoteOrgStockID else { return nil }
+            return MobileMovedOrgStock(orgStockId: orgStockID, quantity: quantity, removeAfterMove: removing.contains(reference))
+        }
+    }
+
     func searchMoveTargets(_ query: String, apiClient: APIClient) async {
         guard source == .remote, let remoteWarehouse else { return }
         let page = try? await apiClient.fetchLocations(
@@ -572,6 +671,25 @@ final class LocationsStore {
         )
         guard let page else { return }
         merge(page.data.map(LocationsLocation.init(remote:)), replacingAll: false)
+    }
+
+    static func queuedMoves(_ moves: [StockOfflineMove], to targetID: Int, removeFromSource: Bool, requestID: String, newRequestID: () -> String) -> [OfflineQueuedStockWrite] {
+        guard !removeFromSource else { return [] }
+        return moves.enumerated().map { index, move in
+            OfflineQueuedStockWrite(
+                operation: .moveStock,
+                payload: StockOfflinePayloads.moveToLocation(
+                    sourceLinkID: move.linkID,
+                    targetLocationID: targetID,
+                    quantity: move.quantity,
+                    clientRequestID: index == 0 ? requestID : newRequestID()
+                )
+            )
+        }
+    }
+
+    static func offersRemovalAfterMove(isRemote: Bool, isOnline: Bool) -> Bool {
+        !isRemote || isOnline
     }
 
     private func offlineMoves(from source: LocationsLocation, quantities: [String: Double], movesEverything: Bool, queue: OfflineRecordQueue) -> [StockOfflineMove] {
@@ -668,6 +786,44 @@ final class LocationsStore {
     }
 }
 
+enum LocationsAction: String, Identifiable, Sendable {
+    case audit
+    case moveAll
+    case moveSome
+    case remove
+
+    var id: String { rawValue }
+}
+
+enum LocationsRights {
+    static func canEditStocks(_ location: MobileLocation.Abilities?, warehouse: MobileWarehouse.Abilities?) -> Bool {
+        location?.editStocks ?? warehouse?.moveStock ?? false
+    }
+
+    static func canEditLocations(_ location: MobileLocation.Abilities?, warehouse: MobileWarehouse.Abilities?) -> Bool {
+        location?.editLocations ?? warehouse?.editLocations ?? false
+    }
+
+    static func actions(hasSkos: Bool, canEditStocks: Bool, canEditLocations: Bool) -> [LocationsAction] {
+        guard hasSkos else { return [] }
+        var actions: [LocationsAction] = []
+        if canEditStocks {
+            actions.append(.audit)
+        }
+        if canEditLocations {
+            actions += [.moveAll, .moveSome, .remove]
+        }
+        return actions
+    }
+}
+
+struct LocationsMovePlan: Equatable, Sendable {
+    var target: String
+    var quantities: [String: Double]
+    var removing: Set<String>
+    var movesEverything: Bool
+}
+
 struct LocationsLoadKey: Hashable, Sendable {
     var userID: Int
     var warehouseID: Int?
@@ -724,14 +880,28 @@ enum LocationsActionError: LocalizedError, Equatable {
     case notLoaded
     case targetNotFound(String)
     case waitingForOfflineWork(String)
+    case needsConnection
 
     var errorDescription: String? {
         switch self {
         case .notLoaded: L10n.formatInSavedLanguage("This location is still loading. Try again in a moment.")
         case let .targetNotFound(code): L10n.formatInSavedLanguage("No location %@ in this warehouse.", code)
         case let .waitingForOfflineWork(reason): reason
+        case .needsConnection: OfflineRecordText.needsConnection
         }
     }
+}
+
+enum LocationsScanOutcome: Equatable, Sendable {
+    case open(code: String)
+    case noMatch(code: String)
+    case failed(code: String, message: String)
+}
+
+enum LocationsScannedTarget: Equatable, Sendable {
+    case location(code: String)
+    case notALocation(code: String)
+    case failed(message: String)
 }
 
 enum LocationsWriteOutcome: Equatable, Sendable {

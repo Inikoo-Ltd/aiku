@@ -111,13 +111,6 @@ const packagingEditRoute = (packaging: { slug: string }) => {
                 >
                     <FontAwesomeIcon :icon="faFileAlt" fixed-width class="text-gray-500" aria-hidden="true" />
                     <span class="font-medium">{{ leaflet.name }}</span>
-                    <!-- <FontAwesomeIcon
-                        :icon="faPrint"
-                        fixed-width
-                        class="text-orange-500"
-                        v-tooltip="ctrans('Printable')"
-                        aria-hidden="true"
-                    /> -->
                 </div>
             </div>
             <span v-else class="text-gray-400">-</span>

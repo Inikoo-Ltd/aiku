@@ -168,4 +168,21 @@
     <string name="verba_call_lock_note">Гостям, які очікують, буде відмовлено, і ніхто новий не зможе попросити приєднатися. Колеги й надалі можуть приєднатися.</string>
     <string name="verba_call_locked_note">Заблоковано: ніхто новий не може попросити приєднатися. Колеги й надалі можуть приєднатися.</string>
     <string name="verba_call_camera_failed">Не вдалося запустити камеру. Можливо, її використовує інший застосунок.</string>
+    <string name="verba_call_host">Організатор</string>
+    <string name="verba_call_stop_share">Зупинити демонстрацію екрана</string>
+    <string name="verba_call_allow_share">Дозволити демонстрацію екрана</string>
+    <string name="verba_call_remove_from_meeting">Вилучити із зустрічі</string>
+    <string name="verba_call_remove_confirm">Вилучити %1$s із зустрічі?</string>
+    <string name="verba_call_make_host">Зробити організатором</string>
+    <string name="verba_call_host_muted_you">%1$s вимкнув(-ла) вам мікрофон.</string>
+    <string name="verba_call_host_stopped_share">%1$s зупинив(-ла) демонстрацію вашого екрана.</string>
+    <string name="verba_call_host_allowed_share">%1$s знову дозволив(-ла) вам показувати екран.</string>
+    <string name="verba_call_host_removed_you">%1$s вилучив(-ла) вас із зустрічі.</string>
+    <string name="verba_call_removed_by_host">Організатор вилучив вас із цієї зустрічі.</string>
+    <string name="verba_call_muted_by_host">Мікрофон вимкнув організатор</string>
+    <string name="verba_call_let_speak">Дозволити говорити</string>
+    <string name="verba_call_mute_all">Вимкнути мікрофон усім</string>
+    <string name="verba_call_let_everyone_speak">Дозволити всім говорити</string>
+    <string name="verba_call_host_let_you_speak">%1$s знову дозволив(-ла) вам говорити.</string>
+    <string name="verba_call_host_muted_you_note">Організатор вимкнув вам мікрофон.</string>
 </resources>

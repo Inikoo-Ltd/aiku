@@ -14,6 +14,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +69,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -124,6 +126,24 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
             toasts.show(resources.getString(text), ToastKind.Error)
         }
     }
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    LaunchedEffect(call) {
+        call.hostNotices.collect { notice ->
+            val host = hub.nameOf(call.state.value.call?.hostUserId, notice.by)
+            val text = when (notice.kind) {
+                VerbaHostNoticeKind.Muted -> R.string.verba_call_host_muted_you
+                VerbaHostNoticeKind.Unmuted -> R.string.verba_call_host_let_you_speak
+                VerbaHostNoticeKind.ScreenShareStopped -> R.string.verba_call_host_stopped_share
+                VerbaHostNoticeKind.ScreenShareAllowed -> R.string.verba_call_host_allowed_share
+                VerbaHostNoticeKind.Removed -> R.string.verba_call_host_removed_you
+            }
+            toasts.show(resources.getString(text, host), ToastKind.Info)
+        }
+    }
+    val removalText = state.removal?.let { removalTextOf(it, state, hub) }
+    LaunchedEffect(removalText) {
+        removalText?.let { toasts.show(it, ToastKind.Info) }
+    }
 
     val answer = { withCamera: Boolean ->
         permissions.withMicrophone(action = { if (withCamera) permissions.withCamera { call.answer(withCamera = true) } else call.answer() })
@@ -154,7 +174,7 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
     }
     LaunchedEffect(state.phase) {
         if (state.phase == VerbaCallPhase.Ended || state.phase == VerbaCallPhase.Failed) {
-            delay(if (state.hasMoved) CLOSE_AFTER_MOVE_MILLIS else CLOSE_AFTER_MILLIS)
+            delay(if (state.hasMoved || state.removal != null) CLOSE_AFTER_MOVE_MILLIS else CLOSE_AFTER_MILLIS)
             navigator.back()
         }
     }
@@ -357,16 +377,31 @@ private fun CallPills(state: VerbaCallUiState, call: VerbaCallEngine, onSheet: (
 @Composable
 private fun CallControls(state: VerbaCallUiState, call: VerbaCallEngine, permissions: VerbaCallPermissions, onSheet: (CallSheet) -> Unit) {
     val colors = LocalAikuColors.current
+    val toasts = LocalToasts.current
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
         val slot = Modifier.weight(1f)
-        CallButton(
-            icon = if (state.isMicrophoneOn) R.drawable.ic_verba_mic else R.drawable.ic_verba_mic_off,
-            label = stringResource(if (state.isMicrophoneOn) R.string.verba_call_mute else R.string.verba_call_unmute),
-            fill = if (state.isMicrophoneOn) colors.navActive else colors.onNav,
-            tint = if (state.isMicrophoneOn) colors.onNav else colors.nav,
-            onClick = call::toggleMicrophone,
-            modifier = slot,
-        )
+        if (state.isHostMuted) {
+            val reason = stringResource(R.string.verba_call_host_muted_you_note)
+            CallButton(
+                icon = R.drawable.ic_verba_mic_host_muted,
+                label = stringResource(R.string.verba_call_muted_by_host),
+                fill = colors.navActive,
+                tint = colors.orange,
+                onClick = { toasts.show(reason, ToastKind.Info) },
+                description = reason,
+                isDisabled = true,
+                modifier = slot,
+            )
+        } else {
+            CallButton(
+                icon = if (state.isMicrophoneOn) R.drawable.ic_verba_mic else R.drawable.ic_verba_mic_off,
+                label = stringResource(if (state.isMicrophoneOn) R.string.verba_call_mute else R.string.verba_call_unmute),
+                fill = if (state.isMicrophoneOn) colors.navActive else colors.onNav,
+                tint = if (state.isMicrophoneOn) colors.onNav else colors.nav,
+                onClick = call::toggleMicrophone,
+                modifier = slot,
+            )
+        }
         CallButton(
             icon = if (state.isCameraOn) R.drawable.ic_verba_video else R.drawable.ic_verba_video_off,
             label = stringResource(if (state.isCameraOn) R.string.verba_call_camera_off else R.string.verba_call_camera_on),
@@ -428,7 +463,7 @@ private fun MoreSheet(
         VerbaSheetAction(icon = R.drawable.ic_verba_mic, label = stringResource(R.string.verba_call_microphone), onClick = { onSheet(CallSheet.Microphone) })
         VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_call_add_people), onClick = { onSheet(CallSheet.AddPeople) })
         MeetingLinkAction(call = call, onDone = onDismiss)
-        if (current?.meetingUrl != null) {
+        if (current?.meetingUrl != null && VerbaHostRules.mayManageMeeting(current, call.myId)) {
             VerbaSheetAction(
                 icon = if (current.isMeetingLocked) R.drawable.ic_ui_unlock else R.drawable.ic_ui_lock,
                 label = stringResource(if (current.isMeetingLocked) R.string.verba_call_unlock else R.string.verba_call_lock),
@@ -553,14 +588,19 @@ private fun CallStage(state: VerbaCallUiState, call: VerbaCallEngine, title: Str
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val labelOf = { person: VerbaCallTile -> if (person.isLocal) you else hub.callName(person.identity, person.name) }
     val canPin = VerbaCallLayouts.canChooseLayout(people.size, sharedScreen != null)
+    var hostMenuFor by remember { mutableStateOf<String?>(null) }
+    CallHostPersonMenu(state = state, call = call, identity = hostMenuFor, onDismiss = { hostMenuFor = null })
     val tile = @Composable { person: VerbaCallTile, modifier: Modifier, ratio: Float? ->
         CallTile(
             person = person,
             call = call,
             label = labelOf(person),
+            isHost = VerbaHostRules.isHostIdentity(state.call, person.identity),
+            muteState = VerbaHostRules.muteStateOf(state.call, person),
             isFrontCamera = state.isFrontCamera,
             isPinned = state.pinned == person.identity,
             onPin = if (canPin) ({ call.togglePin(person.identity) }) else null,
+            onHostMenu = if (VerbaHostRules.menuFor(state.call, call.myId, person).isNotEmpty()) ({ hostMenuFor = person.identity }) else null,
             ratio = ratio,
             modifier = modifier,
         )
@@ -673,7 +713,7 @@ private fun SharedScreenStage(state: VerbaCallUiState, screen: VerbaSharedScreen
 }
 
 @Composable
-private fun CallLabel(text: String, modifier: Modifier = Modifier, iconOff: Boolean = false) {
+private fun CallLabel(text: String, modifier: Modifier = Modifier, muteState: VerbaMuteState = VerbaMuteState.Speaking) {
     val colors = LocalAikuColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -683,15 +723,14 @@ private fun CallLabel(text: String, modifier: Modifier = Modifier, iconOff: Bool
             .background(colors.nav.copy(alpha = 0.7f))
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {
-        if (iconOff) {
-            Icon(painter = painterResource(R.drawable.ic_verba_mic_off), contentDescription = null, tint = colors.onNav, modifier = Modifier.size(14.dp))
-        }
+        MuteStateIcon(muteState = muteState, size = 14.dp)
         Text(text = text, fontSize = 12.sp, color = colors.onNav, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 fun callStatusText(state: VerbaCallUiState, title: String): String {
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == VerbaCallPhase.InCall) {
@@ -718,7 +757,7 @@ fun callStatusText(state: VerbaCallUiState, title: String): String {
                 VerbaCallProblem.Dropped, null -> R.string.verba_call_dropped
             },
         )
-        VerbaCallPhase.Ended -> stringResource(
+        VerbaCallPhase.Ended -> state.removal?.let { removalTextOf(it, state, hub) } ?: stringResource(
             when {
                 state.hasMoved -> R.string.verba_call_moved
                 state.wasUnanswered -> R.string.verba_call_no_answer
@@ -734,15 +773,20 @@ private fun CallTile(
     person: VerbaCallTile,
     call: VerbaCallEngine,
     label: String,
+    isHost: Boolean,
+    muteState: VerbaMuteState,
     isFrontCamera: Boolean,
     isPinned: Boolean,
     onPin: (() -> Unit)?,
+    onHostMenu: (() -> Unit)?,
     ratio: Float?,
     modifier: Modifier,
 ) {
     val colors = LocalAikuColors.current
     val shape = RoundedCornerShape(16.dp)
     val pinLabel = stringResource(if (isPinned) R.string.verba_call_unpin else R.string.verba_call_pin)
+    val moreLabel = stringResource(R.string.verba_call_more)
+    val onTap = onPin ?: onHostMenu
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -751,13 +795,15 @@ private fun CallTile(
             .background(colors.navActive)
             .border(if (person.isSpeaking) 3.dp else 1.dp, if (person.isSpeaking) colors.navAccent else colors.navRing, shape)
             .then(
-                if (onPin != null) {
-                    Modifier.clickable(
+                if (onTap != null) {
+                    Modifier.combinedClickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = rememberNavFocusIndication(cornerRadius = 16.dp),
                         role = Role.Button,
-                        onClickLabel = pinLabel,
-                        onClick = onPin,
+                        onClickLabel = if (onPin != null) pinLabel else moreLabel,
+                        onLongClickLabel = moreLabel.takeIf { onHostMenu != null },
+                        onLongClick = onHostMenu,
+                        onClick = onTap,
                     )
                 } else {
                     Modifier
@@ -771,7 +817,8 @@ private fun CallTile(
             VerbaAvatar(name = label, url = null, size = 72.dp)
         }
         val guest = stringResource(R.string.verba_call_guest)
-        CallLabel(text = if (person.isGuest) "$label · $guest" else label, iconOff = !person.isMicrophoneOn, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
+        val host = stringResource(R.string.verba_call_host)
+        CallLabel(text = listOfNotNull(label, guest.takeIf { person.isGuest }, host.takeIf { isHost }).joinToString(" · "), muteState = muteState, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             if (isPinned) {
                 Icon(painter = painterResource(R.drawable.ic_verba_pin), contentDescription = stringResource(R.string.verba_call_pinned), tint = colors.onNav, modifier = Modifier.size(18.dp))
@@ -840,6 +887,8 @@ private fun CallButton(
     fill: Color,
     onClick: () -> Unit,
     tint: Color = Color.White,
+    description: String = label,
+    isDisabled: Boolean = false,
     modifier: Modifier = Modifier.width(CALL_BUTTON_WIDTH),
 ) {
     val colors = LocalAikuColors.current
@@ -850,8 +899,13 @@ private fun CallButton(
                 .size(56.dp)
                 .clip(CircleShape)
                 .background(fill)
-                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-                .semantics { contentDescription = label },
+                .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+                .semantics {
+                    contentDescription = description
+                    if (isDisabled) {
+                        disabled()
+                    }
+                },
         ) {
             Icon(painter = painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
         }
@@ -902,3 +956,13 @@ private const val CLOSE_AFTER_MOVE_MILLIS = 4_000L
 private const val TILE_RATIO = 0.8f
 private val SMALL_TILE_WIDTH = 96.dp
 private val CALL_BUTTON_WIDTH = 64.dp
+
+@Composable
+private fun removalTextOf(removal: VerbaRemoval, state: VerbaCallUiState, hub: VerbaHubState): String {
+    val hostUserId = VerbaHostRules.hostOf(state.call)
+    val knownName = removal.byName
+        ?: state.people.firstOrNull { VerbaHostRules.isHostIdentity(state.call, it.identity) }?.name?.takeIf { it.isNotBlank() }
+        ?: hub.coworkers.firstOrNull { it.id == hostUserId }?.name.orEmpty()
+    val hostName = hostUserId?.let { hub.nameOf(it, knownName) } ?: knownName
+    return if (hostName.isNotBlank()) stringResource(R.string.verba_call_host_removed_you, hostName) else stringResource(R.string.verba_call_removed_by_host)
+}

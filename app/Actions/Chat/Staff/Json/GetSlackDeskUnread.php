@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Json;
 
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\UI\ShowStaffSlackChannels;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackChannelMember;
@@ -27,7 +28,7 @@ class GetSlackDeskUnread
     use AsAction;
 
     /**
-     * @return array{desks: list<array{id: int, name: string|null, is_private: bool, is_starred: bool, is_muted: bool, unread: int, mentions: int}>, live_channel: string|null, live_team_channels: list<string>}
+     * @return array{desks: list<array{id: int, name: string|null, is_private: bool, is_starred: bool, is_muted: bool, unread: int, mentions: int}>, muted_desks: list<int>, live_channel: string|null, live_team_channels: list<string>}
      */
     public function handle(User $user): array
     {
@@ -59,6 +60,7 @@ class GetSlackDeskUnread
 
         return [
             'desks'              => $desks,
+            'muted_desks'        => StaffUnreadNumber::mutedDeskIdsOf($user),
             'live_channel'       => SlackChannel::userMayReadPublicChannels($user) && collect($public)->contains(fn (array $channel) => $channel['workspace'] === null) ? 'grp.slack.'.$user->group_id : null,
             'live_team_channels' => !SlackChannel::userMayReadPublicChannels($user) ? [] : SlackChannel::visibleTo($user)->whereNotNull('slack_team_id')->distinct()->pluck('slack_team_id')
                 ->map(fn (string $teamId) => 'grp.slack.'.$user->group_id.'.team.'.$teamId)->values()->all(),

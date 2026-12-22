@@ -10,7 +10,6 @@
 namespace App\Actions\Fulfilment\StoredItem;
 
 use App\Models\Fulfilment\FulfilmentCustomer;
-use Exception;
 use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 
 trait WithStoredItemsExport
@@ -24,10 +23,7 @@ trait WithStoredItemsExport
             $customer = $parent->customer;
             $title = $customer->company_name;
             $storedItems = $parent->storedItems()->with('pallets')->get();
-            // $storedItems = $parent->storedItems()->where('slug', 'ilike', '%ahbl%')->with('pallets')->get();
         }
-
-        // dd($storedItems->toArray());
 
         $currTime = now()->format('Y-m-d');
 
@@ -52,10 +48,5 @@ trait WithStoredItemsExport
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
             ->header('Content-Disposition', 'inline; filename="' . $filename . '.pdf"');
-        // try {
-
-        // } catch (Exception $e) {
-        //     return response()->json(['error' => 'Failed to generate PDF'], 404);
-        // }
     }
 }

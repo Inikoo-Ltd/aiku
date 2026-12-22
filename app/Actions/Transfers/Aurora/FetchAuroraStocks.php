@@ -180,9 +180,6 @@ class FetchAuroraStocks extends FetchAuroraAction
                     ], 60, false);
                 }
             }
-            //$tradeUnit = $stock->tradeUnits()->first();
-            //$this->processFetchAttachments($tradeUnit, 'Part', $stockData['stock']['source_id']);
-
 
             // Attach-only: syncWithoutDetaching also UPDATEs pivot rows that already
             // exist (priority/status/available), which reverts supplier links staff

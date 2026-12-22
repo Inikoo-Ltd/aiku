@@ -86,7 +86,6 @@ class RemoveAuroraGrGiftsOrdersInBasket implements ShouldBeUnique
             ->chunk(1000, function (Collection $models) use ($bar, $command) {
                 foreach ($models as $model) {
                     $this->handle($model->id, $command);
-                    //$bar->advance();
                 }
             });
     }

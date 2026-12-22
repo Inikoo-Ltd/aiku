@@ -201,7 +201,6 @@ class IndexStoredItems extends OrgAction
                 $table->column(key: 'organisation_name', label: __('Organisation'), canBeHidden: false, sortable: true, searchable: true);
                 $table->column(key: 'customer_name', label: __('Customer Name'), canBeHidden: false, sortable: true, searchable: true);
             }
-            //  $table->column(key: 'actions', label: __('Action'), canBeHidden: false, sortable: true, searchable: true)
             $table->defaultSort('reference');
         };
     }

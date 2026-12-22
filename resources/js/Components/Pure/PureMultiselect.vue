@@ -43,7 +43,6 @@ const onInput = (keyOption : any) => {
 </script>
 
 <template>
-    <!-- <pre>{{ options }}</pre> -->
     <div class="relative w-full text-gray-600 rounded-sm">
         <Multiselect
             :value="modelValue"

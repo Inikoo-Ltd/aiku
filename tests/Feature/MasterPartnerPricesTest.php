@@ -322,6 +322,46 @@ test('the Aromatics master product showcase gives each partner its price and the
     expect(GetMasterProductShowcase::run($otherAsset)['partnerPricing'])->toBeNull();
 });
 
+test('a product the seller makes is costed at its own cost on its master and at what the buyer paid on the buyer\'s master', function () {
+    $sibling   = partnerPricesSibling($this->buyer, $this->code);
+    $tradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
+    $this->masterAsset->tradeUnits()->attach($tradeUnit->id, ['quantity' => 1]);
+    $sibling->tradeUnits()->attach($tradeUnit->id, ['quantity' => 1]);
+
+    $stock       = createStocks($this->group)[0];
+    $makerStock  = createOrgStocks($this->organisation, [$stock])[0];
+    $buyerStock  = createOrgStocks($this->buyer, [$stock])[0];
+    $costFields  = ['is_made_in_house', 'sku_value', 'lpp_per_sku', 'current_supplier_sku_cost', 'packed_in', 'quantity_available'];
+    $makerBefore = $makerStock->only($costFields);
+    $buyerBefore = $buyerStock->only($costFields);
+
+    $tradeUnit->orgStocks()->sync([$makerStock->id => ['quantity' => 1], $buyerStock->id => ['quantity' => 1]]);
+    $makerStock->updateQuietly(['is_made_in_house' => true, 'sku_value' => null, 'lpp_per_sku' => 5, 'current_supplier_sku_cost' => null, 'packed_in' => 1, 'quantity_available' => 0]);
+    $buyerStock->updateQuietly(['is_made_in_house' => false, 'sku_value' => 9, 'lpp_per_sku' => null, 'current_supplier_sku_cost' => null, 'packed_in' => 1, 'quantity_available' => 20]);
+
+    $toGroup  = fn (Organisation $organisation) => \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::run($organisation->currency, $this->group->currency);
+    $hydrated = function (MasterAsset $masterAsset) {
+        \App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost::run($masterAsset->refresh());
+        $masterAsset->refresh();
+
+        return [
+            (float) $masterAsset->effective_cost,
+            collect(data_get($masterAsset->data, 'effective_cost_breakdown.trade_units.0.organisations'))->pluck('excluded', 'org_stock_id')->all(),
+        ];
+    };
+
+    [$makerMasterCost, $makerMasterExcluded] = $hydrated($this->masterAsset);
+    [$buyerMasterCost, $buyerMasterExcluded] = $hydrated($sibling);
+
+    $makerStock->updateQuietly($makerBefore);
+    $buyerStock->updateQuietly($buyerBefore);
+
+    expect($makerMasterCost)->toBe(round(5 * $toGroup($this->organisation), 4))
+        ->and($makerMasterExcluded)->toEqual([$makerStock->id => null, $buyerStock->id => 'buys_from_maker'])
+        ->and($buyerMasterCost)->toBe(round(9 * $toGroup($this->buyer->refresh()), 4))
+        ->and($buyerMasterExcluded)->toEqual([$makerStock->id => 'maker', $buyerStock->id => null]);
+});
+
 test('the Aromatics master product showcase splits the effective cost by the recipe materials of the seller\'s artefact', function () {
     require_once __DIR__.'/../Support/ProductionHelpers.php';
 

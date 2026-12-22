@@ -10,7 +10,6 @@ import Action from '@/Components/Forms/Fields/Action.vue'
 import FieldForm from '@/Components/Forms/FieldForm.vue'
 import { get as getLodash } from 'lodash-es'
 import { capitalize } from "@/Composables/capitalize"
-// import { useLayoutStore } from '@/Stores/retinaLayout'
 import {library} from "@fortawesome/fontawesome-svg-core"
 import {FontAwesomeIcon} from "@fortawesome/vue-fontawesome"
 import {faGoogle} from "@fortawesome/free-brands-svg-icons"
@@ -71,7 +70,6 @@ const props = defineProps<{
     }
 }>()
 
-// const layout = useLayoutStore()
 const layout: any = inject('layout')
 const currentTab = ref<string|number>(props.formData?.current || parseInt(Object.keys(props.formData?.blueprint)[0]))  // if formData.current not exist, take first navigation
 const buttonRefs = ref([])  // For click linked to Navigation

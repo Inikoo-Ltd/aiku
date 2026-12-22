@@ -115,8 +115,6 @@ const props = defineProps({
 	}
 })
 
-// console.log(props);
-
 // ============================================================================
 // STATE MANAGEMENT
 // ============================================================================
@@ -220,12 +218,6 @@ const hasData = computed(() => {
 /**
  * Get existing transaction for a product
  */
-/* const getExistingTransaction = (product: Product) => {
-    if (!props.basketTransactions || !product.id) {
-        return null
-    }
-    return props.basketTransactions[product.id] || null
-} */
 
 // ============================================================================
 // SEARCH & FILTER FUNCTIONS

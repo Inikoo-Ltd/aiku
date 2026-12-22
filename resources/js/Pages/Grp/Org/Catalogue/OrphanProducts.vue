@@ -148,7 +148,6 @@ const onSubmitToFamily = () => {
             >
                 <template #singlelabel="{ value }">
                        <div class="">{{ value.code }} - {{ value.name }} <Icon :data="value.state"></Icon><span class="text-sm text-gray-400">({{ locale.number(value.number_current_products) }} {{ ctrans("products") }})</span></div>
-                 <!--    <div class="w-full text-left pl-4">{{ value.name }} <span class="text-sm text-gray-400">({{ locale.number(value.number_current_products) }} {{ ctrans("products") }})</span></div> -->
                 </template>
                 
                 <template #option="{ option, isSelected, isPointed }">

@@ -244,6 +244,7 @@ final class StoredPalletsFeed {
     private(set) var counts: MobileStoredPalletsPage.Counts?
     private(set) var isLoadingMore = false
     private(set) var loadError: LoadProblem?
+    private(set) var nextPageError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -267,6 +268,7 @@ final class StoredPalletsFeed {
 
     func reload(warehouseID: Int, apiClient: APIClient) async {
         let request = request(warehouseID: warehouseID)
+        nextPageError = nil
         do {
             let page = try await apiClient.fetchStoredPallets(warehouseID: warehouseID, query: query(request, page: 1))
             guard request == self.request(warehouseID: warehouseID) else { return }
@@ -287,6 +289,7 @@ final class StoredPalletsFeed {
     func loadNextPage(apiClient: APIClient) async {
         guard let request = loadedRequest, hasMorePages, !isLoadingMore else { return }
         isLoadingMore = true
+        nextPageError = nil
         defer { isLoadingMore = false }
         do {
             let page = try await apiClient.fetchStoredPallets(warehouseID: request.warehouseID, query: query(request, page: currentPage + 1))
@@ -299,7 +302,8 @@ final class StoredPalletsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
+            guard request == loadedRequest else { return }
+            nextPageError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 
@@ -451,6 +455,7 @@ final class StoredItemsFeed {
     private(set) var counts: MobileStoredItemsPage.Counts?
     private(set) var isLoadingMore = false
     private(set) var loadError: LoadProblem?
+    private(set) var nextPageError: LoadProblem?
     private(set) var currentPage = 0
     private(set) var lastPage = 0
     private(set) var loadedRequest: Request?
@@ -469,6 +474,7 @@ final class StoredItemsFeed {
 
     func reload(warehouseID: Int, apiClient: APIClient) async {
         let request = request(warehouseID: warehouseID)
+        nextPageError = nil
         do {
             let page = try await apiClient.fetchStoredItems(warehouseID: warehouseID, query: MobileStoredItemsQuery(state: request.state.rawValue, search: request.search))
             guard request == self.request(warehouseID: warehouseID) else { return }
@@ -489,6 +495,7 @@ final class StoredItemsFeed {
     func loadNextPage(apiClient: APIClient) async {
         guard let request = loadedRequest, hasMorePages, !isLoadingMore else { return }
         isLoadingMore = true
+        nextPageError = nil
         defer { isLoadingMore = false }
         do {
             let page = try await apiClient.fetchStoredItems(warehouseID: request.warehouseID, query: MobileStoredItemsQuery(state: request.state.rawValue, search: request.search, page: currentPage + 1))
@@ -501,7 +508,8 @@ final class StoredItemsFeed {
         } catch where error.isCancellation {
             return
         } catch {
-            loadError = LoadProblem(error, PalletDeliveryText.message(for: error))
+            guard request == loadedRequest else { return }
+            nextPageError = LoadProblem(error, PalletDeliveryText.message(for: error))
         }
     }
 }

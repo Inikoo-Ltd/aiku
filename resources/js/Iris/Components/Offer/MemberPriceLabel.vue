@@ -44,11 +44,6 @@ const webpage_data = inject("webpage_data", null)
 </script>
 
 <template>
-       <!--  <img :src="active
-            ? `/assets/promo/gr-aw.png`
-            // : `/assets/promo/gr-inactive.png`
-            : `/assets/promo/gr-inactive-2.png`
-            " alt="Gold Reward" v-tooltip="ctrans('Gold Reward')" class="h-7 w-auto shrink-0" /> -->
 
     <div class="inline-flex items-center gap-1 rounded cursor-pointer transition-all duration-150 "
         @mouseenter="showInfo"
@@ -63,13 +58,9 @@ const webpage_data = inject("webpage_data", null)
 
         <div class="flex items-center gap-2 rounded px-1 md:py-[5px] py-[3px] xl:py-[3px] text-[8px] xl:text-[10px] 2xl:text-xs font-semibold leading-none cursor-pointer text-white transform transition-all duration-150 "
         :class="[ active ? 'bg-[#E87928] ' : 'bg-[#b3b3b3] border border-transparent ' ]" tabindex="0" aria-haspopup="true">
-        <!-- :class="active ? 'bg-[#E87928]' : 'bg-[#c8c8c8]'"> -->
             <div v-if="offer?.allowances?.[0]?.percentage_off">
                 {{ offer.allowances[0].percentage_off * 100 }}%
 
-               <!--  <span class="hidden lg:inline-flex">
-                    {{ ctrans("OFF") }}
-                </span> -->
             </div>
         </div>
 

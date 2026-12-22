@@ -78,11 +78,6 @@ const nextHorizontal = computed(() => {
 const isLoadingNavigation = ref<string | boolean>(false)
 const storageLayout = JSON.parse(localStorage.getItem(`layout_${layout.retina.type}`) || '{}')  // Get layout from localStorage
 const onClickArrow = (horizontalKey: string) => {
-    // layout.currentPlatform = horizontalKey
-    // localStorage.setItem(`layout_${layout.retina.type}`, JSON.stringify({
-    //     ...storageLayout,
-    //     currentPlatform: horizontalKey
-    // }))
     isLoadingNavigation.value = false
 }
 
@@ -185,12 +180,6 @@ const isLoadingVisitActiveHorizontal = ref(false)
                 <RetinaNavigationSimple :nav="nav" :navKey="navIndex" />
             </template>
         </div>
-        <!-- curplat: {{ layout.currentPlatform }} <br>
-        index: {{ currentActiveHorizontal.key }} <br>
-        prev: {{ previousHorizontal?.key }}<br>
-        next: {{ nextHorizontal?.key }} <br>
-
-        <pre>{{ props.nav.horizontal_navigations.map(x => x.key).findIndex(x => x == currentActiveHorizontal.key) }}</pre> -->
         <div v-if="isSomeSubnavActive()" class="absolute inset-0 bg-slate-50/10 rounded -z-10" />
     </Fieldset>
 </template>

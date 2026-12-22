@@ -103,19 +103,6 @@ class ShowArtefact extends OrgAction
                                 'parameters' => ['production' => $artefact->production_id, 'artefact' => $artefact->id],
                             ],
                         ] : null,
-                        // $this->canEdit ?
-                        //     [
-                        //         'type'    => 'button',
-                        //         'style'   => 'create',
-                        //         'tooltip' => __('New location'),
-                        //         'label'   => __('New location'),
-                        //         'route'   => [
-                        //             'name'       => $request->route()->getName().'.locations.create',
-                        //             'parameters' => $request->route()->originalParameters()
-                        //         ]
-                        //     ]
-                        //     : null,
-                        // $this->canDelete ? $this->getDeleteActionIcon($request) : null,
 
                         [
                             'type'    => 'button',
@@ -142,20 +129,6 @@ class ShowArtefact extends OrgAction
                             ],
                         ],
                     ],
-                    // 'meta'    => [
-                    //     [
-                    //         'name'     => trans_choice('location|locations', $artefact->stats->number_locations),
-                    //         'number'   => $artefact->stats->number_locations,
-                    //         'route'     => [
-                    //             'name'       => 'grp.org.warehouses.show.infrastructure.warehouse_areas.show.locations.index',
-                    //             'parameters' => $request->route()->originalParameters()
-                    //         ],
-                    //         'leftIcon' => [
-                    //             'icon'    => 'fal fa-inventory',
-                    //             'tooltip' => __('locations')
-                    //         ]
-                    //     ]
-                    // ]
                 ],
                 'artisans'                             => GetArtisanAssignmentProps::run($artefact, $this->canEdit),
                 'development_rerate'                   => GetArtefactShowcase::developmentRerate($artefact),
@@ -187,31 +160,11 @@ class ShowArtefact extends OrgAction
                     ? fn () => GetArtefactCompliance::run($artefact)
                     : Inertia::optional(fn () => GetArtefactCompliance::run($artefact)),
 
-                // ArtefactTabsEnum::LOCATIONS->value => $this->tab == ArtefactTabsEnum::LOCATIONS->value
-                //     ?
-                //     fn () => LocationResource::collection(
-                //         IndexLocations::run(
-                //             parent: $artefact,
-                //             prefix: ArtefactTabsEnum::LOCATIONS->value
-                //         )
-                //     )
-                //     : Inertia::optional(fn () => LocationResource::collection(
-                //         IndexLocations::run(
-                //             parent: $artefact,
-                //             prefix: ArtefactTabsEnum::LOCATIONS->value
-                //         )
-                //     )),
-
                 ArtefactTabsEnum::HISTORY->value => $this->tab == ArtefactTabsEnum::HISTORY->value ?
                     fn () => HistoryResource::collection(IndexHistory::run($artefact, ArtefactTabsEnum::HISTORY->value))
                     : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($artefact, ArtefactTabsEnum::HISTORY->value)))
 
             ]
-            // )->table(
-            //     IndexLocations::make()->tableStructure(
-            //         parent: $artefact,
-            //         prefix: ArtefactTabsEnum::LOCATIONS->value
-            //     )
         )->table(IndexArtefactBatches::make()->tableStructure(prefix: ArtefactTabsEnum::CURRENT_ORDERS->value, open: true))
             ->table(IndexArtefactBatches::make()->tableStructure(artefact: $artefact, prefix: ArtefactTabsEnum::BATCHES->value))
             ->table(IndexHistory::make()->tableStructure(prefix: ArtefactTabsEnum::HISTORY->value));

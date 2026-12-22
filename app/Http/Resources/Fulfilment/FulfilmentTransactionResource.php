@@ -54,10 +54,6 @@ class FulfilmentTransactionResource extends JsonResource
             'total'             => $this->net_amount,
             'is_auto_assign'    => $this->is_auto_assign,
             'discount'          => (int) $this->discount
-            // 'historic_assets_id'=> $this->historic_assets_id
-
-
-
         ];
     }
 }

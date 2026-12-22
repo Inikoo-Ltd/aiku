@@ -14,11 +14,6 @@ const props = defineProps<{
     } | null
 }>()
 
-// const bestOffer = computed<Offer | null>(() => {
-//     if (props.offers_data?.number_offers <= 0) return null
-
-//     return getBestOffer(props.offers_data)
-// })
 </script>
 
 <template>

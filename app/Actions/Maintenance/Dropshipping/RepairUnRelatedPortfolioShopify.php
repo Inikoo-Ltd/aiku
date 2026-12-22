@@ -28,14 +28,6 @@ class RepairUnRelatedPortfolioShopify
         UnlinkAndDeleteBulkRetinaPortfolio::run($shopifyUser->customerSalesChannel, [
             'portfolios' => $portfolios->pluck('id')->toArray()
         ]);
-
-        /*$products = $shopifyUser->getAllShopifyProducts(250);
-        $productIds = collect($products['products'])->pluck('id')->toArray();
-
-        echo count($productIds) . "\n";
-
-        $response = $shopifyUser->batchDeleteShopifyProducts($productIds);
-        dd($response);*/
     }
 
     public function getCommandSignature(): string

@@ -29,6 +29,7 @@ struct SystemConflictResolveView: View {
                 }
             }
         }
+        .offlineIndicatorHidesNeedYou()
         .task {
             if let operationID, store.operation(operationID) == nil {
                 await store.load()

@@ -34,29 +34,11 @@ const layout = inject('layout', aikuLocaleStructure)
 
 <template>
     <div class="relative">
-        <!-- <pre>{{ data }}</pre> -->
-        <!-- <svg class="absolute inset-0 -z-10 size-full stroke-gray-200 [mask-image:radial-gradient(100%_100%_at_top_right,white,transparent)]"
-            aria-hidden="true">
-            <defs>
-                <pattern id="0787a7c5-978c-4f66-83c7-11c213f99cb7" width="200" height="200" x="50%" y="-1"
-                    patternUnits="userSpaceOnUse">
-                    <path d="M.5 200V.5H200" fill="none" />
-                </pattern>
-            </defs>
-            <rect width="100%" height="100%" stroke-width="0" fill="url(#0787a7c5-978c-4f66-83c7-11c213f99cb7)" />
-        </svg> -->
 
         <div class="mx-auto px-6 py-6 lg:flex lg:px-8">
 
 
             <div xv-else class="xmx-auto max-w-2xl lg:mx-0 lg:shrink-0">
-                <!-- <div class="">
-                    <a href="#" class="inline-flex space-x-6">
-                        <span class="rounded-full bg-indigo-600/10 px-3 py-1 text-sm/6 font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-600/10">
-                            What's new?
-                        </span>
-                    </a>
-                </div> -->
 
                 <h1 class="text-pretty text-2xl font-semibold tracking-tight">
                     {{ ctrans("Connect to the API") }}

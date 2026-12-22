@@ -10,24 +10,17 @@
 
 namespace App\Actions\Masters\MasterCollection\UI;
 
-use App\Actions\Catalogue\Collection\UI\IndexCollectionsInMasterCollection;
 use App\Actions\OrgAction;
 use App\Actions\Helpers\History\UI\IndexHistory;
-use App\Actions\Masters\MasterAsset\UI\IndexMasterProductsInMasterCollection;
 use App\Actions\Masters\MasterCollection\GetMasterCollectionsImages;
-use App\Actions\Masters\MasterCollection\GetMasterCollectionsInMasterCollection;
-use App\Actions\Masters\MasterProductCategory\UI\IndexMasterFamiliesInMasterCollection;
 use App\Actions\Masters\MasterProductCategory\UI\ShowMasterDepartment;
 use App\Actions\Masters\MasterShop\UI\ShowMasterShop;
 use App\Actions\Traits\Authorisations\WithMastersAuthorisation;
 use App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum;
 use App\Enums\UI\SupplyChain\MasterCollectionTabsEnum;
 use App\Http\Resources\Catalogue\CollectionsResource;
-use App\Http\Resources\Catalogue\FamiliesInCollectionResource;
 use App\Http\Resources\History\HistoryResource;
-use App\Http\Resources\Masters\MasterCollectionsResource;
 use App\Http\Resources\Masters\MasterCollectionTimeSeriesResource;
-use App\Http\Resources\Masters\MasterProductsResource;
 use App\Models\Masters\MasterCollection;
 use App\Models\Masters\MasterProductCategory;
 use App\Models\Masters\MasterShop;
@@ -225,18 +218,6 @@ class ShowMasterCollection extends OrgAction
                     fn () => MasterCollectionTimeSeriesResource::collection(IndexMasterCollectionTimeSeries::run($masterCollection, MasterCollectionTabsEnum::SALES->value))
                     : Inertia::optional(fn () => MasterCollectionTimeSeriesResource::collection(IndexMasterCollectionTimeSeries::run($masterCollection, MasterCollectionTabsEnum::SALES->value))),
 
-                // MasterCollectionTabsEnum::FAMILIES->value => $this->tab == MasterCollectionTabsEnum::FAMILIES->value ?
-                //     fn () => FamiliesInCollectionResource::collection(IndexMasterFamiliesInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::FAMILIES->value))
-                //     : Inertia::optional(fn () => FamiliesInCollectionResource::collection(IndexMasterFamiliesInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::FAMILIES->value))),
-
-                // MasterCollectionTabsEnum::PRODUCTS->value => $this->tab == MasterCollectionTabsEnum::PRODUCTS->value ?
-                //     fn () => MasterProductsResource::collection(IndexMasterProductsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::PRODUCTS->value))
-                //     : Inertia::optional(fn () => MasterProductsResource::collection(IndexMasterProductsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::PRODUCTS->value))),
-
-                // MasterCollectionTabsEnum::COLLECTIONS->value => $this->tab == MasterCollectionTabsEnum::COLLECTIONS->value ?
-                //     fn () => MasterCollectionsResource::collection(GetMasterCollectionsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::COLLECTIONS->value))
-                //     : Inertia::optional(fn () => MasterCollectionsResource::collection(GetMasterCollectionsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::COLLECTIONS->value))),
-
                 MasterCollectionTabsEnum::FAMILIES_ORDER->value => $this->tab == MasterCollectionTabsEnum::FAMILIES_ORDER->value ?
                     fn () => GetMasterCollectionFamiliesOrder::run($masterCollection, $this->canEdit)
                     : Inertia::optional(fn () => GetMasterCollectionFamiliesOrder::run($masterCollection, $this->canEdit)),
@@ -252,36 +233,8 @@ class ShowMasterCollection extends OrgAction
                 MasterCollectionTabsEnum::HISTORY->value => $this->tab == MasterCollectionTabsEnum::HISTORY->value ?
                     fn () => HistoryResource::collection(IndexHistory::run($masterCollection, prefix: MasterCollectionTabsEnum::HISTORY->value))
                     : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($masterCollection, prefix: MasterCollectionTabsEnum::HISTORY->value))),
-
-                // MasterCollectionTabsEnum::SHOP_COLLECTIONS->value => $this->tab == MasterCollectionTabsEnum::SHOP_COLLECTIONS->value ?
-                //     fn () => CollectionsResource::collection(IndexCollectionsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::SHOP_COLLECTIONS->value))
-                //     : Inertia::optional(fn () => CollectionsResource::collection(IndexCollectionsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::SHOP_COLLECTIONS->value))),
             ]
         )
-        // ->table(
-        //     IndexMasterFamiliesInMasterCollection::make()->tableStructure(
-        //         masterCollection: $masterCollection,
-        //         prefix: MasterCollectionTabsEnum::FAMILIES->value,
-        //     )
-        // )
-        // ->table(
-        //     IndexMasterProductsInMasterCollection::make()->tableStructure(
-        //         masterCollection: $masterCollection,
-        //         prefix: MasterCollectionTabsEnum::PRODUCTS->value,
-        //     )
-        // )
-        // ->table(
-        //     GetMasterCollectionsInMasterCollection::make()->tableStructure(
-        //         masterCollection: $masterCollection,
-        //         prefix: MasterCollectionTabsEnum::COLLECTIONS->value,
-        //     )
-        // )
-        // ->table(
-        //     IndexCollectionsInMasterCollection::make()->tableStructure(
-        //         masterCollection: $masterCollection,
-        //         prefix: MasterCollectionTabsEnum::SHOP_COLLECTIONS->value,
-        //     )
-        // )
         ->table(
             IndexHistory::make()->tableStructure(
                 prefix: MasterCollectionTabsEnum::HISTORY->value,

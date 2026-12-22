@@ -39,7 +39,6 @@ const props = defineProps<{
 	inPopover?: boolean
 	isAdditional?: boolean
 }>()
-// console.log('element', props.elements)
 const emits = defineEmits<{
 	(e: "checkboxChanged", value: SelectedFilters | Record<string, string[] | string>, isInitial?: boolean, isImmediate?: boolean): void
 }>()
@@ -131,17 +130,14 @@ const onClickCheckbox = (elementName: string, scope: string) => {
 		if (selectedFilters[scope].includes(elementName)) {
 			// If current active is more than 1, then can deselect
 			if (selectedFilters[scope].length > 1 || props.elements[scope]?.optional) {
-				// console.log('qq', selectedFilters[scope])
 				selectedFilters[scope] = selectedFilters[scope].filter(
 					(item: string) => item !== elementName
 				)
-				// console.log('qq', selectedFilters[scope])
 			}
 		} else {
 			selectedFilters[scope].push(elementName)
 		}
 
-		// console.log('end of onClick', selectedFilters[scope])
 		emits("checkboxChanged", withClearedOptionalGroups())
 	}, 200)
 }
@@ -201,15 +197,6 @@ const onDoubleClickCheckbox = (elementName: string, scope: string) => {
 		selectedFilters[scope] = []
 	}
 
-	// // If already checked, then check all
-	// if (selectedFilters[scope].includes(elementName)) {
-	//     selectedFilters[scope] = [...Object.keys(props.elements[selectedGroup.value].elements)]
-	// }
-	// // If not checked yet, then only select it
-	// else {
-	//     selectedFilters[scope] = [elementName]
-	// }
-
 	if (isEmployeesStateScope(scope) && exclusiveFilters.includes(elementName)) {
 		selectedFilters[scope] = [elementName]
 		emits("checkboxChanged", selectedFilters)
@@ -259,7 +246,6 @@ onMounted(() => {
 </script>
 
 <template>
-	<!-- <pre>{{ elements }}</pre> -->
 
 	<!-- Mobile: content rendered inline when already inside a parent popover -->
 	<div v-if="inPopover" class="md:hidden w-full">
@@ -497,7 +483,6 @@ onMounted(() => {
 										active ? 'bg-gray-100' : 'text-gray-600',
 										'group flex w-full items-center pl-4 py-2',
 									]">
-									<!-- <EditIcon :active="active" class="mr-2 h-5 w-5 text-orange-400" aria-hidden="true" /> -->
 									{{ typeof element.label === 'string' && element.label ? element.label : element.key.charAt(0).toUpperCase() + element.key.slice(1) }}
 								</button>
 							</MenuItem>

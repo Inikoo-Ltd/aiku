@@ -365,12 +365,6 @@ class EditOrganisationSettings extends OrgAction
                                     "value" => Arr::get($organisation->settings, 'google.secret'),
                                     "use_generate_password" => false
                                 ],
-                                /*"google_drive_folder_key" => [
-                                    "type"  => "password",
-                                    "label" => __("google drive main folder key"),
-                                    "value" => Arr::get($organisation->settings, 'google.drive.folder'),
-                                    "use_generate_password" => false
-                                ],*/
                                 "google_redirect_uri" => [
                                     "type" => "input",
                                     "label" => __("google redirect URI"),

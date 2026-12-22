@@ -161,4 +161,130 @@ class VerbaCallMeetingTest {
         )
         assertEquals(listOf(2L), call.pendingInvites().map { it.userId })
     }
+
+    private fun tile(identity: String, isLocal: Boolean = false, isMicrophoneOn: Boolean = true, isSharingScreen: Boolean = false) =
+        VerbaCallTile(identity = identity, name = "N", isLocal = isLocal, isSpeaking = false, isMicrophoneOn = isMicrophoneOn, video = null, isGuest = VerbaMeetingChat.isGuest(identity), isSharingScreen = isSharingScreen)
+
+    private val meeting = VerbaCall(ulid = "c", conversationType = VerbaCall.TYPE_MEETING, meetingUrl = "https://x/meet/abc", hostUserId = 7)
+
+    @Test
+    fun `only the host sees host actions, and never on themselves or the host`() {
+        assertTrue(VerbaHostRules.actionsFor(meeting, myId = 9, person = tile("4")).isEmpty)
+        assertTrue(VerbaHostRules.actionsFor(meeting, myId = 7, person = tile("7", isLocal = true)).isEmpty)
+        assertTrue(VerbaHostRules.actionsFor(meeting.copy(hostUserId = null), myId = 7, person = tile("4")).isEmpty)
+
+        val colleague = VerbaHostRules.actionsFor(meeting, myId = 7, person = tile("4", isSharingScreen = true))
+        assertTrue(colleague.canMute && colleague.canStopScreenShare && colleague.canRemove && colleague.canMakeHost)
+        assertFalse(colleague.canAllowScreenShare)
+
+        val guest = VerbaHostRules.actionsFor(meeting.copy(screenShareBlockedIdentities = listOf("guest-01J")), myId = 7, person = tile("guest-01J", isMicrophoneOn = false))
+        assertFalse(guest.canLetSpeak || guest.canStopScreenShare || guest.canMakeHost)
+        assertTrue(guest.canMute && guest.canAllowScreenShare && guest.canRemove)
+    }
+
+    @Test
+    fun `lock and guest removal stay open in ordinary calls and are the host's in a meeting`() {
+        assertTrue(VerbaHostRules.mayManageMeeting(VerbaCall(ulid = "d"), myId = 9))
+        assertFalse(VerbaHostRules.mayManageMeeting(meeting.copy(hostUserId = null), myId = 9))
+        assertTrue(VerbaHostRules.mayManageMeeting(meeting, myId = 7))
+        assertFalse(VerbaHostRules.mayManageMeeting(meeting, myId = 9))
+        assertNull(VerbaHostRules.hostOf(VerbaCall(ulid = "d", hostUserId = 7)))
+        assertTrue(VerbaHostRules.isHostIdentity(meeting, "7"))
+        assertTrue(VerbaHostRules.isRemoved(meeting.copy(removedUserIds = listOf(9)), myId = 9))
+        assertFalse(VerbaHostRules.isRemoved(meeting, myId = 9))
+        assertTrue(VerbaHostRules.isRemovedFromMeeting(meeting.copy(removedUserIds = listOf(9)), myId = 9, isParticipantRemoved = true))
+        assertFalse(VerbaHostRules.isRemovedFromMeeting(meeting.copy(removedUserIds = listOf(9)), myId = 9, isParticipantRemoved = false))
+        assertFalse(VerbaHostRules.isRemovedFromMeeting(VerbaCall(ulid = "d", removedUserIds = listOf(9)), myId = 9, isParticipantRemoved = true))
+    }
+
+    @Test
+    fun `host messages are read by kind and anything else is ignored`() {
+        assertEquals(VerbaHostNotice(VerbaHostNoticeKind.Muted, "Ana"), VerbaHostRules.read("""{"kind":"muted","by":"Ana"}""".encodeToByteArray()))
+        assertEquals(VerbaHostNoticeKind.Removed, VerbaHostRules.read("""{"kind":"removed","by":"Ana"}""".encodeToByteArray())?.kind)
+        assertNull(VerbaHostRules.read("""{"kind":"kicked"}""".encodeToByteArray()))
+        assertNull(VerbaHostRules.read("nope".encodeToByteArray()))
+    }
+
+    @Test
+    fun `the call reads the host, removed people and blocked sharers`() {
+        val call = io.aiku.droid.data.api.VerbaJson.json.decodeFromString<VerbaCall>(
+            """{"ulid":"c","host_user_id":7,"removed_user_ids":[9],"screen_share_blocked_identities":["4","guest-01J"]}""",
+        )
+        assertEquals(7L, call.hostUserId)
+        assertEquals(listOf(9L), call.removedUserIds)
+        assertEquals(listOf("4", "guest-01J"), call.screenShareBlockedIdentities)
+    }
+
+    @Test
+    fun `a host-muted person gets Let speak instead of Mute, and a self-muted one still gets Mute`() {
+        val held = meeting.copy(micBlockedIdentities = listOf("4"))
+        val hostMuted = VerbaHostRules.actionsFor(held, myId = 7, person = tile("4", isMicrophoneOn = false))
+        assertTrue(hostMuted.canLetSpeak)
+        assertFalse(hostMuted.canMute)
+        val selfMuted = VerbaHostRules.actionsFor(held, myId = 7, person = tile("5", isMicrophoneOn = false))
+        assertTrue(selfMuted.canMute)
+        assertFalse(selfMuted.canLetSpeak)
+        assertEquals(
+            listOf(VerbaHostMenuItem.LetSpeak, VerbaHostMenuItem.MakeHost, VerbaHostMenuItem.Remove),
+            VerbaHostRules.menuFor(held, myId = 7, person = tile("4", isMicrophoneOn = false)),
+        )
+        assertTrue(VerbaHostRules.menuFor(held, myId = 9, person = tile("4")).isEmpty())
+    }
+
+    @Test
+    fun `menu items turn into the host calls`() {
+        assertEquals(VerbaHostAction.Mute("4", isMuted = true), VerbaHostRules.actionOf(VerbaHostMenuItem.Mute, "4"))
+        assertEquals(VerbaHostAction.Mute("4", isMuted = false), VerbaHostRules.actionOf(VerbaHostMenuItem.LetSpeak, "4"))
+        assertEquals(VerbaHostAction.ScreenShare("4", isAllowed = false), VerbaHostRules.actionOf(VerbaHostMenuItem.StopScreenShare, "4"))
+        assertEquals(VerbaHostAction.MakeHost("4", 4), VerbaHostRules.actionOf(VerbaHostMenuItem.MakeHost, "4"))
+        assertNull(VerbaHostRules.actionOf(VerbaHostMenuItem.MakeHost, "guest-01J"))
+    }
+
+    @Test
+    fun `mute shows orange for the host's mute and red for one's own`() {
+        val held = meeting.copy(micBlockedIdentities = listOf("4"))
+        assertEquals(VerbaMuteState.MutedByHost, VerbaHostRules.muteStateOf(held, tile("4", isMicrophoneOn = false)))
+        assertEquals(VerbaMuteState.MutedByThemselves, VerbaHostRules.muteStateOf(held, tile("5", isMicrophoneOn = false)))
+        assertEquals(VerbaMuteState.Speaking, VerbaHostRules.muteStateOf(held, tile("5")))
+        assertEquals(VerbaMuteState.MutedByThemselves, VerbaHostRules.muteStateOf(VerbaCall(ulid = "d", micBlockedIdentities = listOf("4")), tile("4", isMicrophoneOn = false)))
+    }
+
+    @Test
+    fun `a host-muted person may not turn the microphone on`() {
+        val held = meeting.copy(micBlockedIdentities = listOf("9"))
+        assertFalse(VerbaHostRules.mayTurnMicrophoneOn(held, "9"))
+        assertTrue(VerbaHostRules.mayTurnMicrophoneOn(held, "4"))
+        assertTrue(VerbaHostRules.mayTurnMicrophoneOn(held, ""))
+        assertTrue(uiStateFor(held, "9").isHostMuted)
+    }
+
+    @Test
+    fun `mute all is the host's and turns into let everyone speak once all others are held`() {
+        val people = listOf(tile("7", isLocal = true), tile("4"), tile("guest-01J"))
+        assertTrue(VerbaHostRules.canMuteAll(meeting, myId = 7, people = people))
+        assertFalse(VerbaHostRules.canMuteAll(meeting, myId = 4, people = people))
+        assertFalse(VerbaHostRules.canMuteAll(VerbaCall(ulid = "d", hostUserId = 7), myId = 7, people = people))
+        assertFalse(VerbaHostRules.canMuteAll(meeting, myId = 7, people = listOf(tile("7", isLocal = true))))
+        assertTrue(VerbaHostRules.muteAllMutes(meeting.copy(micBlockedIdentities = listOf("4")), people))
+        assertFalse(VerbaHostRules.muteAllMutes(meeting.copy(micBlockedIdentities = listOf("4", "guest-01J")), people))
+    }
+
+    @Test
+    fun `a join is refused as removed only for the removed reason`() {
+        assertTrue(VerbaHostRules.isJoinRefusedAsRemoved("removed"))
+        assertFalse(VerbaHostRules.isJoinRefusedAsRemoved(null))
+        assertFalse(VerbaHostRules.isJoinRefusedAsRemoved("ended"))
+        val refused = io.aiku.droid.data.api.GoodsOutResponses.failure(403, """{"message":"The host removed you from this meeting.","reason":"removed"}""")
+        assertEquals(io.aiku.droid.data.api.GoodsOutResult.Forbidden("The host removed you from this meeting.", "removed"), refused)
+        assertEquals(io.aiku.droid.data.api.GoodsOutResult.Forbidden("Call ended."), io.aiku.droid.data.api.GoodsOutResponses.failure(403, """{"message":"Call ended."}"""))
+    }
+
+    @Test
+    fun `host messages include let you speak again and the call reads who is held`() {
+        assertEquals(VerbaHostNoticeKind.Unmuted, VerbaHostRules.read("""{"kind":"unmuted","by":"Ana"}""".encodeToByteArray())?.kind)
+        val call = io.aiku.droid.data.api.VerbaJson.json.decodeFromString<VerbaCall>("""{"ulid":"c","mic_blocked_identities":["4","guest-01J"]}""")
+        assertEquals(listOf("4", "guest-01J"), call.micBlockedIdentities)
+    }
+
+    private fun uiStateFor(call: VerbaCall, myIdentity: String) = VerbaCallUiState(phase = VerbaCallPhase.InCall, call = call, myIdentity = myIdentity)
 }

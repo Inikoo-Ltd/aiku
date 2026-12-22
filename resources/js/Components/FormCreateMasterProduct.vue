@@ -103,7 +103,6 @@ const form = useForm({
     code: "",
     name: "",
     unit: '',
-   /*  units: null, */
     trade_units: [],
     is_for_sale : true,
     is_minion_variant: false,
@@ -193,12 +192,6 @@ const getTableData = (data) => {
             }
 
             // Section: Modify pick_fractional from response to form.trade_units
-           /*  for (const trade_unit of response.data.trade_units) {
-                const target = form.trade_units.find((item) => item.id === trade_unit.id)
-                if (target) {
-                    target.pick_fractional = trade_unit.pick_fractional
-                }
-            } */
 
             currencies_data.value = response.data.currencies
             form.master_prices = response.data.master_prices
@@ -332,7 +325,6 @@ const submitForm = async (redirect = true) => {
 
     if(props.is_dropship){
         for(const item of payload.trade_units){
-            // item.quantity = item.ds_quantity
             item.packed_in = item.ds_quantity
         }
     }
@@ -653,16 +645,6 @@ const successEditTradeUnit = (data) => {
                             </small>
                         </div>
 
-                       <!--  <div>
-                            <label class="block text-xs font-medium text-gray-600 mb-1">{{ctrans('Units')}}</label>
-                            <PureInputNumber v-model="form.units" @update:model-value="form.errors.units = null"
-                                class="w-full" />
-                            <small v-if="form.errors.units" class="text-red-500 text-xs flex items-center gap-1 mt-1">
-                                <FontAwesomeIcon :icon="faCircleExclamation" />
-                                {{ form.errors.units.join(", ") }}
-                            </small>
-                        </div> -->
-
                         <div v-if="form.trade_units.length > 1">
                             <label class="block text-xs font-medium text-gray-600 mb-1">{{ctrans('Marketing Weight')}}</label>
                             <PureInputNumber v-model="form.marketing_weight"
@@ -733,7 +715,6 @@ const successEditTradeUnit = (data) => {
                             </small>
                         </div>
                         <div>
-                          <!--   <label class="block text-xs font-medium text-gray-600 mb-1">{{ctrans('Price')}}</label> -->
                             <p v-if="supplier_recommendation" class="mb-1 text-xs text-gray-500">
                                 {{ ctrans('Supplier upload recommends £:price / RRP £:rrp per unit', { price: supplier_recommendation.recommended_price, rrp: supplier_recommendation.recommended_rrp }) }}<template v-if="supplier_recommendation.recommended_units_per_outer">{{ ctrans(', sold :units units per outer', { units: supplier_recommendation.recommended_units_per_outer }) }}</template>
                             </p>
@@ -757,7 +738,6 @@ const successEditTradeUnit = (data) => {
                         </div>
 
                         <div>
-                          <!--   <label class="block text-xs font-medium text-gray-600 mb-1">{{ctrans('RRP')}}</label> -->
                             <MasterRrpCurrencyTable
                                 v-model="form.master_rrps"
                                 :currencies="currencies_data"

@@ -19,6 +19,8 @@ const RING_SECONDS = 30
 const RING_WINDOW_GRACE_MS = 1500
 const CHAT_TOPIC = "meeting-chat"
 const MARKS_TOPIC = "marks"
+const HOST_TOPIC = "host"
+const CALL_NOTICE_MS = 6000
 
 export interface CallPerson {
     identity: string
@@ -26,6 +28,7 @@ export interface CallPerson {
     isLocal: boolean
     isSpeaking: boolean
     isMuted: boolean
+    isSharing: boolean
     cameraTrack: Raw<Track> | null
     screenTrack: Raw<Track> | null
     quality: QualityName
@@ -142,6 +145,7 @@ export const calls = reactive({
         drawingOffOn: string[]
         quality: "excellent" | "good" | "weak" | "lost" | "unknown"
         problem: string | null
+        notice: string | null
         isSoundBlocked: boolean
         isPickingScreen: boolean
         isDropped: boolean
@@ -152,6 +156,38 @@ export const calls = reactive({
     callingWho: null as { name: string, userId: number | null } | null,
     myId: 0,
 })
+
+export const callEnd = reactive({ reason: null as string | null })
+
+export const isMeetingCall = (call: StaffCall | null | undefined) => !!call && (!!call.meeting_url || call.conversation_type === "meeting")
+
+export const hostIdOf = (call: StaffCall | null | undefined) => (isMeetingCall(call) ? call?.host_user_id ?? null : null)
+
+export const amHostOf = (call: StaffCall | null | undefined) => !!calls.myId && hostIdOf(call) === calls.myId
+
+const myIdentity = () => room.value?.localParticipant.identity ?? String(calls.myId)
+
+export const isScreenShareBlocked = () => !!calls.active?.call.screen_share_blocked_identities?.includes(myIdentity())
+
+export const isMicrophoneBlockedFor = (call: StaffCall | null | undefined, identity: string) => isMeetingCall(call) && !!call?.mic_blocked_identities?.includes(identity)
+
+export const isMicrophoneBlocked = () => isMicrophoneBlockedFor(calls.active?.call, myIdentity())
+
+let callNoticeTimer: ReturnType<typeof setTimeout> | undefined
+
+function showCallNotice(text: string) {
+    const active = calls.active
+    if (!active) {
+        return
+    }
+    active.notice = text
+    clearTimeout(callNoticeTimer)
+    callNoticeTimer = setTimeout(() => {
+        if (calls.active?.notice === text) {
+            calls.active.notice = null
+        }
+    }, CALL_NOTICE_MS)
+}
 
 const room = shallowRef<Room | null>(null)
 let pingTimer: ReturnType<typeof setInterval> | undefined
@@ -220,6 +256,7 @@ function personFrom(participant: Participant, isLocal: boolean): CallPerson {
         isLocal,
         isSpeaking: participant.isSpeaking,
         isMuted: !microphone || microphone.isMuted,
+        isSharing: participant.isScreenShareEnabled,
         cameraTrack: camera?.track && !camera.isMuted ? markRaw(camera.track) : null,
         screenTrack: screen?.track && !screen.isMuted ? markRaw(screen.track) : null,
         quality: qualityName(participant.connectionQuality),
@@ -264,6 +301,12 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
     } catch {
         return
     }
+    if (topic === HOST_TOPIC) {
+        if (!participant) {
+            void followHost(message)
+        }
+        return
+    }
     if (topic === CHAT_TOPIC && typeof message.m === "string" && message.m.trim()) {
         active.chat.push({ id: ++chatLineId, identity: participant?.identity ?? "", from: participant ? namedPerson(participant.identity, participant.name || t("Guest")) : t("Someone"), text: message.m.trim().slice(0, 1000), at: Date.now(), isMine: false })
         active.unreadChat += 1
@@ -303,6 +346,31 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
                 active.marks.push(mark)
             }
         }
+    }
+}
+
+async function followHost(message: Record<string, unknown>) {
+    const active = calls.active
+    if (!active) {
+        return
+    }
+    const hostId = hostIdOf(active.call)
+    const by = typeof message.by === "string" && message.by.trim() ? namedPerson(hostId, message.by.trim()) : t("The host")
+    if (message.kind === "muted") {
+        await room.value?.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
+        refreshPeople()
+        showCallNotice(t(":name muted you.", { name: by }))
+    } else if (message.kind === "unmuted") {
+        showCallNotice(t(":name let you speak again.", { name: by }))
+    } else if (message.kind === "screen_share_stopped") {
+        active.isPickingScreen = false
+        await stopScreenShare().catch(() => undefined)
+        showCallNotice(t(":name stopped your screen share.", { name: by }))
+    } else if (message.kind === "screen_share_allowed") {
+        showCallNotice(t(":name let you share your screen again.", { name: by }))
+    } else if (message.kind === "removed") {
+        callEnd.reason = t(":name removed you from the meeting.", { name: by })
+        await finishCall(false, true)
     }
 }
 
@@ -352,6 +420,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     stopRinging()
     wasCameraOn = false
     calls.incoming = null
+    callEnd.reason = null
     calls.active = {
         call: connection.call,
         isConnecting: true,
@@ -372,6 +441,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
         drawingOffOn: [],
         quality: "unknown",
         problem: null,
+        notice: null,
         isSoundBlocked: false,
         isPickingScreen: false,
         isDropped: false,
@@ -457,7 +527,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     }
     if (isConnected && isThisCall()) {
         const available = await readMediaDevices()
-        if (available.hasMicrophone) {
+        if (available.hasMicrophone && !isMicrophoneBlocked()) {
             await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(deviceProblemOf("microphone", error)))
         }
         if (withCamera && available.hasCamera && isThisCall() && calls.active?.dataUse !== "audio") {
@@ -705,8 +775,11 @@ function dropCall(callUlid: string, reason?: DisconnectReason, signalUrl?: strin
     }
     clearInterval(statsTimer)
     clearInterval(pingTimer)
+    if (reason === DisconnectReason.PARTICIPANT_REMOVED && !callEnd.reason && isMeetingCall(active?.call) && (active?.call.removed_user_ids ?? []).includes(calls.myId)) {
+        callEnd.reason = t("The host removed you from this meeting.")
+    }
     if (reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.PARTICIPANT_REMOVED) {
-        void finishCall(false)
+        void finishCall(false, reason === DisconnectReason.PARTICIPANT_REMOVED && isMeetingCall(active?.call) && !!callEnd.reason)
         return
     }
     room.value = null
@@ -749,6 +822,9 @@ export async function rejoinDroppedCall() {
 export async function toggleMicrophone() {
     const current = room.value
     if (current) {
+        if (!current.localParticipant.isMicrophoneEnabled && isMicrophoneBlocked()) {
+            throw new UserFacingError(t("The host muted you."))
+        }
         if (!current.localParticipant.isMicrophoneEnabled && !(await readMediaDevices()).hasMicrophone) {
             return
         }
@@ -881,10 +957,22 @@ export async function toggleScreenShare() {
     }
     if (current.localParticipant.isScreenShareEnabled) {
         await stopScreenShare()
-    } else if (IS_LINUX) {
+        return
+    }
+    refuseShareWhenBlocked()
+    if (IS_LINUX) {
         await shareWithSystemPicker()
     } else {
         calls.active.isPickingScreen = true
+    }
+}
+
+function refuseShareWhenBlocked() {
+    if (isScreenShareBlocked()) {
+        if (calls.active) {
+            calls.active.isPickingScreen = false
+        }
+        throw new UserFacingError(t("The host stopped your screen share."))
     }
 }
 
@@ -933,6 +1021,7 @@ export async function shareSource(sourceId: string) {
     if (!current) {
         return
     }
+    refuseShareWhenBlocked()
     const sharing = nativeShare
     if (sharing && current.localParticipant.getTrackPublication(Track.Source.ScreenShare)?.track) {
         const shareToken = Symbol("share")
@@ -973,6 +1062,7 @@ export async function shareSomethingElse() {
     if (!calls.active) {
         return
     }
+    refuseShareWhenBlocked()
     if (IS_LINUX) {
         await shareWithSystemPicker()
     } else {
@@ -985,6 +1075,7 @@ export async function shareWithSystemPicker() {
     if (!current) {
         return
     }
+    refuseShareWhenBlocked()
     await stopScreenShare()
     hideShareBarWhenShown()
     await current.localParticipant.setScreenShareEnabled(true, { audio: true })
@@ -1330,6 +1421,25 @@ export function resetCalls(myId: number) {
         void closeCallWindow()
     }
 }
+
+watch(isScreenShareBlocked, (isBlocked) => {
+    const active = calls.active
+    if (!isBlocked || !active) {
+        return
+    }
+    active.isPickingScreen = false
+    if (active.screenOn) {
+        void stopScreenShare().catch(() => undefined)
+    }
+})
+
+watch(isMicrophoneBlocked, (isBlocked) => {
+    const current = room.value
+    if (!isBlocked || !current || !current.localParticipant.isMicrophoneEnabled) {
+        return
+    }
+    void current.localParticipant.setMicrophoneEnabled(false).catch(() => undefined).finally(refreshPeople)
+})
 
 watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as const, ([microphoneId, speakerId], previous) => {
     const current = room.value

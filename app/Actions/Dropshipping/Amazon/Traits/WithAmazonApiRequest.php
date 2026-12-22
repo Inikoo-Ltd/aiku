@@ -488,7 +488,6 @@ trait WithAmazonApiRequest
             return $this->makeAmazonRequest('put', $endpoint, $productData, [
                 'marketplaceIds' => $config['marketplace_id'],
                 'includedData' => 'issues',
-                // 'mode' => 'VALIDATION_PREVIEW'
             ]);
         } catch (Exception $e) {
             Log::error('Upsert Amazon Product Error: ' . $e->getMessage());
@@ -892,22 +891,6 @@ trait WithAmazonApiRequest
                     "value" => "not_applicable"
                 ]
             ],
-            /*"item_package_dimensions" => [
-                [
-                    "length" => [
-                        "value" => 10,
-                        "unit" => "inches"
-                    ],
-                    "width" => [
-                        "value" => 6,
-                        "unit" => "inches"
-                    ],
-                    "height" => [
-                        "value" => 2,
-                        "unit" => "inches"
-                    ]
-                ]
-            ],*/
 
             'color' => [
                 ['value' => $productInfo['color'] ?? 'Multi-Color']

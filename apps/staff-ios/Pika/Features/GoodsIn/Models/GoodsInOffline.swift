@@ -187,3 +187,46 @@ enum GoodsInOfflineText {
         }
     }
 }
+
+enum GoodsInPlaceChoice: Hashable {
+    case link(locationOrgStockID: Int)
+    case another
+}
+
+enum GoodsInPlaceScan: Equatable {
+    case link(locationOrgStockID: Int)
+    case lookUp(code: String)
+    case rejected
+}
+
+enum GoodsInPlaceOffline {
+    static func offersAnotherLocation(isOnline: Bool) -> Bool {
+        isOnline
+    }
+
+    static func scanned(_ code: String, locations: [MobileGoodsInItemLocation], isOnline: Bool) -> GoodsInPlaceScan {
+        if let linked = linkedLocation(code, in: locations) {
+            return .link(locationOrgStockID: linked.locationOrgStockId)
+        }
+        return isOnline ? .lookUp(code: code) : .rejected
+    }
+
+    static func linkedLocation(_ code: String, in locations: [MobileGoodsInItemLocation]) -> MobileGoodsInItemLocation? {
+        let trimmed = code.trimmingCharacters(in: .whitespaces)
+        return locations.first { $0.location.code.caseInsensitiveCompare(trimmed) == .orderedSame }
+    }
+
+    static func target(choice: GoodsInPlaceChoice, locations: [MobileGoodsInItemLocation], picked: GoodsInPickedLocation?, isOnline: Bool) -> GoodsInPlaceTarget? {
+        switch choice {
+        case .link(let id):
+            guard let link = locations.first(where: { $0.locationOrgStockId == id }) else { return nil }
+            return .link(locationOrgStockID: link.locationOrgStockId, code: link.location.code)
+        case .another:
+            guard isOnline, let picked else { return nil }
+            if let linked = locations.first(where: { $0.location.id == picked.id }) {
+                return .link(locationOrgStockID: linked.locationOrgStockId, code: linked.location.code)
+            }
+            return .location(locationID: picked.id, code: picked.code)
+        }
+    }
+}

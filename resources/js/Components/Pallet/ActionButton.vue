@@ -64,7 +64,6 @@ const setPalletStatus = (routes: routeType) => {
         onError: (errors) => {
             console.error("errors", errors)
             errorMessage.value = errors
-            // loading.value = false
         },
         onFinish: () => {
             loading.value = false

@@ -125,7 +125,6 @@ const onUpdateStatus=(routes,data)=>{
 </script>
 
 <template>
-  <!-- <pre>{{ props.data.data[0] }}</pre> -->
   <Table :resource="data" :name="tab" class="mt-5" :is-check-box="false">
     <!-- Column: Reference -->
 
@@ -215,17 +214,6 @@ const onUpdateStatus=(routes,data)=>{
         </VDropdown>
 
         <ButtonAction :item="item"/>
-    <!--     <pre>{{ item }}</pre> -->
-        <!-- Action: Set as storing, damaged, lost -->
-        <!-- <div v-if="item.status === 'storing' && isMovePallet" class="flex gap-x-1 gap-y-2">
-          <Button label="Set as damaged" type="negative" iconRight="fal fa-fragile" size="xs"
-            @click="() => onUpdateStatus(item.updateRoute, { status: 'incident', state: 'damaged' })" />
-          <Button label="Set as lost" type="negative" iconRight="fal fa-ghost" size="xs"
-            @click="() => onUpdateStatus(item.updateRoute, { status: 'incident', state: 'lost' })" />
-        </div>
-        <div v-else-if="(item.status === 'lost' || item.status === 'damaged') && isMovePallet">
-          <Button label="Undo" type="tertiary" icon="fal fa-box-up" size="xs" v-tooltip="`Set pallet as stored`" />
-        </div> -->
       </div>
     </template>
 

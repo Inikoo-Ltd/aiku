@@ -23,6 +23,10 @@ struct GoodsOutDestination: View {
             GoodsOutAddShipmentView(reference: reference)
         case .askCRM(let reference):
             GoodsOutAskCRMView(reference: reference, deliveryNoteID: GoodsOutStore.shared.noteID(for: reference))
+        case .externalShipment(let reference):
+            GoodsOutExternalShipmentView(reference: reference)
+        case .onlineOnly(let reference):
+            SystemOnlineOnlyView(reference: reference)
         }
     }
 }

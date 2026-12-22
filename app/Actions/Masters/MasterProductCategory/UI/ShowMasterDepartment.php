@@ -10,7 +10,6 @@
 
 namespace App\Actions\Masters\MasterProductCategory\UI;
 
-use App\Actions\Catalogue\ProductCategory\UI\IndexDepartments;
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
 use App\Actions\OrgAction;
@@ -21,7 +20,6 @@ use App\Actions\Masters\MasterShop\UI\ShowMasterShop;
 use App\Actions\Masters\UI\ShowMastersDashboard;
 use App\Actions\Traits\Authorisations\WithMastersAuthorisation;
 use App\Enums\UI\SupplyChain\MasterDepartmentTabsEnum;
-use App\Http\Resources\Catalogue\DepartmentsResource;
 use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Masters\MasterProductCategoryTimeSeriesResource;
 use App\Models\Masters\MasterProductCategory;
@@ -170,10 +168,6 @@ class ShowMasterDepartment extends OrgAction
                     fn () => GetMasterDepartmentFamiliesOrder::run($masterDepartment)
                     : Inertia::optional(fn () => GetMasterDepartmentFamiliesOrder::run($masterDepartment)),
 
-                // MasterDepartmentTabsEnum::DEPARTMENTS->value => $this->tab == MasterDepartmentTabsEnum::DEPARTMENTS->value ?
-                //     fn () => DepartmentsResource::collection(IndexDepartments::run($masterDepartment))
-                //     : Inertia::optional(fn () => DepartmentsResource::collection(IndexDepartments::run($masterDepartment))),
-
                 'salesData' => $this->tab == MasterDepartmentTabsEnum::SHOWCASE->value ?
                     fn () => GetMasterProductCategoryTimeSeriesData::run($masterDepartment)
                     : Inertia::optional(fn () => GetMasterProductCategoryTimeSeriesData::run($masterDepartment)),
@@ -193,7 +187,6 @@ class ShowMasterDepartment extends OrgAction
 
             ]
         )
-            // ->table(IndexDepartments::make()->tableStructure(parent: $masterDepartment, prefix: MasterDepartmentTabsEnum::DEPARTMENTS->value, sales:false))
             ->table(IndexMasterProductCategoryTimeSeries::make()->tableStructure(MasterDepartmentTabsEnum::SALES->value))
             ->table(IndexHistory::make()->tableStructure(prefix: MasterDepartmentTabsEnum::HISTORY->value));
     }

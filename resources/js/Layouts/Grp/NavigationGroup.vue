@@ -59,7 +59,6 @@ const isPanelOpen = ref(isCurrentRouteActive.value || props.itemKey == layout.or
                     ]" fixed-width aria-hidden='true' />
             </DisclosureButton>
 
-            <!-- {{ Object.keys(orgNav[layout.organisationsState?.[layout.currentParams.organisation]?.[generateCurrentString(itemKey)]]) }} -->
             <!-- If Shops/Warehouses length is 1 (Show the subnav straighly) -->
             <div v-show="isPanelOpen">
                 <DisclosurePanel static v-if="Object.keys(orgNav || []).length === 1" class="flex flex-col gap-y-1 mb-1">
@@ -82,9 +81,6 @@ const isPanelOpen = ref(isCurrentRouteActive.value || props.itemKey == layout.or
                             :navKey="navIndex"
                         />
 
-                        <!-- <div v-if="(nav.route?.name ? isRouteSameAsCurrentUrl(route(nav.route.name, nav.route.parameters)) : false)"
-                            class="absolute inset-0 bg-black/20 rounded -z-10"
-                        /> -->
                     </template>
                 </DisclosurePanel>
             </div>

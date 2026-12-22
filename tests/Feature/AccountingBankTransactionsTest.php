@@ -637,7 +637,7 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
         \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
             paymentServiceProvider: PaymentServiceProvider::where('code', 'cond')->firstOrFail(),
             organisation: $this->organisation,
-            modelData: ['code' => 'cod'.random_int(1000, 9999)]
+            modelData: ['code' => uniqid('cod')]
         ),
         ['code' => 'cod'.random_int(1000, 9999), 'name' => 'COD test', 'type' => PaymentAccountTypeEnum::CASH_ON_DELIVERY->value]
     );
@@ -2076,7 +2076,7 @@ test('a carrier cash on delivery payout is read from its emailed list: payments 
         \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
             paymentServiceProvider: PaymentServiceProvider::where('code', 'cond')->firstOrFail(),
             organisation: $this->organisation,
-            modelData: ['code' => 'cod'.random_int(1000, 9999)]
+            modelData: ['code' => uniqid('cod')]
         ),
         ['code' => 'cod'.random_int(1000, 9999), 'name' => 'COD payouts test', 'type' => PaymentAccountTypeEnum::CASH_ON_DELIVERY->value]
     );
@@ -2248,7 +2248,7 @@ test('GLS and DPD Poland cash on delivery sheets are read, and a parcel is follo
         \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
             paymentServiceProvider: PaymentServiceProvider::where('code', 'cond')->firstOrFail(),
             organisation: $this->organisation,
-            modelData: ['code' => 'cod'.random_int(1000, 9999)]
+            modelData: ['code' => uniqid('cod')]
         ),
         ['code' => 'cod'.random_int(1000, 9999), 'name' => 'GLS COD test', 'type' => PaymentAccountTypeEnum::CASH_ON_DELIVERY->value]
     );
@@ -3776,7 +3776,7 @@ test('auto-pay records a mapped payer, such as DPD CZ cash on delivery, on its o
         \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
             paymentServiceProvider: PaymentServiceProvider::where('code', 'cond')->firstOrFail(),
             organisation: $this->organisation,
-            modelData: ['code' => 'cod'.random_int(1000, 9999)]
+            modelData: ['code' => uniqid('cod')]
         ),
         ['code' => 'cod'.random_int(1000, 9999), 'name' => 'COD CZK test', 'type' => PaymentAccountTypeEnum::CASH_ON_DELIVERY->value]
     );

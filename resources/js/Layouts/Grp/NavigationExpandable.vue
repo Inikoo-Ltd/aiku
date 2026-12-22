@@ -122,7 +122,6 @@ const navigationName = props.navKey.split('_')[0].slice(0, -1)  // shops_navigat
                                 layout.currentParams[navigationName] === layout.currentModule ? '' : '',
                             ]"
                             :aria-current="layout.currentParams[navigationName] === layout.currentModule ? 'page' : undefined">
-                            <!-- <p class="bg-indigo-300 py-0.5 pl-1 text-slate-700 font-bold">{{ layout.currentParams[navigationName] }}</p> -->
 
                             <!-- Looping: Navigation in Shop -->
                             <SubNavigation v-for="(shopNavigation, navigationIndex) in subNav[layout.currentParams[navigationName]]"

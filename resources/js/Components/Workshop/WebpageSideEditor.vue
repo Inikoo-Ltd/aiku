@@ -118,7 +118,6 @@ const emits = defineEmits<{
 }>()
 
 const confirm = useConfirm()
-/* const selectedTab = ref(1) */
 const addType = ref('current')
 const openedBlockSideEditor = inject('openedBlockSideEditor', ref(null))
 const openedChildSideEditor = inject('openedChildSideEditor', ref(null))
@@ -560,9 +559,6 @@ const blockNotEditableVisible = [
 		'department-description-1' ,
 		'sub-department-description-1' ,
 		'family-1', */
-		/* "families-1",
-		"families-2",
-		"families-3", */
 		"products-1",
 		"products-2",
 		"product-1",

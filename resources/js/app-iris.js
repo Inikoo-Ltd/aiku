@@ -140,10 +140,10 @@ createInertiaApp(
       app.config.globalProperties.ctrans = ctrans;  // global function for
                                                     // <template> -- Custom
                                                     // translation
-      const ziggyConfig = props.initialPage.props.ziggy;
+      const { location: _serverLocation, ...ziggyConfig } = props.initialPage.props.ziggy;
       window.route = (name, params, absolute) => ziggyRoute(name, params, absolute, ziggyConfig);
       app.use(createPinia()).
-        use(ZiggyVue, { ...ziggyConfig, location: new URL(ziggyConfig.location) }).
+        use(ZiggyVue, ziggyConfig).
         use(Notifications).
         use(FloatingVue).
         use(ConfirmationService).

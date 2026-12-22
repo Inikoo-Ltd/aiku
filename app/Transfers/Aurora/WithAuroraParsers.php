@@ -221,8 +221,6 @@ trait WithAuroraParsers
                     }
                 )->first()->id;
             } catch (Exception) {
-                //print "Locale $locale not found\n";
-
                 return null;
             }
         }

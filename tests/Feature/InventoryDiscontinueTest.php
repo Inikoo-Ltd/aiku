@@ -29,7 +29,6 @@ use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use Illuminate\Support\Facades\Cache;
 use Spatie\Permission\PermissionRegistrar;
 use Illuminate\Validation\ValidationException;
-use Inertia\Testing\AssertableInertia;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Inventory\OrgStock\ApplyScheduledOrgStockStateChanges;
@@ -326,13 +325,7 @@ describe('discontinue confirm', function () {
             $otherOrgStock->id => ['times' => 2, 'people' => 1],
         ])->and($orgStock->refresh()->state)->toBe($state);
 
-        $props = [];
-        $this->get(route('grp.goods.dashboard', ['condition' => 'suggested', 'sort' => '-suggestions']))->assertOk()
-            ->assertInertia(function (AssertableInertia $page) use (&$props) {
-                $page->loadDeferredProps('dashboard', function (AssertableInertia $reload) use (&$props) {
-                    $props = $reload->toArray()['props'];
-                });
-            });
+        $props = goodsDashboardProps($this->get(route('grp.goods.dashboard', ['condition' => 'suggested', 'sort' => '-suggestions'])));
 
         $row = collect($props['rows']['data'])->firstWhere('id', $stock->id);
 
@@ -349,8 +342,7 @@ describe('discontinue confirm', function () {
             ->and($row['feedback_level'])->toBeNull()
             ->and($props['kpis']['feedback_levels'])->toHaveKeys(['mild', 'bad', 'severe', 'disaster']);
 
-        $this->get(route('grp.goods.dashboard', ['feedback' => 'mild', 'sort' => '-feedback', 'search' => $stock->code]))->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps('dashboard', fn (AssertableInertia $reload) => $reload->where('rows.total', 0)));
+        expect(goodsDashboardProps($this->get(route('grp.goods.dashboard', ['feedback' => 'mild', 'sort' => '-feedback', 'search' => $stock->code])))['rows']['total'])->toBe(0);
 
         $voter = StoreGuest::make()->action($this->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
         SuggestOrgStockDiscontinue::make()->action($otherOrgStock, $voter, ['source' => 'buying', 'reasons' => ['slow_seller'], 'note' => 'Stuck on the shelf']);
@@ -511,17 +503,7 @@ describe('discontinue confirm', function () {
     test('product command control shows the stock in every organisation and a status set shows on the next load', function () {
         $orgStock = $this->orgStocks[1];
         $stock    = $orgStock->stock;
-        $row      = function () use ($stock) {
-            $rows = [];
-            $this->get(route('grp.goods.dashboard', ['search' => $stock->code]))->assertOk()
-                ->assertInertia(function (AssertableInertia $page) use (&$rows) {
-                    $page->loadDeferredProps('dashboard', function (AssertableInertia $reload) use (&$rows) {
-                        $rows = $reload->toArray()['props']['rows']['data'];
-                    });
-                });
-
-            return collect($rows)->firstWhere('id', $stock->id);
-        };
+        $row      = fn () => collect(goodsDashboardProps($this->get(route('grp.goods.dashboard', ['search' => $stock->code])))['rows']['data'])->firstWhere('id', $stock->id);
 
         $before = $row();
         expect($before['state'])->toBe('active')

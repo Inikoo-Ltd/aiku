@@ -78,14 +78,6 @@ const blueprint = {
         label: 'Location',
         value: props.data.data.location || '-'
     },
-    // state: {
-    //     label: 'State',
-    //     value: props.data.data.state || '-'
-    // },
-    // status: {
-    //     label: 'Status',
-    //     value: props.data.data.status || '-'
-    // },
     items: {
         label: 'Items',
         value: props.data.data.items || '-'
@@ -104,15 +96,6 @@ onMounted(() => {
         })
     }
 
-    // if (props.data.data.customer_reference) {
-    //     JsBarcode('#customerReferenceBarcode', props.data.data.customer_reference, {
-    //         lineColor: "rgb(41 37 36)",
-    //         width: 2,
-    //         height: 70,
-    //         background:"#F9FAFB",
-    //         displayValue: true
-    //     })
-    // }
 })
 
 const printBarcodePallet = (id: string, code: string) => {
@@ -150,7 +133,6 @@ const generateRouteEditBarcode = () => {
             <Timeline :options="data.data.timeline" :slidesPerView="8" :state="data.data.state" />
         </div>
 
-        <!-- <pre>{{ list_stored_items }}</pre> -->
         <!-- Section: field data -->
         <dl class="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 sm:gap-y-8 lg:gap-x-8">
             <div :class="[blueprint.note.value && 'border-t border-gray-200', 'pt-4']">
@@ -165,7 +147,6 @@ const generateRouteEditBarcode = () => {
                 <dd class="mt-2 text-sm text-gray-500 text-justify">
                     <Link :href="route(blueprint.customer.value.route.name, blueprint.customer.value.route.parameters)"
                         class="primaryLink">
-                    <!-- <Link :href="'#'" class="primaryLink"> -->
                     {{ blueprint.customer.value.name }}
                     </Link>
                 </dd>
@@ -187,7 +168,6 @@ const generateRouteEditBarcode = () => {
                             stringToColor
                         >
                             <template #label>
-                                <!-- <pre>{{ item }}</pre> -->
                                 <span class="whitespace-nowrap">{{ item.reference }} ({{ item.quantity }})</span>
                             </template>
                         </Tag>
@@ -231,7 +211,6 @@ const generateRouteEditBarcode = () => {
                     >
                     <template #label>
                         <div class="flex gap-2 ">
-                            <!-- <FontAwesomeIcon :icon="data.data.status_icon.icon"></FontAwesomeIcon> -->
                             <Icon :data="data?.data?.status_icon" />
                             <div>{{ data.data.status }}</div>
                         </div>

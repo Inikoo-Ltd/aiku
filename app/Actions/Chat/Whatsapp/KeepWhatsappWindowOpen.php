@@ -118,7 +118,8 @@ class KeepWhatsappWindowOpen
             || !$closes
             || $closes->lt($at->copy()->addMinutes(self::MIN_LEFT_MINUTES))
             || ($metaChatSession->last_agent_message_at && $metaChatSession->last_agent_message_at->gte($metaChatSession->last_visitor_message_at))
-            || IsWithinWorkingHours::make()->chatHours()->handle($shop, $at)) {
+            || IsWithinWorkingHours::make()->chatHours()->handle($shop, $at)
+            || SendOutOfHoursReply::holidayMessage($shop, $at) !== null) {
             return false;
         }
 

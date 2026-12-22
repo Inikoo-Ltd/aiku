@@ -9,7 +9,6 @@
 
 namespace App\Actions\Procurement\OrgPartner\UI;
 
-use App\Http\Resources\Helpers\AddressResource;
 use App\Models\CRM\Customer;
 use App\Models\Procurement\OrgPartner;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -28,7 +27,6 @@ class GetOrgPartnerShowcase
                 'email'    => $partner->email,
                 'phone'    => $partner->phone,
                 'location' => $partner->location,
-                // 'address'  => AddressResource::make($agent->organisation->address)->getArray(),
                 'photo'    => $partner->imageSources()
             ],
             'miniCart'    => GetPartnerMiniCart::run($orgPartner),

@@ -20,16 +20,12 @@ use App\Actions\Helpers\Media\UI\IndexAttachments;
 use App\Enums\SupplyChain\SupplyChainAttachmentScopeEnum;
 use App\Http\Resources\Helpers\Attachment\AttachmentsResource;
 use App\Actions\SupplyChain\Agent\WithAgentSubNavigation;
-use App\Actions\SupplyChain\Supplier\UI\IndexSuppliers;
-use App\Actions\SupplyChain\SupplierProduct\UI\IndexSupplierProducts;
 use App\Actions\SupplyChain\UI\ShowSupplyChainDashboard;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Enums\UI\SupplyChain\AgentTabsEnum;
 use App\Http\Resources\SysAdmin\User\UsersResource;
 use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\SupplyChain\AgentsResource;
-use App\Http\Resources\SupplyChain\SupplierProductsResource;
-use App\Http\Resources\SupplyChain\SuppliersResource;
 use App\Actions\Procurement\OrgAgent\UI\IndexOrgAgents;
 use App\Models\Procurement\OrgAgent;
 use App\Models\SysAdmin\User;
@@ -141,25 +137,6 @@ class ShowAgent extends OrgAction
                 AgentTabsEnum::DETAILS->value => $this->tab == AgentTabsEnum::DETAILS->value ?
                     fn () => GetAgentShowcase::run($agent)
                     : Inertia::optional(fn () => GetAgentShowcase::run($agent)),
-
-                // AgentTabsEnum::SUPPLIERS->value => $this->tab == AgentTabsEnum::SUPPLIERS->value
-                //     ?
-                //     fn () => SuppliersResource::collection(
-                //         IndexSuppliers::run(
-                //             parent: $agent,
-                //             prefix: 'suppliers'
-                //         )
-                //     )
-                //     : Inertia::optional(fn () => SuppliersResource::collection(
-                //         IndexSuppliers::run(
-                //             parent: $agent,
-                //             prefix: 'suppliers'
-                //         )
-                //     )),
-
-                // AgentTabsEnum::SUPPLIER_PRODUCTS->value => $this->tab == AgentTabsEnum::SUPPLIER_PRODUCTS->value ?
-                //     fn () => SupplierProductsResource::collection(IndexSupplierProducts::run($agent))
-                //     : Inertia::optional(fn () => SupplierProductsResource::collection(IndexSupplierProducts::run($agent))),
 
                 AgentTabsEnum::ATTACHMENTS->value => $this->tab == AgentTabsEnum::ATTACHMENTS->value ?
                     fn () => AttachmentsResource::collection(IndexAttachments::run($agent, AgentTabsEnum::ATTACHMENTS->value))

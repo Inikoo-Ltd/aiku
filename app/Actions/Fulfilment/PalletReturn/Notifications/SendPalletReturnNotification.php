@@ -10,7 +10,6 @@ namespace App\Actions\Fulfilment\PalletReturn\Notifications;
 
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreRetinaFulfilmentCustomerNotification;
 use App\Actions\OrgAction;
-use App\Events\BroadcastFulfilmentCustomerNotification;
 use App\Models\Fulfilment\PalletReturn;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -23,11 +22,6 @@ class SendPalletReturnNotification extends OrgAction
     public function handle(PalletReturn $palletReturn): void
     {
         $palletReturn->refresh();
-
-        /*broadcast(new BroadcastFulfilmentCustomerNotification(
-            $palletReturn->group,
-            $palletReturn
-        ))->toOthers();*/
 
         StoreRetinaFulfilmentCustomerNotification::dispatch($palletReturn);
     }

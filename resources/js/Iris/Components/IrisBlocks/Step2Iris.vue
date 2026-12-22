@@ -72,7 +72,6 @@ const emits = defineEmits<{
 				<div v-for="(step, idx) in fieldValue.timeline.timeline_data" :key="idx" class="relative mb-16 grid grid-cols-1 md:grid-cols-9 md:items-center">
 					<!-- Left Text -->
 					<div class="order-2 md:order-1 md:col-span-4 md:pr-8 px-4 text-left md:text-right">
-						<!-- <Editor v-model="step.text_left" @update:fieldValue="() => emits('autoSave')" /> -->
 						<TextRenderIris :model-value="step.text_left" :screenType="screenType" />
 					</div>
 
@@ -86,7 +85,6 @@ const emits = defineEmits<{
 
 							<FontAwesomeIcon v-if="fieldValue.timeline.bullet.type === 'icon'" :icon="step.icon" fixed-width />
 							<span v-if="fieldValue.timeline.bullet.type === 'text'"  >
-								<!-- <Editor v-model="step.text_bullet" @update:fieldValue="() => emits('autoSave')" /> -->
 									<div  v-html="step.text_bullet"></div>
 							</span>
 						</div>
@@ -94,7 +92,6 @@ const emits = defineEmits<{
 
 					<!-- Right Text -->
 					<div class="order-3 md:order-3 md:col-span-4 md:pl-8 px-4 text-left">
-						<!-- <Editor v-model="step.text_right" @update:fieldValue="() => emits('autoSave')" /> -->
 						<TextRenderIris :model-value="step.text_right" :screenType="screenType"  />
 					</div>
 				</div>

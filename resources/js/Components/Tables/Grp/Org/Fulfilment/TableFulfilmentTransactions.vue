@@ -35,24 +35,6 @@ const props = defineProps<{
 
 const locale = inject('locale', aikuLocaleStructure)
 const layout = inject("layout", layoutStructure)
-// const emits = defineEmits<{
-// 	(e: "renderTableKey"): void
-// }>()
-
-// const layout = inject('layout', layoutStructure)
-
-// function serviceRoute(service: {}) {
-//     // console.log(route().current())
-//     switch (route().current()) {
-
-//         case "grp.org.fulfilments.show.catalogue.services.index":
-//             return route(
-//                 'grp.org.fulfilments.show.catalogue.services.show',
-//                 [route().params['organisation'], route().params['fulfilment'], service.slug])
-//         default:
-//             return null
-//     }
-// }
 
 const getRouteUpdate = (idFulfilmentTransaction: number) => {
     const routeUpdate = <routeType>{}
@@ -168,9 +150,6 @@ const userCanEdit = (item) => {
 
 		<!-- Column: Action -->
 		<template #cell(actions)="{ item }">
-			<!-- <Button v-if="userCanEdit(item)" @click="() => onDeleteTransaction(item.id)"
-				:loading="isLoading === 'buttonReset' + item.id" icon="fal fa-trash-alt" type="negative"
-				v-tooltip="'Unselect this field'" /> -->
 			<ModalConfirmationDelete
 				:routeDelete="layout.app.name == 'Aiku' ? {name: 'grp.models.fulfilment-transaction.delete',  parameters: { fulfilmentTransaction: item.id }} : {name: 'retina.models.fulfilment-transaction.delete', parameters: { fulfilmentTransaction: item.id }}"
 			>

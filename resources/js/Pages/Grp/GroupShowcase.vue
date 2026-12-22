@@ -11,8 +11,6 @@ import type { Component } from 'vue'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { Tabs as TSTabs } from '@/types/Tabs'
 
-// import FileShowcase from '@/xxxxxxxxxxxx'
-
 const props = defineProps<{
     data: {}
 

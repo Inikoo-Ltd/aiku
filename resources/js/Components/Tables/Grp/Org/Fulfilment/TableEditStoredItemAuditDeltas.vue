@@ -98,20 +98,6 @@ const statesBoxEdit = reactive<StoredItemsQuantity>({})
 
 const isLoading = ref(false)
 const onCheck = (routex: routeType, store_item_id: number, qty: number) => {
-    // router.post(route(routex.name, routex.parameters), {
-    //     stored_item_ids	: {
-    //         [store_item_id]: {
-    //             quantity: qty
-    //         }
-    //     }
-    // }, {
-    //     onStart: () => {
-    //         isLoading.value = true
-    //     },
-    //     onFinish: () => {
-    //         isLoading.value = false
-    //     }
-    // })
 }
 
 // Unselect Audit Deltas
@@ -208,7 +194,6 @@ const onChangeQuantity = (row: number, idStoredItemAuditDelta: number | null, qu
             onFinish: () => {
                 set(isLoadingQuantity, `${row}.${idStoredItemAuditDelta}`, false)
                 set(isStoredItemEdited, [(row + 1)?.toString(), `id${idStoredItemAuditDelta?.toString()}`], true)
-                // isStoredItemEdited["1"]["256"] = true
             }
         }
     )
@@ -279,9 +264,6 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
 
         <!-- Column: Customer SKUS -->
         <template #cell(stored_items)="{ proxyItem, item }">
-            <!-- pallet id: {{ item.id }} <br />
-            item.stored_item_audit_id: {{ item.stored_item_audit_id }} <br />
-            route store: {{ props.route_list?.stored_item_audit_delta?.store.name }} <br /> -->
 
             <DataTable v-if="proxyItem.stored_items?.length || proxyItem.new_stored_items?.length"
                        :value="[...proxyItem.stored_items, ...proxyItem.new_stored_items]">
@@ -303,20 +285,8 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
 
 
                     <template #body="{ data }">
-                        <!-- <pre>{{ data }}</pre>
-                        stored_item_audit_id: {{ data.stored_item_audit_id || '-' }} <br />
-                        stored_item_id: {{ data.stored_item_id || '-' }} <br />
-                        audit_type: {{ data.audit_type || '-' }} <br />
-                        stored_item_audit_delta_id: {{ data.stored_item_audit_delta_id || '-' }} <br /> -->
-                        <!-- edit_block: {{ edit_block(data.audit_type, data.is_edit, !!get(isStoredItemEdited, [(item.rowIndex+1)?.toString(), `id${data.stored_item_audit_delta_id?.toString()}`], false)) }} -->
 
-                        <!-- <pre>{{ props.route_list?.stored_item_audit_delta?.store }}</pre>
-                        <pre>{{ data }}</pre> -->
                         <div class="relative">
-                            <!-- <div 
-                                class="z-10 opacity-60 absolute w-full h-full top-0 left-0">
-                                <div class="skeleton h-full w-full"></div>
-                            </div> -->
 
 
                             <div class="flex gap-x-2.5 items-center w-64">
@@ -436,20 +406,11 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
                                 <LoadingIcon v-if="get(isLoadingQuantity, [item.rowIndex, data.stored_item_audit_delta_id], false) || get(isLoadingUnselect, [item.rowIndex, data.stored_item_audit_delta_id], false)"
                                              class="-ml-1 text-xs" />
 
-                                <!-- {{ isStoredItemEdited }} -->
-
-                                <!-- <FontAwesomeIcon v-tooltip="ctrans('Close')"
-                                    @click="() => set(statesBoxEdit, `${item.rowIndex}.${data.id}`, false)"
-                                    icon='fal fa-arrow-to-left'
-                                    class='py-1 px-1 transition-all cursor-pointer text-gray-400 hover:text-gray-700'
-                                    :class="get(statesBoxEdit, `${item.rowIndex}.${data.id}`, false) ? '' : 'hidden'"
-                                    fixed-width aria-hidden='true' /> -->
                             </div>
                         </div>
                     </template>
                 </Column>
 
-                <!-- <Column field="quantity" header="Checked" class="text-right"> -->
                 <template #body="{ data }">
                     <template v-if="data.type === 'new_item'">
                         <div v-if="get(isLoadingUnselect, [item.rowIndex, data.stored_item_audit_delta_id], false)"
@@ -466,12 +427,7 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
                         <FontAwesomeIcon icon="fad fa-check-circle" class="" fixed-width aria-hidden="true" />
                     </div>
                 </template>
-                <!-- </Column> -->
 
-                <!-- <Column field="quantity" header="">
-            <template #body="{ data }">
-            </template>
-        </Column> -->
             </DataTable>
 
             <div v-else class="text-gray-400">
@@ -513,32 +469,6 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
         <!-- Column: edited -->
         <template #cell(audits)="{ item }">
 
-            <!-- <StoredItemsProperty :pallet="item" :storedItemsRoute="storedItemsRoute" :editable="true"
-        :saveRoute="item.auditRoute" /> -->
-
-            <!-- <div v-if="item.audited_at" class="flex items-center justify-center">
-        <font-awesome-icon :icon="['fas', 'check-circle']" class="text-lg text-green-500 mr-2"
-            v-tooltip="`Audited at: ${useFormatTime(item.audited_at)}`" />
-
-        <Popover>
-            <template #button="{ isOpen }">
-                <Button label="Undo" type="tertiary" size="xs" icon="fal fa-history" />
-            </template>
-
-<template #content="{ open, close }">
-                <div class="font-bold text-xs mb-3">are you sure to undo the Audit ?</div>
-                <div class="flex justify-end gap-1">
-                    <Button label="No" type="tertiary" size="xs" @click="close()" />
-                    <Link :href="route(item.resetAuditRoute.name, item.resetAuditRoute.parameters)"
-                        method="delete" type="button" preserve-scroll>
-                    <Button label="Yes" size="xs" />
-                    </Link>
-                </div>
-            </template>
-</Popover>
-
-
-</div> -->
         </template>
     </Table>
 </template>

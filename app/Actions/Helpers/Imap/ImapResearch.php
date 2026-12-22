@@ -11,10 +11,8 @@
 namespace App\Actions\Helpers\Imap;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Webklex\IMAP\Facades\Client;
 use Webklex\PHPIMAP\ClientManager;
 
 class ImapResearch extends OrgAction
@@ -31,11 +29,7 @@ class ImapResearch extends OrgAction
 
     public function asCommand($command)
     {
-        // $shop = Shop::find(1);
-        // $this->client = Client::account('default');
         $client = new ClientManager();
-        // $client = $client->account('sandbox_gmail');
-        // $client->connect();
         $client = $client->make([
             'host' => 'imap.gmail.com',
             'port' => 993,
@@ -72,7 +66,6 @@ class ImapResearch extends OrgAction
             return $unreadEmails->sortByDesc('date');
 
         } catch (\Exception $e) {
-            // Log::error('IMAP Error: ' . $e->getMessage());
             throw $e;
         }
     }

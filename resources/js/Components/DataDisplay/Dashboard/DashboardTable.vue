@@ -221,9 +221,7 @@ const debStoreTab = debounce((tab: string) => {
 			[props.idTable]: tab,
 		},
 	}).then(() => {
-		// isLoadingOnTable.value = false
 	}).catch(() => {
-		// isLoadingOnTable.value = false
 	})
 }, 800)
 const updateTab = (value: string | number) => {

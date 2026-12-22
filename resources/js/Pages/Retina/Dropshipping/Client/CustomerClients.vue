@@ -70,7 +70,6 @@ const component = computed(() => {
 			</div>
 		</template>
 	</PageHeading>
-	<!-- <TableCustomerClients :data="data" /> -->
  	<Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 	<component :is="component" :tab="currentTab" :data="props[currentTab]"></component>
 	<UploadExcel

@@ -4,7 +4,7 @@ import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow, type SidebarSection } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
 import type { ChatCategorySection, SlackDesk } from "../api/types"
-import { archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { allDesks, archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, isDeskMuted, toggleDeskMute, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
 import { faNotes } from "../icons"
@@ -38,6 +38,13 @@ function openRowMenu(row: SidebarRow, event: MouseEvent, point: { x: number, y: 
 const PARTS: ChatCategorySection[] = ["verbs", "desks", "ops"]
 const BACK_TO_NORMAL = new Set(["groups", "verbs", "ops-chats", "desks-general", "desks-private"])
 const currentPart = computed<ChatCategorySection | null>(() => PARTS.find((part) => part === verba.section) ?? null)
+function deskOfRow(row: SidebarRow): SlackDesk | null {
+    const target = row.target
+    if (row.conversation || row.listedDesk || target.kind !== "slack") {
+        return null
+    }
+    return allDesks.value.find((desk) => desk.id === target.id) ?? null
+}
 const canCategorise = (row: SidebarRow) => !row.listedDesk && !row.conversation?.team && !row.conversation?.is_alerts_feed && row.mark !== "notes"
 const isCategoryListOpen = ref(false)
 const isSubmenuOnLeft = ref(false)
@@ -366,6 +373,9 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                     <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'voice'))"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
                     <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'video'))"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
                     <hr>
+                </template>
+                <template v-if="deskOfRow(menuFor.row)">
+                    <button type="button" @click="act(menuFor.row, (row) => toggleDeskMute(deskOfRow(row)!))"><Icon :icon="isDeskMuted(deskOfRow(menuFor.row)!) ? faBell : faBellSlash" /> {{ isDeskMuted(deskOfRow(menuFor.row)!) ? t("Unmute") : t("Mute") }}</button>
                 </template>
                 <template v-if="menuFor.row.conversation">
                     <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? t("Unmute") : t("Mute") }}</button>

@@ -66,7 +66,6 @@ class StoreSowing extends OrgAction
             $orgStockMovement = OrgStockMovementTypeEnum::PURCHASE;
         }
 
-        // data_forget($modelData, 'location_org_stock_id');
         data_set($modelData, 'group_id', $parent->group_id);
         data_set($modelData, 'organisation_id', $parent->organisation_id);
         data_set($modelData, 'org_stock_id', $parent->org_stock_id);

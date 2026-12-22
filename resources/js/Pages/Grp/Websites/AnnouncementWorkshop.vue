@@ -36,7 +36,6 @@ library.add(faStop, faGlobe, faImage, faExternalLink, faRocketLaunch, faSave, fa
 const props = defineProps<{
     pageHead: {}
     title: string
-    // data: {},
     announcement_data: {
         container_properties: {}
         created_at: string
@@ -66,7 +65,6 @@ const props = defineProps<{
         template_code: string
         updated_at: string
     }
-    // announcement_list: {}
     routes_list: {
         publish_route: routeType
         update_route: routeType
@@ -231,10 +229,8 @@ const styleToRemove = isOnPublishState ? ["top"] : null
 const _parentComponent = ref(null)
 
 // Section: Tabs
-// const isLoadingComponent = ref<string | null>(null)
 const selectedTab = ref(0)
 const changeTab = async (idxCategory: number) => {
-    // isLoadingComponent.value = idxCategory
     selectedTab.value = idxCategory
 }
 
@@ -299,7 +295,6 @@ const onSectionSetting = () => {
             <div class="flex gap-x-2 flex-wrap gap-y-1.5 justify-end">
                 <Button @click="onReset" label="Reset" v-tooltip="ctrans('Reset data to last publish') + ` (${useFormatTime(last_published_date || '', {formatTime: 'hm'})})`" :loading="isLoadingReset" :style="'negative'"
                         :disabled="!is_announcement_dirty" icon="fal fa-undo-alt" />
-                <!-- <Button @click="() => false" label="Stop now" :loading="isLoadingSave" :style="'red'" icon="fas fa-square" /> -->
 
                 <!-- Button: Active & Inactive -->
                 <div v-if="routes_list.activated_route" class="flex items-center min-w-16">
@@ -336,7 +331,6 @@ const onSectionSetting = () => {
                             <FontAwesomeIcon icon="fal fa-cog" class="" fixed-width aria-hidden="true" />
                         </div>
                     </Button>
-                    <!-- <Button @click="onPublish" label="Publish now" :loading="isLoadingPublish" iconRight="fal fa-rocket-launch" class="rounded-l-none" /> -->
                 </div>
             </div>
         </template>
@@ -344,7 +338,6 @@ const onSectionSetting = () => {
 
     <!-- Section: Tab selector -->
     <div v-if="announcementData.template_code" class="mx-auto max-w-md px-2 sm:px-0 my-4 flex gap-x-2">
-        <!-- {{ selectedTab }} -->
         <TabGroup :selectedIndex="selectedTab" @change="(e: number) => selectedTab === e ? '' : changeTab(e)">
             <TabList class="flex space-x-1 rounded-xl bg-slate-600 p-1">
                 <Tab
@@ -361,7 +354,6 @@ const onSectionSetting = () => {
                         ]"
                     >
                         {{ category }}
-                        <!-- <LoadingIcon v-if="isLoadingComponent === category" /> -->
                     </button>
                 </Tab>
             </TabList>
@@ -371,8 +363,6 @@ const onSectionSetting = () => {
             <LoadingIcon v-if="isLoadingSave" />
             <FontAwesomeIcon v-else icon="fal fa-save" class="text-gray-300" fixed-width aria-hidden="true" />
         </div>
-
-        <!-- <Button @click="onSave" label="save" :loading="isLoadingSave" :style="'tertiary'" icon="fal fa-save" /> -->
 
     </div>
 
@@ -432,9 +422,6 @@ const onSectionSetting = () => {
                         </div>
 
                     </div>
-                    <!-- <br>
-                    <br>
-                    <pre>{{ announcementData }}</pre> -->
                 </div>
             </div>
         </div>

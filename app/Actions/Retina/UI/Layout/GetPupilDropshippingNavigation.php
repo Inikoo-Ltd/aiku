@@ -8,8 +8,6 @@
 
 namespace App\Actions\Retina\UI\Layout;
 
-use App\Enums\Ordering\Platform\PlatformTypeEnum;
-use App\Models\Dropshipping\Platform;
 use App\Models\Dropshipping\ShopifyUser;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -45,8 +43,6 @@ class GetPupilDropshippingNavigation
 
                 ]
             ];
-
-            // $groupNavigation = array_merge($groupNavigation, GetPupilDropshippingPlatformNavigation::run($shopifyUser, Platform::where('slug', PlatformTypeEnum::SHOPIFY->value)->first()));
         }
 
         return $groupNavigation;

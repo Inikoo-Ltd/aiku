@@ -83,16 +83,6 @@ trait WithInvoiceCategorySubNavigation
                     'tooltip' => __('Orders submitted but not invoiced yet')
                 ]
             ],
-
-            // [
-            //     "number"   => $numberUnpaid,
-            //     "label"    => __("Unpaid"),
-            //     'tooltip'  => __("Show only unpaid invoices"),
-            //     "route"     => [
-            //         "name"       => $unpaidRouteName,
-            //         "parameters" => $param,
-            //     ],
-            // ],
         ];
     }
 }

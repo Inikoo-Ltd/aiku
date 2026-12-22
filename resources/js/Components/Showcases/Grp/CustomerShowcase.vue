@@ -225,8 +225,6 @@ const props = defineProps<{
 const locale = inject("locale", aikuLocaleStructure)
 const layout = inject("layout")
 
-// console.log(layout);
-
 const isModalAddress = ref(false)
 const isModalUploadOpen = ref(false)
 
@@ -750,7 +748,6 @@ const submitNote = async () => {
                             <dd class="text-sm flex items-center gap-x-2">
                                 <span :class="localGiftOptedOut ? 'text-gray-400 line-through' : 'text-green-500'">
                                     {{ trans("Free gift") }}
-                                    <!-- <FontAwesomeIcon icon="fal fa-check" class="text-green-500" fixed-width aria-hidden="true" /> -->
                                 </span>
                                 <span v-if="localGiftOptedOut" class="text-xs text-red-500 font-medium">
                                     {{ trans("Opted out") }}

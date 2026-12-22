@@ -194,12 +194,6 @@ const stockCostStats = computed(() => {
 const marginRange = ({ min, max }: { min: number; max: number }) =>
     min === max ? `${min}%` : `${min}% – ${max}%`
 
-// watch(images, (newVal) => {
-//     if (!newVal?.length || selectedImage.value > newVal.length - 1) {
-//         selectedImage.value = 0
-//     }
-// }, { immediate: true })
-
 
 const renderBarcodes = () => {
     props.data.barcodes?.forEach((barcode) => {

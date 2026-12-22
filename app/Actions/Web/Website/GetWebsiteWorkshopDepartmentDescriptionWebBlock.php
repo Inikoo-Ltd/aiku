@@ -38,10 +38,6 @@ class GetWebsiteWorkshopDepartmentDescriptionWebBlock
                 ->where('state', ProductCategoryStateEnum::ACTIVE)
                 ->get()
             ),
-         /*    'layout'            => collect($website->unpublishedDepartmentDescriptionSnapshot['layout'] ?? [])->map(fn ($item) => [
-                                        'code'  => $item['code'] ?? null,
-                                        ...$item['data'] ?? []
-                                    ])->toArray(), */
             'layout'            => Arr::get($website->unpublishedDepartmentDescriptionSnapshot, 'layout', []),
             'autosaveRoute' => [
                 'name'       => 'grp.models.website.autosave.department_description',

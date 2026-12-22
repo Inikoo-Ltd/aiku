@@ -101,7 +101,6 @@ const groupPositionList = {
             {
                 slug: "group-admin", // Note, this is not slug is job position code
                 label: ctrans("Group Administrator")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'group_admin')?.number_employees || 0,
             }
         ]
     },
@@ -114,7 +113,6 @@ const groupPositionList = {
             {
                 slug: "sys-admin", // Note, this is not slug is job position code
                 label: ctrans("System Administrator")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'system_admin')?.number_employees || 0,
             }
         ]
     },
@@ -140,7 +138,6 @@ const groupPositionList = {
                 slug: "gp-sc", // Note, this is not slug is job position code
                 grade: "manager",
                 label: ctrans("Manager")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'gp-sc')?.number_employees || 0,
             },
             {
                 slug: "gp-sc-w", // Note, this is not slug is job position code
@@ -172,7 +169,6 @@ const groupPositionList = {
                 slug: "gp-g", // Note, this is not slug is job position code
                 grade: "manager",
                 label: ctrans("Manager")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'gp-g')?.number_employees || 0,
             },
             {
                 slug: "gp-g-v", // Note, this is not slug is job position code
@@ -192,7 +188,6 @@ const groupPositionList = {
                 slug: "gp-mas", // Note, this is not slug is job position code
                 grade: "manager",
                 label: ctrans("Manager")
-                // number_employees: props.options.positions?.data?.find(position => position.slug == 'gp-g')?.number_employees || 0,
             },
             {
                 slug: "gp-clk", // Note, this is not slug is job position code
@@ -255,7 +250,6 @@ const onClickButtonGroup = (department: string, subDepartmentSlug: string) => {
 
     // If click on the active subDepartment, then unselect it
     if (props.form?.[props.fieldName]?.group?.includes(subDepartmentSlug)) {
-        // delete props.form[props.fieldName].group[subDepartmentSlug]
         const index = props.form[props.fieldName].group.indexOf(subDepartmentSlug)
         if (index !== -1) {
             props.form[props.fieldName].group.splice(index, 1)
@@ -414,7 +408,6 @@ const organisationPositionCounts = ref({})
                 </div>
 
                 <Collapse as="section" :when="organisation.slug == selectedOrganisation?.slug">
-                    <!-- {{ form[fieldName] }} -->
                     <div v-if="fieldData.left_employments?.[organisation.slug]"
                          class="mb-2 rounded-md border-2 border-red-600 bg-red-50 p-3 text-sm text-red-800">
                         <div class="flex items-center gap-x-2 font-semibold">

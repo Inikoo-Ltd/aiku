@@ -28,10 +28,11 @@ enum GoodsOutWriteFeedback {
     }
 }
 
-struct GoodsOutRemotePackingFooter: View {
+struct GoodsOutRemoteFooter: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     let note: GoodsOutDeliveryNote
+    let present: (GoodsOutNoteSheet) -> Void
     @State private var confirming: GoodsOutAvailableAction?
     private let store = GoodsOutStore.shared
 
@@ -65,9 +66,9 @@ struct GoodsOutRemotePackingFooter: View {
             message: confirming.map(effect) ?? "",
             confirmTitle: confirming?.label ?? ""
         ) {
-            if let action = confirming {
+            if let action = confirming, let key = GoodsOutActionKey(rawValue: action.key) {
                 confirming = nil
-                run(action)
+                run(key)
             }
         }
     }
@@ -82,39 +83,64 @@ struct GoodsOutRemotePackingFooter: View {
     }
 
     private func handle(_ action: GoodsOutAvailableAction) {
-        switch GoodsOutActionKey(rawValue: action.key) {
-        case .addShipment:
-            router.open(GoodsOutRoute.addShipment(reference: note.reference))
-        case .finalise, .dispatch, .finaliseAndDispatch:
-            confirming = action
-        default:
-            run(action)
+        switch note.footerStep(for: action, isOnline: OfflineWork.shared.isOnline) {
+        case .blocked, .unsupported:
+            toasts.show(L10n.format("%@ isn’t available in the app yet", action.label), tone: .warn)
+        case .needsConnection:
+            router.open(GoodsOutRoute.onlineOnly(reference: note.reference))
+        case .run(let key):
+            run(key)
+        case .sheet(let sheet):
+            present(sheet)
+        case .open(let route):
+            router.open(route)
+        case .confirm(let key):
+            switch key {
+            case .finalise, .dispatch, .finaliseAndDispatch:
+                confirming = action
+            default:
+                present(.confirm(key))
+            }
         }
     }
 
-    private func run(_ action: GoodsOutAvailableAction) {
-        let reference = note.reference
-        switch GoodsOutActionKey(rawValue: action.key) {
+    private func run(_ key: GoodsOutActionKey) {
+        GoodsOutFooterRun.run(key, on: note.reference, router: router, toasts: toasts)
+    }
+}
+
+@MainActor
+enum GoodsOutFooterRun {
+    static func run(_ key: GoodsOutActionKey, on reference: String, router: AppRouter, toasts: ToastCenter, onDone: @escaping @MainActor () -> Void = {}) {
+        let store = GoodsOutStore.shared
+        switch key {
+        case .startPicking, .resumePicking:
+            GoodsOutRun.action(.startPicking(trolleyID: nil), on: reference, fallback: key == .resumePicking ? "Picking resumed" : "Picking started", toasts: toasts, onDone: onDone)
+        case .putBackIncompleteSets:
+            GoodsOutRun.action(.putBackIncompleteSets, on: reference, fallback: "Set parts handled", toasts: toasts, onDone: onDone)
+        case .autoFinishWaiting:
+            GoodsOutRun.action(.autoFinishWaiting, on: reference, fallback: L10n.format("%@ set as picked", reference), toasts: toasts, onDone: onDone)
         case .startPacking:
-            GoodsOutWriteFeedback.run(.startPacking, on: reference, fallback: L10n.format("Packing started for %@", reference), toasts: toasts)
+            GoodsOutWriteFeedback.run(.startPacking, on: reference, fallback: L10n.format("Packing started for %@", reference), toasts: toasts) { _ in onDone() }
         case .setAsPacked:
             GoodsOutWriteFeedback.run(.setAsPacked, on: reference, fallback: L10n.format("%@ set as packed", reference), toasts: toasts) { _ in
+                onDone()
                 if let packed = store.note(reference), packed.state == .packed, packed.shipments.isEmpty, packed.allows(.addShipment) {
                     router.open(GoodsOutRoute.addShipment(reference: reference))
                 }
             }
         case .getExternalShipment:
-            GoodsOutWriteFeedback.run(.externalShipment, on: reference, fallback: "Shipment added", toasts: toasts)
+            GoodsOutWriteFeedback.run(.externalShipment, on: reference, fallback: "Shipment added", toasts: toasts) { _ in onDone() }
         case .finalise:
-            GoodsOutWriteFeedback.run(.finalise, on: reference, fallback: "Delivery note finalised", toasts: toasts)
+            GoodsOutWriteFeedback.run(.finalise, on: reference, fallback: "Delivery note finalised", toasts: toasts) { _ in onDone() }
         case .dispatch:
-            GoodsOutWriteFeedback.run(.dispatch, on: reference, fallback: "Delivery note dispatched", toasts: toasts)
+            GoodsOutWriteFeedback.run(.dispatch, on: reference, fallback: "Delivery note dispatched", toasts: toasts) { _ in onDone() }
         case .finaliseAndDispatch:
-            GoodsOutWriteFeedback.run(.finaliseAndDispatch, on: reference, fallback: "Delivery note dispatched", toasts: toasts)
+            GoodsOutWriteFeedback.run(.finaliseAndDispatch, on: reference, fallback: "Delivery note dispatched", toasts: toasts) { _ in onDone() }
         case .takeOver:
-            GoodsOutWriteFeedback.run(.takeOver, on: reference, fallback: L10n.format("You can work on %@ now", reference), toasts: toasts)
+            GoodsOutWriteFeedback.run(.takeOver, on: reference, fallback: L10n.format("You can work on %@ now", reference), toasts: toasts) { _ in onDone() }
         default:
-            toasts.show(L10n.format("%@ isn’t available in the app yet", action.label), tone: .warn)
+            toasts.show(L10n.format("%@ isn’t available in the app yet", key.rawValue), tone: .warn)
         }
     }
 }
@@ -445,7 +471,6 @@ struct GoodsOutPackScanScreen: View {
     let reference: String
     let close: () -> Void
     @State private var feedback: (text: String, tone: Tone)?
-    @State private var isSending = false
     private let store = GoodsOutStore.shared
 
     var body: some View {
@@ -466,18 +491,23 @@ struct GoodsOutPackScanScreen: View {
                     .foregroundStyle(AikuColor.success)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if store.queuedScanCount(on: reference) > 0 {
+                Text(L10n.format("%lld queued", store.queuedScanCount(on: reference)))
+                    .font(.aiku(13))
+                    .foregroundStyle(AikuColor.text3)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
     }
 
     private func scan(_ code: String) {
-        guard !isSending else { return }
-        isSending = true
+        let queued = store.queueScanToPack(reference, barcode: code)
         Task {
-            let result = await store.scanToPack(reference, barcode: code)
-            isSending = false
-            switch result {
+            switch await queued.value {
             case .packed(let sko, let message, let lineDone):
                 feedback = (message ?? (lineDone ? L10n.format("%@ · line packed", sko) : "\(sko) +1"), .success)
+            case .nothingChanged(let message):
+                feedback = (message, .info)
             case .refused(let message):
                 feedback = (message, .danger)
             }

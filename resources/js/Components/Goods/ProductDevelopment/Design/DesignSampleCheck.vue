@@ -92,7 +92,7 @@ watch(() => photos.value.length, (count, previous) => {
     >
         <template #header>
             <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[--app-accent-soft] text-[--app-accent]">
+                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--app-accent-soft)] text-[var(--app-accent)]">
                     <FontAwesomeIcon icon="fal fa-box-open" fixed-width aria-hidden="true" />
                 </span>
                 <div class="min-w-0">
@@ -120,8 +120,8 @@ watch(() => photos.value.length, (count, previous) => {
                         <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />
                     </a>
                 </header>
-                <div class="h-[40vh] overflow-auto bg-gray-50 p-3 lg:h-auto lg:min-h-0 lg:flex-1">
-                    <DesignArtworkViewer :upload="{ kind: 'pdf', preview_url: pdfUrl, name: artwork.file_name ?? undefined }" />
+                <div class="h-[40vh] lg:h-auto lg:min-h-0 lg:flex-1">
+                    <DesignArtworkViewer :upload="{ kind: 'pdf', preview_url: pdfUrl, name: artwork.file_name ?? undefined }" zoomable fill />
                 </div>
                 <footer class="flex h-[5.5rem] shrink-0 flex-col justify-center gap-0.5 border-t border-gray-100 px-3 text-xs">
                     <span class="truncate font-medium text-gray-700">{{ artwork.file_name }}</span>
@@ -131,7 +131,7 @@ watch(() => photos.value.length, (count, previous) => {
 
             <section class="flex min-w-0 flex-col overflow-hidden rounded-lg border border-gray-200 bg-white">
                 <header class="flex h-11 shrink-0 items-center gap-2 border-b border-gray-100 px-3">
-                    <FontAwesomeIcon icon="fal fa-camera-alt" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-camera-alt" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     <span class="text-sm font-medium text-gray-800">{{ ctrans("Sample") }}</span>
                     <span v-if="photos.length" class="text-xs tabular-nums text-gray-500">{{ ctrans(":current of :total", { current: String(selectedIndex + 1), total: String(photos.length) }) }}</span>
                     <a v-if="selected?.url" :href="selected.url" target="_blank" class="ml-auto flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800" v-tooltip="ctrans('Full size')" :aria-label="ctrans('Full size')">
@@ -145,10 +145,10 @@ watch(() => photos.value.length, (count, previous) => {
                         {{ sample.can_check ? ctrans("Add photos of the sample below") : ctrans("No photos of the sample yet") }}
                     </div>
                     <template v-if="photos.length > 1">
-                        <button type="button" class="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow hover:text-[--app-accent]" :aria-label="ctrans('Previous photo')" @click="step(-1)">
+                        <button type="button" class="absolute left-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow hover:text-[var(--app-accent)]" :aria-label="ctrans('Previous photo')" @click="step(-1)">
                             <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
                         </button>
-                        <button type="button" class="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow hover:text-[--app-accent]" :aria-label="ctrans('Next photo')" @click="step(1)">
+                        <button type="button" class="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-gray-700 shadow hover:text-[var(--app-accent)]" :aria-label="ctrans('Next photo')" @click="step(1)">
                             <FontAwesomeIcon icon="fal fa-chevron-right" fixed-width aria-hidden="true" />
                         </button>
                     </template>

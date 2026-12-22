@@ -85,6 +85,7 @@ private struct PalletReturnScreen: View {
             }
         }
         .onAppear { Task { await live.load() } }
+        .reloadOnReturnToApp { await live.load() }
         .screenRefreshable { await live.load() }
         .liveReload(on: LiveChannelName.record(.palletReturn, loadedID: live.detail?.id), events: LiveEventName.record) {
             await live.load()
@@ -293,7 +294,7 @@ private struct PalletReturnScreen: View {
             Card {
                 ListRow(
                     "Customer inserts",
-                    subtitle: detail.inserts.unprinted > 0 ? L10n.format("%lld not printed", detail.inserts.unprinted) : "All printed",
+                    subtitle: detail.inserts.unprinted > 0 ? L10n.format("%lld to print before dispatch", detail.inserts.unprinted) : "All printed",
                     icon: .printer,
                     iconTone: detail.inserts.unprinted > 0 ? .warn : .success,
                     trailing: {
@@ -356,10 +357,10 @@ private struct PalletReturnScreen: View {
             let body: String = {
                 if detail.isItems {
                     let items = detail.storedItems.reduce(0) { $0 + $1.quantityPicked }
-                    return L10n.format("%lld items left the warehouse.", items)
+                    return L10n.format("%lld items dispatched.", items)
                 }
                 let pallets = detail.pallets.filter { $0.lineState != "not_picked" && $0.lineState != "cancel" }.count
-                return L10n.format("%lld pallets are now returned.", pallets)
+                return L10n.format("%lld pallets are now Returned.", pallets)
             }()
             FulfilmentDoneHero(
                 title: L10n.format("%@ dispatched", detail.reference),
@@ -803,7 +804,7 @@ private struct ItemLineSheet: View {
                 .disabled(live.isWorking)
                 .accessibilityIdentifier("fulfilment.return.item.pick")
                 if line.maxPick > 1 {
-                    AikuButton(L10n.format("Pick all %lld", line.maxPick), icon: .checkDouble, kind: .secondary) {
+                    AikuButton(L10n.format("Pick all (%lld)", line.maxPick), icon: .checkDouble, kind: .secondary) {
                         Task { if await live.pickItem(line.lineId, quantity: nil) { onClose() } }
                     }
                     .disabled(live.isWorking)

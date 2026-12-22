@@ -114,8 +114,6 @@ class IndexTradeUnitsInBrand extends OrgAction
                             'label'   => __('Add Trade Units'),
                             'key'     => 'add_trade_units',
                             'route'   => [
-                                // 'name'       => 'grp.org.shops.show.billables.charges.create',
-                                // 'parameters' => $request->route()->originalParameters()
                             ]
                         ]
                     ],

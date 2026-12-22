@@ -73,11 +73,6 @@ function putOnTruck() {
 const selectedDeliveryNotes = reactive(new Set<number>())
 const loading=ref(false)
 
-// const pickingSessionRoute = {
-//   name: props.picking_session_route.name,
-//   parameters: props.picking_session_route.parameters,
-// }
-
 function createPickingSession() {
   if (selectedDeliveryNotes.size === 0) return
 

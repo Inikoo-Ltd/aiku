@@ -980,6 +980,10 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var invites: [VerbaAPICallInvite]?
     var canRecord: Bool?
     var recordingBy: String?
+    var hostUserId: Int?
+    var removedUserIds: [Int]?
+    var screenShareBlockedIdentities: [String]?
+    var micBlockedIdentities: [String]?
 
     var isVideo: Bool { kind == "video" }
     var isMeeting: Bool { conversationType == "meeting" }
@@ -990,6 +994,17 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         return try? decoder.decode(VerbaAPICall.self, from: data)
     }
+}
+
+struct VerbaRemovedFromMeeting: LocalizedError, Sendable {
+    let message: String
+
+    var errorDescription: String? { message }
+}
+
+private struct VerbaJoinRefusal: Decodable {
+    let message: String?
+    let reason: String?
 }
 
 struct VerbaAPICallJoin: Decodable, Sendable {
@@ -1051,6 +1066,20 @@ struct VerbaUploadFile: Hashable, Sendable {
     var verbaByteLimit: Int {
         if isChunkedVideo { return Self.chunkedVideoBytes }
         return Self.wholeVideoExtensions.contains(fileExtension) ? Self.wholeVideoBytes : Self.verbaFileBytes
+    }
+}
+
+actor VerbaVideoUploadIDs {
+    static let shared = VerbaVideoUploadIDs()
+
+    private var replacements: [String: String] = [:]
+
+    func current(for fileUploadID: String) -> String {
+        replacements[fileUploadID] ?? fileUploadID
+    }
+
+    func allPiecesArrived(for fileUploadID: String) {
+        replacements[fileUploadID] = UUID().uuidString.lowercased()
     }
 }
 
@@ -1173,7 +1202,18 @@ struct VerbaAPI: Sendable {
     }
 
     func joinCall(_ callUlid: String) async throws -> VerbaAPICallJoin {
-        try await client.send(Endpoint(path: path("calls/\(callUlid)/join"), method: .post), as: VerbaAPICallJoin.self)
+        try await join(Endpoint(path: path("calls/\(callUlid)/join"), method: .post))
+    }
+
+    private func join(_ endpoint: Endpoint) async throws -> VerbaAPICallJoin {
+        let (data, response) = try await client.perform(endpoint)
+        if response.statusCode == 403, let refusal = try? JSONDecoder().decode(VerbaJoinRefusal.self, from: data), refusal.reason == "removed" {
+            throw VerbaRemovedFromMeeting(message: refusal.message ?? "")
+        }
+        try client.check(response, data: data)
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(VerbaAPICallJoin.self, from: data)
     }
 
     func createMeeting(title: String) async throws -> VerbaAPIMeeting {
@@ -1181,7 +1221,7 @@ struct VerbaAPI: Sendable {
     }
 
     func joinMeeting(code: String) async throws -> VerbaAPICallJoin {
-        try await client.send(Endpoint(path: path("meetings/\(code)/join"), method: .post), as: VerbaAPICallJoin.self)
+        try await join(Endpoint(path: path("meetings/\(code)/join"), method: .post))
     }
 
     func declineCall(_ callUlid: String) async throws {
@@ -1213,6 +1253,26 @@ struct VerbaAPI: Sendable {
 
     func decideGuest(_ callUlid: String, guestUlid: String, decision: String) async throws -> VerbaAPICall {
         try await client.send(Endpoint(path: path("calls/\(callUlid)/guests/\(guestUlid)"), method: .post, body: json(["decision": decision])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func muteInCall(_ callUlid: String, identity: String, isMuted: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/mute"), method: .post, body: json(["identity": identity, "muted": isMuted])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func muteEveryoneInCall(_ callUlid: String, isMuted: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/mute-all"), method: .post, body: json(["muted": isMuted])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func removeFromCall(_ callUlid: String, identity: String) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/remove"), method: .post, body: json(["identity": identity])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func setScreenShare(_ callUlid: String, identity: String, isAllowed: Bool) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/screen-share"), method: .post, body: json(["identity": identity, "allowed": isAllowed])), as: VerbaAPICallEnvelope.self).call
+    }
+
+    func handOverHost(_ callUlid: String, userID: Int) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/host"), method: .post, body: json(["user_id": userID])), as: VerbaAPICallEnvelope.self).call
     }
 
     func markCallsSeen() async throws {
@@ -1475,6 +1535,10 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("messages/\(messageID)/forward"), method: .post, body: json(["conversation": ulid])))
     }
 
+    func forwardSlack(channelID: Int, ts: String, to ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/forward"), method: .post, body: json(["ts": ts, "conversation": ulid])))
+    }
+
     func edit(messageID: Int, body: String) async throws {
         _ = try await client.send(Endpoint(path: path("messages/\(messageID)"), method: .patch, body: json(["body": body])))
     }
@@ -1649,7 +1713,7 @@ struct VerbaAPI: Sendable {
     }
 
     private func uploadVideoInChunks(ulid: String, video: VerbaUploadFile) async throws -> String {
-        let uploadID = video.uploadID
+        let uploadID = await VerbaVideoUploadIDs.shared.current(for: video.uploadID)
         var offset = 0
         repeat {
             let end = min(offset + VerbaUploadFile.videoChunkBytes, video.data.count)
@@ -1662,6 +1726,7 @@ struct VerbaAPI: Sendable {
             _ = try await client.send(endpoint)
             offset = end
         } while offset < video.data.count
+        await VerbaVideoUploadIDs.shared.allPiecesArrived(for: video.uploadID)
         return uploadID
     }
 

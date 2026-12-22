@@ -21,7 +21,6 @@ const props = defineProps<{
 </script>
 
 <template>
-    <!-- <pre>{{ dataCalculations }}</pre> -->
     <div class="px-4 py-4">
         <div class="px-4 sm:px-6 lg:px-8 py-6 border border-gray-300 rounded-lg bg-gray-50">
             <div class="sm:flex sm:items-center">
@@ -85,7 +84,6 @@ const props = defineProps<{
                             <td class="hidden px-3 py-5 text-right text-sm sm:table-cell">
                                 {{ locale.currencyFormat(dataCalculations.currency, parseInt(product.price) || 0) }}
                             </td>
-                            <!-- <td class="py-5 pl-3 pr-4 text-right text-sm sm:pr-0">{{ projectdd.price }}</td> -->
                         </tr>
                     </tbody>
 

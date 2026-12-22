@@ -40,7 +40,6 @@ const onFetchWebhook = async () => {
     isWebhookLoading.value = true
     try {
         const response: { data: { webhook_access_key: string } } = await axios.get(route(props.data.webhook?.route.name, props.data.webhook.route.parameters))
-        // console.log('response', response)
         webhookValue.value = response?.data?.webhook_access_key || ''
     } catch (error) {
         notify({

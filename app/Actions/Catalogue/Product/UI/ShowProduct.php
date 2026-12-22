@@ -284,27 +284,8 @@ class ShowProduct extends OrgAction
             }
         }
 
-        // $actions[] = [
-        //     'type'    => 'button',
-        //     'style'   => 'edit',
-        //     'tooltip' => __('Sync Product Images from Trade Units'),
-        //     'label'   => __('Repair Images'),
-        //     'icon'    => 'fal fa-tools',
-        //     'route'   => [
-        //         'name'          => 'grp.models.product.repair_product_images',
-        //         'method'        => 'patch',
-        //         'parameters'    => [
-        //             'product' => $product->id
-        //         ],
-        //     ]
-        // ];
         if ($product->webpage) {
             $actions = array_merge($actions, [
-                // [
-                //     'type'  => 'button',
-                //     'style' => 'edit',
-                //     'key'   => 'reindex',
-                // ],
                 [
                     'type'  => 'button',
                     'style' => 'edit',

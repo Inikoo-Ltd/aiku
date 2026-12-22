@@ -3,42 +3,12 @@ import Foundation
 struct LocationsAuditCount: Hashable, Sendable {
     var skoReference: String
     var counted: Double
-    var reason: LocationsAuditReason? = nil
+    var reason: String? = nil
     var note = ""
 }
 
-enum LocationsAuditReason: String, CaseIterable, Hashable, Sendable {
-    case countShortage
-    case damagedStock
-    case countGain
-
-    var title: String {
-        switch self {
-        case .countShortage: "Count shortage"
-        case .damagedStock: "Damaged stock"
-        case .countGain: "Count gain (stock found)"
-        }
-    }
-
-    var remoteValue: String {
-        switch self {
-        case .countShortage: "count_short"
-        case .damagedStock: "damaged"
-        case .countGain: "count_gain"
-        }
-    }
-
+enum LocationsAuditReason {
     static let unchangedRemoteValue = "recount"
-
-    static func options(forChange change: Double) -> [LocationsAuditReason] {
-        if change < 0 {
-            return [.countShortage, .damagedStock]
-        }
-        if change > 0 {
-            return [.countGain]
-        }
-        return []
-    }
 }
 
 struct LocationsWarehouse: Hashable, Sendable {
@@ -47,12 +17,15 @@ struct LocationsWarehouse: Hashable, Sendable {
     var summary: LocationsWarehouseSummary
     var autoRemoval: LocationsAutoRemoval
 
+    static let empty = LocationsWarehouse(
+        areas: [],
+        locations: [],
+        summary: LocationsWarehouseSummary(areaCount: 0, locationCount: 0, emptyCount: 0, utilisationPercent: nil, toRemoveNow: 0, removedLastWeek: 0),
+        autoRemoval: LocationsAutoRemoval(isOn: false, changedBy: nil, changedOn: nil, canEdit: false)
+    )
+
     func area(code: String) -> LocationsArea? {
         areas.first { $0.code.caseInsensitiveCompare(code) == .orderedSame }
-    }
-
-    func areaOrFallback(code: String) -> LocationsArea? {
-        area(code: code) ?? areas.first
     }
 
     func location(code: String) -> LocationsLocation? {
@@ -142,7 +115,7 @@ struct LocationsWarehouse: Hashable, Sendable {
     }
 
     @discardableResult
-    mutating func move(from source: String, to target: String, quantities: [String: Double], removeFromSource: Bool) -> Double {
+    mutating func move(from source: String, to target: String, quantities: [String: Double], removing: Set<String>) -> Double {
         guard let sourceIndex = index(of: source), let targetIndex = index(of: target), sourceIndex != targetIndex else { return 0 }
         var moved: Double = 0
         for (reference, requested) in quantities.sorted(by: { $0.key < $1.key }) {
@@ -166,7 +139,7 @@ struct LocationsWarehouse: Hashable, Sendable {
                 }
                 moved += quantity
             }
-            if removeFromSource, locations[sourceIndex].slots[slotIndex].quantity == 0 {
+            if removing.contains(reference), locations[sourceIndex].slots[slotIndex].quantity == 0 {
                 locations[sourceIndex].slots.remove(at: slotIndex)
             }
         }

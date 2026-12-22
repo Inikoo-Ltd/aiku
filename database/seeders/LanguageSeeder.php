@@ -58,18 +58,7 @@ class LanguageSeeder extends Seeder
             'uk'      => 'Українська',
         ];
 
-        /*
-        $ch = curl_init();
-        curl_setopt($ch, CURLOPT_URL, "https://api.poeditor.com/v2/languages/available");
-        curl_setopt($ch, CURLOPT_POSTFIELDS, [
-            'api_token' => config('app.po_editor_api_key'),
-        ]);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
-        $response = json_decode(curl_exec($ch));
-        curl_close($ch);
-        $languages=$response->result->languages;
-        Storage::disk('datasets')->put('datasets/languages.json', json_encode($languages));
-        */
+        // languages.json is the list POEditor returns from https://api.poeditor.com/v2/languages/available
         $languages = json_decode(Storage::disk('datasets')->get('languages.json'));
 
         // Build a quick lookup of available flag filenames in public/flags (e.g., 'ae.png')

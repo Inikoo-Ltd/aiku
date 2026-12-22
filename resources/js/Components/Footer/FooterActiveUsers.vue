@@ -40,7 +40,6 @@ const layout = useLayoutStore()
                 <FooterTab tabName="activeUsers" pinTab>
                     <template #default>
                         <div class="max-h-64 overflow-y-auto">
-                            <!-- <template v-for="aade in 5"> -->
                                 <Link v-for="(dataUser, index) in useLiveUsers().liveUsers"
                                     :href="dataUser.current_page?.url || '#'"
                                     class="flex items-center py-1 px-2 gap-x-1.5 hover:bg-gray-300/10"
@@ -62,11 +61,7 @@ const layout = useLayoutStore()
                                             </Transition>
                                         </div>
                                     </div>
-                                    <!-- <span v-if="dataUser.loggedIn" class="text-gray-800">{{ dataUser.route?.name ? ctrans(dataUser.route.label ?? '') : '' }}</span>
-                                            <span v-else-if="getAwayStatus(dataUser.last_active)" class="text-gray-800">{{ getAwayStatus(dataUser.last_active) ? 'Away' : '' }}</span> -->
-                                    <!-- <span v-if="dataUser.route.subject" class="text-gray-300">{{ dataUser.route.subject }}</span> -->
                                 </Link>
-                            <!-- </template> -->
                             
                         </div>
                     </template>

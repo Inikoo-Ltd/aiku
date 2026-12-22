@@ -285,10 +285,6 @@ watch(visible, (isVisible) => {
 						</li>
 					</ul>
 				</span>
-				<!-- <pre>
-					{{ currentPageDetail }}
-					{{ template }}
-				</pre> -->
 			</div>
 
 			<div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-3 gap-2">

@@ -38,13 +38,6 @@ const requestedBy = ref<string>("")
 const creditNoteReasons = ['pay_for_shipping', 'pay_for_product', 'compensate_customer']
 const canIssueCreditNote = computed(() => creditNoteReasons.includes(increaseReason.value ?? ''))
 
-// const increase = ref([
-// 	{ name: "Pay for the shipping of a return", type: "pay_return" },
-// 	{ name: "Compensate Customer", type: "compensation" },
-// 	{ name: "Transfer from other customer account", type: "transfer_out" },
-// 	{ name: "Other Reason", type: "remove_funds_other" },
-// ])
-
 const resetForm = () => {
     amount.value = null
     privateNote.value = ""

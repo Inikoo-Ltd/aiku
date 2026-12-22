@@ -40,8 +40,6 @@ const emit = defineEmits<{
     'add-to-basket': [product: Product]
 }>()
 
-// console.log(props.product);
-
 // Inject locale
 const locale = inject('locale', aikuLocaleStructure)
 const layout = inject('layout', retinaLayoutStructure)

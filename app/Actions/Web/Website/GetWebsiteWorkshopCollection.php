@@ -9,14 +9,12 @@
 
 namespace App\Actions\Web\Website;
 
-use App\Actions\Web\Webpage\Json\GetWebpagesWithCollection;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Web\WebBlockType\WebBlockCategoryScopeEnum;
 use App\Http\Resources\Catalogue\WebsiteDepartmentsResource;
 use App\Http\Resources\Catalogue\WorkshopSubDepartmentsResource;
 use App\Http\Resources\Web\WebBlockTypesResource;
-use App\Http\Resources\Web\WebpagesResource;
 use App\Models\Web\WebBlockType;
 use App\Models\Web\Website;
 use Illuminate\Support\Arr;
@@ -48,7 +46,6 @@ class GetWebsiteWorkshopCollection
             'departments'   => WebsiteDepartmentsResource::collection($departments),
             'subDepartments'   => WorkshopSubDepartmentsResource::collection($subDepartments),
             'layout'    => Arr::get($website->unpublishedCollectionSnapshot, 'layout.collection', []),
-            /* 'webpages'  => WebpagesResource::collection(GetWebpagesWithCollection::run($website)), */
             'autosaveRoute' => [
                 'name'       => 'grp.models.website.autosave.collection',
                 'parameters' => [

@@ -81,7 +81,6 @@ const headerJustifyClass = computed(() => {
 
 <template>
 
-    <!-- <pre>{{ cell?.icon }}</pre> -->
     <th v-show="!cell?.hidden" class="font-normal"
         :class="[
             cell?.type == 'avatar' || cell?.type == 'icon' ? 'thead-avatar px-5 w-1' : 'px-6 w-auto',
@@ -90,7 +89,6 @@ const headerJustifyClass = computed(() => {
     >
         <component :is="cell?.sortable ? 'button' : 'div'" class="py-1"
             :dusk="cell?.sortable ? `sort-${cell?.key}` : null" @click.prevent="onClick">
-            <!-- <slot name="pagehead" :data="{isCellNumber : isCellNumber, cell}"> -->
                 <div class="flex items-center justify-start"
                     :class="headerJustifyClass">
                     
@@ -156,7 +154,6 @@ const headerJustifyClass = computed(() => {
                             d="M41 288h238c21.4 0 32.1 25.9 17 41L177 448c-9.4 9.4-24.6 9.4-33.9 0L24 329c-15.1-15.1-4.4-41 17-41z" />
                     </svg>
                 </div>
-            <!-- </slot> -->
         </component>
     </th>
 </template>

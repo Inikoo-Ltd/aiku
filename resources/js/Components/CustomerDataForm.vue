@@ -2,15 +2,11 @@
 import { useForm } from '@inertiajs/vue3';
 import { ref, onMounted, nextTick, computed } from 'vue';
 import PureInput from '@/Components/Pure/PureInput.vue';
-// import RetinaShowIris from '@/Layouts/RetinaShowIris.vue';
 import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faAsterisk } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 library.add(faAsterisk)
-
-// Set default layout
-// defineOptions({ layout: RetinaShowIris });
 
 const props = defineProps({
   form: Object,

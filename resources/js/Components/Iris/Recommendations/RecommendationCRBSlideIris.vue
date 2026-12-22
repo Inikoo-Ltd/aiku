@@ -45,9 +45,6 @@ const isLoadingVisit = ref(false)
             </component>
 
             <!-- Section: code -->
-          <!--   <div class="text-xs text-gray-400 mb-2">
-                {{ product.code }}
-            </div> -->
 
             <!-- Section:  and date -->
             <div v-if="layout?.iris?.is_logged_in" class="mt-auto">

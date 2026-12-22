@@ -296,9 +296,6 @@ function removeFromContainer() {
 						</template>
 					</Button>
 					<Button type="red" key=3 full :icon="faExclamationTriangle" :label="ctrans('Take out of the container')" :loading="isRemoving" @click="removeFromContainer">
-						<!-- <template #icon>
-							<FontAwesomeIcon :icon="faExclamationTriangle" class="text-amber-500" fixed-width aria-hidden="true" />
-						</template> -->
 					</Button>
 				</div>
 			</template>

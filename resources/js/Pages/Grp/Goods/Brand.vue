@@ -45,7 +45,6 @@ const handleTabUpdate = (tabSlug) => useTabChange(tabSlug, currentTab);
 
 const component = computed(() => {
     const components = {
-        // showcase: StockShowcase,
         history: TableHistories,
     };
     return components[currentTab.value];

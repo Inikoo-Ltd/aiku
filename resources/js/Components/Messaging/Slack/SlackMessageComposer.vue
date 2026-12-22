@@ -452,7 +452,8 @@ const send = async (notifyEveryone = false) => {
                 idempotency_key: idempotencyKey,
                 notify_everyone: notifyEveryone,
             })).data
-        messageKey.clear(idempotencyKey)
+        messageKey.forget(sentFrom.channelId, sentFrom.threadTs)
+        unansweredSendKeys.delete(claim)
         saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
         if (hasFiles && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
         alsoToChannel.value = false
@@ -506,7 +507,7 @@ const schedule = async (local: string, notifyEveryone = false) => {
             notify_everyone: notifyEveryone,
             idempotency_key: idempotencyKey,
         })
-        scheduleKey.clear(idempotencyKey)
+        scheduleKey.forget(sentFrom.channelId, sentFrom.threadTs)
         pendingScheduleAt.value = null
         if (!isGone && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = withoutSent(text.value, scheduled)
         else saveDraft(sentFrom.channelId, sentFrom.threadTs, withoutSent(loadDraft(sentFrom.channelId, sentFrom.threadTs), scheduled))
@@ -542,7 +543,7 @@ watch(confirmingEveryone, (isAsking) => {
     insertText(textToConfirm.value)
     textToConfirm.value = null
 })
-const sendText = async (body: string, notifyEveryone = false) => {
+const sendText = async (body: string, notifyEveryone = false, isRetryOfRow = false) => {
     if (sending.value) return
     sending.value = true
     error.value = null
@@ -555,7 +556,8 @@ const sendText = async (body: string, notifyEveryone = false) => {
     try {
         const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key, notify_everyone: notifyEveryone })
         unansweredSendKeys.delete(claim)
-        if (isSecondTry) emit("recovered", body)
+        messageKey.clear(key)
+        if (isSecondTry && !isRetryOfRow) emit("recovered", body)
         emit("sent", data)
     } catch (e: any) {
         if (isGone || slackChannel !== props.channelId) {

@@ -52,12 +52,10 @@ class RepairCustomerClientFetch
     {
         $counter = 0;
 
-        //   $sevenDays = now()->subDays(120)->startOfDay();
         CustomerClient::where(
             'organisation_id',
             $this->organisationSource->organisation->id
         )->whereNotNull('source_id')
-    //        ->where('created_at', '>=', $sevenDays)
             ->orderBy('created_at', 'desc')
             ->chunk(
                 1000,

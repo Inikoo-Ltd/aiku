@@ -3,16 +3,15 @@ import SwiftUI
 struct InventorySkoListScreen: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
+    @Environment(ToastCenter.self) private var toasts
     @State private var scope: InventorySkoScope
     @State private var search = ""
     @State private var isFiltering = false
     @State private var isScanning = false
-    @State private var focusAfterScan = false
     @State private var lookupMessage: String?
     @FocusState private var isSearchFocused: Bool
     @State private var warehouseStore = WarehouseStore.shared
     @State private var feed = InventorySkoListFeed()
-    private let store = InventoryStore.shared
 
     init(scope: InventorySkoScope = .current) {
         _scope = State(initialValue: scope)
@@ -33,45 +32,17 @@ struct InventorySkoListScreen: View {
         ) {
             ModuleTabs(.inventory, current: .skos)
         } content: {
-            InventoryScopeChips(
-                options: InventorySkoScope.chipScopes,
-                selection: scope,
-                title: \.title,
-                count: { option in
-                    guard option != .all else { return nil }
-                    if warehouse != nil {
-                        return feed.counts.map { option.count(in: $0) }.flatMap(nonZero)
-                    }
-                    return nonZero(store.count(scope: option))
-                },
-                onSelect: { scope = $0 }
-            )
-            if !isAbnormalities {
-                SearchWithFilter(filterCount: warehouse == nil ? store.filter.activeCount : feed.filter.activeCount, onFilter: { isFiltering = true }) {
-                    InventorySearchField(
-                        text: $search,
-                        placeholder: "Code, name or supplier product code",
-                        isFocused: $isSearchFocused,
-                        onScan: { scan() },
-                        onSubmit: { lookUpTypedCode() }
-                    )
-                }
-            }
-            if let lookupMessage {
-                InlineAlert(tone: .warn, title: lookupMessage) { EmptyView() }
-            }
-            if warehouse != nil {
-                liveList
+            if warehouse == nil {
+                InventoryNoWarehouseState()
             } else {
-                sampleList
+                listContent
             }
-            HelperText(isAbnormalities
-                ? "SKOs in the Abnormality state. Negative stocks are listed from the inventory dashboard."
-                : warehouse == nil
-                    ? "Stock is in SKOs (stock keeping outers). Quantity status: excess, ideal, low, critical, out of stock, error."
-                    : "Stock is in SKOs (stock keeping outers). The figure on the right is the stock available.")
         }
         .screenRefreshable {
+            guard let request else { return }
+            await feed.reload(request)
+        }
+        .reloadOnReturnToApp {
             guard let request else { return }
             await feed.reload(request)
         }
@@ -103,55 +74,57 @@ struct InventorySkoListScreen: View {
                 .task {
                     await feed.loadFamilyOptions(warehouseID: warehouse.id)
                 }
-            } else {
-                InventoryFilterSheet(
-                    initial: store.filter,
-                    families: store.families,
-                    resultCount: { filter in
-                        InventorySkoQuery.results(store.skos, scope: scope, filter: filter, search: search).count
-                    },
-                    onApply: { filter in
-                        store.filter = filter
-                        isFiltering = false
-                    }
-                )
             }
         }
-        .fullScreenCover(isPresented: $isScanning, onDismiss: focusSearchIfNeeded) {
-            InventoryScanCover(
+        .hardwareScanner(isEnabled: warehouse != nil && !isFiltering && !isScanning) { code in
+            lookUpScanned(code)
+        }
+        .fullScreenCover(isPresented: $isScanning) {
+            StockScanCover(
                 kicker: L10n.format("SKOs · %@", session.warehouseLabel),
-                onClose: { isScanning = false },
-                onScan: {
-                    isScanning = false
-                    router.open(InventoryRoute.sko(reference: store.skos[0].reference))
-                },
-                onTypeCode: {
-                    focusAfterScan = true
-                    isScanning = false
-                }
-            )
+                title: "Scan SKO",
+                hint: "Point at the SKO barcode",
+                onClose: { isScanning = false }
+            ) { code in
+                isScanning = false
+                lookUpScanned(code)
+            }
         }
     }
 
     @ViewBuilder
-    private var sampleList: some View {
-        let skos = store.results(scope: scope, search: isAbnormalities ? "" : search)
-        if skos.isEmpty {
-            emptyState(filterCount: store.filter.activeCount) {
-                store.filter = InventorySkoFilter()
-            }
-        } else {
-            CardList(skos) { sko in
-                InventorySkoRow(
-                    reference: sko.reference,
-                    chip: sko.listChip,
-                    subtitle: sko.listSubtitle,
-                    quantity: sko.isAbnormal ? nil : sko.stock
-                ) {
-                    router.open(InventoryRoute.sko(reference: sko.reference))
-                }
+    private var listContent: some View {
+        InventoryScopeChips(
+            options: InventorySkoScope.chipScopes,
+            selection: scope,
+            title: \.title,
+            count: { option in
+                guard option != .all else { return nil }
+                return feed.counts.map { option.count(in: $0) }.flatMap(nonZero)
+            },
+            onSelect: { scope = $0 }
+        )
+        if !isAbnormalities {
+            SearchWithFilter(filterCount: feed.filter.activeCount, onFilter: { isFiltering = true }) {
+                InventorySearchField(
+                    text: $search,
+                    placeholder: "Code, name or supplier product code",
+                    isFocused: $isSearchFocused,
+                    onScan: { isScanning = true },
+                    onSubmit: { lookUpTypedCode() }
+                )
             }
         }
+        if let code = feed.lookingUpCode {
+            InlineAlert(tone: .info, title: L10n.format("Looking up %@…", code))
+        }
+        if let lookupMessage {
+            InlineAlert(tone: .warn, title: lookupMessage) { EmptyView() }
+        }
+        liveList
+        HelperText(isAbnormalities
+            ? "SKOs in the Abnormality state. Negative stocks are listed from the inventory dashboard."
+            : "Stock is in SKOs (stock keeping outers). The figure on the right is the stock available.")
     }
 
     @ViewBuilder
@@ -173,7 +146,7 @@ struct InventorySkoListScreen: View {
             }
         } else {
             CardList(feed.items) { item in
-                InventorySkoRow(reference: item.reference, chip: item.chip, subtitle: item.subtitle, quantityText: item.quantityText, location: item.location) {
+                InventorySkoRow(reference: item.reference, chip: item.chip, subtitle: item.subtitle, quantityText: item.quantityText, location: item.location, imageURL: item.imageURL) {
                     open(item)
                 }
             }
@@ -206,11 +179,24 @@ struct InventorySkoListScreen: View {
         }
     }
 
-    private func scan() {
-        if warehouse != nil {
-            router.select(.scan)
-        } else {
-            isScanning = true
+    private func lookUpScanned(_ code: String) {
+        guard let warehouse else { return }
+        Task {
+            showScan(await feed.lookUpScan(code, warehouseID: warehouse.id))
+        }
+    }
+
+    private func showScan(_ outcome: InventorySkoScanOutcome?) {
+        switch outcome {
+        case .open(let id):
+            router.open(InventoryRoute.skoID(id: id))
+        case .noMatch(let code):
+            ScanFeedback.shared.rejected()
+            toasts.show(L10n.format("No SKO for %@", code), tone: .info)
+        case .failed(_, let message):
+            toasts.show(message, tone: .danger)
+        case nil:
+            break
         }
     }
 
@@ -231,11 +217,5 @@ struct InventorySkoListScreen: View {
 
     private func nonZero(_ value: Int) -> Int? {
         value > 0 ? value : nil
-    }
-
-    private func focusSearchIfNeeded() {
-        guard focusAfterScan else { return }
-        focusAfterScan = false
-        isSearchFocused = true
     }
 }

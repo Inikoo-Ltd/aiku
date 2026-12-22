@@ -38,6 +38,7 @@ use App\Http\Middleware\LogAikuPublicPageVisit;
 use App\Http\Middleware\LogRetinaApiRequest;
 use App\Http\Middleware\LogUserRequestMiddleware;
 use App\Http\Middleware\EncryptCookies;
+use App\Http\Middleware\EnsureSessionPassedSecondStep;
 use App\Http\Middleware\HandleMcpOauthAuthorization;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\HandleIrisInertiaRequests;
@@ -143,6 +144,7 @@ class Kernel extends HttpKernel
             EnsureFrontendRequestsAreStateful::class,
             SubstituteBindings::class,
             ApiBindGroupInstance::class,
+            EnsureSessionPassedSecondStep::class,
             AddFrameOptionsHeader::class
         ],
 

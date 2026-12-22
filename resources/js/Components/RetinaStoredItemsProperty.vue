@@ -55,7 +55,6 @@ const onDelete = (data : { id : ''}) => {
 }
 
 const sendToServer = async (data: {}, replaceData?: boolean, onSavedSuccess?: () => void) => {
-    // console.log('-=-=-=-=', props.saveRoute.name, props.saveRoute.parameters)
     router.post(route(props.saveRoute.name, props.saveRoute.parameters), replaceData ? data : { stored_item_ids: data }, {
         onError: (e) => {
             form.errors = {

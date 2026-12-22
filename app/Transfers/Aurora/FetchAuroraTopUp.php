@@ -51,8 +51,6 @@ class FetchAuroraTopUp extends FetchAurora
 
         if ($payment->customer_id != $customer->id) {
             dd('error top up (customer)');
-            //$payment->customer_id = $customer->id;
-            //$payment->save();
         }
 
 

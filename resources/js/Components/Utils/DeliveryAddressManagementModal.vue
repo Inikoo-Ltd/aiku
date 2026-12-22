@@ -108,7 +108,6 @@ const onSubmitEditAddress = (address: Address) => {
       onFinish: () => {
         isSubmitAddressLoading.value = false;
         isCreateNewAddress.value = false;
-        // isModalAddress.value = false
         isEditAddress.value = false;
         
       },
@@ -314,7 +313,6 @@ const onDeleteAddress = (addressID: number) => {
               :class="addresses.current_selected_address_id == homeAddress?.id ? 'bg-green-100' : 'bg-gray-100'"
 
               >
-                <!-- {{ homeAddresses.id }} -->
                 <div class="flex gap-x-1 items-center relative">
                   <div class="font-semibold text-sm whitespace-nowrap">
                     <FontAwesomeIcon icon="fal fa-house" class="" v-tooltip="'Contact Address'" fixed-width aria-hidden="true" />
@@ -360,7 +358,6 @@ const onDeleteAddress = (addressID: number) => {
                                         selectedAddress?.id == address.id ? 'ring-2 ring-offset-4 ring-indigo-500' : 'ring-1 ring-gray-300 '
                                     ]"
               >
-                <!-- {{ address.id }} -->
                 <div class="flex justify-between border-b border-gray-300 px-3 py-2"
                 :class="addresses.current_selected_address_id == address.id ? 'bg-green-100' : 'bg-gray-100'"
 

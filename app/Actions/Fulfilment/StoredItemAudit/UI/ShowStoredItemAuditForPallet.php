@@ -156,10 +156,6 @@ class ShowStoredItemAuditForPallet extends OrgAction
                     $request->route()->getName(),
                     $request->route()->originalParameters()
                 ),
-                // 'navigation' => [
-                //     'previous' => $this->getPrevious($palletReturn, $request),
-                //     'next'     => $this->getNext($palletReturn, $request),
-                // ],
                 'pageHead'    => [
                     'title'         => __('Audit'),
                     'model'         => __('Pallet'),

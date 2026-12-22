@@ -520,24 +520,3 @@ struct GoodsInLoadingScreen: View {
         }
     }
 }
-
-struct GoodsInAccessGate<Content: View>: View {
-    let isAllowed: (MobileWarehouse.Abilities) -> Bool
-    var permission = "incoming.view"
-    @ViewBuilder let content: Content
-    @State private var warehouseStore = WarehouseStore.shared
-
-    var body: some View {
-        if let warehouse = warehouseStore.selected {
-            if isAllowed(warehouse.can) {
-                content
-            } else {
-                SystemNoAccessView(module: "Goods in", warehouse: warehouse.name, permission: permission)
-            }
-        } else {
-            AppScreen(title: "Goods in") {
-                GoodsOutSkeletonCard(rows: 3)
-            }
-        }
-    }
-}

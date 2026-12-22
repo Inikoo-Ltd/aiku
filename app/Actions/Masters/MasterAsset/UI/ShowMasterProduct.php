@@ -345,15 +345,8 @@ class ShowMasterProduct extends OrgAction
                 MasterAssetTabsEnum::HISTORY->value => $this->tab == MasterAssetTabsEnum::HISTORY->value ?
                     fn () => HistoryResource::collection(IndexHistory::run($masterAsset, MasterAssetTabsEnum::HISTORY->value))
                     : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($masterAsset, MasterAssetTabsEnum::HISTORY->value))),
-
-
-                // MasterAssetTabsEnum::PRODUCTS->value => $this->tab == MasterAssetTabsEnum::PRODUCTS->value ?
-                //     fn () => ProductsResource::collection(IndexProductsInMasterProduct::run($masterAsset, MasterAssetTabsEnum::PRODUCTS->value))
-                //     : Inertia::optional(fn () => ProductsResource::collection(IndexProductsInMasterProduct::run($masterAsset, MasterAssetTabsEnum::PRODUCTS->value))),
-
             ]
         )
-            // ->table(IndexProductsInMasterProduct::make()->tableStructure(prefix: MasterAssetTabsEnum::PRODUCTS->value, masterAsset: $masterAsset))
             ->table(IndexMasterAssetTimeSeries::make()->tableStructure(MasterAssetTabsEnum::SALES->value))
             ->table(IndexMailshots::make()->tableStructure($masterAsset))
             ->table(IndexTradeUnitsInMasterProduct::make()->tableStructure(prefix: MasterAssetTabsEnum::TRADE_UNITS->value))

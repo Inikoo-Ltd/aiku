@@ -126,7 +126,7 @@ final class PickingSessionStore {
     }
 
     private func enqueue(_ scan: PendingScan) {
-        pendingScans.append(scan)
+        pendingScans.append(scan.withClientRequestID(GoodsOutNoteAction.newClientRequestID()))
         queuedScans = pendingScans.count + (scanTask == nil ? 0 : 1)
         guard scanTask == nil else { return }
         scanTask = Task { [weak self] in
@@ -141,9 +141,9 @@ final class PickingSessionStore {
             do {
                 switch scan {
                 case .pick(let body):
-                    onPicked(body, try await service.scanPick(sessionID, body))
+                    onPicked(body, try await GoodsOutRetry.onceIfUnreachable { try await service.scanPick(sessionID, body) })
                 case .pack(let body):
-                    onPacked(body, try await service.scanPack(sessionID, body))
+                    onPacked(body, try await GoodsOutRetry.onceIfUnreachable { try await service.scanPack(sessionID, body) })
                 }
             } catch {
                 let message = PickingSessionErrorText.message(error)
@@ -193,7 +193,9 @@ final class PickingSessionStore {
         log(body.barcode, isPicked ? .done : .refused, outcome.result.message)
 
         if !isPicked {
-            scanMissed()
+            if status != PickingSessionScanStatus.nothingChanged {
+                scanMissed()
+            }
             if let message = outcome.result.message, !message.isEmpty {
                 event = .feedback(message, status == PickingSessionScanStatus.nothingChanged ? .info : .danger)
             }
@@ -244,7 +246,9 @@ final class PickingSessionStore {
         log(body.barcode, isPacked ? .done : .refused, outcome.result.message)
 
         if !isPacked {
-            scanMissed()
+            if status != PickingSessionScanStatus.nothingChanged {
+                scanMissed()
+            }
             if let message = outcome.result.message, !message.isEmpty {
                 event = .feedback(message, status == PickingSessionScanStatus.nothingChanged ? .info : .danger)
             }
@@ -274,6 +278,17 @@ private enum PendingScan {
     var barcode: String {
         switch self {
         case .pick(let body), .pack(let body): body.barcode
+        }
+    }
+
+    func withClientRequestID(_ id: String) -> PendingScan {
+        switch self {
+        case .pick(var body):
+            body.clientRequestId = id
+            return .pick(body)
+        case .pack(var body):
+            body.clientRequestId = id
+            return .pack(body)
         }
     }
 }

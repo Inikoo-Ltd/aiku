@@ -31,25 +31,17 @@ const isLoading = ref(false)
 
 onMounted(() => {
     isTopMenuActive.value = true;
-    // console.log('NavigationSimple.vue', props.navKey, props.nav)
 });
 
 onUnmounted(() => {
     isTopMenuActive.value = false;
 });
 
-// Check if this route has nav.root
-// const isRouteActive = () => {
-//     return (layout.currentRoute).includes(props.nav.root || 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')  // 'aaaa' so it will return false
-// }
-
 const activeClass = `bg-[${layout.app?.theme[3]}] text-[${layout.app?.theme[0]}]`
 const inactiveClass = `bg-[${layout.app?.theme[4]}] text-[${layout.app?.theme[1]}]`
 </script>
 
 <template>
-    <!-- {{ layout.app?.theme }} -->
-    <!-- <div class="text-xxs">{{ layout.currentRoute }} <br> {{ nav.route.name }}</div> -->
     <Link :href="nav?.route?.name ? route(nav.route?.name, nav?.route?.parameters) : '#'"
         class="group flex items-center px-2 text-[16px] md:text-sm gap-x-2" :class="[
             isNavigationActive(layout.currentRoute, props.nav.root)

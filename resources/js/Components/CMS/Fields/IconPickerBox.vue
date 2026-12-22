@@ -27,7 +27,6 @@ const props = withDefaults(
 // Set fallback default if model is undefined
 const resolvedModel = computed({
   get() {
-    // return model.value ?? ['fal', 'user']
     return model.value ?? null
   },
   set(val) {

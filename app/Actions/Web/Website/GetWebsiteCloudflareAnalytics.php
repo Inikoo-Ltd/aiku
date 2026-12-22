@@ -137,9 +137,6 @@ class GetWebsiteCloudflareAnalytics extends OrgAction
             case 'performance':
                 data_set($modelData, 'filter', $partialFilterPerfAnalytics);
                 return $this->getRumPerfAnalyticsTopNs($modelData);
-                // case 'webVitals':
-                //     $rumAnalyticsTopNsPromise = async(fn () => $this->getRumWebVitalsTop($modelData));
-                //     break;
             case 'pageViews':
             case 'visits':
                 $rumAnalyticsTopNsPromise = async(fn () => $this->getRumAnalyticsTopNs($modelData));

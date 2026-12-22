@@ -16,4 +16,10 @@ return [
      * read-write application user.
      */
     'sql_read_only_user' => env('DB_READ_ONLY_USERNAME'),
+
+    /*
+     * Browser clients on any origin may call the MCP addresses, as config/cors.php
+     * already allows: every call needs a bearer token, never a cookie.
+     */
+    'allowed_origins' => ['*'],
 ];

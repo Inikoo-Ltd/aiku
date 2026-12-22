@@ -167,7 +167,6 @@ const onChangeQuantity = (idStoredItemAuditDelta: number | null, quantity: numbe
             onFinish: () => {
                 set(isLoadingQuantity, `${idStoredItemAuditDelta}`, false)
                 set(isStoredItemEdited, [`id${idStoredItemAuditDelta?.toString()}`], true)
-                // isStoredItemEdited["1"]["256"] = true
             }
         }
     )
@@ -189,11 +188,6 @@ const isModalOpened = ref(false)
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead">
         <template #button-add-sku="{ }">
-            <!-- <Button
-                :label="ctrans('Add SKO')"
-                icon="fal fa-plus"
-                type="secondary"
-            /> -->
 
             <StoredItemsProperty
                 :pallet="pallet?.data"
@@ -214,7 +208,6 @@ const isModalOpened = ref(false)
                 </template>
 
                 <template #modal="{ form, sendToServer, closeModal }">
-                    <!-- <pre>{{ item.id }}</pre> -->
                     <CreateStoredItems :storedItemsRoute="storedItemsRoute" :form="form" @onSave="() => sendToServer(
                         {
                             pallet_id: pallet?.data?.id,
@@ -227,15 +220,6 @@ const isModalOpened = ref(false)
             </StoredItemsProperty>
         </template>
     </PageHeading>
-
-    <!-- <div class="grid grid-cols-2 h-fit lg:max-h-64 w-full lg:justify-center border-b border-gray-300">
-        <BoxNote
-            v-for="(note, index) in notes_data"
-            :key="index + note.label"
-            :noteData="note"
-            :updateRoute="route_list.update"
-        />
-    </div> -->
 
     <BoxAuditStoredItems isHidePalletCount :auditData="data.data" :boxStats="fulfilment_customer" />
     
@@ -263,20 +247,8 @@ const isModalOpened = ref(false)
 
         <Column field="action" header="Actions" class="">
             <template #body="{ data }">
-                <!-- <pre>{{ data }}</pre>
-                stored_item_audit_id: {{ data.stored_item_audit_id || '-' }} <br />
-                stored_item_id: {{ data.stored_item_id || '-' }} <br />
-                audit_type: {{ data.audit_type || '-' }} <br />
-                stored_item_audit_delta_id: {{ data.stored_item_audit_delta_id || '-' }} <br /> -->
-                <!-- edit_block: {{ edit_block(data.audit_type, data.is_edit, !!get(isStoredItemEdited, [`id${data.stored_item_audit_delta_id?.toString()}`], false)) }} -->
 
-                <!-- <pre>{{ props.route_list?.stored_item_audit_delta?.store }}</pre>
-                <pre>{{ data }}</pre> -->
                 <div class="relative">
-                    <!-- <div 
-                        class="z-10 opacity-60 absolute w-full h-full top-0 left-0">
-                        <div class="skeleton h-full w-full"></div>
-                    </div> -->
 
 
                     <div class="flex gap-x-2.5 items-center w-64">
@@ -325,9 +297,6 @@ const isModalOpened = ref(false)
                                             </div>
                                             
                                             <div class="text-center tabular-nums border border-transparent hover:border-dashed hover:border-gray-300 group-focus:border-dashed group-focus:border-gray-300">
-                                                <!-- {{ data.audited_quantity }}
-                                                {{ data.new_quantity }}
-                                                {{ data.quantity }} -->
                                                 <InputNumber
                                                     :modelValue="data.stored_item_audit_delta_id ? data.audited_quantity : (data.new_quantity ?? data.quantity) ||   edit_block(data.audit_type, data.is_edit, !!get(isStoredItemEdited, [`id${data.stored_item_audit_delta_id?.toString()}`], false)) =='edit'  "
                                                     @update:modelValue="(e) => (
@@ -398,14 +367,6 @@ const isModalOpened = ref(false)
 
                         <LoadingIcon v-if="get(isLoadingQuantity, [data.stored_item_audit_delta_id], false) || get(isLoadingUnselect, [data.stored_item_audit_delta_id], false)" class="-ml-1 text-xs" />
 
-                        <!-- {{ isStoredItemEdited }} -->
-
-                        <!-- <FontAwesomeIcon v-tooltip="ctrans('Close')"
-                            @click="() => set(statesBoxEdit, `${data.id}`, false)"
-                            icon='fal fa-arrow-to-left'
-                            class='py-1 px-1 transition-all cursor-pointer text-gray-400 hover:text-gray-700'
-                            :class="get(statesBoxEdit, `${data.id}`, false) ? '' : 'hidden'"
-                            fixed-width aria-hidden='true' /> -->
                     </div>
                 </div>
             </template>
@@ -441,11 +402,6 @@ const isModalOpened = ref(false)
     </div>
 
 
-    <!-- <pre>{{ pallet }}</pre> -->
-
-    <!-- <div v-else class="text-gray-400">
-
-    </div> -->
 </template>
 
 <style scoped>

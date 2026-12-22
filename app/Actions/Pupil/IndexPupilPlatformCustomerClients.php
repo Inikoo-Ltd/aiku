@@ -181,8 +181,6 @@ class IndexPupilPlatformCustomerClients extends RetinaAction
                         'icon'  => ['fal', 'fa-user-friends'],
                         'title' => __('Customer client')
                     ],
-                    // 'actions' => $actions
-
                 ],
                 'data'               => CustomerClientResource::collection($customerClients),
                 'upload_spreadsheet' => $spreadsheetRoute

@@ -25,7 +25,6 @@ class StoreStockDeliveryItemBySelectedPurchaseOrderTransaction
             $items[] = StoreStockDeliveryItem::run($stockDelivery, $item->historicSupplierProduct, $item->orgStock, [
                 'group_id'            => $item->group_id,
                 'supplier_product_id' => $item->supplier_product_id,
-                // 'unit_price'          => $item->net_amount,
                 'unit_quantity'       => $item->quantity_ordered
             ]);
         }

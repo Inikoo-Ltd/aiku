@@ -89,14 +89,8 @@ const destroy = () => {
 
 		<template #footer>
 			<Button type="tertiary" :label="ctrans('Cancel')" icon="fal fa-times" @click="visible = false">
-				<!-- <template #icon>
-					<FontAwesomeIcon class="text-red-500" fixed-width aria-hidden="true" />
-				</template> -->
 			</Button>
 			<Button type="red" :label="submitLabel ?? ctrans('Yes, delete container')" icon="fal fa-trash-alt" :disabled="!isAccepted" :loading="isDeleting" @click="destroy">
-				<!-- <template #icon>
-					<FontAwesomeIcon  class="text-amber-500" fixed-width aria-hidden="true" />
-				</template> -->
 			</Button>
 		</template>
 	</Dialog>

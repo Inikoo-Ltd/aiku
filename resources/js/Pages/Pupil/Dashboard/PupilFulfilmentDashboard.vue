@@ -125,10 +125,6 @@ const optionRadio = [
         value: 'items_storage',
         label: ctrans('Dropshipping')
     },
-    /*    {
-            value: 'dropshipping',
-            label: ctrans('Dropshipping')
-        },*/
 ]
 
 const isLoading = ref<string | boolean>(false)
@@ -186,7 +182,6 @@ const isLoadingButtonRentalAgreement = ref(false)
             <!-- Section: Recurring Bills -->
             <div v-if="data?.recurring_bill"
                 class="block group relative w-full gap-x-2 border border-gray-300 px-4 py-4 rounded-lg mb-4">
-                <!-- <FontAwesomeIcon icon='fal fa-receipt' class='text-3xl text-gray-400' fixed-width aria-hidden='true' /> -->
                 <div class="pl-2 leading-none text-lg" :style="{
                     borderLeft: `4px solid ${layout.app.theme[0]}`
                 }">
@@ -213,15 +208,6 @@ const isLoadingButtonRentalAgreement = ref(false)
 
                 <div class="pl-1 mt-6 w-full flex items-end justify-between">
                     <div class="flex h-fit">
-                        <!-- <Tag :theme="data.recurring_bill.status === 'current' ? 3 : undefined" size="xxs">
-                            <template #label>
-                                <FontAwesomeIcon v-if="data.recurring_bill.status === 'current'"
-                                    icon='fas fa-circle' class='text-green-500 animate-pulse text-[7px]' fixed-width
-                                    aria-hidden='true' />
-                                <span class="capitalize">{{ data.recurring_bill.status === 'current' ? 'Active' :
-                                    'Past' }}</span>
-                            </template>
-                        </Tag> -->
                     </div>
                 </div>
             </div>
@@ -255,13 +241,6 @@ const isLoadingButtonRentalAgreement = ref(false)
 
                 <div v-else class="text-center py-16">
                     <div class="text-gray-500 text-xs mb-1">The rental agreement is not created yet.</div>
-                    <!-- <Link
-                        :href="route(data.rental_agreement.createRoute.name, data.rental_agreement.createRoute.parameters)"
-                        @start="() => isLoadingButtonRentalAgreement = true"
-                        @cancel="() => isLoadingButtonRentalAgreement = false">
-                    <Button type="secondary" label="Create Rental Agreement"
-                        :loading="isLoadingButtonRentalAgreement" />
-                    </Link> -->
                 </div>
             </div>
         </div>

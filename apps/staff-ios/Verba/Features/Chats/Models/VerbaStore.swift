@@ -847,6 +847,11 @@ final class VerbaStore {
             )
             message.isGap = slackMessage.isGap
             message.isChangeable = slackMessage.isChangeable
+            message.isSystem = slackMessage.isSystem
+            message.hasAudioFile = slackMessage.hasAudioFile
+            if let ts = row.ts {
+                slackTSByMessageID[message.id] = ts
+            }
             mapped.append(VerbaDatedMessage(date: VerbaRemote.date(row.sentAt), message: message))
         }
         return mapped
@@ -2661,15 +2666,37 @@ final class VerbaStore {
         chats.filter { $0.kind != .alerts && $0.ulid != nil && $0.isMember && !$0.isArchived }
     }
 
-    func forward(_ message: VerbaMessage, to chatID: String) async -> String? {
+    func forward(_ message: VerbaMessage, from sourceChatID: String, to chatID: String) async -> String? {
         let refusal = L10n.text("The message was not forwarded")
-        guard message.id > 0, !message.isSlack, let ulid = chat(chatID)?.ulid else { return refusal }
+        guard let ulid = chat(chatID)?.ulid else { return refusal }
         do {
-            try await api.forward(messageID: message.id, to: ulid)
+            if message.isSlack {
+                guard canForwardSlack(message, in: sourceChatID), let source = slackForwardSource(message.id, in: sourceChatID) else { return refusal }
+                try await api.forwardSlack(channelID: source.channelID, ts: source.ts, to: ulid)
+            } else {
+                guard message.id > 0 else { return refusal }
+                try await api.forward(messageID: message.id, to: ulid)
+            }
             return nil
         } catch {
             return error.shownReason(orElse: refusal)
         }
+    }
+
+    func canForwardSlack(_ message: VerbaMessage, in chatID: String) -> Bool {
+        guard message.isSlack, !message.isDeleted, !message.isSystem, !message.isGap else { return false }
+        guard message.delivery != .sending, message.delivery != .failed else { return false }
+        guard message.voiceURL == nil, !message.hasAudioFile else { return false }
+        let hasTextOrFiles = !message.body.isEmpty || message.attachment != nil || !message.moreFiles.isEmpty
+        return hasTextOrFiles && slackForwardSource(message.id, in: chatID) != nil
+    }
+
+    private func slackForwardSource(_ messageID: Int, in chatID: String) -> (channelID: Int, ts: String)? {
+        if let target = slackTarget(messageID, in: chatID) {
+            return target
+        }
+        guard let channelID = directSlack[chatID]?.channelID, let ts = slackTSByMessageID[messageID] else { return nil }
+        return (channelID, ts)
     }
 
     func loadScheduled() async {

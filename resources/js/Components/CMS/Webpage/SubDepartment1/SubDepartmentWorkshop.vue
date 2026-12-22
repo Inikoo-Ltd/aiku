@@ -140,7 +140,6 @@ const textVisible = computed(() => {
     :class="screenClass"
     :style="getStyles(modelValue?.container?.properties, screenType)"
   >
-   <!--  <h2 class="text-2xl font-bold mb-6">Browse by sub-department:</h2> -->
     <div v-if="textVisible" v-html="title" class="mb-4"></div>
     <div v-if="modelValue?.sub_departments?.length">
       <div class="grid gap-4" :class="gridColsClass">

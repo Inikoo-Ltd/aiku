@@ -555,6 +555,7 @@ struct VerbaMessageActions: View {
         if isCopyOnly {
             VerbaSheet {
                 VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+                forwardRow
             }
         } else {
             actions
@@ -600,6 +601,9 @@ struct VerbaMessageActions: View {
     private var threadRows: some View {
         VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
         VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if let onForward {
+            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward)
+        }
         if hasTranslation {
             VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
         }
@@ -614,11 +618,9 @@ struct VerbaMessageActions: View {
     private var deskRows: some View {
         VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
         VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
-        if !message.isSlack {
-            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
-            if hasTranslation {
-                VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
-            }
+        forwardRow
+        if !message.isSlack, hasTranslation {
+            VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
         }
         markUnreadRow
         VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin ?? onDismiss)
@@ -628,6 +630,20 @@ struct VerbaMessageActions: View {
             VerbaSheetRow(systemImage: "clock.arrow.circlepath", title: "Edited versions", action: onEditedVersions)
         }
         ownRows
+    }
+
+    private var forwardAction: (() -> Void)? {
+        if message.isSlack {
+            return onForward
+        }
+        return onForward ?? onDismiss
+    }
+
+    @ViewBuilder
+    private var forwardRow: some View {
+        if let forwardAction {
+            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: forwardAction)
+        }
     }
 
     @ViewBuilder
@@ -659,9 +675,7 @@ struct VerbaMessageActions: View {
                 VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
             }
             VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
-            if !message.isSlack {
-                VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
-            }
+            forwardRow
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
             }

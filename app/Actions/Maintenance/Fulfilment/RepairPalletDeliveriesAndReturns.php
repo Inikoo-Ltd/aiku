@@ -17,7 +17,6 @@ use App\Actions\Fulfilment\RecurringBillTransaction\CalculateRecurringBillTransa
 use App\Actions\Fulfilment\RecurringBillTransaction\CalculateRecurringBillTransactionTemporalQuantity;
 use App\Actions\Fulfilment\RecurringBillTransaction\DeleteRecurringBillTransaction;
 use App\Actions\Fulfilment\RecurringBillTransaction\StoreRecurringBillTransaction;
-use App\Actions\Fulfilment\RecurringBillTransaction\UpdateRecurringBillTransaction;
 use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\PalletDelivery\PalletDeliveryStateEnum;
@@ -33,7 +32,6 @@ use App\Models\Fulfilment\Space;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Throwable;
 use Laravel\Nightwatch\Facades\Nightwatch;
 
 class RepairPalletDeliveriesAndReturns
@@ -45,7 +43,6 @@ class RepairPalletDeliveriesAndReturns
      */
     public function handle(): void
     {
-        //$this->fixSpacesInRecurringBill();
         $this->fixPalletDispatchedAt();
         $this->fixPalletDeliveryRecurringBill();
         $this->fixPalletDeliveryTransactionsRecurringBill();
@@ -128,11 +125,6 @@ class RepairPalletDeliveriesAndReturns
                         $startDate = $currentRecurringBill->start_date;
                     }
 
-                    //                   print_r( [
-                    //                       'start_date'                => $startDate,
-                    //                       'quantity'                  => 1
-                    //                   ]);
-
                     StoreRecurringBillTransaction::make()->action(
                         $currentRecurringBill,
                         $space,
@@ -148,7 +140,6 @@ class RepairPalletDeliveriesAndReturns
                     );
                 }
             } else {
-                // print "Ohh yes space $space->id\n";
             }
         }
     }
@@ -167,13 +158,10 @@ class RepairPalletDeliveriesAndReturns
         foreach ($pallets as $pallet) {
             $palletReturn = $pallet->palletReturn;
             if (!$palletReturn and !$pallet->dispatched_at) {
-                // print 'Pallet: '.$pallet->id.' dont have pallet return!!'."\n";
                 continue;
             }
 
             if (!$palletReturn) {
-                //print 'Pallet: '.$pallet->id.' dont have pallet return!!'."\n";
-                // dd($pallet);
                 continue;
             }
 
@@ -194,7 +182,6 @@ class RepairPalletDeliveriesAndReturns
 
                 if ($palletDate == 'no date' and $palledReturnDate != 'no date') {
                     print '===+++==== Pallet: Dispatch mismatch '.$pallet->id.' '.$palletDate.' -> '.$palledReturnDate."\n";
-                    //$pallet->update(['dispatched_at' => $palletReturn->dispatched_at]);
                 }
                 if ($palletDate != 'no date' and $palledReturnDate == 'no date') {
                     print 'Pallet: Big error Dispatch mismatch '.$pallet->id.' '.$palletDate.' -> '.$palledReturnDate."\n";
@@ -235,7 +222,6 @@ class RepairPalletDeliveriesAndReturns
 
                     if ($originalStartDate->ne($currentStartDay)) {
                         print 'PSD: '.$transaction->id.'  '.$originalStartDate->format('Y-m-d').' -> '.$currentStartDay->format('Y-m-d')."\n";
-                        //$transaction->update(['start_date' => $currentStartDay]);
                     }
                 }
             }
@@ -259,7 +245,6 @@ class RepairPalletDeliveriesAndReturns
                 if ($pallet->dispatched_at) {
                     if (!$transaction->end_date) {
                         print '***PED: Trans'.$transaction->id.' add   pallet id  '.$pallet->id.'  end day '.$pallet->dispatched_at->format('Y-m-d')."\n";
-                        //$transaction->update(['end_date' => $pallet->dispatched_at]);
                     } else {
                         $currentEndDay   = $transaction->end_date->startOfDay();
                         $originalEndDate = $currentEndDay;
@@ -273,7 +258,6 @@ class RepairPalletDeliveriesAndReturns
                         }
                     }
                 } elseif ($transaction->end_date) {
-                    //print 'PED: '.$transaction->id.'  pallet id  '.$pallet->id.'  set end day '.$transaction->end_date->format('Y-m-d')." to recurring bill end date  ".$recurringBill->end_date." \n";
                     $transaction->update(['end_date' => $recurringBill->end_date]);
                 }
             }
@@ -294,12 +278,6 @@ class RepairPalletDeliveriesAndReturns
 
                     if ($fulfilmentTransaction->quantity != $transaction->quantity) {
                         print "(todo) Fix Fulfilment Transaction Qty: $fulfilmentTransaction->id\n";
-                        //                        UpdateRecurringBillTransaction::make()->action(
-                        //                            $transaction,
-                        //                            [
-                        //                                'quantity' => $fulfilmentTransaction->quantity
-                        //                            ]
-                        //                        );
                     }
                 }
             });
@@ -427,7 +405,6 @@ class RepairPalletDeliveriesAndReturns
                 $currentRecurringBill = $palletDelivery->fulfilmentCustomer->currentRecurringBill;
                 if ($receivedDate->isAfter($currentRecurringBill->start_date)) {
                     print "Fix Pallet Delivery CRB: $palletDelivery->id\n";
-                    //$palletDelivery->update(['recurring_bill_id' => $currentRecurringBill->id]);
                 }
             }
         }
@@ -442,13 +419,7 @@ class RepairPalletDeliveriesAndReturns
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
-        //        try {
         $this->handle();
-        //        } catch (Throwable $e) {
-        //          $command->error($e->getMessage());
-
-        //          return 1;
-        //   }
 
         return 0;
     }

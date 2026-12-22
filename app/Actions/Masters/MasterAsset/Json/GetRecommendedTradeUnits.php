@@ -85,12 +85,6 @@ class GetRecommendedTradeUnits extends OrgAction
                     ->where('model_has_trade_units.model_type', $modelType)
                     ->whereIn('model_has_trade_units.model_id', $existingIds);
             });
-            // $queryBuilder->whereNotIn('trade_units.id', function ($subquery) use ($existingIds, $modelType) {
-            //     $subquery->select('trade_unit_id')
-            //         ->from('model_has_trade_units')
-            //         ->where('model_type', $modelType)
-            //         ->whereIn('model_id', $existingIds);
-            // });
         }
 
         return $queryBuilder

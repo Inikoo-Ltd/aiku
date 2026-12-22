@@ -7,19 +7,19 @@ struct GoodsOutDispatchTests {
     private let now = GoodsOutDateFormat.date(day: 10, hour: 12, minute: 0)
 
     private func sample(_ reference: String) -> GoodsOutDeliveryNote {
-        GoodsOutSampleData.notes.first { $0.reference == reference }!
+        GoodsOutFixtures.notes.first { $0.reference == reference }!
     }
 
     @Test func everyLaterSampleNoteHasParcelsAndShippedNotesHaveShipments() {
-        for note in GoodsOutSampleData.notes where note.state.isLaterState {
+        for note in GoodsOutFixtures.notes where note.state.isLaterState {
             #expect(!note.parcels.isEmpty, "\(note.reference) has no parcels")
             if note.state == .finalised || note.state == .dispatched, note.needsShipment {
                 #expect(!note.shipments.isEmpty, "\(note.reference) has no shipment")
             }
         }
-        #expect(GoodsOutSampleData.notes.contains { $0.state == .packed && $0.isCollection })
-        #expect(GoodsOutSampleData.notes.contains { $0.state == .packed && $0.shipsViaPlatform })
-        #expect(GoodsOutSampleData.notes.contains { $0.state == .packed && $0.needsShipment && !$0.shipsViaPlatform })
+        #expect(GoodsOutFixtures.notes.contains { $0.state == .packed && $0.isCollection })
+        #expect(GoodsOutFixtures.notes.contains { $0.state == .packed && $0.shipsViaPlatform })
+        #expect(GoodsOutFixtures.notes.contains { $0.state == .packed && $0.needsShipment && !$0.shipsViaPlatform })
     }
 
     @Test func packingNoteShowsWhatIsStillToPack() {
@@ -189,7 +189,7 @@ struct GoodsOutDispatchTests {
 
     @MainActor
     @Test func storeGetsThePlatformShipmentAndRestoresOnUndo() {
-        let store = GoodsOutStore(now: { GoodsOutDateFormat.date(day: 10, hour: 12, minute: 0) })
+        let store = GoodsOutStore.withFixtures(now: { GoodsOutDateFormat.date(day: 10, hour: 12, minute: 0) })
         let previous = store.getPlatformShipment("AR24822")
         #expect(store.note("AR24822")?.shipments.first?.shipper == "TikTok")
         #expect(store.note("AR24822")?.canFinalise == true)
@@ -199,11 +199,11 @@ struct GoodsOutDispatchTests {
 
     @MainActor
     @Test func onlyUsersWithRightsCanCancelAndNeverADispatchedNote() {
-        let blocked = GoodsOutStore(rights: GoodsOutRights(isDispatchingSupervisor: false, canEditOrders: false))
+        let blocked = GoodsOutStore.withFixtures(rights: GoodsOutRights(isDispatchingSupervisor: false, canEditOrders: false))
         #expect(blocked.cancel("AR24811") == nil)
         #expect(blocked.note("AR24811")?.state == .picking)
 
-        let store = GoodsOutStore()
+        let store = GoodsOutStore.withFixtures()
         #expect(store.cancel("AR24801") == nil)
         #expect(store.cancel("AR24811") != nil)
         #expect(store.note("AR24811")?.state == .cancelled)
@@ -212,9 +212,9 @@ struct GoodsOutDispatchTests {
 
     @MainActor
     @Test func packingQueueListsPickedNotesAndManualShipmentsKeepTheTypedTracking() {
-        let store = GoodsOutStore()
+        let store = GoodsOutStore.withFixtures()
         #expect(Set(store.packingQueue.map(\.reference)) == ["AR24813", "AR24790", "AR24842"])
-        let courier = store.otherShipperOptions.first { !$0.hasAPI }!
+        let courier = GoodsOutShipperOption(id: "local-courier", title: "[Local courier]", detail: "No API · tracking number by hand", hasAPI: false)
         #expect(store.addShipment("AR24835", shipper: courier, tracking: "") == nil)
         #expect(store.addShipment("AR24835", shipper: courier, tracking: " TRK-0099-1234 ") != nil)
         #expect(store.note("AR24835")?.shipments.last?.tracking == "TRK-0099-1234")
@@ -223,7 +223,7 @@ struct GoodsOutDispatchTests {
 
     @MainActor
     @Test func chatTasksAndAddressStayOnTheNote() {
-        let store = GoodsOutStore()
+        let store = GoodsOutStore.withFixtures()
         #expect(store.sendMessage("AR24815", text: "   ") == nil)
         store.sendMessage("AR24815", text: "Found the second pack")
         #expect(store.note("AR24815")?.messages.last?.isMine == true)
@@ -238,7 +238,7 @@ struct GoodsOutDispatchTests {
     }
 
     @Test func customsRowsFlagMissingTradeUnits() {
-        let rows = GoodsOutCustoms.rows(for: sample("AR24821"), tradeUnits: GoodsOutSampleData.tradeUnits)
+        let rows = GoodsOutCustoms.rows(for: sample("AR24821"), tradeUnits: GoodsOutFixtures.tradeUnits)
         #expect(rows.map(\.sko) == ["SKO-00412", "SKO-00733", "SKO-01187"])
         #expect(GoodsOutCustoms.missingCodes(rows) == ["SKO-01187"])
         #expect(rows[0].tradeUnitText == "Tariff 3301 29 · Origin GB · Lavender essential oil 10ml")

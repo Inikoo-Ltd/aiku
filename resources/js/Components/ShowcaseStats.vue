@@ -7,9 +7,6 @@
                 <FontAwesomeIcon v-if="stat.information" v-tooltip="stat.information" icon="fal fa-info-circle"
                     class="text-gray-400 hover:text-gray-600" fixed-width aria-hidden="true" />
             </dt>
-            <!-- <dd :class="[stat.changeType === 'negative' ? 'text-rose-600' : 'text-gray-700', 'text-xs font-medium']">
-                {{ stat.change }}
-            </dd> -->
             <dd class="w-full flex-none text-xl font-bold leading-8 tracking-tight text-indigo-700">{{ stat.value }}
             </dd>
         </div>

@@ -1,6 +1,5 @@
 <script setup lang='ts'>
 import Moveable from "vue3-moveable"
-// import { propertiesToHTMLStyle, onDrag, styleToString } from '@/Composables/usePropertyWorkshop'
 import { getStyles } from "@/Composables/styles"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faTimes } from '@fal'
@@ -25,12 +24,6 @@ const props = defineProps<{
                 duration: number
                 multi_text: string[]
             }
-            // button_1: {
-            //     text: string
-            //     container: {
-            //         properties: BlockProperties
-            //     }
-            // }
             countdown: {
                 date: string
                 expired_text?: string
@@ -181,12 +174,6 @@ const defaultContainerData = {
         "fontFamily": "'Raleway', sans-serif"
     },
     "isCenterHorizontal": false,
-    // "additional_style": {
-    //     display: "flex",
-    //     "justify-content": "center",
-    //     "align-items": "center",
-    //     "overflow": "hidden"
-    // }
 }
 
 // Data: Text, Button, Close Button
@@ -213,10 +200,6 @@ const componentDefaultData = {
     fields: defaultFieldsData,
     container_properties: defaultContainerData
 }
-
-// const onClickClose = () => {
-//     window.parent.postMessage('close_button_click', '*')
-// }
 
 
 const openFieldWorkshop = inject('openFieldWorkshop', ref<number | null>(null))
@@ -295,7 +278,6 @@ watch(
 );
 
 defineExpose({
-    // compiled_layout,
     fieldSideEditor
 })
 </script>

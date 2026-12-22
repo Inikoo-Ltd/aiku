@@ -168,11 +168,6 @@ const iconList: { [key: string]: string } = {
                             layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_warehouses.length === 1
                             || layout.agents.data.find(agent => agent.slug == layout.currentParams.organisation)?.authorised_warehouses.length === 1
                         ">
-                            <!-- <NavigationGroup
-                                :orgNav="orgNav"
-                                :itemKey="generateNavigationName(itemKey)"
-                                :icon="iconList[generateNavigationName(itemKey)] || ''"
-                            /> -->
 
                             <NavigationScope
                                 :key="itemKey"
@@ -182,10 +177,6 @@ const iconList: { [key: string]: string } = {
                                 root="grp.org.warehouses.show"
                             />
 
-                            <!-- <NavigationSimple v-for="(nav, navKey) in Object.values(orgNav)[0]"
-                                :nav="nav"
-                                :navKey="navKey"
-                            /> -->
                         </template>
 
                         <!-- Else: Warehouses length more than 1 -->

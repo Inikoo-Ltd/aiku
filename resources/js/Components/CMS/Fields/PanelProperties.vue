@@ -8,29 +8,13 @@ import { ctrans } from '@/Composables/useTrans'
 
 const model = defineModel()
 
-// const compModel = computed(() => {
-//     // To check does the data if changed
-//     return JSON.stringify(model.value)
-// })
-
-// const emit = defineEmits();
-// watch(compModel, () => {
-//     console.log('on change compModel')
-//     emit('update:modelValue', model.value)
-// })
-
 
 
 </script>
 
 <template>
     <div>
-        <!-- <pre>{{ model }}</pre> -->
     </div>
-    <!-- <div v-if="model?.buttons" class="border-t border-gray-300 bg-gray-100 pb-3">
-        <div class="w-full text-center py-1 font-semibold select-none">{{ ctrans('Buttons') }}</div>
-        <ButtonsProperty v-model="model.buttons" />
-    </div>-->
 
     <div v-if="model?.dimension" class="border-t border-gray-300 bg-gray-100 pb-3">
         <div class="w-full text-center py-1 font-semibold select-none">{{ ctrans('Dimension') }}</div>

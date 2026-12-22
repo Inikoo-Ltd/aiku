@@ -156,6 +156,45 @@ test('customer service edits the shop out of hours email in chat settings, other
     expect(data_get($this->shop->fresh()->settings, 'chat.out_of_hours_opening_line'))->toBeNull();
 });
 
+test('a scheduled holiday reply replaces the closed reply on every channel only within its period (HELP-5365)', function () {
+    actingAs($this->user);
+    $parameters = [$this->organisation->slug, $this->shop->slug];
+    $route      = route('grp.org.shops.show.chat.settings.out_of_hours_message.update', $parameters);
+    $reply      = \App\Actions\Chat\ChatSession\SendOutOfHoursReply::class;
+    $timezone   = $this->shop->timezoneName();
+    $holiday    = 'Closed for Christmas until 3 January.';
+
+    patch($route, ['message' => null, 'holiday_message' => $holiday])->assertSessionHasErrors('holiday_until');
+    patch($route, ['message' => null, 'holiday_message' => $holiday, 'holiday_from' => '2026-12-23 00:00', 'holiday_until' => '2026-12-22 00:00'])->assertSessionHasErrors('holiday_until');
+
+    $from  = now($timezone)->subDay()->format('Y-m-d H:i');
+    $until = now($timezone)->addDays(10)->format('Y-m-d H:i');
+    patch($route, ['message' => 'Office hours text.', 'holiday_message' => $holiday, 'holiday_from' => $from, 'holiday_until' => $until])->assertSessionHasNoErrors();
+
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('outOfHours.holiday.message', $holiday)
+        ->where('outOfHours.holiday.from', $from)
+        ->where('outOfHours.holiday.until', $until)
+        ->where('outOfHours.holiday.state', 'on')
+        ->where('outOfHours.opening_line', fn ($line) => str_starts_with($line, 'Thank you for your message.')));
+
+    $shop = $this->shop->fresh();
+    expect($reply::make()->text($shop, true, null, true, true))->toBe($holiday)
+        ->and($reply::make()->text($shop, true, null, false))->toBe($holiday)
+        ->and($reply::make()->text($shop, true, ['your order number'], true))->toStartWith($holiday."\n\n")
+        ->and($reply::holidayMessage($shop, now()->addDays(11)))->toBeNull()
+        ->and($reply::holidayMessage($shop, now()->subDays(2)))->toBeNull();
+
+    \App\Actions\Chat\UpdateShopOutOfHoursMessage::make()->handle($shop, ['message' => 'Office hours text.', 'holiday_message' => $holiday, 'holiday_from' => now($timezone)->addDay()->format('Y-m-d H:i'), 'holiday_until' => $until]);
+    $shop = $this->shop->fresh();
+    expect($reply::holidayMessage($shop))->toBeNull()
+        ->and($reply::make()->text($shop, true, null, true, true))->toStartWith('Thank you for your message.')->toEndWith('Office hours text.');
+    get(route('grp.org.shops.show.chat.settings', $parameters).'?tab=out_of_hours')->assertInertia(fn (AssertableInertia $page) => $page->where('outOfHours.holiday.state', 'scheduled'));
+
+    patch($route, ['message' => 'Office hours text.', 'holiday_message' => '', 'holiday_from' => null, 'holiday_until' => null])->assertSessionHasNoErrors();
+    expect(data_get($this->shop->fresh()->settings, $reply::HOLIDAY_SETTING))->toBeNull();
+});
+
 test('customer service sets an email footer per language, used under the agent signature, others may not', function () {
     actingAs($this->user);
     $parameters = [$this->organisation->slug, $this->shop->slug];

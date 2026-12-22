@@ -27,18 +27,23 @@ struct GoodsOutBacklogView: View {
         AppScreen(title: "Dispatching backlog", kicker: L10n.format("Goods out · %@", session.warehouseLabel)) {
             ModuleTabs(.goodsOut, current: .goodsOutBacklog)
         } content: {
-            SegmentedControl(options: GoodsOutBacklogSegment.allCases, selection: $segment, title: \.title)
-            switch segment {
-            case .deliveryNotes:
-                channelCards
-                pickersNow
-                HelperText("Same as the web Dispatching backlog: one row per sales channel, counts by state. Tap a channel to open its delivery notes.")
-            case .sessions:
-                sessions
-            case .pickers:
-                pickersNow
-            case .packers:
-                packers
+            if store.isRemote {
+                SegmentedControl(options: GoodsOutBacklogSegment.allCases, selection: $segment, title: \.title)
+                switch segment {
+                case .deliveryNotes:
+                    channelCards
+                    pickersNow
+                    HelperText("Same as the web Dispatching backlog: one row per sales channel, counts by state. Tap a channel to open its delivery notes.")
+                case .sessions:
+                    sessions
+                case .pickers:
+                    pickersNow
+                case .packers:
+                    packers
+                }
+            } else {
+                DispatchNoWarehouse()
+                    .accessibilityIdentifier("goodsOut.noWarehouse")
             }
         }
         .loadsGoodsOut()
@@ -51,6 +56,7 @@ struct GoodsOutBacklogView: View {
         .liveReload(on: store.isRemote ? LiveChannelName.dispatchingBacklog(selectedOrganisationID: WarehouseStore.shared.selected?.organisation.id) : nil, events: LiveEventName.backlog) {
             await refresh()
         }
+        .reloadOnReturnToApp { await refresh() }
     }
 
     private func refresh() async {
@@ -67,21 +73,9 @@ struct GoodsOutBacklogView: View {
         return person.sessionReference.map { reference in { router.open(DispatchRoute.pickingSession(reference: reference)) } }
     }
 
-    private var pickerActivities: [GoodsOutPersonActivity] {
-        if store.isRemote { return store.pickersNow }
-        return store.pickers.enumerated().compactMap { index, picker in
-            GoodsOutResources.pickerActivity(picker, notes: store.notes).map {
-                GoodsOutPersonActivity(id: index, name: picker.name, subtitle: $0, sessionReference: picker.session)
-            }
-        }
-    }
+    private var pickerActivities: [GoodsOutPersonActivity] { store.pickersNow }
 
-    private var packerActivities: [GoodsOutPersonActivity] {
-        if store.isRemote { return store.packersNow }
-        return GoodsOutBacklog.packers(for: store.notes).enumerated().map { index, packer in
-            GoodsOutPersonActivity(id: index, name: packer.name, subtitle: L10n.format("%lld orders to pack", packer.count), orders: packer.count)
-        }
-    }
+    private var packerActivities: [GoodsOutPersonActivity] { store.packersNow }
 
     @ViewBuilder
     private var channelCards: some View {

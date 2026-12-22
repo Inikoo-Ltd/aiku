@@ -92,7 +92,6 @@ class GetFaireOrdersInShop extends OrgAction
     public function processFaireOrders(array $orders, Shop $shop, Command|null $command = null): void
     {
         foreach (Arr::get($orders, 'orders', []) as $faireOrder) {
-            // try {
             $externalId                   = Arr::get($faireOrder, 'id');
             $retailerId                   = Arr::get($faireOrder, 'retailer_id');
             $retailer                     = GetFaireRetailers::run($shop, $retailerId);

@@ -172,12 +172,6 @@ class ShowRetinaCatalogue extends RetinaAction
                                 ],
                                 'count'   => $shop->stats->number_families_state_active,
                                 'route'   => [
-                                    // 'name'       => 'grp.org.shops.show.catalogue.families.index',
-                                    // 'parameters' => [
-                                    //     'organisation' => $shop->organisation->slug,
-                                    //     'shop'         => $shop->slug,
-                                    //     'index_elements[state]' => 'active'
-                                    // ]
                                 ],
                             ],
                             [
@@ -188,12 +182,6 @@ class ShowRetinaCatalogue extends RetinaAction
                                 ],
                                 'count'   => $shop->stats->number_families_state_discontinuing,
                                 'route'   => [
-                                    // 'name'       => 'grp.org.shops.show.catalogue.families.index',
-                                    // 'parameters' => [
-                                    //     'organisation' => $shop->organisation->slug,
-                                    //     'shop'         => $shop->slug,
-                                    //     'index_elements[state]' => 'discontinuing'
-                                    // ]
                                 ],
                             ],
 
@@ -220,11 +208,6 @@ class ShowRetinaCatalogue extends RetinaAction
                                 "count"   => $shop->stats->number_products_state_active,
                                 "tooltip" => "Active",
                                 'route'   => [
-                                    // 'name'       => 'grp.org.shops.show.catalogue.products.current_products.index',
-                                    // 'parameters' => [
-                                    //     'organisation' => $shop->organisation->slug,
-                                    //     'shop'         => $shop->slug,
-                                    // ]
                                 ],
                             ],
                             [

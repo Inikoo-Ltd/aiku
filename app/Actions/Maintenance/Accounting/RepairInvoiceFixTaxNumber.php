@@ -25,7 +25,6 @@ class RepairInvoiceFixTaxNumber
 
 
         $customerTaxNumber = $invoice->customer->taxNumber;
-        //  dd($customerTaxNumber,$invoice->tax_number);
         if ($customerTaxNumber) {
             $formattedTaxNumber              = $invoice->customer->taxNumber->getFormattedTaxNumber();
             $formattedTaxNumber = preg_replace('/\s+/', '', $formattedTaxNumber);

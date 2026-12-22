@@ -89,26 +89,6 @@ class AskBotVision
         ];
     }
 
-    // public function afterValidator($validator): void
-    // {
-    //     if(!$this->get("url")) {
-    //         $imageBase64 = $this->get('image_base64');
-    //         if (preg_match('/^data:image\/(\w+);base64,/', $imageBase64, $type)) {
-    //             $imageBase64 = substr($imageBase64, strpos($imageBase64, ',') + 1);
-    //             $imageBase64 = base64_decode($imageBase64);
-    //             if ($imageBase64 === false) {
-    //                 $this->error(0->add('Invalid base64 string');
-    //             }
-    //         } else {
-    //             $this->error('Invalid base64 string');
-    //         }
-
-    //     }
-
-    // }
-
-
-
     public $commandSignature = 'ask:botvision {url}';
 
     public function asCommand($command): void

@@ -117,10 +117,6 @@ const visitTradeUnitFamily = () => {
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead">
-        <!-- <template #other>
-            <Button v-if="currentTab === 'attachments'" @click="() => isModalUploadOpen = true" label="Attach"
-                icon="upload" />
-        </template> -->
         <template #afterTitle>
             <FontAwesomeIcon 
                 v-if="tradeUnitFamilySlug"
@@ -152,10 +148,6 @@ const visitTradeUnitFamily = () => {
     </div>
     <component :is="component" :data="props[currentTab]" :tab="currentTab" :tag_routes :handleTabUpdate="handleTabUpdate" :salesAnalysisTeaser="sales_analysis_teaser"/>
 
-    <!-- <UploadAttachment v-model="isModalUploadOpen" scope="attachment" :title="{
-        label: 'Upload your file',
-        information: 'The list of column file: customer_reference, notes, stored_items'
-    }" progressDescription="Adding Pallet Deliveries" :attachmentRoutes="attachmentRoutes" /> -->
 </template>
 <style scoped>
 /* Remove default breadcrumb styles */

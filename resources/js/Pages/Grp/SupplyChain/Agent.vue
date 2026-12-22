@@ -145,7 +145,6 @@ const getErrors = () => {
     <!--suppress HtmlRequiredTitleElement -->
 
     <Head :title="capitalize(title)" />
-    <!-- {{ typeof props.errors.purchase_orders }} -->
     <PageHeading :data="pageHead">
         <template #other>
             <Button v-if="currentTab === 'attachments'" :label="ctrans('Attach')" icon="upload" @click="() => (isModalUploadAttachmentOpen = true)" />

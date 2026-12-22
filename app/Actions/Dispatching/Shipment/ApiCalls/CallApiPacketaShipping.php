@@ -203,7 +203,11 @@ class CallApiPacketaShipping extends OrgAction
             ];
             $status                      = 'success';
             $id                          = $apiResponse->id ?? '';
-            $modelData['label']          = $this->getLabel($id, $shipper);
+            [$modelData['label'], $courierNumber] = $this->getLabelAndCourierNumber($id, $shipper);
+            if ($courierNumber && !$packetaPoint) {
+                $modelData['api_response']['courierNumber']    = $courierNumber;
+                $modelData['api_response']['courierCarrierId'] = $addressId;
+            }
             $modelData['label_type']     = ShipmentLabelTypeEnum::PDF;
             $modelData['number_parcels'] = $parcels ? count($parcels) : 1;
             $modelData['trackings']      = [$id];
@@ -318,10 +322,15 @@ class CallApiPacketaShipping extends OrgAction
         return new SoapClient($url);
     }
 
-    public function getLabel(string $labelID, Shipper $shipper): string
+    /**
+     * A home delivery handed to a partner courier (IT Bartolini Home, …) prints the partner's label, whose number is the one that courier tracks.
+     *
+     * @return array{0: string, 1: string|null}
+     */
+    public function getLabelAndCourierNumber(string $labelID, Shipper $shipper): array
     {
         if (empty($labelID)) {
-            return 'Label ID is empty';
+            return ['Label ID is empty', null];
         }
         $accessToken = $this->getAccessToken($shipper);
         $apiPassword = Arr::get($accessToken, 'api_password');
@@ -331,16 +340,16 @@ class CallApiPacketaShipping extends OrgAction
             try {
                 $courierNumber = $client->packetCourierNumber($apiPassword, $labelID);
 
-                return base64_encode($client->packetCourierLabelPdf($apiPassword, $labelID, $courierNumber));
+                return [base64_encode($client->packetCourierLabelPdf($apiPassword, $labelID, $courierNumber)), (string) $courierNumber ?: null];
             } catch (SoapFault $e) {
                 if (!isset($e->detail->NotSupportedFault)) {
                     throw $e;
                 }
             }
 
-            return base64_encode($client->packetLabelPdf($apiPassword, $labelID, 'A6 on A6', 0));
+            return [base64_encode($client->packetLabelPdf($apiPassword, $labelID, 'A6 on A6', 0)), null];
         } catch (SoapFault $e) {
-            return 'Could not retrieve label: '.$e->getMessage();
+            return ['Could not retrieve label: '.$e->getMessage(), null];
         }
     }
 

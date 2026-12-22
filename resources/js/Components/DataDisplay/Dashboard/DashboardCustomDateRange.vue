@@ -148,30 +148,6 @@ const setQuarterFilter = (quarter: number, year: number) => {
 };
 
 const onUpdateDatePicker = (newValue) => {
-    // router.get(
-    //     route('grp.json.dashboard_custom-dates.masters_shops_sales'),
-    //     {
-    //         start_date: formattedDateRange(newValue).split('-')[0],  // start_date
-    //         end_date: formattedDateRange(newValue).split('-')[1],  // end_date
-    //     },
-    //     {
-    //         onStart: () => {
-    //             isLoadingReload.value = true
-    //         },
-    //         onFinish: () => {
-    //             isLoadingReload.value = false
-    //         },
-    //         onSuccess: () => {
-    //             // unimplemented
-    //         },
-    //         onError: (e) => {
-    //             // unimplemented
-    //         },
-    //         headers: {
-    //             'X-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
-    //         }
-    //     }
-    // );
 
     router.patch(
         route('grp.models.profile.update'),
@@ -226,27 +202,6 @@ function formatDate(dateString: string) {
 }
 
 onBeforeMount(() => {
-    // const queryString = window.location.search;
-    // const urlParams = new URLSearchParams(queryString);
-    //
-    // // To assign init value
-    // for (let param of urlParams.keys()) {
-    //     if (param.startsWith('between[') && param.endsWith(']')) {
-    //         const dateRangeString = urlParams.get(param)  // the value of params ('20250206-20250223')
-    //
-    //         if (dateRangeString) {
-    //             const dates = dateRangeString.split('-')  // split '20250206-20250223'
-    //
-    //             if (dates.length === 2) {
-    //                 dateFilterValue.value = [new Date(formatDate(dates[0])), new Date(formatDate(dates[1]))];
-    //             }
-    //         } else {
-    //             continue // Skip to the next iteration
-    //         }
-    //
-    //         break;
-    //     }
-    // }
 
     if (props.intervals?.range_interval && props.intervals?.value === 'ctm') {
         const dates = props.intervals.range_interval.split('-');

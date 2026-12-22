@@ -310,7 +310,6 @@ beforeEach(function () {
 });
 
 test('UI show procurement dashboard', function () {
-    // dd($this->orgSupplier);
     $this->withoutExceptionHandling();
     $response = get(route('grp.org.procurement.dashboard', [$this->organisation->slug,]));
     $response->assertInertia(function (AssertableInertia $page) {

@@ -69,12 +69,9 @@ class FetchAuroraEmailBulkRun extends FetchAurora
             $snapshotPublishedAt = now();
         }
 
-
-        //$code=$emailOngoingRun->code;
         $this->parsedData['email_ongoing_run'] = $emailOngoingRun;
         $this->parsedData['email_bulk_run']    = [
             'subject'          => $this->auroraModelData->{'Email Campaign Name'},
-            // 'code'       => $code,
             'state'            => $state,
             'source_id'        => $this->organisation->id.':'.$this->auroraModelData->{'Email Campaign Key'},
             'created_at'       => $this->parseDatetime($this->auroraModelData->{'Email Campaign Creation Date'}),

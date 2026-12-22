@@ -21,13 +21,10 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Spatie\QueryBuilder\AllowedFilter;
 
-// use App\Models\CRM\WebUser;
-
 class IndexNotification
 {
     use AsAction;
     use WithInertia;
-    // private User $parent;
 
     public function handle(User $user, $prefix = null): LengthAwarePaginator
     {

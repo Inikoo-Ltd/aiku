@@ -157,33 +157,6 @@ const onSubmitAttach = async ({
                     :tooltip="ctrans('Attach products to this collection')"
                 />
             </section>
-          <!--   <section v-if="currentTab == 'families'">
-                <Button
-                    type="secondary"
-                    label="Attach families"
-                    icon="fal fa-plus"
-                    @click="isModalOpen.families.value = true"
-                    :tooltip="ctrans('Attach families to this collections')"
-                />
-            </section>
-            <section v-if="currentTab == 'products'">
-                <Button
-                    type="secondary"
-                    label="Attach products"
-                    icon="fal fa-plus"
-                    @click="isModalOpen.products.value = true"
-                    :tooltip="ctrans('Attach products to this collections')"
-                />
-            </section>
-            <section v-if="currentTab == 'collections'">
-                <Button
-                    type="secondary"
-                    label="Attach collections"
-                    icon="fal fa-plus"
-                    @click="isModalOpen.collections.value = true"
-                    :tooltip="ctrans('Attach products to this collections')"
-                />
-            </section> -->
         </template>
 
         <template #afterTitle2>

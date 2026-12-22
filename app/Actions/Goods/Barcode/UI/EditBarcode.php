@@ -57,10 +57,6 @@ class EditBarcode extends OrgAction
                 $request->route()->originalParameters(),
                 '('.__('Editing').')'
             ),
-            // 'navigation'       => [
-            //     'previous' => $this->getPreviousModel($family, $request),
-            //     'next'     => $this->getNextModel($family, $request),
-            // ],
             'pageHead'         => [
                 'title'     => $barcode->number,
                 'icon'      => [

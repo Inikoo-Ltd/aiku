@@ -38,16 +38,7 @@ const getWebBlockTypes = async () => {
 }
 
 
-/* const onSaveWorkshopFromId = (blockId: number, from?: string) => {
-  emit("update:modelValue", model.value);
-};
 
-provide("onSaveWorkshopFromId", onSaveWorkshopFromId); */
-
-
-/* onMounted(() => {
-	getWebBlockTypes()
-}) */
 </script>
 
 <template>

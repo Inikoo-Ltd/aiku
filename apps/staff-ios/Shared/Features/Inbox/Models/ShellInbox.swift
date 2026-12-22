@@ -32,6 +32,7 @@ final class ShellInboxStore {
     private(set) var loadError: LoadProblem?
     private(set) var loadMoreError: LoadProblem?
     private(set) var savedAt: Date?
+    private(set) var hasSessionEnded = false
 
     @ObservationIgnored private let service: InboxService
     @ObservationIgnored private let cache: ScreenCache?
@@ -68,8 +69,16 @@ final class ShellInboxStore {
 
     func refreshUnread() async {
         let generation = generation
-        guard let count = try? await service.unreadCount(), generation == self.generation else { return }
-        applyUnread(count)
+        do {
+            let count = try await service.unreadCount()
+            guard generation == self.generation else { return }
+            applyUnread(count)
+        } catch APIError.unauthorized {
+            guard generation == self.generation else { return }
+            hasSessionEnded = true
+        } catch {
+            return
+        }
     }
 
     func applyUnread(_ count: Int?) {
@@ -140,6 +149,7 @@ final class ShellInboxStore {
         loadError = nil
         loadMoreError = nil
         savedAt = nil
+        hasSessionEnded = false
     }
 
     private func write(
@@ -189,12 +199,16 @@ final class ShellInboxStore {
             lastPage = result.lastPage
             if result.currentPage <= 1 { savedAt = nil }
             loadingPage = nil
+            hasSessionEnded = false
             applyUnread(result.unread)
         } catch where error.isCancellation {
             if generation == self.generation { loadingPage = nil }
         } catch {
             guard generation == self.generation else { return }
             loadingPage = nil
+            if (error as? APIError) == .unauthorized {
+                hasSessionEnded = true
+            }
             if requested == 1 {
                 loadError = LoadProblem(error, RequestErrorText.message(error, offline: "The inbox needs internet. Check Wi-Fi and try again."))
             } else {
@@ -245,6 +259,14 @@ enum InboxFormat {
         return .record(target, switchTo: warehouse)
     }
 
+    static func showsDetails(_ opening: InboxOpening, opensRecords: Bool) -> Bool {
+        !opensRecords || opening == .textOnly
+    }
+
+    static func detailsTitle(_ notification: MobileInboxNotification) -> String {
+        notification.title.isEmpty ? L10n.text("Inbox") : notification.title
+    }
+
     static func switchedText(_ warehouse: MobileWarehouse) -> String {
         L10n.format("Switched to %@ · %@ to open this", warehouse.organisation.name, warehouse.name)
     }
@@ -266,7 +288,7 @@ enum InboxFormat {
     }
 
     static func section(_ notification: MobileInboxNotification, now: Date, calendar: Calendar = .current) -> InboxSection {
-        guard let text = notification.createdAt, let date = StaffChatFormat.parse(text), calendar.isDate(date, inSameDayAs: now) else {
+        guard let text = notification.createdAt, let date = ElapsedText.date(text), calendar.isDate(date, inSameDayAs: now) else {
             return .earlier
         }
         return .today

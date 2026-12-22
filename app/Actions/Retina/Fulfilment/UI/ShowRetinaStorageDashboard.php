@@ -8,6 +8,7 @@
 
 namespace App\Actions\Retina\Fulfilment\UI;
 
+use App\Actions\Retina\Fulfilment\PalletReturn\UI\GetRetinaDispatchActions;
 use App\Actions\Retina\UI\Dashboard\ShowRetinaDashboard;
 use App\Actions\RetinaAction;
 use App\Enums\Fulfilment\Pallet\PalletStateEnum;
@@ -63,32 +64,7 @@ class ShowRetinaStorageDashboard extends RetinaAction
                 ]
             ];
         }
-        $routeActions[] = [
-            'type'    => 'button',
-            'style'   => $fulfilmentCustomer->number_pallets_status_storing ? 'create' : 'gray',
-            'disabled' => $fulfilmentCustomer->number_pallets_status_storing ? false : true,
-            'tooltip' => $fulfilmentCustomer->number_pallets_status_storing ? __('Make a new dispatch from your stock') : __('This service is available if you have stock to dispatch'),
-            'label'   => __('New Dispatch'),
-            'route'   => [
-                'method'     => 'post',
-                'name'       => 'retina.models.pallet-return.store',
-                'parameters' => []
-            ]
-        ];
-
-        $routeActions[] = [
-            'type'    => 'button',
-            'style'   => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? 'create' : 'gray',
-            'disabled' => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? false : true,
-            'tooltip' => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? __('Make a new dispatch from your SKOs') : __('This service is available if you have SKOs to dispatch'),
-            'label'   => __('New Dropshipping Dispatch'),
-            'route'   => [
-                'method'     => 'post',
-                'name'       => 'retina.models.pallet-return-stored-items.store',
-                'parameters' => []
-            ]
-        ];
-
+        $routeActions = array_merge($routeActions, GetRetinaDispatchActions::run($fulfilmentCustomer, true));
 
         $routeActions = array_filter($routeActions);
 

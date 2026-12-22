@@ -93,7 +93,6 @@ class CallApiItdShipping extends OrgAction
                 [
                     'serviceId'              => $serviceId,
                     'orderNumber'            => $parent->reference,
-                    // 'warehouseName' =>  Arr::get($parentResource, 'from_company_name'),
                     'customerReference'      => Arr::get($parentResource, 'customer_reference'),
                     'reasonForExport'        => 'Gift',
                     'fromAddressFirstName'   => Arr::get($parentResource, 'from_first_name'),

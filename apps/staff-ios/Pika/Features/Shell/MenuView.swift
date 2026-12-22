@@ -3,7 +3,6 @@ import SwiftUI
 struct MenuView: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
-    @Environment(\.signOut) private var signOut
     @State private var isChoosingWarehouse = false
     @State private var report: ProblemReportContext?
     @Environment(\.apiClient) private var apiClient
@@ -71,10 +70,7 @@ struct MenuView: View {
                 }
                 .accessibilityIdentifier("shell.menu.report")
             }
-            AikuButton("Log out", icon: .logout, kind: .danger) {
-                signOut()
-            }
-            .accessibilityIdentifier("shell.menu.logout")
+            ShellLogOutButton(accessibilityID: "shell.menu.logout")
         } footer: {
             EmptyView()
         }

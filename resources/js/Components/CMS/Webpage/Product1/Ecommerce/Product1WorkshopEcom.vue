@@ -227,7 +227,6 @@ defineOptions({
                 </div>
 
                 <!-- PRICE -->
-                <!-- <ProductPrices :field-value="modelValue" />-->
 
                 <ProductPrices2 v-if="layout?.iris?.is_logged_in" :field-value="fieldValue" :product="product"
                     :key="product.code" />
@@ -256,9 +255,6 @@ defineOptions({
                     </span>
 
                     <!-- Popover: Question circle GR member -->
-                    <!--  <Popover ref="_popoverProfit" :style="{width: '550px'}" class="py-1 px-2">
-                            <ProfitCalculationList :product="product" />
-                        </Popover> -->
                 </div>
 
                 <!-- ADD TO CART -->
@@ -363,9 +359,6 @@ defineOptions({
         <ImageProducts :images="validImages" :video="videoSetup?.url" />
 
         <div class="flex  justify-between items-start gap-4 mt-4">
-            <!-- <ProductPrices v-if="layout?.iris?.is_logged_in" :field-value="modelValue" />
-
- -->
             <div class="text-sm font-medium text-gray-600 mt-1 mb-1">
                 {{ ctrans("Product code") }}: {{ product.code }}
             </div>

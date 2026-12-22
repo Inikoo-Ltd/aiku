@@ -38,6 +38,7 @@ struct DispatchTrolleysView: View {
             DispatchNote("Trolleys are created in the web app.")
         }
         .screenRefreshable { await reload() }
+        .reloadOnReturnToApp { await reload() }
         .onAppear { appearance += 1 }
         .task(id: ListLoadKey(request: warehouseStore.selectedID, appearance: appearance)) { await reload() }
     }

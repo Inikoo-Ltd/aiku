@@ -95,25 +95,5 @@ class AskBot extends OrgAction
 
     public function asCommand($command): void
     {
-
-        // generate chunk vector for all product
-        // $product = Product::query()->orderBy('id')->get();
-
-        // foreach ($product as $p) {
-        //     $metadata = $p->toArray();
-        //     $content = Arr::only($metadata, ['code', 'status', 'slug', 'units', 'unit' ,'name', 'price', 'description']);
-        //     data_set($content, 'symbol_currency', Currency::find($metadata['currency_id'])->symbol);
-        //     ChunkText::make()->handle(json_encode($content), $metadata);
-        // }
-        // dd('done');
-        // $client = DeepSeekClient::build(apiKey:env('R1_API_KEY'), baseUrl:'https://api.deepseek.com/v3', timeout:30, clientType:'guzzle');
-
-        // $response = $client
-        // ->query($command->argument('q'))
-        // ->withModel(Model)
-        // ->setTemperature(1.5)
-        // ->run();
-        // dd(AskBotResource::collection($this->handle($command->argument('q'))));
-
     }
 }

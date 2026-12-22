@@ -37,7 +37,7 @@ export const layoutStructure = {
     group: null as Group | null,
     has_group_access: false,
     can_view_devops: false,
-    second_factor_prompt: false,
+    second_step_prompt: null as { tier: "required" | "advised", required_from: string | null, peers_with_passkey: number | null } | null,
     help_portal_url: null as string | null,
     leftSidebar: {
         show: true,

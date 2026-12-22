@@ -12,7 +12,6 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import Icon from '@/Components/Icon.vue'
 library.add(faAsterisk, faBroadcastTower)
 
-// const props = defineProps(['form', 'fieldName', 'fieldData'])
 const props = defineProps<{
     form: any,
     fieldName: string,
@@ -31,26 +30,6 @@ let paramShop = fetch_paramsExist ? props.fieldData.fetch_params["shop"] : route
 let paramWebsite = fetch_paramsExist ? props.fieldData.fetch_params["website"] : route().params.website;
 let paramWebpage = fetch_paramsExist ? props.fieldData.fetch_params["webpage"] : route().params.webpage;
 
-// const compareObjects = (objA, objB) => {
-//     // Get the keys of objA and objB
-//     const keysA = Object.keys(objA);
-//     const keysB = Object.keys(objB);
-
-//     // Check if the number of keys is the same
-//     if (keysA.length !== keysB.length) {
-//         return false;
-//     }
-
-//     // Check if the values for each key are equal
-//     for (let key of keysA) {
-//         if (objA[key] !== objB[key]) {
-//             return false;
-//         }
-//     }
-
-//     return true;
-// }
-
 const optionxx = [
     { value: 'closed', label: 'offline' },
     { value: 'live', label: 'online' },
@@ -65,7 +44,6 @@ const xxx = ref('')
             :modelValue="form[fieldName].state"
             @update:modelValue="(e) => (set(form, [fieldName, 'state'], e))"
         >
-            <!-- <RadioGroupLabel class="sr-only">Choose the radio</RadioGroupLabel> -->
             <div class="flex gap-x-1.5 gap-y-1 flex-wrap"
                 :class="get(form, ['errors', `state`]) ? 'errorShake' : ''"
             >

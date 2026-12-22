@@ -25,7 +25,7 @@ struct GoodsInDeliveryScreen: View {
     let feed: GoodsInDeliveryFeed
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewGoodsIn) {
+        Group {
             if let delivery = feed.delivery {
                 GoodsInDeliveryContent(feed: feed, delivery: delivery)
             } else {
@@ -42,6 +42,7 @@ struct GoodsInDeliveryScreen: View {
         .onAppear {
             Task { await feed.load() }
         }
+        .reloadOnReturnToApp { await feed.load() }
         .liveReload(on: LiveChannelName.record(.stockDelivery, loadedID: feed.delivery?.id), events: LiveEventName.record) {
             await feed.load()
         }
@@ -265,7 +266,7 @@ private struct GoodsInDeliveryContent: View {
             .accessibilityIdentifier("goodsIn.close")
         case .nextDelivery:
             AikuButton("Next stock delivery", icon: .next) {
-                router.replace(with: GoodsInRoute.stockDeliveries)
+                router.switchSection(to: GoodsInRoute.stockDeliveries, isSameScreen: \.isStockDeliveryList)
             }
             .accessibilityIdentifier("goodsIn.nextStockDelivery")
         }

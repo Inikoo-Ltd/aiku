@@ -323,7 +323,6 @@ const closeModalEbayDuplicate = () => {
 }
 
 const isModalEbayDuplicate = ref(false)
-// console.log('window', window.location)
 onMounted(() => {
 	const query = new URLSearchParams(window.location.search)
 	const status = query.get("status")
@@ -331,7 +330,6 @@ onMounted(() => {
 
 	if (status === "error" && reason === "duplicate-ebay") {
 		isModalEbayDuplicate.value = true
-		// router.get(window.location.origin + window.location.pathname)
 	}
 
 	if (route().params?.["continueEbayRegistration"]) {
@@ -491,9 +489,7 @@ provide("steps", steps)
 
 const stepComponents = [
 	EbayAccountNameForm,
-	// EbaySiteForm,
 	EbayAuthKeyForm,
-	// EbayListingProfileNameForm,
 	EbayListingProfileConfirmationForm,
 ]
 

@@ -116,7 +116,6 @@ const onAddCategoryToChannel = (channel: {}) => {
     }
 
     const channelId = Number(channel.customer_sales_channel_id)
-    // console.log(`Adding product with ID ${product.id} to portfolio for channel ID ${channelId}`)
 
     router.post(
         route(props.routeAddPortfolios.name, 
@@ -139,19 +138,9 @@ const onAddCategoryToChannel = (channel: {}) => {
                     categoryHasChannelsList.value = [...categoryHasChannelsList.value, channelId]
                 }
 
-                // notify({
-                //     title: ctrans("Success"),
-                //     text: ctrans(`Added product ${product.name}`),
-                //     type: "success"
-                // })
             },
             onError: (errors) => {
                 console.error(errors)
-/*                 notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to add to portfolio"),
-                    type: "error"
-                }) */
             },
             onFinish: () => {
                 const idx = isLoadingSpecificChannel.value.indexOf(channelId)
@@ -187,7 +176,6 @@ watch(() => props.categoryHasChannels, (newVal) => {
 
 // Method: to fetch the category existence in channels: [1111, 222, 333]
 const isLoadingFetchExistenceChannels = ref(false)
-// const categoryExistenceInChannels = ref<number[]>([])
 const fetchProductExistInChannel = async () => {
     isLoadingFetchExistenceChannels.value = true
     try {

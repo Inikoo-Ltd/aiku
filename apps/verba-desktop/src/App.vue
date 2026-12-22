@@ -133,17 +133,8 @@ function onKeydown(event: KeyboardEvent) {
     }
 }
 
-function onContextMenu(event: MouseEvent) {
-    const element = event.target as HTMLElement | null
-    const isEditable = !!element?.closest("input, textarea, [contenteditable='true']")
-    if (!isEditable && !window.getSelection()?.toString()) {
-        event.preventDefault()
-    }
-}
-
 onMounted(async () => {
     window.addEventListener("keydown", onKeydown)
-    window.addEventListener("contextmenu", onContextMenu)
     whenPopupIsFollowed((chat) => void openTarget(chat as ChatTarget))
     listenToCallWindows({
         answer: (callUlid, withCamera) => calls.incoming?.ulid === callUlid && void answerIncoming(withCamera).catch(() => undefined),
@@ -165,7 +156,6 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
     window.removeEventListener("keydown", onKeydown)
-    window.removeEventListener("contextmenu", onContextMenu)
 })
 </script>
 

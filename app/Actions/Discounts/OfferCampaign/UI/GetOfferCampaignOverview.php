@@ -8,9 +8,7 @@
 
 namespace App\Actions\Discounts\OfferCampaign\UI;
 
-use App\Actions\Discounts\UI\GetDiscountsDashboardTimeSeriesData;
 use App\Http\Resources\Catalogue\OfferCampaignResource;
-use App\Http\Resources\Dashboards\DashboardOffersResource;
 use App\Models\Discounts\OfferCampaign;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -31,12 +29,6 @@ class GetOfferCampaignOverview
     {
         $stats = $offerCampaign->stats;
         $shop = $offerCampaign->shop;
-
-        // $timeSeriesData = GetDiscountsDashboardTimeSeriesData::run($shop);
-        // $offerCampaignTimeSeriesStats = $timeSeriesData['offerCampaigns'];
-
-        // $timeSeriesStat = collect(DashboardOffersResource::collection($offerCampaignTimeSeriesStats)->resolve())->keyBy('slug');
-        // $totalSales = data_get($timeSeriesStat, "{$offerCampaign->slug}.columns.sales_grp_currency_external.all.formatted_value");
 
         return [
            [

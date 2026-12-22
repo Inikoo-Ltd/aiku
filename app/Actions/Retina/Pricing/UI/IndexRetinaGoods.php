@@ -13,7 +13,6 @@ use App\Actions\Retina\Fulfilment\UI\IndexRetinaPricing;
 use App\Actions\RetinaAction;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Http\Resources\Fulfilment\PhysicalGoodsResource;
-use App\Http\Resources\Fulfilment\ServicesResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Catalogue\Product;
 use App\Models\Fulfilment\Fulfilment;
@@ -109,7 +108,6 @@ class IndexRetinaGoods extends RetinaAction
 
     public function htmlResponse(LengthAwarePaginator $goods, ActionRequest $request): Response
     {
-        // dd(ServicesResource::collection($services));
         return Inertia::render(
             'Pricing/RetinaGoods',
             [

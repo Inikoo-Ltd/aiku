@@ -33,10 +33,6 @@
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
-    <!-- <div class="grid grid-cols-2 h-fit lg:max-h-64 w-full lg:justify-center border-b border-gray-300">
-        <BoxNote v-for="(note, index) in notes_data" :key="index + note.label" :noteData="note" :updateRoute="route.update" />
-    </div>
-    <BoxAuditStoredItems :auditData="data.data" :boxStats="fulfilment_customer" /> -->
     <TableStoredItemsAudits :data="data" />
 
 </template>

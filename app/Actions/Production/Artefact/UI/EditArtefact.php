@@ -9,7 +9,6 @@
 namespace App\Actions\Production\Artefact\UI;
 
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Http\Resources\Fulfilment\PalletResource;
 use App\Models\Production\Artefact;
 use App\Models\Production\Production;
@@ -92,23 +91,12 @@ class EditArtefact extends OrgAction
                             ]
                         ]
                     ],
-                    // 'actions'   => [
-                    //     [
-                    //         'type'  => 'button',
-                    //         'style' => 'exitEdit',
-                    //         'route' => [
-                    //             'name'       => preg_replace('/edit$/', 'show', $request->route()->getName()),
-                    //             'parameters' => array_values($request->route()->originalParameters())
-                    //         ]
-                    //     ]
-                    // ]
                 ],
                 'formData' => [
                     'blueprint' => [
                         [
                             'title'  => __('Edit artefact'),
                             'label'  => __('Properties'),
-                            // 'icon'   => ['fal', 'fa-narwhal'],
                             'fields' => [
                                 'code' => [
                                     'type'     => 'input',
@@ -236,20 +224,6 @@ class EditArtefact extends OrgAction
                                     'required'  => false,
                                     'value'     => $artefact->org_stock_id,
                                 ],
-                                // 'type' => [
-                                //     'type'    => 'select',
-                                //     'label'   => __('Type'),
-                                //     'value'   => $storedItem->type,
-                                //     'required'=> true,
-                                //     'options' => PalletTypeEnum::values()
-                                // ],
-                                // 'location' => [
-                                //     'type'     => 'combobox',
-                                //     'label'    => __('location'),
-                                //     'value'    => '',
-                                //     'required' => true,
-                                //     'apiUrl'   => route('grp.json.locations') . '?filter[slug]=',
-                                // ]
                             ]
                         ]
                     ],

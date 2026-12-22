@@ -34,7 +34,6 @@ const props = withDefaults(
 		},
 	}
 )
-// console.log(props)
 
 // Example data to use in grand parent (Dashboard)
 const widgets = {
@@ -69,7 +68,6 @@ const widgets = {
 			data: {
 				value: 662137,
 				description: "ggggggg",
-				// 'status': 'information',
 				type: "currency",
 				currency_code: "GBP",
 			},
@@ -93,7 +91,6 @@ const widgets = {
 				value: 44400,
 				description: "6666",
 				status: "information",
-				// 'status': 'success',
 			},
 		},
 	],
@@ -210,24 +207,11 @@ const formattedVisual = computed(() => {
     };
 });
 
-// const chartLabels = ["1", "2", "3", "4", "5", "6", "7", "8"]
-// const chartData = [10, 20, 15, 25, 20, 18, 22, 10]
-// const dummyChartData = {
-// 	labels: ['A', 'B', 'C'],
-// 	datasets: [
-// 		{
-// 			data: [540, 325, 702],
-// 			// backgroundColor: [documentStyle.getPropertyValue('--p-cyan-500'), documentStyle.getPropertyValue('--p-orange-500'), documentStyle.getPropertyValue('--p-gray-500')],
-// 			// hoverBackgroundColor: [documentStyle.getPropertyValue('--p-cyan-400'), documentStyle.getPropertyValue('--p-orange-400'), documentStyle.getPropertyValue('--p-gray-400')]
-// 		}
-// 	]
-// }
 </script>
 
 <template>
 	<div :class="['rounded-lg p-3 shadow-md relative h-full', getStatusColor(widget.status)]">
 		<p class="text-2xl font-bold leading-tight truncate">
-			<!-- v-tooltip="printLabelByType(widget?.value)" -->
 			<!-- Render CountUp if widget.type is 'number' -->
 			<template v-if="widget?.type === 'number'">
 				<template v-if="widget?.route">

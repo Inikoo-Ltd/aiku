@@ -2,10 +2,6 @@
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { RadioGroup, RadioGroupLabel, RadioGroupOption, RadioGroupDescription } from '@headlessui/vue'
 import { inject } from 'vue'
-// import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-// import { faCheck } from '@far'
-// import { library } from '@fortawesome/fontawesome-svg-core'
-// library.add(faCheck)
 const props = defineProps<{
     // modelValue: any
     mode?: string
@@ -18,17 +14,11 @@ const props = defineProps<{
 
 const model = defineModel()
 
-// const emits = defineEmits<{
-//     (e: 'update:modelValue', value: string): void
-// }>()
-
 const layout = inject('layout', layoutStructure)
 </script>
 
 <template>
     <div>
-        <!-- <label class="text-base font-semibold text-gray-800">{{ fieldName }}</label> -->
-        <!-- <p class="text-xs text-gray-500 italic">{{ form[fieldName] }}</p> -->
         <fieldset class="select-none">
             <legend class="sr-only"></legend>
             <div class="flex items-center gap-x-8 gap-y-1 flex-wrap ">
@@ -56,7 +46,6 @@ const layout = inject('layout', layoutStructure)
 
                 <!-- Radio: Card -->
                 <div v-else-if="mode === 'card'">
-                <!-- <pre>{{ form[fieldName] }}</pre> -->
                     <RadioGroup
                         v-model="model"
                         :by="by ?? 'name'"
@@ -75,8 +64,6 @@ const layout = inject('layout', layoutStructure)
                                         <RadioGroupDescription v-if="option.label" as="span" class="mt-6 text-xs font-medium text-gray-600">{{ option.label }}</RadioGroupDescription>
                                         </span>
                                     </span>
-                                    <!-- <FontAwesomeIcon icon='far fa-check' :class="[!checked ? 'invisible' : '', 'h-4 w-4 text-gray-600']" aria-hidden="true" /> -->
-                                    <!-- <span :class="[active ? 'border' : 'border-2', compareObjects(form[fieldName], option) ? 'border-gray-600' : 'border-transparent', 'pointer-events-none absolute -inset-px rounded-lg']" aria-hidden="true" /> -->
                                 </div>
                             </RadioGroupOption>
                         </div>

@@ -16,7 +16,6 @@ enum ShippingZoneSchemaTabsEnum: string
     use EnumHelperTrait;
     use HasTabs;
 
-    // case SHOWCASE      = 'showcase';
     case ZONES         = 'zones';
     case HISTORY       = 'history';
 
@@ -24,11 +23,6 @@ enum ShippingZoneSchemaTabsEnum: string
     public function blueprint(): array
     {
         return match ($this) {
-
-            // ShippingZoneSchemaTabsEnum::SHOWCASE => [
-            //     'title' => __('Details'),
-            //     'icon'  => 'fal fa-shopping-cart',
-            // ],
             ShippingZoneSchemaTabsEnum::ZONES => [
                 'title' => __('Zones'),
                 'icon'  => 'fal fa-map',

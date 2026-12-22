@@ -69,6 +69,8 @@ enum GoodsOutScanOutcome: Hashable, Sendable {
     case lineComplete(sko: String)
     case notOnNote(code: String)
     case notPicking
+    case nothingChanged(code: String)
+    case failed(code: String)
 }
 
 struct GoodsOutDeliveryNote: Identifiable, Hashable, Sendable {

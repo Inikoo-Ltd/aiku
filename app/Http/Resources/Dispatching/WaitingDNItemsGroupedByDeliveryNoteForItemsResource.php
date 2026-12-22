@@ -46,11 +46,6 @@ class WaitingDNItemsGroupedByDeliveryNoteForItemsResource extends JsonResource
 
         $deliveryNoteItem = DeliveryNoteItem::find($this->id);
 
-        // $waitingWarehouseQuantity = $deliveryNoteItem->quantity_required
-        //     - $deliveryNoteItem->quantity_waiting_warehouse
-        //     - $deliveryNoteItem->quantity_waiting_crm
-        //     - $deliveryNoteItem->quantity_not_picked;
-
         $pickingLocations = DB::table('location_org_stocks')
             ->leftJoin('locations', 'location_org_stocks.location_id', '=', 'locations.id')
             ->where('org_stock_id', $this->org_stock_id)
@@ -107,7 +102,6 @@ class WaitingDNItemsGroupedByDeliveryNoteForItemsResource extends JsonResource
         $waitingCrmFractionalDS = riseDivisor(divideWithRemainder(findSmallestFactors($this->quantity_waiting_crm ?? 0)), $packedIn);
 
         return [
-            // 'waiting_warehouse_quantity' => $waitingWarehouseQuantity,
             'id'                         => $this->id,
             'state'                      => $this->state,
             'state_icon'                 => $this->state->stateIcon()[$this->state->value],

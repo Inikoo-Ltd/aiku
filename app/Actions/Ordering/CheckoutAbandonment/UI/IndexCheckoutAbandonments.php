@@ -284,19 +284,6 @@ class IndexCheckoutAbandonments extends OrgAction
         };
     }
 
-    // public function authorize(ActionRequest $request): bool
-    // {
-    //     if ($this->asAction) {
-    //         return true;
-    //     }
-
-    //     return match (true) {
-    //         $this->parent instanceof Group,
-    //         $this->parent instanceof Organisation => $request->user()->authTo('group-overview'),
-    //         default => $request->user()->authTo("orders.{$this->shop->id}.view"),
-    //     };
-    // }
-
     public function jsonResponse(LengthAwarePaginator $abandonments): AnonymousResourceCollection
     {
         return CheckoutAbandonmentsResource::collection($abandonments);

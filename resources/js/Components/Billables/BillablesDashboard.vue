@@ -134,11 +134,6 @@ const sections = (data: DashboardData) => [
                     iconRight="fal fa-arrow-right"
                     
                 >
-                    <!-- <template #label>
-                        <div :class="[section.borderColor, section.iconColor]">
-                            {{ ctrans('View all') }}
-                        </div>
-                    </template> -->
                 </ButtonWithLink>
             </div>
         </div>

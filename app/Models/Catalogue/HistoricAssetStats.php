@@ -29,11 +29,4 @@ class HistoricAssetStats extends Model
     protected $table = 'historic_asset_stats';
 
     protected $guarded = [];
-
-    /*
-    public function historicProduct(): BelongsTo
-    {
-        return $this->belongsTo(HistoricAsset::class);
-    }
-    */
 }

@@ -219,7 +219,6 @@ class IndexMasterCollections extends OrgAction
                     ->column(key: 'health_rank', label: __('Health'), canBeHidden: false, sortable: true, type: 'icon');
             } else {
                 $table->column(key: 'status_icon', label: '', canBeHidden: false, type: 'icon');
-                /*   $table->column(key: 'parents', label: __('Parents'), canBeHidden: false); */
                 $table->column(key: 'image_thumbnail', label: '', type: 'avatar');
                 $table->column(key: 'code', label: __('Code'), canBeHidden: false, sortable: true, searchable: true);
                 $table->column(key: 'name', label: __(key: 'Name'), canBeHidden: false, sortable: true, searchable: true);

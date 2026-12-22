@@ -15,9 +15,7 @@ use App\Models\Accounting\Payment;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\Payment\PaymentTypeEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
-use App\Http\Resources\Accounting\RefundResource;
 use App\Models\Accounting\Invoice;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 trait WithInvoicePayBox
@@ -46,10 +44,6 @@ trait WithInvoicePayBox
             $totalExcessPayment = ($invoice->payment_amount - $invoice->total_amount) < 0 ? $invoice->payment_amount - $invoice->total_amount : 0;
         }
 
-
-        // $consolidateTotalPayments = Arr::get($invoice->shop->settings, 'consolidate_invoice_to_pay', true);
-
-
         $totalPaidIn    = $invoice->payment_amount;
         $totalNeedToPay = $invoice->total_amount - $totalPaidIn;
 
@@ -57,38 +51,6 @@ trait WithInvoicePayBox
         $totalNeedToRefundInPaymentMethod = 0;
         $totalNeedToRefundInCreditMethod  = 0;
 
-        //        if ($totalNeedToPay <= 0) {
-        //            if ($totalNeedToRefund < 0) {
-        //                $totalNeedToPay = $totalNeedToRefund;
-        //
-        //                if (abs($totalNeedToPay) > $invoice->payment_amount) {
-        //                    $totalNeedToPay = $invoice->payment_amount * -1;
-        //                }
-        //
-        //                $paidAllPayment = $invoice->payment_amount + abs($refundsPayOut);
-        //
-        //                // payment method
-        //                if (abs($paidAllPayment - $totalPaidAccount) > 0) {
-        //                    if (abs($totalNeedToRefund) > abs($totalPaidRefundInOtherPayment)) {
-        //                        $totalPaymentAfterRefunded        = ($paidAllPayment - $totalPaidAccount) - abs($totalPaidRefundInOtherPayment);
-        //                        $totalNeedToRefundInPaymentMethod = min($totalPaymentAfterRefunded, abs($totalNeedToPay)) * -1;
-        //                    } else {
-        //                        $totalNeedToRefundInPaymentMethod = $totalNeedToRefund;
-        //                    }
-        //                }
-        //
-        //                // credit method
-        //                if ($totalPaidAccount > 0) {
-        //                    if (abs($totalNeedToRefund) > $totalPaidAccount) {
-        //                        $totalNeedToRefundInCreditMethod = $totalPaidAccount * -1;
-        //                    } else {
-        //                        $totalNeedToRefundInCreditMethod = $totalNeedToRefund;
-        //                    }
-        //                }
-        //            } else {
-        //                $totalNeedToPay = 0;
-        //            }
-        //        }
         $orderReference = null;
         $orderSlug      = null;
         if ($invoice->order) {
@@ -128,7 +90,6 @@ trait WithInvoicePayBox
                             ]
                         ],
                     ],
-                    // 'list_refunds'                           => RefundResource::collection($invoice->refunds->where('in_process', false)),
                     'payments'             => $invoice->payments
                         ->filter(fn (Payment $payment) => $payment->status == PaymentStatusEnum::SUCCESS && $payment->type == PaymentTypeEnum::PAYMENT)
                         ->map(fn (Payment $payment) => [
@@ -142,13 +103,8 @@ trait WithInvoicePayBox
                     'currency_code'        => $invoice->currency->code,
                     'total_invoice'        => $invoice->total_amount,
                     'total_refunds'        => $totalRefund,
-                    // 'total_balance'                          => number_format($irTotal, 2, '.', ''),
                     'total_paid_in'        => $totalPaidIn,
-                    // 'total_paid_out'                         => $refundsPayOut,
                     'total_excess_payment' => $totalExcessPayment,
-                    // 'total_need_to_refund_in_payment_method' => $totalNeedToRefundInPaymentMethod,
-                    // 'total_need_to_refund_in_credit_method'  => $totalNeedToRefundInCreditMethod,
-                    //  'total_paid_account'                     => $totalPaidAccount,
                     'total_need_to_pay'    => $totalNeedToPay,
                 ],
             ];

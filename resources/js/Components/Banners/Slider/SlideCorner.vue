@@ -7,7 +7,6 @@
 <script setup lang="ts">
 
 import { computed } from 'vue'
-// import SlideControls from "@/Components/Slider/Corners/SlideControls.vue";
 import LinkButton from "@/Components/Banners/Slider/Corners/LinkButton.vue";
 import CornerText from "@/Components/Banners/Slider/Corners/CornerText.vue";
 import CornerFooter from "@/Components/Banners/Slider/Corners/CornerFooter.vue";
@@ -66,7 +65,6 @@ const positionClasses = computed(() => {
 });
 
 const components: any = {
-    // 'slideControls': SlideControls,
     'linkButton': LinkButton,
     'cornerText': CornerText,
     'cornerFooter': CornerFooter,
@@ -82,7 +80,6 @@ const getComponent = (componentName: any) => {
 <template>
     <div :class="positionClasses" class="absolute" :data-editable="`corners.${position}`"
         :style="`width : ${get(corner,['data','width'])}%`">
-        <!-- {{ positionClasses }} -->
         <component :is="getComponent(corner.type)" :data="{...corner.data, position}" :swiperRef="swiperRef" />
     </div>
 </template>

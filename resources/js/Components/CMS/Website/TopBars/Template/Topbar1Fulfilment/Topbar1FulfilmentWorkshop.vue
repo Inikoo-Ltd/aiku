@@ -62,12 +62,6 @@ const screenType = inject("screenType", "desktop")
 		}">
         <div class="flex-shrink flex flex-col md:flex-row items-center justify-between w-full hover-dashed"  @click="()=> emits('setPanelActive', 'main_title')">
             <!-- Section: greeting -->
-           <!--  <div
-                v-if="checkVisible(model?.greeting?.visible || null, isLoggedIn) && textReplaceVariables(model?.greeting?.text, layout.iris_variables)"
-                class="flex items-center"
-                v-html="textReplaceVariables(model?.greeting?.text, layout.iris_variables)"
-
-            /> -->
 
             <!-- Section: Main title -->
             <div
@@ -94,16 +88,6 @@ const screenType = inject("screenType", "desktop")
 
 
             <!-- Section: Register -->
-         <!--    <span class="hover-dashed">
-                <a v-if="checkVisible(model?.register?.visible || null, isLoggedIn)"
-                    class="space-x-1.5 cursor-pointer whitespace-nowrap hover-dashed"
-                    :style="getStyles(model?.register.container?.properties)"
-                    @click="()=> emits('setPanelActive', 'register')"
-                >
-                    <FontAwesomeIcon icon='fal fa-user-plus' class='' fixed-width aria-hidden='true' />
-                    <span v-html="textReplaceVariables(model?.register.text, layout.iris_variables)" />
-                </a>
-            </span> -->
 
         </div>
 

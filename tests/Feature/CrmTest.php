@@ -3526,6 +3526,110 @@ describe('EU VAT re-validation (HELP-2374)', function () {
             ->and($taxNumber->refresh()->valid)->toBeTrue();
     });
 
+    $fakeVies = function (bool $valid): ValidateEuropeanTaxNumber {
+        $viesClient = new class ($valid) extends SoapClient {
+            public array $requests = [];
+
+            public function __construct(private readonly bool $valid)
+            {
+            }
+
+            public function checkVat(array $request): object
+            {
+                $this->requests[] = $request;
+
+                return (object)['valid' => $this->valid, 'name' => 'NOETIS  Családi Kft', 'address' => 'Budapest'];
+            }
+        };
+
+        $action = new class ($viesClient) extends ValidateEuropeanTaxNumber {
+            public function __construct(public readonly SoapClient $viesClient)
+            {
+                parent::__construct();
+            }
+
+            protected function getClient(): SoapClient
+            {
+                return $this->viesClient;
+            }
+        };
+        app()->instance(ValidateEuropeanTaxNumber::class, $action);
+
+        return $action;
+    };
+
+    test('a Hungarian adószám is looked up in VIES as HU and its first 8 digits, only to offer it (PRE-223)', function () use ($fakeVies) {
+        \Illuminate\Support\Facades\Cache::forget('adoszam-eu-vat-number:25338357');
+        $action = $fakeVies(true);
+
+        expect(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('HU 25338357-2-42'))->toBe(['vat_number' => 'HU25338357', 'name' => 'NOETIS Családi Kft'])
+            ->and(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('HU25338357'))->toBe(['vat_number' => null, 'name' => null])
+            ->and($action->viesClient->requests)->toBe([['countryCode' => 'HU', 'vatNumber' => '25338357']]);
+
+        $fakeVies(false);
+        expect(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('12345678111'))->toBe(['vat_number' => null, 'name' => null])
+            ->and(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('25338357-2-42'))->toBe(['vat_number' => 'HU25338357', 'name' => 'NOETIS Családi Kft']);
+
+        app()->forgetInstance(ValidateEuropeanTaxNumber::class);
+    });
+
+    test('a customer who accepts the EU VAT number of its adószám keeps the adószám as its second number (PRE-223)', function () use ($fakeVies, $storeTaxNumber) {
+        $storeTaxNumber->call($this, 'HU 25338357-2-42', ['country_id' => Country::where('code', 'HU')->value('id')])->update(['valid' => false]);
+        expect(\App\Actions\CRM\Customer\CompanyIdLabels::invalidAdoszamOf($this->euCustomer->refresh()))->toBe('25338357-2-42');
+
+        $fakeVies(true);
+
+        UpdateCustomer::make()->action($this->euCustomer, [
+            'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '25338357-2-42'],
+        ]);
+        $customer = $this->euCustomer->refresh();
+
+        expect($customer->taxNumber->number)->toBe('HU25338357')
+            ->and($customer->taxNumber->valid)->toBeTrue()
+            ->and($customer->identity_document_number_alt)->toBe('25338357-2-42')
+            ->and(\App\Actions\CRM\Customer\CompanyIdLabels::invalidAdoszamOf($customer))->toBeNull();
+
+        UpdateCustomer::make()->action($customer, [
+            'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '11111111-2-42'],
+        ]);
+        expect($customer->refresh()->identity_document_number_alt)->toBe('25338357-2-42');
+
+        $customer->update(['identity_document_number_alt' => null]);
+        UpdateCustomer::make()->action($customer, [
+            'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '11111111-2-42'],
+        ]);
+        expect($customer->refresh()->identity_document_number_alt)->toBeNull();
+
+        app()->forgetInstance(ValidateEuropeanTaxNumber::class);
+    });
+
+    test('the basket offers the EU VAT number of an adószám only when it would make that basket VAT free (PRE-223)', function () use ($storeTaxNumber) {
+        $labels            = \App\Actions\CRM\Customer\CompanyIdLabels::class;
+        $hungary           = Country::where('code', 'HU')->first();
+        $originalCountryId = $this->organisation->country_id;
+        $this->euCustomer->address->update(['country_id' => $hungary->id, 'country_code' => 'HU']);
+        $taxNumber = $storeTaxNumber->call($this, 'HU 25338357-2-42', ['country_id' => $hungary->id]);
+        $taxNumber->update(['valid' => false, 'status' => TaxNumberStatusEnum::INVALID]);
+
+        try {
+            $this->organisation->update(['country_id' => Country::where('code', 'SK')->value('id')]);
+            $customer = $this->euCustomer->refresh();
+            $order    = StoreOrder::make()->action($customer, []);
+            expect($labels::basketEuVatOffer($customer, $order->refresh()))->toBe(['adoszam' => '25338357-2-42'])
+                ->and($labels::basketEuVatOffer($customer, null))->toBeNull();
+
+            $this->organisation->update(['country_id' => Country::where('code', 'GB')->value('id')]);
+            $order = StoreOrder::make()->action($customer->refresh(), []);
+            expect($labels::basketEuVatOffer($customer, $order->refresh()))->toBeNull();
+
+            $taxNumber->update(['number' => 'HU25338357', 'status' => TaxNumberStatusEnum::UNKNOWN]);
+            $customer->update(['identity_document_number_alt' => '25338357-2-42']);
+            expect($labels::basketEuVatOffer($customer->refresh(), null))->toBe(['checking' => true]);
+        } finally {
+            $this->organisation->update(['country_id' => $originalCountryId]);
+        }
+    });
+
     test('a delayed re-check does not schedule further re-checks', function () use ($storeTaxNumber) {
         Queue::fake();
 
@@ -4834,4 +4938,23 @@ test('dropshipping shop dashboard loads the language reach only when asked for, 
     } finally {
         DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original]);
     }
+});
+
+test('the google ads connect callback refuses a state aiku did not issue', function () {
+    $this->get(route('google_ads.callback', ['state' => $this->shop->id, 'code' => 'any']))->assertForbidden();
+
+    $expired = \Illuminate\Support\Facades\Crypt::encryptString($this->shop->id.'|'.now()->subMinute()->timestamp);
+    $this->get(route('google_ads.callback', ['state' => $expired, 'code' => 'any']))->assertForbidden();
+
+    expect(data_get($this->shop->refresh()->settings, 'google_ads.refresh_token'))->not->toBe('any');
+});
+
+test('the google ads connect link carries a state only aiku can issue', function () {
+    Config::set('services.google_ads.client_id', 'client-id');
+    Config::set('services.google_ads.client_secret', 'client-secret');
+
+    $authUrl = \App\Actions\CRM\Customer\GoogleAds\ConnectShopGoogleAds::make()->handle($this->shop);
+    parse_str((string) parse_url($authUrl, PHP_URL_QUERY), $query);
+
+    expect(\Illuminate\Support\Facades\Crypt::decryptString($query['state']))->toStartWith($this->shop->id.'|');
 });

@@ -138,13 +138,6 @@ watch(
 					:style="getStyles(modelValue?.video?.video_setup?.container?.properties, screenType)">
 
 					<template v-if="isVideoByUrl && videoSource">
-						<!-- <video 
-							class="w-full h-auto" 
-							controls 
-							:src="modelValue?.video?.video_setup?.source"
-							v-bind="modelValue.video.video_setup.attributes"
-							:style="getStyles(modelValue.video.video_setup?.properties, screenType)">
-						</video> -->
 
 						<HostedOrEmbedVideo class="w-full aspect-video" :src="videoSource" />
 					</template>

@@ -705,7 +705,6 @@ const optionsJob = reactive<optionsJob>({
 })
 
 
-// console.log('options Job', props.options.warehouses.data)
 // Temporary data
 const openFineTune = ref("")
 
@@ -843,7 +842,6 @@ const emits = defineEmits<{
 }>()
 watch(() => newForm, () => {
     const xxx = Object.keys(newForm[props.fieldName]).length
-    // console.log('newForm', xxx)
     emits("countPosition", xxx)
 }, { deep: true, immediate: true })
 
@@ -963,7 +961,6 @@ const isSomeShopCheckedInSameGrade = (subDepartmentSlug: string) => {
                                                             (isRadioChecked('org-admin') && subDepartment.slug != 'org-admin' && !isLevelGroupAdmin(jobGroup.level)) || (isRadioChecked('group-admin') && subDepartment.slug != 'group-admin') || (isRadioChecked('shop-admin') && jobGroup.scope === 'shop' && subDepartment.slug !== 'shop-admin') ? 'text-gray-400' : 'text-gray-600 group-hover:text-gray-700'
                                                         ]">
                                                             {{ subDepartment.label }}
-                                                            <!-- {{ subDepartment.optionsType?.every((optionType: string) => optionsList[optionType].map((list: TypeShop | TypeFulfilment | TypeWarehouse) => list.slug).every(optionSlug => get(newForm[fieldName], [subDepartment.slug, optionType], []).includes(optionSlug))) }} -->
                                                         </span>
                                                     </div>
                                                 </button>
@@ -991,7 +988,6 @@ const isSomeShopCheckedInSameGrade = (subDepartmentSlug: string) => {
                                                                 }"
                                                             >
                                                                 <div class="capitalize">
-                                                                    <!-- {{ optionKey }} -->
                                                                 </div>
                                                                 <div v-for="jobLabel in jobGroup.subDepartment.map(subDep => subDep.label)" class="py-0.5 bg-gray-400 text-center">
                                                                     {{ jobLabel }}  <!-- Supervisor/Worker -->

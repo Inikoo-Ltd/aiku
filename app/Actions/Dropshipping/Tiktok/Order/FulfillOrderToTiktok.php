@@ -21,6 +21,7 @@ use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
 use Sentry;
+use Sentry\State\Scope;
 
 class FulfillOrderToTiktok extends OrgAction
 {
@@ -30,6 +31,10 @@ class FulfillOrderToTiktok extends OrgAction
     use WithPlatformFulfilmentFailure;
 
     public string $jobQueue = 'tiktok';
+
+    public const array PACKETA_PARTNER_COURIERS = [
+        9103 => 'BRT',
+    ];
 
     public function handle(Order|PalletReturn $order): ?array
     {
@@ -70,13 +75,28 @@ class FulfillOrderToTiktok extends OrgAction
         $deliveryOptionId = Arr::get($order->data, 'tiktok_order.delivery_option_id');
         $shippingProviders = blank($deliveryOptionId) ? [] : $tiktokUser->getShippingProviders((string) $deliveryOptionId);
 
-        $shippingProvider = self::pickShippingProvider(
-            Arr::get($shippingProviders, 'data.shipping_providers', []),
-            $shipment->trade_as ?: $shipment->shipper?->trade_as ?: $shipment->shipper?->name
-        );
+        $providers      = Arr::get($shippingProviders, 'data.shipping_providers', []);
+        $carrierName    = $shipment->trade_as ?: $shipment->shipper?->trade_as ?: $shipment->shipper?->name;
+        $trackingNumber = self::trackingNumber($shipment);
+
+        $shippingProvider = self::pickShippingProvider($providers, $carrierName);
+
+        if (! $shippingProvider && $courier = self::partnerCourier($shipment)) {
+            $shippingProvider = self::pickShippingProvider($providers, $courier['name']);
+            if ($shippingProvider) {
+                $trackingNumber = $courier['number'];
+            }
+        }
+
+        if (! $shippingProvider && $providers) {
+            Sentry::withScope(function (Scope $scope) use ($fulfillOrderId, $providers, $carrierName) {
+                $scope->setContext('tiktok_order', ['id' => $fulfillOrderId, 'providers' => Arr::pluck($providers, 'name')]);
+                Sentry::captureMessage('TikTok has no carrier matching '.$carrierName.', tracking sent without a carrier');
+            });
+        }
 
         $response = $tiktokUser->updateShippingInfo($fulfillOrderId, [
-            'tracking_number' => self::trackingNumber($shipment),
+            'tracking_number' => $trackingNumber,
             'shipping_provider_id' => Arr::get($shippingProvider, 'id')
         ]);
 
@@ -93,6 +113,19 @@ class FulfillOrderToTiktok extends OrgAction
     public static function trackingNumber(Shipment $shipment): ?string
     {
         return Arr::get($shipment->api_response, 'Orders.Order.WayBill') ?: $shipment->tracking;
+    }
+
+    /**
+     * Packeta hands some home deliveries to a local courier that prints its own label and number; TikTok lists that courier, not Packeta (PRE-219).
+     *
+     * @return array{name: string, number: string}|null
+     */
+    public static function partnerCourier(Shipment $shipment): ?array
+    {
+        $name   = Arr::get(self::PACKETA_PARTNER_COURIERS, (int) Arr::get($shipment->api_response, 'courierCarrierId'));
+        $number = Arr::get($shipment->api_response, 'courierNumber');
+
+        return $name && $number ? ['name' => $name, 'number' => (string) $number] : null;
     }
 
     /**

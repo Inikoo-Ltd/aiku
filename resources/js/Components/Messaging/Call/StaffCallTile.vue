@@ -4,6 +4,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faMicrophoneSlash, faThumbtack } from "@fal"
 import Image from "@/Common/Components/Image.vue"
 import StaffCallTrack from "@/Components/Messaging/Call/StaffCallTrack.vue"
+import StaffCallMuteMark from "@/Components/Messaging/Call/StaffCallMuteMark.vue"
 import { ctrans } from "@/Composables/useTrans"
 import type { Track } from "livekit-client"
 
@@ -18,6 +19,7 @@ export interface StaffCallTileData {
     isLocal: boolean
     isSpeaking: boolean
     isMuted: boolean
+    isHostMuted?: boolean
     signal: { bars: number; colour: string; label: string } | null
 }
 
@@ -48,7 +50,7 @@ withDefaults(defineProps<{
         </span>
         <span class="absolute bottom-1 left-1 flex max-w-[90%] items-center gap-1 truncate rounded bg-black/60 px-1.5 py-0.5 text-xs">
             <FontAwesomeIcon v-if="pinned" icon="fal fa-thumbtack" class="text-[var(--app-accent-muted)]" fixed-width :aria-label="ctrans('Pinned')" />
-            <FontAwesomeIcon v-if="tile.isMuted" icon="fal fa-microphone-slash" class="text-gray-300" fixed-width :aria-label="ctrans('Muted')" />
+            <StaffCallMuteMark v-if="tile.isMuted || tile.isHostMuted" :by-host="!!tile.isHostMuted" :tooltips="tooltips" />
             {{ tile.name }}
             <span v-if="tile.isGuest" class="rounded bg-white/20 px-1 text-[10px] uppercase">{{ ctrans("Guest") }}</span>
         </span>

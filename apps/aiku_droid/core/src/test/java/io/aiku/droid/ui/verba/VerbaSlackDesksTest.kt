@@ -330,4 +330,20 @@ class VerbaSlackDesksTest {
         assertTrue(VerbaDirectSlackRules.asMessage(gap, "c", me)!!.isGap)
         assertFalse(VerbaSlackMessage(id = 1).isGap)
     }
+
+    @Test
+    fun `a slack message is forwarded only when it has text or files and is not a voice note`() {
+        val message = slack(9, "1700000100.000200", "2026-12-01T10:00:00Z")
+        val withFile = message.copy(nodes = null, files = VerbaJson.json.parseToJsonElement("""[{"id":"F1","name":"plan.pdf","url":"https://x/plan"}]"""))
+        val voice = message.copy(files = VerbaJson.json.parseToJsonElement("""[{"id":"F2","name":"voice.m4a","audio_type":"audio/mp4","url":"https://x/voice"}]"""))
+
+        assertTrue(VerbaSlackRules.canForward(message))
+        assertTrue(VerbaSlackRules.canForward(withFile))
+        assertFalse(VerbaSlackRules.canForward(voice))
+        assertFalse(VerbaSlackRules.canForward(message.copy(nodes = null)))
+        assertFalse(VerbaSlackRules.canForward(message.copy(isDeleted = true)))
+        assertFalse(VerbaSlackRules.canForward(message.copy(isSystem = true)))
+        assertFalse(VerbaSlackRules.canForward(message.copy(isGap = true)))
+        assertFalse(VerbaSlackRules.canForward(message.copy(ts = "")))
+    }
 }

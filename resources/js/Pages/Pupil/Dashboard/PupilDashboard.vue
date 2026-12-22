@@ -68,7 +68,6 @@ onMounted(async () => {
             )
 
             realProducts.value = data.data
-            // console.log('aaa', realProducts.value)
         } catch (error) {
             console.error('error', error)
         }
@@ -161,7 +160,6 @@ const onClickGetStarted = () => {
 
 <template>
     <div class="p-8">
-    <!-- <pre>{{ props }}</pre> -->
         <h4 class="font-bold text-2xl mb-3">Here you can add our Aw-Dropship products automatically to your shop 😲</h4>
 
         <!-- Select: Grid and List -->

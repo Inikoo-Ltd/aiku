@@ -20,6 +20,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/desktop/download/{platform}', \App\Actions\Chat\Staff\Desktop\DownloadVerbaDesktop::class)->middleware('throttle:20,1,verba-desktop-download')->name('desktop.download');
     Route::get('/conversations', \App\Actions\Chat\Staff\Json\GetStaffConversations::class)->name('conversations.index');
     Route::get('/cache-key', \App\Actions\Chat\Staff\Json\GetStaffChatCacheKey::class)->name('cache_key');
+    Route::post('/here', \App\Actions\Chat\Staff\Presence\MarkStaffHere::class)->name('here');
     Route::post('/conversations', \App\Actions\Chat\Staff\StoreStaffConversation::class)->name('conversations.store');
     Route::get('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\Json\GetStaffMessages::class)->name('conversations.messages.index');
     Route::get('/conversations/{staffConversation}/slack-messages', \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::class)->name('conversations.slack-messages.index');
@@ -86,6 +87,11 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::delete('/meetings/{staffMeeting}', \App\Actions\Chat\Staff\Meeting\EndStaffMeeting::class)->name('meetings.destroy');
     Route::post('/calls/{staffCall}/link', \App\Actions\Chat\Staff\Meeting\ShareStaffCallLink::class)->name('calls.link');
     Route::post('/calls/{staffCall}/lock', \App\Actions\Chat\Staff\Meeting\LockStaffMeeting::class)->name('calls.lock');
+    Route::post('/calls/{staffCall}/host', \App\Actions\Chat\Staff\Meeting\MakeStaffMeetingHost::class)->name('calls.host');
+    Route::post('/calls/{staffCall}/mute-all', \App\Actions\Chat\Staff\Meeting\MuteAllStaffMeetingParticipants::class)->middleware('throttle:30,1,staff-call-host')->name('calls.mute-all');
+    Route::post('/calls/{staffCall}/mute', \App\Actions\Chat\Staff\Meeting\MuteStaffMeetingParticipant::class)->middleware('throttle:60,1,staff-call-host')->name('calls.mute');
+    Route::post('/calls/{staffCall}/remove', \App\Actions\Chat\Staff\Meeting\RemoveStaffMeetingParticipant::class)->middleware('throttle:60,1,staff-call-host')->name('calls.remove');
+    Route::post('/calls/{staffCall}/screen-share', \App\Actions\Chat\Staff\Meeting\SetStaffMeetingScreenShare::class)->middleware('throttle:60,1,staff-call-host')->name('calls.screen-share');
     Route::post('/calls/{staffCall}/guests/{guest}', \App\Actions\Chat\Staff\Meeting\DecideStaffMeetingGuest::class)->name('calls.guests.decide');
     Route::get('/activity/items', \App\Actions\Chat\Staff\Activity\GetVerbaActivity::class)->name('activity.items');
     Route::get('/activity/unread', [\App\Actions\Chat\Staff\Activity\GetVerbaActivity::class, 'inUnread'])->name('activity.unread');
@@ -123,6 +129,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/slack/{slackChannel}/files/send', \App\Actions\Chat\Staff\Slack\Write\SendSlackFiles::class)->middleware('throttle:20,1,slack-send')->name('slack.files.send');
     Route::post('/slack/{slackChannel}/reactions', \App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessageReaction::class)->middleware('throttle:40,1,slack-react')->name('slack.reactions.toggle');
     Route::post('/slack/{slackChannel}/bring-ask', \App\Actions\Chat\Staff\Slack\Write\AskToBringSlackDirectMessages::class)->middleware('throttle:10,1,slack-bring-ask')->name('slack.bring_ask.store');
+    Route::post('/slack/{slackChannel}/forward', \App\Actions\Chat\Staff\Slack\Write\ForwardSlackMessage::class)->middleware('throttle:30,1,staff-forward')->name('slack.forward');
     Route::post('/slack/{slackChannel}/pin', \App\Actions\Chat\Staff\Slack\Write\ToggleSlackMessagePin::class)->middleware('throttle:30,1,slack-pin')->name('slack.pin.toggle');
     Route::post('/slack/{slackChannel}/bookmarks', \App\Actions\Chat\Staff\Slack\Write\AddSlackChannelBookmark::class)->middleware('throttle:20,1,slack-bookmark')->name('slack.bookmarks.store');
     Route::patch('/slack/{slackChannel}/bookmarks/{bookmark}', \App\Actions\Chat\Staff\Slack\Write\EditSlackChannelBookmark::class)->middleware('throttle:20,1,slack-bookmark')->scopeBindings()->name('slack.bookmarks.update');

@@ -74,9 +74,6 @@ const toggleActive = (index: number) => {
    CRUD and update
    ----------------------- */
 const addValue = () => {
-  // const newValue = toRaw(modelValue.value);
-  // newValue.push(props.new_value_data);
-  // modelValue.value = newValue;
   const newValueData = {
     ...props.new_value_data,
     ulid: ulid()
@@ -87,9 +84,6 @@ const addValue = () => {
 };
 
 const removeValue = (index: number) => {
-  // const newValue = toRaw(modelValue.value);
-  // newValue.splice(index, 1);
-  // modelValue.value = newValue;
   modelValue.value?.splice(index, 1)
   emits("update:modelValue", modelValue.value)
 

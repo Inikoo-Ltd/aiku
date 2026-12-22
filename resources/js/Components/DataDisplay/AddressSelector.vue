@@ -25,17 +25,6 @@ const onEditAddress = (address: {}) => {
 }
 const onSelectAddress = (selectedAddress) => {
 
-    // router.patch(
-    //     route(props.updateRoute.name, props.updateRoute.parameters),
-    //     {
-    //         delivery_address_id: selectedAddress.id
-    //     },
-    //     {
-    //         onStart: () => isSelectAddressLoading.value = selectedAddress.id,
-    //         onFinish: () => isSelectAddressLoading.value = false
-    //     }
-    // )
-// props.boxStats.fulfilment_customer.address.value = selectedAddress
 }
 
 
@@ -118,26 +107,6 @@ const xxxx = [
                             <Tag v-for="tag in address.tag" :label="tag" size="xxs"/>
                         </div>
                         <div class="flex items-center gap-x-1 absolute top-2 right-2">
-                            <!-- <Button
-                                            size="xxs"
-                                            label="Edit"
-                                            :key="address.id + '-' + selectedEditableAddress?.id"
-                                            :type="selectedEditableAddress?.id == address.id ? 'primary' : 'tertiary'"
-                                        /> -->
-                            <!-- <div @click="() => onEditAddress(address)" class="inline cursor-pointer"
-                                :class="[selectedEditableAddress?.id == address.id ? 'underline' : 'hover:underline']">
-                                Edit
-                            </div> -->
-                            <!-- <Transition>
-                                <div v-if="address.id"
-                                    v-tooltip="'Selected as pallet return address'"
-                                    class="bg-indigo-500/80 text-white cursor-default rounded px-1.5 py-1 leading-none text-xxs">
-                                    Selected
-                                </div>
-                                <Button v-else @click="() => onSelectAddress(address)"
-                                    :label="isSelectAddressLoading == address.id ? '' : 'Select'" size="xxs"
-                                    type="tertiary" :loading="isSelectAddressLoading == address.id" />
-                            </Transition> -->
                             
                             <input v-model="selectedEditableAddress" type="radio" id="css" name="fav_language" :value="address" class="h-3.5 w-3.5 text-indigo-600">
                         </div>
@@ -149,9 +118,6 @@ const xxxx = [
                             <FontAwesomeIcon icon='fal fa-times' class='text-gray-400 hover:text-gray-500' fixed-width
                                 aria-hidden='true' />
                         </div>
-                        <!-- <PureAddress v-model="selectedEditableAddress"
-                            :options="boxStats.fulfilment_customer.address.options"
-                            @update:modelValue="() => boxStats.fulfilment_customer.address.value.id = null" /> -->
                         <div class="mt-6 flex justify-center">
                             <Button @click="() => onSubmitEditAddress()" label="Edit address"
                                 :loading="isSubmitAddressLoading" full />

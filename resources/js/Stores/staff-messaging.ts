@@ -359,6 +359,7 @@ const uploadVideoInChunks = async (ulid: string, file: File): Promise<string> =>
         form.append("chunk", file.slice(offset, offset + VIDEO_CHUNK_BYTES), file.name)
         await axios.post(route("grp.chat.staff.conversations.video-chunks.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
     }
+    videoUploadIds.delete(file)
     return uploadId
 }
 
@@ -391,6 +392,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         slackDesksFetched: false,
         slackDeskLive: { channel: null as string | null, teams: [] as string[] },
         slackDeskCounted: {} as Record<number, string[]>,
+        slackMutedDesks: [] as number[],
+        slackMutedDesksKnown: false,
+        slackDeskMuteSaves: 0,
+        slackDeskMuteFailed: null as number | null,
         keptUnread: {} as Record<string, true>,
     }),
 
@@ -551,6 +556,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             try {
                 const { data } = await axios.get(route("grp.chat.staff.slack.desk-unread"), { headers: { "X-Background-Request": "1" } })
                 this.slackDesks = data.desks ?? []
+                if (Array.isArray(data.muted_desks) && !this.slackDeskMuteSaves) this.knowMutedDesks(data.muted_desks)
                 this.slackDeskLive = { channel: data.live_channel ?? null, teams: data.live_team_channels ?? [] }
                 this.slackDeskCounted = {}
             } catch { } finally {
@@ -607,6 +613,56 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.loadSlackDirects()
                 if (this.slackDesksFetched) this.loadSlackDesks()
             }, SLACK_COUNTS_WAIT_MS)
+        },
+
+        knowMutedDesks(mutedDesks: number[]) {
+            this.slackMutedDesks = mutedDesks
+            this.slackMutedDesksKnown = true
+        },
+
+        canMuteDesk(channelId: number, isMutedNow: boolean) {
+            return this.slackMutedDesksKnown && (!isMutedNow || this.slackMutedDesks.includes(channelId))
+        },
+
+        canToggleDeskMute(desk: SlackDesk) {
+            return this.canMuteDesk(desk.id, !!desk.is_muted)
+        },
+
+        async setDeskMuted(channelId: number, isMuting: boolean): Promise<boolean> {
+            if (!this.slackMutedDesksKnown) return false
+            const mutedBefore = this.slackMutedDesks
+            const desk = this.slackDesks.find((candidate) => candidate.id === channelId)
+            const deskBefore = desk ? { is_muted: desk.is_muted, mentions: desk.mentions } : null
+            const others = mutedBefore.filter((id) => id !== channelId)
+            this.slackMutedDesks = isMuting ? [...others, channelId] : others
+            this.slackDeskMuteFailed = null
+            this.slackDeskMuteSaves++
+            if (desk) {
+                desk.is_muted = isMuting
+                if (isMuting) desk.mentions = 0
+            }
+            try {
+                await axios.patch(route("grp.models.profile.update"), { desk_muted: this.slackMutedDesks })
+                this.slackDeskMuteSaves--
+                if (this.slackDesksFetched) this.loadSlackDesks()
+                return true
+            } catch {
+                this.slackDeskMuteSaves--
+                this.slackMutedDesks = mutedBefore
+                if (desk && deskBefore) Object.assign(desk, deskBefore)
+                this.slackDeskMuteFailed = channelId
+                return false
+            }
+        },
+
+        toggleDeskMute(desk: SlackDesk) {
+            return this.setDeskMuted(desk.id, !desk.is_muted)
+        },
+
+        applyMutedDesks(mutedDesks: number[]) {
+            if (this.slackDeskMuteSaves) return
+            this.knowMutedDesks(mutedDesks)
+            if (this.slackDesksFetched) this.loadSlackDesks()
         },
 
         setSlackDeskUnread(channelId: number, unread: number) {
@@ -1013,6 +1069,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     throw error
                 }
                 if (failedIndex !== -1) current[failedIndex] = { ...current[failedIndex], client_status: "failed" }
+                if (error?.response?.status === 403) router.reload({ only: ["auth"] })
                 const reason = Object.values((error?.response?.data?.errors ?? {}) as Record<string, string[]>)[0]?.[0]
                 if (retryKey && error?.response?.status === 422 && reason) notify({ title: reason, type: "error" })
 

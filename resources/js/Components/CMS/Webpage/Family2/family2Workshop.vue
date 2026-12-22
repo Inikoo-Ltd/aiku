@@ -330,7 +330,6 @@ const contentClass = computed(() =>
   " ref="descriptionRef" :style="!expanded && showReadMore
     ? { maxHeight: `${maxDescriptionHeight - 110}px` }
     : {}">
-           <!--  <div v-html="cleanedDescription"></div> -->
             <p v-if="saveError" class="text-xs text-red-600">{{ saveError }}</p>
             <EditorV2
               :model-value="props.modelValue?.family?.description" 

@@ -145,7 +145,10 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                 layout.crm_waiting_count = eventData.crm_waiting_count
             })
             .listen('.my-presence', (mine: MyPresence) => applyMyPresence(mine))
-            .listen('.my-chat-lists', (eventData: MyChatLists) => applyMyChatLists(eventData))
+            .listen('.my-chat-lists', (eventData: MyChatLists) => {
+                applyMyChatLists(eventData)
+                if (Array.isArray(eventData.muted)) useStaffMessaging().applyMutedDesks(eventData.muted)
+            })
             .listen('.slack-channel-read',(eventData: { channel_ids: number[] | null; ts: string | null }) => {
                 useStaffMessaging().slackReadElsewhere(eventData.channel_ids)
                 window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData }))

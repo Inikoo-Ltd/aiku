@@ -12,7 +12,6 @@ namespace App\Actions\Masters\MasterProductCategory\UI;
 
 use App\Models\Goods\TradeUnit;
 use App\Actions\Goods\TradeUnit\UI\GetTradeUnitDocuments;
-use App\Actions\Catalogue\ProductCategory\UI\IndexFamilies;
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
 use App\Actions\Catalogue\Shop\UI\IndexOpenShopsInMasterShop;
@@ -350,7 +349,6 @@ class ShowMasterFamily extends OrgAction
             ]
         )
             ->table(IndexMailshots::make()->tableStructure(parent: $masterFamily))
-            // ->table(IndexFamilies::make()->tableStructure(parent: $masterFamily, prefix: MasterFamilyTabsEnum::FAMILIES->value, sales: false))
             ->table(IndexMasterProductCategoryTimeSeries::make()->tableStructure(MasterFamilyTabsEnum::SALES->value))
             ->table(IndexMasterVariant::make()->tableStructure(parent: $masterFamily, prefix: MasterFamilyTabsEnum::VARIANTS->value))
             ->table(IndexHistory::make()->tableStructure(prefix: MasterFamilyTabsEnum::HISTORY->value, withRecordColumn: true));

@@ -126,7 +126,6 @@ const validate = () => router.post(
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <h2 class="font-semibold text-gray-900">{{ section.title }}</h2>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <!-- <span class="text-xs text-gray-500">{{ section.subtitle }}</span> -->
                             <span v-if="pendingIn(section)" class="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
                                 {{ ctrans(":count suggestions pending", { count: pendingIn(section) }) }}
                             </span>

@@ -21,7 +21,6 @@ use App\Models\Fulfilment\PalletReturn;
 use App\Notifications\Work\WorkNotifier;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsCommand;
@@ -171,18 +170,5 @@ class AttachPalletsToReturn extends OrgAction
 
     public function htmlResponse(PalletReturn $palletReturn, ActionRequest $request): void
     {
-        // $routeName = $request->route()->getName();
-
-        // return match ($routeName) {
-        //     'grp.models.pallet-return.pallet.store' => Redirect::route('grp.org.fulfilments.show.crm.customers.show.pallet_returns.show', [
-        //         'organisation'           => $palletReturn->organisation->slug,
-        //         'fulfilment'             => $palletReturn->fulfilment->slug,
-        //         'fulfilmentCustomer'     => $palletReturn->fulfilmentCustomer->slug,
-        //         'palletReturn'           => $palletReturn->slug
-        //     ]),
-        //     default => Redirect::route('retina.fulfilment.storage.pallet_returns.show', [
-        //         'palletReturn'     => $palletReturn->slug
-        //     ])
-        // };
     }
 }

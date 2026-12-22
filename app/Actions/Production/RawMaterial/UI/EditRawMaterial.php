@@ -9,7 +9,6 @@
 namespace App\Actions\Production\RawMaterial\UI;
 
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Production\RawMaterial\RawMaterialTypeEnum;
 use App\Enums\Production\RawMaterial\RawMaterialUnitEnum;
 use App\Http\Resources\Fulfilment\PalletResource;
@@ -85,7 +84,6 @@ class EditRawMaterial extends OrgAction
                         [
                             'title'  => __('Edit Raw Material'),
                             'label'  => __('Edit'),
-                            // 'icon'   => ['fal', 'fa-narwhal'],
                             'fields' => [
                                 'type' => [
                                     'type'     => 'select',
@@ -164,20 +162,6 @@ class EditRawMaterial extends OrgAction
                                     'required'  => false,
                                     'value'     => $rawMaterial->org_stock_id,
                                 ],
-                                // 'type' => [
-                                //     'type'    => 'select',
-                                //     'label'   => __('Type'),
-                                //     'value'   => $storedItem->type,
-                                //     'required'=> true,
-                                //     'options' => PalletTypeEnum::values()
-                                // ],
-                                // 'location' => [
-                                //     'type'     => 'combobox',
-                                //     'label'    => __('location'),
-                                //     'value'    => '',
-                                //     'required' => true,
-                                //     'apiUrl'   => route('grp.json.locations') . '?filter[slug]=',
-                                // ]
                             ]
                         ]
                     ],

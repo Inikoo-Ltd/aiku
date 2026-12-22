@@ -34,6 +34,7 @@ enum LoginFailure: Error, Equatable, Sendable {
     case codeRejected(message: String)
     case tooManyAttempts(message: String)
     case offline
+    case appKeyRejected
     case server(message: String)
 
     init(_ error: APIError) {
@@ -48,6 +49,8 @@ enum LoginFailure: Error, Equatable, Sendable {
             }
         case .tooManyAttempts(let message):
             self = .tooManyAttempts(message: message)
+        case .rejected(_, .some(404)), .http(404):
+            self = .appKeyRejected
         case .rejected(let message, _):
             self = .server(message: message)
         case .offline:
@@ -82,6 +85,7 @@ enum LoginFailure: Error, Equatable, Sendable {
         case .codeRejected: "Code not accepted"
         case .tooManyAttempts: "Too many attempts"
         case .offline: "No connection"
+        case .appKeyRejected: "This app can’t connect to aiku"
         case .server: "Couldn’t sign in"
         }
     }
@@ -92,6 +96,7 @@ enum LoginFailure: Error, Equatable, Sendable {
         case .otpRequired(let message), .codeRejected(let message), .tooManyAttempts(let message), .server(let message): message
         case .twoFactorSetupRequired: TwoFactorCopy.setupDescription
         case .offline: "Sign in needs internet — check Wi-Fi and try again."
+        case .appKeyRejected: "Its app key wasn’t accepted. Ask your administrator to check the app’s set-up."
         }
     }
 }

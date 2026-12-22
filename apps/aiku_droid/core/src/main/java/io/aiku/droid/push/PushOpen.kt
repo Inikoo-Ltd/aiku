@@ -132,7 +132,7 @@ object PushData {
 
     fun isInThread(data: Map<String, String?>): Boolean = data[IN_THREAD].trimmedOrNull() == "1"
 
-    private fun threadKeyOf(data: Map<String, String?>): String? =
+    fun threadKeyOf(data: Map<String, String?>): String? =
         slackChannelOf(data)?.let { channel -> data[THREAD_TS].trimmedOrNull()?.let { VerbaChatKeys.slackThread(channel, it) } }
 
     private fun chatKeysOf(data: Map<String, String?>): List<String> = listOfNotNull(

@@ -135,11 +135,6 @@ onMounted(() => {
                 {{ ctrans('Quantity to pass to CS') }}:
             </span>
             <span class="font-bold text-amber-800">
-                <!-- <FractionDisplay
-                    v-if="GetQuantityToPickFractional(transaction)"
-                    :fractionData="GetQuantityToPickFractional(transaction)"
-                />
-                <template v-else>{{ locale.number(transaction.quantity_waiting_warehouse + Number(transaction.quantity_waiting_warehouse || 0) + Number(transaction.quantity_waiting_crm || 0)  ) }}</template> -->
                 {{ Number(transaction.quantity_waiting_warehouse || 0) + Number(transaction.quantity_waiting_crm || 0)  }}
                 
             </span>

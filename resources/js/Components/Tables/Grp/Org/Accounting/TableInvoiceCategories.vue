@@ -66,7 +66,6 @@ const locale = inject('locale', aikuLocaleStructure)
 
 
 <template>
-    <!-- {{ props.shopsList }} -->
     <Table :resource="data" :name="tab" class="mt-5">
       <template #cell(state_icon)="{ item: invoiceCategory }">
             <Icon :data="invoiceCategory.state_icon" />

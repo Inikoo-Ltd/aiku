@@ -78,9 +78,6 @@ class GetMigrationOrgStockMovementAuditFromAurora
                     ->count();
                 $delta              = 0;
                 if ($afterDateMovements > 0) {
-                    // $command->info(" *** Stock {$locationOrgStock->orgStock->slug} {$locationOrgStock->location->code}  : num movements: ".$afterDateMovements);
-
-
                     foreach (
                         DB::connection('aurora')->table('Inventory Transaction Fact')
                             ->where('Location Key', $locationAuroraKey)
@@ -88,8 +85,6 @@ class GetMigrationOrgStockMovementAuditFromAurora
                             ->where('Date', '>=', $date)
                             ->get() as $movement
                     ) {
-                        //   $command->info(" >>> Stock {$locationOrgStock->orgStock->slug} {$locationOrgStock->location->code}  : movement:   {$movement->{'Inventory Transaction Key'}}  {$movement->{'Date'}}  {$movement->{'Inventory Transaction Record Type'}}  ".$movement->{'Inventory Transaction Type'});
-
                         if ($movement->{'Inventory Transaction Type'} == 'Production' || $movement->{'Inventory Transaction Type'} == 'Restock' || $movement->{'Inventory Transaction Type'} == 'AikuPick' || $movement->{'Inventory Transaction Type'} == 'Sale') {
                             $delta -= $movement->{'Inventory Transaction Quantity'};
                         } elseif ($movement->{'Inventory Transaction Type'} == 'In') {
@@ -100,9 +95,6 @@ class GetMigrationOrgStockMovementAuditFromAurora
                             $delta -= $movement->{'Inventory Transaction Quantity'};
                         }
                     }
-                    //    $command->info(" >>> Stock    {$locationOrgStock->orgStock->slug} {$locationOrgStock->location->code}  : ".$delta);
-
-
                 }
 
                 $fixedQuantity = $quantity + $delta;

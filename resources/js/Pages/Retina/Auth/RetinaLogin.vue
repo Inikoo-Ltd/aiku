@@ -179,7 +179,6 @@ const onCallbackGoogleLogin = async (e: GoogleLoginResponse) => {
                     </div>
                 </div>
 
-                <!-- <ValidationErrors /> -->
                 <p v-if="listLoginError?.message" class="mt-2 text-sm text-red-600 italic" id="email-error">*{{ listLoginError?.message }}</p>
 
                 <!-- Button: Sign in -->

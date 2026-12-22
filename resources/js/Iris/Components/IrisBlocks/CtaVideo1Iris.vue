@@ -132,9 +132,6 @@ const layout: any = inject("layout", {})
             :style="getStyles(fieldValue?.video?.video_setup?.container?.properties, screenType)">
 
             <template v-if="isVideoByUrl && videoSource">
-              <!-- <video class="w-full h-auto" controls :src="videoSource"
-								v-bind="fieldValue.video.video_setup.attributes"
-								:style="getStyles(fieldValue.video.video_setup?.properties, screenType)"></video> -->
               <HostedOrEmbedVideo class="w-full aspect-video" :title="ctrans('Video')" :src="videoSource" />
             </template>
 

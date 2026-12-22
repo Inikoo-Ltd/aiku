@@ -34,6 +34,7 @@ struct InventorySkoActions {
     var addLocation: (InventoryLocationOption, InventoryLocationType) async throws -> String
     var removeLocations: (Set<String>) async throws -> String
     var undo: (() -> Void)?
+    var scanLocation: (String) async -> InventoryScannedLocation = { .notALocation(code: $0) }
 }
 
 struct InventorySkoDetailScreen: View {
@@ -47,15 +48,15 @@ struct InventorySkoDetailScreen: View {
                 canViewLocations: warehouse.can.viewLocations
             )
         } else {
-            switch target {
-            case .reference(let reference):
-                InventorySampleSkoDetail(reference: reference)
-            case .id:
-                AppScreen(title: "SKO", kicker: "SKO") {
-                    EmptyState(icon: .sko, title: "Choose a warehouse", message: "Pick a warehouse to open this SKO.")
-                }
+            AppScreen(title: title, kicker: "SKO") {
+                InventoryNoWarehouseState()
             }
         }
+    }
+
+    private var title: String {
+        if case .reference(let reference) = target { return reference }
+        return "SKO"
     }
 }
 
@@ -76,9 +77,10 @@ private struct InventoryLiveSkoDetail: View {
                         router.open(InventoryRoute.skoHistoryID(id: sko.live?.id ?? 0, reference: sko.reference))
                     },
                     openLocation: canViewLocations ? { location in
-                        router.open(LocationsRoute.location(code: location.code))
+                        router.open(LocationsRoute.skoInLocation(sko: sko.reference, location: location.code))
                     } : nil,
                     actions: actions,
+                    recentMovements: feed.recentMovements,
                     offlineNotices: OfflineRecordNotices(queue: feed.offlineQueue, operations: OfflineOperation.stock, copyAt: feed.copyAt) { entry in
                         StockOfflineText.summary(entry, names: StockOfflineText.Names(linkLocation: { linkID in
                             sko.locations.first { $0.link?.linkID == linkID }?.code
@@ -105,6 +107,9 @@ private struct InventoryLiveSkoDetail: View {
         .task {
             await feed.load()
         }
+        .reloadOnReturnToApp {
+            await feed.load()
+        }
     }
 
     private var actions: InventorySkoActions {
@@ -119,51 +124,8 @@ private struct InventoryLiveSkoDetail: View {
             locationOptions: { try await feed.locationOptions(search: $0) },
             addLocation: { try await feed.addLocation($0, type: $1) },
             removeLocations: { try await feed.removeLocations($0) },
-            undo: nil
-        )
-    }
-}
-
-private struct InventorySampleSkoDetail: View {
-    let reference: String
-    @Environment(AppRouter.self) private var router
-    private let store = InventoryStore.shared
-
-    var body: some View {
-        let sko = store.sko(reference: reference)
-        InventorySkoDetailView(
-            sko: sko,
-            familyTitle: store.family(of: sko)?.title,
-            canEditStocks: true,
-            emptyLocationsMessage: "Add a location to start keeping stock of this SKO.",
-            openHistory: {
-                router.open(InventoryRoute.skoHistory(reference: sko.reference))
-            },
-            openLocation: { location in
-                router.open(LocationsRoute.skoInLocation(sko: sko.reference, location: location.code))
-            },
-            actions: actions(sko)
-        )
-    }
-
-    private func actions(_ sko: InventorySko) -> InventorySkoActions {
-        let reference = sko.reference
-        return InventorySkoActions(
-            reasonChoices: { change in
-                InventoryAuditReason.reasons(forChange: change).map { InventoryReasonChoice(id: $0.rawValue, title: $0.title) }
-            },
-            audit: { counted, reasons in
-                var draft = InventoryAuditDraft(sko: store.sko(reference: reference), only: Set(counted.keys))
-                draft.counts.merge(counted) { _, new in new }
-                draft.reasons = reasons.compactMapValues(InventoryAuditReason.init(rawValue:))
-                return try store.audit(reference, draft: draft)
-            },
-            move: { try store.move(reference, from: $0, to: $1, quantity: $2, reason: $3) },
-            consume: { try store.consume(reference, location: $0, quantity: $1, note: $2) },
-            locationOptions: { search in store.availableLocations(for: store.sko(reference: reference), search: search) },
-            addLocation: { try store.addLocation(reference, location: $0.code, type: $1) },
-            removeLocations: { try store.removeLocations(reference, codes: $0) },
-            undo: { store.undo() }
+            undo: nil,
+            scanLocation: { await feed.scannedLocationOption($0) }
         )
     }
 }
@@ -177,6 +139,7 @@ private struct InventorySkoDetailView: View {
     let openHistory: () -> Void
     let openLocation: ((InventorySkoLocation) -> Void)?
     let actions: InventorySkoActions
+    var recentMovements: [InventoryMovementDisplay]? = nil
     var offlineNotices: OfflineRecordNotices? = nil
     @State private var activeSheet: InventorySkoSheet?
     @State private var swipeOpen: GoodsOutSwipeOpen?
@@ -224,6 +187,15 @@ private struct InventorySkoDetailView: View {
                     .accessibilityIdentifier("inventory.action.countAll")
                 }
             }
+            if let recentMovements, !recentMovements.isEmpty {
+                SectionHeading("Recent movements", actionTitle: "All") {
+                    openHistory()
+                }
+                .accessibilityIdentifier("inventory.recentMovements")
+                CardList(recentMovements) { movement in
+                    InventoryMovementRow(movement: movement)
+                }
+            }
         }
         .aikuSheet(item: $activeSheet) { sheet in
             sheetContent(sheet)
@@ -251,7 +223,7 @@ private struct InventorySkoDetailView: View {
 
     private var header: some View {
         HStack(spacing: 8) {
-            ProductThumb(size: 96, label: L10n.format("Product photo of %@", sko.reference))
+            GoodsInPhoto(code: sko.reference, imageURL: sko.live?.imageURL, size: 96)
             VStack(alignment: .leading, spacing: 4) {
                 Text(sko.name)
                     .font(.aiku(16, .bold))
@@ -390,7 +362,7 @@ private struct InventorySkoDetailView: View {
         case .consume:
             InventoryConsumeSheet(sko: sko, onCancel: closeSheet, onSave: actions.consume, onDone: finish)
         case .addLocation:
-            InventoryAddLocationSheet(sko: sko, options: actions.locationOptions, onCancel: closeSheet, onSave: actions.addLocation, onDone: finish)
+            InventoryAddLocationSheet(sko: sko, options: actions.locationOptions, scanLocation: actions.scanLocation, onCancel: closeSheet, onSave: actions.addLocation, onDone: finish)
         case .locationMenu(let code):
             if let location = sko.location(code) {
                 InventoryLocationMenuSheet(

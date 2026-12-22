@@ -10,6 +10,7 @@
 
 namespace App\Actions\Retina\Ecom\Basket\UI;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Actions\Comms\WhatsappOutbox\SendCustomerNotificationWhatsapp;
 use App\Actions\Ordering\PreOrder\GetBasketPreOrders;
@@ -255,6 +256,10 @@ class ShowRetinaEcomBasket extends RetinaAction
                     'customer_id' => $this->customer->id,
                     'dic'         => UpdateRetinaCustomer::dicFor($this->customer),
                 ] : null,
+
+                'eu_vat_offer'          => request()->user()?->is_root && ($euVatOffer = CompanyIdLabels::basketEuVatOffer($order?->customer ?? $this->customer, $order))
+                    ? ['customer_id' => $this->customer->id, ...$euVatOffer]
+                    : null,
 
                 'contact_address'    => $order ? AddressResource::make($order->customer->address)->getArray() : null,
                 'address_management' => $order ? GetOrderDeliveryAddressManagement::run(order: $order, isRetina: true) : [],

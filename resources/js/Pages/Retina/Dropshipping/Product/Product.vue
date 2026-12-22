@@ -15,8 +15,6 @@ import { Tabs as TSTabs } from '@/types/Tabs'
 import ProductShowcase from '@/Components/Retina/Storage/Dropshipping/ProductShowcase.vue'
 import { notify } from '@kyvg/vue3-notification'
 
-// import FileShowcase from '@/xxxxxxxxxxxx'
-
 const props = defineProps<{
     title: string,
     pageHead: PageHeadingTypes

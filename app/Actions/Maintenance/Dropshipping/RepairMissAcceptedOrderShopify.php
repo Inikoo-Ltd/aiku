@@ -43,7 +43,6 @@ class RepairMissAcceptedOrderShopify
             try {
                 CreateFulfilmentOrderFromShopify::run($shopifyUser, $fulfillmentOrder);
             } catch (\Throwable $e) {
-                // dd($e->getMessage());
             }
         }
 

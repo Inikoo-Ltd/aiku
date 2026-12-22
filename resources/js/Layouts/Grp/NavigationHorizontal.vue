@@ -66,8 +66,6 @@ interface MergeNavigation {
 
 const layout = inject('layout', layoutStructure)
 
-// console.log('org', layout.organisationsState[layout.currentParams.organisation][`current${capitalize(layout.organisationsState[layout.currentParams.organisation].currentType)}`])
-
 // Navigation Fulfilment, Shop, and Merged
 const shopsOpenSlugs = layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_shops.filter(shop => shop.state !== 'closed').map(shop => shop.slug)
 const fulfilmentsOpenSlugs = layout.organisations.data.find(organisation => organisation.slug == layout.currentParams.organisation)?.authorised_fulfilments.filter(fulfilment => fulfilment.state !== 'closed').map(fulfilment => fulfilment.slug)
@@ -145,7 +143,6 @@ const nextNavigation = () => {
     return mergeNavigations[indexNavigation+1] || undefined
 }
 const routeArrow = (nav?: MergeNavigation) => {
-    // console.log('routeArrow', nav)
     if(!nav) return '#'
 
     if (nav.type === 'fulfilment') {
@@ -175,13 +172,6 @@ const isShowHorizontal = () => {
 // Route for label 'UK (Shop)'
 const routeLabelHorizontal = () => {
     return '#'
-    // if(currentNavigation()?.type === 'fulfilment') {
-    //     return route('grp.org.fulfilments.show.operations.dashboard', [layout.currentParams.organisation, currentNavigation()?.key])
-    // } else if (currentNavigation()?.type === 'shop'){
-    //     return route('grp.org.shops.show', [layout.currentParams.organisation, currentNavigation()?.key])
-    // } else {
-    //     return '#'
-    // }
 }
 
 
@@ -223,11 +213,6 @@ const toggleExpanded = () => {
                                 {{ currentNavigation()?.key }}
                             </span>
                         </Transition>
-                        <!-- <Transition name="spin-to-down">
-                            <span :key="currentNavigation()?.value.type" class="text-xxs leading-3">
-                                ({{ currentNavigation()?.value.type || currentNavigation()?.type}})
-                            </span>
-                        </Transition> -->
                     </div>
                 </Transition>
 
@@ -303,12 +288,8 @@ const toggleExpanded = () => {
                 <template
                     v-for="nav, navKey, navIndex in currentNavigation()?.value.subNavigation"
                     :key="navKey + navIndex">
-                    <!-- {{ navKey }} -->
                     <NavigationSimple :nav="nav" :navKey="navKey" :class="{ hidden: ['chat', 'tasks', 'tickets'].includes(String(navKey)) }" />
 
-                    <!-- <div v-if="(nav.route?.name ? isRouteSameAsCurrentUrl(route(nav.route.name, nav.route.parameters)) : false)"
-                            class="absolute inset-0 bg-black/20 rounded -z-10"
-                        /> -->
                 </template>
             </div>
         </div>

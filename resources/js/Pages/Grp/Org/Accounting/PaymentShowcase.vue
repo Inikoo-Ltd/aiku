@@ -250,7 +250,6 @@ const getStateTheme = (state: string) => {
 			return 99 // default
 	}
 }
-// console.log(props.data)
 
 const layout = inject('layout', layoutStructure)
 
@@ -387,8 +386,6 @@ const routeOrder = (order) => {
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Order Status') }}</dt>
 						<dd>
 							<Icon :data="normalizedShowcase.order_data?.data.state_icon" />
-							<!-- <Tag :label="normalizedShowcase.order_data.state_label"
-								:theme="getStateTheme(normalizedShowcase.order_data.state)" /> -->
 						</dd>
 					</div>
 

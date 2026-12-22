@@ -518,9 +518,6 @@ const orgStockRouteProductIndex = (orgStock: OrgStock) => {
                 {{ stock["family_code"] }}
             </Link>
         </template>
-        <!-- <template #cell(type)="{ item: stock }">
-            {{ stock.type ?? "" }}
-        </template> -->
 
         <template #cell(picking_priority)="{ item: stock }">
             {{ stock.picking_priority ?? "" }}

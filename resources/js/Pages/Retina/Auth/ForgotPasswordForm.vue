@@ -79,49 +79,6 @@ const isUserInputPassed = (dataToCheck: Record<string, any>) => {
 <template>
 
     <Head :title="ctrans('Forgot Password')" />
-    <!-- <Link :href="route('retina.login.show')" class="absolute left-4 top-4 text-xs text-gray-600 hover:underline">
-        <FontAwesomeIcon icon='fal fa-arrow-left' class='' fixed-width aria-hidden='true' />
-        {{back_label}}
-    </Link>
-
-    <template v-if="!isResetLinkSent">
-        <div class="text-center font-bold text-xl">Reset Password</div>
-        <div class="mt-3 mb-4 text-sm text-center ">
-            {{ instructions }}
-        </div>
-        <form @submit.prevent="submit" class="mt-8">
-            <div>
-                <label for="email" value="Email" class="font-medium text-sm">Email:</label>
-                <PureInput
-                    v-model="form.email"
-                    @update:modelValue="() => form.errors.email = ''"
-                    id="email"
-                    placeholder="johndoe@gmail.com"
-                    class="mt-1 block w-full"
-                    type="email"
-                    required
-                    autofocus
-                    autocomplete="email" />
-                <InputError class="mt-2 italic" :message="form.errors.email" />
-            </div>
-            <div class="flex items-center justify-center mt-8">
-                <Button @click="() => submit()"
-                    :loading="form.processing"
-                    label="Email Password Reset Link"
-                    type="indigo" />
-            </div>
-        </form>
-    </template>
-
-<template v-else>
-        <div class="text-center">
-            <FontAwesomeIcon icon='fal fa-check-circle' class='text-green-500 text-4xl' fixed-width aria-hidden='true' />
-        </div>
-        <div class="text-center mt-2 font-bold text-xl">Reset link sent</div>
-        <div class="mt-3 mb-4 text-sm text-gray-600">
-            We've sent link to reset your password to {{ form.email }}. Please check email especially on spam folder.
-        </div>
-    </template> -->
 
 
     <!-- Header Section -->

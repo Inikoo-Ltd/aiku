@@ -17,8 +17,6 @@ import { faTachometerAltFast, faInboxOut, faFolder, faEnvelope } from "@fal"
 import TableDispatchedEmails from '@/Components/Tables/TableDispatchedEmails.vue'
 library.add(faTachometerAltFast, faInboxOut, faFolder, faEnvelope)
 
-// import FileShowcase from '@/xxxxxxxxxxxx'
-
 const props = defineProps<{
     title: string,
     pageHead: PageHeadingTypes

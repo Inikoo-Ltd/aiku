@@ -70,8 +70,6 @@ class ServicesResource extends JsonResource
             'is_pallet_handling' => $this->is_pallet_handling,
             'is_pinned'         => (bool) $this->is_pinned,
             'charge_group'      => $this->chargeGroupLabel(),
-            // 'unit_abbreviation'      => $this->unit ? $this->unit->abbreviations()[$this->unit->value] : 's',
-            // 'unit_label'             => $this->unit ? $this->unit->labels()[$this->unit->value] : __('service'),
             'unit_abbreviation' => 's',
             'unit_label'        => __('service'),
             'quantity'          => $this->quantity,

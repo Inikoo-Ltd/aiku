@@ -28,7 +28,13 @@ struct LocationsWarehouseView: View {
                     router.open(LocationsRoute.locations)
                 }
                 .accessibilityIdentifier("locations.stat.empty")
-                StatTile("\(summary.utilisationPercent)%", label: "Utilisation")
+                if let utilisation = summary.utilisationPercent {
+                    StatTile("\(utilisation)%", label: "Utilisation")
+                }
+            }
+            if let stockValue = summary.stockValueLabel {
+                StatTile(stockValue, label: "Stock value")
+                    .accessibilityIdentifier("locations.stat.stockValue")
             }
             SectionHeading("Empty locations")
             Card(padding: 0, spacing: 0) {
@@ -63,6 +69,7 @@ struct LocationsWarehouseView: View {
         }
         .loadsRemoteLocations(into: store)
         .screenRefreshable { await store.refreshWarehouse(apiClient: apiClient) }
+        .reloadOnReturnToApp { await store.refreshWarehouse(apiClient: apiClient) }
     }
 
     private func changeAutoRemoval(_ isOn: Bool) {

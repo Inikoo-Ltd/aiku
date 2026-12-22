@@ -24,13 +24,11 @@ const props = defineProps<{
     tab?: string
 }>()
 
-// const isActionLoading = ref<string | boolean>(false)
 const emits = defineEmits<{
     (e: 'renderTableKey'): void
 }>()
 
 function serviceRoute(service: {}) {
-    // console.log(route().current())
     switch (route().current()) {
 
         case "grp.org.fulfilments.show.catalogue.services.index":
@@ -55,11 +53,6 @@ function serviceRoute(service: {}) {
         </template>
 
         <!-- Column: Shop Code -->
-        <!-- <template #cell(shop_code)="{ item: service }">
-            <Link v-if="service['shop_slug']" :href="serviceRoute(service)" class="secondaryLink">
-                {{ service['shop_slug'] }}
-            </Link>
-        </template> -->
 
         <!-- Column: name -->
         <template #cell(name)="{ item: service }">
@@ -79,9 +72,6 @@ function serviceRoute(service: {}) {
         </template>
 
         <!-- Column: Total -->
-        <!-- <template #cell(total)="{ item: service }">
-            {{ useLocaleStore().currencyFormat(service['currency_code'], service['total']) }}
-        </template> -->
 
         <template #cell(charge_group)="{ item: service }">
             <span v-if="service.charge_group" class="whitespace-nowrap">{{ service.charge_group }}</span>
@@ -96,21 +86,5 @@ function serviceRoute(service: {}) {
             </template>
         </template>
 
-        <!-- <template #cell(actions)="{ item: service }">
-            <div v-if="props.state == 'in_process'">
-                <Link
-                    :href="route(service.deleteServiceRoute.name, service.deleteServiceRoute.parameters)"
-                    method="delete"
-                    as="div"
-                    :onStart="() => isActionLoading = 'delete' + service.id"
-                    :onSuccess="() => emits('renderTableKey')"
-                    :onFinish="() => isActionLoading = false"
-                    v-tooltip="'Unselect this service'"
-                    class="w-fit"
-                >
-                    <Button icon="far fa-trash-alt" :loading="isActionLoading == 'delete' + service.id" type="negative" />
-                </Link>
-            </div>
-        </template> -->
     </Table>
 </template>

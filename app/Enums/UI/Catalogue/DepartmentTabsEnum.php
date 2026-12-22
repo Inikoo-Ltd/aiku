@@ -24,7 +24,6 @@ enum DepartmentTabsEnum: string
     case RELATED_CATEGORIES = 'related_categories';
 
     case HISTORY = 'history';
-    // case DATA = 'data';
     case CUSTOMERS = 'customers';
     case RELATED_PRODUCT_CATEGORY    = 'related_product_category';
     case FAMILIES_ORDER = 'families_order';
@@ -33,12 +32,6 @@ enum DepartmentTabsEnum: string
     public function blueprint(): array
     {
         return match ($this) {
-            // DepartmentTabsEnum::DATA => [
-            //     'title' => __('Database'),
-            //     'icon'  => 'fal fa-database',
-            //     'type'  => 'icon',
-            //     'align' => 'right',
-            // ],
             DepartmentTabsEnum::SALES => [
                 'title' => __('Sales'),
                 'icon'  => 'fal fa-money-bill-wave',

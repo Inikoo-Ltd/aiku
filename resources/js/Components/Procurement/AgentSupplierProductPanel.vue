@@ -474,7 +474,6 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                         <InputNumber v-model="keyForm.estimated_lead_time_days" :min="1" :max="365" :useGrouping="false" :placeholder="panel.key.lead_time.days?.toString()" inputClass="!w-24 !py-1 !text-sm" :class="fieldFocusClass" class="mt-1 block" />
                     </label>
                     <Button type="secondary" :label="ctrans('Save')" icon="fal fa-save" :loading="savingSection === 'key'" :disabled="!keyFiguresChanged" @click="saveKeyFigures">
-                        <!-- <template #icon><FontAwesomeIcon icon="fal fa-save" class="text-green-600" fixed-width aria-hidden="true" /></template> -->
                     </Button>
                 </div>
             </section>

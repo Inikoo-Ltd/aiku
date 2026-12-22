@@ -1,5 +1,103 @@
 [
     {
+        "version": "0.2.35",
+        "date": "2026-12-22",
+        "title": "A host mute that holds",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Meetings",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "When the host mutes you, it holds.",
+                        "text": "You stay muted until the host lets you speak again, and your microphone button says so. Then you turn your microphone back on yourself."
+                    },
+                    {
+                        "lead": "Mute all.",
+                        "text": "The host can mute everyone else at once from the people list, and let everyone speak again the same way."
+                    },
+                    {
+                        "lead": "See who muted whom.",
+                        "text": "Orange with a padlock means the host muted that person; red means they muted themselves."
+                    }
+                ]
+            },
+            {
+                "heading": "Easier to use",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "One menu everywhere.",
+                        "text": "Right-clicking a person or a tile opens the same host menu as the dots button."
+                    },
+                    {
+                        "lead": "Quieter tiles.",
+                        "text": "Hovering a tile shows small buttons to message the person and, for the host, to mute them."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.34",
+        "date": "2026-12-22",
+        "title": "Meetings get a host",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Meetings",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "One host per meeting.",
+                        "text": "The person who made the meeting is its host, shown as Host. When the host leaves, the person who has been there longest takes over, and the host can hand it to someone else with Make host."
+                    },
+                    {
+                        "lead": "Only the host keeps order.",
+                        "text": "The host can mute someone, stop or allow their screen share, remove them from the meeting and lock it. You are told when the host does one of these to you."
+                    }
+                ]
+            },
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Forward V·Desk messages.",
+                        "text": "Messages in V·Desks and their threads can now be forwarded to any chat, with their files."
+                    },
+                    {
+                        "lead": "Copy and paste keep the formatting.",
+                        "text": "Copy text copies a message as you see it, and pasting it into the message box keeps its lines, lists and bold."
+                    },
+                    {
+                        "lead": "Mute a V·Desk from its menu.",
+                        "text": "A muted V·Desk stops counting and popping up mentions, and shows a muted bell."
+                    }
+                ]
+            },
+            {
+                "heading": "Fixes",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "The first message of a new chat pops up.",
+                        "text": "Someone writing to you for the first time now shows a notification."
+                    },
+                    {
+                        "lead": "Received shows after sleep.",
+                        "text": "Messages that arrived while your computer slept are marked received when Verba reconnects."
+                    },
+                    {
+                        "lead": "V·Desk names when editing.",
+                        "text": "Editing a message that names a V·Desk shows its name instead of a code."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.33",
         "date": "2026-12-21",
         "title": "Verba works the same everywhere",

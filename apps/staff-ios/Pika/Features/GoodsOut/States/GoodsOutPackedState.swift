@@ -60,66 +60,6 @@ struct GoodsOutPackedStateView: View {
     }
 }
 
-struct GoodsOutPackedFooter: View {
-    @Environment(AppRouter.self) private var router
-    @Environment(ToastCenter.self) private var toasts
-    let note: GoodsOutDeliveryNote
-    private let store = GoodsOutStore.shared
-
-    var body: some View {
-        if note.isRemote {
-            GoodsOutRemotePackingFooter(note: note)
-        } else {
-            sampleFooter
-        }
-    }
-
-    @ViewBuilder
-    private var sampleFooter: some View {
-        if note.needsShipment, note.shipments.isEmpty {
-            if note.shipsViaPlatform, let platform = note.platform {
-                AikuButton(L10n.format("Get shipment from %@", platform), icon: .deliveryNote) {
-                    let previous = store.getPlatformShipment(note.reference)
-                    let tracking = store.note(note.reference)?.shipments.last?.tracking ?? ""
-                    GoodsOutFeedback.done(L10n.format("Shipment from %@ added · %@", platform, tracking), previous: previous, toasts: toasts)
-                }
-                .accessibilityIdentifier("goodsOut.getPlatformShipment")
-            } else {
-                AikuButton("Add shipment · create label", icon: .deliveryNote) {
-                    router.open(GoodsOutRoute.addShipment(reference: note.reference))
-                }
-                .accessibilityIdentifier("goodsOut.addShipment")
-            }
-        } else if !note.unprintedLeaflets.isEmpty {
-            AikuButton("Print every insert", icon: .printer) {
-                let previous = store.printAllLeaflets(note.reference)
-                GoodsOutFeedback.done("Every insert printed", previous: previous, toasts: toasts)
-            }
-            .accessibilityIdentifier("goodsOut.printInserts")
-            GoodsOutFooterCaption("Print every insert before continuing")
-        } else if note.isCollection {
-            AikuButton("Finalise for collection") {
-                let previous = store.finalise(note.reference)
-                GoodsOutFeedback.done(L10n.format("%@ finalised for collection", note.reference), previous: previous, toasts: toasts)
-            }
-            .accessibilityIdentifier("goodsOut.finaliseForCollection")
-        } else {
-            HStack(spacing: 8) {
-                AikuButton("Finalise", kind: .tertiary) {
-                    let previous = store.finalise(note.reference)
-                    GoodsOutFeedback.done(L10n.format("%@ finalised", note.reference), previous: previous, toasts: toasts)
-                }
-                .accessibilityIdentifier("goodsOut.finalise")
-                AikuButton("Finalise and Dispatch") {
-                    let previous = store.finaliseAndDispatch(note.reference)
-                    GoodsOutFeedback.done(L10n.format("%@ finalised and dispatched", note.reference), previous: previous, toasts: toasts)
-                }
-                .accessibilityIdentifier("goodsOut.finaliseAndDispatch")
-            }
-        }
-    }
-}
-
 struct GoodsOutRemoteShippingStateView: View {
     let note: GoodsOutDeliveryNote
     let present: (GoodsOutNoteSheet) -> Void
@@ -137,7 +77,7 @@ struct GoodsOutRemoteShippingStateView: View {
             GoodsOutSummaryCard(title: "Collection", detail: "The customer collects it from the warehouse. No shipping, no shipment.", icon: .locations)
         } else if note.shipments.isEmpty {
             if note.isShippingByExternal {
-                GoodsOutSummaryCard(title: externalShippingTitle, detail: externalShippingDetail, icon: .deliveryNote)
+                GoodsOutSummaryCard(title: note.externalShippingTitle, detail: note.externalShippingDetail, icon: .deliveryNote)
             } else if note.allows(.addShipment) {
                 Card {
                     ListRow("No shipment yet", subtitle: "Add a shipment to create the label", icon: .deliveryNote, iconTone: .warn)
@@ -162,17 +102,5 @@ struct GoodsOutRemoteShippingStateView: View {
         Color.clear
             .frame(height: 0)
             .goodsOutDocumentPreview(opener)
-    }
-
-    private var externalShippingTitle: String {
-        guard let engine = note.externalEngine else { return "Shipped by the platform" }
-        return L10n.format("Shipped by %@", engine)
-    }
-
-    private var externalShippingDetail: String {
-        guard let engine = note.externalEngine else {
-            return "The shipment and its label come from the platform. If it isn’t there yet, try again in a moment. Then print the label and finalise as usual."
-        }
-        return L10n.format("The shipment and its label come from %@. If it isn’t there yet, try again in a moment. Then print the label and finalise as usual.", engine)
     }
 }

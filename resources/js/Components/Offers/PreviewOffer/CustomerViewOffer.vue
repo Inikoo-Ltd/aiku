@@ -188,9 +188,6 @@ const simulationNote = computed(() => isAmountMeter.value
                     <div class="rounded xborder border-gray-300 px-3 py-1 xtext-sm tabular-nums text-gray-600">
                         <span v-if="!isQuantityExact" class="text-gray-400">&asymp;</span>{{ orderedQuantity }}
                     </div>
-                    <!-- <div v-if="freeUnits" class="mt-1 text-xxs text-green-600">
-                        {{ ctrans(':quantity free', { quantity: freeUnits }) }}
-                    </div> -->
                 </div>
 
                 <div class="text-right">

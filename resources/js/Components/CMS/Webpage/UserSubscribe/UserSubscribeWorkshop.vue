@@ -40,10 +40,6 @@ const onSubmitSubscribe = async () => {
 		isLoadingSubmit.value = false
 	}, 1000)
 
-		// console.error('Subscription failed', error)
-		// currentState.value = 'error'
-		// errorMessage.value = error?.email || 'An error occurred while subscribing.'
-
 }
 </script>
 

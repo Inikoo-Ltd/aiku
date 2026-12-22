@@ -1,6 +1,7 @@
 import Foundation
+@testable import Pika
 
-enum LocationsSampleData {
+enum LocationsFixtures {
     static func date(_ day: Int, _ month: Int, _ year: Int = 2026) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone.current

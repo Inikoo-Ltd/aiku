@@ -158,6 +158,38 @@ enum GoodsOutOfflinePlanner {
     static let lineKey = "delivery_note_item_id"
 }
 
+enum GoodsOutOfflineScanMatch: Equatable, Sendable {
+    case line(GoodsOutLineDTO)
+    case notOnNote
+    case onlineOnly
+    case nothingLeft(sko: String)
+}
+
+enum GoodsOutOfflineScan {
+    static func match(_ code: String, in note: GoodsOutDeliveryNoteDTO, packing: Bool = false) -> GoodsOutOfflineScanMatch {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matching = (note.lines ?? []).filter { line in
+            line.scanCodes.contains { $0.caseInsensitiveCompare(scanned) == .orderedSame }
+        }
+        guard let first = matching.first else { return .notOnNote }
+        let workable = matching.filter { $0.inPickingSession != true }
+        guard !workable.isEmpty else { return .onlineOnly }
+        guard let line = workable.first(where: { remaining($0, packing: packing) > 0 }) else {
+            return .nothingLeft(sko: first.orgStock?.code ?? scanned)
+        }
+        return .line(line)
+    }
+
+    static func remaining(_ line: GoodsOutLineDTO, packing: Bool) -> Double {
+        (packing ? line.quantityToPack : line.quantityToPick) ?? 0
+    }
+
+    static func packOne(_ line: GoodsOutLineDTO) -> GoodsOutNoteAction? {
+        guard let quantity = GoodsOutOfflinePlanner.positive(min(1, remaining(line, packing: true))) else { return nil }
+        return .pack(line: line.id, quantity: quantity)
+    }
+}
+
 enum GoodsOutOfflineOverlay {
     static func shows(_ entry: QueueEntry, copySeenAt: Date?) -> Bool {
         switch entry.state {
@@ -338,21 +370,26 @@ extension GoodsOutStore {
         return .done(message: "Saved on this phone. It syncs when you are back online.")
     }
 
-    func offlineScanToPick(noteID: Int, code: String, lineID: Int?) -> (outcome: GoodsOutScanOutcome, message: String?)? {
+    func offlineScanToPick(noteID: Int, code: String) -> GoodsOutScanReply? {
         let record = OfflineRecordKey.deliveryNote(noteID)
         guard offlineWork.shouldQueue(record), let copy = GoodsOutOfflineCopies.shared.copy(noteID) else { return nil }
         let shown = GoodsOutOfflineOverlay.apply(offlineWork.shown(for: record), to: copy.dto, copySeenAt: copy.seenAt)
         let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
         guard GoodsOutOfflinePlanner.workingStates.contains(shown.state) else { return (.notPicking, nil) }
-        guard let line = shown.lines?.first(where: { line in
-            (lineID == nil || line.id == lineID) && line.scanCodes.contains { $0.caseInsensitiveCompare(scanned) == .orderedSame }
-        }) else {
+        let line: GoodsOutLineDTO
+        switch GoodsOutOfflineScan.match(scanned, in: shown) {
+        case .notOnNote:
             return (.notOnNote(code: scanned), nil)
+        case .onlineOnly:
+            return (.failed(code: scanned), "This needs a connection")
+        case .nothingLeft(let sko):
+            return (.lineComplete(sko: sko), nil)
+        case .line(let matched):
+            line = matched
         }
         let sko = line.orgStock?.code ?? scanned
-        guard (line.quantityToPick ?? 0) > 0 else { return (.lineComplete(sko: sko), nil) }
         guard let location = GoodsOutOfflinePlanner.pickLocation(line: line, requested: nil) else {
-            return (.notOnNote(code: scanned), "This needs a connection")
+            return (.failed(code: scanned), "This needs a connection")
         }
         let current = line.locations?.first { $0.locationOrgStockId == location }?.quantityPicked ?? 0
         switch queueOffline(.pick(line: line.id, locationOrgStockID: location, quantity: current + 1), noteID: noteID) {
@@ -360,9 +397,42 @@ extension GoodsOutStore {
             let left = GoodsOutMapper.quantity(max(0, (line.quantityToPick ?? 0) - 1))
             return (.picked(sko: sko, left: left), "+1 · waiting to sync")
         case .failed(let message):
-            return (.notOnNote(code: scanned), message)
+            return (.failed(code: scanned), message)
         case .nothingChanged, nil:
             return (.lineComplete(sko: sko), nil)
+        }
+    }
+
+    func offlineScanToPack(noteID: Int, code: String) -> GoodsOutPackScanResult? {
+        let record = OfflineRecordKey.deliveryNote(noteID)
+        guard offlineWork.shouldQueue(record), let copy = GoodsOutOfflineCopies.shared.copy(noteID) else { return nil }
+        let shown = GoodsOutOfflineOverlay.apply(offlineWork.shown(for: record), to: copy.dto, copySeenAt: copy.seenAt)
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard shown.state == "packing" else { return .refused(message: L10n.format("%@ is not being packed", shown.reference)) }
+        let line: GoodsOutLineDTO
+        switch GoodsOutOfflineScan.match(scanned, in: shown, packing: true) {
+        case .notOnNote:
+            return .refused(message: L10n.format("%@ is not on this delivery note", scanned))
+        case .onlineOnly:
+            return .refused(message: L10n.text(GoodsOutOnlineOnly.refusal))
+        case .nothingLeft(let sko):
+            return .refused(message: L10n.format("%@ is already packed", sko))
+        case .line(let matched):
+            line = matched
+        }
+        let sko = line.orgStock?.code ?? scanned
+        guard let action = GoodsOutOfflineScan.packOne(line) else {
+            return .refused(message: L10n.format("%@ is already packed", sko))
+        }
+        switch queueOffline(action, noteID: noteID) {
+        case .done:
+            let packed = action.body?["quantity"]?.numberValue ?? 1
+            let left = GoodsOutOfflinePlanner.rounded(GoodsOutOfflineScan.remaining(line, packing: true) - packed)
+            return .packed(code: sko, message: L10n.text("+1 · waiting to sync"), lineDone: left <= 0)
+        case .failed(let message):
+            return .refused(message: L10n.text(message))
+        case .nothingChanged, nil:
+            return .refused(message: L10n.format("%@ is already packed", sko))
         }
     }
 

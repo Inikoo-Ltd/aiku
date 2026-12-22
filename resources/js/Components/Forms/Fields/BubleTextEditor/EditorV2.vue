@@ -402,7 +402,6 @@ const editorInstance = useEditor({
             },
         }),
         Gapcursor,
-       /*  Image, */
         TextStyle,
         FontSize.configure({
             types: ['textStyle'],

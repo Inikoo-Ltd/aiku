@@ -258,7 +258,6 @@ const onCheckAppVersion = () => {
         }
     })
 
-    // console.log('Websocket subscription:', xxx.subscription.subscribed)
 }
 const onRefreshPage = () => {
     isLoadingRefreshPage.value = true

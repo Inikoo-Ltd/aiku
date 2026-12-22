@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\TaxNumber;
 
+use App\Actions\CRM\Customer\CompanyIdLabels;
 use App\Enums\Helpers\TaxNumber\TaxNumberStatusEnum;
 use App\Enums\Helpers\TaxNumber\TaxNumberTypeEnum;
 use App\Models\Helpers\TaxNumber;
@@ -15,6 +16,7 @@ use App\Models\SysAdmin\User;
 use App\Actions\Helpers\TaxNumber\Concerns\AsTaxNumberCommand;
 use App\Actions\Helpers\TaxNumber\Traits\WithValidateTaxNumberCustomAudit;
 use App\Enums\Helpers\TaxNumber\TaxNumberValidationTypeEnum;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -244,6 +246,50 @@ class ValidateEuropeanTaxNumber
         }
 
         return strlen($number) >= 8 && strlen($number) <= 12 && preg_match('/\d/', $number) === 1;
+    }
+
+    /**
+     * PRE-223. The EU VAT number of a Hungarian adószám, HU and its first 8 digits, with the name VIES holds for it, or null
+     * when VIES does not know it or cannot be reached. Only offered to the customer, who decides whether to use it: a
+     * number we derived ourselves must never make invoices VAT free. The answer is remembered for a day (5 minutes when
+     * VIES failed), and a slow VIES is given 5 seconds, as a customer is waiting.
+     *
+     * @return array{vat_number: string, name: string}|null
+     *
+     * @throws SoapFault when VIES cannot answer
+     */
+    public function euVatNumberFromAdoszam(string $adoszam): ?array
+    {
+        $cacheKey = self::adoszamLookupCacheKey($adoszam);
+        if ($cacheKey === null) {
+            return null;
+        }
+        if (Cache::has($cacheKey)) {
+            return Cache::get($cacheKey) ?: null;
+        }
+
+        $digits        = substr($cacheKey, -8);
+        $socketTimeout = ini_set('default_socket_timeout', '5');
+        try {
+            $response = $this->getClient()->checkVat(['countryCode' => 'HU', 'vatNumber' => $digits]);
+        } catch (SoapFault $e) {
+            Cache::put($cacheKey, false, now()->addMinutes(5));
+            throw $e;
+        } finally {
+            ini_set('default_socket_timeout', (string)$socketTimeout);
+        }
+
+        $found = $response->valid ? ['vat_number' => 'HU'.$digits, 'name' => trim((string)preg_replace('/\s+|^-+$/', ' ', (string)$response->name))] : false;
+        Cache::put($cacheKey, $found, now()->addDay());
+
+        return $found ?: null;
+    }
+
+    public static function adoszamLookupCacheKey(string $adoszam): ?string
+    {
+        $adoszam = CompanyIdLabels::adoszam($adoszam);
+
+        return $adoszam ? 'adoszam-eu-vat-number:'.substr($adoszam, 0, 8) : null;
     }
 
     public function getCommandSignature(): string

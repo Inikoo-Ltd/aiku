@@ -744,7 +744,6 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
 
                 <ul v-else class="divide-y divide-gray-200 border-y border-gray-200">
                     <li class="flex items-center gap-x-3 py-1.5 text-[11px] xuppercase tracking-wide text-gray-400">
-                        <!-- <span class="w-24 shrink-0">{{ ctrans('Code') }}</span> -->
                         <span class="min-w-0 flex-1">{{ ctrans('Material') }}</span>
                         <span class="w-24 shrink-0">{{ ctrans('Quantity') }}</span>
                         <span class="w-10 shrink-0">{{ ctrans('Unit') }}</span>
@@ -755,7 +754,6 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         v-for="material in row.raw_materials"
                         :key="material.raw_material_id"
                         class="flex items-center gap-x-3 py-1.5 text-xs text-gray-600">
-                        <!-- <span class="w-24 shrink-0 truncate font-medium" :title="material.code"></span> -->
                         <div class="min-w-0 flex-1 truncate" :title="material.description">
                             <div class="font-bold">{{ material.code }}</div>
                             <div class="opacity-70">{{ material.description }}</div>

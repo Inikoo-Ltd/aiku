@@ -306,7 +306,6 @@ const debounceSaveWorkshop = (block, reload = false, reloadIframe = false) => {
 
     isLoadingBlock.value = block.id;
     isSavingBlock.value = true;
-    //pushToHistory();
     try {
       const response = await axios.patch(
         url,
@@ -330,12 +329,10 @@ const debounceSaveWorkshop = (block, reload = false, reloadIframe = false) => {
         router.reload({
           only: ['webpage'],
           onSuccess: (newValue) => {
-           /*  console.log('sss', newValue.props.webpage , data.value) */
             data.value = newValue.props.webpage
             sideKey.value++
           },
         })
-        /* router.reload({ only: ["webpage"] }) */
       }
       if (reloadIframe) {
         sendToIframe({ key: "reload", value: {} });

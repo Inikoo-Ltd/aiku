@@ -268,7 +268,6 @@ class UpdateWebpage extends OrgAction
                     : 'required_if:state_data.state,'.WebpageStateEnum::CLOSED->value,
                 'exists:webpages,id'
             ],
-            // 'state'                       => ['sometimes', Rule::enum(WebpageStateEnum::class)],
             'webpage_type'                   => ['sometimes', 'array'],
             'ready_at'                       => ['sometimes', 'date'],
             'live_at'                        => ['sometimes', 'date'],

@@ -679,7 +679,6 @@ onUnmounted(() => {
         <template #cell(pickings)="{ item }">
             <div v-if="item.pickings?.length" class="space-y-1">
                 <div v-for="picking in item.pickings" :key="picking.id" class="flex gap-x-2 w-fit">
-                    <!-- {{ picking.location_code }} -->
                     <div v-if="picking.type === 'pick'" class="flex gap-x-2 items-center">
                         <Link :href="generateLocationRoute(picking)" class="secondaryLink">
                         {{ picking.location_code }}
@@ -881,7 +880,6 @@ onUnmounted(() => {
 
                     <div v-if="deliveryItem.pickings?.length && ['handling', 'picked'].includes(deliveryItem.state)" class="space-y-1">
                         <div v-for="picking in deliveryItem.pickings" :key="picking.id" class="flex gap-x-2 w-fit">
-                            <!-- {{ picking.location_code }} -->
                             <div v-if="picking.type === 'pick'" class="flex gap-x-2 items-center">
                                 <Link :href="generateLocationRoute(picking)" class="secondaryLink">
                                 {{ picking.location_code }}

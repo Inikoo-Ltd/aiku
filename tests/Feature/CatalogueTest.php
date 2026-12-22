@@ -582,8 +582,6 @@ test('store product webpage', function (Product $product) {
     $webpage = StoreProductWebpage::make()->action($product);
     $product->refresh();
 
-    // expect($product->webpage)->not->toBeNull();
-
     expect($webpage)->toBeInstanceOf(Webpage::class)
         ->and($webpage->model_type)->toBe('Product')
         ->and(intval($webpage->model_id))->toBe($product->id);

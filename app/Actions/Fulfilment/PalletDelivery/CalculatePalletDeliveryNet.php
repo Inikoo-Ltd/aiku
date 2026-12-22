@@ -20,21 +20,10 @@ class CalculatePalletDeliveryNet extends OrgAction
         $physicalGoodsNet = $physicalGoods->sum('net_amount');
         $services         = $palletDelivery->transactions()->where('type', FulfilmentTransactionTypeEnum::SERVICE)->get();
         $servicesNet      = $services->sum('net_amount');
-        // $palletPriceTotal = 0;
-        // foreach ($palletDelivery->pallets as $pallet) {
-        //     $discount         = $pallet->rentalAgreementClause ? $pallet->rentalAgreementClause->percentage_off / 100 : null;
-        //     $rentalPrice      = $pallet->rental->price ?? 0;
-        //     $palletPriceTotal += $rentalPrice - $rentalPrice * $discount;
-        // }
         $tax = $palletDelivery->taxCategory->rate;
 
         // Gross
 
-        // $palletPriceGross = 0;
-        // foreach ($palletDelivery->pallets as $pallet) {
-        //     $rentalPrice      = $pallet->rental->price ?? 0;
-        //     $palletPriceGross += $rentalPrice;
-        // }
         $physicalGoodsGrossAmount = $physicalGoods->sum('gross_amount');
         $servicesGrossAmount      = $services->sum('gross_amount');
 

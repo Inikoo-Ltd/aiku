@@ -106,16 +106,6 @@ onMounted(()=> {
         <!-- Title -->
         <div class="px-4 py-6 pb-2 text-3xl font-semibold">
             <p style="text-align: center">{{ ctrans("Customers Recently Bought") }}</p>
-            <!-- <EditorV2
-                v-model="modelValue.title"
-                @focus="() => {
-                    sendMessageToParent('activeBlock', indexBlock)
-                }"
-                @update:modelValue="() => emits('autoSave')" :uploadImageRoute="{
-                    name: webpageData.images_upload_route.name,
-                    parameters: { modelHasWebBlocks: blockData?.id }
-                }"
-            /> -->
         </div>
 
         <div class="py-4 px-3 md:px-12">

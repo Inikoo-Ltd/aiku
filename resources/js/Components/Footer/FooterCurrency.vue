@@ -28,13 +28,6 @@ const layout = inject('layout', layoutStructure)
 const isLoadingCurrency = ref(false)
 const onSelectCurrency = (currency) => {
     selectedCurrency.value = currency
-    // router.post(route('grp.models.profile.update'), {
-    //     preferred_currency_id: '451'
-    // }, {
-    //     onStart: () => isLoadingCurrency.value = currency.id,
-    //     onFinish: () => isLoadingCurrency.value = false,
-    //     preserveScroll: true
-    // })
     
 }
 

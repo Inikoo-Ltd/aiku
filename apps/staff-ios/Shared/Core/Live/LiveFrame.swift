@@ -48,9 +48,6 @@ enum LiveEventName {
     static let personalNotification = "personal-notification"
     static let taskBadges = "task-badges-update"
     static let ticketBadges = "ticket-badges-update"
-    static let staffMessage = "staff-message"
-    static let staffMessageReaction = "staff-message-reaction"
-    static let staffMessageTranslated = "staff-message-translated"
     static let dispatchingBacklog = "dispatching-backlog-changed"
 
     static let record: Set<String> = [recordChanged]
@@ -58,7 +55,6 @@ enum LiveEventName {
     static let badges: Set<String> = [personalNotification, taskBadges, ticketBadges]
     static let inbox: Set<String> = [personalNotification]
     static let permissions: Set<String> = [permissionsChanged]
-    static let chat: Set<String> = [staffMessage, staffMessageReaction, staffMessageTranslated]
 }
 
 enum LiveFrame: Equatable, Sendable {

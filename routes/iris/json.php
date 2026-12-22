@@ -8,6 +8,7 @@
 */
 
 
+use App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam;
 use App\Actions\Catalogue\Product\Json\GetIrisBasketTransactions;
 use App\Actions\Catalogue\Product\Json\GetIrisBasketTransactionsInCollection;
 use App\Actions\Catalogue\Product\Json\GetIrisBasketTransactionsInProduct;
@@ -119,6 +120,7 @@ Route::middleware(["iris-relax-auth:retina"])->group(function () {
     Route::get('basket-transaction-product-data/{transaction:id}', GetIrisBasketTransactionProductData::class)->name('basket_transaction_product_data')->whereNumber('transaction');
 
     Route::get('canonical-redirect', GetRedirectUrl::class)->name('canonical_redirect');
+    Route::get('eu-vat-number-from-adoszam', GetEuVatNumberFromAdoszam::class)->name('eu_vat_number_from_adoszam');
 
     Route::get('product-last-seen/{webpage:id}', GetIrisProductLastSeen::class)->name('product_last_seen.index')->withoutScopedBindings()->whereNumber('webpage');
     Route::post('product-last-seen/{webpage:id}', StoreIrisProductLastSeen::class)->name('product_last_seen.store')->withoutScopedBindings()->whereNumber('webpage');

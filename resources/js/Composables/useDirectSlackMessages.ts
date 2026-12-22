@@ -194,8 +194,10 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         if (conversation) failedByChat.set(conversation, (failedByChat.get(conversation) ?? []).filter((message) => message.id !== id))
     }
 
-    const dropFailed = (text: string) =>
-        messages.value.filter((message) => message.client_status === "failed" && (message.text ?? "").trim() === text.trim()).forEach((message) => dropMessage(message.id))
+    const dropFailed = (text: string) => {
+        const failed = messages.value.find((message) => message.client_status === "failed" && (message.text ?? "").trim() === text.trim())
+        if (failed) dropMessage(failed.id)
+    }
 
     const newestTs = computed(() => messages.value.filter((message) => !message.client_status).at(-1)?.ts ?? null)
     const markRead = async () => {

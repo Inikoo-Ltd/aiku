@@ -1183,6 +1183,50 @@ test('uploading a sku that already has an offer on eBay replaces that offer inst
     sentEbayRequest('POST', '/sell/inventory/v1/offer/offer-existing/publish');
 });
 
+test('a sku live on another marketplace of the same eBay account is refused before anything is written to eBay', function (array $listingState, array $ownOffers = []) {
+    $ebayUser  = ebayChannel($this, ['marketplace' => 'EBAY_DE']);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['customer_price' => 20]);
+
+    $liveInUk = ['offerId' => 'offer-uk', 'sku' => $portfolio->sku, 'marketplaceId' => 'EBAY_GB', 'categoryId' => '31413', 'format' => 'FIXED_PRICE'] + $listingState;
+
+    fakeEbay($this, ebayCatalogueRoutes() + [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(offersForSku: [...$ownOffers, $liveInUk], offerById: $liveInUk),
+    ]);
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio)->refresh();
+
+    Http::assertNotSent(fn (Request $request) => $request->method() !== 'GET' && str_contains($request->url(), '/sell/inventory/v1/'));
+
+    expect($portfolio->upload_warning)->toBe(StoreEbayProduct::LIVE_ON_ANOTHER_MARKETPLACE_MESSAGE)
+        ->and($portfolio->platform_product_id)->toBeNull()
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+})->with([
+    'on sale'  => [['status' => 'PUBLISHED']],
+    'sold out' => [['status' => 'UNPUBLISHED', 'listing' => ['listingId' => '555000111', 'listingStatus' => 'OUT_OF_STOCK']]],
+    'on sale, with an ended offer of its own' => [['status' => 'PUBLISHED'], [['offerId' => 'offer-de', 'marketplaceId' => 'EBAY_DE', 'status' => 'UNPUBLISHED', 'format' => 'FIXED_PRICE']]],
+]);
+
+test('an unpublished offer on another marketplace is left alone and the sku gets its own offer on this one', function () {
+    $ebayUser  = ebayChannel($this, ['marketplace' => 'EBAY_DE']);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['customer_price' => 20]);
+
+    $draftInUk = ['offerId' => 'offer-uk', 'sku' => $portfolio->sku, 'marketplaceId' => 'EBAY_GB', 'status' => 'UNPUBLISHED', 'categoryId' => '31413', 'format' => 'FIXED_PRICE'];
+
+    fakeEbay($this, ebayCatalogueRoutes() + [
+        '/sell/inventory/v1/offer' => ebayOfferRoutes(offersForSku: [$draftInUk], offerById: $draftInUk),
+    ]);
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio)->refresh();
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/offer/offer-uk'));
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/offer')->data()['marketplaceId'])->toBe('EBAY_DE')
+        ->and($portfolio->platform_product_id)->toBe('offer-new')
+        ->and($ebayUser->getOffersForSkus([$portfolio->sku]))->toBe([]);
+});
+
 test('an unpublished offer eBay answers with a system error is deleted and the product published on a fresh offer', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);

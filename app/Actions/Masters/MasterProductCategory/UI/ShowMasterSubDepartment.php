@@ -10,7 +10,6 @@
 
 namespace App\Actions\Masters\MasterProductCategory\UI;
 
-use App\Actions\Catalogue\ProductCategory\UI\IndexSubDepartments;
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
 use App\Actions\OrgAction;
@@ -29,7 +28,6 @@ use Lorisleiva\Actions\ActionRequest;
 use App\Http\Resources\Api\Dropshipping\OpenShopsInMasterShopResource;
 use App\Actions\Catalogue\Shop\UI\IndexOpenShopsInMasterShop;
 use App\Actions\Masters\MasterProductCategory\RelatedChild\RelatedMasterProductCategories\GetRelatedMasterProductCategories;
-use App\Http\Resources\Catalogue\SubDepartmentsResource;
 use App\Http\Resources\Masters\MasterProductCategoryTimeSeriesResource;
 
 class ShowMasterSubDepartment extends OrgAction
@@ -205,10 +203,6 @@ class ShowMasterSubDepartment extends OrgAction
                     Inertia::defer(fn () => GetSalesAnalysis::make()->teaser(SalesAnalysisScope::forMasterCategory($masterSubDepartment)), 'sales_analysis_teaser')
                     : Inertia::optional(fn () => GetSalesAnalysis::make()->teaser(SalesAnalysisScope::forMasterCategory($masterSubDepartment))),
 
-                // MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS->value => $this->tab == MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS->value ?
-                //     fn () => SubDepartmentsResource::collection(IndexSubDepartments::run($masterSubDepartment))
-                //     : Inertia::optional(fn () => SubDepartmentsResource::collection(IndexSubDepartments::run($masterSubDepartment))),
-
                 'salesData' => $this->tab == MasterSubDepartmentTabsEnum::SHOWCASE->value ?
                     fn () => GetMasterProductCategoryTimeSeriesData::run($masterSubDepartment)
                     : Inertia::optional(fn () => GetMasterProductCategoryTimeSeriesData::run($masterSubDepartment)),
@@ -232,7 +226,6 @@ class ShowMasterSubDepartment extends OrgAction
 
             ]
         )
-            // ->table(IndexSubDepartments::make()->tableStructure(parent: $masterSubDepartment, prefix: MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS->value))
             ->table(IndexMasterProductCategoryTimeSeries::make()->tableStructure(MasterSubDepartmentTabsEnum::SALES->value))
             ->table(IndexHistory::make()->tableStructure(prefix: MasterSubDepartmentTabsEnum::HISTORY->value));
     }

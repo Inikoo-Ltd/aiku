@@ -1386,3 +1386,47 @@ test('retina api json data feed gives the unit dimensions in their display unit,
 
     expect(array_combine(array_column($feed['schema'], 'field_code'), $row)['product_unit_dimensions'])->toBe('10x5x2 (cm)');
 });
+
+test('batch delete only removes products of the channel in the address', function () {
+    $otherPortfolio = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($this->fulfilmentChannel, $this->fulfilmentProduct, []);
+    $ownPortfolio   = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($this->dropshippingChannel, $this->product, []);
+
+    \App\Actions\Retina\Dropshipping\Portfolio\BatchDeleteRetinaPortfolio::make()->handle(
+        $this->dropshippingChannel,
+        ['portfolios' => [$otherPortfolio->id, $ownPortfolio->id]]
+    );
+
+    expect(\App\Models\Dropshipping\Portfolio::find($otherPortfolio->id))->not->toBeNull()
+        ->and(\App\Models\Dropshipping\Portfolio::find($ownPortfolio->id))->toBeNull();
+});
+
+test('the shopify app token page never prints the target as markup', function () {
+    $html = view('shopify.token', [
+        'shopDomain' => 'example.myshopify.com',
+        'target'     => '/x</script><script>alert(1)</script>`${alert(2)}',
+    ])->render();
+
+    expect($html)->not->toContain('<script>alert(1)')
+        ->and($html)->not->toContain('new URL(`');
+});
+
+test('a retina customer cannot open the order pages of another customer', function () {
+    $website = createWebsite($this->dropshippingShop);
+    if ($website->state != \App\Enums\Web\Website\WebsiteStateEnum::LIVE) {
+        \App\Actions\Web\Website\LaunchWebsite::make()->action($website);
+    }
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($website);
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+
+    $otherOrder = StoreOrder::make()->action($this->fulfilmentCustomer, ['reference' => 'other-customer-order-web']);
+    $ownOrder   = StoreOrder::make()->action($this->dropshippingCustomer, ['reference' => 'own-order-web']);
+    $ownOrder->update(['customer_sales_channel_id' => $this->dropshippingChannel->id]);
+
+    \Pest\Laravel\actingAs(createWebUser($this->dropshippingCustomer), 'retina');
+
+    $this->get(route('retina.dropshipping.customer_sales_channels.orders.show', [$this->dropshippingChannel->slug, $otherOrder->slug]))->assertForbidden();
+    $this->get(route('retina.dropshipping.customer_sales_channels.orders.review', [$this->dropshippingChannel->slug, $otherOrder->slug]))->assertForbidden();
+    $this->get(route('retina.dropshipping.checkout.show', [$otherOrder->slug]))->assertForbidden();
+
+    $this->get(route('retina.dropshipping.customer_sales_channels.orders.show', [$this->dropshippingChannel->slug, $ownOrder->slug]))->assertOk();
+});

@@ -9,8 +9,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Actions\SysAdmin\UI\Auth\ConfirmSecondStepWithPasskey;
 use Closure;
-use PragmaRX\Google2FALaravel\Support\Authenticator;
 
 class EnforcesTwoFAMiddleware
 {
@@ -21,19 +21,13 @@ class EnforcesTwoFAMiddleware
             return $next($request);
         }
 
-        $authenticator = new Authenticator($request);
-
-        $is_two_factor_required = request()->user()?->is_two_factor_required;
-
-        if (!$is_two_factor_required) {
+        $user = $request->user();
+        if (!$user || $user->google2fa_secret) {
             return $next($request);
         }
 
-        if (request()->user()->hasPasskeysEnabled()) {
-            return $next($request);
-        }
-
-        if ($authenticator->isActivated()) {
+        $state = ConfirmSecondStepWithPasskey::state($request, $user);
+        if ($state['has_passkeys'] || !$state['must_have']) {
             return $next($request);
         }
 

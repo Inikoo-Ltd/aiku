@@ -14,9 +14,6 @@ import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
 import Image from "@common/Components/Image.vue"
 
-// Assumed notify function from your notification/notification library
-// import { notify } from "your-notification-lib"
-
 library.add(faTimes, faExclamationTriangle, faAsterisk)
 
 const props = defineProps<{

@@ -283,10 +283,6 @@ const onOpenModalTrackingNumber = async () => {
 	isLoadingData.value = false
 }
 const onSubmitShipment = () => {
-	// formAddService.historic_asset_id = optionShippingList.value.filter(
-	// 	(service) => service.id == formAddService.service_id
-	// )[0].historic_asset_id
-	// isLoadingButton.value = "addTrackingNumber"
 
 	formTrackingNumber
 		.transform((data) => ({
@@ -322,7 +318,6 @@ const listError = ref({
 })
 provide("listError", listError.value)
 
-// const optionShippingList = ref([])
 </script>
 
 <template>

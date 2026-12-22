@@ -25,6 +25,7 @@ import io.aiku.droid.data.api.conversations
 import io.aiku.droid.data.api.deleteMessage
 import io.aiku.droid.data.api.editMessage
 import io.aiku.droid.data.api.forward
+import io.aiku.droid.data.api.forwardSlack
 import io.aiku.droid.data.api.markRead
 import io.aiku.droid.data.api.markUnread
 import io.aiku.droid.data.api.VerbaMarkedUnread
@@ -391,6 +392,28 @@ class VerbaChatViewModel(
     fun forward(message: VerbaMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
         drafts.work.launch { onDone(changeOutcomeOf(client.forward(message.id, conversationUlid))) }
     }
+
+    fun canForwardSlackHalf(message: VerbaMessage): Boolean =
+        mutableState.value.slack?.channelId != null && slackMessageOf(message)?.let(VerbaSlackRules::canForward) == true
+
+    fun forwardSlackHalf(message: VerbaMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
+        val slackMessage = slackMessageOf(message)
+        val channelId = mutableState.value.slack?.channelId
+        if (slackMessage == null || channelId == null) {
+            onDone(VerbaChangeOutcome.Refused(null))
+            return
+        }
+        drafts.work.launch {
+            val result = client.forwardSlack(channelId, slackMessage.ts, conversationUlid)
+            if (result is GoodsOutResult.Loaded && conversationUlid == ulid) {
+                result.value.addedMessage?.let { absorb(listOf(it)) }
+            }
+            onDone(changeOutcomeOf(result))
+        }
+    }
+
+    private fun slackMessageOf(message: VerbaMessage): VerbaSlackMessage? =
+        VerbaDirectSlackRules.slackIdOf(message.id)?.let { slackId -> slackMessages.firstOrNull { it.id == slackId } }
 
     fun edit(message: VerbaMessage, body: String, onDone: (VerbaChangeOutcome) -> Unit) {
         val text = body.trim()

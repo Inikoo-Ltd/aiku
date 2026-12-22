@@ -144,32 +144,11 @@ const debounceUpdateQuantity = debounce(
                     </div>
 
                     <div v-else>
-                        <!-- {{
-                        Number.isInteger(Number(item.quantity_ordered)) && String(item.quantity_ordered).match(/^\d+(\.0+)?$/)
-                            ? parseInt(item.quantity_ordered)
-                            : parseFloat(item.quantity_ordered)
-                    }} -->
                         <FractionDisplay :fractionData="item.quantity_ordered_fractional" />
                     </div>
 
-                    <!-- <Transition name="spin-to-down">
-                    <span :key="item.quantity_ordered">
-                        {{ item['quantity_ordered'] }}
-                    </span>
-                </Transition> -->
-
-                    <!-- <PureInput
-                    :modelValue="item.quantity_ordered"
-                    @onEnter="(e: number) => onUpdateQuantity(item.updateRoute, item.id, e)"
-                    @blur="(e: string) => e == item.quantity_ordered ? false : onUpdateQuantity(item.updateRoute, item.id, e)"
-                    :isLoading="isLoading === 'quantity' + item.id"
-                    type="number"
-                    align="right"
-                    :disabled="state === 'dispatched'"
-                /> -->
                 </div>
 
-                <!-- <div v-else>{{ item.quantity }}</div> -->
             </template>
 
 
@@ -210,7 +189,6 @@ const debounceUpdateQuantity = debounce(
                             :loading="isLoading === 'unselect' + item.id" :disabled="isRemoving && isLoading !== 'unselect' + item.id" />
                     </Link>
                 </div>
-                <!-- {{ locale.currencyFormat(item.currency_code, item.net_amount) }} -->
             </template>
         </Table>
     </div>

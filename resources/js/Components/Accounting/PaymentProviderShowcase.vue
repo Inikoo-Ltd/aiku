@@ -59,7 +59,6 @@ const selectImage = (code: string) => {
     <div class="w-44">
         <Fieldset :legend="ctrans('Logo Provider')">
             <div class="p-2 flex justify-center ">
-                <!-- {{ paymentServiceProvider.code }} -->
                 <img
                     v-if="selectImage(data?.payment_service_provider?.code)"
                     :src="selectImage(data?.payment_service_provider?.code)"

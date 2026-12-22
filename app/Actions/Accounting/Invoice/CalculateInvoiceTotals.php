@@ -58,7 +58,7 @@ class CalculateInvoiceTotals extends OrgAction
         $grossAmount = $rentalGross + $goodsGross + $serviceGross + $shippingGross + $chargeGross + $packagingGross;
         $taxAmount   = round(array_sum(array_column($taxBreakdown, 'tax_amount')), 2);
         if ($invoice->type == InvoiceTypeEnum::INVOICE && $invoice->order) {
-            $taxAmount = $invoice->order->getMarketplaceTaxAmount($netAmount) ?? $taxAmount;
+            $taxAmount = $invoice->order->getMarketplaceTaxAmount($netAmount, (float)$goodsNet - (float)$invoice->amount_off) ?? $taxAmount;
         }
 
         /** HELP-5218. A refund of the whole net credits exactly the VAT its invoice charged: the invoice's

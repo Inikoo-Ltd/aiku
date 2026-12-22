@@ -17,7 +17,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Support\Arr;
 
 /**
- * Told only to the person themselves when their starred chats or chat categories change, so Verba on the web and on
+ * Told only to the person themselves when their starred chats, muted V·Desks or chat categories change, so Verba on the web and on
  * their other devices rearrange their lists at once.
  */
 class StaffChatCategoriesChanged implements ShouldBroadcastNow, ShouldRescue
@@ -39,12 +39,13 @@ class StaffChatCategoriesChanged implements ShouldBroadcastNow, ShouldRescue
     }
 
     /**
-     * @return array{starred: list<string>, categories: list<array{id: string, section: string, name: string, items: list<string>}>}
+     * @return array{starred: list<string>, muted: list<int>, categories: list<array{id: string, section: string, name: string, items: list<string>}>}
      */
     public function broadcastWith(): array
     {
         return [
             'starred'    => array_values((array) (Arr::get($this->user->settings, 'desk_starred') ?? [])),
+            'muted'      => \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIdsOf($this->user),
             'categories' => UpdateProfile::chatCategoriesOf($this->user),
         ];
     }

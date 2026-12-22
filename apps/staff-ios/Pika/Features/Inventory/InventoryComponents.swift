@@ -6,18 +6,20 @@ struct InventorySkoRow: View {
     let subtitle: String
     var quantityText: String?
     var location: InventorySkoListLocation?
+    var imageURL: String?
     var action: (() -> Void)?
 
     init(reference: String, chip: Chip?, subtitle: String, quantity: Double?, action: (() -> Void)? = nil) {
         self.init(reference: reference, chip: chip, subtitle: subtitle, quantityText: quantity?.grouped, action: action)
     }
 
-    init(reference: String, chip: Chip?, subtitle: String, quantityText: String?, location: InventorySkoListLocation? = nil, action: (() -> Void)? = nil) {
+    init(reference: String, chip: Chip?, subtitle: String, quantityText: String?, location: InventorySkoListLocation? = nil, imageURL: String? = nil, action: (() -> Void)? = nil) {
         self.reference = reference
         self.chip = chip
         self.subtitle = subtitle
         self.quantityText = quantityText
         self.location = location
+        self.imageURL = imageURL
         self.action = action
     }
 
@@ -32,7 +34,7 @@ struct InventorySkoRow: View {
 
     var body: some View {
         ListRow(reference, subtitle: subtitle.isEmpty ? nil : subtitle, detail: locationLine, chips: chip.map { [$0] } ?? [], action: action) {
-            ProductThumb(size: 48, label: L10n.format("Product photo of %@", reference))
+            GoodsInPhoto(code: reference, imageURL: imageURL, size: 48)
         } trailing: {
             if let quantityText {
                 Text(quantityText)
@@ -147,23 +149,144 @@ struct InventorySearchField: View {
     }
 }
 
-struct InventoryScanCover: View {
+struct InventoryNoWarehouseState: View {
+    var body: some View {
+        EmptyState(icon: .warehouse, title: "No warehouse selected", message: "Choose a warehouse first")
+            .accessibilityIdentifier("inventory.noWarehouse")
+    }
+}
+
+struct StockScanCover: View {
     let kicker: String
+    let title: String
+    let hint: String
     let onClose: () -> Void
-    let onScan: () -> Void
-    let onTypeCode: () -> Void
+    let onCode: (String) -> Void
+    private var scanCamera: ScanCameraState
+
+    init(kicker: String, title: String, hint: String, onClose: @escaping () -> Void, onCode: @escaping (String) -> Void) {
+        self.kicker = kicker
+        self.title = title
+        self.hint = hint
+        self.onClose = onClose
+        self.onCode = onCode
+        scanCamera = ScanCameraState()
+    }
 
     var body: some View {
-        CameraScanScreen(
-            kicker: kicker,
-            title: "Scan SKO",
-            hint: "Point at the SKO barcode",
-            onClose: onClose,
-            onSimulateScan: onScan
-        ) {
-            AikuButton("Type code", icon: .keyboard, kind: .tertiary, size: .regular, action: onTypeCode)
-                .accessibilityIdentifier("inventory.scan.typeCode")
+        ZStack {
+            if scanCamera.runsCamera {
+                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies, isTorchOn: scanCamera.isTorchOn, onCode: onCode)
+                    .ignoresSafeArea()
+            } else {
+                RadialGradient(colors: [Color(hex: 0x374151), Color(hex: 0x111827)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 10, endRadius: 520)
+                    .ignoresSafeArea()
+            }
+            VStack(spacing: 16) {
+                topBar
+                ScanModeSwitch(isCameraOn: scanCamera.isOn, onCamera: { scanCamera.useCamera() }, onScanner: onClose)
+                Spacer(minLength: 0)
+                if let reason = scanCamera.scannerReady {
+                    ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                } else if scanCamera.showsCameraBlocked {
+                    CameraBlockedNotice()
+                } else {
+                    ScanViewfinder()
+                    Text(L10n.text(shownHint))
+                        .font(.aiku(14))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                }
+                Spacer(minLength: 0)
+            }
         }
+        .hardwareScanner(onCode: onCode)
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
+        }
+        .accessibilityIdentifier("stock.scan.camera")
+    }
+
+    private var shownHint: String {
+        if scanCamera.cannotScanBarcodes { return "This device can’t scan barcodes. Type the code instead." }
+        return hint
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            Button(action: onClose) {
+                AppIcon.close.image
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(AikuColor.scrim, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close scanner")
+            .accessibilityIdentifier("stock.scan.close")
+            VStack(spacing: 0) {
+                Text(L10n.text(kicker)).font(.aiku(12)).foregroundStyle(Color(hex: 0xD1D5DB))
+                Text(L10n.text(title)).font(.aiku(16, .bold)).foregroundStyle(.white)
+            }
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 4)
+            .background(AikuColor.scrim, in: Capsule())
+            .frame(maxWidth: .infinity)
+            if scanCamera.offersTorch {
+                ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+    }
+}
+
+struct InlineScanCamera: View {
+    let hint: String
+    let onCode: (String) -> Void
+    private var scanCamera: ScanCameraState
+
+    init(hint: String, onCode: @escaping (String) -> Void) {
+        self.hint = hint
+        self.onCode = onCode
+        scanCamera = ScanCameraState(isCameraChosen: true)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let reason = scanCamera.scannerReady {
+                ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                    .padding(.vertical, 16)
+                    .frame(maxWidth: .infinity)
+                    .background(Color(hex: 0x111827), in: RoundedRectangle(cornerRadius: 12))
+            } else if scanCamera.showsCameraBlocked {
+                CameraBlockedNotice()
+            } else if scanCamera.runsCamera {
+                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies, isTorchOn: scanCamera.isTorchOn, onCode: onCode)
+                    .frame(height: 200)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityLabel(L10n.text(hint))
+                    .overlay(alignment: .topTrailing) {
+                        if scanCamera.offersTorch {
+                            ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+                                .padding(8)
+                        }
+                    }
+            } else if scanCamera.cannotScanBarcodes {
+                HelperText("This device can’t scan barcodes. Type the code instead.")
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+        }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
+        }
+        .accessibilityIdentifier("stock.scan.inlineCamera")
     }
 }
 

@@ -13,6 +13,7 @@ use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\SetStaffNickname;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\Chat\StaffCall;
 use App\Models\SysAdmin\User;
@@ -72,6 +73,7 @@ class GetMobileVerbaSettings
             'polish_button'       => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
             'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
             'starred'             => array_values((array) (Arr::get($user->settings, 'desk_starred') ?? [])),
+            'muted_desks'         => StaffUnreadNumber::mutedDeskIdsOf($user),
             'categories'          => \App\Actions\UI\Profile\UpdateProfile::chatCategoriesOf($user),
             'chat_alert_sound'      => Arr::get($user->settings, 'alert_sounds.chat') ?? 'chime',
             'colleague_alert_sound' => Arr::get($user->settings, 'alert_sounds.colleague') ?? 'silent',

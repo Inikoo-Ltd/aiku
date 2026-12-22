@@ -34,25 +34,3 @@ struct GoodsOutPickedStateView: View {
         return note.packerSameAsPicker ? L10n.format("Same as picker · %@", picker) : "Chosen by the supervisor"
     }
 }
-
-struct GoodsOutPickedFooter: View {
-    @Environment(ToastCenter.self) private var toasts
-    let note: GoodsOutDeliveryNote
-    private let store = GoodsOutStore.shared
-
-    var body: some View {
-        if note.isRemote {
-            GoodsOutRemotePackingFooter(note: note)
-        } else {
-            sampleFooter
-        }
-    }
-
-    private var sampleFooter: some View {
-        AikuButton("Start packing", icon: .sko) {
-            let previous = store.startPacking(note.reference)
-            GoodsOutFeedback.done(L10n.format("Packing started for %@", note.reference), previous: previous, toasts: toasts)
-        }
-        .accessibilityIdentifier("goodsOut.startPacking")
-    }
-}

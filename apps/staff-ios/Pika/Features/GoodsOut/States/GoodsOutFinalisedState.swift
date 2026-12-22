@@ -32,46 +32,6 @@ struct GoodsOutFinalisedStateView: View {
     }
 }
 
-struct GoodsOutFinalisedFooter: View {
-    @Environment(ToastCenter.self) private var toasts
-    let note: GoodsOutDeliveryNote
-    private let store = GoodsOutStore.shared
-
-    var body: some View {
-        if note.isRemote {
-            GoodsOutRemotePackingFooter(note: note)
-        } else {
-            sampleFooter
-        }
-    }
-
-    @ViewBuilder
-    private var sampleFooter: some View {
-        if note.isCollection {
-            AikuButton("Set as collected", icon: .check) {
-                let previous = store.dispatch(note.reference)
-                GoodsOutFeedback.done(L10n.format("%@ collected by the customer", note.reference), previous: previous, toasts: toasts)
-            }
-            .accessibilityIdentifier("goodsOut.setAsCollected")
-        } else {
-            HStack(spacing: 8) {
-                if note.canGenerateInvoice {
-                    AikuButton("Generate invoice", icon: .document, kind: .tertiary) {
-                        let previous = store.generateInvoice(note.reference)
-                        GoodsOutFeedback.done(L10n.format("Invoice generated for %@", note.reference), previous: previous, toasts: toasts)
-                    }
-                    .accessibilityIdentifier("goodsOut.generateInvoice")
-                }
-                AikuButton("Dispatch", icon: .deliveryNote) {
-                    let previous = store.dispatch(note.reference)
-                    GoodsOutFeedback.done(L10n.format("%@ dispatched", note.reference), previous: previous, toasts: toasts)
-                }
-                .accessibilityIdentifier("goodsOut.dispatch")
-            }
-        }
-    }
-}
-
 struct GoodsOutDispatchedStateView: View {
     @Environment(AppRouter.self) private var router
     let note: GoodsOutDeliveryNote

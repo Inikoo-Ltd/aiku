@@ -102,11 +102,6 @@ class ShowWebUser extends OrgAction
                     'subNavigation' => $subNavigation,
                     'icon'              => 'fal fa-user',
                     'iconRight' => $iconRight,
-                    // 'meta'          => [
-                    //     [
-                    //         'name' => $webUser->username
-                    //     ]
-                    // ],
                     'actions'   => [
                         $this->canEdit ? [
                             'type'  => 'button',

@@ -29,46 +29,50 @@ class ValidateIncomingTiktokOrder extends RetinaAction
 
     private const int LOCK_WAIT_SECONDS = 15;
 
-    public function handle(TiktokUser $tiktokUser, $order = []): void
+    /**
+     * @return bool true when a dropshipping order awaiting shipment was left out because none of its
+     *              listings is linked in My Products, so Fetch orders can tell the customer (PRE-224)
+     */
+    public function handle(TiktokUser $tiktokUser, $order = []): bool
     {
         $platformOrderId = Arr::get($order, 'id');
 
         if (blank($platformOrderId)) {
-            return;
+            return false;
         }
 
         $lock = Cache::lock('tiktok_order_'.$tiktokUser->id.'_'.$platformOrderId, self::LOCK_SECONDS);
 
         try {
-            $lock->block(self::LOCK_WAIT_SECONDS, function () use ($tiktokUser, $order) {
-                $this->processOrder($tiktokUser, $order);
-            });
+            return $lock->block(self::LOCK_WAIT_SECONDS, fn () => $this->processOrder($tiktokUser, $order));
         } catch (LockTimeoutException) {
-            return;
+            return false;
         }
     }
 
-    private function processOrder(TiktokUser $tiktokUser, array $order): void
+    private function processOrder(TiktokUser $tiktokUser, array $order): bool
     {
         if ($tiktokUser->customer->is_fulfilment) {
             $this->forFulfilment($tiktokUser, $order);
         } elseif ($tiktokUser->customer->is_dropshipping) {
-            $this->forDropshipping($tiktokUser, $order);
+            return $this->forDropshipping($tiktokUser, $order);
         }
+
+        return false;
     }
 
-    public function forDropshipping(TiktokUser $tiktokUser, $order = []): void
+    public function forDropshipping(TiktokUser $tiktokUser, $order = []): bool
     {
         $existingOrder = Order::where('customer_id', $tiktokUser->customer_id)
             ->where('platform_order_id', Arr::get($order, 'id'))
             ->exists();
 
         if ($existingOrder) {
-            return;
+            return false;
         }
 
         if (Arr::get($order, 'status') !== 'AWAITING_SHIPMENT') {
-            return;
+            return false;
         }
 
         $lineItems = collect(Arr::get($order, 'line_items', []))
@@ -99,7 +103,11 @@ class ValidateIncomingTiktokOrder extends RetinaAction
             ]);
 
             StoreTiktokOrder::run($tiktokUser, $order);
+
+            return false;
         }
+
+        return true;
     }
 
     public function forFulfilment(TiktokUser $tiktokUser, $order = []): void

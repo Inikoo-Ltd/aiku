@@ -91,8 +91,6 @@ const submitOrderPosition = async () => {
             picking_position: Number(selectedWarehouseArea.value.picking_position)
         })
 
-        // console.log('111 Update response:', selectedWarehouseArea.value.picking_position)
-
         const qqq = props.data.data.find((item => item.id === selectedWarehouseArea.value?.id))
         if (qqq) {
             qqq.picking_position = xxx.data.data.picking_position

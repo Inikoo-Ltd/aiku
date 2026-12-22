@@ -17,6 +17,7 @@ enum GoodsOutNoteSheet: Identifiable, Hashable {
     case cancelNote
     case packer
     case editNote(GoodsOutNoteField)
+    case confirm(GoodsOutActionKey)
 
     var id: String { String(describing: self) }
 }
@@ -30,25 +31,23 @@ struct GoodsOutDeliveryNoteScreen: View {
 
     var body: some View {
         Group {
-            if let note = store.note(reference), note.isDetailed {
+            if !store.isRemote {
+                GoodsOutNoWarehouseScreen(title: reference)
+            } else if let note = store.note(reference), note.isDetailed {
                 screen(note)
                     .aikuSheet(item: $activeSheet) { sheet in
                         GoodsOutNoteSheetView(sheet: sheet, reference: note.reference, present: present, close: { activeSheet = nil })
                     }
-            } else if store.isRemote, let error = store.noteError(reference: reference) {
+            } else if let error = store.noteError(reference: reference) {
                 AppScreen(title: reference, kicker: "Delivery note") {
                     GoodsOutLoadProblem(title: L10n.format("Couldn’t load %@", reference), problem: error) {
                         Task { await store.loadNote(reference: reference) }
                     }
                 }
-            } else if store.isRemote || store.note(reference) != nil {
+            } else {
                 AppScreen(title: reference, kicker: "Delivery note") {
                     GoodsOutSkeletonCard(rows: 2)
                     GoodsOutSkeletonCard()
-                }
-            } else {
-                AppScreen(title: reference) {
-                    EmptyState(icon: .deliveryNote, title: "Delivery note not found", message: "It may have been removed.")
                 }
             }
         }
@@ -63,6 +62,15 @@ struct GoodsOutDeliveryNoteScreen: View {
         }
         .liveReload(on: store.isRemote ? LiveChannelName.record(.deliveryNote, loadedID: store.noteID(for: reference)) : nil, events: LiveEventName.record) {
             await store.loadNote(reference: reference)
+        }
+        .reloadOnReturnToApp {
+            guard store.isRemote else { return }
+            await store.loadNote(reference: reference)
+        }
+        .onChange(of: store.onlineOnlyReference) { _, requested in
+            guard requested == reference else { return }
+            store.onlineOnlyReference = nil
+            router.open(GoodsOutRoute.onlineOnly(reference: reference))
         }
     }
 
@@ -121,11 +129,7 @@ struct GoodsOutDeliveryNoteScreen: View {
         case .todo:
             GoodsOutTodoStateView(note: note, present: present)
         case .picking:
-            if note.needsTakeOver(by: store.currentUser) {
-                GoodsOutTakeOverStateView(note: note)
-            } else {
-                GoodsOutPickingStateView(note: note, present: present)
-            }
+            GoodsOutPickingStateView(note: note, present: present)
         case .picked:
             GoodsOutPickedStateView(note: note, present: present)
         case .waiting:
@@ -147,34 +151,8 @@ struct GoodsOutDeliveryNoteScreen: View {
         }
     }
 
-    @ViewBuilder
     private func footer(_ note: GoodsOutDeliveryNote) -> some View {
-        switch note.state {
-        case .todo:
-            GoodsOutTodoFooter(note: note, present: present)
-        case .picking:
-            if note.needsTakeOver(by: store.currentUser) {
-                GoodsOutTakeOverFooter(note: note)
-            } else {
-                GoodsOutPickingFooter(note: note, present: present)
-            }
-        case .picked:
-            GoodsOutPickedFooter(note: note)
-        case .waiting:
-            if note.incompleteSet != nil {
-                GoodsOutIncompleteSetFooter(note: note)
-            } else {
-                GoodsOutWaitingFooter(note: note, present: present)
-            }
-        case .packing:
-            GoodsOutPackingFooter(note: note)
-        case .packed:
-            GoodsOutPackedFooter(note: note)
-        case .finalised:
-            GoodsOutFinalisedFooter(note: note)
-        case .dispatched, .cancelled:
-            EmptyView()
-        }
+        GoodsOutRemoteFooter(note: note, present: present)
     }
 }
 
@@ -220,6 +198,8 @@ struct GoodsOutNoteSheetView: View {
                 GoodsOutPackerSheet(note: note, close: close)
             case .editNote(let field):
                 GoodsOutEditNoteSheet(note: note, field: field, close: close)
+            case .confirm(let key):
+                GoodsOutConfirmActionSheet(note: note, key: key, close: close)
             }
         }
     }
@@ -253,6 +233,15 @@ struct GoodsOutRemoteNotices: View {
         if let warning = note.remote?.warning {
             InlineAlert(tone: .warn, title: "Warning", message: warning)
         }
+        let flags = note.flagChips
+        if !flags.isEmpty {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                ForEach(flags, id: \.self) { StatusChip($0) }
+            }
+        }
+        if let notice = note.takeOverNotice {
+            GoodsOutHandlerNoticeCard(notice: notice)
+        }
     }
 }
 
@@ -276,9 +265,7 @@ struct GoodsOutDeliveryNoteByIDScreen: View {
                     GoodsOutSkeletonCard()
                 }
             } else {
-                AppScreen(title: "Delivery note", kicker: "Goods out") {
-                    EmptyState(icon: .deliveryNote, title: "Sign in to open this delivery note", message: "Delivery notes come from the selected warehouse.")
-                }
+                GoodsOutNoWarehouseScreen(title: "Delivery note")
             }
         }
         .loadsGoodsOut()

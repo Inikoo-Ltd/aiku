@@ -117,12 +117,6 @@ class IndexOrganisationStockHistories extends OrgAction
                 $table->column(key: $method->stockValueColumn(), label: __('Value').' ('.$method->label().')', tooltip: $method->legend(), tooltipIcon: $index === 0, canBeHidden: $index !== 0, sortable: true, type: 'currency', align: 'right');
             }
 
-
-            //            if (!$sameCurrency) {
-            //                $table->column(key: 'grp_stock_lpp_value', label: __('Stock Value').' ('.$organisation->group->currency->code.')', canBeHidden: false, sortable: true, type: 'currency', align: 'right');
-            //            }
-
-
             $table->column(key: 'number_org_stocks_not_sold_1y', label: __('No sold 1Y'), icon: 'fal fa-ban', tooltip: __('Number of SKOs not sold in more than 1 year'), canBeHidden: false, sortable: true, align: 'right');
             $table->column(
                 key: OrgStockValuationMethodEnum::official()->dormantValueColumn(),

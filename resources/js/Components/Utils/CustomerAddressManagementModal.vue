@@ -296,13 +296,6 @@ const onDeleteAddress = (addressID: number) => {
                     <Transition name="spin-to-right">
                       <div class="font-semibold text-sm whitespace-nowrap">
                         <FontAwesomeIcon v-if="addresses?.current_selected_address_id == homeAddress?.id" icon="fal fa-truck" fixed-width aria-hidden="true" />
-                       <!--  <Button
-                        v-else
-                        @click="() => onSelectAddress(homeAddress)"
-                        :label="isSelectAddressLoading == homeAddress?.id ? '' : 'Use this'"
-                        size="xxs"
-                        type="tertiary"
-                        :loading="isSelectAddressLoading == homeAddress?.id" /> -->
                       </div>
                     </Transition>
                   </div>
@@ -335,7 +328,6 @@ const onDeleteAddress = (addressID: number) => {
                                         selectedAddress?.id == address.id ? 'ring-2 ring-offset-4 ring-indigo-500' : 'ring-1 ring-gray-300 '
                                     ]"
               >
-                <!-- {{ address.id }} -->
                 <div class="flex justify-between border-b border-gray-300 px-3 py-2">
                   <div class="flex gap-x-1 items-center relative">
                     <FontAwesomeIcon v-if="false && addresses.selected_delivery_addresses_id?.includes(address.id)" icon="fal fa-truck-couch" class="px-0.5 py-1 cursor-pointer"

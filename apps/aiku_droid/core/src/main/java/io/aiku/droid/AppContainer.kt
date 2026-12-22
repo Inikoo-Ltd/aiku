@@ -268,6 +268,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
     val verbaFront = VerbaFront(
         dismissNotification = VerbaNotifications(context.applicationContext)::cancel,
         dismissReadNotifications = VerbaNotifications(context.applicationContext)::cancelRead,
+        dismissThreadNotifications = VerbaNotifications(context.applicationContext)::cancelThread,
     )
 
     private val verbaPersonData = VerbaPersonData(

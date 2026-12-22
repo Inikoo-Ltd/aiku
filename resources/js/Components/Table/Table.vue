@@ -87,12 +87,6 @@ const props = defineProps(
             required: false,
         },
 
-        // inputDebounceMs: {
-        //     type: Number,
-        //     default: 350,
-        //     required: false,
-        // },
-
         preserveScroll: {
             type: [Boolean, String],
             default: false,
@@ -337,8 +331,6 @@ const emits = defineEmits<{
     (e: 'onCheckedAll', value: {}): void
 }>()
 
-// const app = getCurrentInstance();
-// const $inertia = app ? app.appContext.config.globalProperties.$inertia : props.inertia;
 const updates = ref(0);
 
 const queryBuilderProps = computed(() => {
@@ -395,12 +387,6 @@ const compResourceData = computed(() => {
 
     return props.resource;
 })
-
-// watch(compResourceData, (val, newval) => {
-//     console.log('gfgfgf', val, newval)
-// }, {
-//     deep: true
-// })
 
 // requestAnimationFrame is frozen in hidden tabs, leaving CountUp stuck on its first frame
 const mountedWhileHidden = document.hidden
@@ -511,9 +497,6 @@ function onPerPageChange(value) {
 }
 
 function findDataKey(dataKey, key) {
-    // return findKey(queryBuilderData.value[dataKey], (value) => {
-    //     return value.key === key;
-    // });
     return findKey(queryBuilderProps.value[dataKey], (value) => {
         return value.key === key;
     });
@@ -906,8 +889,6 @@ function header(key) {
     return columnData;
 }
 
-// const {name} = toRefs(props)
-
 watch(() => props.name, () => {
     // To reset the 'sort' on change Tabs
     queryBuilderData.value.sort = null
@@ -1193,7 +1174,6 @@ const getSeverity = (type?: string) => {
             <EmptyState :data="queryBuilderProps.emptyState">
                 <template #button-empty-state>
                     <slot name="button-empty-state" :action="queryBuilderProps.emptyState?.action">
-                        <!-- <pre>{{ Object.values(queryBuilderProps.emptyState?.action).length }}</pre> -->
                         <div> <!-- div to replace in case v-if empty  -->
                             <Link v-if="Object.values(queryBuilderProps.emptyState?.action || {}).length" as="div"
                                 :href="queryBuilderProps.emptyState?.action?.route?.name ? route(queryBuilderProps.emptyState?.action.route.name, queryBuilderProps.emptyState?.action.route.parameters) : '#'"
@@ -1339,7 +1319,6 @@ const getSeverity = (type?: string) => {
                             <slot v-for="(linkButton, btnIndex) in queryBuilderProps.modelOperations?.createLink"
                                 :name="`button-${kebabCase(linkButton.label)}`"
                                 :linkButton="{...linkButton, btnIndex: btnIndex }">
-                                <!-- {{ linkButton?.route?.name }} -->
                                 <component v-if="linkButton?.route?.name" :is="linkButton.target ? 'a' : Link" as="div"
                                     :target="linkButton.target || undefined"
                                     :href="route(linkButton?.route?.name, linkButton?.route?.parameters)"
@@ -1409,7 +1388,6 @@ const getSeverity = (type?: string) => {
 
                         <!-- Filter: Period -->
                         <div v-if="queryBuilderProps?.period_filter?.length" class="w-fit flex gap-x-2">
-                            <!-- <pre>{{ queryBuilderProps?.period_filter }}</pre> -->
                             <TablePeriodFilter :periodList="queryBuilderProps.period_filter"
                                 @periodChanged="(data) => queryBuilderData.periodFilter = data"
                                 :tableName="props.name" />
@@ -1443,8 +1421,6 @@ const getSeverity = (type?: string) => {
             </div>
 
             <slot name="before-table" />
-
-            <!-- <pre>{{ compResourceData }}</pre> -->
 
             <!-- Header note: small grey caveat above the table (currency, cut-offs, ...) -->
             <slot name="headerNote">
@@ -1513,7 +1489,6 @@ const getSeverity = (type?: string) => {
                                         <slot v-for="(linkButton, btnIndex) in queryBuilderProps.modelOperations?.createLink"
                                             :name="`button-${kebabCase(linkButton.label)}`"
                                             :linkButton="{...linkButton, btnIndex: btnIndex }">
-                                            <!-- {{ linkButton?.route?.name }} -->
                                             <component v-if="linkButton?.route?.name" :is="linkButton.target ? 'a' : Link" as="div"
                                                 :target="linkButton.target || undefined"
                                                 :href="route(linkButton?.route?.name, linkButton?.route?.parameters)"
@@ -1845,9 +1820,6 @@ const getSeverity = (type?: string) => {
                                             :class="key == 0 ? '!border-t-3 !border-gray-400/60' : ''">
                                             <!-- Column: Check box -->
                                             <td v-if="isCheckBox" key="checkbox" class="h-full flex justify-center">
-                                                <!-- <div v-if="selectRow[item[checkboxKey]]" class="absolute inset-0 bg-lime-500/10 -z-10" />
-                                                <FontAwesomeIcon v-if="selectRow[item[checkboxKey]] === true" @click="onSelectCheckbox(item)" icon='fal fa-check-square' class='p-2 cursor-pointer' fixed-width aria-hidden='true' />
-                                                <FontAwesomeIcon v-else @click="onSelectCheckbox(item)" icon='fal fa-square' class='p-2 cursor-pointer' fixed-width aria-hidden='true' /> -->
                                             </td>
 
                                             <td v-for="(column, index) in queryBuilderProps.columns"

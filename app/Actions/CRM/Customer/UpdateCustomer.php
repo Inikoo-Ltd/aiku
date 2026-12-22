@@ -195,6 +195,9 @@ class UpdateCustomer extends OrgAction
                     $taxNumberData = [];
                     data_set($taxNumberData, 'number', Arr::get($modelData, 'tax_number.number'));
                     data_set($taxNumberData, 'country_id', Arr::get($modelData, 'tax_number.country_id') ?? $customer->address->country_id);
+                    if (Arr::get($modelData, 'tax_number.adoszam')) {
+                        data_set($taxNumberData, 'adoszam', Arr::get($modelData, 'tax_number.adoszam'));
+                    }
                     Arr::forget($modelData, 'tax_number');
                 } else {
                     $taxNumberData = Arr::pull($modelData, 'tax_number');

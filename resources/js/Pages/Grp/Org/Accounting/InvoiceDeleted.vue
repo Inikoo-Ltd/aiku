@@ -38,18 +38,15 @@ library.add(faCheck, faIdCardAlt, faMapMarkedAlt, faPhone, faFolder, faCube, faC
 const ModelChangelog = defineAsyncComponent(() => import('@/Components/ModelChangelog.vue'))
 
 
-// import { useLocaleStore } from '@/Stores/locale'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import TableInvoiceTransactions from "@/Components/Tables/Grp/Org/Accounting/TableInvoiceTransactions.vue";
 import { Address } from '@/types/PureComponent/Address'
 import { Icon } from '@/types/Utils/Icon'
-// import AddressLocation from '@/Components/Elements/Info/AddressLocation.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { InvoiceResource } from '@/types/invoice'
 import NeedToPay from '@/Components/Utils/NeedToPay.vue'
 import EmptyState from '@/Components/Utils/EmptyState.vue'
-// const locale = useLocaleStore()
 const locale = inject('locale', aikuLocaleStructure)
 
 
@@ -186,27 +183,6 @@ const isModalSendInvoice = ref(false)
             </div>
 
             <!-- Field: Tax number -->
-            <!-- <div v-if="box_stats?.customer.tax_number"
-                class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Email'" class="flex-none">
-                    <span class="sr-only">Tax Number</span>
-                    <FontAwesomeIcon icon='fal fa-passport' size="xs" class='text-gray-400' fixed-width
-                        aria-hidden='true' />
-                </dt>
-                <dd class="text-base text-gray-500">{{ box_stats?.customer.tax_number }}</dd>
-            </div> -->
-
-            <!-- Field: Location -->
-            <!-- <div v-if="box_stats?.customer.location"
-                class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Location'" class="flex-none">
-                    <span class="sr-only">Location</span>
-                    <FontAwesomeIcon icon='fal fa-map-marked-alt' size="xs" class='text-gray-400' fixed-width aria-hidden='true' />
-                </dt>
-                <dd class="text-base text-gray-500">
-                    <AddressLocation :data="box_stats?.customer.location" />
-                </dd>
-            </div> -->
 
             <!-- Field: Phone -->
             <div v-if="box_stats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
@@ -288,21 +264,6 @@ const isModalSendInvoice = ref(false)
         </BoxStatPallet>
 
         <!-- Section: Invoice Information (looping) -->
-        <!-- <BoxStatPallet class="col-start-4 py-2 px-3"')">
-            <div class="pt-1 text-gray-500">
-                <template v-for="invoiceGroup in boxInvoiceInformation">
-                    <div class="space-y-1">
-                        <div v-for="invoice in invoiceGroup" class="flex justify-between"
-                            :class="invoice.label == 'Total' ? 'font-semibold' : ''"
-                        >
-                            <div>{{ invoice.label }} <span v-if="invoice.label == 'Tax'" class="text-sm text-gray-400">(VAT {{invoice.tax_percentage || 0}}%)</span></div>
-                            <div>{{ locale.currencyFormat(box_stats?.currency, invoice.value || 0) }}</div>
-                        </div>
-                    </div>
-                    <hr class="last:hidden my-1.5 border-gray-300">
-                </template>
-            </div>
-        </BoxStatPallet> -->
     </div>
 
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />

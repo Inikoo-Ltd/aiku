@@ -27,16 +27,21 @@ class IssueStaffCallToken
      */
     public function handle(StaffCall $call, User $user): string
     {
-        return $this->sign($call, (string) $user->id, $user->chatName());
+        $row = \Illuminate\Support\Facades\DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $user->id)->first(['mic_blocked_at', 'screen_share_blocked_at']);
+
+        return $this->sign($call, (string) $user->id, $user->chatName(), StaffCallRoom::sourcesFor($row?->mic_blocked_at !== null, $row?->screen_share_blocked_at !== null));
     }
 
     /** The same room grants for a guest someone let in, under an identity that can never be a user id. */
     public function forGuest(StaffCall $call, StaffMeetingGuest $guest): string
     {
-        return $this->sign($call, $guest->identity(), $guest->name);
+        return $this->sign($call, $guest->identity(), $guest->name, StaffCallRoom::sourcesFor($guest->mic_blocked_at !== null, $guest->screen_share_blocked_at !== null));
     }
 
-    private function sign(StaffCall $call, string $identity, string $name): string
+    /**
+     * @param  list<string>  $sources
+     */
+    private function sign(StaffCall $call, string $identity, string $name, array $sources = StaffCallRoom::ALL_SOURCES): string
     {
         $now = time();
 
@@ -54,7 +59,7 @@ class IssueStaffCallToken
                 'canSubscribe'         => true,
                 'canPublishData'       => true,
                 'canUpdateOwnMetadata' => false,
-                'canPublishSources'    => ['microphone', 'camera', 'screen_share', 'screen_share_audio'],
+                'canPublishSources'    => $sources,
             ],
         ], config('services.livekit.api_secret'), 'HS256');
     }

@@ -168,4 +168,21 @@
     <string name="verba_call_lock_note">Os convidados em espera são recusados e ninguém novo pode pedir para entrar. Os colegas ainda podem entrar.</string>
     <string name="verba_call_locked_note">Bloqueada: ninguém novo pode pedir para entrar. Os colegas continuam a poder entrar.</string>
     <string name="verba_call_camera_failed">Não foi possível iniciar a câmara. Pode estar a ser usada por outra app.</string>
+    <string name="verba_call_host">Anfitrião</string>
+    <string name="verba_call_stop_share">Parar partilha de ecrã</string>
+    <string name="verba_call_allow_share">Permitir partilha de ecrã</string>
+    <string name="verba_call_remove_from_meeting">Remover da reunião</string>
+    <string name="verba_call_remove_confirm">Remover %1$s da reunião?</string>
+    <string name="verba_call_make_host">Tornar anfitrião</string>
+    <string name="verba_call_host_muted_you">%1$s desativou o seu microfone.</string>
+    <string name="verba_call_host_stopped_share">%1$s parou a sua partilha de ecrã.</string>
+    <string name="verba_call_host_allowed_share">%1$s voltou a permitir que partilhe o ecrã.</string>
+    <string name="verba_call_host_removed_you">%1$s removeu-o da reunião.</string>
+    <string name="verba_call_removed_by_host">O anfitrião removeu-o desta reunião.</string>
+    <string name="verba_call_muted_by_host">Silenciado pelo anfitrião</string>
+    <string name="verba_call_let_speak">Deixar falar</string>
+    <string name="verba_call_mute_all">Silenciar todos</string>
+    <string name="verba_call_let_everyone_speak">Deixar todos falar</string>
+    <string name="verba_call_host_let_you_speak">%1$s voltou a deixá-lo falar.</string>
+    <string name="verba_call_host_muted_you_note">O anfitrião desativou o seu microfone.</string>
 </resources>

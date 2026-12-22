@@ -81,7 +81,6 @@ const saveProductReview = async () => {
 
     const payload = {
         ...selectedItem.value?.reviews?.product,
-      /*   ...selectedItem.value?.reviews?.product?.payload, */
     }
 
     const formData = new FormData()
@@ -159,7 +158,6 @@ const saveProductReview = async () => {
 
         <template #cell(product_review_rating)="{ item }">
             <div class="flex justify-end cursor-pointer rating" @click="openDialog(item)">
-               <!--  <pre>{{ item.reviews.product }}</pre> -->
                 <Rating v-model="item.product_review_rating" :disabled="true" />
             </div>
         </template>

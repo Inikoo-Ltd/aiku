@@ -48,12 +48,6 @@ class RepairMissingFixedWebBlocksInFamiliesWebpages
         /** @var ProductCategory $family */
         $family = $webpage->model;
 
-
-        //        foreach($webpage->webBlocks as $webblock) {
-        //            print $webblock->webBlockType->code . "\n";
-        //        }
-        //        exit;
-
         $countFamilyWebBlock = $this->getWebpageBlocksByType($webpage, 'family');
         if (count($countFamilyWebBlock) > 0) {
             foreach ($countFamilyWebBlock as $webBlockData) {

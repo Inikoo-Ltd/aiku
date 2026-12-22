@@ -16,7 +16,6 @@ use App\Actions\Maintenance\Inventory\OrgStockMovement\Traits\CanRepairOrgStockM
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Models\Inventory\OrgStockMovement;
 use App\Transfers\SourceOrganisationService;
-use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +44,6 @@ class FetchAuroraOrgStockMovements extends FetchAuroraAction
     private function fetchOrgStockMovement(SourceOrganisationService $organisationSource, int $organisationSourceId): ?OrgStockMovement
     {
         $orgStockMovementData = $organisationSource->fetchOrgStockMovement($organisationSourceId);
-        // print_r($orgStockMovementData['orgStockMovement']);
         if ($orgStockMovementData) {
             if ($orgStockMovement = OrgStockMovement::where('source_id', $orgStockMovementData['orgStockMovement']['source_id'])
                 ->first()) {
@@ -61,7 +59,6 @@ class FetchAuroraOrgStockMovements extends FetchAuroraAction
                     ->update(['aiku_id' => $orgStockMovement->id]);
                 print "Updating source aiku_id:  ".$sourceData[1]." ->  ".$orgStockMovement->source_id."\n";
             } else {
-                //    try {
                 $orgStockMovement = StoreOrgStockMovement::make()->action(
                     orgStock: $orgStockMovementData['orgStock'],
                     location: $orgStockMovementData['location'],
@@ -98,12 +95,6 @@ class FetchAuroraOrgStockMovements extends FetchAuroraAction
                 $this->recordNew($organisationSource);
                 print "New: ".$orgStockMovement->source_id."\n";
 
-                //                } catch (Exception $e) {
-                //                    $this->recordError($organisationSource, $e, $orgStockMovementData['orgStockMovement'], 'orgStockMovement', 'store');
-                //
-                //                    return null;
-                //                }
-
                 $sourceData = explode(':', $orgStockMovement->source_id);
 
                 DB::connection('aurora')->table('Inventory Transaction Fact')
@@ -125,7 +116,6 @@ class FetchAuroraOrgStockMovements extends FetchAuroraAction
             ->table('Inventory Transaction Fact')
             ->select('Inventory Transaction Key as source_id')
             ->whereIn('Inventory Transaction Record Type', ['Movement', 'Helper', 'Info']);
-        //  ->where('Inventory Transaction Quantity', '!=', 0);
         if ($this->onlyNew) {
             $query->whereNull('aiku_id');
         }
@@ -143,7 +133,6 @@ class FetchAuroraOrgStockMovements extends FetchAuroraAction
     {
         $query = DB::connection('aurora')->table('Inventory Transaction Fact')
             ->whereIn('Inventory Transaction Record Type', ['Movement', 'Helper', 'Info']);
-        //  ->where('Inventory Transaction Quantity', '!=', 0);
         if ($this->onlyNew) {
             $query->whereNull('aiku_id');
         }

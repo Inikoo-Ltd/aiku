@@ -56,6 +56,10 @@ struct LocationsEmptySlotsView: View {
             guard let request else { return }
             await feed.reload(request, apiClient: apiClient)
         }
+        .reloadOnReturnToApp {
+            guard let request else { return }
+            await feed.reload(request, apiClient: apiClient)
+        }
     }
 
     private var request: LocationsEmptySlotsRequest? {

@@ -38,6 +38,8 @@ class StoreEbayProduct extends RetinaAction
 
     private const float FALLBACK_DIMENSION_IN_CM = 0.5;
 
+    public const string LIVE_ON_ANOTHER_MARKETPLACE_MESSAGE = 'This eBay account already sells this product on another eBay site, and uploading it here would overwrite that listing. Use a different eBay account for this channel, or end that listing first.';
+
     /**
      * @throws \Exception
      */
@@ -121,8 +123,6 @@ class StoreEbayProduct extends RetinaAction
             if (!$descriptions) {
                 $descriptions = $portfolio->item->name;
             }
-
-            // $descriptions = $ebayUser->getFormattedDescriptions($descriptions);
 
             $family = self::describingFamilyName($product) ?: $product->name;
 
@@ -260,6 +260,10 @@ class StoreEbayProduct extends RetinaAction
             $offerExist = $ebayUser->getOffers([
                 'sku' => Arr::get($inventoryItem, 'sku')
             ]);
+
+            if ($this->isLiveOnAnotherMarketplace($offerExist) && $handleError(['error' => self::LIVE_ON_ANOTHER_MARKETPLACE_MESSAGE])) {
+                return $portfolio;
+            }
 
             $sellerPrice = self::sendsOurPrice($portfolio) ? null : $ebayUser->sellerPriceToKeep((array) Arr::get($offerExist, 'offers.0'));
 
@@ -402,6 +406,22 @@ class StoreEbayProduct extends RetinaAction
             return $portfolio;
 
         }
+    }
+
+    /**
+     * One eBay account connected to two channels on different marketplaces shares one inventory item per SKU
+     * (PRE-221). While the SKU is live on the other marketplace, the upload stops before the inventory item is
+     * written, whether or not this channel holds an offer of its own (an ended one stays on eBay): that write would
+     * put this channel's title, description, stock and location on the other channel's live listing. A sold-out listing eBay keeps reads UNPUBLISHED with listingStatus OUT_OF_STOCK (PRE-179)
+     * and counts as live: the write would put it back on sale. An offer with no listing has nothing to harm.
+     *
+     * @param  array<string, mixed>  $offersForSku
+     */
+    private function isLiveOnAnotherMarketplace(mixed $offersForSku): bool
+    {
+        return collect(Arr::get($offersForSku, 'offersOnOtherMarketplaces', []))->contains(
+            fn ($offer) => Arr::get($offer, 'status') === 'PUBLISHED' || in_array(Arr::get($offer, 'listing.listingStatus'), ['ACTIVE', 'OUT_OF_STOCK'])
+        );
     }
 
     /**

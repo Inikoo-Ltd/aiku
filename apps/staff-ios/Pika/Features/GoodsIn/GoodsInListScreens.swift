@@ -173,14 +173,13 @@ struct GoodsInDeliveriesScreen: View {
     @State private var search = ""
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewGoodsIn) {
-            AppScreen(title: "Stock deliveries", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
-                ModuleTabs(.goodsIn, current: .stockDeliveries)
-            } content: {
-                content
-            }
+        AppScreen(title: "Stock deliveries", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
+            ModuleTabs(.goodsIn, current: .stockDeliveries)
+        } content: {
+            content
         }
         .task { await feed.start() }
+        .reloadOnReturnToApp { await feed.start() }
         .screenRefreshable { await feed.refresh() }
         .hardwareScanner(isEnabled: !isFiltering) { code in
             Task { await feed.lookUpScan(code) }
@@ -353,14 +352,13 @@ struct GoodsInReturnsScreen: View {
     @State private var search = ""
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewReturns, permission: "returns.view") {
-            AppScreen(title: feed.state == .toProcess ? "Returns to process" : "Returns", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
-                ModuleTabs(.goodsIn, current: .goodsInReturns)
-            } content: {
-                content
-            }
+        AppScreen(title: feed.state == .toProcess ? "Returns to process" : "Returns", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
+            ModuleTabs(.goodsIn, current: .goodsInReturns)
+        } content: {
+            content
         }
         .task { await feed.start() }
+        .reloadOnReturnToApp { await feed.start() }
         .screenRefreshable { await feed.refresh() }
         .sidePanel(isPresented: $isFiltering) {
             ListFilterPanel(
@@ -440,14 +438,13 @@ struct GoodsInBacklogScreen: View {
     @State private var warehouseStore = WarehouseStore.shared
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewGoodsIn) {
-            AppScreen(title: "Incoming hub", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
-                ModuleTabs(.goodsIn, current: .goodsInBacklog)
-            } content: {
-                content
-            }
+        AppScreen(title: "Incoming hub", kicker: L10n.format("Goods in · %@", session.warehouseLabel)) {
+            ModuleTabs(.goodsIn, current: .goodsInBacklog)
+        } content: {
+            content
         }
         .onAppear { Task { await feed.load() } }
+        .reloadOnReturnToApp { await feed.load() }
         .screenRefreshable { await feed.load() }
     }
 
@@ -477,14 +474,14 @@ struct GoodsInBacklogScreen: View {
     private func open(_ row: MobileGoodsInHubEntry, figure: GoodsInHubFigure?) {
         switch row.key {
         case GoodsInHubKey.fulfilment:
-            router.open(FulfilmentRoute.deliveries)
+            router.switchSection(to: FulfilmentRoute.deliveries)
         case GoodsInHubKey.returns:
-            router.open(GoodsInRoute.returnsIn(state: figure?.returnState ?? .all))
+            router.switchSection(to: GoodsInRoute.returnsIn(state: figure?.returnState ?? .all))
         default:
             guard let source = row.source else { return }
             var filter = GoodsInDeliveryFilter(source: source)
             if let figure { filter.state = figure.deliveryState }
-            router.open(GoodsInRoute.stockDeliveriesFiltered(filter))
+            router.switchSection(to: GoodsInRoute.stockDeliveriesFiltered(filter))
         }
     }
 }

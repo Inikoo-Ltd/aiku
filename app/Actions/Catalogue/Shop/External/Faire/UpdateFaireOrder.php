@@ -8,6 +8,7 @@
 
 namespace App\Actions\Catalogue\Shop\External\Faire;
 
+use App\Actions\Accounting\EInvoice\EnsureInvoiceNotSentAsEInvoice;
 use App\Actions\Accounting\Invoice\CalculateInvoiceTotals;
 use App\Actions\Accounting\Invoice\DeleteInvoice;
 use App\Actions\Accounting\InvoiceTransaction\DeleteInvoiceTransaction;
@@ -31,6 +32,7 @@ use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Helpers\TaxCategories\TaxCategoryTypeEnum;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Accounting\Invoice;
@@ -44,6 +46,7 @@ use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use App\Notifications\Work\WorkNotifier;
 use Illuminate\Console\Command;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -84,7 +87,6 @@ class UpdateFaireOrder extends OrgAction
         }
 
         $transactionCommissionsFactor = Arr::get($orderFaireData, 'payout_costs.commission_bps', 0) / 10000;
-        $orderCommission              = Arr::get($orderFaireData, 'payout_costs.commission.amount_minor', 0) / 100;
         $faireItemIds                 = Arr::pluck($orderFaireData['items'], 'id');
 
         foreach ($orderFaireData['items'] as $item) {
@@ -100,8 +102,12 @@ class UpdateFaireOrder extends OrgAction
                         modelData: Arr::except($transactionData, 'historical_asset')
                     );
 
-                    /** A damaged or missing claim splits a shipped item under a new id; it went out and is billed (HELP-5320). */
-                    if ($order->state == OrderStateEnum::DISPATCHED) {
+                    /**
+                     * A damaged or missing claim splits a shipped item under a new id; it went out and is billed (HELP-5320).
+                     * So is the product staff swapped on Faire once the order was invoiced: the line it replaces is taken
+                     * off the invoice below, and nothing else would ever bill this one (HELP-5363).
+                     */
+                    if (in_array($order->state, [OrderStateEnum::FINALISED, OrderStateEnum::DISPATCHED])) {
                         $transaction->update(['quantity_dispatched' => $transaction->quantity_ordered]);
                     }
 
@@ -207,23 +213,42 @@ class UpdateFaireOrder extends OrgAction
         }
 
 
+        $this->syncFaireAmounts($order, $orderFaireData);
+    }
+
+    /**
+     * An order is only read from Faire again when staff ask for it, so one edited on Faire after it
+     * came in (out of stock items taken off) was invoiced with the discount and the VAT of the order
+     * as it first was (HELP-5363). Only what Faire charges is read here: the lines stay as picked.
+     */
+    public function syncFaireAmountsBeforeInvoicing(Order $order): void
+    {
+        $shop = $order->shop;
+        if ($shop->type != ShopTypeEnum::EXTERNAL || $shop->engine != ShopEngineEnum::FAIRE || !$order->external_id || !Arr::has($shop->settings, 'faire.access_token') || $order->invoices()->exists()) {
+            return;
+        }
+
+        $orderFaireData = $shop->getFaireOrder($order->external_id);
+        if (Arr::has($orderFaireData, 'payout_costs')) {
+            $this->syncFaireAmounts($order, $orderFaireData);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function syncFaireAmounts(Order $order, array $orderFaireData): void
+    {
         $amountOff = Arr::get($orderFaireData, 'payout_costs.total_brand_discounts.amount_minor', 0) / 100;
 
         $order->update([
             'amount_off'        => $amountOff,
-            'commission_amount' => $orderCommission,
+            'commission_amount' => Arr::get($orderFaireData, 'payout_costs.commission.amount_minor', 0) / 100,
         ]);
 
+        $faireTaxAmount = $this->storeFaireTax($order, $orderFaireData);
 
-        $faireStatedTaxAmount = $this->getFaireTaxAmount($orderFaireData, $shop);
-        $faireTaxAmount       = round($faireStatedTaxAmount + $this->getFaireDamagedTaxAmount($order, $orderFaireData), 2);
-        $order->update(['data->marketplace_tax_amount' => $faireTaxAmount]);
-
-        $taxCategory = $this->getCategoryTaxCategory($order, $orderFaireData);
-
-        $order = UpdateOrder::run($order, [
-            'tax_category_id' => $taxCategory->id,
-        ]);
+        $order = $this->applyFaireTaxCategory($order, $this->getCategoryTaxCategory($order, $orderFaireData), $orderFaireData);
 
         $this->syncFaireShipping($order, $orderFaireData);
 
@@ -241,15 +266,10 @@ class UpdateFaireOrder extends OrgAction
 
             $this->invoiceDispatchedLinesMissingFromInvoice($order, $invoice);
 
-            $faireTaxAmount = round($faireStatedTaxAmount + $this->getFaireDamagedTaxAmount($order, $orderFaireData), 2);
-            $order->update(['data->marketplace_tax_amount' => $faireTaxAmount]);
+            $faireTaxAmount = $this->storeFaireTax($order, $orderFaireData);
 
             CalculateInvoiceTotals::run($invoice);
-            $invoice->refresh();
-            $invoice->update([
-                'tax_amount'   => $faireTaxAmount,
-                'total_amount' => $invoice->net_amount + $faireTaxAmount,
-            ]);
+            $this->assertFaireTax($order, $invoice->refresh());
         }
 
         /**
@@ -257,13 +277,86 @@ class UpdateFaireOrder extends OrgAction
          * derives tax from Aiku's own rates. Faire states the tax it paid, so it is asserted after
          * everything that could recompute it.
          */
-        $order->refresh();
-        $order->update([
-            'tax_amount'   => $faireTaxAmount,
-            'total_amount' => $order->net_amount + $faireTaxAmount,
-        ]);
+        $this->assertFaireTax($order, $order->refresh());
 
         $this->reportDivergenceFromFaire($order->refresh(), $invoice?->refresh(), $orderFaireData, $amountOff, $faireTaxAmount);
+    }
+
+    /**
+     * A Faire order is taxed at one category. When Faire's VAT on the goods shows the new category
+     * and not the one the order had, the lines and the invoice were on a rate that was never
+     * charged and they follow the order; any other change of category leaves them as issued (HELP-5363).
+     */
+    public function applyFaireTaxCategory(Order $order, TaxCategory $taxCategory, array $orderFaireData): Order
+    {
+        $previousTaxCategory = $order->taxCategory;
+
+        $order = UpdateOrder::run($order, [
+            'tax_category_id' => $taxCategory->id,
+        ]);
+        $order->unsetRelation('taxCategory');
+
+        if (!$previousTaxCategory
+            || $previousTaxCategory->id == $taxCategory->id
+            || $this->isFaireGoodsTaxAtRate($orderFaireData, (float)$previousTaxCategory->rate)
+            || !$this->isFaireGoodsTaxAtRate($orderFaireData, (float)$taxCategory->rate)) {
+            return $order;
+        }
+
+        $order->transactions()->where('tax_category_id', $previousTaxCategory->id)->update(['tax_category_id' => $taxCategory->id]);
+
+        $invoice = $this->getInvoiceToDiscount($order);
+        if ($invoice?->tax_category_id == $previousTaxCategory->id && !EnsureInvoiceNotSentAsEInvoice::isSent($invoice)) {
+            $invoice->update(['tax_category_id' => $taxCategory->id]);
+            $invoice->invoiceTransactions()->where('tax_category_id', $previousTaxCategory->id)->update(['tax_category_id' => $taxCategory->id]);
+        }
+
+        return $order;
+    }
+
+    /**
+     * What Faire charged, kept on the order so later recalculations hold it: its tax, and the goods
+     * that tax is on with the part of the tax that is theirs, for a document billing other goods
+     * than Faire lists (HELP-5363). The goods are the base Faire states its tax on, with the damaged
+     * items the invoice billed put back beside their VAT; a payout without that base gives none,
+     * and the tax is taken whole.
+     *
+     * @return array{marketplace_tax_amount: float, marketplace_goods_tax_amount: float, marketplace_goods_net_amount: float|null}
+     */
+    public function getFaireTaxFigures(Order $order, array $orderFaireData): array
+    {
+        $inShopCurrency = fn (array $amounts) => $this->getFaireTaxAmount(['payout_costs' => ['taxes' => $amounts]], $order->shop);
+        $damagedTax     = $this->getFaireDamagedTaxAmount($order, $orderFaireData);
+        $damagedNet     = (float)$this->getFaireDamagedInvoiceLines($order, $orderFaireData)?->sum('invoice_transactions.net_amount');
+        $goodsTaxes     = collect(Arr::get($orderFaireData, 'payout_costs.taxes', []))->where('taxable_item_type', 'ORDER_ITEM')->values()->all();
+        $goodsNet       = Arr::get($orderFaireData, 'payout_costs.subtotal_after_brand_discounts');
+
+        return [
+            'marketplace_tax_amount'       => round($this->getFaireTaxAmount($orderFaireData, $order->shop) + $damagedTax, 2),
+            'marketplace_goods_tax_amount' => round($inShopCurrency($goodsTaxes) + $damagedTax, 2),
+            'marketplace_goods_net_amount' => $goodsNet ? round($inShopCurrency([['value' => $goodsNet]]) + $damagedNet, 2) : null,
+        ];
+    }
+
+    public function storeFaireTax(Order $order, array $orderFaireData): float
+    {
+        $figures = $this->getFaireTaxFigures($order, $orderFaireData);
+        $order->update(Arr::prependKeysWith($figures, 'data->'));
+
+        return $figures['marketplace_tax_amount'];
+    }
+
+    /**
+     * Faire's tax goes on the order and its invoice, each on the goods it bills.
+     */
+    public function assertFaireTax(Order $order, Order|Invoice $document): void
+    {
+        $taxAmount = $order->getMarketplaceTaxAmount((float)$document->net_amount, (float)$document->goods_amount - (float)$document->amount_off);
+
+        $document->update([
+            'tax_amount'   => $taxAmount,
+            'total_amount' => $document->net_amount + $taxAmount,
+        ]);
     }
 
     /**
@@ -438,28 +531,32 @@ class UpdateFaireOrder extends OrgAction
             return;
         }
 
-        $damagedTax   = $this->getFaireDamagedTaxAmount($order, $orderFaireData);
-        $itemsTaxData = ['payout_costs' => ['taxes' => $taxes->where('taxable_item_type', 'ORDER_ITEM')->values()->all()]];
-        $itemsTax     = round($this->getFaireTaxAmount($itemsTaxData, $order->shop) + $damagedTax, 2);
-        $faireTax     = round($this->getFaireTaxAmount($orderFaireData, $order->shop) + $damagedTax, 2);
-
         $order->refresh();
-        if (!$isShippingMirrored && ($faireTax - $itemsTax < 0.01 || abs((float)$order->tax_amount - $itemsTax) >= 0.01)) {
+
+        $figures = $this->getFaireTaxFigures($order, $orderFaireData);
+        /** An order invoiced before Faire's goods were kept on it holds Faire's tax whole, and stays so. */
+        if (is_null(Arr::get($order->data, 'marketplace_goods_net_amount'))) {
+            $figures['marketplace_goods_net_amount'] = null;
+        }
+        $faireTax   = $figures['marketplace_tax_amount'];
+        $itemsTax   = $figures['marketplace_goods_tax_amount'];
+        $itemsTaxOn = fn (Order|Invoice $document) => Order::marketplaceTaxOn(
+            $itemsTax,
+            $itemsTax,
+            $figures['marketplace_goods_net_amount'],
+            (float)$document->goods_amount - (float)$document->amount_off
+        );
+
+        if (!$isShippingMirrored && ($faireTax - $itemsTax < 0.01 || abs((float)$order->tax_amount - $itemsTaxOn($order)) >= 0.01)) {
             return;
         }
 
-        $order->update([
-            'data->marketplace_tax_amount' => $faireTax,
-            'tax_amount'                   => $faireTax,
-            'total_amount'                 => $order->net_amount + $faireTax,
-        ]);
+        $order->update(Arr::prependKeysWith($figures, 'data->'));
+        $this->assertFaireTax($order, $order);
 
         $invoice = $this->getInvoiceToDiscount($order);
-        if ($invoice && ($isShippingMirrored || abs((float)$invoice->tax_amount - $itemsTax) < 0.01)) {
-            $invoice->update([
-                'tax_amount'   => $faireTax,
-                'total_amount' => $invoice->net_amount + $faireTax,
-            ]);
+        if ($invoice && ($isShippingMirrored || abs((float)$invoice->tax_amount - $itemsTaxOn($invoice)) < 0.01)) {
+            $this->assertFaireTax($order, $invoice);
         }
     }
 
@@ -551,15 +648,23 @@ class UpdateFaireOrder extends OrgAction
             return null;
         }
 
-        $itemsVatMinor = $taxes->where('taxable_item_type', 'ORDER_ITEM')->sum(fn (array $tax) => Arr::get($tax, 'value.amount_minor', 0));
-        $itemsNetMinor = Arr::get($orderFaireData, 'payout_costs.subtotal_after_brand_discounts.amount_minor', 0);
-        if (abs($itemsNetMinor * $vatRate - $itemsVatMinor) > 5) {
+        if (!$this->isFaireGoodsTaxAtRate($orderFaireData, $vatRate)) {
             return null;
         }
 
         $shippingVat = $this->getFaireShippingVat($orderFaireData, $order->shop);
 
         return $shippingVat < 0.01 ? null : round($shippingVat / $vatRate, 2);
+    }
+
+    public function isFaireGoodsTaxAtRate(array $orderFaireData, float $rate): bool
+    {
+        $goodsTaxMinor = collect(Arr::get($orderFaireData, 'payout_costs.taxes', []))
+            ->where('taxable_item_type', 'ORDER_ITEM')
+            ->sum(fn (array $tax) => Arr::get($tax, 'value.amount_minor', 0));
+        $goodsNetMinor = Arr::get($orderFaireData, 'payout_costs.subtotal_after_brand_discounts.amount_minor', 0);
+
+        return abs($goodsNetMinor * $rate - $goodsTaxMinor) <= 5;
     }
 
     public function getFaireShippingVat(array $orderFaireData, Shop $shop): float
@@ -599,24 +704,29 @@ class UpdateFaireOrder extends OrgAction
      */
     public function getFaireDamagedTaxAmount(Order $order, array $orderFaireData): float
     {
+        return round((float)$this->getFaireDamagedInvoiceLines($order, $orderFaireData)
+            ?->join('tax_categories', 'tax_categories.id', 'invoice_transactions.tax_category_id')
+            ->sum(DB::raw('invoice_transactions.net_amount * tax_categories.rate')), 2);
+    }
+
+    public function getFaireDamagedInvoiceLines(Order $order, array $orderFaireData): ?Builder
+    {
         $damagedItemIds = collect(Arr::get($orderFaireData, 'items', []))
             ->where('state', 'DAMAGED_OR_MISSING')
             ->pluck('id')
             ->all();
 
         if (empty($damagedItemIds)) {
-            return 0.0;
+            return null;
         }
 
-        return round((float)DB::table('invoice_transactions')
+        return DB::table('invoice_transactions')
             ->join('invoices', 'invoices.id', 'invoice_transactions.invoice_id')
-            ->join('tax_categories', 'tax_categories.id', 'invoice_transactions.tax_category_id')
             ->where('invoices.order_id', $order->id)
             ->where('invoices.type', InvoiceTypeEnum::INVOICE)
             ->whereNull('invoices.deleted_at')
             ->whereNull('invoice_transactions.deleted_at')
-            ->whereIn('invoice_transactions.marketplace_id', $damagedItemIds)
-            ->sum(DB::raw('invoice_transactions.net_amount * tax_categories.rate')), 2);
+            ->whereIn('invoice_transactions.marketplace_id', $damagedItemIds);
     }
 
     public function getFaireTaxAmount(array $orderFaireData, Shop $shop): float
@@ -678,6 +788,12 @@ class UpdateFaireOrder extends OrgAction
         return 0;
     }
 
+    /**
+     * The category is worked out from the addresses, which says the retailer's country. Faire charges
+     * some retailers abroad our own country's VAT instead (21% on an order to France or Italy from
+     * Spain): when its tax on the goods is at our rate and not at theirs, the order is at ours, or
+     * the invoice names a rate its VAT was not charged at (HELP-5363).
+     */
     public function getCategoryTaxCategory(Order $order, array $orderFaireData): TaxCategory
     {
         $tax  = 0;
@@ -704,6 +820,16 @@ class UpdateFaireOrder extends OrgAction
                 deliveryAddress: $order->deliveryAddress,
                 isRe: $isRe,
             );
+
+            $homeTaxCategory = TaxCategory::where('type', TaxCategoryTypeEnum::STANDARD)
+                ->where('country_id', $order->organisation->country_id)
+                ->where('status', true)
+                ->first();
+            if ($homeTaxCategory
+                && !$this->isFaireGoodsTaxAtRate($orderFaireData, (float)$taxCategory->rate)
+                && $this->isFaireGoodsTaxAtRate($orderFaireData, (float)$homeTaxCategory->rate)) {
+                $taxCategory = $homeTaxCategory;
+            }
         }
 
         return $taxCategory;

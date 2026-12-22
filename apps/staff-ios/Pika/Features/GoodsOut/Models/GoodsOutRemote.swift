@@ -1,7 +1,7 @@
 import Foundation
 
 enum GoodsOutSource: Equatable, Sendable {
-    case sample
+    case noWarehouse
     case remote
 }
 
@@ -62,10 +62,17 @@ struct GoodsOutRemoteDetails: Hashable, Sendable {
     var isDropshipping = false
     var isPriority = false
     var isCustomerVip = false
+    var isPremiumDispatch = false
+    var isReplacement = false
+    var isCashOnDelivery = false
+    var hasExtraPacking = false
+    var isExport = false
     var waitingCount = 0
     var canAddToPickingSession = false
     var trolleyIDs: [Int] = []
     var pickedBayIDs: [Int] = []
+
+    static let replacementType = "replacement"
 
     var canWorkLines: Bool { stateKey == "handling" && allowActions }
 }
@@ -299,6 +306,11 @@ enum GoodsOutMapper {
         remote.warning = dto.warning.flatMap { $0.isEmpty ? nil : $0 }
         remote.isDropshipping = dto.shop?.type == "dropshipping"
         remote.isCustomerVip = dto.customer?.isVip ?? false
+        remote.isPremiumDispatch = dto.isPremiumDispatch ?? false
+        remote.isReplacement = dto.type == GoodsOutRemoteDetails.replacementType
+        remote.isCashOnDelivery = dto.isCashOnDelivery ?? false
+        remote.hasExtraPacking = dto.hasExtraPacking ?? false
+        remote.isExport = dto.isExport ?? false
         remote.waitingCount = (dto.waitingWarehouseCount ?? 0) + (dto.waitingCrmCount ?? 0)
         remote.trolleyIDs = (dto.trolleys ?? []).map(\.id)
         remote.pickedBayIDs = (dto.pickedBays ?? []).map(\.id)

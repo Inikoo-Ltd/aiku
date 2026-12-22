@@ -52,16 +52,6 @@ class IndexPalletReturnItemUploads
         } elseif ($parent instanceof Fulfilment) {
             $queryBuilder->where('uploads.shop_id', $parent->shop_id);
         }
-        /*
-        foreach ($this->elementGroups as $key => $elementGroup) {
-            $queryBuilder->whereElementGroup(
-                prefix: $prefix,
-                key: $key,
-                allowedElements: array_keys($elementGroup['elements']),
-                engine: $elementGroup['engine']
-            );
-        }
-        */
 
         return $queryBuilder
             ->defaultSort('uploads.id')

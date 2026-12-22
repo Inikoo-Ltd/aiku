@@ -22,12 +22,9 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnItemStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
-use App\Http\Resources\Fulfilment\PalletReturnResource;
-use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletReturnItem;
 use App\Models\Fulfilment\PalletStoredItem;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -118,23 +115,10 @@ class PickedPalletReturnWithStoredItems extends OrgAction
         return $request->user()->authTo("fulfilment-shop.{$this->fulfilment->id}.edit");
     }
 
-    // public function jsonResponse(PalletReturn $palletReturn): JsonResource
-    // {
-    //     return new PalletReturnResource($palletReturn);
-    // }
-
     public function asController(PalletReturn $palletReturn, ActionRequest $request): PalletReturn
     {
         $this->initialisationFromFulfilment($palletReturn->fulfilment, $request);
 
         return $this->handle($palletReturn, $this->validatedData);
     }
-
-    // public function action(FulfilmentCustomer $fulfilmentCustomer, PalletReturn $palletReturn): PalletReturn
-    // {
-    //     $this->asAction = true;
-    //     $this->initialisationFromFulfilment($fulfilmentCustomer->fulfilment, []);
-
-    //     return $this->handle($palletReturn, $this->validatedData);
-    // }
 }

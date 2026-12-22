@@ -41,27 +41,6 @@ watch(
     }
 );
 
-/* watch(
-    () => numberValue.value,
-    (value) => {
-        emits('update:modelValue', value);
-        emits('input', value);
-    }
-);
- */
-
-/* const increment = () => {
-    const stepValue = parseFloat(props.step as string) || 1;
-    setValue((parseFloat(numberValue.value) || 0) + stepValue);
-    emits('input', (parseFloat(numberValue.value) || 0) + stepValue)
-}
-
-const decrement = () => {
-    const stepValue = parseFloat(props.step as string) || 1;
-    setValue((parseFloat(numberValue.value) || 0) - stepValue);
-    emits('input', (parseFloat(numberValue.value) || 0) - stepValue)
-} */
-
 const onChange = () => {
         emits('update:modelValue', priceNumber);
         emits('input', priceNumber);

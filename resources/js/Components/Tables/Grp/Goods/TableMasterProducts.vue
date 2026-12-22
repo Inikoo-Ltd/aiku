@@ -366,11 +366,6 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     </span>
                 </span>
             </Link>
-<!--             <span v-else class="inline-flex items-center gap-1.5 px-2 py-1
-               rounded-md text-medium font-medium
-               border transition-colors duration-150 cursor-normal" v-tooltip="ctrans('Not in a Variant')">
-                -
-            </span> -->
         </template>
 
         <template #cell(name)="{ item: masterProduct }">
@@ -381,12 +376,6 @@ const getIntervalStateColor = (isPositive: boolean) => {
                 </div>
 
                 <div class="xtruncate">
-                <!-- <ProductUnitLabel
-                    v-if="masterProduct?.units"
-                    :units="masterProduct?.units"
-                    :unit="masterProduct?.unit"
-                    class="!py-0 !px-1 !rounded-sm !text-sm mr-1"
-                /> -->
                     {{ masterProduct.name }}
                 </div>
 
@@ -394,7 +383,6 @@ const getIntervalStateColor = (isPositive: boolean) => {
         </template>
 
          <template #cell(unit)="{ item: product }">
-               <!--  <PureInput v-if="onEditOpen.includes(product.id)" :key="product.id" v-model="editingValues[product.id].unit"></PureInput> -->
                 <span >{{ product.unit }}</span>
         </template>
 

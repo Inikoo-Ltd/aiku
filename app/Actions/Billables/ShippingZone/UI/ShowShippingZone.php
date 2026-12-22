@@ -70,15 +70,6 @@ class ShowShippingZone extends OrgAction
                                 'parameters' => array_values($request->route()->originalParameters())
                             ]
                         ] : false,
-                        // $this->canDelete ? [
-                        //     'type'  => 'button',
-                        //     'style' => 'delete',
-                        //     'route' => [
-                        //         'name'       => 'grp.org.warehouses.show.inventory.org_stock_families.show.stocks.remove',
-                        //         'parameters' => array_values($request->route()->originalParameters())
-                        //     ]
-
-                        // ] : false
                             ],
                 ],
                 'tabs' => [

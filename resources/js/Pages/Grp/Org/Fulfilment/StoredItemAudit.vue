@@ -55,7 +55,6 @@ const props = defineProps<{
     <PageHeading :data="pageHead" />
 
     <div class="grid grid-cols-2 h-fit lg:max-h-64 w-full lg:justify-center border-b border-gray-300">
-        <!-- <pre>{{ notes_data }}</pre> -->
         <BoxNote
             v-for="(note, index) in notes_data"
             :key="index + note.label"
@@ -65,9 +64,6 @@ const props = defineProps<{
     </div>
 
     <BoxAuditStoredItems :auditData="data.data" :boxStats="fulfilment_customer" />
-    <!-- <TableStoredItemsAudits :data="edit_stored_item_deltas" tab="edit_stored_item_deltas" :storedItemsRoute="storedItemsRoute" /> -->
-
-    <!-- <pre>{{ edit_stored_item_deltas }}</pre> -->
 
     <TableEditStoredItemAuditDeltas
         v-if="edit_stored_item_deltas"

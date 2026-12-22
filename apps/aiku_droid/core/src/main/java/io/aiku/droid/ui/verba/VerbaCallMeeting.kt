@@ -382,3 +382,126 @@ class VerbaMarkBoard {
         const val STALE_STROKE_MILLIS = 10_000L
     }
 }
+
+enum class VerbaHostNoticeKind(val key: String) {
+    Muted("muted"),
+    Unmuted("unmuted"),
+    Removed("removed"),
+    ScreenShareStopped("screen_share_stopped"),
+    ScreenShareAllowed("screen_share_allowed"),
+}
+
+data class VerbaHostNotice(val kind: VerbaHostNoticeKind, val by: String)
+
+data class VerbaRemoval(val byName: String?)
+
+enum class VerbaMuteState { Speaking, MutedByThemselves, MutedByHost }
+
+data class VerbaHostActions(
+    val canMute: Boolean = false,
+    val canLetSpeak: Boolean = false,
+    val canStopScreenShare: Boolean = false,
+    val canAllowScreenShare: Boolean = false,
+    val canRemove: Boolean = false,
+    val canMakeHost: Boolean = false,
+) {
+    val isEmpty: Boolean get() = !canMute && !canLetSpeak && !canStopScreenShare && !canAllowScreenShare && !canRemove && !canMakeHost
+}
+
+enum class VerbaHostMenuItem { Mute, LetSpeak, StopScreenShare, AllowScreenShare, MakeHost, Remove }
+
+sealed interface VerbaHostAction {
+    val identity: String
+
+    data class Mute(override val identity: String, val isMuted: Boolean = true) : VerbaHostAction
+    data class Remove(override val identity: String) : VerbaHostAction
+    data class ScreenShare(override val identity: String, val isAllowed: Boolean) : VerbaHostAction
+    data class MakeHost(override val identity: String, val userId: Long) : VerbaHostAction
+}
+
+object VerbaHostRules {
+    const val TOPIC = "host"
+    const val REMOVED_REASON = "removed"
+    private const val MAX_PAYLOAD_BYTES = 2048
+
+    fun hostOf(call: VerbaCall?): Long? = call?.hostUserId?.takeIf { isMeeting(call) }
+
+    fun isMeeting(call: VerbaCall?): Boolean = call != null && (call.conversationType == VerbaCall.TYPE_MEETING || !call.meetingUrl.isNullOrBlank())
+
+    fun isHost(call: VerbaCall?, myId: Long): Boolean = myId > 0 && hostOf(call) == myId
+
+    fun isHostIdentity(call: VerbaCall?, identity: String): Boolean = hostOf(call)?.toString() == identity
+
+    fun mayManageMeeting(call: VerbaCall?, myId: Long): Boolean = !isMeeting(call) || isHost(call, myId)
+
+    fun isRemoved(call: VerbaCall?, myId: Long): Boolean = call != null && myId > 0 && myId in call.removedUserIds
+
+    fun isRemovedFromMeeting(call: VerbaCall?, myId: Long, isParticipantRemoved: Boolean): Boolean = isParticipantRemoved && isMeeting(call) && isRemoved(call, myId)
+
+    fun isJoinRefusedAsRemoved(reason: String?): Boolean = reason == REMOVED_REASON
+
+    fun isMicBlocked(call: VerbaCall?, identity: String): Boolean =
+        identity.isNotBlank() && isMeeting(call) && identity in call?.micBlockedIdentities.orEmpty()
+
+    fun muteStateOf(call: VerbaCall?, person: VerbaCallTile): VerbaMuteState = when {
+        isMicBlocked(call, person.identity) -> VerbaMuteState.MutedByHost
+        !person.isMicrophoneOn -> VerbaMuteState.MutedByThemselves
+        else -> VerbaMuteState.Speaking
+    }
+
+    fun mayTurnMicrophoneOn(call: VerbaCall?, myIdentity: String): Boolean = !isMicBlocked(call, myIdentity)
+
+    fun othersOf(call: VerbaCall?, people: List<VerbaCallTile>): List<VerbaCallTile> =
+        people.filter { !it.isLocal && it.identity.isNotBlank() && !isHostIdentity(call, it.identity) }
+
+    fun canMuteAll(call: VerbaCall?, myId: Long, people: List<VerbaCallTile>): Boolean = isHost(call, myId) && othersOf(call, people).isNotEmpty()
+
+    fun isEveryoneHostMuted(call: VerbaCall?, people: List<VerbaCallTile>): Boolean =
+        othersOf(call, people).let { others -> others.isNotEmpty() && others.all { isMicBlocked(call, it.identity) } }
+
+    fun muteAllMutes(call: VerbaCall?, people: List<VerbaCallTile>): Boolean = !isEveryoneHostMuted(call, people)
+
+    fun actionsFor(call: VerbaCall?, myId: Long, person: VerbaCallTile): VerbaHostActions {
+        if (!isHost(call, myId) || person.isLocal || person.identity.isBlank() || isHostIdentity(call, person.identity)) {
+            return VerbaHostActions()
+        }
+        val isShareBlocked = person.identity in call?.screenShareBlockedIdentities.orEmpty()
+        val isMicBlocked = isMicBlocked(call, person.identity)
+        return VerbaHostActions(
+            canMute = !isMicBlocked,
+            canLetSpeak = isMicBlocked,
+            canStopScreenShare = person.isSharingScreen && !isShareBlocked,
+            canAllowScreenShare = isShareBlocked,
+            canRemove = true,
+            canMakeHost = !person.isGuest && person.identity.toLongOrNull() != null,
+        )
+    }
+
+    fun menuOf(actions: VerbaHostActions): List<VerbaHostMenuItem> = listOfNotNull(
+        VerbaHostMenuItem.Mute.takeIf { actions.canMute },
+        VerbaHostMenuItem.LetSpeak.takeIf { actions.canLetSpeak },
+        VerbaHostMenuItem.StopScreenShare.takeIf { actions.canStopScreenShare },
+        VerbaHostMenuItem.AllowScreenShare.takeIf { actions.canAllowScreenShare },
+        VerbaHostMenuItem.MakeHost.takeIf { actions.canMakeHost },
+        VerbaHostMenuItem.Remove.takeIf { actions.canRemove },
+    )
+
+    fun menuFor(call: VerbaCall?, myId: Long, person: VerbaCallTile): List<VerbaHostMenuItem> = menuOf(actionsFor(call, myId, person))
+
+    fun actionOf(item: VerbaHostMenuItem, identity: String): VerbaHostAction? = when (item) {
+        VerbaHostMenuItem.Mute -> VerbaHostAction.Mute(identity, isMuted = true)
+        VerbaHostMenuItem.LetSpeak -> VerbaHostAction.Mute(identity, isMuted = false)
+        VerbaHostMenuItem.StopScreenShare -> VerbaHostAction.ScreenShare(identity, isAllowed = false)
+        VerbaHostMenuItem.AllowScreenShare -> VerbaHostAction.ScreenShare(identity, isAllowed = true)
+        VerbaHostMenuItem.MakeHost -> identity.toLongOrNull()?.let { VerbaHostAction.MakeHost(identity, it) }
+        VerbaHostMenuItem.Remove -> VerbaHostAction.Remove(identity)
+    }
+
+    fun read(payload: ByteArray): VerbaHostNotice? {
+        val data = VerbaCallData.parse(payload, MAX_PAYLOAD_BYTES) ?: return null
+        val key = (data["kind"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        val kind = VerbaHostNoticeKind.entries.firstOrNull { it.key == key } ?: return null
+        val by = (data["by"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+        return VerbaHostNotice(kind, by)
+    }
+}

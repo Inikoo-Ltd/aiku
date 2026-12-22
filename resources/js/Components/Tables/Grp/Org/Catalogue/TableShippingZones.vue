@@ -190,7 +190,6 @@ const shopRoute = (zone: ShippingZone): string | null => {
 					params.organisation,
 					params.shop,
 					params.shippingZoneSchema,
-					// zone.slug,
 					`${zone.slug}/edit`,
 				])
 			case "grp.org.shops.show.billables.shipping.discount.show":
@@ -213,7 +212,6 @@ const shopRoute = (zone: ShippingZone): string | null => {
 					params.organisation,
 					params.shop,
 					params.shippingZoneSchema,
-					// zone.slug,
 					`${zone.slug}/edit`,
 				])
 			default:

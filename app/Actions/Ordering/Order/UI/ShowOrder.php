@@ -182,7 +182,6 @@ class ShowOrder extends OrgAction
                 'label'     => $state->labels()[$state->value],
                 'tooltip'   => $state->labels()[$state->value],
                 'key'       => $state->value,
-                /* 'icon'    => $palletDelivery->state->stateIcon()[$state->value]['icon'], */
                 'timestamp' => $timestamp
             ];
         }
@@ -223,7 +222,6 @@ class ShowOrder extends OrgAction
                         ],
                     ],
                 ] : null,
-                // "textColor"     => "#ececec",
             ];
         }
 

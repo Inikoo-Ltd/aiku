@@ -62,7 +62,6 @@ const onCallbackGoogleLogin = async (e: GoogleLoginResponse) => {
 
     if(data.status === 200) {
         if (data.data.logged_in) {
-            // router.get(route('retina.dashboard.show'))
             window.location.href = await getRefRedirect()
         } else {
             router.get(route('retina.register_from_google'), {

@@ -9,7 +9,6 @@
 namespace App\Actions\Production\ManufactureTask\UI;
 
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Http\Resources\Fulfilment\PalletResource;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Models\HumanResources\Employee;
@@ -70,16 +69,6 @@ class EditManufactureTask extends OrgAction
                 'title'       => __('Edit manufacture task'),
                 'pageHead'    => [
                     'title'     => __('Edit manufacture task'),
-                    // 'actions'   => [
-                    //     [
-                    //         'type'  => 'button',
-                    //         'style' => 'exitEdit',
-                    //         'route' => [
-                    //             'name'       => preg_replace('/edit$/', 'show', $request->route()->getName()),
-                    //             'parameters' => array_values($request->route()->originalParameters())
-                    //         ]
-                    //     ]
-                    // ]
                 ],
                 'formData' => [
                     'blueprint' => [
@@ -142,20 +131,6 @@ class EditManufactureTask extends OrgAction
                                     'value'    => $manufactureTask->status,
                                     'required' => true
                                 ],
-                                // 'type' => [
-                                //     'type'    => 'select',
-                                //     'label'   => __('Type'),
-                                //     'value'   => $storedItem->type,
-                                //     'required'=> true,
-                                //     'options' => PalletTypeEnum::values()
-                                // ],
-                                // 'location' => [
-                                //     'type'     => 'combobox',
-                                //     'label'    => __('location'),
-                                //     'value'    => '',
-                                //     'required' => true,
-                                //     'apiUrl'   => route('grp.json.locations') . '?filter[slug]=',
-                                // ]
                             ]
                         ]
                     ],

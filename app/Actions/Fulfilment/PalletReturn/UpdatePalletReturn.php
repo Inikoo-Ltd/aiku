@@ -15,7 +15,6 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithModelAddressActions;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnCourierEnum;
 use App\Models\CRM\Customer;
-use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Helpers\Address;
 use App\Models\Helpers\Country;
@@ -200,23 +199,6 @@ class UpdatePalletReturn extends OrgAction
 
         return $this->handle($palletReturn, $this->validatedData);
     }
-
-    // public function htmlResponse(PalletReturn $palletReturn, ActionRequest $request): Response
-    // {
-    //     $routeName = $request->route()->getName();
-
-    //     return match ($routeName) {
-    //         'grp.models.fulfilment-customer.pallet-return.store' => Inertia::location(route('grp.org.fulfilments.show.crm.customers.show.pallet_deliveries.show', [
-    //             'organisation'           => $palletReturn->organisation->slug,
-    //             'fulfilment'             => $palletReturn->fulfilment->slug,
-    //             'fulfilmentCustomer'     => $palletReturn->fulfilmentCustomer->slug,
-    //             'palletReturn'           => $palletReturn->slug
-    //         ])),
-    //         default => Inertia::location(route('retina.fulfilment.storage.pallet_returns.show', [
-    //             'palletReturn'         => $palletReturn->slug
-    //         ]))
-    //     };
-    // }
 
     public string $commandSignature = 'pallet-deliveries:update {pallet-delivery}';
 

@@ -193,8 +193,6 @@ const submitOffline = async () => {
                 {{ error }}
             </div>
 
-            <!-- <div class="flex-1"></div> -->
-
             <Button type="save" :label="loading
                 ? ctrans('Sending')
                 : ctrans('Send offline message')" :icon="faPaperPlane"

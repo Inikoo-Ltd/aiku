@@ -18,7 +18,6 @@ use App\Models\Masters\MasterShop;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
-use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
 
 class EditMasterSubDepartment extends OrgAction
 {
@@ -86,17 +85,6 @@ class EditMasterSubDepartment extends OrgAction
                 ],
                 'formData'    => [
                     'blueprint' => [
-                        // [
-                        //     'label'  => __('Id'),
-                        //     'icon'   => 'fa-light fa-fingerprint',
-                        //     'fields' => [
-                        //         'code' => [
-                        //             'type'  => 'input',
-                        //             'label' => __('Code'),
-                        //             'value' => $masterProductCategory->code
-                        //         ],
-                        //     ]
-                        // ],
                         [
                             'label'  => __('Name/Description'),
                             'icon'   => 'fa-light fa-tag',
@@ -107,11 +95,6 @@ class EditMasterSubDepartment extends OrgAction
                                     'label' => __('Name'),
                                     'value' => $masterProductCategory->name
                                 ],
-//                                'description_title' => [
-//                                    'type'  => 'input',
-//                                    'label' => __('Description title'),
-//                                    'value' => $masterProductCategory->description_title
-//                                ],
                                 'description' => [
                                     'type'  => 'textEditor',
                                     'label' => __('Description'),
@@ -140,48 +123,6 @@ class EditMasterSubDepartment extends OrgAction
                                 ],
                             ]
                         ],
-//                        [
-//                            'label'  => __('Translations'),
-//                            'icon'   => 'fa-light fa-language',
-//                            'fields' => [
-//                                'name_i8n' => [
-//                                    'type'  => 'input_translation',
-//                                    'label' => __('translate name'),
-//                                    'language_from' => 'en',
-//                                    'full' => true,
-//                                    'main' => $masterProductCategory->name,
-//                                    'languages' => GetLanguagesOptions::make()->getExtraGroupLanguages($masterProductCategory->group->extra_languages),
-//                                    'value' => $masterProductCategory->getTranslations('name_i8n')
-//                                ],
-//                                'description_title_i8n' => [
-//                                    'type'  => 'input_translation',
-//                                    'label' => __('translate description title'),
-//                                    'language_from' => 'en',
-//                                    'full' => true,
-//                                    'main' => $masterProductCategory->description_title,
-//                                    'languages' => GetLanguagesOptions::make()->getExtraGroupLanguages($masterProductCategory->group->extra_languages),
-//                                    'value' => $masterProductCategory->getTranslations('description_title_i8n')
-//                                ],
-//                                'description_i8n' => [
-//                                    'type'  => 'textEditor_translation',
-//                                    'label' => __('translate description'),
-//                                    'language_from' => 'en',
-//                                    'full' => true,
-//                                    'main' => $masterProductCategory->description,
-//                                    'languages' => GetLanguagesOptions::make()->getExtraGroupLanguages($masterProductCategory->group->extra_languages),
-//                                    'value' => $masterProductCategory->getTranslations('description_i8n')
-//                                ],
-//                                'description_extra_i8n' => [
-//                                    'type'  => 'textEditor_translation',
-//                                    'label' => __('translate description extra'),
-//                                    'language_from' => 'en',
-//                                    'full' => true,
-//                                    'main' => $masterProductCategory->description_extra,
-//                                    'languages' => GetLanguagesOptions::make()->getExtraGroupLanguages($masterProductCategory->group->extra_languages),
-//                                    'value' => $masterProductCategory->getTranslations('description_extra_i8n')
-//                                ],
-//                            ]
-//                        ],
                         [
                             'label'  => __('Properties'),
                             'icon'   => 'fa-light fa-fingerprint',

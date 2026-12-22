@@ -168,4 +168,21 @@
     <string name="verba_call_lock_note">Gli ospiti in attesa vengono respinti e nessun altro può chiedere di partecipare. I colleghi possono ancora partecipare.</string>
     <string name="verba_call_locked_note">Bloccata: nessun altro può chiedere di partecipare. I colleghi possono ancora partecipare.</string>
     <string name="verba_call_camera_failed">Impossibile avviare la fotocamera. Potrebbe essere in uso da un\'altra app.</string>
+    <string name="verba_call_host">Organizzatore</string>
+    <string name="verba_call_stop_share">Interrompi condivisione schermo</string>
+    <string name="verba_call_allow_share">Consenti condivisione schermo</string>
+    <string name="verba_call_remove_from_meeting">Rimuovi dalla riunione</string>
+    <string name="verba_call_remove_confirm">Rimuovere %1$s dalla riunione?</string>
+    <string name="verba_call_make_host">Rendi organizzatore</string>
+    <string name="verba_call_host_muted_you">%1$s ti ha disattivato il microfono.</string>
+    <string name="verba_call_host_stopped_share">%1$s ha interrotto la tua condivisione schermo.</string>
+    <string name="verba_call_host_allowed_share">%1$s ti ha consentito di nuovo di condividere lo schermo.</string>
+    <string name="verba_call_host_removed_you">%1$s ti ha rimosso dalla riunione.</string>
+    <string name="verba_call_removed_by_host">L\'organizzatore ti ha rimosso da questa riunione.</string>
+    <string name="verba_call_muted_by_host">Microfono disattivato dall\'organizzatore</string>
+    <string name="verba_call_let_speak">Lascia parlare</string>
+    <string name="verba_call_mute_all">Disattiva audio a tutti</string>
+    <string name="verba_call_let_everyone_speak">Lascia parlare tutti</string>
+    <string name="verba_call_host_let_you_speak">%1$s ti lascia di nuovo parlare.</string>
+    <string name="verba_call_host_muted_you_note">L\'organizzatore ti ha disattivato il microfono.</string>
 </resources>

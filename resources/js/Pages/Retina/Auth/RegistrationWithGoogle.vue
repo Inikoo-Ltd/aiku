@@ -19,7 +19,6 @@ import { pushGtmEventAndWaitForTags, buildRegistrationUserData } from "@/Composa
 library.add(faEnvelope, faAsterisk, faUser, faPhone, faBuilding, faGlobe)
 
 // Set default layout
-// defineOptions({ layout: RetinaShowIris })
 const props = defineProps<{
 	countriesAddressData: {},
 	defaultCountryId?: number | null,
@@ -196,10 +195,6 @@ onMounted(async () => {
 
 					<!-- Submit Button -->
 					<div>
-						<!-- <div v-if="Object.keys(form.errors || {}).length" class="mb-4 text-red-600">
-							There is {{ Object.keys(form.errors || {}).length }} error(s) in the form. Please correct them before submitting.
-
-						</div> -->
 
 						<!-- Warning: only tax_number -->
 						<div

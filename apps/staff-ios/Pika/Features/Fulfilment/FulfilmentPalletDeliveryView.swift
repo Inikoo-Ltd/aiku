@@ -69,6 +69,7 @@ private struct PalletDeliveryScreen: View {
             }
         }
         .task { await live.load() }
+        .reloadOnReturnToApp { await live.load() }
         .screenRefreshable { await live.load() }
         .onChange(of: live.done) { _, done in
             guard let done else { return }
@@ -599,13 +600,20 @@ struct FulfilmentCodeCamera: View {
     let title: String
     let onClose: () -> Void
     let onCode: (String) -> Void
-    @State private var cameraAllowed: Bool?
+    private var scanCamera: ScanCameraState
     @State private var typedCode = ""
+
+    init(title: String, onClose: @escaping () -> Void, onCode: @escaping (String) -> Void) {
+        self.title = title
+        self.onClose = onClose
+        self.onCode = onCode
+        scanCamera = ScanCameraState(isCameraChosen: true)
+    }
 
     var body: some View {
         ZStack {
-            if cameraAllowed == true, QRCodeScanner.isAvailable {
-                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies) { code in
+            if scanCamera.runsCamera {
+                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies, isTorchOn: scanCamera.isTorchOn) { code in
                     onCode(code)
                 }
                 .ignoresSafeArea()
@@ -613,11 +621,14 @@ struct FulfilmentCodeCamera: View {
                 Color.black.ignoresSafeArea()
             }
             VStack(spacing: 16) {
-                HStack {
+                HStack(spacing: 8) {
                     Text(L10n.text(title))
                         .font(.aiku(17, .bold))
                         .foregroundStyle(.white)
                     Spacer()
+                    if scanCamera.offersTorch {
+                        ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+                    }
                     Button(action: onClose) {
                         AppIcon.close.image
                             .font(.system(size: 20, weight: .semibold))
@@ -628,26 +639,36 @@ struct FulfilmentCodeCamera: View {
                 }
                 .padding(.horizontal, 16)
                 Spacer()
-                ScanViewfinder()
-                if cameraAllowed == false || !QRCodeScanner.isAvailable {
-                    Text("The camera is not available. Type the code instead.")
-                        .font(.aiku(14))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 24)
-                    SearchField(text: $typedCode, placeholder: "Type the code", onSubmit: {
-                        let code = typedCode.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !code.isEmpty { onCode(code) }
-                    })
-                    .padding(.horizontal, 16)
+                if let reason = scanCamera.scannerReady {
+                    ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                } else if scanCamera.showsCameraBlocked {
+                    CameraBlockedNotice()
+                    typeCodeField
+                } else {
+                    ScanViewfinder()
+                    if scanCamera.cannotScanBarcodes {
+                        Text("The camera is not available. Type the code instead.")
+                            .font(.aiku(14))
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 24)
+                        typeCodeField
+                    }
                 }
                 Spacer()
             }
         }
-        .task {
-            if cameraAllowed == nil {
-                cameraAllowed = await CameraPermission.request()
-            }
+        .hardwareScanner(onCode: onCode)
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
         }
+    }
+
+    private var typeCodeField: some View {
+        SearchField(text: $typedCode, placeholder: "Type the code", onSubmit: {
+            let code = typedCode.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !code.isEmpty { onCode(code) }
+        })
+        .padding(.horizontal, 16)
     }
 }

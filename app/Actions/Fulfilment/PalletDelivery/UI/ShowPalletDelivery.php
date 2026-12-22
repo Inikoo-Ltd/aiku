@@ -219,7 +219,6 @@ class ShowPalletDelivery extends OrgAction
                     'next'     => $this->getNext($palletDelivery, $request),
                 ],
                 'pageHead'    => [
-                    // 'container' => $container,
                     'title'         => $palletDelivery->reference,
                     'icon'          => [
                         'icon'  => ['fal', 'fa-truck-couch'],

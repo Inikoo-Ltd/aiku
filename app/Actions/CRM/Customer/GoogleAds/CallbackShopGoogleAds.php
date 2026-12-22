@@ -45,7 +45,8 @@ class CallbackShopGoogleAds extends OrgAction
 
     public function asController(ActionRequest $request): RedirectResponse
     {
-        $shop = Shop::find($request->input('state'));
+        $shop = $this->shopFromGoogleAdsState((string) $request->query('state'));
+        abort_if($shop === null, 403);
         $this->initialisationFromShop($shop, $request);
 
         return $this->handle($shop, (string) $request->query('code'));
