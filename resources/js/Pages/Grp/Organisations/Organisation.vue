@@ -12,13 +12,14 @@ import { PageHeadingTypes } from '@/types/PageHeading'
 import { Tabs as TSTabs } from '@/types/Tabs'
 
 import OrganisationShowcase from '@/Pages/Grp/Organisations/OrganisationShowcase.vue'
+import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
     tabs: TSTabs
-
-    
+    showcase?: object
+    history?: object
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -27,7 +28,8 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 const component = computed(() => {
 
     const components: Component = {
-        showcase: OrganisationShowcase
+        showcase: OrganisationShowcase,
+        history: TableHistories
     }
 
     return components[currentTab.value]
