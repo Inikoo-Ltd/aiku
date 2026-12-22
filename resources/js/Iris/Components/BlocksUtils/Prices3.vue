@@ -103,15 +103,11 @@ const showMemberPrice = computed(() => {
     return layout?.user?.gr_data?.amnesty || layout?.user?.gr_data?.customer_is_gr
 })
 
-// console.log("showMemberPrice", showMemberPrice.value)
-
 const showDiscount = computed(() => {
     if (props.product?.is_coming_soon) return false
     if (layout?.user?.gr_data?.amnesty) return false
     return !layout?.user?.gr_data?.customer_is_gr
 })
-
-// console.log("product_discounted_price", props.product?.discounted_price)
 
 const showLeftBlock = computed(() => {
     return showMemberPrice.value || showDiscount.value
@@ -316,15 +312,6 @@ const _popoverProfit = ref(null)
                     </div>
                 </div>
                 <template v-else>
-                   <!--  <div class="flex items-baseline justify-end min-w-0 overflow-hidden text-end">
-                        <div v-if="product.units == 1" class="shrink-0 leading-none">
-                            {{ locale.currencyFormat(currency?.code, product.discounted_price) }}/{{ product.unit }}
-                        </div>
-
-                        <div v-else class="ml-0.5 truncate min-w-0 leading-none" :title="`${locale.currencyFormat(currency?.code, product.discounted_price_per_unit)}/${product.unit}`">
-                            ({{ locale.currencyFormat(currency?.code, product.discounted_price_per_unit) }}/{{ product.unit }})
-                        </div>
-                    </div> -->
                 </template>
             </div>
 
@@ -342,10 +329,6 @@ const _popoverProfit = ref(null)
         <DiscountByType v-if="showDiscount" :offers_data="product?.product_offers_data"
             template="products_triggers_label" :isGoldenProduct="product?.is_golden_product" />
     </div>
-
-    <!-- <div v-else class="h-[3rem]">
-
-    </div> -->
 
 
 </template>

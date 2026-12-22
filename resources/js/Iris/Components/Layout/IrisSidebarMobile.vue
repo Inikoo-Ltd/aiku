@@ -156,9 +156,6 @@ const handleViewAllSubDepartment = (url: string) => {
                 </div>
 
                 <!-- Header -->
-                <!-- <div  v-if="activeSubIndex !== null" class="flex items-center justify-between pt-4 pb-2 px-4">
-                    <h3 class="font-semibold">{{ ctrans("Families") }}</h3>
-                </div> -->
 
                 <div class="overflow-y-auto">
                     <!-- 3: Families: Top -->
@@ -240,16 +237,6 @@ const handleViewAllSubDepartment = (url: string) => {
 
 
                     <!-- Collections: from Sub Department -->
-                    <!-- <template v-if="sortedSubDepartments?.[activeSubIndex]?.collections?.length">
-                        <div v-if="activeIndex !== null" class="borderTopColorSameAsText flex items-center justify-between mt-2 pt-4 pb-2 px-4">
-                            <h3 class="font-semibold">{{ ctrans("Collections") }}</h3>
-                        </div>
-                        <div class="">
-                            <div>
-                                
-                            </div>
-                        </div>
-                    </template> -->
                 </div>
             </div>
 
@@ -265,9 +252,6 @@ const handleViewAllSubDepartment = (url: string) => {
                 </div>
 
                 <!-- Header -->
-                <!-- <div v-if="activeIndex !== null" class="flex items-center justify-between pt-4 pb-2 px-4">
-                    <h3 class="font-semibold">{{ ctrans("Sub-Departments") }}</h3>
-                </div> -->
                 <div class="overflow-y-auto">
                     <!-- Section: Subdepartments (Top) -->
                     <div v-if="activeCustomTopIndex !== null && customTopSubDepartments?.length">
@@ -369,14 +353,6 @@ const handleViewAllSubDepartment = (url: string) => {
                 </div>
 
                 <!-- Collections: from Department -->
-                <!-- <template v-if="sortedProductCategories?.[activeIndex]?.collections.length">
-                    <div v-if="activeIndex !== null" class="borderTopColorSameAsText flex items-center justify-between mt-2 pt-4 pb-2 px-4">
-                        <h3 class="font-semibold">{{ ctrans("Collections") }}</h3>
-                    </div>
-                    <div class="">
-                        
-                    </div>
-                </template> -->
             </div>
 
             <!-- Section: Navigation links (Departments) -->

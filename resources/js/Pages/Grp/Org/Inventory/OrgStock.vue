@@ -239,15 +239,6 @@ const component = computed(() => {
             </Popover>
         </template>
     </PageHeading>
-    <!-- <div>
-        <Message :severity="'warn'">
-            <FontAwesomeIcon
-                :icon="faExclamationCircle"
-                class="text-yellow-500 mr-1"
-            />
-            {{ ctrans("Stock location changes for this Org SKO may be overwritten during Aurora imports.") }}
-        </Message>
-    </div> -->
     <div v-if="pageMessages.length" role="alert" class="mx-3 mt-3 space-y-2">
         <Message
             v-for="message in pageMessages"

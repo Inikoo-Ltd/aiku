@@ -131,7 +131,6 @@ const toggleFilterPopover = (event: Event) => {
     _filter_popover.value?.toggle(event)
 }
 
-// const selectedProducts = ref<Product[]>([])
 const onUnchecked = (itemId: number) => {
     props.selectedData.products = props.selectedData.products.filter(product => product !== itemId)
 }
@@ -248,7 +247,6 @@ const compTableFilterForSale = computed(() => {
 })
 
 const onClickFilterPlatformStatus = (query: string) => {
-    // console.log('111111 ewew', compTableFilterPlatformStatus.value, query)
     let xx: string | null = query
     if (compTableFilterPlatformStatus.value === query) {
         xx = null
@@ -299,9 +297,6 @@ const filteredPortfolios = computed(() => {
 const selectedVariant = ref<Product | null>(null)
 const onSubmitVariant = () => {
 
-
-    /* selectedVariant.value = null
-    selectedPortfolio.value = null */
 
     /* Section: Submit */
     router.post(
@@ -587,15 +582,6 @@ onMounted(() => {
                         errorBluk.value.push(pf.item_code)
                     }
 
-                    /* if(_table.value){
-                      console.log(_table.value)
-                       _table.value.selectRow[pf.id] = false
-                       porto = {...porto, is_checked : false, ...pf}
-                       const index =  _table.value.data.findIndex((item) => item.id == pf.id)
-                        _table.value.data[index] = { ..._table.value.data[index], is_checked : false, ...pf}
-                        console.log(porto,index, _table.value.data[index])
-                      }  */
-
 
                     const totalFinished = progress.number_success + progress.number_fails
                     if (
@@ -622,7 +608,6 @@ onMounted(() => {
                 }
             })
 
-        /*     console.log(`Subscription porto id`, channel, porto) */
     })
 })
 
@@ -888,25 +873,12 @@ onMounted(() => {
         <!-- Column: Status (repair) -->
         <template #cell(status)="{ item }">
             <div class="whitespace-nowrap flex">
-                <!--                <FontAwesomeIcon v-if="item.has_valid_platform_product_id" v-tooltip="ctrans('Has valid platform product id')" icon="fal fa-check" class="text-green-500" fixed-width aria-hidden="true" />-->
-                <!--                <FontAwesomeIcon v-else v-tooltip="ctrans('Has valid platform product id')" icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" />-->
-                <!--                <FontAwesomeIcon v-if="item.exist_in_platform" v-tooltip="ctrans('Exist in platform')" icon="fal fa-check" class="text-green-500" fixed-width aria-hidden="true" />-->
-                <!--                <FontAwesomeIcon v-else v-tooltip="ctrans('Exist in platform')" icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" />-->
                 <FontAwesomeIcon v-if="item.platform_status" v-tooltip="ctrans('Product connected to shopify')"
                                  icon="fal fa-handshake" class="text-green-500" style="width:100%" fixed-width aria-hidden="true"/>
                 <FontAwesomeIcon v-else v-tooltip="ctrans('Not connected')" icon="fal fa-handshake-slash"
                                  class="text-red-500" style="width:100%" fixed-width aria-hidden="true"/>
             </div>
 
-            <!-- <div class="flex justify-center">
-				<FontAwesomeIcon
-					v-if="(item.has_valid_platform_product_id && item.exist_in_platform && item.platform_status)"
-					v-tooltip="ctrans('Uploaded to platform')" icon="far fa-check" class="text-green-500" fixed-width
-					aria-hidden="true"/>
-				<ConditionIcon v-else-if="get(progressToUploadToShopify, [item.id], null)"
-					:state="get(progressToUploadToShopify, [item.id], undefined)"
-					class="text-xl mx-auto"/>
-            </div> -->
         </template>
         
         <template #cell(message)="{item}">
@@ -1036,14 +1008,6 @@ onMounted(() => {
 
         <!-- Column: Actions 2 (Modal shopify) -->
         <template #cell(create_new)="{ item }" v-if=!disabled>
-            <!-- <template v-if="!(!item.has_valid_platform_product_id && !item.exist_in_platform && !item.platform_status && (get(progressToUploadToShopify, [item.id], undefined) != 'success' && get(progressToUploadToShopify, [item.id], undefined) != 'loading'))">
-				<Button
-					v-if="(!item.has_valid_platform_product_id || !item.exist_in_platform || !item.platform_status) && item.platform_possible_matches.length"
-					@click="isOpenModal = true, selectedPortfolio = item"
-					label="Modal Shopify"
-					type="tertiary"
-				/>
-			</template> -->
             <div v-if="item.customer_sales_channel_platform_status  && !item.platform_status "
                 class="flex gap-x-2 items-center">
                 <ButtonWithLink 
@@ -1102,8 +1066,6 @@ onMounted(() => {
         </template>
     </Table>
 
-    <!-- <pre>{{ data.data[0] }}</pre> -->
-
 
     <Modal :isOpen="isOpenModal" width="w-full max-w-2xl h-full min-h-fit" @close="() => {isOpenModal = false; selectedVariant = null; resultOfFetchShopifyProduct = []; fetchShopifyProductError = null; currentOffset = 0; hasMore = true}">
         <div class="relative isolate">
@@ -1141,13 +1103,11 @@ onMounted(() => {
             <div class="xh-full xmd:h-[570px] text-base font-normal">
                 <div class="col-span-4 pb-8 md:pb-2 h-fit overflow-auto flex flex-col">
                     <div class="flex justify-between items-center">
-                        <!-- <div class="font-semibold text-lg py-1">{{ ctrans("Result") }} ({{ locale?.number(portfoliosMeta?.total || 0) }})</div> -->
 
                     </div>
                     <div class="border-t border-gray-300 mb-1"></div>
                     <div class="h-full md:h-[400px] overflow-x-clip overflow-y-scroll py-2 relative" style="scrollbar-width: thin; scrollbar-gutter: stable;">
                         <!-- Products list -->
-                        <!-- {{ selectedVariant }} -->
                         <div v-if="isLoadingFetchShopifyProduct" class="text-center text-gray-500 col-span-3">
                             <LoadingIcon class="ml-1"/> {{ ctrans("Fetching your :_storetype product list", {_storetype: platform_data.name}) }}
                             <div class="mt-1 text-xs">{{ ctrans("A large store can take a minute or two the first time.") }}</div>
@@ -1174,9 +1134,6 @@ onMounted(() => {
                                                          fixed-width aria-hidden="true"/>
                                     </Transition>
                                     <slot name="product" :item="item">
-                                        <!-- <Image v-if="item.image" :src="item.image?.[0]?.src"
-                                            class="w-16 h-16 overflow-hidden mx-auto md:mx-0 mb-4 md:mb-0" imageCover
-                                            :alt="item.name"/> -->
                                         <div
                                             class="min-h-3 h-auto max-h-9 min-w-9 w-auto max-w-9 border border-gray-300 rounded">
                                             <img :src="item.images?.[0]?.src" class="shadow" loading="lazy" decoding="async"/>
@@ -1209,12 +1166,6 @@ onMounted(() => {
                                                     {{ ctrans("Will link to the existing variant :_sku", {_sku: item.variant_to_link}) }}
                                                 </div>
                                             </div>
-                                            <!-- <div v-if="!item.no_price" xclick="() => selectProduct(item)"
-                                                    v-tooltip="ctrans('Price')" class="w-fit text-xs text-gray-x500">
-                                                {{
-                                                    locale?.currencyFormat(item.currency_code || 'usd', item.price || 0)
-                                                }}
-                                            </div> -->
                                         </div>
                                     </slot>
                                 </div>
@@ -1234,15 +1185,6 @@ onMounted(() => {
                         </div>
                     </div>
                     <!-- Pagination -->
-                    <!-- <Pagination
-                        v-if="portfoliosMeta"
-                        :on-click="getPortfoliosList"
-                        :has-data="true"
-                        :meta="portfoliosMeta"
-                        xexportLinks="queryBuilderProps.exportLinks"
-                        :per-page-options="[]"
-                        xon-per-page-change="onPerPageChange"
-                    /> -->
 
                     <div class="mt-4">
                         <Button @click="() => onSubmitVariant()" 

@@ -9,17 +9,11 @@
 namespace App\Actions\Catalogue\Product;
 
 use App\Actions\Catalogue\Concerns\CanCloneImages;
-use App\Models\Catalogue\Collection;
 use App\Models\Catalogue\Product;
-use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
 use App\Models\Goods\TradeUnit;
-use App\Models\Masters\MasterAsset;
-use App\Models\Masters\MasterCollection;
-use App\Models\Masters\MasterProductCategory;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
-use Illuminate\Database\Eloquent\Model;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class CloneProductImagesFromTradeUnits implements ShouldBeUnique

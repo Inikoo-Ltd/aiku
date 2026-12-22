@@ -10,7 +10,6 @@
 namespace App\Actions\Fulfilment\StoredItem;
 
 use App\Models\Fulfilment\FulfilmentCustomer;
-use Exception;
 use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 
 trait WithStoredItemsExport

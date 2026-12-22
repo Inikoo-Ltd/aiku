@@ -9,7 +9,6 @@
 namespace App\Actions\Production\Artefact\UI;
 
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Http\Resources\Fulfilment\PalletResource;
 use App\Models\Production\Artefact;
 use App\Models\Production\Production;

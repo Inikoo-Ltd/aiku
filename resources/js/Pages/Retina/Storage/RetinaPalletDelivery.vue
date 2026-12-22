@@ -216,7 +216,6 @@ const onSubmitPallet = async (action: routeType) => {
             changeTableKey()
         },
         onFinish: (e) => {
-            // console.log('11111', e)
             isLoading.value = false
         }
     })
@@ -496,7 +495,6 @@ const isModalUploadStoredItemOpen = ref(false)
                     </div>
                 </template>
             </Popover>
-            <!-- <div v-else></div> -->
         </template>
 
         <!-- Button: Add pallet (single) -->
@@ -821,12 +819,6 @@ const isModalUploadStoredItemOpen = ref(false)
             />
         </template>
     </component>
-
-    <!-- <UploadExcel :propName="'pallet deliveries'" description="Adding Pallet Deliveries" :routes="{
-        upload: get(dataModal, 'uploadRoutes', {}),
-        download: props.uploadRoutes.download,
-        history: props.uploadRoutes.history
-    }" :dataModal="dataModal" /> -->
 
     <UploadExcel
         v-model="isModalUploadOpen"

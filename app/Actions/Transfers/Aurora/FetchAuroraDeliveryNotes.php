@@ -23,11 +23,9 @@ use App\Models\Dispatching\Shipment;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Helpers\Address;
 use App\Transfers\SourceOrganisationService;
-use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 class FetchAuroraDeliveryNotes extends FetchAuroraAction
 {

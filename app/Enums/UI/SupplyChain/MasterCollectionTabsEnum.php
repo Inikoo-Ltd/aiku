@@ -12,7 +12,6 @@ namespace App\Enums\UI\SupplyChain;
 
 use App\Enums\EnumHelperTrait;
 use App\Enums\HasTabs;
-use App\Models\Masters\MasterCollection;
 
 enum MasterCollectionTabsEnum: string
 {

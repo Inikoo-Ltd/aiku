@@ -13,11 +13,9 @@ use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Transfers\SourceOrganisationService;
-use Exception;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Throwable;
 
 class FetchAuroraProducts extends FetchAuroraAction
 {

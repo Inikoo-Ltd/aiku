@@ -351,7 +351,6 @@ onBeforeUnmount(() => {
                                 Not visible
                             </span>
                         </div>
-                        <!-- <FontAwesomeIcon v-if="!!component?.layout?.link" icon='far fa-external-link' class='text-gray-300/50 text-xl absolute top-2 right-2' aria-hidden='true' /> -->
                         <a
                             v-if="!!component?.layout?.link"
                             :href="`https://${useRemoveHttps(component?.layout?.link)}`"

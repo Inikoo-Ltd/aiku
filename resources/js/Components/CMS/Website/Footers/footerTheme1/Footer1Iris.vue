@@ -104,17 +104,6 @@ const getValueColumn4Transleted = (value: string) => {
     }">
         <div
             class="w-full flex flex-col md:flex-row gap-4 md:gap-8 pt-2 pb-4 md:pb-6 mb-4 md:mb-10 border-0 border-b border-solid border-gray-700">
-            <!-- <div class="h-36 md:h-24 overflow-hidden xflex-1 flex items-center justify-center md:justify-start">
-                <Image v-if="modelValue?.logo?.source"
-                    :src="modelValue?.logo?.source"
-                    :imageCover="true"
-                    xclass="w-full md:w-fit h-full flex justify-center items-center"
-                    class="h-full"
-                    :alt="modelValue?.logo?.alt"
-                    :imgAttributes="modelValue?.logo?.attributes"
-                    :style="getStyles(unset(modelValue?.logo?.properties, 'dimension.height'))"
-                />
-            </div> -->
             <div v-if="modelValue?.logo?.source" class="shrink-0 mx-auto md:mx-0" :style="{...logoBoxStyles, width: 'auto'}">                
                 <span class="block w-full h-full pt-3">
                     <Image
@@ -386,10 +375,6 @@ const getValueColumn4Transleted = (value: string) => {
                             ]" />
 
                         <div class="mt-4 sm:ml-4 sm:mt-0 sm:shrink-0">
-                            <!-- <button type="submit" class="flex w-full items-center justify-center rounded-md bg-indigo-500 px-3 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500">
-                                <LoadingIcon v-if="isLoadingSubmit" class="mr-2" />
-                                Subscribe
-                            </button> -->
 
                             <Button
                                 @click.prevent="onSubmitSubscribe"

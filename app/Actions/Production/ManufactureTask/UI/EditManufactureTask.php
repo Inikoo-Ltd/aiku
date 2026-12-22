@@ -9,7 +9,6 @@
 namespace App\Actions\Production\ManufactureTask\UI;
 
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Http\Resources\Fulfilment\PalletResource;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Models\HumanResources\Employee;

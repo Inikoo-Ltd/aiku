@@ -20,6 +20,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/desktop/download/{platform}', \App\Actions\Chat\Staff\Desktop\DownloadVerbaDesktop::class)->middleware('throttle:20,1,verba-desktop-download')->name('desktop.download');
     Route::get('/conversations', \App\Actions\Chat\Staff\Json\GetStaffConversations::class)->name('conversations.index');
     Route::get('/cache-key', \App\Actions\Chat\Staff\Json\GetStaffChatCacheKey::class)->name('cache_key');
+    Route::post('/here', \App\Actions\Chat\Staff\Presence\MarkStaffHere::class)->name('here');
     Route::post('/conversations', \App\Actions\Chat\Staff\StoreStaffConversation::class)->name('conversations.store');
     Route::get('/conversations/{staffConversation}/messages', \App\Actions\Chat\Staff\Json\GetStaffMessages::class)->name('conversations.messages.index');
     Route::get('/conversations/{staffConversation}/slack-messages', \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::class)->name('conversations.slack-messages.index');

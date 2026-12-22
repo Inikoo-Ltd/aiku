@@ -13,9 +13,6 @@ namespace App\Actions\Web\Webpage;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Web\Webpage;
-use App\Models\Web\WebpageHasRedirect;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 class StoreWebpageHasRedirect extends OrgAction
 {

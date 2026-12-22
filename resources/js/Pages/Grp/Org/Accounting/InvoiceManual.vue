@@ -249,25 +249,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                         <div class="w-[350px]">
                             <span class="text-xs px-1 my-2">{{ ctrans('Services') }} <span class="text-red-500">*</span>: </span>
                             <div class="">
-                                <!-- <PureMultiselect
-                                    v-model="formAddService.service_id"
-                                    autofocus
-                                    caret
-                                    required
-                                    searchable
-                                    placeholder="Select service"
-                                    :options="dataServiceList"
-                                    label="name"
-                                    valueProp="id"
-                                >
-                                    <template #label="{ value }">
-                                        <div class="w-full text-left pl-4">{{ value.name }} <span class="text-sm text-gray-400">({{ value.code }})</span></div>
-                                    </template>
-
-                                    <template #option="{ option, isSelected, isPointed }">
-                                        <div class="">{{ option.name }} <span class="text-sm" :class="isSelected ? 'text-[--app-accent-muted]' : 'text-gray-400'">({{ option.code }})</span></div>
-                                    </template>
-                                </PureMultiselect> -->
 
                                 <PureMultiselectInfiniteScroll
                                     v-model="formAddService.service_id"
@@ -395,25 +376,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
                         <div class="w-[350px]">
                             <span class="text-xs px-1 my-2">{{ ctrans('Physical Goods') }} <span class="text-red-500">*</span>: </span>
                             <div>
-                                <!-- <PureMultiselect
-                                    v-model="formAddPhysicalGood.outer_id"
-                                    autofocus
-                                    caret
-                                    required
-                                    searchable
-                                    placeholder="Physical Goods"
-                                    :options="dataPGoodList"
-                                    label="name"
-                                    valueProp="id"
-                                >
-                                    <template #label="{ value }">
-                                        <div class="w-full text-left pl-4">{{ value.name }} <span class="text-sm text-gray-400">({{ value.code }})</span></div>
-                                    </template>
-
-                                    <template #option="{ option, isSelected, isPointed }">
-                                        <div class="">{{ option.name }} <span class="text-sm" :class="isSelected ? 'text-[--app-accent-muted]' : 'text-gray-400'">({{ option.code }})</span></div>
-                                    </template>
-                                </PureMultiselect> -->
 
                                 <PureMultiselectInfiniteScroll
                                     v-model="formAddPhysicalGood.outer_id"
@@ -579,21 +541,6 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
         </BoxStatPallet>
 
         <!-- Section: Invoice Information (looping) -->
-        <!-- <BoxStatPallet class="col-start-4 py-2 px-3"')">
-            <div class="pt-1 text-gray-500">
-                <template v-for="invoiceGroup in boxInvoiceInformation">
-                    <div class="space-y-1">
-                        <div v-for="invoice in invoiceGroup" class="flex justify-between"
-                            :class="invoice.label == 'Total' ? 'font-semibold' : ''"
-                        >
-                            <div>{{ invoice.label }} <span v-if="invoice.label == 'Tax'" class="text-sm text-gray-400">(VAT {{invoice.tax_percentage || 0}}%)</span></div>
-                            <div>{{ locale.currencyFormat(box_stats?.currency, invoice.value || 0) }}</div>
-                        </div>
-                    </div>
-                    <hr class="last:hidden my-1.5 border-gray-300">
-                </template>
-            </div>
-        </BoxStatPallet> -->
     </div>
 
     <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />

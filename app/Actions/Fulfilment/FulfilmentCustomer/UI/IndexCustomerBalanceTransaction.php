@@ -12,8 +12,6 @@ namespace App\Actions\Fulfilment\FulfilmentCustomer\UI;
 
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithFulfilmentShopAuthorisation;
-use App\Actions\Traits\WithFulfilmentCustomersSubNavigation;
 use App\InertiaTable\InertiaTable;
 use App\Models\Accounting\CreditTransaction;
 use App\Models\CRM\Customer;

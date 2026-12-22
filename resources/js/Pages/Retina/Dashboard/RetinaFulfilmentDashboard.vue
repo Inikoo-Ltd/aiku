@@ -275,15 +275,6 @@ const radioValue = ref<string[]>(
 
 					<div class="pl-1 mt-6 w-full flex items-end justify-between">
 						<div class="flex h-fit">
-							<!-- <Tag :theme="data.recurring_bill.status === 'current' ? 3 : undefined" size="xxs">
-                            <template #label>
-                                <FontAwesomeIcon v-if="data.recurring_bill.status === 'current'"
-                                    icon='fas fa-circle' class='text-green-500 animate-pulse text-[7px]' fixed-width
-                                    aria-hidden='true' />
-                                <span class="capitalize">{{ data.recurring_bill.status === 'current' ? 'Active' :
-                                    'Past' }}</span>
-                            </template>
-                        </Tag> -->
 						</div>
 
 						<Link

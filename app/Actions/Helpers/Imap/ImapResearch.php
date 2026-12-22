@@ -11,10 +11,8 @@
 namespace App\Actions\Helpers\Imap;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Webklex\IMAP\Facades\Client;
 use Webklex\PHPIMAP\ClientManager;
 
 class ImapResearch extends OrgAction

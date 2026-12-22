@@ -122,9 +122,6 @@ const onLogoutAuth = () => {
                 </Popover>
             </div>
 
-        <!-- <div class="absolute bottom-[68px] w-full">
-            <LeftSidebarBottomNav />
-        </div> -->
     </div>
 </template>
 

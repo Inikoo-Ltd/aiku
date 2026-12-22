@@ -217,7 +217,6 @@ const compToolTip = computed(() => {
                     {{ ctrans("Total to refund") }}
                 </dt>
                 <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-0 text-right">
-                    <!-- <div xv-if="layout.app.environment === 'local'"> -->
                         <Button v-if="Number(invoice_pay.total_need_to_pay) < 0 && invoice_pay.can_refund_payments" @click="onClickRefundPayments"
                             type="tertiary" size="xs" :label="ctrans('Refund payment')">
                             <template #icon>
@@ -227,7 +226,6 @@ const compToolTip = computed(() => {
                                 <span v-if="invoice_pay.can_refund_by_api" v-tooltip="ctrans('Can be refunded by Checkout.com to what the customer paid with')" class="rounded border border-gray-400 px-1 text-[10px] font-semibold leading-4 text-gray-600">API</span>
                             </template>
                         </Button>
-                    <!-- </div> -->
 
                     <FontAwesomeIcon v-if="Number(invoice_pay.total_need_to_pay) == 0"
                         v-tooltip="ctrans('No need to pay anything')" icon="far fa-check" class="text-green-500"
@@ -250,18 +248,6 @@ const compToolTip = computed(() => {
             </div>
 
 
-            <!-- <div class="px-2 pb-2">
-                <Message severity="error" class="">
-                    <div class="px-1 text-xs font-normal flex flex-col gap-x-4 items-center sm:flex-row justify-between w-full">
-                        <div>
-                            <FontAwesomeIcon icon="fad fa-exclamation-triangle" class="text-sm" fixed-width aria-hidden="true"/>
-                            <div class="ml-1 inline items-center gap-x-2">
-                                {{ ctrans("Sorry, the refund payment is not available until Wednesday, October 1st 2025") }}
-                            </div>
-                        </div>
-                    </div>
-                </Message>
-            </div> -->
         </dl>
 
         <!-- Modal: Pay refund -->

@@ -134,26 +134,7 @@ onMounted(() => {
         </div>
 
         <div class="flex gap-x-8 xborder overflow-hidden">
-            <!-- <nav class="w-1/5 bg-gray-100 py-4" aria-label="Sidebar">
-                <ul v-if="!isLoadingFetch" role="list" class="space-y-1">
-                    <li
-                        v-for="category in ['all', ...announcements_list_categories || []]"
-                        @click="() => selectedCategory = category"
-                        :key="category"
-                        :class="[category === selectedCategory ? 'bg-white text-indigo-600' : 'hover:bg-white/50 hover:text-indigo-600']"
-                        class="capitalize group flex items-center gap-x-2 p-3 text-sm font-semibold cursor-pointer"
-                    >
-                        {{ category }}
-                        <FontAwesomeIcon v-if="category?.icon" :icon='category?.icon' class='text-sm text-gray-400' fixed-width aria-hidden='true' />
-                    </li>
-                </ul>
-                <div v-else class="grid gap-y-2">
-                    <div v-for="_ in 3" class="h-10 skeleton">
-                    </div>
-                </div>
-            </nav> -->
 
-            <!-- <section class="h-full mx-auto w-full py-4 pl-2"> -->
             <div class=" w-full relative grid gap-y-16 gap-x-4 pr-8 h-full overflow-y-auto overflow-x-hidden">
                 <template v-if="!isLoadingFetch">
                     <template v-if="compFilteredAnnouncementList?.length || true">

@@ -186,6 +186,18 @@ describe('status and presence (INI-476)', function () {
         expect(presenceRow($this->user, $this->other)['last_active_at'])->toBeGreaterThan(now()->subMinute()->timestamp);
     });
 
+    test('a page load nobody started is not presence, and the first input after a load is', function () {
+        config(['app.log_user_requests' => true]);
+        $key = 'staff-last-active:'.$this->other->id;
+        \Illuminate\Support\Facades\Cache::forget($key);
+
+        actingAs($this->other)->flushHeaders()->withHeaders(['Sec-Fetch-Mode' => 'navigate'])->get(route('grp.chat.staff.index'));
+        expect(\Illuminate\Support\Facades\Cache::get($key))->toBeNull();
+
+        actingAs($this->other)->flushHeaders()->postJson(route('grp.chat.staff.here'))->assertNoContent();
+        expect(presenceRow($this->user, $this->other)['last_active_at'])->toBeGreaterThan(now()->subMinute()->timestamp);
+    });
+
     test('signing out ends being online at once, unless the person was active in another sign-in (INI-770)', function () {
         config(['app.log_user_requests' => true, 'app.mobile_app_keys' => ['mobile-test-key']]);
         $key       = 'staff-last-active:'.$this->other->id;

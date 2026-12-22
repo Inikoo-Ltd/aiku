@@ -69,7 +69,6 @@ const emits = defineEmits<{
 
 const locale = inject('locale', aikuLocaleStructure)
 const layout = inject('layout', layoutStructure)
-// console.log('layout', layout.user?.id)
 
 const disabledRowId = ref([])
 onMounted(() => {
@@ -95,22 +94,6 @@ onMounted(() => {
 
 })
 
-
-// PrimeVue trick
-// const isSelectedAll = ref(false);
-// const rowUnselectHook = () => {
-//     isSelectedAll.value = false;
-// };
-
-// const selectAllChangeHook = (event) => {
-//     isSelectedAll.value = event.checked;
-//     if (event.checked) {
-//         console.log('mmomo', props.portfolios, disabledRowId.value)
-//         model.value = props.portfolios.filter((row) => !disabledRowId.value.includes(row.id));
-//     } else {
-//         model.value = [];
-//     }
-// };
 
 const valueTableFilter = ref({})
 </script>
@@ -143,8 +126,6 @@ const valueTableFilter = ref({})
                 </IconField>
             </div>
         </template>
-
-        <!-- <Column selectionMode="multiple" headerStyle="width: 3rem"></Column> -->
 
         <Column field="code"  style="max-width: 125px;">
              <template #header>
@@ -201,17 +182,6 @@ const valueTableFilter = ref({})
             </template>
         </Column>
 
-<!--        <Column field="description" header="Description">-->
-<!--            <template #body="{ data }">-->
-<!--                <div v-if="data.description" v-html="data.description" class="h-fit max-h-32 overflow-y-auto shadow border border-gray-300 px-1 rounded">-->
-
-<!--                </div>-->
-<!--                <div v-else class="text-gray-400 italic text-sm">-->
-<!--                    (No description)-->
-<!--                </div>-->
-<!--            </template>-->
-<!--        </Column>-->
-
             <Column field="customer_price" style="max-width: 125px; text-align: right;">
                 <template #header>
                     <div
@@ -246,14 +216,6 @@ const valueTableFilter = ref({})
                             @success="() => emits('portfolioDeleted', data)"
                         />
 
-                        <!-- <ButtonWithLink
-                            :routeTarget="data.platform_upload_portfolio"
-                            label="Upload"
-                            icon="fal fa-upload"
-                            type="positive"
-                            size="xs"
-                            @success="() => set(props.progressToUploadToShopify, [data.id], 'loading')"
-                        /> -->
                     </template>
                 </div>
             </template>

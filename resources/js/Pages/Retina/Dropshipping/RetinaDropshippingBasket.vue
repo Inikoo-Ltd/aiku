@@ -279,8 +279,6 @@ const onAddProducts = async (product: { historic_asset_id: number }) => {
             }
         }
 
-    // return
-
     router[routePost.method](
         routePost.route_post,
         routePost.body,
@@ -687,23 +685,6 @@ const onChangeInsurance = async (val: boolean) => {
             <PacketaPickupPoint v-if="packeta_pickup_point" :option="packeta_pickup_point" :orderId="data.data.id" />
             <div v-else class="hidden md:block"></div>
             <!-- Input text: notes from staff  -->
-            <!-- <div class="">
-                <div class="text-sm text-gray-500">
-                    <FontAwesomeIcon style="color: rgb(148, 219, 132)" icon="fal fa-sticky-note" class="xopacity-70" fixed-width aria-hidden="true" />
-                    {{ ctrans("Notes from staff") }}
-                    :
-                </div>
-                <PureTextarea
-                    :modelValue="props.data.data.public_notes || ''"
-                    @update:modelValue="() => debounceDeliveryInstructions()"
-                    :placeholder="ctrans('No notes from staff')"
-                    rows="4"
-                    disabled
-                    xloading="isLoadingNote.includes('shipping_notes')"
-                    xisSuccess="recentlySuccessNote.includes('shipping_notes')"
-                    xisError="recentlyErrorNote"
-                />
-            </div> -->
 
             <!-- Input text: Delivery instructions -->
             <div class="">

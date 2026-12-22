@@ -41,12 +41,6 @@ defineOptions({
             </template>
 
             <!-- Button: Select -->
-            <!-- <template #action-buttons>
-                <div class="pb-2 asdzxc">
-                ssssssssssssssss
-                    <Button size="xs" label="Select" @click="_dp.selectDate()"/>
-                </div>
-            </template> -->
         </DatePicker>
     </div>
 </template>

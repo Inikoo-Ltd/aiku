@@ -217,7 +217,6 @@ const productionGap = (production: NonNullable<PortalSummary["production"]>, ave
 					</footer>
 				</div>
 				<aside class="self-start">
-					<!-- <p class="text-center text-[11px] font-semibold uppercase tracking-wider text-gray-400">{{ ctrans("Our brands") }}</p> -->
 					<ul class="mt-3 grid grid-cols-3 items-center gap-3 lg:grid-cols-1 lg:gap-0 lg:divide-y lg:divide-dashed lg:divide-black/15">
 						<li v-for="logo in supplierPortalBrandLogos" :key="logo.name" class="flex justify-center lg:py-4 lg:first:pt-0 lg:last:pb-0">
 							<picture>

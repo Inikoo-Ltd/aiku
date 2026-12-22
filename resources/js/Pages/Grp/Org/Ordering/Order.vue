@@ -312,7 +312,6 @@ const props = defineProps<{
         redispatch?: routeType
         change_to_cash_on_delivery?: routeType | null
     }
-    // nonProductItems: {}
     transactions?: {}
     currency: Currency
     delivery_notes?: {
@@ -825,11 +824,6 @@ const saveRecipient = () => {
 }
 
 const updateShippingExternal = async (e: boolean) => {
-    // console.log('eee', e)
-    // const target = e.target as HTMLInputElement
-    // const payload = {
-	// 	is_shipping_by_external: e
-    // }
     try {
         router.patch(route(props.routes.updateOrderRoute.name, props.routes.updateOrderRoute.parameters), {
             is_shipping_by_external: e
@@ -1181,7 +1175,6 @@ const editedAllPercentage = ref<number | null>(null)
 const isLoadingSubmitNetAmount = ref(false)
 
 const openEditAllPercentageModal = () => {
-    // editedAllPercentage.value = box_stats?.products?.estimated_weight ?? 0
     isOpenEditAllPercentageModal.value = true
 }
 
@@ -1327,7 +1320,6 @@ const updateCharge = (charge: {}) => {
                 setTimeout(() => {
                     charge.isRecentlySuccess = false
                 }, 2000)
-                // fetchChargesList(true)
             },
             onError: errors => {
                 reportError(Object.values(errors ?? {})[0] as string || ctrans("Please try again or contact administrator"))
@@ -1339,49 +1331,8 @@ const updateCharge = (charge: {}) => {
     )
 
 
-    // try {
-    //     charge.isLoading = true
-    //     const response = await axios.patch(
-    //         route(
-    //             'grp.models.transaction.update_charge_amount',
-    //             {
-    //                 transaction: charge.transaction_id
-    //             }
-    //         ), {
-    //             amount: charge.net_amount
-    //         }
-    //     )
-
-    //     charge.isRecentlySuccess = true
-    //     setTimeout(() => {
-    //         charge.isRecentlySuccess = false
-    //     }, 2000)
-    //     notify({
-    //         title: ctrans("Success!"),
-    //         text: "Successfully edit net amount of the charge",
-    //         type: "success",
-    //     })
-
-    //     console.log('Response axios:', response.data)
-    // } catch (error: any) {
-    //     notify({
-    //         title: ctrans("Something went wrong"),
-    //         text: error.message || ctrans("Please try again or contact administrator"),
-    //         type: 'error'
-    //     })
-    // } finally {
-    //     charge.isLoading = false
-    // }
 }
-// const updateDebCharge = debounce((charge) => updateCharge(charge), 400)
-// const addCharge = async (charge: {}) => {
 
-//     notify({
-//         title: ctrans("Something went wrong"),
-//         text: "Route to add new charge is not available yet.",
-//         type: "error",
-//     })
-// }
 const isLoadingFetchCharges = ref(false)
 const fetchChargesList = async (noLoading?: boolean) => {
     try {
@@ -1426,7 +1377,6 @@ const onRemoveCharge = (charge) => {
                 isLoadingRemoveCharge.value.push(charge.transaction_id)
             },
             onSuccess: () => {
-                // notifySuccess(ctrans("Charge :chargeLabel successfully removed", { chargeLabel: charge.label }))
                 chargesList.value = chargesList.value.filter((item) => item.transaction_id !== charge.transaction_id)
             },
             onError: errors => {
@@ -2174,10 +2124,6 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
 
                     <!-- Field: Billing -->
                     <dl v-if="!is_shop_external" class="mt-2 relative flex items-start w-full flex-none gap-x-1 py-1">
-                        <!-- <dt class="flex-none pt-0.5 pl-1">
-                            <FontAwesomeIcon icon="fal fa-dollar-sign" fixed-width aria-hidden="true"
-                                class="text-gray-500" />
-                        </dt> -->
 
                         <div v-if="data.data?.state === 'cancelled'" class="">
                             <div class="text-yellow-600 border-yellow-500 bg-yellow-200 border rounded-md px-3 py-2">
@@ -2228,25 +2174,6 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                 </div>
 
 
-
-                                <!-- <div v-if="
-                                    box_stats.products.payment.pay_amount > 0
-                                    && box_stats.products.payment.pay_amount <= box_stats?.customer?.balance
-                                    && props.data?.data?.state === 'submitted'
-                                " class="-ml-2 text-xs py-2 border border-yellow-500 bg-yellow-200 rounded pl-4 pr-2">
-                                    <div class="text-yellow-700">
-                                        <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="" fixed-width aria-hidden="true" />
-                                        {{ ctrans("Order :xorder is not paid yet", { xorder: data?.data?.reference }) }}
-                                    </div>
-                                    <div class="mt-2 whitespace-nowrap text-xs xtext-center">{{ ctrans("Customer balance") }}: <span class="font-bold text-xs">{{ locale.currencyFormat(currency.code, Number(box_stats?.customer?.balance)) }}</span></div>
-                                    <div class="mt-1">
-                                        <Button @click="() => onPayWithBalance()" :label="ctrans('Pay :xbalance with balance', { xbalance: locale.currencyFormat(currency.code, Number(box_stats.products.payment.pay_amount)) })" size="xxs" type="secondary" :loading="isLoadingPayWithBalance" />
-                                    </div>
-
-                                    <div v-if="isLoadingPayWithBalance" class="z-10 absolute inset-0 bg-black/50 flex items-center justify-center text-white text-3xl rounded">
-                                        <LoadingIcon />
-                                    </div>
-                                </div> -->
 
                                 <!-- Pay: Refund -->
                                 <div v-if="false && box_stats.products.payment.pay_amount < 0 && !(props.data?.data?.state === 'creating' || props.data?.data?.state === 'cancelled')"
@@ -2473,23 +2400,12 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                 <CustomsExportLink :customsExport="note.customs_export" />
                             </div>
 
-                            <!--                            <div v-else class="mt-1 text-xs italic text-gray-400">
-                                {{ ctrans('No shipments') }}
-                            </div>-->
                         </div>
                     </div>
 
 
 
                     <!-- Field: number of order -->
-                    <!-- <dl class="mt-1 flex items-center w-full flex-none gap-x-1.5">
-                        <dt zv-tooltip="ctrans('Weight')" class="flex-none pl-1">
-                            <FontAwesomeIcon icon="fal fa-sort-numeric-down" fixed-width aria-hidden="true" class="text-gray-500" />
-                        </dt>
-                        <dd class="text-gray-500" v-tooltip="box_stats?.order_properties?.customer_order_ordinal_tooltip ?? ctrans('Customer order number')">
-                            {{ box_stats?.order_properties?.customer_order_ordinal || 0 }}
-                        </dd>
-                    </dl> -->
 
 
                     <!-- Field: Invoices -->
@@ -3408,14 +3324,6 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                         </template>
                     </Column>
 
-                    <!-- <Column field="discounts" header="">
-                        <template #body="{ data }">
-                            <div v-if="data.percentage_discount">
-                                -{{ data.percentage_discount }}
-                            </div>
-                        </template>
-                    </Column> -->
-
                     <Column field="actions" header="">
                         <template #body="{ data }">
                             <div>
@@ -3449,11 +3357,6 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
     <Dialog v-model:visible="isOpenModalAddCharges" modal :header="ctrans('Add Discretionary Charges')" class="w-full max-w-lg" xstyle="{ width: '25rem' }">
         <PageMessages class="mb-4" />
         <div class="isolate bg-white px-6 lg:px-8">
-            <!-- <div class="mx-auto max-w-2xl text-center mb-4">
-                <h2 class="text-lg font-bold tracking-tight sm:text-2xl">
-                    {{ ctrans("Add Discretionary Charges") }}
-                </h2>
-            </div> -->
 
             <div class="mt-6 mb-6 xflex gap-x-6">
                 <div class=" w-full col-span-2">
@@ -3497,10 +3400,6 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
     </Dialog>
 
     <!-- Modal: Add new discretionary Charges -->
-    <!-- <Modal :isOpen="isOpenModalAddCharges" @onClose="isOpenModalAddCharges = false"
-        width="w-full max-w-lg" :isClosableInBackground="false" closeButton>
-
-    </Modal> -->
 
     <UploadExcel v-if="props.upload_excel && !is_shop_external" v-model="isModalUploadExcel" :title="upload_excel.title"
         :progressDescription="upload_excel.progressDescription" :upload_spreadsheet="upload_excel.upload_spreadsheet"

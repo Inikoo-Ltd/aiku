@@ -75,7 +75,6 @@ const page = usePage<PagePropsWithFlash>();
           <table class="min-w-full divide-y divide-gray-300">
             <thead>
             <tr>
-              <!-- <th scope="col" class="py-3.5 pl-4 pr-3 text-left text-sm font-semibold  sm:pl-0">Image</th> -->
               <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Card type</th>
               <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Expired</th>
               <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Last 4 digits</th>
@@ -87,14 +86,6 @@ const page = usePage<PagePropsWithFlash>();
             </thead>
             <tbody class="divide-y divide-gray-200 bg-white">
             <tr v-for="card in props.mitSavedCards.data" :key="card.id">
-              <!-- <td class="whitespace-nowrap py-5 pl-4 pr-3 text-sm sm:pl-0">
-                <div class="flex items-center">
-                  <div class="size-11 shrink-0">
-                    <img class="size-11 rounded-full" :src="card.image" alt="" />
-                  </div>
-
-                </div>
-              </td> -->
 
               <td class="whitespace-nowrap px-3 py-5 text-sm">
                 <div class="font-bold">
@@ -163,13 +154,6 @@ const page = usePage<PagePropsWithFlash>();
 
       <div class="mx-auto max-w-7xl px-6 pb-12 pt-10 lg:flex lg:px-14 ">
         <div class="mx-auto max-w-2xl lg:mx-0 lg:shrink-0 lg:pt-8">
-          <!-- <div class="">
-            <a href="#" class="inline-flex space-x-6">
-                        <span class="rounded-full bg-indigo-600/10 px-3 py-1 text-sm/6 font-semibold text-indigo-600 ring-1 ring-inset ring-indigo-600/10">
-                            What's new?
-                        </span>
-            </a>
-          </div> -->
 
           <h1 class="text-pretty text-3xl font-semibold tracking-tight sm:text-7xl">
             {{ head_title }}

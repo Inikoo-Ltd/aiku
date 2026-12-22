@@ -249,8 +249,6 @@ const filteredPortfolios = computed(() => {
 })
 const selectedVariant = ref<Product | null>(null)
 const onSubmitVariant = () => {
-	/* selectedVariant.value = null
-    selectedPortfolio.value = null */
 
 	/* Section: Submit */
 	router.post(
@@ -321,7 +319,6 @@ const fetchRoute = async () => {
 		}
 
 		resultOfFetchPlatformProduct.value = products
-		// console.log('qweqw', www)
 	} catch (e) {
 		console.error("Error processing products", e)
 	}
@@ -830,14 +827,6 @@ const compTableFilterForSale = computed(() => {
 					{{ ctrans("RRP:") }}
 					<IndicativePrice :currency="product.currency_code" :amount="product.customer_price" />
 				</div>
-				<!-- <div v-else-if="platform_data.type === 'ebay'">
-					{{ ctrans("RRP:") }}
-					<IndicativePrice :currency="product.currency_code" :amount="product.customer_price * 0.8" />
-				</div>
-				<div v-else>
-					{{ ctrans("RRP:") }}
-					<IndicativePrice :currency="product.currency_code" :amount="product.customer_price" />
-				</div> -->
 			</div>
 
 		</template>
@@ -1110,75 +1099,10 @@ const compTableFilterForSale = computed(() => {
 				</template>
 			</template>
 
-			<!--  <div class="mx-auto flex flex-wrap justify-center gap-2">
-
-                <ButtonWithLink
-					v-if="
-						!item.has_valid_platform_product_id &&
-						!item.exist_in_platform &&
-						!item.platform_status &&
-						(get(progressToUploadToShopify, [item.id], undefined) != 'success' && get(progressToUploadToShopify, [item.id], undefined) != 'loading')
-					"
-                    :routeTarget="item.platform_upload_portfolio"
-                    :label="ctrans('Connect')"
-                    icon="fal fa-upload"
-                    type="positive"
-                    size="xs"
-                    :bindToLink="{
-						preserveScroll: true,
-					}"
-                    @success="() => set(progressToUploadToShopify, [item.id], 'loading')"
-                    :disabled="get(progressToUploadToShopify, [item.id], null)"
-                />
-
-                <template v-else>
-                    <div v-if="item.platform_possible_matches?.number_matches && (!item.has_valid_platform_product_id || !item.exist_in_platform || !item.platform_status)" class="w-full flex gap-2 items-center">
-                        <div class="min-h-5 h-auto max-h-9 min-w-9 w-auto max-w-9 shadow overflow-hidden">
-                            <img :src="item.platform_possible_matches?.raw_data?.[0]?.images?.[0]?.src" :alt="item.platform_possible_matches?.matches_labels[0]" />
-                        </div>
-
-                        <div>
-                            <span class="mr-1">{{ item.platform_possible_matches?.matches_labels[0] }}</span>
-                            <ButtonWithLink
-                                v-if="item.platform_possible_matches?.number_matches === 1"
-                                v-tooltip="ctrans('Upload product to :platform (matching)', {platform: props.platform_data.name})"
-                                :routeTarget="{
-                                method: 'post',
-                                    name: 'retina.models.portfolio.match_to_existing_shopify_product',
-                                    parameters: {
-                                        portfolio: item.id,
-                                        shopify_product_id: item.platform_possible_matches.raw_data?.[0]?.id
-                                    }
-                                }"
-                                :bindToLink="{
-                                    preserveScroll: true,
-                                }"
-                                type="tertiary"
-                                :style="'white-w-outline'"
-                                :label="ctrans('Repair')"
-                                size="xxs"
-                                icon="fal fa-tools"
-                            />
-
-                            <Button
-                                v-else
-                                @click="() => (isOpenModal = true, selectedPortfolio = item)"
-                                :label="ctrans('Open match list')"
-                                size="xxs"
-                                type="tertiary"
-                                :style="'white-w-outline'"
-                            />
-                        </div>
-                    </div>
-				</template>
-
-
-            </div> -->
 		</template>
 
 		<!-- Column: Actions 2 (Modal shopify) -->
 		<template #cell(create_new)="{ item }" v-if="!disabled">
-			<!-- {{ item.customer_sales_channel_platform_status }} --- {{ !item.platform_status }} -->
 			<div
 				v-if="item.customer_sales_channel_platform_status && !item.platform_status && !item.is_platform_draft"
 				class="flex gap-x-2 items-center">
@@ -1271,8 +1195,6 @@ const compTableFilterForSale = computed(() => {
 		</template>
 	</Table>
 
-	<!-- <pre>{{ data.data[0] }}</pre> -->
-
 	<Modal
 		:isOpen="isOpenModal"
 		width="w-full max-w-2xl h-full min-h-fit"
@@ -1319,7 +1241,6 @@ const compTableFilterForSale = computed(() => {
 			<div class="xh-full xmd:h-[570px] text-base font-normal">
 				<div class="col-span-4 pb-8 md:pb-2 h-fit overflow-auto flex flex-col">
 					<div class="flex justify-between items-center">
-						<!-- <div class="font-semibold text-lg py-1">{{ ctrans("Result") }} ({{ locale?.number(portfoliosMeta?.total || 0) }})</div> -->
 					</div>
 					<div class="border-t border-gray-300 mb-1"></div>
 					<div
@@ -1364,9 +1285,6 @@ const compTableFilterForSale = computed(() => {
 											aria-hidden="true" />
 									</Transition>
 									<slot name="product" :item="item">
-										<!--                                        <Image v-if="item.images?.src" :src="item.images?.src"
-                                               class="w-16 h-16 overflow-hidden mx-auto md:mx-0 mb-4 md:mb-0" imageCover
-                                               :alt="item.name"/>-->
 										<div
 											class="min-h-3 h-auto max-h-9 min-w-9 w-auto max-w-9 border border-gray-300 rounded">
 											<img :src="item.images?.[0]?.src" class="shadow" loading="lazy" decoding="async" />
@@ -1560,20 +1478,6 @@ const compTableFilterForSale = computed(() => {
 				</div>
 			</div>
 
-			<!--            <div v-if="platform_data.type === 'ebay'">
-                <div class="mb-3" v-for="(aspect, key) in selectedEditProduct.portfolio_data?.product?.aspects">
-                    <label :for="'edit-product-'+key" class="block text-sm font-semibold">{{ ctrans(key) }}</label>
-                    <InputText
-                        type="text"
-                        :modelValue="aspect?.[0]"
-                        @update:modelValue="(value) => set(selectedEditProduct, ['new_name'], value)"
-                        fluid
-                        :inputId="'edit-product-'+key"
-                        size="small"
-                        :disabled="isLoadingSubmitErrorTitle"
-                    />
-                </div>
-            </div>-->
 			<div class="mb-3">
 				<label for="edit-product-description" class="block text-sm font-semibold">{{
 					ctrans("Description")
