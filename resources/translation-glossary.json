@@ -1319,7 +1319,8 @@
         "websites hidden": "Websites ausgeblendet",
         "will be paid with balance": "wird mit dem Guthaben bezahlt",
         "will receive :count unit|will receive :count units": "erhält :count Einheit|erhält :count Einheiten",
-        "workshop": "Editor"
+        "workshop": "Editor",
+        "Passkey name (e.g. My laptop)": "Passkey-Name (z.B. Mein Laptop)"
     },
     "es": {
         " Products for sale": " Productos a la venta",
@@ -22160,7 +22161,9 @@
         "lines": "řádky",
         "makes :count unit|makes :count units": "vyrábí :count jednotku|vyrábí :count jednotky|vyrábí :count jednotek",
         "not promised": "nepřislíbeno",
-        "will receive :count unit|will receive :count units": "dostane :count jednotku|dostane :count jednotky|dostane :count jednotek"
+        "will receive :count unit|will receive :count units": "dostane :count jednotku|dostane :count jednotky|dostane :count jednotek",
+        "Sign in with passkey": "Přihlásit se přístupovým klíčem",
+        "Could not sign in with passkey": "Nepodařilo se přihlásit přístupovým klíčem"
     },
     "hr": {
         "Auth Store": "Autoriziraj trgovinu",
@@ -26418,7 +26421,17 @@
         "lines": "rader",
         "makes :count unit|makes :count units": "ger :count enhet|ger :count enheter",
         "not promised": "ej utlovat",
-        "will receive :count unit|will receive :count units": "får :count enhet|får :count enheter"
+        "will receive :count unit|will receive :count units": "får :count enhet|får :count enheter",
+        "Add passkey": "Lägg till nyckel",
+        "Could not create passkey": "Kunde inte skapa nyckeln",
+        "Could not delete passkey": "Kunde inte ta bort nyckeln",
+        "Could not sign in with passkey": "Kunde inte logga in med nyckeln",
+        "No passkeys yet. Add one to sign in without a password.": "Inga nycklar ännu. Lägg till en för att logga in utan lösenord.",
+        "Passkey name (e.g. My laptop)": "Nyckelns namn (t.ex. Min bärbara dator)",
+        "Passkeys": "Nycklar",
+        "Sign in with passkey": "Logga in med nyckel",
+        "This browser does not support passkeys": "Den här webbläsaren stöder inte nycklar",
+        "This device already has a passkey for this account": "Den här enheten har redan en nyckel för det här kontot"
     },
     "uk": {
         "Auth Store": "Авторизувати магазин",
