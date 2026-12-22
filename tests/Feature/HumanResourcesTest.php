@@ -2551,6 +2551,22 @@ test('the leave and overtime type pages list the changes of their own organisati
     expect($history('grp.org.hr.leaves.types.index')->where('record', $code)->pluck('event')->all())->toBe(['deleted', 'created'])
         ->and($history('grp.org.hr.overtime_types.index')->where('auditable_type', '!=', 'OvertimeType'))->toBeEmpty();
 
+    \App\Models\Helpers\Audit::where('auditable_type', 'LeaveType')->where('auditable_id', $leaveType->id)->where('event', 'created')->update(['user_id' => null, 'user_type' => null]);
+    StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'aa'.rand(10000, 99999),
+        'name'     => 'Sorted before capitals',
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::ANNUAL,
+        'value'    => 1,
+    ]);
+    $sorted = fn (string $sort) => collect($this->get(route('grp.org.hr.leaves.types.index', [$this->organisation->slug, 'history_sort' => $sort, 'history_perPage' => 100]))->assertOk()->viewData('page')['props']['history']['data']);
+    foreach (['datetime', 'user_name', 'record'] as $column) {
+        $ascending = $sorted($column)->pluck($column === 'datetime' ? 'id' : $column);
+        expect($ascending->unique()->count())->toBeGreaterThan(1)
+            ->and($ascending->unique()->values()->all())->toBe($sorted('-'.$column)->pluck($column === 'datetime' ? 'id' : $column)->unique()->reverse()->values()->all());
+    }
+    expect($sorted('record')->first()['record'])->toStartWith('aa');
+    expect($sorted('datetime')->where('record', $code)->pluck('event')->values()->all())->toBe(['created', 'deleted']);
+
     \App\Models\Helpers\Audit::where('auditable_type', 'LeaveType')->where('auditable_id', $leaveType->id)->update(['organisation_id' => null]);
     expect($history('grp.org.hr.leaves.types.index')->where('record', $code))->toBeEmpty();
 });
