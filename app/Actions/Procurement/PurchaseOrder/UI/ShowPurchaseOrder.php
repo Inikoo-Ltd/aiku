@@ -1499,7 +1499,7 @@ class ShowPurchaseOrder extends OrgAction
         if ($this->isAgentViewingOwnOrder($purchaseOrder)) {
             return $this->agentCanEdit && in_array($purchaseOrder->state, PurchaseOrderStateEnum::open(), true) ? [
                 'name'       => 'grp.org.agent.accounting.deposit_requests.create',
-                'parameters' => ['organisation' => $this->organisation->slug, 'client' => $purchaseOrder->organisation->slug, 'purchase_order' => $purchaseOrder->id],
+                'parameters' => ['organisation' => $this->organisation->slug, 'client' => $purchaseOrder->organisation->slug, 'purchase_orders' => [$purchaseOrder->id]],
                 'label'      => __('Request money'),
                 'tooltip'    => __('Request money from :client for this order', ['client' => $purchaseOrder->organisation->name]),
             ] : null;

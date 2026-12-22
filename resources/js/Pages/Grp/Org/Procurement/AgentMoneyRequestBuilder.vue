@@ -105,7 +105,7 @@ const props = defineProps<{
 	pageHead: PageHeadingTypes
 	clients: { slug: string; label: string }[]
 	client: { id: number; slug: string; code: string }
-	purchase_order: string | null
+	purchase_orders: string[]
 	due: {
 		currency_code: string
 		wallet: { received: number; paid: number; balance: number }
@@ -396,7 +396,7 @@ const restoreLine = (line: Line) =>
 const skippedAtLabel = (skip: LineSkip) =>
 	[skip.by, skip.at ? new Date(skip.at).toLocaleDateString() : null].filter(Boolean).join(" · ")
 
-const reference = ref(props.purchase_order ?? "")
+const reference = ref(props.purchase_orders.length === 1 ? props.purchase_orders[0] : "")
 const notes = ref("")
 const sending = ref(false)
 const sendError = ref<string | null>(null)
@@ -410,7 +410,7 @@ const switchClient = (slug: string) =>
 	router.get(route(route().current() as string, { ...route().params, client: slug }), {}, { preserveScroll: true })
 
 const allOrdersUrl = computed(() =>
-	route(route().current() as string, Object.fromEntries(Object.entries(route().params).filter(([key]) => key !== "purchase_order")))
+	route(route().current() as string, Object.fromEntries(Object.entries(route().params).filter(([key]) => key !== "purchase_orders")))
 )
 
 const creditHint = computed(() =>
@@ -473,10 +473,13 @@ const send = () => {
 			<div class="flex flex-col gap-2">
 				<label for="money-request-client" class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Client") }}</label>
 				<Select inputId="money-request-client" :modelValue="client.slug" :options="clients" optionLabel="label" optionValue="slug" filter class="w-80 max-w-full" :class="fieldFocusClass" @update:modelValue="switchClient" />
-				<div v-if="purchase_order" class="flex items-center gap-2 text-xs">
-					<span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-2 py-0.5 text-gray-700">
+				<div v-if="purchase_orders.length" class="flex max-w-xl flex-wrap items-center gap-2 text-xs">
+					<span
+						v-tooltip="purchase_orders.length > 1 ? purchase_orders.join(', ') : undefined"
+						class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-2 py-0.5 text-gray-700"
+					>
 						<FontAwesomeIcon icon="fal fa-clipboard-list" fixed-width aria-hidden="true" />
-						{{ ctrans("Only :reference", { reference: purchase_order }) }}
+						{{ purchase_orders.length === 1 ? ctrans("Only :reference", { reference: purchase_orders[0] }) : ctrans("Only :count selected orders", { count: purchase_orders.length }) }}
 					</span>
 					<Link :href="allOrdersUrl" preserveScroll class="inline-flex items-center gap-1 text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline">
 						<FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
