@@ -24,8 +24,6 @@ return new class () extends Migration {
                 $table->unsignedInteger('fixed_usage')->default(0)->comment('count usage by fixed models/fixed_scopes');
                 $table->unsignedInteger('multiplicity')->default(0)->comment('count address with same checksum');
 
-
-                // $table->nullableMorphs('owner');
                 $table->string('address_line_1', 255)->nullable();
                 $table->string('address_line_2', 255)->nullable();
                 $table->string('sorting_code')->nullable();
