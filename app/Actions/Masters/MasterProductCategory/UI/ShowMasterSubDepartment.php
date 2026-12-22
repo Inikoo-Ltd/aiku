@@ -205,10 +205,6 @@ class ShowMasterSubDepartment extends OrgAction
                     Inertia::defer(fn () => GetSalesAnalysis::make()->teaser(SalesAnalysisScope::forMasterCategory($masterSubDepartment)), 'sales_analysis_teaser')
                     : Inertia::optional(fn () => GetSalesAnalysis::make()->teaser(SalesAnalysisScope::forMasterCategory($masterSubDepartment))),
 
-                // MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS->value => $this->tab == MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS->value ?
-                //     fn () => SubDepartmentsResource::collection(IndexSubDepartments::run($masterSubDepartment))
-                //     : Inertia::optional(fn () => SubDepartmentsResource::collection(IndexSubDepartments::run($masterSubDepartment))),
-
                 'salesData' => $this->tab == MasterSubDepartmentTabsEnum::SHOWCASE->value ?
                     fn () => GetMasterProductCategoryTimeSeriesData::run($masterSubDepartment)
                     : Inertia::optional(fn () => GetMasterProductCategoryTimeSeriesData::run($masterSubDepartment)),
@@ -232,7 +228,6 @@ class ShowMasterSubDepartment extends OrgAction
 
             ]
         )
-            // ->table(IndexSubDepartments::make()->tableStructure(parent: $masterSubDepartment, prefix: MasterSubDepartmentTabsEnum::SUB_DEPARTMENTS->value))
             ->table(IndexMasterProductCategoryTimeSeries::make()->tableStructure(MasterSubDepartmentTabsEnum::SALES->value))
             ->table(IndexHistory::make()->tableStructure(prefix: MasterSubDepartmentTabsEnum::HISTORY->value));
     }

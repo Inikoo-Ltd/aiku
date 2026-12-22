@@ -75,8 +75,6 @@ class UpdateMasterCollection extends OrgAction
             ]);
         }
 
-        // dd($changed);
-
         if (Arr::hasAny($changed, ['code', 'name', 'description', 'description_title', 'description_extra'])) {
             foreach ($masterCollection->childrenCollections()->get() as $collections) {
                 $dataToBeUpdated = [];

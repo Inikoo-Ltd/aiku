@@ -101,8 +101,6 @@ class MasterAssetHydrateAssets implements ShouldBeUnique
             'number_assets_from_closed_shops'      => $numberAssetsFromClosedShops
         ];
 
-        //print_r($stats);
-
         $stats = array_merge(
             $stats,
             $this->getEnumStats(

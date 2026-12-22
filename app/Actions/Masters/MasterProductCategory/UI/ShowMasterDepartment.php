@@ -170,10 +170,6 @@ class ShowMasterDepartment extends OrgAction
                     fn () => GetMasterDepartmentFamiliesOrder::run($masterDepartment)
                     : Inertia::optional(fn () => GetMasterDepartmentFamiliesOrder::run($masterDepartment)),
 
-                // MasterDepartmentTabsEnum::DEPARTMENTS->value => $this->tab == MasterDepartmentTabsEnum::DEPARTMENTS->value ?
-                //     fn () => DepartmentsResource::collection(IndexDepartments::run($masterDepartment))
-                //     : Inertia::optional(fn () => DepartmentsResource::collection(IndexDepartments::run($masterDepartment))),
-
                 'salesData' => $this->tab == MasterDepartmentTabsEnum::SHOWCASE->value ?
                     fn () => GetMasterProductCategoryTimeSeriesData::run($masterDepartment)
                     : Inertia::optional(fn () => GetMasterProductCategoryTimeSeriesData::run($masterDepartment)),
@@ -193,7 +189,6 @@ class ShowMasterDepartment extends OrgAction
 
             ]
         )
-            // ->table(IndexDepartments::make()->tableStructure(parent: $masterDepartment, prefix: MasterDepartmentTabsEnum::DEPARTMENTS->value, sales:false))
             ->table(IndexMasterProductCategoryTimeSeries::make()->tableStructure(MasterDepartmentTabsEnum::SALES->value))
             ->table(IndexHistory::make()->tableStructure(prefix: MasterDepartmentTabsEnum::HISTORY->value));
     }
