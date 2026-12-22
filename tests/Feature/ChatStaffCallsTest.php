@@ -787,6 +787,20 @@ test('a meeting has one host: its maker while in it, else who has been in longes
     actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute', $direct), ['identity' => $callee])->assertForbidden();
 });
 
+test('a host mute or share block holds for someone the call server does not see right now: aiku keeps it and their next token leaves it out (verba-platforms.md C21)', function () {
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(['localhost:7880/*' => Http::response(['code' => 'not_found', 'msg' => 'participant not found'], 404)]);
+    Http::preventStrayRequests();
+    $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user, 'Weekly');
+    $call    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->user)['call'];
+    \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->callee);
+    $callee = (string) $this->callee->id;
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.mute-all', $call->ulid))->assertOk()->assertJsonPath('call.mic_blocked_identities', [$callee]);
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.screen-share', $call->ulid), ['identity' => $callee, 'allowed' => false])->assertOk()->assertJsonPath('call.screen_share_blocked_identities', [$callee]);
+    expect(decodeCallToken(\App\Actions\Chat\Staff\Call\IssueStaffCallToken::run($call, $this->callee))->video->canPublishSources)->toBe(['camera']);
+});
+
 test('a denied guest never gets a token, and a locked meeting turns away the waiting and takes no new knocks', function () {
     $meeting = \App\Actions\Chat\Staff\Meeting\StoreStaffMeeting::run($this->user);
     $call    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->user)['call'];

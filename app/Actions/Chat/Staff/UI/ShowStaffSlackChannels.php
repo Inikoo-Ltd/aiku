@@ -627,6 +627,54 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public function channelProps(SlackChannel $slackChannel, User $viewer): array
     {
+        $props = $this->channelHeader($slackChannel, $viewer);
+
+        return [...$props, 'options' => self::deskOptions($slackChannel, $viewer, $props['write'], $props['is_mine'])];
+    }
+
+    /**
+     * What the person may do with a V·Desk, worked out once here so every app offers exactly these (Louis, 22 Dec 2026):
+     * the actions behind them refuse anything else. Direct chats and private desks have none of these.
+     *
+     * @param  array<string, mixed>  $write
+     * @return array{can_add_people: bool, can_change_topic: bool, can_rename: bool, can_leave: bool, can_archive: bool, can_join: bool, can_move_to_verba: bool}
+     */
+    public static function deskOptions(SlackChannel $slackChannel, User $viewer, array $write, ?bool $isMine): array
+    {
+        $isOpenDesk = $slackChannel->is_public && !$slackChannel->is_private && !$slackChannel->direct_type && !$slackChannel->is_archived && !$slackChannel->detached_at;
+        $writesOwn  = $isOpenDesk && ($write['allowed'] ?? false) && !($write['reason'] ?? null);
+        $standIn    = $isOpenDesk && ($write['stand_in'] ?? false);
+        $manages    = \App\Actions\Chat\Staff\Slack\Write\UpdateSlackPublicChannel::managesDesks($viewer);
+        $isAdmin    = $viewer->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value);
+
+        return [
+            'can_add_people'    => $writesOwn && $isMine === true,
+            'can_change_topic'  => $writesOwn || ($standIn && $manages),
+            'can_rename'        => $writesOwn && $manages,
+            'can_leave'         => $writesOwn && $isMine === true,
+            'can_archive'       => $writesOwn && $isMine === true,
+            'can_join'          => $writesOwn && $isMine === false,
+            'can_move_to_verba' => $isAdmin && self::isDetachable($slackChannel, $viewer),
+        ];
+    }
+
+    /**
+     * The same conditions DetachSlackChannel checks before moving a channel to Verba, so the option only shows when it works.
+     */
+    private static function isDetachable(SlackChannel $channel, User $viewer): bool
+    {
+        return $channel->group_id === $viewer->group_id && $channel->is_public && !$channel->is_private && $channel->direct_type === null
+            && !$channel->is_ignored && $channel->deleted_in_slack_at === null && $channel->detached_at === null
+            && !($channel->staffConversation !== null && $channel->detach === null)
+            && !data_get($channel->data, 'is_general')
+            && ($channel->is_archived || \App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess::allows($viewer));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function channelHeader(SlackChannel $slackChannel, User $viewer): array
+    {
         $name = $slackChannel->direct_type ? self::directName($slackChannel, $viewer) : $slackChannel->name;
 
         return [

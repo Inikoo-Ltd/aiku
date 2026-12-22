@@ -188,6 +188,12 @@ class VerbaSendTool extends Tool
             return Response::error('Message '.$replyTo.' is not in this conversation. Nothing was sent.');
         }
 
+        try {
+            SendStaffMessage::ensureStaysInVerba($conversation, $user, $replyTo ? (int) $replyTo : null);
+        } catch (\Illuminate\Validation\ValidationException) {
+            return Response::error('Messages in this chat now go to Slack, so it cannot be sent to Verba from here. Nothing was sent.');
+        }
+
         $to = $conversation->name ?: $conversation->participants()->where('users.id', '!=', $user->id)->get()->map(fn (User $participant) => $participant->chatName())->implode(', ');
         if (!$request->boolean('confirm')) {
             return $this->preview($request, $user, $conversation->ulid, ['to' => $to, 'conversation' => $conversation->ulid, 'via' => 'Verba', 'reply_to' => $replyTo, 'text' => $text]);

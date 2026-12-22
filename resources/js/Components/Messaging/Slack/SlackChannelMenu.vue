@@ -16,9 +16,19 @@ import { faArchive, faArrowRight, faCheck, faEllipsisV, faPencil, faSignOut, faS
 import type { SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 
 const props = defineProps<{
-    channel: { id: number; name: string | null; slack_name?: string | null; topic: string | null; purpose?: string | null; is_mine?: boolean | null }
+    channel: { id: number; name: string | null; slack_name?: string | null; topic: string | null; purpose?: string | null; is_mine?: boolean | null; options?: DeskOptions | null }
     write: SlackWriteState
 }>()
+
+interface DeskOptions {
+    can_add_people: boolean
+    can_change_topic: boolean
+    can_rename: boolean
+    can_leave: boolean
+    can_archive: boolean
+    can_join: boolean
+    can_move_to_verba: boolean
+}
 
 type Operation = "join" | "leave" | "invite" | "rename" | "topic" | "purpose" | "archive"
 
@@ -104,11 +114,25 @@ const open = (which: "details" | "people" | "archive" | "detach") => {
     isDialogOpen.value = true
 }
 
+const offers = computed(() => {
+    const options = props.channel.options
+    return {
+        join: options ? options.can_join : props.channel.is_mine === false,
+        addPeople: options ? options.can_add_people : true,
+        details: options ? options.can_change_topic || options.can_rename : true,
+        rename: options ? options.can_rename : true,
+        topic: options ? options.can_change_topic : true,
+        leave: options ? options.can_leave : !!props.channel.is_mine,
+        moveToVerba: options ? options.can_move_to_verba : isVerbaAdmin.value,
+        archive: options ? options.can_archive : true,
+    }
+})
+
 const detailSteps = computed(() => {
     const steps: [Operation, Record<string, unknown>][] = []
-    if (name.value && name.value !== (props.channel.slack_name ?? props.channel.name)) steps.push(["rename", { name: name.value }])
-    if (topic.value.trim() !== (props.channel.topic ?? "")) steps.push(["topic", { text: topic.value.trim() }])
-    if (purpose.value.trim() !== (props.channel.purpose ?? "")) steps.push(["purpose", { text: purpose.value.trim() }])
+    if (offers.value.topic && topic.value.trim() !== (props.channel.topic ?? "")) steps.push(["topic", { text: topic.value.trim() }])
+    if (offers.value.topic && purpose.value.trim() !== (props.channel.purpose ?? "")) steps.push(["purpose", { text: purpose.value.trim() }])
+    if (offers.value.rename && name.value && name.value !== (props.channel.slack_name ?? props.channel.name)) steps.push(["rename", { name: name.value }])
     return steps
 })
 
@@ -142,22 +166,22 @@ watch(name, (typed) => {
                 {{ ctrans("Connect your Slack account to change this channel") }}
                 <a v-if="write.connect_url" :href="write.connect_url" class="ml-1 font-medium text-[var(--app-accent)] hover:underline">{{ ctrans("Connect Slack") }}</a>
             </p>
-            <button v-if="channel.is_mine === false" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100 disabled:opacity-50" :disabled="isBusy" @click="run([['join']])">
+            <button v-if="offers.join" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100 disabled:opacity-50" :disabled="isBusy" @click="run([['join']])">
                 <FontAwesomeIcon :icon="faSignIn" class="text-green-600" fixed-width aria-hidden="true" />{{ ctrans("Join in Slack") }}
             </button>
-            <button type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="open('people')">
+            <button v-if="offers.addPeople" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="open('people')">
                 <FontAwesomeIcon :icon="faUserPlus" fixed-width aria-hidden="true" />{{ ctrans("Add people") }}
             </button>
-            <button type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="open('details')">
+            <button v-if="offers.details" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="open('details')">
                 <FontAwesomeIcon :icon="faPencil" fixed-width aria-hidden="true" />{{ ctrans("Name, topic and description") }}
             </button>
-            <button v-if="channel.is_mine" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100 disabled:opacity-50" :disabled="isBusy" @click="run([['leave']])">
+            <button v-if="offers.leave" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100 disabled:opacity-50" :disabled="isBusy" @click="run([['leave']])">
                 <FontAwesomeIcon :icon="faSignOut" fixed-width aria-hidden="true" />{{ ctrans("Leave in Slack") }}
             </button>
-            <button v-if="isVerbaAdmin" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="openDetach">
+            <button v-if="offers.moveToVerba" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left hover:bg-gray-100" @click="openDetach">
                 <FontAwesomeIcon :icon="faArrowRight" fixed-width aria-hidden="true" />{{ ctrans("Move to Verba") }}
             </button>
-            <button type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left text-amber-700 hover:bg-gray-100" @click="open('archive')">
+            <button v-if="offers.archive" type="button" class="flex w-full items-center gap-x-2 rounded px-2 py-1.5 text-left text-amber-700 hover:bg-gray-100" @click="open('archive')">
                 <FontAwesomeIcon :icon="faArchive" fixed-width aria-hidden="true" />{{ ctrans("Archive") }}
             </button>
             <p v-if="error && !isDialogOpen" class="px-2 pt-1 text-xs text-red-600">{{ error }}</p>
@@ -167,7 +191,7 @@ watch(name, (typed) => {
     <Dialog :visible="isDialogOpen" modal :header="dialog === 'details' ? ctrans('Name, topic and description') : dialog === 'people' ? ctrans('Add people to #:channel', { channel: channel.name ?? '' }) : dialog === 'detach' ? ctrans('Move #:channel to Verba?', { channel: channel.name ?? '' }) : ctrans('Archive #:channel?', { channel: channel.name ?? '' })" :style="{ width: '28rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(value) => (isDialogOpen = value)">
         <div class="space-y-4 text-sm">
             <template v-if="dialog === 'details'">
-                <label class="block space-y-1">
+                <label v-if="offers.rename" class="block space-y-1">
                     <span class="font-medium text-gray-700">{{ ctrans("Name") }} <span class="text-red-500">*</span></span>
                     <InputText v-model="name" class="w-full" maxlength="80" />
                 </label>

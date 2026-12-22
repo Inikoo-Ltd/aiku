@@ -46,14 +46,14 @@ class ForwardStaffMessage
      * The same copy into Slack, when that is where a new message of the target chat goes. Slack has no Forwarded mark, so
      * the first line says it; people named in it are not told, as in aiku.
      */
-    public function toSlack(StaffMessage $source, SlackChannel $channel, User $sender): void
+    public function toSlack(StaffMessage $source, SlackChannel $channel, User $sender, ?string $idempotencyKey = null): void
     {
         $words = preg_replace('/\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"]+)\)/u', '$1 ($2)', trim(StaffMessageText::forOldApps($source))) ?? '';
         $text  = trim('_'.__('Forwarded')."_\n".$words);
         $media = $this->filesOf($source);
 
         if ($media === []) {
-            SendSlackMessage::make()->handle($sender, $channel, $text, null, (string) Str::uuid());
+            SendSlackMessage::make()->handle($sender, $channel, $text, null, $idempotencyKey ?? (string) Str::uuid());
 
             return;
         }
@@ -72,7 +72,7 @@ class ForwardStaffMessage
                 @unlink($path);
             }
         }
-        SendSlackFiles::make()->handle($sender, $channel, $fileIds, $text, null, (string) Str::uuid());
+        SendSlackFiles::make()->handle($sender, $channel, $fileIds, $text, null, $idempotencyKey ?? (string) Str::uuid());
     }
 
     /**
@@ -118,7 +118,8 @@ class ForwardStaffMessage
     public function rules(): array
     {
         return [
-            'conversation' => ['required', 'string', 'max:32'],
+            'conversation'    => ['required', 'string', 'max:32'],
+            'idempotency_key' => StaffWriteOnce::RULES,
         ];
     }
 
@@ -130,10 +131,11 @@ class ForwardStaffMessage
     {
         $target  = $this->target($request);
         $channel = OpenStaffConversationSlackDirect::channelForSending($target, $request->user());
+        $key     = $request->validated('idempotency_key');
         if ($channel) {
-            $this->toSlack($staffMessage, $channel, $request->user());
+            $this->toSlack($staffMessage, $channel, $request->user(), $key);
         }
-        $message = $channel ? $staffMessage : $this->handle($staffMessage, $target, $request->user());
+        $message = $channel ? $staffMessage : StaffWriteOnce::run($request->user(), $target, 'forward-'.$staffMessage->id, $key, fn () => $this->handle($staffMessage, $target, $request->user()), fn (int $id) => StaffMessage::find($id));
         $message->load(StaffMessageResource::RELATIONS);
 
         return (new StaffMessageResource($message))->additional(['sends_to' => $channel ? GetStaffDirectRoute::SLACK : GetStaffDirectRoute::AIKU]);

@@ -38,6 +38,14 @@ const visible = computed({
     set: (open: boolean) => !open && emit("close"),
 })
 
+const forwardKeys = new Map<string, string>()
+const keyFor = (target: string) => {
+    const place = `${props.message?.id ?? `${props.slack?.channelId}:${props.slack?.ts}`}:${target}`
+    const key = forwardKeys.get(place) ?? crypto.randomUUID()
+    forwardKeys.set(place, key)
+    return key
+}
+
 watch(() => props.message?.id ?? props.slack?.ts, () => {
     query.value = ""
     chosenUlid.value = null
@@ -72,10 +80,11 @@ const forward = async () => {
     error.value = null
     try {
         if (props.slack) {
-            await axios.post(route("grp.chat.staff.slack.forward", { slackChannel: props.slack.channelId }), { ts: props.slack.ts, conversation: chosenUlid.value })
+            await axios.post(route("grp.chat.staff.slack.forward", { slackChannel: props.slack.channelId }), { ts: props.slack.ts, conversation: chosenUlid.value, idempotency_key: keyFor(chosenUlid.value) })
         } else if (props.message) {
-            await axios.post(route("grp.chat.staff.messages.forward", props.message.id), { conversation: chosenUlid.value })
+            await axios.post(route("grp.chat.staff.messages.forward", props.message.id), { conversation: chosenUlid.value, idempotency_key: keyFor(chosenUlid.value) })
         }
+        forwardKeys.clear()
         emit("close")
     } catch (failure: any) {
         error.value = failure?.response?.status === 403 ? ctrans("You can't write in that chat.") : failure?.response?.data?.message ?? ctrans("Could not forward the message. Try again.")

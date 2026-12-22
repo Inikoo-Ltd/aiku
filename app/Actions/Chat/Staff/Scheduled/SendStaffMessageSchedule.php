@@ -87,6 +87,7 @@ class SendStaffMessageSchedule
     private function sendToVerba(StaffMessageSchedule $schedule): void
     {
         $conversation = $schedule->staffConversation;
+        \App\Actions\Chat\Staff\SendStaffMessage::ensureStaysInVerba($conversation, $schedule->user, $schedule->parent_id);
         ScheduleStaffMessage::ensureSendable($schedule->user, null, $conversation, $schedule->text, false, null, $schedule->parent_id);
 
         $message = SendStaffMessage::run($conversation, $schedule->user, array_filter(['body' => $schedule->text, 'parent_id' => $schedule->parent_id]));

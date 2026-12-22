@@ -43,7 +43,7 @@ class SendMobileStaffMessage
             $staffConversation,
             'message',
             $data['idempotency_key'] ?? null,
-            fn () => SendStaffMessage::make()->handle($staffConversation, $user, ['body' => $data['body'], 'parent_id' => $data['parent_id'] ?? null]),
+            fn () => SendStaffMessage::make()->handleInVerba($staffConversation, $user, ['body' => $data['body'], 'parent_id' => $data['parent_id'] ?? null]),
             fn (int $messageId) => StaffMessage::withTrashed()->find($messageId)
         );
         if ($message->wasRecentlyCreated) {
