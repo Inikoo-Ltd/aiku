@@ -156,7 +156,6 @@ trait WithDashboard
                         'datasets'       => [
                             [
                                 'data' => $averageDataset,
-                                // 'backgroundColor' => $this->getReadableColor($labels),
                             ]
                         ]
                     ],

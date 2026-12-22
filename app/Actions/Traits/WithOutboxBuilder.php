@@ -226,7 +226,6 @@ trait WithOutboxBuilder
         UpdateOutbox::make()->action(
             $outbox,
             [
-                // 'state'    => OutboxStateEnum::ACTIVE,
                 'model_id' => $emailOngoingRun->id
             ]
         );
