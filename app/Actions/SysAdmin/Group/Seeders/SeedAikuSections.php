@@ -37,17 +37,6 @@ class SeedAikuSections extends OrgAction
                     'name' => $name,
                 ]
             );
-
-            //            $scopeType = $case->scopeType();
-            //            match ($scopeType) {
-            //                'Group' => $storedSection->groups()->attach($group),
-            //                'Organisation' => $storedSection->organisations()->attach($group->organisations->pluck('id')->toArray()),
-            //                'Shop' => $storedSection->shops()->attach($group->shops->pluck('id')->toArray()),
-            //                'Fulfilment' => $storedSection->fulfilments()->attach($group->fulfilments->pluck('id')->toArray()),
-            //                'Production' => $storedSection->productions()->attach($group->productions->pluck('id')->toArray()),
-            //                'Warehouse' => $storedSection->warehouses()->attach($group->warehouses->pluck('id')->toArray()),
-            //                default => throw new \Exception("Unknown scope type: {$scopeType}"),
-            //            };
         }
     }
 
