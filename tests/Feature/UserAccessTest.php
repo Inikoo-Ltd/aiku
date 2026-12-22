@@ -164,6 +164,31 @@ describe('profile api tokens', function () {
         patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_verba_as_me' => false])->assertForbidden();
         expect($target->refresh()->can_use_mcp_verba_as_me)->toBeTrue();
     });
+
+    test('the user history records who switched what a person\'s AI assistant may do', function () {
+        $switches = collect(Illuminate\Support\Facades\Schema::getColumnListing('users'))
+            ->filter(fn (string $column) => str_starts_with($column, 'can_use_') || str_starts_with($column, 'mcp_'));
+        expect($switches->diff((new App\Models\SysAdmin\User())->getAuditInclude())->values()->all())->toBe([]);
+
+        $target = StoreGuest::make()->action(
+            $this->group,
+            array_merge(Guest::factory()->definition(), ['positions' => []])
+        )->getUser();
+        $target->update(['can_use_mcp' => true]);
+
+        App\Models\SysAdmin\User::enableAuditing();
+        actingAs($this->user);
+        $lastChange = fn () => $target->audits()->latest('id')->first();
+
+        patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_goods' => true])->assertSessionHasNoErrors();
+        expect($lastChange()->old_values)->toBe(['can_use_mcp_goods' => false])
+            ->and($lastChange()->new_values)->toBe(['can_use_mcp_goods' => true])
+            ->and($lastChange()->user_id)->toBe($this->user->id);
+
+        $this->travel(5)->seconds();
+        patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp' => false])->assertSessionHasNoErrors();
+        expect($lastChange()->new_values)->toEqual(['can_use_mcp' => false, 'can_use_mcp_goods' => false]);
+    });
 });
 
 describe('permission caching', function () {
