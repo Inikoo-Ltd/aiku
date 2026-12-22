@@ -125,7 +125,7 @@
         "jsbarcode": "^3.11.6",
         "jspdf": "4.2.1",
         "jsvat-next": "^3.0.4",
-        "laravel-echo": "^1.15.3",
+        "laravel-echo": "^2.6.3",
         "laravel-vue-i18n": "^2.8.0",
         "leaflet": "^1.9.4",
         "linkifyjs": "^4.1.3",
