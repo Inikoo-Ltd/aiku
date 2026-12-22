@@ -334,13 +334,23 @@ fun VerbaSlackGapsNotice(gaps: VerbaSlackGaps?, channelId: Long) {
 }
 
 @Composable
-fun VerbaCopyOnlySheet(message: VerbaMessage, onDismiss: () -> Unit) {
+fun VerbaCopyOnlySheet(message: VerbaMessage, onDismiss: () -> Unit, onForward: (() -> Unit)? = null) {
     val clipboard = LocalClipboard.current
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val text = message.body.orEmpty()
     AikuBottomSheet(title = text.take(80).ifBlank { stringResource(R.string.verba_message_actions) }, onDismiss = onDismiss) {
+        onForward?.let { forward ->
+            VerbaSheetAction(
+                icon = R.drawable.ic_verba_forward,
+                label = stringResource(R.string.verba_action_forward),
+                onClick = {
+                    forward()
+                    onDismiss()
+                },
+            )
+        }
         if (text.isNotBlank()) {
             VerbaSheetAction(
                 icon = R.drawable.ic_verba_copy,

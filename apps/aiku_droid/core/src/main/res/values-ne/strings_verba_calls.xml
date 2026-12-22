@@ -168,4 +168,15 @@
     <string name="verba_call_lock_note">पर्खिरहेका पाहुनाहरूलाई फर्काइन्छ र नयाँ कसैले जोडिन अनुरोध गर्न सक्दैन। सहकर्मीहरू अझै जोडिन सक्छन्।</string>
     <string name="verba_call_locked_note">लक गरिएको छ: नयाँ कसैले जोडिन अनुरोध गर्न सक्दैन। सहकर्मीहरू अझै जोडिन सक्छन्।</string>
     <string name="verba_call_camera_failed">क्यामेरा सुरु गर्न सकिएन। अर्को एपले यसलाई प्रयोग गरिरहेको हुन सक्छ।</string>
+    <string name="verba_call_host">होस्ट</string>
+    <string name="verba_call_stop_share">स्क्रिन सेयर रोक्नुहोस्</string>
+    <string name="verba_call_allow_share">स्क्रिन सेयर गर्न दिनुहोस्</string>
+    <string name="verba_call_remove_from_meeting">बैठकबाट हटाउनुहोस्</string>
+    <string name="verba_call_remove_confirm">%1$s लाई बैठकबाट हटाउने?</string>
+    <string name="verba_call_make_host">होस्ट बनाउनुहोस्</string>
+    <string name="verba_call_host_muted_you">%1$s ले तपाईंलाई म्युट गर्नुभयो।</string>
+    <string name="verba_call_host_stopped_share">%1$s ले तपाईंको स्क्रिन सेयर रोक्नुभयो।</string>
+    <string name="verba_call_host_allowed_share">%1$s ले तपाईंलाई फेरि स्क्रिन सेयर गर्न दिनुभयो।</string>
+    <string name="verba_call_host_removed_you">%1$s ले तपाईंलाई बैठकबाट हटाउनुभयो।</string>
+    <string name="verba_call_removed_by_host">होस्टले तपाईंलाई यो बैठकबाट हटाउनुभयो।</string>
 </resources>

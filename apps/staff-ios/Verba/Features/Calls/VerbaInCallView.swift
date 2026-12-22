@@ -94,7 +94,7 @@ struct VerbaInCallView: View {
                         }
                     }
                 }
-                if call.meetingURL != nil, !call.isLost {
+                if call.meetingURL != nil, call.mayLock, !call.isLost {
                     pill(title: call.isLocked ? "Unlock" : "Lock", systemImage: call.isLocked ? "lock.fill" : "lock.open") {
                         Task {
                             switch await calls.toggleLock() {
@@ -252,7 +252,7 @@ struct VerbaInCallView: View {
         let others = call.others
         if others.isEmpty {
             VStack(spacing: 10) {
-                VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: false)
+                VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: false, isHost: call.isMeHost)
                     .frame(maxHeight: .infinity)
                 Text(waitingLine(call))
                     .font(.system(size: 14))
@@ -268,10 +268,10 @@ struct VerbaInCallView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(others) { tile in
-                            VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking, avatarSize: 40)
+                            VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking, avatarSize: 40, isHost: call.isHost(tile))
                                 .frame(width: 120, height: 96)
                         }
-                        VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false, avatarSize: 40)
+                        VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false, avatarSize: 40, isHost: call.isMeHost)
                             .frame(width: 120, height: 96)
                     }
                 }
@@ -279,7 +279,7 @@ struct VerbaInCallView: View {
             }
         } else if call.layout == .focus, let speaker = others.first(where: { $0.id == pinnedTileID }) ?? others.first(where: \.isSpeaking) ?? others.first {
             VStack(spacing: 10) {
-                VerbaCallTileView(tile: speaker, label: speaker.name, isMuted: speaker.isMuted, isSpeaking: speaker.isSpeaking, avatarSize: 92)
+                VerbaCallTileView(tile: speaker, label: speaker.name, isMuted: speaker.isMuted, isSpeaking: speaker.isSpeaking, avatarSize: 92, isHost: call.isHost(speaker))
                     .frame(maxHeight: .infinity)
                     .overlay(alignment: .topTrailing) {
                         if speaker.id == pinnedTileID {
@@ -303,13 +303,13 @@ struct VerbaInCallView: View {
                         Button {
                             pinnedTileID = tile.id
                         } label: {
-                            VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking)
+                            VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking, isHost: call.isHost(tile))
                                 .frame(height: 124)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Text(L10n.format("Pin %@", tile.name)))
                     }
-                    VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false)
+                    VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false, isHost: call.isMeHost)
                         .frame(height: 124)
                 }
             }
@@ -317,10 +317,10 @@ struct VerbaInCallView: View {
             ScrollView {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(others) { tile in
-                        VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking)
+                        VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking, isHost: call.isHost(tile))
                             .frame(height: 160)
                     }
-                    VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false)
+                    VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false, isHost: call.isMeHost)
                         .frame(height: 160)
                 }
             }
@@ -557,6 +557,7 @@ struct VerbaCallTileView: View {
     let isMuted: Bool
     let isSpeaking: Bool
     var avatarSize: CGFloat = 54
+    var isHost = false
 
     var body: some View {
         ZStack {
@@ -573,13 +574,24 @@ struct VerbaCallTileView: View {
             }
         }
         .overlay(alignment: .bottomLeading) {
-            Text(verbatim: label)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 5))
-                .padding(8)
+            HStack(spacing: 5) {
+                Text(verbatim: label)
+                    .lineLimit(1)
+                if isHost {
+                    Text(L10n.text("Host"))
+                        .font(.system(size: 10, weight: .bold))
+                        .textCase(.uppercase)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(Color.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 3))
+                }
+            }
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(Color.black.opacity(0.7), in: RoundedRectangle(cornerRadius: 5))
+            .padding(8)
         }
         .overlay(alignment: .bottomTrailing) {
             if isMuted {
@@ -597,7 +609,12 @@ struct VerbaCallTileView: View {
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isMuted ? L10n.format("%@, muted", label) : label)
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        let named = isHost ? "\(label), \(L10n.text("Host"))" : label
+        return isMuted ? L10n.format("%@, muted", named) : named
     }
 
     private var initials: String {
@@ -608,6 +625,9 @@ struct VerbaCallTileView: View {
 
 struct VerbaCallPeoplePanel: View {
     @State private var query = ""
+    @State private var removing: VerbaCallTile?
+    @State private var isWorking = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -617,20 +637,32 @@ struct VerbaCallPeoplePanel: View {
                 Text(L10n.format("People in the call · %lld", call.peopleCount))
                     .font(.system(size: 16, weight: .bold))
                     .padding(.bottom, 6)
-                personLine(name: L10n.text("You"), isMuted: call.isMuted)
+                if let problem {
+                    Text(L10n.text(problem))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(VerbaColor.callRecording)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("verba.call.hostProblem")
+                }
+                HStack(spacing: 8) {
+                    personLine(name: L10n.text("You"), isMuted: call.isMuted)
+                    if call.isMeHost {
+                        badge("Host")
+                    }
+                }
                 ForEach(call.others) { tile in
                     HStack(spacing: 8) {
                         personLine(name: tile.name, isMuted: tile.isMuted)
                         if tile.id.hasPrefix("guest-") {
-                            Text("Guest")
-                                .font(.system(size: 10, weight: .bold))
-                                .textCase(.uppercase)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
-                                .background(Color.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 4))
+                            badge("Guest")
+                        }
+                        if call.isHost(tile) {
+                            badge("Host")
                         }
                         Spacer()
-                        if let guest = call.guestsIn.first(where: { "guest-\($0.ulid)" == tile.id }) {
+                        if call.isMeHost {
+                            hostActions(for: tile, in: call)
+                        } else if call.mayRemoveGuests, let guest = call.guestsIn.first(where: { "guest-\($0.ulid)" == tile.id }) {
                             Button {
                                 calls.removeGuest(guest)
                             } label: {
@@ -678,7 +710,79 @@ struct VerbaCallPeoplePanel: View {
                 }
             }
             .foregroundStyle(VerbaColor.text)
+            .confirmationDialog(removing.map { L10n.format("Remove %@ from the meeting?", $0.name) } ?? "", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { tile in
+                Button(L10n.text("Remove"), role: .destructive) {
+                    perform(.remove, on: tile.id)
+                }
+                Button(L10n.text("Cancel"), role: .cancel) {}
+            }
         }
+    }
+
+    private func hostActions(for tile: VerbaCallTile, in call: VerbaActiveCall) -> some View {
+        Menu {
+            if !tile.isMuted {
+                Button {
+                    perform(.mute, on: tile.id)
+                } label: {
+                    Label(L10n.text("Mute"), systemImage: "mic.slash")
+                }
+            }
+            if tile.screen != nil {
+                Button {
+                    perform(.stopScreenShare, on: tile.id)
+                } label: {
+                    Label(L10n.text("Stop screen share"), systemImage: "rectangle.on.rectangle.slash")
+                }
+            } else if call.screenShareBlocked.contains(tile.id) {
+                Button {
+                    perform(.allowScreenShare, on: tile.id)
+                } label: {
+                    Label(L10n.text("Allow screen share"), systemImage: "rectangle.on.rectangle")
+                }
+            }
+            if Int(tile.id) != nil {
+                Button {
+                    perform(.makeHost, on: tile.id)
+                } label: {
+                    Label(L10n.text("Make host"), systemImage: "person.crop.circle.badge.checkmark")
+                }
+            }
+            Button(role: .destructive) {
+                removing = tile
+            } label: {
+                Label(L10n.text("Remove from meeting"), systemImage: "person.badge.minus")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(VerbaColor.text)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .disabled(isWorking)
+        .opacity(isWorking ? 0.5 : 1)
+        .accessibilityLabel(Text(L10n.text("More")))
+        .accessibilityIdentifier("verba.call.hostActions")
+    }
+
+    private func perform(_ request: VerbaHostRequest, on identity: String) {
+        guard !isWorking else { return }
+        isWorking = true
+        problem = nil
+        Task {
+            problem = await calls.host(request, identity: identity)
+            isWorking = false
+        }
+    }
+
+    private func badge(_ title: String) -> some View {
+        Text(L10n.text(title))
+            .font(.system(size: 10, weight: .bold))
+            .textCase(.uppercase)
+            .padding(.horizontal, 5)
+            .padding(.vertical, 2)
+            .background(Color.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 4))
     }
 
     private func candidates(_ call: VerbaActiveCall) -> [VerbaPerson] {

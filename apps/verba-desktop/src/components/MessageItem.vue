@@ -5,7 +5,7 @@ import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import { acknowledgeAlert, decideApproval, firstProblemOf, resolveAlert, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
-import { dayOf, plainTextOf, timeOf, translationInto } from "../state/messageText"
+import { copyShownMessage, dayOf, plainTextOf, timeOf, translationInto } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
 import { withCustomEmoji } from "../state/customEmoji"
 import SlackNodes, { type SlackNode } from "./SlackNodes.vue"
@@ -308,7 +308,8 @@ function onContextMenu(event: MouseEvent) {
     openMenu({ x: event.clientX, y: event.clientY })
 }
 
-const copyText = () => navigator.clipboard.writeText(shownText.value)
+const shownBody = ref<HTMLElement | null>(null)
+const copyText = () => copyShownMessage(shownBody.value, shownText.value)
 
 const copyableImage = computed(() => files.value.find((file) => file.is_image)?.url ?? props.message.image?.original_2x ?? props.message.image?.original ?? null)
 const isVoiceListened = computed(() => {
@@ -426,8 +427,8 @@ function onBodyClick(event: MouseEvent) {
                     <span v-if="message.alert.occurrences > 1" class="alert-chip">{{ t("Fired :count times", { count: message.alert.occurrences }) }}</span>
                     <span class="alert-seen">{{ t("Last seen :when", { when: agoText(message.alert.last_seen_at) }) }}</span>
                 </div>
-                <div v-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
-                <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
+                <div v-if="nodes" ref="shownBody" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
+                <div v-else-if="html" ref="shownBody" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
                 <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
                     <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">{{ t("I'm on it") }}</button>
                     <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> {{ t("Resolve") }}</button>
@@ -443,8 +444,8 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
             <InlineMessageEditor v-else-if="isEditing" :text="message.source ?? message.body ?? ''" mode="verba" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="isEditing = false" />
-            <div v-else-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
-            <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
+            <div v-else-if="nodes" ref="shownBody" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
+            <div v-else-if="html" ref="shownBody" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="isTranslationFlipped = !isTranslationFlipped">{{ showsTranslation ? t("Show original") : t("Show translation") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">

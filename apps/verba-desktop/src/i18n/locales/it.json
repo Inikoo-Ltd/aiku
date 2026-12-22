@@ -1371,5 +1371,18 @@
     "Your background could not be changed. The others still see what they saw before.": "Impossibile cambiare lo sfondo. Gli altri vedono ancora quello di prima.",
     "Your camera": "La tua fotocamera",
     "Your picture": "La tua immagine",
-    "Your picture stays on this device.": "La tua immagine resta su questo dispositivo."
+    "Your picture stays on this device.": "La tua immagine resta su questo dispositivo.",
+    ":name let you share your screen again.": ":name ti ha permesso di nuovo di condividere lo schermo.",
+    ":name muted you.": ":name ti ha disattivato il microfono.",
+    ":name removed you from the meeting.": ":name ti ha rimosso dalla riunione.",
+    ":name stopped your screen share.": ":name ha interrotto la condivisione del tuo schermo.",
+    "Allow screen share": "Consenti condivisione schermo",
+    "Host": "Organizzatore",
+    "Make host": "Rendi organizzatore",
+    "Remove :name from the meeting?": "Rimuovere :name dalla riunione?",
+    "Remove from meeting": "Rimuovi dalla riunione",
+    "Stop screen share": "Interrompi condivisione schermo",
+    "The host": "L'organizzatore",
+    "The host stopped your screen share.": "L'organizzatore ha interrotto la condivisione del tuo schermo.",
+    "The host removed you from this meeting.": "L'organizzatore ti ha rimosso da questa riunione."
 }

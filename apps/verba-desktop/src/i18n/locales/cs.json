@@ -1391,5 +1391,18 @@
     "Your background could not be changed. The others still see what they saw before.": "Vaše pozadí se nepodařilo změnit. Ostatní stále vidí to, co předtím.",
     "Your camera": "Vaše kamera",
     "Your picture": "Váš obrázek",
-    "Your picture stays on this device.": "Váš obrázek zůstává v tomto zařízení."
+    "Your picture stays on this device.": "Váš obrázek zůstává v tomto zařízení.",
+    ":name let you share your screen again.": ":name vám znovu povolil(a) sdílet obrazovku.",
+    ":name muted you.": ":name vám vypnul(a) mikrofon.",
+    ":name removed you from the meeting.": ":name vás odebral(a) ze schůzky.",
+    ":name stopped your screen share.": ":name zastavil(a) sdílení vaší obrazovky.",
+    "Allow screen share": "Povolit sdílení obrazovky",
+    "Host": "Hostitel",
+    "Make host": "Udělat hostitelem",
+    "Remove :name from the meeting?": "Odebrat :name ze schůzky?",
+    "Remove from meeting": "Odebrat ze schůzky",
+    "Stop screen share": "Zastavit sdílení obrazovky",
+    "The host": "Hostitel",
+    "The host stopped your screen share.": "Hostitel zastavil sdílení vaší obrazovky.",
+    "The host removed you from this meeting.": "Hostitel vás z této schůzky odebral."
 }

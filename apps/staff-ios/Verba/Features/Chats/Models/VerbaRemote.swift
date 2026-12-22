@@ -551,6 +551,8 @@ enum VerbaRemote {
         mapped.slackNodes = message.nodes
         mapped.isGap = message.isGap ?? false
         mapped.isChangeable = message.isGap != true && message.isSystem != true && author?.isBot != true
+        mapped.isSystem = message.isSystem == true
+        mapped.hasAudioFile = message.files?.contains { $0.audioType != nil } == true
         if let gif = gifAddress(mapped.body), file == nil {
             mapped.body = ""
             mapped.slackNodes = nil

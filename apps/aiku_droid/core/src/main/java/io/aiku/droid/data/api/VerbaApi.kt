@@ -265,6 +265,12 @@ suspend fun VerbaClient.deleteMessage(messageId: Long): GoodsOutResult<Unit> = r
 suspend fun VerbaClient.forward(messageId: Long, conversationUlid: String): GoodsOutResult<Unit> =
     send("messages/$messageId/forward", buildJsonObject { put("conversation", conversationUlid) })
 
+suspend fun VerbaClient.forwardSlack(channelId: Long, ts: String, conversationUlid: String): GoodsOutResult<VerbaSlackForward> =
+    postAs("slack/$channelId/forward", buildJsonObject {
+        put("ts", ts)
+        put("conversation", conversationUlid)
+    })
+
 suspend fun VerbaClient.startDirect(userId: Long): GoodsOutResult<VerbaConversation> = startConversation(listOf(userId))
 
 suspend fun VerbaClient.startConversation(userIds: List<Long>): GoodsOutResult<VerbaConversation> =

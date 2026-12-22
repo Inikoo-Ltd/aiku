@@ -11,7 +11,7 @@ import { t } from "./i18n"
 import type { VerbaSettings } from "./api/types"
 import { readEncrypted } from "./session/localVault"
 import { session, resumeSession } from "./session/session"
-import { calls, hangUp, joinMeetingByCode, receiveCallEvent, rejoin, startCallIn } from "./state/calls"
+import { callEnd, calls, hangUp, joinMeetingByCode, receiveCallEvent, rejoin, startCallIn } from "./state/calls"
 import { reloadCoworkers, verba } from "./state/verba"
 
 const appWindow = getCurrentWindow()
@@ -36,6 +36,9 @@ const startingText = computed(() => {
 watch(() => calls.active, (active, previous) => {
     if (previous && !active) {
         hasEnded.value = true
+        if (callEnd.reason) {
+            void leaveMiniWindow().then(showWindow)
+        }
     }
 })
 
@@ -139,7 +142,7 @@ onMounted(async () => {
         <button type="button" class="close" :aria-label="t('Close')" :title="t('Close')" @click="closeWindow"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
         <span v-if="isStarting && !hasEnded" class="spinner" />
         <strong>{{ hasEnded ? t("Call ended") : isStarting ? startingText : t("The call could not start") }}</strong>
-        <p v-if="problem" class="problem">{{ problem }}</p>
+        <p v-if="problem || (hasEnded && callEnd.reason)" class="problem">{{ problem || callEnd.reason }}</p>
         <button v-if="!isStarting" type="button" class="button" @click="closeWindow">{{ t("Close") }}</button>
     </main>
 </template>

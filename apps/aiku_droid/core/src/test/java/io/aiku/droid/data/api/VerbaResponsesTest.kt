@@ -61,4 +61,17 @@ class VerbaResponsesTest {
 
         assertEquals("DPD moves to 15:30@Alex🚚\ndetails", message.text)
     }
+
+    @Test
+    fun `a forwarded slack message is added only when it went to aiku`() {
+        val toAiku = VerbaJson.json.decodeFromString<VerbaSlackForward>(
+            """{"message":{"id":81,"user_id":2,"body":"DPD moves to 15:30","is_forwarded":true,"created_at":"2026-12-22T10:00:00Z"},"sends_to":"aiku"}""",
+        )
+        val toSlack = VerbaJson.json.decodeFromString<VerbaSlackForward>("""{"message":null,"sends_to":"slack"}""")
+
+        assertEquals(81L, toAiku.addedMessage?.id)
+        assertTrue(toAiku.addedMessage?.isForwarded == true)
+        assertNull(toSlack.addedMessage)
+        assertNull(toSlack.message)
+    }
 }

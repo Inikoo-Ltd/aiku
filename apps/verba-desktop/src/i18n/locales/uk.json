@@ -1391,5 +1391,18 @@
     "Your background could not be changed. The others still see what they saw before.": "Не вдалося змінити ваш фон. Інші й далі бачать те, що бачили раніше.",
     "Your camera": "Ваша камера",
     "Your picture": "Ваше зображення",
-    "Your picture stays on this device.": "Ваше зображення залишається на цьому пристрої."
+    "Your picture stays on this device.": "Ваше зображення залишається на цьому пристрої.",
+    ":name let you share your screen again.": ":name знову дозволив(-ла) вам показувати екран.",
+    ":name muted you.": ":name вимкнув(-ла) ваш мікрофон.",
+    ":name removed you from the meeting.": ":name видалив(-ла) вас із зустрічі.",
+    ":name stopped your screen share.": ":name зупинив(-ла) показ вашого екрана.",
+    "Allow screen share": "Дозволити показ екрана",
+    "Host": "Організатор",
+    "Make host": "Зробити організатором",
+    "Remove :name from the meeting?": "Видалити :name із зустрічі?",
+    "Remove from meeting": "Видалити із зустрічі",
+    "Stop screen share": "Зупинити показ екрана",
+    "The host": "Організатор",
+    "The host stopped your screen share.": "Організатор зупинив показ вашого екрана.",
+    "The host removed you from this meeting.": "Організатор видалив вас із цієї зустрічі."
 }

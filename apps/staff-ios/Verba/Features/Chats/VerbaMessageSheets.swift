@@ -66,7 +66,7 @@ struct VerbaForwardSheet: View {
         isSending = true
         problem = nil
         Task {
-            problem = await store.forward(message, to: chat.id)
+            problem = await store.forward(message, from: currentChatID, to: chat.id)
             isSending = false
             if problem == nil {
                 onForwarded(store.place(of: chat.id))

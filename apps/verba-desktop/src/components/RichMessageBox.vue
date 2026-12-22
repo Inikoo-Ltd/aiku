@@ -6,6 +6,7 @@ import Link from "@tiptap/extension-link"
 import Mention from "@tiptap/extension-mention"
 import { Placeholder } from "@tiptap/extensions"
 import { onBeforeUnmount, watch } from "vue"
+import { withLineBreaks } from "../state/messageText"
 import { boxTextToDoc, deskDocToSlackText, verbaTextToBox, type MentionMode } from "../state/verbaMarkup"
 
 export type BoxFormat = "bold" | "italic" | "strike" | "code" | "codeBlock" | "blockquote" | "bulletList" | "orderedList"
@@ -25,14 +26,15 @@ const mentionMode = (): MentionMode => (isVerba() ? "verba" : true)
 
 function docOf(text: string) {
     const box = isVerba() ? verbaTextToBox(text) : text
-    const people = [...box.matchAll(CHIP)]
-        .map((match) => match[1])
+    const tokens = [...box.matchAll(CHIP)].map((match) => match[1])
+    const people = tokens
         .filter((token) => !token.startsWith("#"))
         .map((token) => {
             const id = token.startsWith("!") ? token : token.slice(1)
             return { id, label: props.labelOf(id) }
         })
-    return { type: "doc", content: boxTextToDoc(box, people, [], true, isVerba()) }
+    const channels = tokens.filter((token) => token.startsWith("#")).map((token) => ({ id: token.slice(1), label: props.labelOf(token) }))
+    return { type: "doc", content: boxTextToDoc(box, people, channels, true, isVerba()) }
 }
 
 const BoxKeys = Extension.create({
@@ -61,8 +63,8 @@ const editor = useEditor({
         Placeholder.configure({ placeholder: () => props.placeholder }),
         Mention.configure({
             HTMLAttributes: { class: "box-mention" },
-            renderText: ({ node }) => `@${node.attrs.label ?? node.attrs.id}`,
-            renderHTML: ({ options, node }) => ["span", { ...options.HTMLAttributes, "data-type": "mention" }, `@${node.attrs.label ?? node.attrs.id}`],
+            renderText: ({ node }) => `${node.attrs.mentionSuggestionChar === "#" ? "#" : "@"}${node.attrs.label ?? node.attrs.id}`,
+            renderHTML: ({ options, node }) => ["span", { ...options.HTMLAttributes, "data-type": "mention" }, `${node.attrs.mentionSuggestionChar === "#" ? "#" : "@"}${node.attrs.label ?? node.attrs.id}`],
             suggestion: { char: "\uE001" },
         }),
         BoxKeys,
@@ -70,6 +72,11 @@ const editor = useEditor({
     editorProps: {
         attributes: { "aria-label": props.placeholder, "aria-multiline": "true", role: "textbox" },
         handleKeyDown: (_view, event) => props.onKey(event),
+        transformPastedHTML: (html) => {
+            const pasted = new DOMParser().parseFromString(html, "text/html").body
+            withLineBreaks(pasted, (text) => /white-space(-collapse)?\s*:\s*(pre|break-spaces|preserve)/i.test(text.parentElement?.closest("[style*='white-space']")?.getAttribute("style") ?? ""))
+            return pasted.innerHTML
+        },
         handlePaste: (_view, event) => {
             if (!event.clipboardData?.files.length) {
                 return false

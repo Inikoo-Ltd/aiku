@@ -103,9 +103,15 @@ struct VerbaThreadView: View {
                     sheet = nil
                 },
                 onDismiss: { sheet = nil },
+                onForward: message.isSlack && !store.canForwardSlack(message, in: chatID) ? nil : { sheet = .forward(message) },
                 onRemind: { date in remind(about: message, at: date) },
                 isThreadReply: true
             )
+        case .forward(let message):
+            VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
+                sheet = nil
+                toasts.show(L10n.format("Forwarded to %@", place))
+            }, onClose: { sheet = nil })
         case .attach:
             VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut, unreadable in
                 sheet = nil
@@ -429,6 +435,7 @@ struct VerbaThreadView: View {
 
 enum VerbaThreadSheet: Identifiable {
     case actions(VerbaMessage)
+    case forward(VerbaMessage)
     case attach
     case emoji
     case gif
@@ -441,6 +448,7 @@ enum VerbaThreadSheet: Identifiable {
     var id: String {
         switch self {
         case .actions(let message): "actions-\(message.id)"
+        case .forward(let message): "forward-\(message.id)"
         case .attach: "attach"
         case .emoji: "emoji"
         case .gif: "gif"

@@ -4,7 +4,7 @@ import { t } from "../i18n"
 import { faBold, faBracketsCurly, faCode, faItalic, faListOl, faListUl, faQuoteRight, faStrikethrough } from "../icons"
 import Icon from "./Icon.vue"
 import RichMessageBox, { type BoxFormat } from "./RichMessageBox.vue"
-import { activeConversation, personName, verba } from "../state/verba"
+import { activeConversation, allDesks, personName, verba } from "../state/verba"
 
 const props = withDefaults(defineProps<{ text: string, mode?: "verba" | "slack", people?: { id: string, label: string, user_id?: number | null }[], isSaving?: boolean, problem?: string | null }>(), { mode: "verba" })
 const emit = defineEmits<{ save: [text: string], cancel: [] }>()
@@ -21,6 +21,9 @@ function format(kind: BoxFormat) {
 function labelOf(id: string): string {
     if (id.startsWith("!")) {
         return id.slice(1)
+    }
+    if (id.startsWith("#")) {
+        return allDesks.value.find((desk) => desk.slack_id === id.slice(1))?.name ?? id.slice(1)
     }
     if (props.mode !== "verba") {
         const mentioned = props.people?.find((candidate) => candidate.id === id)
