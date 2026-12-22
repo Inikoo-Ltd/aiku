@@ -2343,6 +2343,89 @@ test('GLS and DPD Poland cash on delivery sheets are read, and a parcel is follo
         ->and((float)$differs->refresh()->payment_amount)->toBe(0.0);
 });
 
+test('a cash on delivery parcel whose shipment was deleted and booked again is followed by its order number, HELP-5381', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1.0);
+    $bankConnection = bankMatchingConnection($this->organisation);
+    $bankConnection->update(['settings' => ['auto_pay_from' => now()->subDay()->toIso8601String()]]);
+    $codAccount = \App\Actions\Accounting\PaymentAccount\StorePaymentAccount::make()->action(
+        \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
+            paymentServiceProvider: PaymentServiceProvider::where('code', 'cond')->firstOrFail(),
+            organisation: $this->organisation,
+            modelData: ['code' => uniqid('cod')]
+        ),
+        ['code' => 'cod'.random_int(1000, 9999), 'name' => 'DPD COD test', 'type' => PaymentAccountTypeEnum::CASH_ON_DELIVERY->value]
+    );
+    \App\Actions\Accounting\PaymentAccountShop\StorePaymentAccountShop::make()->action($codAccount, $this->shop, [
+        'currency_id' => $this->shop->currency_id,
+        'state'       => \App\Enums\Accounting\PaymentAccountShop\PaymentAccountShopStateEnum::ACTIVE,
+    ]);
+    $order = function (string $reference, float $total, ?Carbon $dispatchedAt = null) {
+        $order = bankMatchingOrder(createCustomer($this->shop), $total);
+        $order->updateQuietly([
+            'reference'      => $reference,
+            'to_be_paid_by'  => \App\Enums\Ordering\Order\OrderToBePaidByEnum::CASH_ON_DELIVERY,
+            'dispatched_at'  => $dispatchedAt ?? now()->subDays(17),
+        ]);
+
+        return $order->refresh();
+    };
+    $number   = (string)random_int(10000000, 19999999);
+    $rebooked = $order('PL'.$number, 1466.80);
+    $longer   = $order('PL9'.$number, 1466.80);
+    $twinA    = $order('PL2'.$number, 50);
+    $twinB    = $order('SK2'.$number, 50);
+    $old      = $order('PL3'.$number, 60, now()->subDays(200));
+    $differs  = $order('PL4'.$number, 70);
+    $listed   = $order('PL5'.$number, 80);
+
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote::make()->action($order('PL6'.$number, 80), [
+        'reference'        => 'DN'.random_int(100000, 999999),
+        'state'            => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED,
+        'email'            => 'test@email.com',
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => createWarehouse()->id,
+    ]);
+    $shipper = \App\Actions\Dispatching\Shipper\StoreShipper::make()->action($this->organisation, ['code' => 'DPD'.random_int(100, 999), 'name' => 'DPD', 'trade_as' => 'dpd']);
+    \App\Actions\Dispatching\Shipment\StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => '990005'.$number]);
+
+    $row    = fn (string $tracking, string $prefix, float $amount) => ['tracking' => $tracking.$number, 'reference' => $prefix.$number, 'amount' => $amount];
+    $line   = fn (array $rows) => [BankTransaction::create([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => uniqid('dpdpl'),
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::IN,
+        'amount'                  => array_sum(array_column($rows, 'amount')),
+        'currency_id'             => $this->shop->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => 'DPD POLSKA SP.Z O.O.',
+        'booked_at'               => now(),
+        'match_state'             => BankTransactionMatchStateEnum::CARD_PROCESSOR_PAYOUT,
+        'match_data'              => ['provider' => 'cod', 'carrier' => 'dpd_pl'],
+    ]), ['date' => now()->toDateString(), 'total' => array_sum(array_column($rows, 'amount')), 'rows' => $rows]];
+    $reconciler = \App\Actions\Accounting\BankTransaction\ReconcileCodPayouts::make();
+
+    $found = $reconciler->reconcile(...[...$line([$row('990001', '', 1466.80)]), true]);
+    expect($found['payments_missing'])->toBe([])
+        ->and($found['payments_created'])->toBe(1)
+        ->and($found['reconciled_at'])->not->toBeNull()
+        ->and((float)$rebooked->refresh()->payment_amount)->toBe(1466.80)
+        ->and((float)$longer->refresh()->payment_amount)->toBe(0.0);
+
+    $refused = $reconciler->reconcile(...[...$line([$row('990002', '2', 50), $row('990003', '3', 60), $row('990004', '4', 69), $row('990005', '5', 80)]), true]);
+    expect($refused['payments_missing'])->toBe(['990002'.$number, '990003'.$number, '990005'.$number])
+        ->and($refused['differences'])->toHaveCount(1)
+        ->and($refused['payments_created'])->toBe(0)
+        ->and($refused['reconciled_at'])->toBeNull()
+        ->and((float)$twinA->refresh()->payment_amount)->toBe(0.0)
+        ->and((float)$twinB->refresh()->payment_amount)->toBe(0.0)
+        ->and((float)$old->refresh()->payment_amount)->toBe(0.0)
+        ->and((float)$differs->refresh()->payment_amount)->toBe(0.0)
+        ->and((float)$listed->refresh()->payment_amount)->toBe(0.0);
+});
+
 test('bank incoming puts every line received in exactly one section, each with its own page, and a dashboard that adds up', function () {
     $bankConnection = bankMatchingConnection($this->organisation);
     $currencyId     = $this->organisation->currency_id;

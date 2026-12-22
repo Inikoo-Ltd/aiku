@@ -357,9 +357,11 @@ class ReconcileCodPayouts
     }
 
     /**
-     * Each parcel is followed to its order through its shipment, and must carry the order number the list gives; an
-     * order sent in several parcels is paid what its parcels add up to. Its cash on delivery payment is linked; a payment staff typed that differs from the list by more than the rounding is
-     * reported, never changed. An order without one gets it, for what it still owes, when that rounds to the list.
+     * Each parcel is followed to its order through its shipment (or by its order number when no shipment has it), and
+     * must carry the order number the list gives; an order sent in several parcels is paid what its parcels add up to.
+     * Its cash on delivery payment is linked; a payment staff typed that differs from the list by more than the
+     * rounding is reported, never changed. An order without one gets it, for what it still owes, when that rounds to
+     * the list.
      *
      * @param array{date: string, total: int|float, rows: list<array{tracking: string, reference: string, amount: float}>, source?: string} $list
      *
@@ -377,7 +379,7 @@ class ReconcileCodPayouts
 
         $parcels = [];
         foreach ($list['rows'] as $row) {
-            $order = $this->order($bankTransaction->organisation_id, $row['tracking'], $row['reference']);
+            $order = $this->order($bankTransaction, $row['tracking'], $row['reference']);
             if (!$order) {
                 $missing[] = $row['tracking'];
                 continue;
@@ -446,19 +448,53 @@ class ReconcileCodPayouts
     /**
      * The order sent with this parcel that carries the order number on the list. A shipment of several parcels keeps
      * their numbers in one string ("91130362231, 91130362250"), and a carrier sometimes reuses a number.
+     *
+     * HELP-5381. A label deleted and booked again can still be the one on the box, and its shipment is gone: a parcel
+     * no shipment carries is followed by the order number alone, see orderByReference.
      */
-    private function order(int $organisationId, string $tracking, string $reference): ?Order
+    private function order(BankTransaction $bankTransaction, string $tracking, string $reference): ?Order
     {
+        $organisationId = $bankTransaction->organisation_id;
+
         $shipments = Shipment::where('organisation_id', $organisationId)->where('tracking', $tracking)->get();
         if ($shipments->isEmpty()) {
             $shipments = Shipment::where('organisation_id', $organisationId)->where('tracking', 'like', "%$tracking%")->get();
         }
+        if ($shipments->isEmpty()) {
+            return $this->orderByReference($bankTransaction, $reference);
+        }
         $orders = $shipments
             ->flatMap(fn (Shipment $shipment) => $shipment->deliveryNotes->flatMap->orders)
             ->unique('id')
-            ->filter(fn (Order $order) => ltrim(preg_replace('/\D/', '', $order->reference), '0') === ltrim($reference, '0'));
+            ->filter(fn (Order $order) => $this->hasReference($order, $reference));
 
         return $orders->count() === 1 ? $orders->first() : null;
+    }
+
+    /**
+     * The only cash on delivery order with this number, in the transfer's currency, dispatched in the 90 days before it.
+     */
+    private function orderByReference(BankTransaction $bankTransaction, string $reference): ?Order
+    {
+        $number = ltrim($reference, '0');
+        if ($number === '') {
+            return null;
+        }
+
+        $orders = Order::where('organisation_id', $bankTransaction->organisation_id)
+            ->where('to_be_paid_by', OrderToBePaidByEnum::CASH_ON_DELIVERY)
+            ->where('currency_id', $bankTransaction->currency_id)
+            ->whereBetween('dispatched_at', [$bankTransaction->booked_at->copy()->subDays(90), $bankTransaction->booked_at])
+            ->where('reference', 'like', "%$number%")
+            ->get()
+            ->filter(fn (Order $order) => $this->hasReference($order, $reference));
+
+        return $orders->count() === 1 ? $orders->first() : null;
+    }
+
+    private function hasReference(Order $order, string $reference): bool
+    {
+        return ltrim(preg_replace('/\D/', '', $order->reference), '0') === ltrim($reference, '0');
     }
 
     /**
