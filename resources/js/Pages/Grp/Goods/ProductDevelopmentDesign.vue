@@ -298,7 +298,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                     :key="item.id"
                     :href="route(item.route.name, item.route.parameters)"
                     class="block rounded-lg border bg-white px-3 py-2.5 text-sm transition-colors"
-                    :class="item.id === version?.id ? 'border-[--app-accent] ring-1 ring-[--app-accent]' : 'border-gray-200 hover:border-gray-300'"
+                    :class="item.id === version?.id ? 'border-[var(--app-accent)] ring-1 ring-[var(--app-accent)]' : 'border-gray-200 hover:border-gray-300'"
                     preserve-scroll
                 >
                     <div class="flex items-center gap-2">
@@ -331,7 +331,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                         <input ref="artworkInput" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" class="hidden" @change="onArtworkPicked" />
                     </div>
                     <div v-if="uploadProgress !== null" class="h-1.5 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full bg-[--app-accent] transition-all" :style="{ width: uploadProgress + '%' }" />
+                        <div class="h-full bg-[var(--app-accent)] transition-all" :style="{ width: uploadProgress + '%' }" />
                     </div>
                     <p v-if="!canEdit && version.can_comment && version.upload" class="text-xs text-gray-500">
                         {{ tool === "draw" ? ctrans("Draw on the artwork, then write your comment") : ctrans("Click the artwork to pin a comment") }}
@@ -340,7 +340,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                     <div v-if="version.upload" class="grid min-w-0 gap-4" :class="compare && previous?.upload ? 'md:grid-cols-2' : ''">
                         <div v-if="compare && previous?.upload" class="min-w-0 space-y-1">
                             <span class="text-xs font-medium text-gray-500">v{{ previous.version }}</span>
-                            <DesignArtworkViewer :upload="previous.upload" />
+                            <DesignArtworkViewer :upload="previous.upload" zoomable />
                         </div>
                         <div class="min-w-0 space-y-1">
                             <span v-if="compare && previous?.upload" class="text-xs font-medium text-gray-500">v{{ version.version }}</span>
@@ -350,6 +350,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                                 :strokes="artworkStrokes"
                                 :nextNumber="markupCount + 1"
                                 :tool="!canEdit && version.can_comment ? tool : null"
+                                zoomable
                                 @pin="onPin"
                                 @stroke="onStroke"
                                 @focus="(id) => activeCommentId = id"
@@ -359,7 +360,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                     <button
                         v-else-if="canEdit"
                         type="button"
-                        class="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-gray-200 px-4 py-14 text-sm text-gray-500 hover:border-[--app-accent] hover:text-[--app-accent]"
+                        class="flex w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-gray-200 px-4 py-14 text-sm text-gray-500 hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]"
                         @click="artworkInput?.click()"
                     >
                         <FontAwesomeIcon icon="fal fa-cloud-upload" class="text-3xl" fixed-width aria-hidden="true" />

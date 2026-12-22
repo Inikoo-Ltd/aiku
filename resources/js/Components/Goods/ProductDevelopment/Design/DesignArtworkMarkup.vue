@@ -168,6 +168,7 @@ watch(() => [visible.value, props.artwork?.id, props.artwork?.version], ([isVisi
                     :strokes="strokes"
                     :nextNumber="markupCount + 1"
                     :tool="canMarkUp ? tool : undefined"
+                    zoomable
                     @pin="(point) => { pendingMarkup = { type: 'pin', ...point }; activeCommentId = null }"
                     @stroke="(stroke) => { pendingMarkup = { type: 'stroke', ...stroke }; activeCommentId = null }"
                     @focus="(id) => activeCommentId = id"
