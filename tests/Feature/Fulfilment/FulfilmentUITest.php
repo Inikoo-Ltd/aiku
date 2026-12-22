@@ -1952,7 +1952,8 @@ test('UI create rental agreement', function () {
     $response->assertInertia(function (AssertableInertia $page) {
         $page
             ->component('CreateModel')
-            ->has('title')->has('formData')->has('pageHead')->has('breadcrumbs', 4);
+            ->has('title')->has('formData')->has('pageHead')->has('breadcrumbs', 4)
+            ->where('formData.blueprint', fn ($blueprint) => data_get($blueprint, '0.fields.clauses.currency.code') === $this->fulfilment->shop->currency->code);
     });
 });
 
@@ -1970,6 +1971,7 @@ test('UI edit rental agreement', function () {
             ->has('title')
             ->has('formData.blueprint.0.fields', 4)
             ->where('formData.blueprint.0.fields.agreed_prices_published.value', false)
+            ->where('formData.blueprint.0.fields.clauses.currency.code', $this->rentalAgreement->fulfilment->shop->currency->code)
             ->has('pageHead')
             ->has(
                 'formData.args.updateRoute',
@@ -2003,6 +2005,34 @@ test('publishing the prices of a rental agreement changes neither its prices nor
 
     $publish(false);
     expect($this->rentalAgreement->fresh()->hasPublishedPrices())->toBeFalse();
+});
+
+test('agreed prices tab shows the price after the discount in the currency of the shop', function () {
+    $this->rentalAgreement->clauses()->updateOrCreate(
+        ['asset_id' => $this->service->asset_id],
+        [
+            'group_id'               => $this->rentalAgreement->group_id,
+            'organisation_id'        => $this->rentalAgreement->organisation_id,
+            'fulfilment_id'          => $this->rentalAgreement->fulfilment_id,
+            'fulfilment_customer_id' => $this->rentalAgreement->fulfilment_customer_id,
+            'type'                   => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementClauseTypeEnum::SERVICE,
+            'state'                  => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE,
+            'percentage_off'         => 10,
+        ]
+    );
+    $this->service->asset->updateQuietly(['price' => 100]);
+
+    get(route('grp.org.fulfilments.show.crm.customers.show', [
+        $this->organisation->slug,
+        $this->fulfilment->slug,
+        $this->rentalAgreement->fulfilmentCustomer->slug,
+        'tab' => 'agreed_prices',
+    ]))->assertInertia(function (AssertableInertia $page) {
+        $row = collect($page->toArray()['props']['agreed_prices']['data'])->firstWhere('asset_code', $this->service->asset->code);
+
+        expect((float) $row['agreed_price'])->toBe(90.0)
+            ->and($row['currency_code'])->toBe($this->fulfilment->shop->currency->code);
+    });
 });
 
 // Service
