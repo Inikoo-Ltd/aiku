@@ -216,6 +216,7 @@
     <string name="verba_left_group">तपाईंले समूह छोड्नुभयो</string>
     <string name="verba_mute">म्युट गर्नुहोस्</string>
     <string name="verba_muted_label">म्युट</string>
+    <string name="verba_desk_muted_note">यहाँका उल्लेखहरू गनिँदैनन् र सूचना पठाउँदैनन्।</string>
     <string name="verba_muted_toast">म्युट गरियो</string>
     <string name="verba_open">खोल्नुहोस्</string>
     <string name="verba_open_to_everyone">सबैका लागि खुला</string>

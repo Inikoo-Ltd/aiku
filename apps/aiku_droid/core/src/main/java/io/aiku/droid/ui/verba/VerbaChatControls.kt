@@ -106,6 +106,15 @@ class VerbaConversationControls(
         }
     }
 
+    fun toggleDeskMute(channelId: Long, isMuted: Boolean) {
+        hub.setDeskMuted(channelId, !isMuted) { outcome ->
+            when (outcome) {
+                VerbaChangeOutcome.Done -> toasts.show(resources.getString(if (isMuted) R.string.verba_unmuted_toast else R.string.verba_muted_toast), ToastKind.Info)
+                is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
+            }
+        }
+    }
+
     fun toggleWatch(conversation: VerbaConversation) {
         scope.launch {
             when (val result = client.setWatching(conversation.ulid, !conversation.isWatching)) {
@@ -298,7 +307,14 @@ fun VerbaConversationRowSheet(
 }
 
 @Composable
-fun VerbaSlackChannelRowSheet(channel: VerbaSlackChannel, title: String, controls: VerbaConversationControls, onDismiss: () -> Unit, onMoveToCategory: (() -> Unit)? = null) {
+fun VerbaSlackChannelRowSheet(
+    channel: VerbaSlackChannel,
+    title: String,
+    controls: VerbaConversationControls,
+    onDismiss: () -> Unit,
+    isMuted: Boolean = false,
+    onMoveToCategory: (() -> Unit)? = null,
+) {
     val close = { action: () -> Unit -> { action(); onDismiss() } }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
         VerbaReadStateAction(
@@ -307,6 +323,9 @@ fun VerbaSlackChannelRowSheet(channel: VerbaSlackChannel, title: String, control
             onMarkUnread = close { controls.markUnread(channel) },
         )
         onMoveToCategory?.let { move -> VerbaSheetAction(icon = R.drawable.ic_verba_folder, label = stringResource(R.string.verba_chat_category_move), onClick = close(move)) }
+        if (VerbaDeskMutes.canMute(channel)) {
+            VerbaMuteAction(isMuted = isMuted, onClick = close { controls.toggleDeskMute(channel.id, isMuted) })
+        }
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
     }
 }

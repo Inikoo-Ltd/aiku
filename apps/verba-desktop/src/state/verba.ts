@@ -1,4 +1,5 @@
 import { t } from "../i18n"
+import { markCallsSeen } from "../api/calls"
 import { UserFacingError } from "../api/http"
 import { computed, reactive, watch, ref } from "vue"
 import type { DirectRoutePage, Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
@@ -6,6 +7,7 @@ import {
     archiveConversation,
     firstProblemOf,
     forwardMessage,
+    markActivitySeen,
     forwardSlackMessage,
     loadConversations,
     loadActivityUnread,
@@ -43,6 +45,7 @@ import {
     askToJoinSlackChannel,
     loadDirectRoutePage,
     asksAboutEveryone,
+    nowGoesToSlack,
     openSlackDirect,
     reportVoicePlayed,
     reportSlackVoicePlayed,
@@ -1530,15 +1533,19 @@ function dropSlackLocal(localId: number, channelId: number) {
     }
 }
 
-async function deliverSlackLocal(localId: number, isRetry = false) {
+async function deliverSlackLocal(localId: number, isRetry = false, notifyEveryone = false) {
     const pending = pendingSlackSends.get(localId)
     if (!pending) {
         return
+    }
+    if (notifyEveryone) {
+        pending.outgoing.notifyEveryone = true
     }
     const local = slackLocalMessage(localId, pending.channelId)
     if (local) {
         local.local_state = "sending"
         local.local_error = null
+        local.local_asks_everyone = false
     }
     try {
         await postToSlackChannel(pending.channelId, pending.outgoing)
@@ -1547,9 +1554,7 @@ async function deliverSlackLocal(localId: number, isRetry = false) {
         dropSlackLocal(localId, pending.channelId)
         local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
     } catch (error) {
-        if (asksAboutEveryone(error) && isRetry) {
-            pending.outgoing.notifyEveryone = true
-        } else if (asksAboutEveryone(error)) {
+        if (asksAboutEveryone(error) && !isRetry) {
             pendingSlackSends.delete(localId)
             dropSlackLocal(localId, pending.channelId)
             throw new EveryoneConfirmNeeded()
@@ -1558,11 +1563,12 @@ async function deliverSlackLocal(localId: number, isRetry = false) {
         if (failed) {
             failed.local_state = "failed"
             failed.local_error = firstProblemOf(error)
+            failed.local_asks_everyone = asksAboutEveryone(error)
         }
     }
 }
 
-export const retrySlackLocalMessage = (localId: number) => deliverSlackLocal(localId, true)
+export const retrySlackLocalMessage = (localId: number, notifyEveryone = false) => deliverSlackLocal(localId, true, notifyEveryone)
 
 export function discardSlackLocalMessage(channelId: number, message: SlackMessage) {
     pendingSlackSends.delete(message.id)
@@ -1608,6 +1614,10 @@ async function deliverLocal(localId: number, isRetry = false) {
     } catch (error) {
         if (error instanceof EveryoneConfirmNeeded) {
             throw error
+        }
+        if (nowGoesToSlack(error)) {
+            delete verba.directRoutes[pending.ulid]
+            void refreshDirectRoute(pending.ulid).catch(() => undefined)
         }
         const failed = localMessage(localId, pending.ulid)
         if (failed) {
@@ -1662,15 +1672,15 @@ export async function react(message: Message, emoji: string) {
     mergeMessage(await toggleReaction(message.id, emoji))
 }
 
-export async function forward(message: Message, conversationUlid: string) {
-    const answer = await forwardMessage(message.id, conversationUlid)
+export async function forward(message: Message, conversationUlid: string, key: string) {
+    const answer = await forwardMessage(message.id, conversationUlid, key)
     if (answer.sends_to !== "slack") {
         receiveMessage(answer.data)
     }
 }
 
-export async function forwardSlack(channelId: number, ts: string, conversationUlid: string) {
-    const answer = await forwardSlackMessage(channelId, ts, conversationUlid)
+export async function forwardSlack(channelId: number, ts: string, conversationUlid: string, key: string) {
+    const answer = await forwardSlackMessage(channelId, ts, conversationUlid, key)
     if (answer.sends_to !== "slack" && answer.message) {
         receiveMessage(answer.message)
     }
@@ -1916,6 +1926,51 @@ export function markTargetRead(target: ChatTarget | null) {
 export const markActiveRead = () => {
     if (isChatSection(verba.section)) {
         markTargetRead(verba.active)
+    }
+}
+
+export function hasSomethingUnreadIn(section: "ops" | "verbs" | "desks"): boolean {
+    return verba.conversations.some((conversation) => sectionOfConversation(conversation) === section && (conversation.unread_count > 0 || conversation.has_mention))
+        || (section !== "ops" && allDesks.value.some((desk) => directDeskIds.value.has(desk.id) === (section === "verbs") && (desk.unread_count > 0 || desk.unread_mentions > 0)))
+}
+
+export type ReadableSection = "ops" | "verbs" | "desks" | "activity" | "calls"
+
+export async function markSectionRead(section: ReadableSection) {
+    if (section === "activity") {
+        verba.activityUnread = 0
+        await markActivitySeen().catch(() => undefined)
+        await refreshActivityUnread().catch(() => undefined)
+        return
+    }
+    if (section === "calls") {
+        verba.missedCalls = 0
+        await markCallsSeen().catch(() => undefined)
+        await refreshActivityUnread().catch(() => undefined)
+        return
+    }
+    const unreadConversations = verba.conversations.filter((conversation) => sectionOfConversation(conversation) === section && (conversation.unread_count > 0 || conversation.has_mention))
+    unreadConversations.forEach((conversation) => {
+        keptUnread.delete(keptUnreadKey({ kind: "verba", ulid: conversation.ulid }))
+        clearUnread(conversation)
+    })
+    const isDirectSection = section === "verbs"
+    const desks = section === "ops" ? [] : allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) === isDirectSection && (desk.unread_count > 0 || desk.unread_mentions > 0))
+    desks.forEach((desk) => {
+        keptUnread.delete(keptUnreadKey({ kind: "slack", id: desk.id }))
+        desk.unread_count = 0
+        desk.unread_mentions = 0
+    })
+    let failed = false
+    const noteFailure = () => { failed = true }
+    await Promise.all([
+        ...unreadConversations.map((conversation) => markConversationRead(conversation.ulid).then(refreshActivityUnreadSoon).catch(noteFailure)),
+        ...(isDirectSection ? desks.map((desk) => markSlackRead(desk.id).then(refreshActivityUnreadSoon).catch(noteFailure)) : []),
+        section === "desks" && desks.length ? markAllSlackRead().catch(noteFailure) : Promise.resolve(),
+    ])
+    if (failed) {
+        reloadConversationsSoon()
+        reloadDesksSoon()
     }
 }
 

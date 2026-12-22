@@ -183,6 +183,11 @@ class VerbaChatViewModel(
         viewModelScope.launch { loadSlack() }
     }
 
+    private suspend fun reloadRoute() {
+        loadConversation()
+        loadSlack()
+    }
+
     private suspend fun loadSlack(beforeTs: String? = null) {
         val conversation = mutableState.value.conversation ?: return
         if (!VerbaDirectSlackRules.wantsSlack(conversation.isDirect, conversation.isSlackAttached, conversation.isOps)) {
@@ -363,6 +368,9 @@ class VerbaChatViewModel(
             val largest = parcel.attachments.maxBy { it.upload.sizeBytes ?: 0L }.upload
             return VerbaDelivery.DoesNotFit(fitted.copy(tooBig = VerbaTooBig(largest.name, largest.maxBytes)))
         }
+        if (VerbaDirectSlackRules.hasRouteMoved(result, parcel.parentId)) {
+            reloadRoute()
+        }
         return watched(result)
     }
 
@@ -389,22 +397,29 @@ class VerbaChatViewModel(
         }
     }
 
-    fun forward(message: VerbaMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
-        drafts.work.launch { onDone(changeOutcomeOf(client.forward(message.id, conversationUlid))) }
+    fun forward(message: VerbaMessage, conversationUlid: String, keys: VerbaForwardKeys, onDone: (VerbaChangeOutcome) -> Unit) {
+        val key = keys.keyFor(conversationUlid)
+        drafts.work.launch {
+            val result = client.forward(message.id, conversationUlid, key)
+            keys.settle(conversationUlid, result)
+            onDone(changeOutcomeOf(result))
+        }
     }
 
     fun canForwardSlackHalf(message: VerbaMessage): Boolean =
         mutableState.value.slack?.channelId != null && slackMessageOf(message)?.let(VerbaSlackRules::canForward) == true
 
-    fun forwardSlackHalf(message: VerbaMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
+    fun forwardSlackHalf(message: VerbaMessage, conversationUlid: String, keys: VerbaForwardKeys, onDone: (VerbaChangeOutcome) -> Unit) {
         val slackMessage = slackMessageOf(message)
         val channelId = mutableState.value.slack?.channelId
         if (slackMessage == null || channelId == null) {
             onDone(VerbaChangeOutcome.Refused(null))
             return
         }
+        val key = keys.keyFor(conversationUlid)
         drafts.work.launch {
-            val result = client.forwardSlack(channelId, slackMessage.ts, conversationUlid)
+            val result = client.forwardSlack(channelId, slackMessage.ts, conversationUlid, key)
+            keys.settle(conversationUlid, result)
             if (result is GoodsOutResult.Loaded && conversationUlid == ulid) {
                 result.value.addedMessage?.let { absorb(listOf(it)) }
             }
@@ -551,6 +566,9 @@ class VerbaChatViewModel(
                 val result = client.schedule(VerbaSchedulePlace.Conversation(ulid), parcel.text, sendAt, parcel.key, parcel.parentId)
                 if (result is GoodsOutResult.Loaded) {
                     scheduledBook.added(result.value)
+                }
+                if (VerbaDirectSlackRules.hasRouteMoved(result, parcel.parentId)) {
+                    reloadRoute()
                 }
                 watched(result)
             }

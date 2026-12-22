@@ -216,6 +216,7 @@
     <string name="verba_left_group">Je hebt de groep verlaten</string>
     <string name="verba_mute">Dempen</string>
     <string name="verba_muted_label">Gedempt</string>
+    <string name="verba_desk_muted_note">Vermeldingen hier tellen niet mee en sturen geen meldingen.</string>
     <string name="verba_muted_toast">Gedempt</string>
     <string name="verba_open">Openen</string>
     <string name="verba_open_to_everyone">Open voor iedereen</string>

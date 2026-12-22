@@ -338,25 +338,61 @@ struct VerbaDeskOptionsSheet: View {
     let onAddPeople: () -> Void
     let onRename: () -> Void
     let onBookmarks: () -> Void
-    let onAttach: () -> Void
     let onDetach: () -> Void
     let onLeave: () -> Void
     let onArchive: () -> Void
     @Environment(ToastCenter.self) private var toasts
     @State private var isChangingListing = false
+    @State private var isChangingMute = false
     private let store = VerbaStore.shared
+
+    private var options: VerbaAPISlackDeskOptions? {
+        store.deskOptions[chat.id]
+    }
+
+    private var canAddPeople: Bool {
+        options.map { $0.canAddPeople == true } ?? !chat.isPrivateDesk
+    }
+
+    private var canChangeTopic: Bool {
+        options.map { $0.canChangeTopic == true } ?? true
+    }
+
+    private var canRename: Bool {
+        options.map { $0.canRename == true } ?? true
+    }
+
+    private var canMoveToVerba: Bool {
+        options.map { $0.canMoveToVerba == true } ?? store.canDetach(chat)
+    }
+
+    private var canLeave: Bool {
+        options.map { $0.canLeave == true } ?? chat.isMember
+    }
+
+    private var canArchive: Bool {
+        options.map { $0.canArchive == true } ?? true
+    }
 
     var body: some View {
         VerbaSheet(title: "# \(chat.title)") {
-            if chat.isSlack, !chat.isPrivateDesk {
+            if canAddPeople {
                 VerbaSheetRow(systemImage: "person.badge.plus", title: "Add people", action: onAddPeople)
             }
-            VerbaSheetRow(systemImage: "text.bubble", title: "Change topic", action: onChangeTopic)
-            if chat.isSlack {
+            if canChangeTopic {
+                VerbaSheetRow(systemImage: "text.bubble", title: "Change topic", action: onChangeTopic)
                 VerbaSheetRow(systemImage: "text.alignleft", title: "Change description", action: onChangeDescription)
             }
-            VerbaSheetRow(systemImage: "pencil", title: "Rename", action: onRename)
+            if canRename {
+                VerbaSheetRow(systemImage: "pencil", title: "Rename", action: onRename)
+            }
             VerbaSheetRow(systemImage: "bookmark", title: "Bookmarks", action: onBookmarks)
+            if chat.canMuteDesk {
+                VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
+                    toggleMute()
+                }
+                .disabled(isChangingMute)
+            }
             if chat.isPrivateDesk, let isListed = store.deskListed[chat.id] {
                 VerbaSheetRow(systemImage: isListed ? "eye.slash" : "eye", title: isListed ? "Hide its name from the staff" : "Show its name to the staff") {
                     changeListing(to: !isListed)
@@ -367,17 +403,29 @@ struct VerbaDeskOptionsSheet: View {
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.leading, 38)
             }
-            if chat.canAttachSlack {
-                VerbaSheetRow(systemImage: "link", title: "Connect to Slack", action: onAttach)
-            }
-            if store.canDetach(chat) {
+            if canMoveToVerba {
                 VerbaSheetRow(systemImage: "arrow.right", title: "Move to Verba", action: onDetach)
             }
-            VerbaSheetDivider()
-            if chat.isMember {
+            if canLeave || canArchive {
+                VerbaSheetDivider()
+            }
+            if canLeave {
                 VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave (chat)", action: onLeave)
             }
-            VerbaSheetRow(systemImage: "archivebox", title: "Archive", tint: Color(hex: 0xB4233F), action: onArchive)
+            if canArchive {
+                VerbaSheetRow(systemImage: "archivebox", title: "Archive", tint: Color(hex: 0xB4233F), action: onArchive)
+            }
+        }
+    }
+
+    private func toggleMute() {
+        isChangingMute = true
+        Task {
+            let problem = await store.toggleDeskMute(chat.id)
+            isChangingMute = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+            }
         }
     }
 
@@ -390,6 +438,30 @@ struct VerbaDeskOptionsSheet: View {
                 toasts.show(problem, tone: .danger)
             } else {
                 toasts.show(isListed ? "The staff can now see its name" : "Its name is hidden again")
+            }
+        }
+    }
+}
+
+struct VerbaKeptDeskOptionsSheet: View {
+    let chat: VerbaChat
+    let onAttach: () -> Void
+    let onLeave: () -> Void
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "# \(chat.title)") {
+            if chat.canAttachSlack {
+                VerbaSheetRow(systemImage: "link", title: "Connect to Slack", action: onAttach)
+            }
+            if chat.canMute {
+                VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
+                    store.toggleMute(chat.id)
+                }
+            }
+            if chat.isMember {
+                VerbaSheetDivider()
+                VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave (chat)", action: onLeave)
             }
         }
     }

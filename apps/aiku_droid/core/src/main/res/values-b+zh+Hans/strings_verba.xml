@@ -214,6 +214,7 @@
     <string name="verba_left_group">你已退出群组</string>
     <string name="verba_mute">静音</string>
     <string name="verba_muted_label">已静音</string>
+    <string name="verba_desk_muted_note">此处的提及不计数，也不会发送通知。</string>
     <string name="verba_muted_toast">已静音</string>
     <string name="verba_open">打开</string>
     <string name="verba_open_to_everyone">对所有人开放</string>

@@ -214,6 +214,7 @@
     <string name="verba_left_group">Anda keluar dari grup</string>
     <string name="verba_mute">Bisukan</string>
     <string name="verba_muted_label">Dibisukan</string>
+    <string name="verba_desk_muted_note">Sebutan di sini tidak dihitung dan tidak mengirim notifikasi.</string>
     <string name="verba_muted_toast">Dibisukan</string>
     <string name="verba_open">Buka</string>
     <string name="verba_open_to_everyone">Terbuka untuk semua</string>

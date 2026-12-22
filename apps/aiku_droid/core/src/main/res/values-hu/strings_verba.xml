@@ -216,6 +216,7 @@
     <string name="verba_left_group">Kiléptél a csoportból</string>
     <string name="verba_mute">Némítás</string>
     <string name="verba_muted_label">Némítva</string>
+    <string name="verba_desk_muted_note">Az itteni említések nem számítanak, és nem küldenek értesítést.</string>
     <string name="verba_muted_toast">Némítva</string>
     <string name="verba_open">Megnyitás</string>
     <string name="verba_open_to_everyone">Mindenki számára nyitott</string>

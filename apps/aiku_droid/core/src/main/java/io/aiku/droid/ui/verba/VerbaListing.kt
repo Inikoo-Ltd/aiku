@@ -110,8 +110,21 @@ sealed interface VerbaOwnRead {
 class VerbaFront(
     private val dismissReadNotifications: (shownBefore: Long, isRead: (tag: String) -> Boolean) -> Unit = { _, _ -> },
     private val dismissThreadNotifications: (threadKey: String) -> Unit = {},
+    private val keptMutedDesks: () -> Set<Long> = { emptySet() },
+    private val keepMutedDesks: (Set<Long>) -> Unit = {},
     private val dismissNotification: (tag: String) -> Unit = {},
 ) {
+
+    val mutedDesks: Set<Long> get() = keptMutedDesks()
+
+    fun muteDesks(channelIds: Set<Long>) {
+        val kept = keptMutedDesks()
+        if (channelIds == kept) {
+            return
+        }
+        keepMutedDesks(channelIds)
+        dismiss(VerbaPushTags.of((channelIds - kept).map(VerbaChatKeys::slack)))
+    }
 
     @Volatile
     private var openKey: String? = null

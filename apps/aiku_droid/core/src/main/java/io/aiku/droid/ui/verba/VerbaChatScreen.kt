@@ -501,8 +501,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         VerbaForwardSheet(
             hub = hub,
             myId = myId,
-            onPick = { target, onDone ->
-                if (VerbaDirectSlackRules.isSlackHalf(message.id)) chat.forwardSlackHalf(message, target.ulid, onDone) else chat.forward(message, target.ulid, onDone)
+            onPick = { target, keys, onDone ->
+                if (VerbaDirectSlackRules.isSlackHalf(message.id)) chat.forwardSlackHalf(message, target.ulid, keys, onDone) else chat.forward(message, target.ulid, keys, onDone)
             },
             onDismiss = { forwardFor = null },
         )
@@ -1292,9 +1292,11 @@ fun VerbaSheetAction(icon: Int, label: String, onClick: () -> Unit, tint: Color 
 }
 
 @Composable
-fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation, (VerbaChangeOutcome) -> Unit) -> Unit, onDismiss: () -> Unit) {
+fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation, VerbaForwardKeys, (VerbaChangeOutcome) -> Unit) -> Unit, onDismiss: () -> Unit) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
+    val keys = remember { VerbaForwardKeys() }
+    var sendingTo by remember { mutableStateOf<String?>(null) }
     var query by remember { mutableStateOf("") }
     val targets = hub.conversations.filter { it.myLeftAt == null && !it.isAlertsFeed }
     AikuBottomSheet(title = stringResource(R.string.verba_forward_title), onDismiss = onDismiss) {
@@ -1309,13 +1311,20 @@ fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation
                     icon = if (conversation.isDirect) R.drawable.ic_ui_person else if (conversation.isOps) R.drawable.ic_ui_chat else R.drawable.ic_verba_hashtag,
                     label = title,
                     onClick = {
-                        onPick(conversation) { outcome ->
+                        if (sendingTo != null) {
+                            return@VerbaSheetAction
+                        }
+                        sendingTo = conversation.ulid
+                        onPick(conversation, keys) { outcome ->
+                            sendingTo = null
                             when (outcome) {
-                                VerbaChangeOutcome.Done -> toasts.show(resources.getString(R.string.verba_forwarded_toast), ToastKind.Success)
+                                VerbaChangeOutcome.Done -> {
+                                    toasts.show(resources.getString(R.string.verba_forwarded_toast), ToastKind.Success)
+                                    onDismiss()
+                                }
                                 is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_forward_failed), ToastKind.Error)
                             }
                         }
-                        onDismiss()
                     },
                 )
             }

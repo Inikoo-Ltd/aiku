@@ -59,6 +59,7 @@ final class VerbaStore {
     private(set) var deskPurposes: [String: String] = [:]
     private(set) var deskInvitees: [String: [VerbaSlackInvitee]] = [:]
     private(set) var deskWriteReasons: [String: String] = [:]
+    private(set) var deskOptions: [String: VerbaAPISlackDeskOptions] = [:]
     private(set) var directGaps: [String: VerbaAPIDirectGaps] = [:]
     private var slackIDByUserID: [Int: String]?
     var callsEnabled = true
@@ -122,6 +123,10 @@ final class VerbaStore {
     private(set) var identity: VerbaRemoteIdentity?
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
+    private var mutedDeskIDs: [Int] = []
+    private var deskMuteTask: Task<Void, Never>?
+    private var waitingDeskMuteSaves = 0
+    private var deskMuteChanges = 0
     private(set) var slackLiveChannels: [String] = []
     private var latestSlackTS: [String: String] = [:]
     private var slackDirectChannelIDs: [Int: Int] = [:]
@@ -194,6 +199,7 @@ final class VerbaStore {
         isLoading = true
         defer { isLoading = false }
         let changesBefore = settingsChanges
+        let deskMuteChangesBefore = deskMuteChanges
         let startedAt = refreshStartedAt
         do {
             async let settingsAnswer = api.settings()
@@ -214,7 +220,7 @@ final class VerbaStore {
             let directUnread = await directUnreadAnswer
             let counts = await countsAnswer
             guard !isForgotten else { return }
-            apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks, slackDirectUnread: directUnread)
+            apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks, slackDirectUnread: directUnread, deskMuteChangesBefore: deskMuteChangesBefore)
             if let counts {
                 apply(counts: counts)
             }
@@ -273,10 +279,14 @@ final class VerbaStore {
         }
     }
 
-    private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, slackDirectUnread: [Int: VerbaAPISlackDirectUnread]?) {
+    private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, slackDirectUnread: [Int: VerbaAPISlackDirectUnread]?, deskMuteChangesBefore: Int) {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId, languageID: settings.languageId)
         self.identity = identity
         starredKeys = settings.starred ?? []
+        let isDeskMuteAnswerFresh = deskMuteChangesBefore == deskMuteChanges && waitingDeskMuteSaves == 0
+        if isDeskMuteAnswerFresh {
+            mutedDeskIDs = settings.mutedDesks ?? []
+        }
         confirmedCategories = settings.categories ?? confirmedCategories
         if waitingCategorySaves == 0 {
             chatCategories = confirmedCategories
@@ -347,6 +357,15 @@ final class VerbaStore {
         chats = (conversationChats + slackChats)
             .filter { seen.insert($0.id).inserted }
             .map { chat in earlier[chat.id].map(chat.keepingLoadedDetails) ?? chat }
+        let mutedDesks = Set(mutedDeskIDs)
+        for index in chats.indices where chats[index].canMuteDesk {
+            guard let channelID = chats[index].slackChannelID else { continue }
+            if mutedDesks.contains(channelID) {
+                chats[index].isMuted = true
+            } else if !isDeskMuteAnswerFresh {
+                chats[index].isMuted = false
+            }
+        }
         let slackUnreadByPerson = Dictionary((slackDirectUnread ?? [:]).map { (identity.local($0.key), $0.value.count ?? 0) }, uniquingKeysWith: +)
         for index in chats.indices {
             guard let personID = chats[index].directPersonID else { continue }
@@ -475,6 +494,7 @@ final class VerbaStore {
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
                 keepWrite(answer.channel?.write, of: chatID)
                 deskListed[chatID] = answer.channel?.isListed
+                deskOptions[chatID] = answer.channel?.options
                 deskTopics[chatID] = answer.channel?.topic ?? ""
                 deskPurposes[chatID] = answer.channel?.purpose ?? ""
                 deskWriteReasons[chatID] = answer.channel?.write?.standIn == true ? nil : answer.channel?.write?.reason
@@ -1388,7 +1408,7 @@ final class VerbaStore {
     }
 
     func setListed(_ isListed: Bool, in chatID: String) async -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         do {
             try await api.setDeskListed(channelID: channelID, isListed: isListed)
             deskListed[chatID] = isListed
@@ -1413,7 +1433,7 @@ final class VerbaStore {
     func saveBookmark(_ bookmarkID: Int?, title: String, link: String, emoji: String, in chatID: String) async -> String? {
         let typed = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
         let emoji = typed.isEmpty ? nil : typed
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let link = link.trimmingCharacters(in: .whitespacesAndNewlines)
         return await changeBookmarks(in: chatID) { api in
@@ -1426,7 +1446,7 @@ final class VerbaStore {
     }
 
     func removeBookmark(_ bookmarkID: Int, in chatID: String) async -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         return await changeBookmarks(in: chatID) { try await $0.removeBookmark(channelID: channelID, bookmarkID: bookmarkID) }
     }
 
@@ -1701,6 +1721,36 @@ final class VerbaStore {
                 update(chatID) { $0.isMuted = chat.isMuted }
             }
         }
+    }
+
+    func toggleDeskMute(_ chatID: String) async -> String? {
+        guard let chat = chat(chatID), chat.canMuteDesk, let channelID = chat.slackChannelID else { return nil }
+        let isMuted = !chat.isMuted
+        mutedDeskIDs = mutedDeskIDs.filter { $0 != channelID } + (isMuted ? [channelID] : [])
+        deskMuteChanges += 1
+        let muted = mutedDeskIDs
+        update(chatID) { $0.isMuted = isMuted }
+        waitingDeskMuteSaves += 1
+        let previous = deskMuteTask
+        let api = api
+        let saving = Task<String?, Never> {
+            await previous?.value
+            do {
+                try await api.updateMutedDesks(muted)
+                return nil
+            } catch {
+                return error.shownReason(orElse: L10n.text("Not saved, try again later"))
+            }
+        }
+        deskMuteTask = Task { _ = await saving.value }
+        let problem = await saving.value
+        waitingDeskMuteSaves -= 1
+        if problem != nil {
+            mutedDeskIDs = mutedDeskIDs.filter { $0 != channelID } + (chat.isMuted ? [channelID] : [])
+            deskMuteChanges += 1
+            update(chatID) { $0.isMuted = chat.isMuted }
+        }
+        return problem
     }
 
     func toggleWatching(_ chatID: String) {
@@ -2108,8 +2158,12 @@ final class VerbaStore {
         await changeDesk(slackChannelID, operation: "join") { $0.isMember = true }
     }
 
+    static var notInSlack: String {
+        L10n.text("This V·Desk is not in Slack.")
+    }
+
     func leaveDesk(_ chatID: String) async -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         return await changeDesk(channelID, operation: "leave") {
             $0.isMember = false
             $0.isStarred = false
@@ -2118,13 +2172,14 @@ final class VerbaStore {
 
     func renameDesk(_ chatID: String, to name: String) async -> String? {
         let title = Self.deskName(name)
-        guard !title.isEmpty, let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard !title.isEmpty else { return L10n.text("Give the V·Desk a name.") }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         return await changeDesk(channelID, operation: "rename", name: title) { $0.title = title }
     }
 
     func changeDeskTopic(_ chatID: String, to topic: String) async -> String? {
         let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         let failure = await changeDesk(channelID, operation: "topic", text: trimmed) { $0.topic = trimmed.isEmpty ? nil : trimmed }
         if failure == nil { deskTopics[chatID] = trimmed }
         return failure
@@ -2132,7 +2187,7 @@ final class VerbaStore {
 
     func changeDeskPurpose(_ chatID: String, to purpose: String) async -> String? {
         let trimmed = purpose.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         let hasTopic = !(deskTopics[chatID] ?? "").isEmpty
         let failure = await changeDesk(channelID, operation: "purpose", text: trimmed) { if !hasTopic { $0.topic = trimmed.isEmpty ? nil : trimmed } }
         if failure == nil { deskPurposes[chatID] = trimmed }
@@ -2140,7 +2195,7 @@ final class VerbaStore {
     }
 
     func inviteToDesk(_ chatID: String, slackUserIDs: [String]) async -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         return await changeDesk(channelID, operation: "invite", slackUserIDs: slackUserIDs) { _ in }
     }
 
@@ -2172,7 +2227,7 @@ final class VerbaStore {
     }
 
     func detachFromSlack(_ chatID: String) async -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         do {
             try await api.detach(slackChannelID: channelID)
             return nil
@@ -2182,7 +2237,7 @@ final class VerbaStore {
     }
 
     func archiveDesk(_ chatID: String) async -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        guard let channelID = chat(chatID)?.slackChannelID else { return Self.notInSlack }
         return await changeDesk(channelID, operation: "archive") { $0.isArchived = true }
     }
 
@@ -2516,8 +2571,16 @@ final class VerbaStore {
             } catch {
                 setDelivery(.failed, of: localID, in: chatID)
                 noteUnsent(error, messageID: localID, in: chatID)
+                if error.isMovedToSlack, parentID == nil {
+                    await reloadRoute(of: chatID)
+                }
             }
         }
+    }
+
+    private func reloadRoute(of chatID: String) async {
+        guard let chat = chat(chatID), chat.sharesSlack, let ulid = chat.ulid, let identity, let page = try? await api.directSlackMessages(ulid: ulid) else { return }
+        _ = directSlackRows(page, in: chatID, identity: identity)
     }
 
     private func sendToSlack(_ outgoing: VerbaOutgoing, channelID: Int, threadTS: String?, in chatID: String) async throws {
@@ -2666,16 +2729,16 @@ final class VerbaStore {
         chats.filter { $0.kind != .alerts && $0.ulid != nil && $0.isMember && !$0.isArchived }
     }
 
-    func forward(_ message: VerbaMessage, from sourceChatID: String, to chatID: String) async -> String? {
+    func forward(_ message: VerbaMessage, from sourceChatID: String, to chatID: String, key: String) async -> String? {
         let refusal = L10n.text("The message was not forwarded")
         guard let ulid = chat(chatID)?.ulid else { return refusal }
         do {
             if message.isSlack {
                 guard canForwardSlack(message, in: sourceChatID), let source = slackForwardSource(message.id, in: sourceChatID) else { return refusal }
-                try await api.forwardSlack(channelID: source.channelID, ts: source.ts, to: ulid)
+                try await api.forwardSlack(channelID: source.channelID, ts: source.ts, to: ulid, key: key)
             } else {
                 guard message.id > 0 else { return refusal }
-                try await api.forward(messageID: message.id, to: ulid)
+                try await api.forward(messageID: message.id, to: ulid, key: key)
             }
             return nil
         } catch {

@@ -45,7 +45,7 @@ object VerbaLive {
         else -> false
     }
 
-    fun counted(desks: VerbaSlackDesks, data: String, myId: Long, readingKey: String?): VerbaSlackDesks? {
+    fun counted(desks: VerbaSlackDesks, data: String, myId: Long, readingKey: String?, mutedDeskIds: Set<Long> = emptySet()): VerbaSlackDesks? {
         val payload = payloadOf(data) ?: return null
         val channelId = (payload["channel_id"] as? JsonPrimitive)?.longOrNull
         val message = payload["message"] as? JsonObject
@@ -67,7 +67,7 @@ object VerbaLive {
                 isMine || channel.starKey == readingKey -> channel.copy(lastMessageAt = text("sent_at") ?: channel.lastMessageAt)
                 else -> channel.copy(
                     unread = channel.unread + 1,
-                    mentions = channel.mentions + if (isMention && channel.countsMentions && !channel.isMuted) 1 else 0,
+                    mentions = channel.mentions + if (isMention && channel.countsMentions && !VerbaDeskMutes.isMuted(channel, mutedDeskIds)) 1 else 0,
                     lastMessageAt = text("sent_at") ?: channel.lastMessageAt,
                 )
             }
@@ -76,7 +76,7 @@ object VerbaLive {
     }
 
     @Serializable
-    data class ChatLists(val starred: List<String>, val categories: List<VerbaChatCategory>)
+    data class ChatLists(val starred: List<String>, val categories: List<VerbaChatCategory>, val muted: List<Long>? = null)
 
     fun chatLists(data: String): ChatLists? = runCatching { VerbaJson.json.decodeFromString<ChatLists>(data) }.getOrNull()
 

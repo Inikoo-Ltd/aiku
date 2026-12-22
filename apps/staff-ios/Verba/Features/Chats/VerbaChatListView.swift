@@ -394,6 +394,16 @@ struct VerbaChatListView: View {
                     actionsChat = nil
                 }
             }
+            if chat.canMuteDesk {
+                VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
+                    actionsChat = nil
+                    Task {
+                        if let problem = await store.toggleDeskMute(chat.id) {
+                            toasts.show(problem, tone: .danger)
+                        }
+                    }
+                }
+            }
             if chat.ulid != nil || chat.slackChannelID != nil {
                 VerbaSheetRow(systemImage: "paintpalette", title: "Wallpaper for this chat") {
                     actionsChat = nil

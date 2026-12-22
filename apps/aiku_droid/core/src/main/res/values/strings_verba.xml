@@ -216,6 +216,7 @@
     <string name="verba_left_group">You left the group</string>
     <string name="verba_mute">Mute</string>
     <string name="verba_muted_label">Muted</string>
+    <string name="verba_desk_muted_note">Mentions here don\'t count or send notifications.</string>
     <string name="verba_muted_toast">Muted</string>
     <string name="verba_open">Open</string>
     <string name="verba_open_to_everyone">Open to everyone</string>

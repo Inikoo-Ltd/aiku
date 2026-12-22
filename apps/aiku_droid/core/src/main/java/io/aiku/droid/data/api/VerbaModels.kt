@@ -302,6 +302,7 @@ data class VerbaSettings(
     @SerialName("chat_auto_translate") val isAutoTranslate: Boolean = true,
     val starred: List<String> = emptyList(),
     val categories: List<VerbaChatCategory> = emptyList(),
+    @SerialName("muted_desks") val mutedDesks: List<Long> = emptyList(),
     val nicknames: Map<String, String> = emptyMap(),
     @SerialName("calls_enabled") val isCallsEnabled: Boolean = false,
     val timezone: String? = null,
@@ -443,6 +444,18 @@ data class VerbaSlackChannelHeader(
     @SerialName("pinned_count") val pinnedCount: Int = 0,
     val wallpaper: VerbaWallpaper? = null,
     @SerialName("wallpaper_is_set") val isWallpaperSet: Boolean = false,
+    val options: VerbaSlackDeskAllowed? = null,
+)
+
+@Serializable
+data class VerbaSlackDeskAllowed(
+    @SerialName("can_add_people") val canAddPeople: Boolean = false,
+    @SerialName("can_change_topic") val canChangeTopic: Boolean = false,
+    @SerialName("can_rename") val canRename: Boolean = false,
+    @SerialName("can_leave") val canLeave: Boolean = false,
+    @SerialName("can_archive") val canArchive: Boolean = false,
+    @SerialName("can_join") val canJoin: Boolean = false,
+    @SerialName("can_move_to_verba") val canMoveToVerba: Boolean = false,
 )
 
 @Serializable

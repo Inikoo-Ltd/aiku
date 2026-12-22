@@ -37,6 +37,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
@@ -61,6 +64,14 @@ data class VerbaHubState(
     val starred: Set<String> get() = settings?.starred?.toSet().orEmpty()
 
     val categories: List<VerbaChatCategory> get() = settings?.categories.orEmpty()
+
+    val mutedDeskIds: Set<Long> by lazy { VerbaDeskMutes.idsOf(settings?.mutedDesks.orEmpty(), desks) }
+
+    fun isDeskMuted(channelId: Long): Boolean = channelId in mutedDeskIds
+
+    fun isDeskMuted(channel: VerbaSlackChannel): Boolean = VerbaDeskMutes.isMuted(channel, mutedDeskIds)
+
+    fun deskBadgeOf(channel: VerbaSlackChannel): Int = VerbaDeskMutes.badgeOf(channel, mutedDeskIds)
 
     fun categoriesIn(section: String): List<VerbaChatCategory> = VerbaChatCategoryRules.inSection(categories, section)
 
@@ -104,7 +115,7 @@ data class VerbaHubState(
     fun presenceOf(userId: Long, nowEpochSeconds: Long): VerbaPresence = coworker(userId)?.presence(nowEpochSeconds) ?: VerbaPresence.Offline
 
     fun badgeOf(conversation: VerbaConversation): Int =
-        if (conversation.isMuted) 0 else conversation.badge + (slackDirectOf(conversation)?.badge ?: 0)
+        if (conversation.isMuted) 0 else conversation.badge + (slackDirectOf(conversation)?.let(::deskBadgeOf) ?: 0)
 
     fun isUnread(conversation: VerbaConversation): Boolean = conversation.isUnread || slackDirectOf(conversation)?.isUnread == true
 
@@ -112,9 +123,9 @@ data class VerbaHubState(
 
     val unreadOps: Int get() = opsConversations.sumOf { badgeOf(it) }
 
-    val unreadVerbs: Int get() = verbConversations.sumOf { badgeOf(it) } + separateDirects.sumOf { it.badge }
+    val unreadVerbs: Int get() = verbConversations.sumOf { badgeOf(it) } + separateDirects.sumOf(::deskBadgeOf)
 
-    val unreadDesks: Int get() = deskConversations.sumOf { badgeOf(it) } + deskChannels.sumOf { it.badge }
+    val unreadDesks: Int get() = deskConversations.sumOf { badgeOf(it) } + deskChannels.sumOf(::deskBadgeOf)
 
     fun nameOf(userId: Long?, name: String): String {
         val known = userId ?: coworkers.filter { it.name == name }.singleOrNull()?.id
@@ -148,6 +159,7 @@ interface VerbaHubController {
     fun dropConversation(ulid: String) = Unit
     fun updateSlackChannel(channelId: Long, change: (VerbaSlackChannel) -> VerbaSlackChannel) = Unit
     fun saveCategories(next: List<VerbaChatCategory>, onRefused: (reason: String?) -> Unit = {}) = Unit
+    fun setDeskMuted(channelId: Long, isMuted: Boolean, onDone: (VerbaChangeOutcome) -> Unit = {}) = Unit
     fun markAllRead(section: String, onFailed: () -> Unit = {}) = Unit
     fun refreshDesks() = Unit
     fun onSlackMessage(data: String) = Unit
@@ -213,6 +225,16 @@ class VerbaHubViewModel(
     private var keptUnread: Set<String> = emptySet()
     private val countedSlackMessages = ArrayDeque<String>()
 
+    init {
+        viewModelScope.launch {
+            mutableState
+                .filter { it.settings != null && it.hasLoaded }
+                .map { it.mutedDeskIds }
+                .distinctUntilChanged()
+                .collect(front::muteDesks)
+        }
+    }
+
     override fun openChat(key: String, isReading: Boolean) {
         val keys = VerbaReading.keysReadWith(mutableState.value, key)
         front.open(key, VerbaPushTags.of(keys))
@@ -274,7 +296,12 @@ class VerbaHubViewModel(
             refresh()
             return
         }
-        mutableState.update { state -> state.copy(settings = state.settings?.let { keepingWaitingSaves(it.copy(starred = lists.starred, categories = lists.categories)) }) }
+        mutableState.update { state ->
+            state.copy(settings = state.settings?.let { keepingWaitingSaves(it.copy(starred = lists.starred, categories = lists.categories, mutedDesks = lists.muted ?: it.mutedDesks)) })
+        }
+        if (lists.muted != null) {
+            refreshDesks()
+        }
     }
 
     override fun onSlackMessage(data: String) {
@@ -283,7 +310,7 @@ class VerbaHubViewModel(
         if (key in countedSlackMessages) {
             return
         }
-        val desks = VerbaLive.counted(hub.desks, data, hub.myId, readingKey)
+        val desks = VerbaLive.counted(hub.desks, data, hub.myId, readingKey, hub.mutedDeskIds)
         if (desks == null) {
             refreshDesks()
             return
@@ -399,6 +426,42 @@ class VerbaHubViewModel(
     private var waitingStarSaves = 0
     private val starSaves = Mutex()
 
+    private var waitingMuteSaves = 0
+    private val muteSaves = Mutex()
+
+    override fun setDeskMuted(channelId: Long, isMuted: Boolean, onDone: (VerbaChangeOutcome) -> Unit) {
+        if (mutableState.value.settings == null) {
+            onDone(VerbaChangeOutcome.Refused(null))
+            return
+        }
+        localChanges++
+        waitingMuteSaves++
+        mutableState.update { VerbaDeskMutes.applied(it, channelId, isMuted) }
+        viewModelScope.launch {
+            val result = muteSaves.withLock {
+                val latest = mutableState.value.settings?.mutedDesks.orEmpty()
+                client.updateSettings(buildJsonObject { put(VerbaDeskMutes.SETTING, JsonArray(latest.map { JsonPrimitive(it) })) })
+            }
+            if (result is GoodsOutResult.Loaded) {
+                waitingMuteSaves--
+                mutableState.update { it.copy(settings = keepingWaitingSaves(result.value)) }
+            } else {
+                val fresh = (client.settings() as? GoodsOutResult.Loaded)?.value
+                waitingMuteSaves--
+                localChanges++
+                mutableState.update { state ->
+                    when {
+                        waitingMuteSaves > 0 -> state
+                        fresh != null -> VerbaDeskMutes.reloaded(state.copy(settings = keepingWaitingSaves(fresh)), channelId)
+                        else -> VerbaDeskMutes.applied(state, channelId, !isMuted)
+                    }
+                }
+                refreshDesks()
+            }
+            onDone(VerbaChatViewModel.changeOutcomeOf(result))
+        }
+    }
+
     override fun saveSettings(changes: JsonObject, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             when (val result = client.updateSettings(changes)) {
@@ -453,7 +516,8 @@ class VerbaHubViewModel(
 
     private fun keepingWaitingSaves(fresh: VerbaSettings): VerbaSettings {
         val starred = if (waitingStarSaves == 0) fresh.starred else mutableState.value.settings?.starred ?: fresh.starred
-        return keepingWaitingCategories(fresh.copy(starred = starred))
+        val mutedDesks = if (waitingMuteSaves == 0) fresh.mutedDesks else mutableState.value.settings?.mutedDesks ?: fresh.mutedDesks
+        return keepingWaitingCategories(fresh.copy(starred = starred, mutedDesks = mutedDesks))
     }
 
     private fun keepingWaitingCategories(fresh: VerbaSettings): VerbaSettings {
