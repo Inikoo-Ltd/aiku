@@ -52,11 +52,6 @@ class EditTradeUnitFamily extends OrgAction
                                 'label'  => __('Properties'),
                                 'icon'   => 'fa-light fa-fingerprint',
                                 'fields' => [
-                                    // 'code' => [
-                                    //     'type'     => 'input',
-                                    //     'label'    => __('Code'),
-                                    //     'value'    => $tradeUnitFamily->code
-                                    // ],
                                     'name' => [
                                         'type'     => 'input',
                                         'label'    => __('Name'),
