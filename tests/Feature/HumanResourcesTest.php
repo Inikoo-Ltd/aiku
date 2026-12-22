@@ -2534,6 +2534,27 @@ test('changing a leave type records who, the old and the new value, and a save w
     expect($leaveType->audits()->where('event', 'updated')->count())->toBe(1);
 });
 
+test('the leave and overtime type pages list the changes of their own organisation, also of a deleted type', function () {
+    actingAs(createAdminGuest($this->group)->getUser());
+    $code      = 'DH'.rand(10000, 99999);
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => $code,
+        'name'     => 'Deleted later',
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::ANNUAL,
+        'value'    => 1,
+    ]);
+    $this->travel(5)->seconds();
+    \App\Actions\HumanResources\Leave\DeleteLeaveType::make()->action($leaveType);
+
+    $history = fn (string $route) => collect($this->get(route($route, [$this->organisation->slug]))->assertOk()->viewData('page')['props']['history']['data']);
+
+    expect($history('grp.org.hr.leaves.types.index')->where('record', $code)->pluck('event')->all())->toBe(['deleted', 'created'])
+        ->and($history('grp.org.hr.overtime_types.index')->where('auditable_type', '!=', 'OvertimeType'))->toBeEmpty();
+
+    \App\Models\Helpers\Audit::where('auditable_type', 'LeaveType')->where('auditable_id', $leaveType->id)->update(['organisation_id' => null]);
+    expect($history('grp.org.hr.leaves.types.index')->where('record', $code))->toBeEmpty();
+});
+
 test('a leave type value is half a day or a whole number of days', function () {
     $leaveType = StoreLeaveType::make()->action($this->organisation, [
         'code'     => 'HV'.rand(10000, 99999),

@@ -1937,6 +1937,11 @@ test('update announcement', function (Website $website) {
 
     expect($announcement->name)->toBe('updated name')
         ->and($announcement->is_dirty)->toBeTrue();
+
+    UpdateAnnouncement::make()->handle($announcement, ['settings' => ['position' => 'bottom-bar']]);
+    get(route('grp.org.shops.show.web.announcements.show', [$this->organisation->slug, $website->shop->slug, $website->slug, $announcement->ulid, 'tab' => 'history']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('history.data.0.new_values', fn ($values) => collect($values)->get('settings.position') === 'bottom-bar')->etc());
 })->depends('create b2b website');
 
 test('delete announcement', function (Website $website) {
@@ -4108,6 +4113,12 @@ test('UI smoke website dialog GET routes', function (Website $website, WebsiteDi
     get(route('grp.org.shops.show.web.website_dialogs.show', [...$parameters, $websiteDialog->ulid]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Websites/WebsiteDialog'));
+
+    $this->travel(5)->seconds();
+    UpdateWebsiteDialog::make()->action($websiteDialog, ['settings' => [...$websiteDialog->settings, 'display_frequency' => 'once_per_customer']]);
+    get(route('grp.org.shops.show.web.website_dialogs.show', [...$parameters, $websiteDialog->ulid, 'tab' => 'history']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('history.data.0.new_values', ['settings.display_frequency' => 'once_per_customer'])->etc());
     get(route('grp.org.shops.show.web.website_dialogs.edit', [...$parameters, $websiteDialog->ulid]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('EditModel'));

@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Table from '@/Components/Table/Table.vue'
+import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import InputText from 'primevue/inputtext'
@@ -25,6 +26,7 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
     data: any
+    history: object
     categoryOptions: { value: string; label: string }[]
     compensationTypeOptions: { value: string; label: string }[]
 }>()
@@ -223,6 +225,9 @@ const modalTitle = computed(() =>
             </div>
         </template>
     </Table>
+
+    <h2 class="mx-4 mt-8 text-sm font-semibold text-gray-600">{{ ctrans('History of changes') }}</h2>
+    <TableHistories :data="history" tab="history" />
 
     <Modal :isOpen="showCreateModal" @onClose="closeModal" width="w-full max-w-2xl">
         <h2 class="text-lg font-semibold text-gray-800 mb-4">

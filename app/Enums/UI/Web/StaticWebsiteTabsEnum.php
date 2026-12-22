@@ -20,6 +20,7 @@ enum StaticWebsiteTabsEnum: string
     case WEBPAGES = 'webpages';
     case COMPONENTS = 'components';
     case SNAPSHOTS = 'snapshots';
+    case HISTORY = 'history';
 
     public function blueprint(): array
     {
@@ -39,6 +40,12 @@ enum StaticWebsiteTabsEnum: string
             StaticWebsiteTabsEnum::SNAPSHOTS => [
                 'title' => __('Snapshots'),
                 'icon'  => 'fal fa-history',
+            ],
+            StaticWebsiteTabsEnum::HISTORY => [
+                'title' => __('History'),
+                'icon'  => 'fal fa-clock',
+                'type'  => 'icon',
+                'align' => 'right',
             ],
         };
     }

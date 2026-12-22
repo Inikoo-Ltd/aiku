@@ -13,6 +13,7 @@ import { faStop } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import AnnouncementShowcase from './AnnouncementShowcase.vue'
 import TableSnapshots from '@/Components/Tables/TableSnapshots.vue'
+import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 library.add(faMoneyBill, faStop)
 
 
@@ -22,7 +23,7 @@ const props = defineProps<{
     tabs: TSTabs
     showcase?: {}
     snapshots?: {}
-    
+    history?: {}
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -32,7 +33,8 @@ const component = computed(() => {
 
     const components: Component = {
         showcase: AnnouncementShowcase,
-        snapshots: TableSnapshots
+        snapshots: TableSnapshots,
+        history: TableHistories
     }
 
     return components[currentTab.value]

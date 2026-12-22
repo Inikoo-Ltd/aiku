@@ -423,6 +423,17 @@ test('UI show fulfilment shop', function () {
 });
 
 
+test('the fulfilment history tab lists changes to its settings and to its shop', function () {
+    $fulfilment = $this->shop->fulfilment;
+    \App\Actions\Fulfilment\Fulfilment\UpdateFulfilment::make()->action($fulfilment, ['weekly_cut_off_day' => 'Tuesday']);
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($fulfilment->shop, ['name' => 'Renamed for its history']);
+
+    $response = get(route('grp.org.fulfilments.show.operations.dashboard', [$this->organisation->slug, $fulfilment->slug, 'tab' => 'history']))->assertOk();
+    $history  = collect($response->viewData('page')['props']['history']['data']);
+
+    expect($history->pluck('auditable_type')->unique()->sort()->values()->all())->toBe(['Fulfilment', 'Shop']);
+});
+
 test('UI show fulfilment shop customers list', function () {
     $fulfilment = $this->shop->fulfilment;
 

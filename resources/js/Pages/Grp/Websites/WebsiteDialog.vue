@@ -5,6 +5,7 @@ import type { Component } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import TableSnapshots from "@/Components/Tables/TableSnapshots.vue"
+import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import WebsiteDialogShowcase from "./WebsiteDialogShowcase.vue"
 import { useTabChange } from "@/Composables/tab-change"
 import { capitalize } from "@/Composables/capitalize"
@@ -21,6 +22,7 @@ const props = defineProps<{
     tabs: TSTabs
     showcase?: {}
     snapshots?: {}
+    history?: {}
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -30,6 +32,7 @@ const component = computed(() => {
     const components: Record<string, Component> = {
         showcase: WebsiteDialogShowcase,
         snapshots: TableSnapshots,
+        history: TableHistories,
     }
 
     return components[currentTab.value]
