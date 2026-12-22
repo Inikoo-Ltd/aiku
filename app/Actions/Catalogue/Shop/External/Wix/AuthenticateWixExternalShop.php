@@ -3,6 +3,7 @@
 namespace App\Actions\Catalogue\Shop\External\Wix;
 
 use App\Actions\Catalogue\Shop\Traits\WithWixExternalShopApi;
+use App\Actions\Dropshipping\WithSignedConnectToken;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\Catalogue\Shop;
@@ -12,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
@@ -21,8 +21,9 @@ class AuthenticateWixExternalShop
 {
     use AsAction;
     use WithWixExternalShopApi;
+    use WithSignedConnectToken;
 
-    public const array WIX_APPENDED_QUERY = ['appId', 'tenantId', 'instanceId', 'signedInstance'];
+    public const string STATE_PURPOSE = 'wix-external-shop-state';
 
     public function handle(Shop $shop, string $signedInstance): RedirectResponse|string
     {
@@ -125,16 +126,16 @@ class AuthenticateWixExternalShop
 
     public function getInstallUrlForShop(Shop $shop): string
     {
-        $callback = URL::temporarySignedRoute('wix.link_external_shop', now()->addHours(2), [
-            'shop' => $shop->id,
-        ]);
-
-        return $this->getWixInstallUrl($callback);
+        return $this->getWixInstallUrl(route('wix.link_external_shop', [
+            'state' => $this->signConnectToken(self::STATE_PURPOSE, ['shop_id' => $shop->id], 2),
+        ]));
     }
 
-    public function asController(Shop $shop, Request $request): RedirectResponse|string
+    public function asController(Request $request): RedirectResponse|string
     {
-        if (!$request->hasValidSignatureWhileIgnoring(self::WIX_APPENDED_QUERY)) {
+        $shop = Shop::find(Arr::get($this->readConnectToken(self::STATE_PURPOSE, $request->query('state')), 'shop_id'));
+
+        if (!$shop) {
             throw new AccessDeniedHttpException('Invalid Wix install callback');
         }
 

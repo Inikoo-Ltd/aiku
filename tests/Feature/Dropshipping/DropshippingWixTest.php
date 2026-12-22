@@ -6,6 +6,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Catalogue\Shop\External\Wix\AuthenticateWixExternalShop;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
@@ -18,6 +19,7 @@ use App\Actions\Dropshipping\Wix\User\AuthenticateWixAccount;
 use App\Actions\Dropshipping\Wix\User\StoreWixUser;
 use App\Actions\Dropshipping\Wix\Webhooks\HandleWixAppInstanceInstalled;
 use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
+use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dropshipping\WixCatalogVersionEnum;
@@ -30,8 +32,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 beforeAll(function () {
     loadDB();
@@ -96,6 +98,13 @@ test('a Wix order with our products is logged and imported', function () {
     expect($wixUser->debugWebhooks()->count())->toBe(1);
 });
 
+function wixPostInstallationUrl(string $installUrl): string
+{
+    parse_str((string) parse_url($installUrl, PHP_URL_QUERY), $installQuery);
+
+    return $installQuery['postInstallationUrl'];
+}
+
 function wixSignedInstance(string $instanceId): string
 {
     $payload = rtrim(strtr(base64_encode(json_encode(['instanceId' => $instanceId])), '+/', '-_'), '=');
@@ -149,7 +158,7 @@ test('the Wix link callback shows a refusal as a page instead of redirecting bac
     $wixUser  = wixChannel($this->customer);
     $intruder = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
 
-    $callback = URL::temporarySignedRoute('wix.link', now()->addHours(2), ['customer' => $intruder->id]);
+    $callback = wixPostInstallationUrl(AuthenticateWixAccount::make()->redirectToWix($intruder));
 
     $this->get($callback.'&'.http_build_query([
         'instanceId'     => $wixUser->wix_instance_id,
@@ -157,6 +166,42 @@ test('the Wix link callback shows a refusal as a page instead of redirecting bac
     ]))->assertOk()->assertSee(__('This Wix site is already connected to another account. Close the Wix channel in that account, then install the app again.'));
 
     $this->get($callback)->assertOk()->assertSee(__('The Wix installation was not completed'));
+});
+
+test('the Wix install link sends one fixed post-installation URL and names the customer only in a signed state (PRE-204)', function () {
+    $callback = wixPostInstallationUrl(AuthenticateWixAccount::make()->redirectToWix($this->customer));
+    parse_str((string) parse_url($callback, PHP_URL_QUERY), $callbackQuery);
+
+    expect(strtok($callback, '?'))->toBe(route('wix.link'))
+        ->and(array_keys($callbackQuery))->toBe(['state']);
+
+    $this->get($callback)->assertOk()->assertSee(__('The Wix installation was not completed'));
+
+    [$body] = explode('.', $callbackQuery['state'], 2);
+    $this->get(route('wix.link', ['state' => $body.'.forged']))->assertForbidden();
+    $this->get(route('wix.link'))->assertForbidden();
+
+    $this->travel(3)->hours();
+    $this->get($callback)->assertForbidden();
+});
+
+test('the Wix external shop install link sends one fixed post-installation URL and its state names the shop (PRE-204)', function () {
+    expect($this->shop->engine)->not->toBe(ShopEngineEnum::WIX);
+
+    $callback = wixPostInstallationUrl(AuthenticateWixExternalShop::make()->getInstallUrlForShop($this->shop));
+    parse_str((string) parse_url($callback, PHP_URL_QUERY), $callbackQuery);
+
+    expect(strtok($callback, '?'))->toBe(route('wix.link_external_shop'))
+        ->and(array_keys($callbackQuery))->toBe(['state']);
+
+    expect(fn () => $this->withoutExceptionHandling()->get($callback))
+        ->toThrow(AccessDeniedHttpException::class, 'Shop is not a Wix external shop');
+
+    $customerCallback = wixPostInstallationUrl(AuthenticateWixAccount::make()->redirectToWix($this->customer));
+    parse_str((string) parse_url($customerCallback, PHP_URL_QUERY), $customerQuery);
+
+    expect(fn () => $this->withoutExceptionHandling()->get(route('wix.link_external_shop', $customerQuery)))
+        ->toThrow(AccessDeniedHttpException::class, 'Invalid Wix install callback');
 });
 
 test('a Wix instance has one live wix_user, and a closed one does not block a reinstall (PRE-43)', function () {

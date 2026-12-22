@@ -8,6 +8,7 @@ namespace App\Actions\Dropshipping\Wix\User;
 
 use App\Actions\Dropshipping\Wix\Traits\WithWixApiServices;
 use App\Actions\Dropshipping\Wix\Webhooks\HandleWixAppInstanceInstalled;
+use App\Actions\Dropshipping\WithSignedConnectToken;
 use App\Actions\OrgAction;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\WixUser;
@@ -17,7 +18,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -28,6 +28,9 @@ class AuthenticateWixAccount extends OrgAction
     use AsAction;
     use WithAttributes;
     use WithWixApiServices;
+    use WithSignedConnectToken;
+
+    public const string STATE_PURPOSE = 'wix-state';
 
     /**
      * @throws ValidationException
@@ -166,14 +169,10 @@ class AuthenticateWixAccount extends OrgAction
 
     public function redirectToWix(Customer $customer): string
     {
-        $callback = URL::temporarySignedRoute('wix.link', now()->addHours(2), [
-            'customer' => $customer->id,
-        ]);
-
-        return $this->getInstallUrl($callback);
+        return $this->getInstallUrl(route('wix.link', [
+            'state' => $this->signConnectToken(self::STATE_PURPOSE, ['customer_id' => $customer->id], 2),
+        ]));
     }
-
-    public const array WIX_APPENDED_QUERY = ['appId', 'tenantId', 'instanceId', 'signedInstance'];
 
     public function checkIsAuthenticated(WixUser $wixUser): bool
     {
@@ -188,9 +187,11 @@ class AuthenticateWixAccount extends OrgAction
         ];
     }
 
-    public function asController(Customer $customer, Request $request): RedirectResponse|string|null
+    public function asController(Request $request): RedirectResponse|string|null
     {
-        if (!$request->hasValidSignatureWhileIgnoring(self::WIX_APPENDED_QUERY)) {
+        $customer = Customer::find(Arr::get($this->readConnectToken(self::STATE_PURPOSE, $request->query('state')), 'customer_id'));
+
+        if (!$customer) {
             throw new AccessDeniedHttpException('Invalid Wix install callback');
         }
 
