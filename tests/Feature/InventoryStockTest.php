@@ -729,6 +729,36 @@ describe('packing change guard', function () {
             ->and((float) $lastMovement->refresh()->running_lpp_value)->toEqualWithDelta(20 * 31.0, 0.01);
     });
 
+    test('stock put back on an empty shelf is priced as of its own time, not the end of its day', function (array $laterThatDay, float $quantity, float $expectedPerSku) {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+
+        $yesterday = now()->subDay();
+        foreach ([
+            [['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 36], ['cost_per_sku' => 4.04, 'org_amount' => 145.44], now()->subDays(5)],
+            [['type' => OrgStockMovementTypeEnum::PICKED->value, 'quantity' => -36], ['org_amount' => -145.44], $yesterday->copy()->setTime(10, 39)],
+            [['type' => OrgStockMovementTypeEnum::CANCEL_PICKED->value, 'quantity' => 36], ['org_amount' => 145.44], $yesterday->copy()->setTime(10, 40)],
+            [...$laterThatDay, $yesterday->copy()->setTime(10, 41)],
+        ] as [$data, $fix, $date]) {
+            $lastMovement = StoreOrgStockMovement::make()->action($orgStock, $location, $data);
+            $lastMovement->update($fix + ['date' => $date]);
+        }
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+        expect(\App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make()->getValuationPerSku($orgStock, now())['fifo'])->toEqualWithDelta($expectedPerSku, 0.000001)
+            ->and((float) $orgStock->refresh()->sku_value)->toEqualWithDelta($expectedPerSku, 0.000001)
+            ->and((float) $lastMovement->refresh()->running_fifo_value)->toEqualWithDelta($quantity * $expectedPerSku, 0.01);
+    })->with([
+        'a packing conversion a minute later' => [[['type' => OrgStockMovementTypeEnum::AUDIT->value, 'reason' => OrgStockMovementReasonEnum::UOM, 'quantity' => 3132, 'audited_quantity' => 3168], ['org_amount' => 0]], 3168, 145.44 / 3168],
+        'a purchase a minute later'           => [[['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 36], ['cost_per_sku' => 6.04, 'org_amount' => 217.44]], 72, 5.04],
+    ]);
+
     test('staff who edit the organisation accounting revalue an sko from its page, others are refused, HELP-5221', function () {
         $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
 

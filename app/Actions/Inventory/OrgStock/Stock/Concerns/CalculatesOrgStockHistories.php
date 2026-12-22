@@ -32,14 +32,19 @@ trait CalculatesOrgStockHistories
 
     public function getLppPerSku(OrgStock $orgStock, Carbon $date): float
     {
-        $endOfDate = $date->copy()->endOfDay()->format('Y-m-d H:i:s.u');
+        return $this->lppPerSkuAt($orgStock, $date->copy()->endOfDay());
+    }
 
-        $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '<=', $endOfDate)->orderBy('date', 'desc')->orderBy('id', 'desc'));
+    protected function lppPerSkuAt(OrgStock $orgStock, Carbon $at): float
+    {
+        $moment = $at->format('Y-m-d H:i:s.u');
+
+        $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '<=', $moment)->orderBy('date', 'desc')->orderBy('id', 'desc'));
         if ($purchase !== null) {
-            return $this->purchaseCostPerSkuAt($orgStock, $purchase, $date->copy()->endOfDay());
+            return $this->purchaseCostPerSkuAt($orgStock, $purchase, $at);
         }
 
-        $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '>', $endOfDate)->orderBy('date')->orderBy('id'));
+        $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '>', $moment)->orderBy('date')->orderBy('id'));
         if ($purchase !== null) {
             return $this->purchaseCostPerSku($purchase);
         }
@@ -307,6 +312,9 @@ trait CalculatesOrgStockHistories
     /**
      * An Aurora audit carries the counted level, not a change: Aurora booked the difference as
      * its own adjustment rows, so counting the audit too inflates the stock and strands old layers.
+     * Stock that comes back on an empty shelf takes the last purchase price of that moment: the price
+     * at the end of the day already has a packing conversion booked later that day, which the
+     * conversion's own row then applied a second time (CGDB-05 in Aroma, 145 GBP valued at 1.65).
      */
     protected function applyMovementToValuation(array &$state, object $movement, OrgStock $orgStock): void
     {
@@ -348,7 +356,7 @@ trait CalculatesOrgStockHistories
                 $state['layers'][] = [$quantity, (float)$cost];
             }
         } elseif ($quantity > 0) {
-            $cost = $this->fifoPerSkuFromLayers($state['layers']) ?? $this->getLppPerSku($orgStock, Carbon::parse($movement->date));
+            $cost = $this->fifoPerSkuFromLayers($state['layers']) ?? $this->lppPerSkuAt($orgStock, Carbon::parse($movement->date));
             $state['layers'][] = [$quantity, $cost];
         } elseif ($quantity < 0) {
             $this->consumeFifoLayers($state['layers'], -$quantity);

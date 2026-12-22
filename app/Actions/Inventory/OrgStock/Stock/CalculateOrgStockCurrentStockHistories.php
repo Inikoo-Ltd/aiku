@@ -29,7 +29,7 @@ class CalculateOrgStockCurrentStockHistories implements ShouldBeUnique
 {
     use AsAction;
     use CalculatesOrgStockHistories {
-        getLppPerSku as queryLppPerSku;
+        lppPerSkuAt as queryLppPerSkuAt;
         openingOnHand as queryOpeningOnHand;
     }
 
@@ -244,18 +244,17 @@ class CalculateOrgStockCurrentStockHistories implements ShouldBeUnique
         OrgStockHydrateStockValue::run($orgStock);
     }
 
-    public function getLppPerSku(OrgStock $orgStock, Carbon $date): float
+    protected function lppPerSkuAt(OrgStock $orgStock, Carbon $at): float
     {
         $purchases = $this->preloaded['purchases'][$orgStock->id] ?? null;
         if ($purchases === null) {
-            return $this->queryLppPerSku($orgStock, $date);
+            return $this->queryLppPerSkuAt($orgStock, $at);
         }
 
-        $endOfDate = $date->copy()->endOfDay();
-        $before    = [];
-        $after     = [];
+        $before = [];
+        $after  = [];
         foreach ($purchases as $purchase) {
-            if ($purchase->date->lte($endOfDate)) {
+            if ($purchase->date->lte($at)) {
                 $before[] = $purchase;
             } else {
                 $after[] = $purchase;
@@ -264,7 +263,7 @@ class CalculateOrgStockCurrentStockHistories implements ShouldBeUnique
 
         $purchase = $this->firstPricedPurchase(array_slice(array_reverse($before), 0, 20));
         if ($purchase !== null) {
-            return $this->purchaseCostPerSkuAt($orgStock, $purchase, $endOfDate);
+            return $this->purchaseCostPerSkuAt($orgStock, $purchase, $at);
         }
 
         return $this->firstPurchaseCostPerSku(array_slice($after, 0, 20))
