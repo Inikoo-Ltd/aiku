@@ -15,6 +15,7 @@ use App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Production\RawMaterial;
+use App\Models\SupplyChain\SupplierProduct;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -48,18 +49,23 @@ class OrgStockHydrateCurrentSupplierSkuCost implements ShouldBeUnique
         }
     }
 
-    public function getSupplierUnitCost(OrgStock $orgStock): float|int|null
+    public function currentSupplierProduct(OrgStock $orgStock): ?SupplierProduct
     {
         $activeOrgSupplierProducts = $orgStock->orgSupplierProducts->filter(fn ($orgSupplierProduct) => $orgSupplierProduct->pivot->status);
 
         $orgSupplierProduct = $activeOrgSupplierProducts->first(
             fn ($orgSupplierProduct) => $orgSupplierProduct->is_available && $orgSupplierProduct->supplierProduct?->is_available
         ) ?? $activeOrgSupplierProducts->first();
-        if (!$orgSupplierProduct) {
+
+        return $orgSupplierProduct?->supplierProduct;
+    }
+
+    public function getSupplierUnitCost(OrgStock $orgStock): float|int|null
+    {
+        $supplierProduct = $this->currentSupplierProduct($orgStock);
+        if (!$supplierProduct) {
             return null;
         }
-
-        $supplierProduct = $orgSupplierProduct->supplierProduct;
 
         return $supplierProduct->cost
             * GetCurrencyExchange::run($supplierProduct->currency, $orgStock->organisation->currency)

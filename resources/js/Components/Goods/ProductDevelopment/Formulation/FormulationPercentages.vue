@@ -46,6 +46,7 @@ export interface Percentages {
 const props = defineProps<{
     percentages: Percentages
     withBatch?: boolean
+    kgPerPiece?: number | null
 }>()
 
 const unitLabels: Record<string, string> = { kilogram: "kg", liter: "L", unit: "unit", pack: "pack", carton: "carton" }
@@ -98,6 +99,7 @@ const generalError = computed(() => Object.values(errors.value)[0] ?? null)
                         <th class="px-3 py-1.5 text-right font-medium">{{ ctrans("In the sample") }}</th>
                         <th class="px-3 py-1.5 text-right font-medium">{{ ctrans("1 unit weighs") }}</th>
                         <th class="px-3 py-1.5 text-right font-medium">{{ ctrans("Units in 1 kg") }}</th>
+                        <th v-if="kgPerPiece" class="px-3 py-1.5 text-right font-medium">{{ ctrans("In one finished unit") }}</th>
                         <template v-if="withBatch && batchKg">
                             <th v-if="percentages.sample_unit === 'g'" class="px-3 py-1.5 text-right font-medium">{{ ctrans("In :kg kg", { kg: format(batchKg, 3) }) }}</th>
                             <th class="px-3 py-1.5 text-right font-medium">{{ ctrans("Units for :kg kg", { kg: format(batchKg, 3) }) }}</th>
@@ -121,6 +123,7 @@ const generalError = computed(() => Object.values(errors.value)[0] ?? null)
                             <template v-else-if="line.units_per_kg !== null">{{ format(line.units_per_kg, 6) }} {{ unitLabels[line.unit] ?? line.unit }}</template>
                             <span v-else class="text-xs text-amber-700">{{ ctrans("Units to enter") }}</span>
                         </td>
+                        <td v-if="kgPerPiece" class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-900">{{ format(kgPerPiece * 1000 * line.percent / 100, 3) }} g</td>
                         <template v-if="withBatch && batchKg">
                             <td v-if="percentages.sample_unit === 'g'" class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-700">{{ format(batchKg * line.percent / 100, 3) }} kg</td>
                             <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-900">{{ line.units_per_kg !== null ? `${format(batchKg * line.units_per_kg, 3)} ${unitLabels[line.unit] ?? line.unit}` : "—" }}</td>
@@ -132,7 +135,9 @@ const generalError = computed(() => Object.values(errors.value)[0] ?? null)
                         <td class="px-3 py-1.5 font-medium text-gray-700">{{ ctrans("Total") }}</td>
                         <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums font-medium" :class="Math.abs(totalPercent - 100) > 0.05 ? 'text-red-600' : 'text-gray-900'">{{ format(totalPercent, 2) }}%</td>
                         <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-700">{{ percentages.sample_size ? `${format(percentages.sample_size, 3)} ${percentages.sample_unit}` : ctrans("in :unit", { unit: percentages.sample_unit }) }}</td>
-                        <td :colspan="withBatch && batchKg ? (percentages.sample_unit === 'g' ? 4 : 3) : 2" />
+                        <td :colspan="2" />
+                        <td v-if="kgPerPiece" class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-700">{{ format(kgPerPiece * 1000, 3) }} g</td>
+                        <td v-if="withBatch && batchKg" :colspan="percentages.sample_unit === 'g' ? 2 : 1" />
                     </tr>
                 </tfoot>
             </table>

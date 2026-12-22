@@ -35,7 +35,10 @@ use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentArtworkPric
 use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier;
 use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionPrices;
 use App\Actions\Goods\ProductDevelopment\Design\StoreProductDevelopmentDesignSectionPurchaseOrder;
+use App\Actions\Goods\ProductDevelopment\Costing\ApproveProductDevelopmentCosting;
+use App\Actions\Goods\ProductDevelopment\Costing\UpdateProductDevelopmentCosting;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItem;
+use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemSize;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemOnLabel;
 use App\Actions\Goods\ProductDevelopment\SetProductDevelopmentComplianceTemplate;
@@ -2607,6 +2610,9 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/files', UploadProductDevelopmentFiles::class)->name('files.upload')->withoutScopedBindings();
     Route::delete('brief-file/{productDevelopmentFile:id}', RemoveProductDevelopmentBriefFile::class)->name('brief_file.remove')->withoutScopedBindings();
     Route::patch('item/{productDevelopmentItem:id}/brief', UpdateProductDevelopmentItemBrief::class)->name('item.brief')->withoutScopedBindings();
+    Route::patch('item/{productDevelopmentItem:id}/size', UpdateProductDevelopmentItemSize::class)->name('item.size')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/costing', UpdateProductDevelopmentCosting::class)->name('costing.update')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/costing-approval', ApproveProductDevelopmentCosting::class)->name('costing.approval')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/sample', StoreProductDevelopmentSample::class)->name('item.sample.store')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/formulation', StoreProductDevelopmentFormulation::class)->name('item.formulation.store')->withoutScopedBindings();
     Route::patch('formulation/{productDevelopmentFormulation:id}', UpdateProductDevelopmentFormulation::class)->name('formulation.update')->withoutScopedBindings();

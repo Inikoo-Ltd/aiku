@@ -8,6 +8,8 @@
 
 namespace App\Actions\Goods\ProductDevelopment;
 
+use App\Actions\Goods\ProductDevelopment\Costing\SyncProductDevelopmentCosting;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStageEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum;
 use App\Models\Goods\ProductDevelopment;
@@ -63,6 +65,11 @@ class SyncProductDevelopmentStages
                     report($exception);
                 }
             });
+
+        ProductDevelopment::query()
+            ->where('kind', ProductDevelopmentKindEnum::RECIPE->value)
+            ->where('status', '!=', ProductDevelopmentStatusEnum::CANCELLED->value)
+            ->each(fn (ProductDevelopment $productDevelopment) => SyncProductDevelopmentCosting::dispatch($productDevelopment));
 
         return 0;
     }

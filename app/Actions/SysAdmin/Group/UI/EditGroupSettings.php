@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\Group\UI;
 
+use App\Actions\Goods\ProductDevelopment\Costing\CalculateProductDevelopmentCosting;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Enums\Inventory\OrgStock\OrgStockValuationMethodEnum;
 use App\Actions\OrgAction;
@@ -231,6 +232,19 @@ class EditGroupSettings extends OrgAction
                                 'label'       => __('Allow Vimeo videos'),
                                 'information' => __('Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.'),
                                 'value'       => Arr::get($group->settings, 'videos.allow_vimeo', false),
+                            ],
+                        ]
+                    ],
+                    [
+                        'label'  => __('Product development'),
+                        'icon'   => 'fal fa-lightbulb-on',
+                        'fields' => [
+                            'rrp_multiplier' => [
+                                'type'        => 'input_number',
+                                'label'       => __('RRP multiplier'),
+                                'information' => __('On the Costing tab of in-house developments, the RRP is the wholesale price times this number, before VAT. An RRP set by hand is not changed.'),
+                                'bind'        => ['min' => 0, 'minFractionDigits' => 0, 'maxFractionDigits' => 2],
+                                'value'       => CalculateProductDevelopmentCosting::rrpMultiplier($group),
                             ],
                         ]
                     ],

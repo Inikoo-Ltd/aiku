@@ -238,6 +238,24 @@ class ProductDevelopmentAccess
     }
 
     /**
+     * Everyone in the project sees what an in-house SKU costs, its prices and its margin (HELP-5382).
+     */
+    public function canSeeCosting(User $user, ProductDevelopment $productDevelopment): bool
+    {
+        return $this->isStaff($user) || $productDevelopment->owner_id === $user->id || $this->isMember($user, $productDevelopment);
+    }
+
+    /**
+     * Entering labour, margins and estimates and approving the costing: whoever has the Costing role, or the owner
+     * while nobody has it.
+     */
+    public function canManageCosting(User $user, ProductDevelopment $productDevelopment): bool
+    {
+        return $this->isOpenForChanges($productDevelopment)
+            && SignOffProductDevelopment::maySignFor($user, $productDevelopment, ProductDevelopmentMemberRoleEnum::COSTING);
+    }
+
+    /**
      * Approving a component for purchasing: the owner and purchasing.
      */
     public function canApproveComponents(User $user, ProductDevelopment $productDevelopment): bool

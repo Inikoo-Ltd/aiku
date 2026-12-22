@@ -9,8 +9,10 @@
 
 namespace App\Actions\Goods\ProductDevelopment;
 
+use App\Actions\Goods\ProductDevelopment\Costing\SyncProductDevelopmentCosting;
 use App\Models\Goods\ProductDevelopment;
 use App\Models\Goods\ProductDevelopmentChecklistItem;
+use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Event;
 use OwenIt\Auditing\Events\AuditCustom;
@@ -56,6 +58,8 @@ class RecordProductDevelopmentActivity
     public const string SIGN_OFF_WITHDRAWN = 'sign_off_withdrawn';
 
     public const string SKU_BRIEF_CHANGED = 'sku_brief_changed';
+
+    public const string SKU_SIZE_CHANGED = 'sku_size_changed';
 
     public const string FILE_REMOVED = 'file_removed';
 
@@ -129,6 +133,36 @@ class RecordProductDevelopmentActivity
 
     public const string CHECKLIST_NOT_APPLICABLE = 'checklist_not_applicable';
 
+    public const string COSTING_CHANGED = 'costing_changed';
+
+    public const string COSTING_APPROVED = 'costing_approved';
+
+    public const string COSTING_REOPENED = 'costing_reopened';
+
+    public const string COSTING_OUT_OF_DATE = 'costing_out_of_date';
+
+    public const array COSTING_EVENTS = [self::COSTING_CHANGED, self::COSTING_APPROVED, self::COSTING_REOPENED, self::COSTING_OUT_OF_DATE];
+
+    public const array EVENTS_WITHOUT_COST = [
+        ...self::COSTING_EVENTS,
+        self::STAGE_MOVED,
+        self::MEMBERS_ADDED,
+        self::MEMBERS_REMOVED,
+        self::FILES_UPLOADED,
+        self::FILE_REMOVED,
+        self::SIGNED_OFF,
+        self::SIGN_OFF_WITHDRAWN,
+        self::REMINDERS_SENT,
+        self::SKU_BRIEF_CHANGED,
+        self::PURCHASE_ORDER_LINKED,
+        self::PURCHASE_ORDER_CREATED,
+        self::PURCHASE_ORDER_UNLINKED,
+        self::COMPONENT_PURCHASE_CONFIRMED,
+        self::COMPONENT_PURCHASE_ORDER_LINKED,
+        self::COMPONENT_PURCHASE_ORDER_UNLINKED,
+        self::ARTWORK_ORDERED,
+    ];
+
     /**
      * One entry per field with the value each SKU had and has now, kept raw so the reader sees them in their own language.
      *
@@ -161,6 +195,9 @@ class RecordProductDevelopmentActivity
     }
 
     /**
+     * Most of what is done in an in-house development can move its cost, so its costing is checked after the entry. The
+     * events that cannot are left out: a cost that moved by itself would be put down to whoever uploaded a file next.
+     *
      * @param array<string, mixed> $old
      * @param array<string, mixed> $new
      */
@@ -173,5 +210,9 @@ class RecordProductDevelopmentActivity
         Event::dispatch(new AuditCustom($productDevelopment));
         $productDevelopment->isCustomEvent  = false;
         $productDevelopment->auditCustomOld = $productDevelopment->auditCustomNew = [];
+
+        if (!in_array($event, self::EVENTS_WITHOUT_COST, true) && SyncProductDevelopmentCosting::isFor($productDevelopment)) {
+            SyncProductDevelopmentCosting::dispatch($productDevelopment, auth()->user() instanceof User ? auth()->id() : null)->afterCommit();
+        }
     }
 }

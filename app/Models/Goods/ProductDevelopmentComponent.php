@@ -24,7 +24,8 @@ use Illuminate\Support\Carbon;
  * @property int $product_development_id
  * @property int $product_development_item_id
  * @property int $trade_unit_id
- * @property string $quantity
+ * @property string $quantity how many are needed to start production
+ * @property string $quantity_per_unit how many go in one finished piece (HELP-5382)
  * @property string|null $note
  * @property ProductDevelopmentComponentStatusEnum $status
  * @property int|null $approved_by_id

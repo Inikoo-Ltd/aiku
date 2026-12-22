@@ -67,6 +67,10 @@ class ShowProductDevelopment extends OrgAction
         if ($productDevelopment->kind !== ProductDevelopmentKindEnum::RECIPE) {
             unset($navigation[ProductDevelopmentTabsEnum::FORMULATION->value], $navigation[ProductDevelopmentTabsEnum::BUYERS_LIST->value]);
         }
+        $hasCosting = $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE && $this->productDevelopmentAccess()->canSeeCosting($request->user(), $productDevelopment);
+        if (!$hasCosting) {
+            unset($navigation[ProductDevelopmentTabsEnum::COSTING->value]);
+        }
 
         $tab = fn (ProductDevelopmentTabsEnum $tabEnum, callable $resolver) => $this->tab === $tabEnum->value
             ? $resolver
@@ -204,6 +208,7 @@ class ShowProductDevelopment extends OrgAction
                 ProductDevelopmentTabsEnum::BUYERS_LIST->value => $tab(ProductDevelopmentTabsEnum::BUYERS_LIST, fn () => $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE ? GetProductDevelopmentBuyersList::run($productDevelopment, $request->user()) : null),
                 ProductDevelopmentTabsEnum::COMPLIANCE->value => $tab(ProductDevelopmentTabsEnum::COMPLIANCE, fn () => GetProductDevelopmentChecklistEditor::run($productDevelopment, $request->user(), $canSeeCosts, ProductDevelopmentMemberRoleEnum::COMPLIANCE)),
                 ProductDevelopmentTabsEnum::DESIGN->value     => $tab(ProductDevelopmentTabsEnum::DESIGN, fn () => GetProductDevelopmentDesignOverview::run($productDevelopment, $request->user())),
+                ProductDevelopmentTabsEnum::COSTING->value    => $tab(ProductDevelopmentTabsEnum::COSTING, fn () => $hasCosting ? GetProductDevelopmentCosting::run($productDevelopment, $request->user()) : null),
                 ProductDevelopmentTabsEnum::FILES->value      => $tab(ProductDevelopmentTabsEnum::FILES, fn () => GetProductDevelopmentFiles::run($productDevelopment, $this->productDevelopmentAccess()->canUpload($request->user(), $productDevelopment))),
                 ProductDevelopmentTabsEnum::TASKS->value      => $tab(ProductDevelopmentTabsEnum::TASKS, fn () => ['model_type' => 'ProductDevelopment', 'model_id' => $productDevelopment->id]),
                 ProductDevelopmentTabsEnum::ACTIVITY->value   => $tab(ProductDevelopmentTabsEnum::ACTIVITY, fn () => GetProductDevelopmentActivity::run($productDevelopment, GetProductDevelopmentActivity::LIMIT, $request->user())),
@@ -231,7 +236,7 @@ class ShowProductDevelopment extends OrgAction
             ],
             'options' => [
                 'markets' => $asOptions(TradeUnitMarketEnum::labels()),
-                'roles'   => collect(ProductDevelopmentMemberRoleEnum::cases())->map(fn (ProductDevelopmentMemberRoleEnum $role) => [
+                'roles'   => collect(ProductDevelopmentMemberRoleEnum::cases())->reject(fn (ProductDevelopmentMemberRoleEnum $role) => $role === ProductDevelopmentMemberRoleEnum::COSTING && $productDevelopment->kind !== ProductDevelopmentKindEnum::RECIPE)->values()->map(fn (ProductDevelopmentMemberRoleEnum $role) => [
                     'value' => $role->value,
                     'label' => ProductDevelopmentMemberRoleEnum::labels()[$role->value],
                     'icon'  => $role->icon(),

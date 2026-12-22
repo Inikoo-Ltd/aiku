@@ -43,7 +43,7 @@ class UpdateProductDevelopmentComponent extends OrgAction
 
     public function handle(ProductDevelopmentComponent $component, array $modelData): ProductDevelopmentComponent
     {
-        $old = ['component' => $component->tradeUnit->code, 'quantity' => (float) $component->quantity];
+        $old = ['component' => $component->tradeUnit->code, 'quantity' => (float) $component->quantity, 'quantity_per_unit' => (float) $component->quantity_per_unit];
 
         if (array_key_exists('note', $modelData)) {
             $modelData['note'] = trim((string) $modelData['note']) ?: null;
@@ -58,6 +58,7 @@ class UpdateProductDevelopmentComponent extends OrgAction
             'component' => $component->tradeUnit->code,
             'sku'       => $component->item->tradeUnit->code,
             'quantity'  => (float) $component->quantity,
+            'quantity_per_unit' => (float) $component->quantity_per_unit,
         ]);
 
         return $component;
@@ -70,6 +71,7 @@ class UpdateProductDevelopmentComponent extends OrgAction
         return [
             'trade_unit_id' => ['sometimes', 'integer', Rule::exists('trade_units', 'id')->where('group_id', $this->component->productDevelopment->group_id), Rule::notIn([$item->trade_unit_id]), Rule::unique('product_development_components', 'trade_unit_id')->where('product_development_item_id', $item->id)->ignore($this->component->id)],
             'quantity'      => ['sometimes', 'numeric', 'gt:0', 'max:9999999'],
+            'quantity_per_unit' => ['sometimes', 'numeric', 'gt:0', 'max:9999'],
             'note'          => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }
