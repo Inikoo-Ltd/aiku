@@ -9,6 +9,7 @@
 namespace App\Actions\Production\Production;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Production\Production;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
@@ -20,15 +21,17 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetDevelopmentReviewSettings extends OrgAction
 {
+    use WithSettingsHistory;
+
     /**
      * @param  array<string, mixed>  $modelData
      */
     public function handle(Production $production, array $modelData): Production
     {
-        $production->update(['settings' => [
+        $this->updateSettings($production, [
             ...$production->settings,
             'development_review' => array_merge($production->developmentReviewSettings(), $modelData),
-        ]]);
+        ]);
 
         return $production;
     }

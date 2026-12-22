@@ -7,6 +7,7 @@
 
 namespace App\Actions\Web\GoogleTagManager;
 
+use App\Actions\Traits\WithSettingsHistory;
 use App\Services\GoogleTagManager\GoogleTagManagerClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ use Throwable;
 class CallbackGoogleTagManager
 {
     use AsAction;
+    use WithSettingsHistory;
 
     public function asController(Request $request): RedirectResponse
     {
@@ -38,7 +40,9 @@ class CallbackGoogleTagManager
         }
 
         try {
+            $previousSettings = $group->settings;
             GoogleTagManagerClient::storeRefreshToken($group, (string) $request->query('code'));
+            $this->recordSettingsChange($group, $previousSettings, $group->settings);
             FetchGoogleTagManagerContainers::dispatch($group);
         } catch (Throwable $exception) {
             Sentry::captureException($exception);

@@ -9,6 +9,7 @@ namespace App\Actions\Billables\Packaging;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithBillablesEditAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\Catalogue\Packaging\PackagingStateEnum;
 use App\Models\Billables\Packaging;
 use App\Models\Catalogue\Shop;
@@ -26,6 +27,7 @@ use Lorisleiva\Actions\ActionRequest;
 class SetShopDefaultPackaging extends OrgAction
 {
     use WithBillablesEditAuthorisation;
+    use WithSettingsHistory;
     public function handle(Packaging $packaging): Shop
     {
         $shop = $packaging->shop;
@@ -38,7 +40,7 @@ class SetShopDefaultPackaging extends OrgAction
 
         $settings = $shop->settings ?? [];
         data_set($settings, 'packaging_and_inserts.default_packaging_id', $packaging->id);
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         return $shop->refresh();
     }

@@ -16,6 +16,7 @@ use App\Models\SupplyChain\Agent;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use App\Models\Traits\HasHistory;
 use App\Models\Traits\InOrganisation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
@@ -24,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
+use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -57,12 +59,19 @@ use Spatie\Sluggable\SlugOptions;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|OrgAgent query()
  * @mixin \Eloquent
  */
-class OrgAgent extends Model
+class OrgAgent extends Model implements Auditable
 {
     use InOrganisation;
     use HasSlug;
+    use HasHistory;
 
     protected $guarded = [];
+
+    protected array $auditInclude = [
+        'status',
+        'agent_fee_percentage',
+        'cho_penalty_percentage',
+    ];
 
     protected $attributes = [
         'order_container' => '40ft',

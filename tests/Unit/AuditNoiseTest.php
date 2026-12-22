@@ -10,6 +10,13 @@ it('skips credential keys from custom audits', function (string $key, bool $skip
     ['settings.credentials.ebay_access_token', true],
     ['settings.credentials.ebay_token_expires_at', true],
     ['settings.pricing.value', false],
+    ['settings.shipping.hold_until_shipping_paid', false],
+    ['settings.shopping_assistant.enabled', false],
+    ['settings.kiosk.pin', true],
+    ['settings.kiosk.user_pin', true],
+    ['settings.kiosk.pincode', true],
+    ['settings.checkout_com.webhook_auth.production.authorization', true],
+    ['settings.letter_of_authorisation.signature_media_id', false],
 ]);
 
 it('keeps platform sync flags and touch timestamps out of the portfolio audit allowlist', function () {

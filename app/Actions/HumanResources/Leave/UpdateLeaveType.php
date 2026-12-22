@@ -4,11 +4,13 @@ namespace App\Actions\HumanResources\Leave;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\HumanResources\Leave\LeaveCategoryEnum;
 use App\Models\HumanResources\LeaveType;
 use App\Models\SysAdmin\Organisation;
 use App\Rules\IUnique;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
@@ -16,6 +18,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateLeaveType extends OrgAction
 {
     use WithHumanResourcesEditAuthorisation;
+    use WithSettingsHistory;
 
     private LeaveType $leaveType;
 
@@ -40,10 +43,7 @@ class UpdateLeaveType extends OrgAction
             $settings['value'] = 1.0;
         }
 
-        $modelData['settings'] = $settings;
-        unset($modelData['value']);
-
-        $leaveType->update($modelData);
+        $this->updateSettings($leaveType, $settings, Arr::except($modelData, ['settings', 'value']));
 
         return $leaveType->refresh();
     }

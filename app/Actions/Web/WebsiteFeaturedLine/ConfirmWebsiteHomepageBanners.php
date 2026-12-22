@@ -4,6 +4,7 @@ namespace App\Actions\Web\WebsiteFeaturedLine;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Enums\Web\WebsiteFeaturedLine\WebsiteFeaturedLineAudienceEnum;
@@ -23,6 +24,7 @@ class ConfirmWebsiteHomepageBanners extends OrgAction
 {
     use WithWebEditAuthorisation;
     use WithWebsiteFeaturedLineScope;
+    use WithSettingsHistory;
 
     public function handle(Website $website, WebsiteFeaturedLineAudienceEnum $audience): Website
     {
@@ -31,7 +33,7 @@ class ConfirmWebsiteHomepageBanners extends OrgAction
 
         data_set($settings, 'homepage_banners.'.$audience->value.'.confirmed_at', now()->toIso8601String());
         data_set($settings, 'homepage_banners.'.$audience->value.'.automatic_since', null);
-        $website->update(['settings' => $settings]);
+        $this->updateSettings($website, $settings);
 
         if ($wasAutomatic && $website->storefront) {
             BreakWebpageCache::run($website->storefront);

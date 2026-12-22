@@ -7,6 +7,7 @@ use App\Enums\Announcement\AnnouncementStateEnum;
 use App\Enums\Announcement\AnnouncementStatusEnum;
 use App\Models\Helpers\Deployment;
 use App\Models\Helpers\Snapshot;
+use App\Models\Traits\HasHistory;
 use App\Models\Traits\HasImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 
 /**
@@ -68,12 +70,18 @@ use Spatie\MediaLibrary\HasMedia;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Announcement query()
  * @mixin \Eloquent
  */
-class Announcement extends Model implements HasMedia
+class Announcement extends Model implements HasMedia, Auditable
 {
     use HasFactory;
     use HasImage;
+    use HasHistory;
 
     protected $guarded = [];
+
+    /**
+     * Nothing is audited by itself: only changes to the settings are recorded, by the action that saves them.
+     */
+    protected array $auditEvents = [];
 
     protected $casts   = [
         "container_properties" => "array",

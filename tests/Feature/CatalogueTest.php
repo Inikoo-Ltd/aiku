@@ -222,6 +222,79 @@ test('update shop settings creates audit with dotted key', function (Shop $shop)
         ->and($audit->new_values)->toHaveKey('settings.reviews.enabled');
 })->depends('create shop');
 
+test('a setting saved straight to the settings column is recorded with who, old and new, also when it is removed', function (Shop $shop) {
+    $user = $this->adminGuest->getUser();
+    $save = function (?string $policies) use ($shop) {
+        $this->travel(5)->seconds();
+
+        return App\Actions\Chat\UpdateShopChatPolicies::make()->handle($shop->fresh(), ['policies' => $policies]);
+    };
+
+    $save('Minimum order 50');
+    $added = $shop->audits()->latest('id')->first();
+    expect($added->user_id)->toBe($user->id)
+        ->and($added->old_values)->toBe(['settings.chat.policies' => null])
+        ->and($added->new_values)->toBe(['settings.chat.policies' => 'Minimum order 50']);
+
+    $save('Minimum order 50');
+    expect($shop->audits()->latest('id')->first()->id)->toBe($added->id);
+
+    $settingsBefore = $shop->fresh()->settings;
+    $save('');
+    $removed = $shop->audits()->latest('id')->first();
+    expect($removed->id)->not->toBe($added->id)
+        ->and($removed->old_values)->toBe(['settings.chat.policies' => 'Minimum order 50'])
+        ->and($removed->new_values)->toBe(['settings.chat.policies' => null])
+        ->and($shop->fresh()->settings['chat'] ?? [])->not->toHaveKey('policies')
+        ->and(Illuminate\Support\Arr::except($shop->fresh()->settings, 'chat'))->toEqual(Illuminate\Support\Arr::except($settingsBefore, 'chat'));
+})->depends('create shop');
+
+test('a list setting is recorded whole and once', function (Shop $shop) {
+    $this->travel(10)->minutes();
+    $before = $shop->audits()->count();
+
+    $shop = $shop->fresh();
+    $settings = $shop->settings ?? [];
+    data_set($settings, 'audit_list', ['a', 'b', 'c']);
+    $recorder = new class () {
+        use App\Actions\Traits\WithActionUpdate;
+    };
+    (fn () => $this->update($shop, ['settings' => $settings]))->call($recorder);
+
+    $audit = $shop->audits()->latest('id')->first();
+    expect($shop->audits()->count())->toBe($before + 1)
+        ->and($audit->new_values)->toBe(['settings.audit_list' => ['a', 'b', 'c']]);
+
+    $this->travel(5)->seconds();
+    (fn () => $this->update($shop, ['settings' => ['audit_list' => ['a']]], ['settings']))->call($recorder);
+
+    $audit = $shop->audits()->latest('id')->first();
+    expect($shop->audits()->count())->toBe($before + 2)
+        ->and($audit->old_values)->toBe(['settings.audit_list' => ['a', 'b', 'c']])
+        ->and($audit->new_values)->toBe(['settings.audit_list' => ['a']]);
+})->depends('create shop');
+
+test('a changed secret is recorded without its value, and not at all when no member of staff saved it', function (Shop $shop) {
+    $this->travel(20)->minutes();
+    UpdateShop::make()->action($shop->fresh(), ['meta_ads_access_token' => 'first-secret-value']);
+    $this->travel(5)->seconds();
+    UpdateShop::make()->action($shop->fresh(), ['meta_ads_access_token' => 'second-secret-value']);
+
+    $key   = 'settings.meta_ads.access_token';
+    $audit = $shop->audits()->latest('id')->first();
+    expect(data_get($shop->fresh()->settings, 'meta_ads.access_token'))->toBe('second-secret-value')
+        ->and($audit->user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and($audit->old_values)->toHaveKey($key)
+        ->and($audit->new_values)->toHaveKey($key)
+        ->and($audit->new_values[$key])->not->toBe($audit->old_values[$key])
+        ->and($shop->audits()->get()->toJson())->not->toContain('secret-value');
+
+    $this->travel(5)->seconds();
+    auth()->forgetGuards();
+    UpdateShop::make()->action($shop->fresh(), ['meta_ads_access_token' => 'refreshed-secret-value']);
+    expect($shop->audits()->where('id', '>', $audit->id)->get()->filter(fn ($row) => array_key_exists($key, $row->new_values)))->toBeEmpty();
+})->depends('create shop');
+
 test('seed shop permissions from command', function () {
     $this->artisan('shop:seed-permissions')->assertExitCode(0);
 })->depends('create shop by command');

@@ -104,7 +104,9 @@ const formatValue = (value: any, key?: string) => {
   }
 
   if (Array.isArray(value)) {
-    return value.join(', ');
+    return value.map(item => item && typeof item === 'object'
+      ? Object.entries(item).map(([itemKey, itemValue]) => `${formatKey(itemKey)}: ${itemValue ?? ''}`).join(' ')
+      : item).join(', ');
   }
 
   if (value === null || value === undefined || value === '') {

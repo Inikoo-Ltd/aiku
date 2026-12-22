@@ -9,6 +9,7 @@
 namespace App\Actions\Web\StaticWebsite;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Web\StaticWebsite;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Crypt;
@@ -21,6 +22,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class UpdateStaticWebsite extends OrgAction
 {
+    use WithSettingsHistory;
+
     /**
      * @param array{instagram_account_id?: string|null, instagram_access_token?: string|null} $modelData
      */
@@ -46,7 +49,7 @@ class UpdateStaticWebsite extends OrgAction
             }
         }
 
-        $staticWebsite->update(['settings' => $settings]);
+        $this->updateSettings($staticWebsite, $settings);
 
         return $staticWebsite;
     }

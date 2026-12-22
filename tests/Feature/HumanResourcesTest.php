@@ -2511,6 +2511,29 @@ test('can update leave type', function () {
     expect($updated->name)->toBe('Updated Leave Type Name');
 });
 
+test('changing a leave type records who, the old and the new value, and a save with no change records nothing', function () {
+    $user = createAdminGuest($this->group)->getUser();
+    actingAs($user);
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'     => 'AU'.rand(10000, 99999),
+        'name'     => 'Audited type',
+        'category' => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::ANNUAL,
+        'value'    => 1,
+    ]);
+
+    $this->travel(5)->seconds();
+    UpdateLeaveType::make()->action($leaveType, ['name' => 'Renamed type', 'value' => 2]);
+    $audits = $leaveType->audits()->where('event', 'updated')->get();
+    expect($audits)->toHaveCount(1)
+        ->and($audits[0]->user_id)->toBe($user->id)
+        ->and($audits[0]->old_values)->toMatchArray(['name' => 'Audited type', 'settings.value' => 1])
+        ->and($audits[0]->new_values)->toMatchArray(['name' => 'Renamed type', 'settings.value' => 2]);
+
+    $this->travel(5)->seconds();
+    UpdateLeaveType::make()->action($leaveType->fresh(), ['name' => 'Renamed type', 'value' => 2]);
+    expect($leaveType->audits()->where('event', 'updated')->count())->toBe(1);
+});
+
 test('a leave type value is half a day or a whole number of days', function () {
     $leaveType = StoreLeaveType::make()->action($this->organisation, [
         'code'     => 'HV'.rand(10000, 99999),

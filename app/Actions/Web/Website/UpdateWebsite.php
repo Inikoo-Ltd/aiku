@@ -102,10 +102,12 @@ class UpdateWebsite extends OrgAction
         }
 
         if (Arr::has($modelData, "data_contact_options_panel")) {
-            $settings = $website->settings ?? [];
+            $previousSettings = $website->settings;
+            $settings         = $previousSettings ?? [];
             data_set($settings, "data_contact_options_panel", Arr::pull($modelData, "data_contact_options_panel"));
             $website->settings = $settings;
             $website->saveQuietly();
+            $this->recordSettingsChange($website, $previousSettings, $settings);
         }
 
         if (Arr::has($modelData, "google_tag_id")) {

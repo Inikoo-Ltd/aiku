@@ -8,6 +8,7 @@
 namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\WithChatAgentAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\CRM\Livechat\ChatActorTypeEnum;
 use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\CRM\Livechat\ChatChannelEnum;
@@ -27,6 +28,7 @@ class MarkChatSessionAsSpam
 {
     use AsAction;
     use WithChatAgentAuthorisation;
+    use WithSettingsHistory;
 
     /**
      *
@@ -52,7 +54,7 @@ class MarkChatSessionAsSpam
                         $blocked = Arr::get($settings, 'gmail.blocked_senders', []);
                         $blocked[] = strtolower($email);
                         Arr::set($settings, 'gmail.blocked_senders', array_values(array_unique($blocked)));
-                        $shop->update(['settings' => $settings]);
+                        $this->updateSettings($shop, $settings);
                     }
                 }
             }

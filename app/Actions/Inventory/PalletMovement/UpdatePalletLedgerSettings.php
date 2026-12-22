@@ -9,6 +9,7 @@
 namespace App\Actions\Inventory\PalletMovement;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\Catalogue\Asset\AssetTypeEnum;
 use App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum;
 use App\Models\Inventory\LocationOrgStock;
@@ -25,6 +26,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class UpdatePalletLedgerSettings extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function handle(Organisation $organisation, array $modelData): Organisation
     {
         $settings = $organisation->settings ?? [];
@@ -40,7 +43,7 @@ class UpdatePalletLedgerSettings extends OrgAction
             }
         }
 
-        $organisation->update(['settings' => $settings]);
+        $this->updateSettings($organisation, $settings);
 
         return $organisation;
     }

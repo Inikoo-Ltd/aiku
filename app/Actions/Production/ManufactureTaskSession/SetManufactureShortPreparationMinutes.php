@@ -10,6 +10,7 @@ namespace App\Actions\Production\ManufactureTaskSession;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\Production\UI\ShowArtisansDashboard;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -21,13 +22,13 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetManufactureShortPreparationMinutes extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function handle(Production $production, array $modelData): Production
     {
-        $production->update([
-            'settings' => array_merge($production->settings ?? [], [
-                'short_preparation_minutes' => (int) $modelData['minutes'],
-            ]),
-        ]);
+        $this->updateSettings($production, array_merge($production->settings ?? [], [
+            'short_preparation_minutes' => (int) $modelData['minutes'],
+        ]));
 
         return $production;
     }

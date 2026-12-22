@@ -10,6 +10,7 @@ namespace App\Actions\CRM\CustomerClaim;
 
 use App\Actions\Ordering\Order\CheckClaimCompensation;
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class UpdateCustomerClaimSettings extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function authorize(ActionRequest $request): bool
     {
         return $request->user()->authTo('org-admin.'.$this->shop->organisation_id);
@@ -56,7 +59,7 @@ class UpdateCustomerClaimSettings extends OrgAction
             Arr::except($modelData, ['framework', 'framework_since']),
             ['framework_since' => $current['framework_since'] ?? (!empty($modelData['framework']) ? now()->toIso8601String() : null)]
         ));
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         return $shop;
     }

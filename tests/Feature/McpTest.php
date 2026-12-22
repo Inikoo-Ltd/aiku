@@ -6030,6 +6030,21 @@ describe('changing info websites through the assistant', function () {
         ]);
     });
 
+    test('connecting Instagram to an info website is recorded with who did it, never the token', function () {
+        Pest\Laravel\actingAs($this->user);
+        App\Actions\Web\StaticWebsite\UpdateStaticWebsite::make()->handle($this->staticWebsite, [
+            'instagram_account_id'   => '1784',
+            'instagram_access_token' => 'instagram-token-value',
+        ]);
+
+        $audits = $this->staticWebsite->audits()->get();
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($this->user->id)
+            ->and($audits[0]->new_values)->toHaveKeys(['settings.instagram.account_id', 'settings.instagram.access_token'])
+            ->and($audits->toJson())->not->toContain('instagram-token-value')
+            ->and($audits->toJson())->not->toContain($this->staticWebsite->settings['instagram']['access_token']);
+    });
+
     afterEach(function () {
         $this->user->removeRole(App\Enums\SysAdmin\Authorisation\RolesEnum::GROUP_ADMIN->value);
     });

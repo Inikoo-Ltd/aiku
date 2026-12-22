@@ -10,6 +10,7 @@ namespace App\Actions\Production\ManufactureOvertime;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\Production\UI\ShowArtisansDashboard;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -21,9 +22,11 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetManufactureToilRatio extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function handle(Production $production, array $modelData): Production
     {
-        $production->update(['settings' => array_merge($production->settings ?? [], ['toil_ratio' => (float) $modelData['toil_ratio']])]);
+        $this->updateSettings($production, array_merge($production->settings ?? [], ['toil_ratio' => (float) $modelData['toil_ratio']]));
 
         return $production;
     }

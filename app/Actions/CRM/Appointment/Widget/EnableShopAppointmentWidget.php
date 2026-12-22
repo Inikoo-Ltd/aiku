@@ -2,6 +2,7 @@
 
 namespace App\Actions\CRM\Appointment\Widget;
 
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use Illuminate\Console\Command;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -9,6 +10,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class EnableShopAppointmentWidget
 {
     use AsAction;
+    use WithSettingsHistory;
 
     public string $commandSignature = 'appointments:enable-widget {shop : Shop slug} {--disable}';
 
@@ -21,7 +23,7 @@ class EnableShopAppointmentWidget
     {
         $settings = $shop->settings ?? [];
         data_set($settings, 'appointments.widget_enabled', $enabled);
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         return [
             'key'     => $enabled ? AppointmentWidgetKey::make()->ensure($shop->refresh()) : null,

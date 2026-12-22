@@ -9,6 +9,7 @@ namespace App\Actions\Web\Website;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Collection;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
@@ -22,6 +23,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateWebsiteSearchBoosts extends OrgAction
 {
     use WithWebAuthorisation;
+    use WithSettingsHistory;
 
     public const array BOOSTABLE_TYPES = [
         'product'          => Product::class,
@@ -99,7 +101,7 @@ class UpdateWebsiteSearchBoosts extends OrgAction
 
         $settings = $website->settings;
         data_set($settings, 'search_boosts', $validBoosts);
-        $website->update(['settings' => $settings]);
+        $this->updateSettings($website, $settings);
 
         BreakWebsiteIrisCache::run($website);
 

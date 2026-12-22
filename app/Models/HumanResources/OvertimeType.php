@@ -4,9 +4,11 @@ namespace App\Models\HumanResources;
 
 use App\Enums\HumanResources\Overtime\OvertimeCategoryEnum;
 use App\Enums\HumanResources\Overtime\OvertimeCompensationTypeEnum;
+use App\Models\Traits\HasHistory;
 use App\Models\Traits\InOrganisation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $id
@@ -31,11 +33,23 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|OvertimeType query()
  * @mixin \Eloquent
  */
-class OvertimeType extends Model
+class OvertimeType extends Model implements Auditable
 {
     use InOrganisation;
+    use HasHistory;
 
     protected $guarded = [];
+
+    protected array $auditInclude = [
+        'code',
+        'name',
+        'color',
+        'description',
+        'category',
+        'compensation_type',
+        'multiplier',
+        'is_active',
+    ];
 
     protected $casts = [
         'category'           => OvertimeCategoryEnum::class,

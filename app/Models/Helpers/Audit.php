@@ -117,7 +117,7 @@ class Audit extends \OwenIt\Auditing\Models\Audit
                             }
                             $newValues[$key] = $newValue;
 
-                            if ($oldValues[$key] == $newValues[$key]) {
+                            if ($oldValues[$key] == $newValues[$key] && is_null($oldValues[$key]) === is_null($newValues[$key])) {
                                 unset($oldValues[$key], $newValues[$key]);
                             }
                         }
