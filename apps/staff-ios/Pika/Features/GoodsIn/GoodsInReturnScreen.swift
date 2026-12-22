@@ -23,7 +23,7 @@ struct GoodsInReturnScreen: View {
     @State var feed: GoodsInReturnFeed
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewReturns, permission: "returns.view") {
+        Group {
             if let goodsReturn = feed.goodsReturn {
                 GoodsInReturnContent(feed: feed, goodsReturn: goodsReturn)
             } else {
@@ -40,6 +40,7 @@ struct GoodsInReturnScreen: View {
         .onAppear {
             Task { await feed.load() }
         }
+        .reloadOnReturnToApp { await feed.load() }
         .liveReload(on: LiveChannelName.record(.customerReturn, loadedID: feed.goodsReturn?.id), events: LiveEventName.record) {
             await feed.load()
         }

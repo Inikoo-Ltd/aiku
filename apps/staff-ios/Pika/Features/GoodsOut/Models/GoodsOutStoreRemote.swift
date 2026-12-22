@@ -3,7 +3,7 @@ import Foundation
 extension GoodsOutStore {
     func configure(userID: Int?, warehouse: MobileWarehouse?, currentUser name: String) {
         guard let userID, userID > 0, let warehouse else {
-            resetToSample()
+            leaveWarehouse()
             return
         }
         let abilities = warehouse.can
@@ -11,7 +11,9 @@ extension GoodsOutStore {
             isDispatchingSupervisor: abilities.superviseGoodsOut,
             canEditStock: abilities.moveStock,
             canScanToPick: abilities.pickAndPack,
-            canEditOrders: false
+            canEditOrders: false,
+            canViewInventory: abilities.viewInventory,
+            canViewLocations: abilities.viewLocations
         )
         if !name.isEmpty {
             currentUser = name
@@ -22,16 +24,16 @@ extension GoodsOutStore {
         enterRemote(userID: userID, warehouseID: warehouse.id)
     }
 
-    func resetToSample() {
+    func leaveWarehouse() {
         guard isRemote else { return }
         GoodsOutOfflineCopies.shared.reset()
         leaveRemote()
-        notes = GoodsOutSampleData.notes
-        currentUser = GoodsOutSampleData.currentUser
+        notes = []
+        currentUser = ""
         rights = GoodsOutRights()
-        trolleys = GoodsOutSampleData.trolleys
-        pickedBays = GoodsOutSampleData.pickedBays
-        pickers = GoodsOutSampleData.pickers
+        trolleys = []
+        pickedBays = []
+        pickers = []
         listQuery = GoodsOutListQuery()
         selectedForSession = []
     }
@@ -136,7 +138,9 @@ extension GoodsOutStore {
         guard isRemote else { return (.failed(message: "Sign in and choose a warehouse to work on delivery notes."), nil) }
         guard let id = noteID(for: reference) else { return (.failed(message: "This delivery note is not in the selected warehouse."), nil) }
         guard !isWorking(on: reference) else { return (.failed(message: "Still working on the last action."), nil) }
-        if let queued = queueOffline(action, noteID: id) { return (queued, nil) }
+        let queued = queueOffline(action, noteID: id)
+        if requestsOnlineOnly(for: action, queued: queued, on: reference) { return (.failed(message: ""), nil) }
+        if let queued { return (queued, nil) }
         if let unsettled = await settleOfflineWork(before: action, noteID: id) { return (unsettled, nil) }
         setWorking(reference, true)
         defer { setWorking(reference, false) }
@@ -153,37 +157,92 @@ extension GoodsOutStore {
         }
     }
 
+    func requestsOnlineOnly(for action: GoodsOutNoteAction, queued: GoodsOutActionOutcome?, on reference: String) -> Bool {
+        guard GoodsOutOnlineOnly.opensScreen(isOnline: offlineWork.isOnline, method: action.method, queued: queued) else { return false }
+        onlineOnlyReference = reference
+        return true
+    }
+
     func reloadIfPlatformUnanswered(_ action: GoodsOutNoteAction, error: Error, noteID: Int) async {
         guard action.waitsForPlatform, error as? APIError == .offline else { return }
         await loadNote(id: noteID)
     }
 
-    func scanToPick(_ reference: String, code: String, line: GoodsOutLine?) async -> (outcome: GoodsOutScanOutcome, message: String?) {
-        if let id = noteID(for: reference), let offlineScan = offlineScanToPick(noteID: id, code: code, lineID: line?.apiID) {
+    func scanToPick(_ reference: String, code: String) async -> GoodsOutScanReply {
+        await queueScanToPick(reference, code: code).value
+    }
+
+    func queueScanToPick(_ reference: String, code: String) -> Task<GoodsOutScanReply, Never> {
+        let scanned = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let action = GoodsOutNoteAction.scanPick(barcode: scanned)
+        return enqueueScan(on: reference) {
+            await self.pickByScan(action, code: scanned, on: reference)
+        }
+    }
+
+    func pickingScreenScan(_ reference: String, code: String) -> Task<GoodsOutScanReply, Never>? {
+        guard let note = self.note(reference) else { return nil }
+        switch note.pickingScanRoute(canScanToPick: rights.canScanToPick) {
+        case .scanToPick:
+            return queueScanToPick(reference, code: code)
+        case .ignored:
+            return nil
+        }
+    }
+
+    private func pickByScan(_ action: GoodsOutNoteAction, code: String, on reference: String) async -> GoodsOutScanReply {
+        if let id = noteID(for: reference), let offlineScan = offlineScanToPick(noteID: id, code: code) {
             if case .picked = offlineScan.outcome {} else {
                 scanMissed()
             }
             return offlineScan
         }
-        let (outcome, result) = await performForResult(.scanPick(barcode: code, lineID: line?.apiID), on: reference)
-        if case .failed(let message) = outcome {
-            return (.notOnNote(code: code), message.isEmpty ? nil : message)
+        switch await sendScan(action, on: reference, through: service.perform) {
+        case .failed(let message):
+            return (.failed(code: code), message.isEmpty ? nil : message)
+        case .answered(let response):
+            let item = response.result?.item
+            let sko = item?.code.flatMap(GoodsOutMapper.nonEmpty) ?? code
+            let message = response.result?.message.flatMap(GoodsOutMapper.nonEmpty)
+            let status = response.result?.status
+            if let status, status != "picked", !response.isNothingChanged {
+                scanMissed()
+            }
+            switch status {
+            case "picked":
+                return (.picked(sko: sko, left: GoodsOutMapper.quantity(item?.quantityToPick)), message)
+            case "nothing_changed":
+                return (.nothingChanged(code: sko), message)
+            case "already_picked":
+                return (.lineComplete(sko: sko), message)
+            case "wrong_state":
+                return (.notPicking, message)
+            case "not_found":
+                return (.notOnNote(code: code), message)
+            default:
+                return (.failed(code: code), message)
+            }
         }
-        let item = result?.item
-        let sko = item?.code ?? line?.sko ?? code
-        let message = result?.message.flatMap(GoodsOutMapper.nonEmpty)
-        if let status = result?.status, status != "picked" {
-            scanMissed()
+    }
+
+    func sendScan(
+        _ action: GoodsOutNoteAction,
+        on reference: String,
+        through send: @escaping @Sendable (Int, GoodsOutNoteAction) async throws -> GoodsOutActionResponseDTO
+    ) async -> GoodsOutScanSent {
+        guard isRemote else { return .failed(message: "Sign in and choose a warehouse to work on delivery notes.") }
+        guard let id = noteID(for: reference) else { return .failed(message: "This delivery note is not in the selected warehouse.") }
+        let unsettled = await settleOfflineWork(before: action, noteID: id)
+        if case .failed(let message)? = unsettled {
+            return .failed(message: message)
         }
-        switch result?.status {
-        case "picked":
-            return (.picked(sko: sko, left: GoodsOutMapper.quantity(item?.quantityToPick)), message)
-        case "already_picked":
-            return (.lineComplete(sko: sko), message)
-        case "wrong_state":
-            return (.notPicking, message)
-        default:
-            return (.notOnNote(code: code), message)
+        do {
+            let response = try await GoodsOutRetry.onceIfUnreachable { try await send(id, action) }
+            store(response.data)
+            return .answered(response)
+        } catch {
+            if error.isCancellation { return .failed(message: "") }
+            return .failed(message: GoodsOutMapper.message(for: error))
         }
     }
 
@@ -244,5 +303,35 @@ extension GoodsOutStore {
     func pickedBayID(named code: String?) -> Int? {
         guard let code else { return nil }
         return pickedBays.first { $0.name == code }?.apiID
+    }
+}
+
+typealias GoodsOutScanReply = (outcome: GoodsOutScanOutcome, message: String?)
+
+enum GoodsOutScanSent: Equatable, Sendable {
+    case answered(GoodsOutActionResponseDTO)
+    case failed(message: String)
+}
+
+@MainActor
+enum GoodsOutRetry {
+    static func onceIfUnreachable<Value: Sendable>(_ call: @MainActor () async throws -> Value) async throws -> Value {
+        do {
+            return try await call()
+        } catch let error as APIError where error == .offline {
+            return try await call()
+        }
+    }
+}
+
+extension GoodsOutNoteAction {
+    private static let pathsRetriedOnce: Set<String> = ["scan-pick", "scan-pack", "shipments"]
+
+    var clientRequestID: String? {
+        body?[Self.clientRequestKey]?.textValue
+    }
+
+    var retriesOnceWhenUnreachable: Bool {
+        method == .post && Self.pathsRetriedOnce.contains(path) && clientRequestID != nil
     }
 }

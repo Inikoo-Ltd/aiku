@@ -39,7 +39,7 @@ struct GoodsInAddExtraItemSheet: View {
         } footer: {
             GoodsInSheetProblem(problem: problem)
             if let chosen {
-                AikuButton(L10n.format("Add %lld SKOs of %@", Int(quantity.rounded()), chosen.skoCode), icon: .plus, isLoading: isWorking) {
+                AikuButton(Self.addTitle(quantity: quantity, skoCode: chosen.skoCode, packedIn: chosen.sko?.packedIn), icon: .plus, isLoading: isWorking) {
                     onAdd(chosen.id, quantity)
                 }
                 .accessibilityIdentifier("goodsIn.addExtra.add")
@@ -85,5 +85,13 @@ struct GoodsInAddExtraItemSheet: View {
 
     private func load() async {
         await onSearch(scanned == nil ? search : nil, scanned?.skoID)
+    }
+
+    @MainActor
+    static func addTitle(quantity: Double, skoCode: String, packedIn: Double?) -> String {
+        if quantity == quantity.rounded(), abs(quantity) < Double(Int.max) {
+            return L10n.format("Add %lld SKOs of %@", Int(quantity), skoCode)
+        }
+        return L10n.format("Add %@ SKOs of %@", FractionGlyphs.apply(StockFraction.label(quantity, packedIn: packedIn)), skoCode)
     }
 }

@@ -8,14 +8,24 @@ struct AppTabBar {
     let make: @MainActor () -> AnyView
 }
 
+struct AppOfflineIndicator {
+    let make: @MainActor (_ showsNeedYou: Bool) -> AnyView
+}
+
 extension EnvironmentValues {
     @Entry var screenRefresh: ScreenRefreshAction?
     @Entry var appTabBar: AppTabBar?
+    @Entry var appOfflineIndicator: AppOfflineIndicator?
+    @Entry var offlineIndicatorShowsNeedYou: Bool = true
 }
 
 extension View {
     func screenRefreshable(_ action: @escaping @MainActor () async -> Void) -> some View {
         environment(\.screenRefresh, ScreenRefreshAction(action: action))
+    }
+
+    func offlineIndicatorHidesNeedYou() -> some View {
+        environment(\.offlineIndicatorShowsNeedYou, false)
     }
 }
 
@@ -35,6 +45,8 @@ struct ScreenScaffold<Header: View, Content: View, Footer: View>: View {
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.screenRefresh) private var screenRefresh
     @Environment(\.appTabBar) private var tabBar
+    @Environment(\.appOfflineIndicator) private var offlineIndicator
+    @Environment(\.offlineIndicatorShowsNeedYou) private var offlineIndicatorShowsNeedYou
     var showsTabBar = true
     var showsFooter = true
     var scrolls = true
@@ -65,6 +77,9 @@ struct ScreenScaffold<Header: View, Content: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if let offlineIndicator {
+                offlineIndicator.make(offlineIndicatorShowsNeedYou)
+            }
             if scrolls {
                 ScrollView {
                     VStack(alignment: .leading, spacing: spacing) {

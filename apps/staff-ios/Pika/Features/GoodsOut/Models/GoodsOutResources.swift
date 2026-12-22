@@ -5,6 +5,8 @@ struct GoodsOutRights: Hashable, Sendable {
     var canEditStock = true
     var canScanToPick = true
     var canEditOrders = true
+    var canViewInventory = true
+    var canViewLocations = true
 
     var canCancelNotes: Bool { isDispatchingSupervisor || canEditOrders }
 }

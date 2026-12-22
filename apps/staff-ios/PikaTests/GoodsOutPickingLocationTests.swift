@@ -267,8 +267,8 @@ struct GoodsOutPickingLocationTests {
         #expect(result.hasChangedAny)
     }
 
-    @Test func sampleNotesStillChangeTheLocationLocally() throws {
-        let store = GoodsOutStore()
+    @Test func localNotesStillChangeTheLocationLocally() throws {
+        let store = GoodsOutStore.withFixtures()
         let note = try #require(store.notes.first { $0.state == .todo && !$0.lines.isEmpty })
         let line = try #require(note.lines.first)
 

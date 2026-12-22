@@ -47,6 +47,7 @@ private struct StoredPalletScreen: View {
             }
         }
         .task { await live.load() }
+        .reloadOnReturnToApp { await live.load() }
         .screenRefreshable { await live.load() }
         .onChange(of: live.done) { _, done in
             guard let done else { return }

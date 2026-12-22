@@ -299,13 +299,13 @@ struct GoodsOutListFilterTests {
         #expect(undated.recordDate == nil)
         #expect(undated.listDetails(currentUser: "Artha") == ["Partners", "1 item"])
 
-        let sample = try #require(GoodsOutSampleData.notes.first)
+        let sample = try #require(GoodsOutFixtures.notes.first)
         #expect(sample.recordDate == ListDates.text(sample.createdAt))
     }
 
     @Test("Sample notes keep to the date range")
     func sampleNotesFollowTheRange() throws {
-        let notes = GoodsOutSampleData.notes
+        let notes = GoodsOutFixtures.notes
         let target = try #require(notes.first)
         var query = GoodsOutListQuery(tab: target.state)
         query.apply(GoodsOutDeliveryNoteFilter(range: ListDateRange(from: target.createdAt, to: target.createdAt)))

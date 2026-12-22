@@ -306,11 +306,6 @@ struct GoodsOutNotePackingDetails: Hashable, Sendable {
     func canEdit(_ field: GoodsOutNoteField) -> Bool { editableNotes.contains(field.rawValue) }
 }
 
-struct GoodsOutPrinter: Identifiable, Hashable, Sendable {
-    let id: String
-    var detail: String?
-}
-
 enum GoodsOutEmailStatus: String, CaseIterable, Hashable, Sendable {
     case sent
     case delivered

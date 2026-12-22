@@ -34,7 +34,8 @@ struct HiruApp: App {
         let deviceName = DeviceName.make(
             model: UIDevice.current.model,
             systemName: UIDevice.current.systemName,
-            systemVersion: UIDevice.current.systemVersion
+            systemVersion: UIDevice.current.systemVersion,
+            app: "Hiru"
         )
         let store = AuthStore(service: .live(.shared), tokens: KeychainTokenStore.shared, deviceName: deviceName, profileCache: FileProfileCache.standard, sharedSignIn: KeychainSharedSignIn.shared)
         if let userID = store.userID {

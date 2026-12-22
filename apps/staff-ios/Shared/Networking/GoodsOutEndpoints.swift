@@ -706,13 +706,25 @@ struct GoodsOutNoteAction: Equatable, Sendable {
         .delete(Self.line(line, "pickings/\(pickingID)"))
     }
 
-    static func scanPick(barcode: String, quantity: Double? = nil, lineID: Int? = nil, locationOrgStockID: Int? = nil) -> GoodsOutNoteAction {
-        .post("scan-pick", [
+    static func scanPick(
+        barcode: String,
+        quantity: Double? = 1,
+        lineID: Int? = nil,
+        locationOrgStockID: Int? = nil,
+        clientRequestID: String = GoodsOutNoteAction.newClientRequestID()
+    ) -> GoodsOutNoteAction {
+        var body: [String: GoodsOutJSONValue] = [
             "barcode": .string(barcode),
             "quantity": .quantity(quantity),
-            "delivery_note_item_id": .optional(lineID),
-            "location_org_stock_id": .optional(locationOrgStockID)
-        ])
+            clientRequestKey: .string(clientRequestID)
+        ]
+        if let lineID {
+            body["delivery_note_item_id"] = .int(lineID)
+        }
+        if let locationOrgStockID {
+            body["location_org_stock_id"] = .int(locationOrgStockID)
+        }
+        return .post("scan-pick", body)
     }
 }
 
@@ -907,12 +919,21 @@ extension GoodsOutNoteAction {
         })])
     }
 
-    static func scanPack(barcode: String, quantity: Double? = 1, lineID: Int? = nil) -> GoodsOutNoteAction {
-        .post("scan-pack", [
+    static func scanPack(
+        barcode: String,
+        quantity: Double? = 1,
+        lineID: Int? = nil,
+        clientRequestID: String = GoodsOutNoteAction.newClientRequestID()
+    ) -> GoodsOutNoteAction {
+        var body: [String: GoodsOutJSONValue] = [
             "barcode": .string(barcode),
             "quantity": .quantity(quantity),
-            "delivery_note_item_id": .optional(lineID)
-        ])
+            clientRequestKey: .string(clientRequestID)
+        ]
+        if let lineID {
+            body["delivery_note_item_id"] = .int(lineID)
+        }
+        return .post("scan-pack", body)
     }
 
     static func pack(line: Int, quantity: Double?, clientRequestID: String = GoodsOutNoteAction.newClientRequestID()) -> GoodsOutNoteAction {
@@ -927,13 +948,19 @@ extension GoodsOutNoteAction {
         .post(Self.line(line, "boxes"), ["boxes": .array(boxes.map { .object(["box": .int($0.box), "quantity": .quantity($0.quantity)]) })])
     }
 
-    static func addShipment(shipperID: Int, tracking: String?, overrideLock: Bool = false) -> GoodsOutNoteAction {
+    static func addShipment(
+        shipperID: Int,
+        tracking: String?,
+        overrideLock: Bool = false,
+        clientRequestID: String = GoodsOutNoteAction.newClientRequestID()
+    ) -> GoodsOutNoteAction {
         .post("shipments", [
             "shipper_id": .int(shipperID),
             "tracking": .optional(tracking),
             "cost": .null,
             "sender_name": .null,
-            "override_lock": .bool(overrideLock)
+            "override_lock": .bool(overrideLock),
+            clientRequestKey: .string(clientRequestID)
         ])
     }
 

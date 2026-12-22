@@ -101,12 +101,13 @@ enum SystemNoAccessText {
 struct SystemNoAccessView: View {
     @Environment(AppRouter.self) private var router
     @State private var warehouseStore = WarehouseStore.shared
+    @State private var isChoosingWarehouse = false
     var module = "Goods in"
     var warehouse = "[Warehouse 2]"
-    var permission = "incoming.view"
+    var permission = "view_goods_in / view_returns"
 
     var body: some View {
-        SystemStateScreen {
+        SystemStateScreen(showsTabBar: true) {
             SystemStateHeader(title: SystemNoAccessText.title(module: module, warehouse: warehouse), kicker: "Access")
         } body: {
             SystemStateBody(
@@ -123,9 +124,10 @@ struct SystemNoAccessView: View {
             AikuButton("Back to Home", icon: .home) { router.select(.home) }
                 .accessibilityIdentifier("system.noAccess.home")
             if SystemNoAccessText.canChangeWarehouse(warehouseCount: warehouseStore.warehouses.count) {
-                AikuButton("Change warehouse", kind: .tertiary) { router.open(ShellRoute.profile) }
+                AikuButton("Change warehouse", kind: .tertiary) { isChoosingWarehouse = true }
             }
         }
+        .shellWarehouseSheet(isPresented: $isChoosingWarehouse)
     }
 }
 

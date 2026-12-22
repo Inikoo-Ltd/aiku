@@ -37,6 +37,7 @@ struct HomeView: View {
         } footer: {
             EmptyView()
         }
+        .offlineIndicatorHidesNeedYou()
         .task(id: warehouseStore.selectedID) {
             await workBadges.refresh(warehouseID: warehouseStore.selectedID, apiClient: apiClient)
             if warehouseStore.selectedID == nil {
@@ -96,9 +97,31 @@ struct HomeView: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            inboxButton
         }
         .padding(.top, 4)
         .padding(.bottom, 8)
+    }
+
+    private var inboxButton: some View {
+        Button {
+            router.select(.inbox)
+        } label: {
+            AppIcon.bell.image
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(AikuColor.onNav)
+                .frame(width: 44, height: 44)
+                .overlay(alignment: .topTrailing) {
+                    if inbox.unreadCount > 0 {
+                        CountBadge(count: inbox.unreadCount).offset(x: -2, y: 4)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text("Inbox"))
+        .accessibilityValue(InboxFormat.kicker(unread: inbox.unreadCount))
+        .accessibilityIdentifier("shell.home.inbox")
     }
 
     private var shortcuts: some View {

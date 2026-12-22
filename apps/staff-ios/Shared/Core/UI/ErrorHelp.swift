@@ -1,5 +1,5 @@
-import SafariServices
 import SwiftUI
+import WebKit
 
 struct ErrorHelp: View {
     let code: ErrorCode
@@ -46,8 +46,7 @@ struct ErrorHelp: View {
         }
         .reportProblemSheet($report)
         .fullScreenCover(item: $page) { page in
-            HelpBrowser(url: page.url)
-                .ignoresSafeArea()
+            HelpPageScreen(code: code, url: page.url)
         }
     }
 
@@ -70,17 +69,96 @@ struct ErrorHelp: View {
     }
 }
 
-private struct HelpPage: Identifiable {
+private struct HelpPageScreen: View {
+    let code: ErrorCode
     let url: URL
-    var id: URL { url }
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @State private var hasFailed = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HeaderContainer {
+                HStack(spacing: 4) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        AppIcon.back.image
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(AikuColor.onNav)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.text("Back"))
+                    .accessibilityIdentifier("error.help.page.back")
+                    Text(verbatim: code.rawValue)
+                        .font(.aiku(20, .bold))
+                        .foregroundStyle(AikuColor.onNav)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityAddTraits(.isHeader)
+                    Button {
+                        openURL(url)
+                    } label: {
+                        Text(L10n.text("Open in browser"))
+                            .font(.aiku(13, .semibold))
+                            .foregroundStyle(AikuColor.onNav)
+                            .padding(.horizontal, 8)
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("error.help.page.browser")
+                }
+                .frame(minHeight: 44)
+            }
+            if hasFailed {
+                InlineAlert(tone: .warn, title: "Couldn’t load the help page", message: "Check the connection, or open the page in the browser.") {
+                    LinkButton("Open in browser", size: 13) { openURL(url) }
+                        .accessibilityIdentifier("error.help.page.failed.browser")
+                }
+                .padding(16)
+                Spacer(minLength: 0)
+            } else {
+                HelpWebView(url: url) { hasFailed = true }
+            }
+        }
+        .background(AikuColor.bg.ignoresSafeArea())
+    }
 }
 
-private struct HelpBrowser: UIViewControllerRepresentable {
+private struct HelpWebView: UIViewRepresentable {
     let url: URL
+    let onFailure: () -> Void
 
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        SFSafariViewController(url: url)
+    func makeUIView(context: Context) -> WKWebView {
+        let webView = WKWebView()
+        webView.navigationDelegate = context.coordinator
+        webView.load(URLRequest(url: url))
+        return webView
     }
 
-    func updateUIViewController(_ controller: SFSafariViewController, context: Context) {}
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        context.coordinator.onFailure = onFailure
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onFailure: onFailure)
+    }
+
+    final class Coordinator: NSObject, WKNavigationDelegate {
+        var onFailure: () -> Void
+
+        init(onFailure: @escaping () -> Void) {
+            self.onFailure = onFailure
+        }
+
+        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+            if HelpPage.failsToLoad(after: error) {
+                onFailure()
+            }
+        }
+    }
 }

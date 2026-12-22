@@ -11,4 +11,11 @@ enum GoodsInRoute: Hashable, Codable, Sendable {
     case returns
     case returnsIn(state: GoodsInReturnStateFilter)
     case returnDetail(id: Int, reference: String)
+
+    var isStockDeliveryList: Bool {
+        switch self {
+        case .stockDeliveries, .stockDeliveriesIn, .stockDeliveriesFiltered: true
+        default: false
+        }
+    }
 }

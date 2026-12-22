@@ -23,6 +23,7 @@ struct SystemConflictRecordView: View {
 
     var body: some View {
         screen
+            .offlineIndicatorHidesNeedYou()
             .screenRefreshable {
                 guard results.isEmpty, store.resolvingAll == nil else { return }
                 await store.load()

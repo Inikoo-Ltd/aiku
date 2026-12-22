@@ -32,6 +32,7 @@ struct DispatchPickingSessionView: View {
             }
         }
         .task { await store.load() }
+        .reloadOnReturnToApp { await store.load() }
         .liveReload(on: LiveChannelName.record(.pickingSession, loadedID: store.session?.id), events: LiveEventName.record) {
             await store.load()
         }

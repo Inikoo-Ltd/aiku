@@ -45,6 +45,14 @@ private let sessionJSON = """
 }
 """
 
+private extension MobileSessionScanBody {
+    var withoutClientRequestID: MobileSessionScanBody {
+        var copy = self
+        copy.clientRequestId = nil
+        return copy
+    }
+}
+
 private func decoder() -> JSONDecoder {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -284,8 +292,10 @@ struct PickingSessionTests {
         store.pickAllScanned()
         await store.waitForScans()
         let picks = await calls.picks
-        #expect(picks[0] == MobileSessionScanBody(barcode: "5050", quantity: 1))
-        #expect(picks[1] == MobileSessionScanBody(barcode: "5050", quantity: nil, deliveryNoteItemId: 1, locationOrgStockId: 11))
+        #expect(picks[0].withoutClientRequestID == MobileSessionScanBody(barcode: "5050", quantity: 1))
+        #expect(picks[1].withoutClientRequestID == MobileSessionScanBody(barcode: "5050", quantity: nil, deliveryNoteItemId: 1, locationOrgStockId: 11))
+        #expect(picks.allSatisfy { $0.clientRequestId != nil })
+        #expect(picks[0].clientRequestId != picks[1].clientRequestId)
         #expect(store.scanTarget == nil)
         #expect(store.currentPick?.key == "b")
         #expect(store.event == .locationDone("A-01"))
@@ -306,6 +316,20 @@ struct PickingSessionTests {
         #expect(store.event == .feedback("9999 is not in this picking session.", .danger))
         #expect(store.scanLog.first?.result == .refused)
         #expect(store.scanMisses == 1)
+    }
+
+    @Test("A replayed session scan that Aiku already applied is information, not a miss")
+    func replayedSessionScan() async {
+        let current = session(pickList: [entry("a", location: "A-01", toPick: 2, itemID: 1, noteID: 100)])
+        let replayed = MobilePickingSessionOutcome(session: current, result: MobilePickingSessionResult(status: "nothing_changed", message: "Already done."))
+        let store = PickingSessionStore(sessionID: 42, service: service(pickOutcomes: [replayed]))
+        store.adopt(current)
+
+        store.scanToPick("5050")
+        await store.waitForScans()
+
+        #expect(store.event == .feedback("Already done.", .info))
+        #expect(store.scanMisses == 0)
     }
 
     @Test("Waiting and finished picking end the pick screen")
@@ -338,20 +362,25 @@ struct PickingSessionTests {
         store.scanToPack("5050")
         await store.waitForScans()
 
-        #expect(await calls.packs == [MobileSessionScanBody(barcode: "5050", quantity: 1)])
+        #expect(await calls.packs.map(\.withoutClientRequestID) == [MobileSessionScanBody(barcode: "5050", quantity: 1)])
         #expect(store.event == .allPacked)
         #expect(store.scanTarget == nil)
         #expect(store.scanMisses == 0)
     }
 
-    @Test("An offline scan is logged as failed with the internet message")
+    @Test("An offline scan is sent once more with the same request id, then logged as failed with the internet message")
     func offlineScan() async {
-        let store = PickingSessionStore(sessionID: 42, service: service())
+        let calls = PickingSessionCalls()
+        let store = PickingSessionStore(sessionID: 42, service: service(calls: calls))
         store.adopt(session(state: "picking_finished", pickList: [], actions: ["scan_pack"]))
 
         store.scanToPack("5050")
         await store.waitForScans()
 
+        let packs = await calls.packs
+        #expect(packs.count == 2)
+        #expect(packs[0].clientRequestId != nil)
+        #expect(packs[0].clientRequestId == packs[1].clientRequestId)
         #expect(store.scanLog.first?.result == .failed)
         #expect(store.event == .feedback("This needs internet. Check Wi-Fi and try again.", .danger))
         #expect(store.scanMisses == 0)

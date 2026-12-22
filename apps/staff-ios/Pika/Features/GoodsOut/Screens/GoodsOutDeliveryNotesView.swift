@@ -50,6 +50,12 @@ struct GoodsOutDeliveryNotesView: View {
             await store.loadList()
             await counts
         }
+        .reloadOnReturnToApp {
+            guard store.isRemote else { return }
+            async let counts: Void = store.loadCounts()
+            await store.loadList()
+            await counts
+        }
         .sidePanel(isPresented: $isFiltering) {
             GoodsOutFilterPanel(store: store, query: store.listQuery) { filter in
                 store.listQuery.apply(filter)
@@ -75,6 +81,16 @@ struct GoodsOutDeliveryNotesView: View {
 
     @ViewBuilder
     private var listContent: some View {
+        if store.isRemote {
+            warehouseList
+        } else {
+            DispatchNoWarehouse()
+                .accessibilityIdentifier("goodsOut.noWarehouse")
+        }
+    }
+
+    @ViewBuilder
+    private var warehouseList: some View {
         stateChips
         SearchWithFilter(filterCount: store.listQuery.filter.activeCount, onFilter: { isFiltering = true }) {
             SearchField(text: $store.listQuery.search, placeholder: searchPlaceholder)

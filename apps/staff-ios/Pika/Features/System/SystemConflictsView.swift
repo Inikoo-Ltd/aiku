@@ -40,6 +40,7 @@ struct SystemConflictsView: View {
                 }
             }
         }
+        .offlineIndicatorHidesNeedYou()
         .screenRefreshable {
             await store.load()
         }

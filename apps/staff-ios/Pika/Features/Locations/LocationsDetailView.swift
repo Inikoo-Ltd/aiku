@@ -1,21 +1,12 @@
 import SwiftUI
 
-enum LocationsDetailSheet: String, Identifiable {
-    case audit
-    case moveAll
-    case moveSome
-    case remove
-
-    var id: String { rawValue }
-}
-
 struct LocationsDetailView: View {
     let code: String
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @State private var store = LocationsStore.shared
     @Environment(\.apiClient) private var apiClient
-    @State private var sheet: LocationsDetailSheet?
+    @State private var sheet: LocationsAction?
     @State private var lookedUpCode: String?
 
     var body: some View {
@@ -25,6 +16,7 @@ struct LocationsDetailView: View {
                 lookedUpCode = code
             }
             .screenRefreshable { await store.loadLocation(code: code, apiClient: apiClient) }
+            .reloadOnReturnToApp { await store.loadLocation(code: code, apiClient: apiClient) }
     }
 
     @ViewBuilder
@@ -45,10 +37,11 @@ struct LocationsDetailView: View {
 
     private func content(_ location: LocationsLocation) -> some View {
         let hasSkos = !location.slots.isEmpty
+        let allowed = store.allowedActions(for: location)
         return AppScreen(
             title: location.code,
             kicker: location.kicker,
-            actions: hasSkos ? [HeaderAction(.check, label: "Audit location") { sheet = .audit }] : []
+            actions: allowed.contains(.audit) ? [HeaderAction(.check, label: "Audit location") { sheet = .audit }] : []
         ) {
             OfflineRecordNotices(queue: store.offlineQueue(code: location.code), operations: OfflineOperation.stock, copyAt: store.copyDates[location.code]) { entry in
                 StockOfflineText.summary(entry, names: store.offlineNames(code: location.code))
@@ -63,7 +56,7 @@ struct LocationsDetailView: View {
                         chips: [slot.type.chip],
                         action: { router.open(LocationsRoute.skoInLocation(sko: slot.skoReference, location: location.code)) }
                     ) {
-                        LocationsSlotThumb(reference: slot.skoReference)
+                        LocationsSlotThumb(reference: slot.skoReference, imageURL: slot.imageURL)
                     } trailing: {
                         Text(slot.quantityText)
                             .font(.aiku(15, .bold))
@@ -72,8 +65,10 @@ struct LocationsDetailView: View {
                     }
                     .accessibilityIdentifier("locations.slot.\(slot.skoReference)")
                 }
-                SectionHeading("Location actions")
-                actions(location)
+                if !allowed.isEmpty {
+                    SectionHeading("Location actions")
+                    actions(allowed)
+                }
             } else if store.isWaitingForSkos(in: location) {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -136,39 +131,45 @@ struct LocationsDetailView: View {
         .cardSurface()
     }
 
-    private func actions(_ location: LocationsLocation) -> some View {
-        let canAudit = store.canEditStocks(in: location.code)
-        let canMove = store.canEditLocations(in: location.code)
+    private func actions(_ allowed: [LocationsAction]) -> some View {
+        let rows = stride(from: 0, to: allowed.count, by: 2).map { Array(allowed[$0..<min($0 + 2, allowed.count)]) }
         return VStack(spacing: 8) {
-            HStack(spacing: 8) {
-                LocationsActionButton(title: "Audit", icon: .check) { sheet = .audit }
-                    .disabled(!canAudit)
-                    .accessibilityIdentifier("locations.action.audit")
-                LocationsActionButton(title: "Move all SKOs", icon: .locations) { sheet = .moveAll }
-                    .disabled(!canMove)
-                    .accessibilityIdentifier("locations.action.moveAll")
-            }
-            HStack(spacing: 8) {
-                LocationsActionButton(title: "Move some", icon: .locations) { sheet = .moveSome }
-                    .disabled(!canMove)
-                    .accessibilityIdentifier("locations.action.moveSome")
-                LocationsActionButton(title: "Remove SKOs", icon: .trash, kind: .danger) { sheet = .remove }
-                    .disabled(!canMove)
-                    .accessibilityIdentifier("locations.action.remove")
-            }
-            if store.isRemote, !canAudit || !canMove {
-                HelperText(LocationsRightsText.detail(canAudit: canAudit, canMove: canMove))
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 8) {
+                    ForEach(row) { action in
+                        actionButton(action)
+                    }
+                }
             }
         }
     }
 
     @ViewBuilder
-    private func sheetContent(_ kind: LocationsDetailSheet, location: LocationsLocation) -> some View {
+    private func actionButton(_ action: LocationsAction) -> some View {
+        switch action {
+        case .audit:
+            LocationsActionButton(title: "Audit", icon: .check) { sheet = .audit }
+                .accessibilityIdentifier("locations.action.audit")
+        case .moveAll:
+            LocationsActionButton(title: "Move all SKOs", icon: .locations) { sheet = .moveAll }
+                .accessibilityIdentifier("locations.action.moveAll")
+        case .moveSome:
+            LocationsActionButton(title: "Move some", icon: .locations) { sheet = .moveSome }
+                .accessibilityIdentifier("locations.action.moveSome")
+        case .remove:
+            LocationsActionButton(title: "Remove SKOs", icon: .trash, kind: .danger) { sheet = .remove }
+                .accessibilityIdentifier("locations.action.remove")
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ kind: LocationsAction, location: LocationsLocation) -> some View {
         switch kind {
         case .audit:
             LocationsAuditSheet(
                 location: location,
-                onFindSko: store.isRemote ? { code in await store.findSkoForAudit(code, in: location.code, apiClient: apiClient) } : nil
+                onFindSko: store.isRemote ? { code in await store.findSkoForAudit(code, in: location.code, apiClient: apiClient) } : nil,
+                reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient)
             ) { counts in
                 saveAudit(location: location, counts: counts)
             } onCancel: {
@@ -180,9 +181,10 @@ struct LocationsDetailView: View {
                 warehouse: store.warehouse,
                 startsWithSome: kind == .moveSome,
                 isRemote: store.isRemote,
-                searchTargets: { query in await store.searchMoveTargets(query, apiClient: apiClient) }
-            ) { target, quantities, removeFromSource, movesEverything in
-                move(from: location.code, to: target, quantities: quantities, removeFromSource: removeFromSource, movesEverything: movesEverything)
+                searchTargets: { query in await store.searchMoveTargets(query, apiClient: apiClient) },
+                resolveScan: { code in await store.scannedMoveTarget(code, apiClient: apiClient) }
+            ) { plan in
+                move(plan, from: location.code)
             } onCancel: {
                 sheet = nil
             }
@@ -216,17 +218,17 @@ struct LocationsDetailView: View {
         }
     }
 
-    private func move(from source: String, to target: String, quantities: [String: Double], removeFromSource: Bool, movesEverything: Bool) {
+    private func move(_ plan: LocationsMovePlan, from source: String) {
         sheet = nil
         guard store.isRemote else {
-            let result = store.move(from: source, to: target, quantities: quantities, removeFromSource: removeFromSource)
-            LocationsToastText.showMove(result, target: target, store: store, toasts: toasts)
+            let result = store.move(from: source, to: plan.target, quantities: plan.quantities, removing: plan.removing)
+            LocationsToastText.showMove(result, target: plan.target, store: store, toasts: toasts)
             return
         }
         Task {
             do {
-                let outcome = try await store.moveRemotely(from: source, to: target, quantities: quantities, removeFromSource: removeFromSource, movesEverything: movesEverything, apiClient: apiClient)
-                LocationsToastText.showMove(outcome, target: target, toasts: toasts)
+                let outcome = try await store.moveRemotely(from: source, to: plan.target, quantities: plan.quantities, removing: plan.removing, movesEverything: plan.movesEverything, apiClient: apiClient)
+                LocationsToastText.showMove(outcome, target: plan.target, toasts: toasts)
             } catch {
                 toasts.show(L10n.format("Move not saved: %@", error.localizedDescription), tone: .danger)
             }
@@ -253,13 +255,14 @@ struct LocationsDetailView: View {
     }
 }
 
-enum LocationsRightsText {
-    static func detail(canAudit: Bool, canMove: Bool) -> String {
-        switch (canAudit, canMove) {
-        case (false, false): "Auditing needs stock edit rights; moving and removing SKOs need location edit rights."
-        case (false, true): "Auditing needs stock edit rights."
-        default: "Moving and removing SKOs need location edit rights."
-        }
+@MainActor
+enum LocationsAuditText {
+    static func reasons(store: LocationsStore, apiClient: APIClient) -> LocationsAuditReasons {
+        LocationsAuditReasons(
+            choices: { store.reasonChoices(change: $0) },
+            error: store.reasonsError,
+            load: { await store.loadReasons(apiClient: apiClient) }
+        )
     }
 }
 

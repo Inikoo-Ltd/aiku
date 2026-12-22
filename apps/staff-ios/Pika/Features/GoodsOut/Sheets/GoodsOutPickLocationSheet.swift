@@ -73,6 +73,6 @@ struct GoodsOutPickLocationSheet: View {
     }
 
     static func locations(for line: GoodsOutLine, note: GoodsOutDeliveryNote) -> [GoodsOutStockLocation] {
-        note.isRemote ? line.stockLocations : GoodsOutSampleData.stockLocations(for: line, channel: note.channel)
+        line.stockLocations
     }
 }

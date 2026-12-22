@@ -325,6 +325,7 @@ struct InventorySkoLiveFacts: Hashable, Sendable {
     var canEditStocks: Bool
     var stockQuantity: Double = 0
     var packedIn: Double? = nil
+    var imageURL: String? = nil
 }
 
 struct InventorySko: Identifiable, Hashable, Sendable {
@@ -508,6 +509,7 @@ struct InventorySkoListItem: Identifiable, Hashable, Sendable {
     let chip: Chip?
     let quantityText: String?
     var location: InventorySkoListLocation? = nil
+    var imageURL: String? = nil
 
     var id: InventorySkoListKey { InventorySkoListKey(skoID: skoID, locationOrgStockID: location?.locationOrgStockID) }
 }

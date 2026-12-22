@@ -19,7 +19,7 @@ struct InventorySkoLayoutTests {
     }
 
     private var rose: InventorySko {
-        InventorySampleData.skos.first { $0.reference == "SKO-00733" }!
+        InventoryFixtures.skos.first { $0.reference == "SKO-00733" }!
     }
 
     @Test func unitsAreTheSkoQuantityTimesTheUnitsPerSko() {
@@ -59,7 +59,7 @@ struct InventorySkoLayoutTests {
     @Test func sampleSkoUsesItsUnitsPerSko() {
         #expect(rose.packedIn == 6)
         #expect(rose.unitsInTotalText() == "216 units in total")
-        let single = InventorySampleData.skos.first { $0.unitsPerSko == 1 }
+        let single = InventoryFixtures.skos.first { $0.unitsPerSko == 1 }
         #expect(single?.unitsInTotalText() == nil)
     }
 

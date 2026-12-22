@@ -2,9 +2,6 @@ import Foundation
 
 extension GoodsOutStore {
     var packingQueue: [GoodsOutDeliveryNote] { notes.filter { $0.state == .picked } }
-    var shipperOptions: [GoodsOutShipperOption] { GoodsOutSampleData.apiShippers }
-    var otherShipperOptions: [GoodsOutShipperOption] { GoodsOutSampleData.otherShippers }
-    var printers: [GoodsOutPrinter] { GoodsOutSampleData.printers }
 
     func nextNoteToDispatch(after reference: String) -> GoodsOutDeliveryNote? {
         let order: [GoodsOutDeliveryNoteState] = [.finalised, .packed, .packing, .picked]
@@ -149,18 +146,6 @@ extension GoodsOutStore {
     }
 
     @discardableResult
-    func updateTradeUnit(_ sko: String, tariff: String, origin: String) -> Bool {
-        let tariffCode = tariff.trimmingCharacters(in: .whitespacesAndNewlines)
-        let country = origin.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !tariffCode.isEmpty, country.count == 2 else { return false }
-        var unit = tradeUnits[sko] ?? GoodsOutTradeUnit()
-        unit.tariff = tariffCode
-        unit.origin = country
-        tradeUnits[sko] = unit
-        return true
-    }
-
-    @discardableResult
     func partsPutBack(_ reference: String) -> GoodsOutDeliveryNote? {
         update(reference) { $0.partsPutBack() }
     }
@@ -183,6 +168,7 @@ struct GoodsOutWriteResult: Equatable, Sendable {
 
 enum GoodsOutPackScanResult: Equatable, Sendable {
     case packed(code: String, message: String?, lineDone: Bool)
+    case nothingChanged(message: String)
     case refused(message: String)
 }
 
@@ -191,12 +177,20 @@ extension GoodsOutStore {
         guard isRemote else { return GoodsOutWriteResult(outcome: .failed(message: "Sign in and choose a warehouse to work on delivery notes.")) }
         guard let id = noteID(for: reference) else { return GoodsOutWriteResult(outcome: .failed(message: "This delivery note is not in the selected warehouse.")) }
         guard !isWorking(on: reference) else { return GoodsOutWriteResult(outcome: .failed(message: "Still working on the last action.")) }
-        if let queued = queueOffline(action, noteID: id) { return GoodsOutWriteResult(outcome: queued) }
+        let queued = queueOffline(action, noteID: id)
+        if requestsOnlineOnly(for: action, queued: queued, on: reference) { return GoodsOutWriteResult(outcome: .failed(message: "")) }
+        if let queued { return GoodsOutWriteResult(outcome: queued) }
         if let unsettled = await settleOfflineWork(before: action, noteID: id) { return GoodsOutWriteResult(outcome: unsettled) }
         setWorking(reference, true)
         defer { setWorking(reference, false) }
         do {
-            let response = try await (service.write ?? service.perform)(id, action)
+            let send = service.write ?? service.perform
+            let response: GoodsOutActionResponseDTO
+            if action.retriesOnceWhenUnreachable {
+                response = try await GoodsOutRetry.onceIfUnreachable { try await send(id, action) }
+            } else {
+                response = try await send(id, action)
+            }
             store(response.data)
             let message = response.result?.message.flatMap(GoodsOutMapper.nonEmpty)
             return GoodsOutWriteResult(
@@ -215,23 +209,48 @@ extension GoodsOutStore {
         }
     }
 
-    func scanToPack(_ reference: String, barcode: String, quantity: Double? = 1, lineID: Int? = nil) async -> GoodsOutPackScanResult {
+    func scanToPack(_ reference: String, barcode: String) async -> GoodsOutPackScanResult {
+        await queueScanToPack(reference, barcode: barcode).value
+    }
+
+    func queueScanToPack(_ reference: String, barcode: String) -> Task<GoodsOutPackScanResult, Never> {
         let code = barcode.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !code.isEmpty else { return .refused(message: L10n.text("Scan a barcode first.")) }
-        let result = await write(.scanPack(barcode: code, quantity: quantity, lineID: lineID), on: reference)
-        if let message = result.failureMessage { return .refused(message: message) }
-        let message = {
-            if case .done(let text) = result.outcome { return text }
-            if case .nothingChanged(let text) = result.outcome { return text }
-            return nil
-        }()
-        let sko = result.item?.code.flatMap(GoodsOutMapper.nonEmpty) ?? code
-        if let status = result.status, status != "packed" {
+        guard !code.isEmpty else {
+            let refusal = GoodsOutPackScanResult.refused(message: L10n.text("Scan a barcode first."))
+            return Task { refusal }
+        }
+        let action = GoodsOutNoteAction.scanPack(barcode: code)
+        return enqueueScan(on: reference) {
+            await self.packByScan(action, code: code, on: reference)
+        }
+    }
+
+    private func packByScan(_ action: GoodsOutNoteAction, code: String, on reference: String) async -> GoodsOutPackScanResult {
+        if let id = noteID(for: reference), let offlineScan = offlineScanToPack(noteID: id, code: code) {
+            if case .refused = offlineScan {
+                scanMissed()
+            }
+            return offlineScan
+        }
+        let response: GoodsOutActionResponseDTO
+        switch await sendScan(action, on: reference, through: service.write ?? service.perform) {
+        case .failed(let message):
+            return .refused(message: message)
+        case .answered(let answer):
+            response = answer
+        }
+        let message = response.result?.message.flatMap(GoodsOutMapper.nonEmpty)
+        let item = response.result?.item
+        let sko = item?.code.flatMap(GoodsOutMapper.nonEmpty) ?? code
+        let status = response.result?.status
+        if let status, status != "packed", !response.isNothingChanged {
             scanMissed()
         }
-        switch result.status {
+        switch status {
         case "packed":
-            return .packed(code: sko, message: message, lineDone: (result.item?.quantityToPack ?? 1) <= 0)
+            return .packed(code: sko, message: message, lineDone: (item?.quantityToPack ?? 1) <= 0)
+        case "nothing_changed":
+            return .nothingChanged(message: message ?? L10n.text("Nothing changed"))
         case "already_packed":
             return .refused(message: message ?? L10n.format("%@ is already packed", sko))
         case "nothing_to_pack":

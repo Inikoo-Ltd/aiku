@@ -156,6 +156,45 @@ struct FulfilmentReturnsAPITests {
         #expect(feed.hasMorePages)
     }
 
+    @Test func aFailedNextPageKeepsTheListAndRetriesThatPage() async throws {
+        let (transport, client) = client()
+        let feed = PalletReturnsFeed()
+        await feed.reload(warehouseID: 1, apiClient: client)
+        transport.fail(Self.base, status: 500)
+
+        await feed.loadNextPage(apiClient: client)
+
+        #expect(feed.nextPageError != nil)
+        #expect(feed.loadError == nil)
+        #expect(feed.rows.count == 1)
+        #expect(feed.currentPage == 1)
+
+        transport.heal(Self.base)
+        await feed.loadNextPage(apiClient: client)
+
+        let pages: [String] = transport.requests.compactMap { request in
+            guard let url = request.url else { return nil }
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            return items.first(where: { $0.name == "page" })?.value
+        }
+        #expect(pages == ["1", "2", "2"])
+        #expect(feed.nextPageError == nil)
+        #expect(feed.loadError == nil)
+    }
+
+    @Test func reloadingTheListClearsANextPageProblem() async {
+        let (transport, client) = client()
+        let feed = PalletReturnsFeed()
+        await feed.reload(warehouseID: 1, apiClient: client)
+        transport.fail(Self.base, status: 500)
+        await feed.loadNextPage(apiClient: client)
+        transport.heal(Self.base)
+
+        await feed.reload(warehouseID: 1, apiClient: client)
+
+        #expect(feed.nextPageError == nil)
+    }
+
     @Test func itemsReturnKnowsWhatCanBePickedAndFromWhere() async throws {
         let (live, _) = await live(6385)
         let detail = try #require(live.detail)

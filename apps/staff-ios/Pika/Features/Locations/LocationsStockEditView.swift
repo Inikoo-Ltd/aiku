@@ -17,6 +17,7 @@ struct LocationsStockEditView: View {
                 lookedUpCode = locationCode
             }
             .screenRefreshable { await store.loadLocation(code: locationCode, apiClient: apiClient) }
+            .reloadOnReturnToApp { await store.loadLocation(code: locationCode, apiClient: apiClient) }
     }
 
     private var isLoaded: Bool {
@@ -73,6 +74,7 @@ private struct LocationsStockEditForm: View {
     @State private var settings: LocationsSlotSettings
     @State private var isSaving = false
     @State private var sheet: LocationsStockEditSheet?
+    @State private var fieldErrors: [String: [String]] = [:]
 
     init(location: LocationsLocation, slot: LocationsSlot, store: LocationsStore) {
         self.location = location
@@ -81,97 +83,46 @@ private struct LocationsStockEditForm: View {
         _settings = State(initialValue: slot.settings)
     }
 
+    private var canEditStocks: Bool { store.canEditStocks(in: location.code) }
+    private var canMove: Bool { store.canEditLocations(in: location.code) && slot.quantity > 0 }
+
     var body: some View {
-        AppScreen(title: L10n.format("%@ in %@", slot.skoReference, location.code), kicker: "SKO in location") {
-            Button {
-                router.open(InventoryRoute.sko(reference: slot.skoReference))
-            } label: {
-                HStack(spacing: 12) {
-                    LocationsSlotThumb(reference: slot.skoReference, size: 64)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(slot.skoReference)
-                            .font(.aiku(16, .bold))
-                            .foregroundStyle(AikuColor.text)
-                        Text("\(slot.name) · \(slot.quantityText) in location")
-                            .font(.aiku(13))
-                            .foregroundStyle(AikuColor.text3)
-                            .multilineTextAlignment(.leading)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    AppIcon.chevronRight.image
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(AikuColor.faint)
-                        .accessibilityHidden(true)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .cardSurface()
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("locations.stockEdit.sko")
-
-            SectionHeading("Type")
-            RadioCard("Picking", subtitle: "The SKO’s other picking location becomes storing", isSelected: settings.type == .picking) {
-                settings.type = .picking
-            }
-            .accessibilityIdentifier("locations.stockEdit.picking")
-            RadioCard("Storing", isSelected: settings.type == .storing) {
-                settings.type = .storing
-            }
-            .accessibilityIdentifier("locations.stockEdit.storing")
-
-            if settings.type == .picking {
-                SectionHeading("Active picking location")
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach(LocationsPickingRole.allCases, id: \.self) { role in
-                        RadioCard(role.title, subtitle: roleDetail(role), isSelected: settings.roles.contains(role)) {
-                            if slot.roles.contains(role) {
-                                settings.roles.insert(role)
-                            } else {
-                                settings.roles.formSymmetricDifference([role])
-                            }
-                        }
-                        .accessibilityIdentifier("locations.stockEdit.role.\(role.rawValue)")
-                    }
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel("Min stock")
-                    QuantityStepper(value: $settings.minStock, range: 0...9999)
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel("Max stock")
-                    QuantityStepper(value: $settings.maxStock, range: settings.minStock...9999)
-                }
+        AppScreen(
+            title: L10n.format("%@ in %@", slot.skoReference, location.code),
+            kicker: "SKO in location",
+            showsFooter: canEditStocks || canMove
+        ) {
+            skoCard
+            if canEditStocks {
+                editableSettings
             } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    FieldLabel("Replenishment quantity")
-                    QuantityStepper(value: $settings.replenishment, range: 0...9999)
-                }
-            }
-
-            AikuTextArea("Note", text: $settings.note, placeholder: "Top shelf, behind the gift sets", minHeight: 60)
-            if settings.type == .picking {
-                HelperText("An active picking location stays active until another location of this SKO is made the active one, as on the web.")
+                readOnlySettings
             }
             HelperText("Storing locations have a replenishment quantity instead of min and max. Needs stock edit rights.")
         } footer: {
             HStack(spacing: 8) {
-                AikuButton("Audit", kind: .tertiary) { sheet = .audit }
-                    .disabled(!store.canEditStocks(in: location.code))
-                    .accessibilityIdentifier("locations.stockEdit.audit")
-                AikuButton("Move", kind: .tertiary) { sheet = .move }
-                    .disabled(slot.quantity <= 0 || !store.canEditLocations(in: location.code))
-                    .accessibilityIdentifier("locations.stockEdit.move")
-                AikuButton("Save", icon: .check) { save() }
-                    .disabled(isSaving || !store.canEditStocks(in: location.code))
-                    .accessibilityIdentifier("locations.stockEdit.save")
+                if canEditStocks {
+                    AikuButton("Audit", kind: .tertiary) { sheet = .audit }
+                        .accessibilityIdentifier("locations.stockEdit.audit")
+                }
+                if canMove {
+                    AikuButton("Move", kind: .tertiary) { sheet = .move }
+                        .accessibilityIdentifier("locations.stockEdit.move")
+                }
+                if canEditStocks {
+                    AikuButton("Save", icon: .check) { save() }
+                        .disabled(isSaving)
+                        .accessibilityIdentifier("locations.stockEdit.save")
+                }
             }
+        }
+        .onChange(of: settings) {
+            fieldErrors = [:]
         }
         .aikuSheet(item: $sheet) { kind in
             switch kind {
             case .audit:
-                LocationsAuditSheet(location: location, onlySko: slot.skoReference) { counts in
+                LocationsAuditSheet(location: location, onlySko: slot.skoReference, reasons: LocationsAuditText.reasons(store: store, apiClient: apiClient)) { counts in
                     sheet = nil
                     audit(counts)
                 } onCancel: {
@@ -184,14 +135,146 @@ private struct LocationsStockEditForm: View {
                     startsWithSome: true,
                     preselected: slot.skoReference,
                     isRemote: store.isRemote,
-                    searchTargets: { query in await store.searchMoveTargets(query, apiClient: apiClient) }
-                ) { target, quantities, removeFromSource, movesEverything in
+                    searchTargets: { query in await store.searchMoveTargets(query, apiClient: apiClient) },
+                    resolveScan: { code in await store.scannedMoveTarget(code, apiClient: apiClient) }
+                ) { plan in
                     sheet = nil
-                    move(to: target, quantities: quantities, removeFromSource: removeFromSource, movesEverything: movesEverything)
+                    move(plan)
                 } onCancel: {
                     sheet = nil
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private var skoCard: some View {
+        if store.canViewInventory {
+            Button {
+                router.open(slot.remoteOrgStockID.map { InventoryRoute.skoID(id: $0) } ?? InventoryRoute.sko(reference: slot.skoReference))
+            } label: {
+                skoSummary(showsChevron: true)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("locations.stockEdit.sko")
+        } else {
+            skoSummary(showsChevron: false)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("locations.stockEdit.sko")
+        }
+    }
+
+    private func skoSummary(showsChevron: Bool) -> some View {
+        HStack(spacing: 12) {
+            LocationsSlotThumb(reference: slot.skoReference, imageURL: slot.imageURL, size: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(slot.skoReference)
+                    .font(.aiku(16, .bold))
+                    .foregroundStyle(AikuColor.text)
+                Text("\(slot.name) · \(slot.quantityText) in location")
+                    .font(.aiku(13))
+                    .foregroundStyle(AikuColor.text3)
+                    .multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if showsChevron {
+                AppIcon.chevronRight.image
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(AikuColor.faint)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .cardSurface()
+        .contentShape(Rectangle())
+    }
+
+    @ViewBuilder
+    private var editableSettings: some View {
+        SectionHeading("Type")
+        RadioCard("Picking", subtitle: "The SKO’s other picking location becomes storing", isSelected: settings.type == .picking) {
+            settings.type = .picking
+        }
+        .accessibilityIdentifier("locations.stockEdit.picking")
+        RadioCard("Storing", isSelected: settings.type == .storing) {
+            settings.type = .storing
+        }
+        .accessibilityIdentifier("locations.stockEdit.storing")
+
+        if settings.type == .picking {
+            SectionHeading("Active picking location")
+            HStack(alignment: .top, spacing: 8) {
+                ForEach(LocationsPickingRole.allCases, id: \.self) { role in
+                    RadioCard(role.title, subtitle: roleDetail(role), isSelected: settings.roles.contains(role)) {
+                        if slot.roles.contains(role) {
+                            settings.roles.insert(role)
+                        } else {
+                            settings.roles.formSymmetricDifference([role])
+                        }
+                    }
+                    .accessibilityIdentifier("locations.stockEdit.role.\(role.rawValue)")
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Min stock")
+                QuantityStepper(value: $settings.minStock, range: 0...9999)
+                fieldError(LocationsSlotField.minStock)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Max stock")
+                QuantityStepper(value: $settings.maxStock, range: settings.minStock...9999)
+                fieldError(LocationsSlotField.maxStock)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Replenishment quantity")
+                QuantityStepper(value: $settings.replenishment, range: 0...9999)
+                fieldError(LocationsSlotField.replenishment)
+            }
+        }
+
+        AikuTextArea("Note", text: $settings.note, placeholder: "Top shelf, behind the gift sets", minHeight: 60)
+        fieldError(LocationsSlotField.notes)
+        ForEach(LocationsSlotField.otherErrors(fieldErrors), id: \.self) { message in
+            FieldError(message)
+        }
+        if settings.type == .picking {
+            HelperText("An active picking location stays active until another location of this SKO is made the active one, as on the web.")
+        }
+    }
+
+    private var readOnlySettings: some View {
+        Card {
+            KeyValueRow("Type", L10n.text(slot.type.title))
+            if slot.type == .picking {
+                RowDivider()
+                KeyValueRow("Active picking location", activeRolesText)
+                RowDivider()
+                KeyValueRow("Min stock", slot.minStock.grouped)
+                RowDivider()
+                KeyValueRow("Max stock", slot.maxStock.grouped)
+            } else {
+                RowDivider()
+                KeyValueRow("Replenishment quantity", slot.replenishment.grouped)
+            }
+            if !slot.note.isEmpty {
+                RowDivider()
+                KeyValueRow("Note", slot.note)
+            }
+        }
+        .accessibilityIdentifier("locations.stockEdit.readOnly")
+    }
+
+    private var activeRolesText: String {
+        let titles = LocationsPickingRole.allCases.filter(slot.roles.contains).map { L10n.text($0.title) }
+        return titles.isEmpty ? L10n.text("Not set") : titles.joined(separator: ", ")
+    }
+
+    @ViewBuilder
+    private func fieldError(_ field: String) -> some View {
+        if let message = fieldErrors[field]?.first {
+            FieldError(message)
         }
     }
 
@@ -219,6 +302,8 @@ private struct LocationsStockEditForm: View {
                 try await store.updateRemotely(sko: slot.skoReference, in: location.code, settings: settings, apiClient: apiClient)
                 toasts.show(L10n.format("%@ in %@ saved", slot.skoReference, location.code))
                 router.back()
+            } catch APIError.validation(_, _, let fields) where !fields.isEmpty {
+                fieldErrors = fields
             } catch {
                 toasts.show(L10n.format("Not saved: %@", error.localizedDescription), tone: .danger)
             }
@@ -245,19 +330,31 @@ private struct LocationsStockEditForm: View {
         }
     }
 
-    private func move(to target: String, quantities: [String: Double], removeFromSource: Bool, movesEverything: Bool) {
+    private func move(_ plan: LocationsMovePlan) {
         guard store.isRemote else {
-            let result = store.move(from: location.code, to: target, quantities: quantities, removeFromSource: removeFromSource)
-            LocationsToastText.showMove(result, target: target, store: store, toasts: toasts)
+            let result = store.move(from: location.code, to: plan.target, quantities: plan.quantities, removing: plan.removing)
+            LocationsToastText.showMove(result, target: plan.target, store: store, toasts: toasts)
             return
         }
         Task {
             do {
-                let outcome = try await store.moveRemotely(from: location.code, to: target, quantities: quantities, removeFromSource: removeFromSource, movesEverything: false, apiClient: apiClient)
-                LocationsToastText.showMove(outcome, target: target, toasts: toasts)
+                let outcome = try await store.moveRemotely(from: location.code, to: plan.target, quantities: plan.quantities, removing: plan.removing, movesEverything: false, apiClient: apiClient)
+                LocationsToastText.showMove(outcome, target: plan.target, toasts: toasts)
             } catch {
                 toasts.show(L10n.format("Move not saved: %@", error.localizedDescription), tone: .danger)
             }
         }
+    }
+}
+
+enum LocationsSlotField {
+    static let minStock = "min_stock"
+    static let maxStock = "max_stock"
+    static let replenishment = "replenishment_stock"
+    static let notes = "notes"
+
+    static func otherErrors(_ errors: [String: [String]]) -> [String] {
+        let shown: Set<String> = [minStock, maxStock, replenishment, notes]
+        return errors.keys.sorted().filter { !shown.contains($0) }.compactMap { errors[$0]?.first }
     }
 }

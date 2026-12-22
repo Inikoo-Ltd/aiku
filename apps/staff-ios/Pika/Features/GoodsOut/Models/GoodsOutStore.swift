@@ -14,10 +14,10 @@ final class GoodsOutStore {
     var pickers: [GoodsOutPickerProfile]
     var listQuery = GoodsOutListQuery()
     var selectedForSession: Set<String> = []
-    var tradeUnits: [String: GoodsOutTradeUnit] = GoodsOutSampleData.tradeUnits
+    var onlineOnlyReference: String?
     @ObservationIgnored var now: () -> Date
 
-    private(set) var source: GoodsOutSource = .sample
+    private(set) var source: GoodsOutSource = .noWarehouse
     private(set) var scanMisses = 0
     private(set) var userID: Int?
     private(set) var warehouseID: Int?
@@ -36,6 +36,8 @@ final class GoodsOutStore {
     private(set) var workingReferences: Set<String> = []
     private(set) var pendingLines: [String: [GoodsOutLine.ID: GoodsOutLine]] = [:]
     @ObservationIgnored var lineQueues: [String: Task<Void, Never>] = [:]
+    private(set) var queuedScans: [String: Int] = [:]
+    @ObservationIgnored private var scanQueues: [String: Task<Void, Never>] = [:]
     private(set) var resourcesError: LoadProblem?
     private(set) var isLoadingResources = false
     private(set) var pickersNow: [GoodsOutPersonActivity] = []
@@ -50,12 +52,12 @@ final class GoodsOutStore {
     @ObservationIgnored private var savedListRows: [GoodsOutDeliveryNoteRowDTO] = []
 
     init(
-        notes: [GoodsOutDeliveryNote] = GoodsOutSampleData.notes,
-        currentUser: String = GoodsOutSampleData.currentUser,
+        notes: [GoodsOutDeliveryNote] = [],
+        currentUser: String = "",
         rights: GoodsOutRights = GoodsOutRights(),
-        trolleys: [GoodsOutTrolley] = GoodsOutSampleData.trolleys,
-        pickedBays: [GoodsOutPickedBay] = GoodsOutSampleData.pickedBays,
-        pickers: [GoodsOutPickerProfile] = GoodsOutSampleData.pickers,
+        trolleys: [GoodsOutTrolley] = [],
+        pickedBays: [GoodsOutPickedBay] = [],
+        pickers: [GoodsOutPickerProfile] = [],
         service: GoodsOutService = .shared,
         now: @escaping () -> Date = Date.init
     ) {
@@ -81,10 +83,7 @@ final class GoodsOutStore {
     }
 
     func note(_ reference: String) -> GoodsOutDeliveryNote? {
-        if isRemote {
-            return notes.first { $0.reference == reference } ?? listRows.first { $0.reference == reference }
-        }
-        return notes.first { $0.reference == reference } ?? notes.first
+        notes.first { $0.reference == reference } ?? listRows.first { $0.reference == reference }
     }
 
     func noteID(for reference: String) -> Int? {
@@ -309,7 +308,7 @@ extension GoodsOutStore {
     }
 
     func leaveRemote() {
-        source = .sample
+        source = .noWarehouse
         userID = nil
         warehouseID = nil
         clearRemoteState()
@@ -335,6 +334,9 @@ extension GoodsOutStore {
         pendingLines = [:]
         lineQueues.values.forEach { $0.cancel() }
         lineQueues = [:]
+        scanQueues.values.forEach { $0.cancel() }
+        scanQueues = [:]
+        queuedScans = [:]
         resourcesError = nil
         isLoadingResources = false
         pickersNow = []
@@ -472,6 +474,31 @@ extension GoodsOutStore {
             listRows[index] = row
         }
         return mapped
+    }
+
+    func queuedScanCount(on reference: String) -> Int {
+        queuedScans[reference] ?? 0
+    }
+
+    func enqueueScan<Value: Sendable>(on reference: String, _ scan: @escaping @MainActor @Sendable () async -> Value) -> Task<Value, Never> {
+        queuedScans[reference, default: 0] += 1
+        let previous = scanQueues[reference]
+        let turn = Task { @MainActor () -> Value in
+            await previous?.value
+            let value = await scan()
+            self.finishScan(on: reference)
+            return value
+        }
+        scanQueues[reference] = Task { _ = await turn.value }
+        return turn
+    }
+
+    private func finishScan(on reference: String) {
+        let left = (queuedScans[reference] ?? 1) - 1
+        queuedScans[reference] = left > 0 ? left : nil
+        if left <= 0 {
+            scanQueues[reference] = nil
+        }
     }
 
     func setWorking(_ reference: String, _ working: Bool) {

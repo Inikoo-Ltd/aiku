@@ -79,30 +79,6 @@ struct GoodsOutPackingStateView: View {
     }
 }
 
-struct GoodsOutPackingFooter: View {
-    @Environment(AppRouter.self) private var router
-    @Environment(ToastCenter.self) private var toasts
-    let note: GoodsOutDeliveryNote
-    private let store = GoodsOutStore.shared
-
-    var body: some View {
-        if note.isRemote {
-            GoodsOutRemotePackingFooter(note: note)
-        } else if let blocker = note.packingBlocker {
-            GoodsOutFooterStatus(title: blocker, detail: "Pack every line into a parcel and enter its dimensions. Then Set as packed appears.")
-        } else {
-            AikuButton("Set as packed") {
-                let previous = store.setAsPacked(note.reference)
-                GoodsOutFeedback.done(L10n.format("%@ set as packed", note.reference), previous: previous, toasts: toasts)
-                if previous != nil, note.needsShipment, !note.shipsViaPlatform {
-                    router.open(GoodsOutRoute.addShipment(reference: note.reference))
-                }
-            }
-            .accessibilityIdentifier("goodsOut.setAsPacked")
-        }
-    }
-}
-
 struct GoodsOutRemotePackingStateView: View {
     let note: GoodsOutDeliveryNote
     let present: (GoodsOutNoteSheet) -> Void
@@ -154,10 +130,13 @@ struct GoodsOutRemotePackingStateView: View {
     }
 
     private func packScanned(_ code: String) {
+        let queued = GoodsOutStore.shared.queueScanToPack(note.reference, barcode: code)
         Task {
-            switch await GoodsOutStore.shared.scanToPack(note.reference, barcode: code) {
+            switch await queued.value {
             case .packed(let sko, let message, let lineDone):
                 toasts.show(message ?? (lineDone ? L10n.format("%@ · line packed", sko) : "\(sko) +1"), sticky: false)
+            case .nothingChanged(let message):
+                toasts.show(message, tone: .info, sticky: false)
             case .refused(let message):
                 toasts.show(message, tone: .danger, sticky: false)
             }

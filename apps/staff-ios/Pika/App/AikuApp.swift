@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct AikuApp: App {
+    @UIApplicationDelegateAdaptor(PikaAppDelegate.self) private var appDelegate
     private let apiClient = APIClient.shared
     @State private var permissionStore = PermissionStore(apiClient: .shared, live: .shared)
     @State private var session = Session()
@@ -12,6 +13,7 @@ struct AikuApp: App {
         OfflineWork.shared.start()
         OfflineBackgroundSync.register()
         OfflineNotifications.shared.start()
+        PikaPush.shared.start()
     }
 
     var body: some Scene {
@@ -21,6 +23,7 @@ struct AikuApp: App {
                 .environment(permissionStore)
                 .environment(session)
                 .environment(authStore)
+                .onOpenURL { AppLinkInbox.shared.receive($0, in: .pika) }
         }
     }
 
@@ -28,7 +31,8 @@ struct AikuApp: App {
         let deviceName = DeviceName.make(
             model: UIDevice.current.model,
             systemName: UIDevice.current.systemName,
-            systemVersion: UIDevice.current.systemVersion
+            systemVersion: UIDevice.current.systemVersion,
+            app: "Pika"
         )
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-AikuUITestSignedIn") {

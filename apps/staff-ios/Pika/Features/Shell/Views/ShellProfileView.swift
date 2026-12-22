@@ -5,7 +5,6 @@ struct ShellProfileView: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
     @Environment(AuthStore.self) private var authStore
-    @Environment(\.signOut) private var signOut
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @AppStorage(ScanSettingsKey.inputMode) private var inputMode = ScanInputMode.automatic
@@ -13,7 +12,6 @@ struct ShellProfileView: View {
     @AppStorage(ScanSettingsKey.vibrate) private var vibrates = true
     private let languages = LanguageStore.shared
     @State private var isChoosingWarehouse = false
-    @State private var isConfirmingSignOut = false
     @State private var isChoosingStartScreen = false
     @State private var notificationAccess = UNAuthorizationStatus.notDetermined
     private let offline = OfflineWork.shared
@@ -82,14 +80,7 @@ struct ShellProfileView: View {
                     .accessibilityIdentifier("shell.profile.changePassword")
                 }
             }
-            AikuButton("Log out", icon: .logout, kind: .danger) {
-                if offline.waitingCount > 0 {
-                    isConfirmingSignOut = true
-                } else {
-                    signOut()
-                }
-            }
-            .accessibilityIdentifier("shell.profile.logout")
+            ShellLogOutButton(accessibilityID: "shell.profile.logout")
             #if DEBUG
             ShellDeveloperCard()
             #endif
@@ -100,15 +91,6 @@ struct ShellProfileView: View {
                 startScreenCard("Home", subtitle: "Always start on the Home tab", opensOnLastScreen: false)
                 startScreenCard("Where I left off", subtitle: "Start on the last list you had open in this warehouse. Back goes to Home.", opensOnLastScreen: true)
             }
-        }
-        .aikuConfirm(
-            "Work waiting to sync",
-            isPresented: $isConfirmingSignOut,
-            message: ShellProfileContent.signOutWaitingMessage(offline.waitingCount),
-            confirmTitle: "Log out",
-            isDestructive: true
-        ) {
-            signOut()
         }
         .task { await authStore.refreshProfile() }
         .task(id: scenePhase) {

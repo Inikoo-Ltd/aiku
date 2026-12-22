@@ -7,13 +7,31 @@ struct ShellScanCameraView: View {
     let onClose: () -> Void
     let onUseScanner: () -> Void
     let onTypeCode: () -> Void
-    @State private var cameraAllowed: Bool?
+    private var scanCamera: ScanCameraState
     @State private var scannerAttempt = 0
+
+    init(
+        kicker: String,
+        lookup: ShellScanLookup,
+        isCameraChosen: Bool,
+        onCode: @escaping (String) -> Void,
+        onClose: @escaping () -> Void,
+        onUseScanner: @escaping () -> Void,
+        onTypeCode: @escaping () -> Void
+    ) {
+        self.kicker = kicker
+        self.lookup = lookup
+        self.onCode = onCode
+        self.onClose = onClose
+        self.onUseScanner = onUseScanner
+        self.onTypeCode = onTypeCode
+        scanCamera = ScanCameraState(isCameraChosen: isCameraChosen)
+    }
 
     var body: some View {
         ZStack {
-            if cameraAllowed == true, QRCodeScanner.isAvailable {
-                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies) { code in
+            if scanCamera.runsCamera {
+                QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies, isTorchOn: scanCamera.isTorchOn) { code in
                     onCode(code)
                 }
                 .id(scannerAttempt)
@@ -24,16 +42,19 @@ struct ShellScanCameraView: View {
             }
             VStack(spacing: 16) {
                 topBar
-                modeSwitch
+                ScanModeSwitch(isCameraOn: scanCamera.isOn, onCamera: { scanCamera.useCamera() }, onScanner: onUseScanner)
                 Spacer(minLength: 0)
-                ScanViewfinder()
-                Text(L10n.text(hint))
-                    .font(.aiku(14))
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 24)
-                if cameraAllowed == false {
-                    ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
+                if let reason = scanCamera.scannerReady {
+                    ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                } else if scanCamera.showsCameraBlocked {
+                    CameraBlockedNotice()
+                } else {
+                    ScanViewfinder()
+                    Text(L10n.text(hint))
+                        .font(.aiku(14))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
                 }
                 feedback
                     .padding(.horizontal, 16)
@@ -50,10 +71,8 @@ struct ShellScanCameraView: View {
             }
         }
         .accessibilityIdentifier("scan.camera")
-        .task {
-            if cameraAllowed == nil {
-                cameraAllowed = await CameraPermission.request()
-            }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
         }
         .task(id: lookup.outcome) {
             guard lookup.outcome != nil else { return }
@@ -80,8 +99,7 @@ struct ShellScanCameraView: View {
     }
 
     private var hint: String {
-        if cameraAllowed == false { return "Camera access is off. Allow it in Settings, or type the code." }
-        if cameraAllowed == true, !QRCodeScanner.isAvailable { return "This device can’t scan barcodes. Type the code instead." }
+        if scanCamera.cannotScanBarcodes { return "This device can’t scan barcodes. Type the code instead." }
         return "Point at a SKO, location or delivery note barcode"
     }
 
@@ -102,37 +120,14 @@ struct ShellScanCameraView: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity)
-            Color.clear.frame(width: 44, height: 44)
+            if scanCamera.offersTorch {
+                ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
-    }
-
-    private var modeSwitch: some View {
-        HStack(spacing: 4) {
-            HStack(spacing: 6) {
-                AppIcon.camera.image.font(.system(size: 14))
-                Text("Camera")
-            }
-            .foregroundStyle(AikuColor.onScan)
-            .padding(.horizontal, 12)
-            .frame(height: 34)
-            .background(AikuColor.scan, in: Capsule())
-            Button(action: onUseScanner) {
-                HStack(spacing: 6) {
-                    AppIcon.scannerDevice.image.font(.system(size: 14))
-                    Text("Bluetooth scanner")
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12)
-                .frame(height: 34)
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-        }
-        .font(.aiku(13, .semibold))
-        .padding(4)
-        .background(Color(hex: 0x111827, opacity: 0.6), in: Capsule())
     }
 
     private var typeCodeButton: some View {

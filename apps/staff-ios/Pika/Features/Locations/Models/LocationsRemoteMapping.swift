@@ -17,14 +17,14 @@ extension LocationsArea {
 
 extension LocationsWarehouseSummary {
     init(remote: MobileLocationsOverview) {
-        let used = remote.numberLocations - remote.numberLocationsEmpty
         self.init(
             areaCount: remote.numberAreas,
             locationCount: remote.numberLocations,
             emptyCount: remote.numberLocationsEmpty,
-            utilisationPercent: remote.numberLocations > 0 ? Int((Double(used) / Double(remote.numberLocations) * 100).rounded()) : 0,
+            utilisationPercent: remote.utilisation.map { Int(($0 * 100).rounded()) },
             toRemoveNow: remote.emptyLocationsRemoval?.toRemove ?? 0,
-            removedLastWeek: remote.emptyLocationsRemoval?.removedLast7Days ?? 0
+            removedLastWeek: remote.emptyLocationsRemoval?.removedLast7Days ?? 0,
+            stockValueLabel: InventoryMoney.label(remote.stockValue, currencyCode: remote.currencyCode)
         )
     }
 }
@@ -106,7 +106,11 @@ extension LocationsSlot {
             remoteOrgStockID: remote.id,
             remoteLinkID: remote.locationOrgStockId,
             quantityLabel: remote.quantityLabel,
-            packedIn: remote.packedIn?.value
+            packedIn: remote.packedIn?.value,
+            imageURL: InventoryLive.nonEmpty(remote.imageUrl),
+            knownPickingLocations: [remote.pickingLocation, remote.pickingDropshippingLocation]
+                .compactMap { $0 }
+                .map { LocationsPlace(id: $0.id, code: $0.code) }
         )
     }
 }

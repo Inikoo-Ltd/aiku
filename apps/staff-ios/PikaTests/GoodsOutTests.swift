@@ -7,7 +7,7 @@ struct GoodsOutTests {
     private let now = GoodsOutDateFormat.date(day: 10, hour: 10, minute: 0)
 
     private func sample(_ reference: String) -> GoodsOutDeliveryNote {
-        GoodsOutSampleData.notes.first { $0.reference == reference }!
+        GoodsOutFixtures.notes.first { $0.reference == reference }!
     }
 
     @Test func everyStateHasItsWebTitle() {
@@ -16,7 +16,7 @@ struct GoodsOutTests {
     }
 
     @Test func sampleDataHasANoteInEveryState() {
-        let states = Set(GoodsOutSampleData.notes.map(\.state))
+        let states = Set(GoodsOutFixtures.notes.map(\.state))
         #expect(states == Set(GoodsOutDeliveryNoteState.allCases))
     }
 
@@ -154,7 +154,6 @@ struct GoodsOutTests {
         #expect(completeScan == .lineComplete(sko: "SKO-00412"))
         let wrongScan = note.registerScan(code: "SKO-01402")
         #expect(wrongScan == .notOnNote(code: "SKO-01402"))
-        #expect(GoodsOutScanLogEntry.wrongItemCode(for: note) == "SKO-00734")
     }
 
     @Test func stepperShowsWaitingInAmber() {
@@ -169,7 +168,7 @@ struct GoodsOutTests {
     }
 
     @Test func tabCountsIgnoreTheSelectedTab() {
-        let notes = GoodsOutSampleData.notes
+        let notes = GoodsOutFixtures.notes
         var query = GoodsOutListQuery()
         #expect(query.count(for: .todo, in: notes, currentUser: "Alex Morgan") == 2)
         #expect(query.count(for: .waiting, in: notes, currentUser: "Alex Morgan") == 2)
@@ -181,7 +180,7 @@ struct GoodsOutTests {
     }
 
     @Test func filtersCombineChannelPickerAndSearch() {
-        let notes = GoodsOutSampleData.notes
+        let notes = GoodsOutFixtures.notes
         var filter = GoodsOutDeliveryNoteFilter()
         filter.pickers = [.me]
         filter.states = [.picking, .picked]
@@ -202,12 +201,12 @@ struct GoodsOutTests {
     }
 
     @Test func sortingByWeightPutsHeaviestFirst() {
-        let sorted = GoodsOutSort.weight.sorted(GoodsOutSampleData.notes)
+        let sorted = GoodsOutSort.weight.sorted(GoodsOutFixtures.notes)
         #expect(sorted.first?.reference == "AR24815")
     }
 
     @Test func backlogCountsByChannelAndState() {
-        let rows = GoodsOutBacklog.rows(for: GoodsOutSampleData.notes)
+        let rows = GoodsOutBacklog.rows(for: GoodsOutFixtures.notes)
         let wholesale = rows.first { $0.channel == .wholesale }
         #expect(wholesale?.count(.todo) == 1)
         #expect(wholesale?.count(.picking) == 2)
@@ -218,28 +217,28 @@ struct GoodsOutTests {
     }
 
     @Test func trolleysAndBaysShowWhoUsesThem() {
-        let trolleys = GoodsOutResources.trolleyChoices(GoodsOutSampleData.trolleys, notes: GoodsOutSampleData.notes, for: "AR24816")
+        let trolleys = GoodsOutResources.trolleyChoices(GoodsOutFixtures.trolleys, notes: GoodsOutFixtures.notes, for: "AR24816")
         #expect(trolleys.first { $0.id == "T-03" }?.subtitle == "Delivery note AR24811")
         #expect(trolleys.first { $0.id == "T-05" }?.isAvailable == true)
         #expect(trolleys.first { $0.id == "T-02" }?.isAvailable == false)
 
-        let bays = GoodsOutResources.bayChoices(GoodsOutSampleData.pickedBays, notes: GoodsOutSampleData.notes, for: "AR24811")
+        let bays = GoodsOutResources.bayChoices(GoodsOutFixtures.pickedBays, notes: GoodsOutFixtures.notes, for: "AR24811")
         #expect(bays.map(\.subtitle) == ["1 delivery note", "2 delivery notes", "Free"])
     }
 
     @MainActor
     @Test func storeUndoRestoresTheSnapshot() {
-        let store = GoodsOutStore(now: { GoodsOutDateFormat.date(day: 10, hour: 10, minute: 0) })
+        let store = GoodsOutStore.withFixtures(now: { GoodsOutDateFormat.date(day: 10, hour: 10, minute: 0) })
         let previous = store.pickAll("AR24811", line: "SKO-00733")
         #expect(store.note("AR24811")?.allLinesHandled == true)
         store.restore(previous!)
         #expect(store.note("AR24811")?.line("SKO-00733")?.picked == 3)
-        #expect(store.note("UNKNOWN")?.reference == GoodsOutSampleData.notes.first?.reference)
+        #expect(store.note("UNKNOWN") == nil)
     }
 
     @MainActor
     @Test func onlySupervisorsSendWaitingNotesBackToPicking() {
-        let store = GoodsOutStore(rights: GoodsOutRights(isDispatchingSupervisor: false))
+        let store = GoodsOutStore.withFixtures(rights: GoodsOutRights(isDispatchingSupervisor: false))
         #expect(store.backToPicking("AR24815") == nil)
         #expect(store.note("AR24815")?.state == .waiting)
     }

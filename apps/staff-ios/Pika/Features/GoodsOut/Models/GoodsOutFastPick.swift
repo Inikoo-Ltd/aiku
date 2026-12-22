@@ -12,6 +12,21 @@ enum GoodsOutQuickLineChange: Sendable {
     }
 }
 
+enum GoodsOutFastPickingFinish: Equatable, Sendable {
+    case chooseBay
+    case confirm(GoodsOutActionKey)
+    case openNote
+}
+
+extension GoodsOutDeliveryNote {
+    var fastPickingFinish: GoodsOutFastPickingFinish {
+        if action(.setAsPicked) != nil { return .chooseBay }
+        if action(.putBackIncompleteSets) != nil { return .confirm(.putBackIncompleteSets) }
+        if action(.setAsPacked) != nil { return .confirm(.setAsPacked) }
+        return .openNote
+    }
+}
+
 extension GoodsOutStore {
     func quickLine(
         _ action: GoodsOutNoteAction,

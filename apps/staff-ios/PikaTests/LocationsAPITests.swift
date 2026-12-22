@@ -80,7 +80,7 @@ struct LocationsAPITests {
     }
 
     @Test func aScreenLeftWhileLoadingStillLeavesTheChosenWarehouseLoaded() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         let europaDrive = await warehouse(1)
         let leftScreen = Task { await store.loadRemote(for: 291, warehouse: europaDrive, apiClient: slowClient()) }
         await Task.yield()
@@ -133,7 +133,7 @@ struct LocationsAPITests {
     }
 
     @Test func storeLoadsWarehouseAreasAndFirstPage() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
 
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
@@ -150,7 +150,7 @@ struct LocationsAPITests {
     }
 
     @Test func storeKeepsLoadedSkosWhenTheListReloads() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         await store.loadLocation(code: "A-03-02", apiClient: client())
@@ -160,7 +160,7 @@ struct LocationsAPITests {
     }
 
     @Test func refreshingTheWarehouseUpdatesTheOverviewAndKeepsTheLoadedLocations() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         let europaDrive = await warehouse(1)
         store.selectedWarehouse = { europaDrive }
         await store.loadRemote(for: 291, warehouse: europaDrive, apiClient: client())
@@ -181,7 +181,7 @@ struct LocationsAPITests {
     }
 
     @Test func refreshingTheWarehouseKeepsWhatIsShownWhenAikuCannotBeReached() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         let europaDrive = await warehouse(1)
         store.selectedWarehouse = { europaDrive }
         await store.loadRemote(for: 291, warehouse: europaDrive, apiClient: client())
@@ -195,7 +195,7 @@ struct LocationsAPITests {
     }
 
     @Test func refreshingAfterAWarehouseSwitchLoadsTheChosenWarehouseInsteadOfTheOldOne() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         let europaDrive = await warehouse(1)
         let paris = await warehouse(4)
         store.selectedWarehouse = { europaDrive }
@@ -208,7 +208,7 @@ struct LocationsAPITests {
     }
 
     @Test func refreshingTheListAfterAWarehouseSwitchLoadsTheChosenWarehouse() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         let europaDrive = await warehouse(1)
         let paris = await warehouse(4)
         store.selectedWarehouse = { europaDrive }
@@ -221,7 +221,7 @@ struct LocationsAPITests {
     }
 
     @Test func locationOutsideTheLoadedPageIsLookedUpByCode() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         #expect(store.location(code: "10A2") == nil)
 
@@ -241,7 +241,7 @@ struct LocationsAPITests {
     }
 
     @Test func aBlindCountFindsAnSkoAlreadyInTheLocation() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         await store.loadLocation(code: "A-03-02", apiClient: client())
         var responses = Self.responses
@@ -253,7 +253,7 @@ struct LocationsAPITests {
     }
 
     @Test func aBlindCountLinksAnSkoFoundOnTheShelfToTheLocation() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         await store.loadLocation(code: "A-03-02", apiClient: client())
         var responses = Self.responses
@@ -271,7 +271,7 @@ struct LocationsAPITests {
     }
 
     @Test func aBlindCountRefusesACodeThatIsNotAnSko() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         await store.loadLocation(code: "A-03-02", apiClient: client())
         var responses = Self.responses
@@ -282,7 +282,7 @@ struct LocationsAPITests {
     }
 
     @Test func locationOpensFromAnotherScreenBeforeTheLocationsListLoaded() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         store.selectedWarehouseID = { 1 }
         store.beginRemoteLoad()
 
@@ -293,7 +293,7 @@ struct LocationsAPITests {
     }
 
     @Test func unknownCodeStaysUnknownInsteadOfShowingAnotherLocation() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         await store.loadLocation(code: "Z-99-99", apiClient: client())
@@ -302,7 +302,7 @@ struct LocationsAPITests {
     }
 
     @Test func storeRefusesAWarehouseWithoutLocationAccess() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
 
         await store.loadRemote(for: 291, warehouse: await warehouse(4), apiClient: client())
 
@@ -445,7 +445,7 @@ struct LocationsAPITests {
     }
 
     @Test func storeLoadsTheNextPageUntilTheLastOne() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: pagedClient())
 
         #expect(store.warehouse.locations.map(\.code) == ["A-01"])
@@ -462,7 +462,7 @@ struct LocationsAPITests {
     }
 
     @Test func changingTheTabStartsAgainFromTheFirstPage() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: pagedClient())
         await store.loadNextPage(apiClient: pagedClient())
 
@@ -475,7 +475,7 @@ struct LocationsAPITests {
     }
 
     @Test func switchingTabsNeverShowsTheTotalOfAnotherTab() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         #expect(store.count(for: .all) == 1)
 
@@ -486,7 +486,7 @@ struct LocationsAPITests {
     }
 
     @Test func searchingHidesCountsThatAreNotKnownYet() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         store.listQuery = "A-03"
@@ -523,7 +523,7 @@ struct LocationsAPITests {
     }
 
     @Test func overviewFillsTheEmptyLocationRemovalPanel() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
 
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
@@ -543,7 +543,7 @@ struct LocationsAPITests {
     }
 
     @Test func switchingAutoRemovalSavesItOnTheServer() async throws {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         try await store.setRemoteAutoRemoval(true, by: "andi", apiClient: client())
@@ -553,7 +553,7 @@ struct LocationsAPITests {
     }
 
     @Test func autoRemovalGoesBackWhenTheServerRefuses() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         var refusing = Self.responses
         refusing["mobile/warehouses/1/empty-locations-removal"] = nil
@@ -607,7 +607,7 @@ struct LocationsAPITests {
     }
 
     @Test func filterSendsEveryChoiceToTheServer() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         var filter = LocationsFilter()
         filter.areas = ["A"]
@@ -634,7 +634,7 @@ struct LocationsAPITests {
     }
 
     @Test func remoteListShowsWhatTheServerReturnedNotEveryLoadedLocation() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         store.warehouse.locations.append(LocationsLocation(remote: MobileLocation(
             id: 99, code: "Z-99", status: "operational", area: nil, allowStocks: true, allowFulfilment: false, allowDropshipping: false,
@@ -646,7 +646,7 @@ struct LocationsAPITests {
     }
 
     @Test func filterSheetCountComesFromTheServer() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         var filter = LocationsFilter()
         filter.areas = ["A"]
@@ -656,7 +656,7 @@ struct LocationsAPITests {
     }
 
     @Test func detailShowsLoadingUntilItsSkosArrive() async throws {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         let listed = try #require(store.warehouse.location(code: "A-03-02"))
 
@@ -668,7 +668,7 @@ struct LocationsAPITests {
     }
 
     @Test func detailStopsLoadingWhenTheServerFails() async throws {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         var failing = Self.responses
         failing["mobile/locations/7"] = nil
@@ -680,14 +680,14 @@ struct LocationsAPITests {
     }
 
     @Test func scannedBarcodeFindsTheLocationWhateverTheCase() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         #expect(await store.locationMatching(scannedCode: " a-03-02 ", apiClient: client())?.code == "A-03-02")
     }
 
     @Test func scannedBarcodeIsLookedUpOnTheServerWhenNotLoaded() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         store.warehouse.locations = []
 
@@ -696,7 +696,7 @@ struct LocationsAPITests {
     }
 
     @Test func scannedBarcodeWithoutAnExactMatchFindsNothing() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         store.warehouse.locations = []
 
@@ -704,7 +704,7 @@ struct LocationsAPITests {
     }
 
     private func detailedStore() async -> LocationsStore {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
         await store.loadLocation(code: "A-03-02", apiClient: client())
         return store
@@ -722,7 +722,7 @@ struct LocationsAPITests {
 
     @Test func auditSendsEachCountWithTheWebReason() throws {
         let request = client().makeRequest(for: .mobileLocationAudit(id: 7, counts: [
-            MobileLocationAuditCount(locationOrgStockId: 11, quantity: 25, reason: LocationsAuditReason.countShortage.remoteValue, note: "Broken box"),
+            MobileLocationAuditCount(locationOrgStockId: 11, quantity: 25, reason: "count_short", note: "Broken box"),
         ]))
         let body = try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: [[String: Any]]]
         let count = try #require(body?["counts"]?.first)
@@ -738,7 +738,7 @@ struct LocationsAPITests {
     @Test func aFractionOfAnSkoInALocationKeepsItsExactQuantity() async throws {
         var responses = Self.responses
         responses["mobile/locations/7"] = Self.responses["mobile/locations/7"]!.replacingOccurrences(of: #""quantity":"30""#, with: #""quantity":"13.7","quantity_label":"13 7/10","packed_in":"10""#)
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client(responses))
         await store.loadLocation(code: "A-03-02", apiClient: client(responses))
 
@@ -758,7 +758,7 @@ struct LocationsAPITests {
         let store = await detailedStore()
 
         let differences = try await store.auditRemotely(location: "A-03-02", counts: [
-            LocationsAuditCount(skoReference: "SKO-00733", counted: 25, reason: .countShortage),
+            LocationsAuditCount(skoReference: "SKO-00733", counted: 25, reason: "count_short"),
         ], apiClient: client())
 
         #expect(differences == .saved(1))
@@ -795,7 +795,7 @@ struct LocationsAPITests {
     @Test func remoteMoveFindsTheTargetOnTheServerAndRefreshesTheSource() async throws {
         let store = await detailedStore()
 
-        let moved = try await store.moveRemotely(from: "A-03-02", to: "a-03-02", quantities: ["SKO-00733": 10], removeFromSource: false, movesEverything: false, apiClient: client())
+        let moved = try await store.moveRemotely(from: "A-03-02", to: "a-03-02", quantities: ["SKO-00733": 10], removing: [], movesEverything: false, apiClient: client())
 
         #expect(moved == .saved(10))
         #expect(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733")?.quantity == 20)
@@ -805,7 +805,7 @@ struct LocationsAPITests {
         let store = await detailedStore()
 
         await #expect(throws: LocationsActionError.targetNotFound("Z-99")) {
-            try await store.moveRemotely(from: "A-03-02", to: "Z-99", quantities: ["SKO-00733": 1], removeFromSource: false, movesEverything: false, apiClient: client())
+            try await store.moveRemotely(from: "A-03-02", to: "Z-99", quantities: ["SKO-00733": 1], removing: [], movesEverything: false, apiClient: client())
         }
     }
 
@@ -844,14 +844,14 @@ struct LocationsAPITests {
     }
 
     @Test func sampleDataKeepsEveryActionAvailable() {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
 
         #expect(store.canEditStocks(in: "anything"))
         #expect(store.canEditLocations(in: "anything"))
     }
 
     @Test func onlyTheActiveTabShowsItsCount() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
 
         #expect(store.pillTitle(for: .all) == "All 1")
@@ -904,7 +904,7 @@ struct LocationsAPITests {
     }
 
     @Test func signedInStoreShowsNoSampleLocationsWhileLoading() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
 
         store.beginRemoteLoad()
 
@@ -920,7 +920,7 @@ struct LocationsAPITests {
     }
 
     @Test func loadingStopsWhenTheUserHasNoLocationAccess() async {
-        let store = LocationsStore()
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
         store.beginRemoteLoad()
 
         await store.loadRemote(for: 291, warehouse: await warehouse(4), apiClient: client())
@@ -942,5 +942,193 @@ struct LocationsAPITests {
         #expect(movement.detail.hasPrefix("Disassociate · 7 Aug at "))
         #expect(movement.detail.hasSuffix(" · System"))
     }
-}
 
+    @Test func aScanOnTheLocationsListOpensTheLocationAikuFinds() async {
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
+        var responses = Self.responses
+        responses["mobile/warehouses/1/scan"] = #"{"data":{"code":"b-01","type":"location","location":{"id":3,"code":"B-01"}}}"#
+
+        let outcome = await store.lookUpScan(" b-01 ", apiClient: client(responses))
+
+        #expect(outcome == .open(code: "B-01"))
+        #expect(store.lookingUpCode == nil)
+    }
+
+    @Test func aScanOnTheLocationsListWithNoLocationShowsNoMatch() async {
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
+        var responses = Self.responses
+        responses["mobile/warehouses/1/scan"] = #"{"data":{"code":"5060","type":"sko","sko":{"id":5,"code":"SKO-00733"}}}"#
+
+        #expect(await store.lookUpScan("5060", apiClient: client(responses)) == .noMatch(code: "5060"))
+        #expect(await store.lookUpScan("NOPE", apiClient: client()) == .noMatch(code: "NOPE"))
+        #expect(await store.lookUpScan("   ", apiClient: client()) == nil)
+    }
+
+    @Test func theMoveSheetResolvesAScannedTargetLocation() async {
+        let store = await detailedStore()
+        let other = Self.locationJSON
+            .replacingOccurrences(of: #""id":7"#, with: #""id":8"#)
+            .replacingOccurrences(of: "a-03-02", with: "10a2")
+            .replacingOccurrences(of: "A-03-02", with: "10A2")
+        var responses = Self.responses
+        responses["mobile/warehouses/1/scan"] = #"{"data":{"code":"10a2","type":"location","location":{"id":8,"code":"10A2"}}}"#
+        responses["mobile/warehouses/1/locations"] = #"{"data":["# + other + #"}],"meta":{"current_page":1,"last_page":1,"per_page":10,"total":1}}"#
+
+        let target = await store.scannedMoveTarget("10a2", apiClient: client(responses))
+
+        #expect(target == .location(code: "10A2"))
+        #expect(store.warehouse.moveTargets(from: "A-03-02", query: "10A2").map(\.code) == ["10A2"])
+    }
+
+    @Test func theMoveSheetRefusesAScannedCodeThatIsNotALocation() async {
+        let store = await detailedStore()
+        var responses = Self.responses
+        responses["mobile/warehouses/1/scan"] = #"{"data":{"code":"5060","type":"sko","sko":{"id":5,"code":"SKO-00733"}}}"#
+
+        #expect(await store.scannedMoveTarget("5060", apiClient: client(responses)) == .notALocation(code: "5060"))
+        #expect(await store.scannedMoveTarget("NOPE", apiClient: client()) == .notALocation(code: "NOPE"))
+        #expect(await store.scannedMoveTarget("a-03-02", apiClient: client()) == .location(code: "A-03-02"))
+    }
+
+    @Test func aMoveThatRemovesTheSkosFromTheSourceIsNeverQueued() throws {
+        let moves = [StockOfflineMove(linkID: 11, quantity: 10), StockOfflineMove(linkID: 12, quantity: 2)]
+
+        let withRemoval = LocationsStore.queuedMoves(moves, to: 9, removeFromSource: true, requestID: "first", newRequestID: { "next" })
+        let withoutRemoval = LocationsStore.queuedMoves(moves, to: 9, removeFromSource: false, requestID: "first", newRequestID: { "next" })
+
+        #expect(withRemoval.isEmpty)
+        #expect(withoutRemoval.map(\.operation) == [.moveStock, .moveStock])
+        #expect(withoutRemoval.map { $0.payload[OfflinePayloadKey.clientRequestID]?.stringValue } == ["first", "next"])
+    }
+
+    @Test func aMoveThatRemovesTheSkosFromTheSourceNeedsAConnection() async {
+        let store = await detailedStore()
+        store.isOnline = { false }
+
+        await #expect(throws: LocationsActionError.needsConnection) {
+            try await store.moveRemotely(from: "A-03-02", to: "A-03-02", quantities: ["SKO-00733": 10], removing: ["SKO-00733"], movesEverything: false, apiClient: client())
+        }
+        #expect(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733")?.quantity == 30)
+    }
+
+    @Test func removeAfterMoveIsOnlyOfferedOnline() {
+        #expect(LocationsStore.offersRemovalAfterMove(isRemote: true, isOnline: true))
+        #expect(!LocationsStore.offersRemovalAfterMove(isRemote: true, isOnline: false))
+        #expect(LocationsStore.offersRemovalAfterMove(isRemote: false, isOnline: false))
+    }
+
+    @Test func locationAuditReasonsComeFromAiku() async {
+        var responses = Self.responses
+        responses["mobile/stock-movement-reasons"] = #"{"data":{"increase":{"supplier_over":"Supplier over","count_gain":"Count gain"},"decrease":{"theft":"Theft","count_short":"Count shortage","damaged":"Damaged"}}}"#
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        store.reasonsMemory = StockMovementReasonsMemory()
+
+        #expect(store.reasonChoices(change: -1).isEmpty)
+
+        await store.loadReasons(apiClient: client(responses))
+
+        #expect(store.reasonsError == nil)
+        #expect(store.reasonChoices(change: -1).map(\.id) == ["count_short", "damaged", "theft"])
+        #expect(store.reasonChoices(change: -1).first?.title == "Count shortage")
+        #expect(store.reasonChoices(change: 2).map(\.id) == ["count_gain", "supplier_over"])
+    }
+
+    @Test func locationAuditReasonsThatFailToLoadSayWhy() async {
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        store.reasonsMemory = StockMovementReasonsMemory()
+
+        await store.loadReasons(apiClient: client())
+
+        #expect(store.reasonsError != nil)
+        #expect(store.reasonChoices(change: -1).isEmpty)
+    }
+
+    @Test func locationActionsAreHiddenWithoutTheRights() async throws {
+        #expect(LocationsRights.actions(hasSkos: true, canEditStocks: true, canEditLocations: true) == [.audit, .moveAll, .moveSome, .remove])
+        #expect(LocationsRights.actions(hasSkos: true, canEditStocks: true, canEditLocations: false) == [.audit])
+        #expect(LocationsRights.actions(hasSkos: true, canEditStocks: false, canEditLocations: true) == [.moveAll, .moveSome, .remove])
+        #expect(LocationsRights.actions(hasSkos: true, canEditStocks: false, canEditLocations: false).isEmpty)
+        #expect(LocationsRights.actions(hasSkos: false, canEditStocks: true, canEditLocations: true).isEmpty)
+
+        let warehouseRights = MobileWarehouse.Abilities(viewLocations: true, editLocations: true, moveStock: true)
+        #expect(LocationsRights.canEditStocks(nil, warehouse: warehouseRights))
+        #expect(LocationsRights.canEditLocations(nil, warehouse: warehouseRights))
+        #expect(!LocationsRights.canEditStocks(MobileLocation.Abilities(editStocks: false, editLocations: true), warehouse: warehouseRights))
+        #expect(!LocationsRights.canEditStocks(nil, warehouse: nil))
+
+        let store = await detailedStore()
+        let location = try #require(store.warehouse.location(code: "A-03-02"))
+        #expect(store.allowedActions(for: location) == [.audit])
+    }
+
+    @Test func anSkoInALocationIsReadOnlyWithoutStockRights() async {
+        var responses = Self.responses
+        responses["mobile/locations/7"] = Self.responses["mobile/locations/7"]!.replacingOccurrences(
+            of: #""can":{"edit_stocks":true,"edit_locations":false}"#,
+            with: #""can":{"edit_stocks":false,"edit_locations":false}"#
+        )
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client(responses))
+        await store.loadLocation(code: "A-03-02", apiClient: client(responses))
+
+        #expect(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733") != nil)
+        #expect(!store.canEditStocks(in: "A-03-02"))
+        #expect(!store.canEditLocations(in: "A-03-02"))
+        #expect(!store.canViewInventory)
+        #expect(LocationsSlotField.otherErrors(["min_stock": ["Too low"], "type": ["Pick a type"]]) == ["Pick a type"])
+    }
+
+    @Test func offlineTheMoveOffersTheSkosKnownPickingLocations() async throws {
+        var responses = Self.responses
+        responses["mobile/locations/7"] = Self.responses["mobile/locations/7"]!.replacingOccurrences(
+            of: #""replenishment_stock":null,"audited_at":null}]"#,
+            with: #""replenishment_stock":null,"audited_at":null,"image_url":"https://img.test/sko.jpg","picking_location":{"id":9,"code":"B-01"},"picking_dropshipping_location":{"id":7,"code":"A-03-02"}}]"#
+        )
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client(responses))
+        await store.loadLocation(code: "A-03-02", apiClient: client(responses))
+        let location = try #require(store.warehouse.location(code: "A-03-02"))
+
+        #expect(location.knownMoveTargets == [LocationsPlace(id: 9, code: "B-01")])
+        #expect(location.slot("SKO-00733")?.imageURL == "https://img.test/sko.jpg")
+
+        let moved = try await store.moveRemotely(from: "A-03-02", to: "b-01", quantities: ["SKO-00733": 10], removing: [], movesEverything: false, apiClient: client(responses))
+
+        #expect(moved == .saved(10))
+    }
+
+    @Test func moveSomeRemovesOnlyTheSkosTickedForRemoval() throws {
+        let source = LocationsLocation(code: "A-03-02", areaCode: "A", scopes: [.stocks], slots: [
+            LocationsSlot(skoReference: "SKO-1", name: "", quantity: 10, type: .storing, unitWeightKg: 0, unitVolumeM3: 0, unitValue: 0, remoteOrgStockID: 5),
+            LocationsSlot(skoReference: "SKO-2", name: "", quantity: 4, type: .storing, unitWeightKg: 0, unitVolumeM3: 0, unitValue: 0, remoteOrgStockID: 6),
+        ])
+
+        let moved = LocationsStore.movedOrgStocks(from: source, quantities: ["SKO-1": 3, "SKO-2": 4], removing: ["SKO-2"])
+
+        #expect(moved == [
+            MobileMovedOrgStock(orgStockId: 5, quantity: 3, removeAfterMove: false),
+            MobileMovedOrgStock(orgStockId: 6, quantity: 4, removeAfterMove: true),
+        ])
+        let request = client().makeRequest(for: .mobileLocationMoveSome(id: 7, targetID: 9, orgStocks: moved))
+        let body = try #require(try JSONSerialization.jsonObject(with: try #require(request.httpBody)) as? [String: Any])
+        let items = try #require(body["org_stocks"] as? [[String: Any]])
+        #expect(items.map { $0["remove_after_move"] as? Bool } == [false, true])
+    }
+
+    @Test func signingOutLeavesNoSampleLocations() async {
+        let store = LocationsStore(warehouse: LocationsFixtures.warehouse)
+        await store.loadRemote(for: 291, warehouse: await warehouse(1), apiClient: client())
+
+        #expect(store.warehouse.summary.utilisationPercent == nil)
+        #expect(store.warehouse.summary.stockValueLabel != nil)
+
+        store.reset()
+
+        #expect(store.warehouse.locations.isEmpty)
+        #expect(store.warehouse.areas.isEmpty)
+        #expect(store.location(code: "A-03-02") == nil)
+        #expect(store.listedLocations.isEmpty)
+    }
+}

@@ -1,10 +1,5 @@
 import SwiftUI
 
-enum GoodsInPlaceChoice: Hashable {
-    case link(locationOrgStockID: Int)
-    case another
-}
-
 extension MobileStockDeliveryItem {
     var preferredChoice: GoodsInPlaceChoice {
         preferredLocation.map { .link(locationOrgStockID: $0.locationOrgStockId) } ?? .another
@@ -19,7 +14,7 @@ struct GoodsInPlaceItemScreen: View {
     @Environment(AppRouter.self) private var router
 
     var body: some View {
-        GoodsInAccessGate(isAllowed: \.viewGoodsIn) {
+        Group {
             if let delivery = feed.delivery, let item = delivery.item(itemID) {
                 GoodsInPlaceItemContent(feed: feed, finder: finder, delivery: delivery, item: item)
             } else if feed.delivery != nil {
@@ -37,6 +32,7 @@ struct GoodsInPlaceItemScreen: View {
         .onAppear {
             Task { await feed.load() }
         }
+        .reloadOnReturnToApp { await feed.load() }
     }
 }
 
@@ -68,20 +64,12 @@ private struct GoodsInPlaceItemContent: View {
     private var shownQuantity: Double { min(max(quantity, 0), max(remaining, 0)) }
     private var place: MobileGoodsInAction? { delivery.availableActions.action(GoodsInActionKey.place) }
 
-    private var chosenLink: MobileGoodsInItemLocation? {
-        guard case .link(let id) = choice else { return nil }
-        return item.locations.first { $0.locationOrgStockId == id }
-    }
+    private var isOnline: Bool { feed.offlineQueue.isOnline }
+
+    private var offersAnotherLocation: Bool { GoodsInPlaceOffline.offersAnotherLocation(isOnline: isOnline) }
 
     private var target: GoodsInPlaceTarget? {
-        if let chosenLink {
-            return .link(locationOrgStockID: chosenLink.locationOrgStockId, code: chosenLink.location.code)
-        }
-        guard choice == .another, let picked = finder.picked else { return nil }
-        if let linked = item.locations.first(where: { $0.location.id == picked.id }) {
-            return .link(locationOrgStockID: linked.locationOrgStockId, code: linked.location.code)
-        }
-        return .location(locationID: picked.id, code: picked.code)
+        GoodsInPlaceOffline.target(choice: choice, locations: item.locations, picked: finder.picked, isOnline: isOnline)
     }
 
     private var fieldError: String? {
@@ -91,7 +79,7 @@ private struct GoodsInPlaceItemContent: View {
     var body: some View {
         screen
             .onAppear { finder.reset() }
-            .hardwareScanner(isEnabled: choice != .another) { code in
+            .hardwareScanner(isEnabled: choice != .another || !offersAnotherLocation) { code in
                 scanned(code)
             }
             .goodsInEvents(
@@ -195,6 +183,7 @@ private struct GoodsInPlaceItemContent: View {
                 Task { await feed.load() }
             }
         }
+        OfflineRecordNotices(queue: nil, operations: [], copyAt: feed.copyAt) { _ in "" }
         if feed.unsurePlacement != nil {
             InlineAlert(tone: .warn, title: "The placement may not be saved", message: "The connection dropped before aiku answered. Try again: aiku places it only once.") {
                 LinkButton("Try again", size: 13) {
@@ -217,18 +206,23 @@ private struct GoodsInPlaceItemContent: View {
                 choice = .link(locationOrgStockID: location.locationOrgStockId)
             }
         }
-        GoodsInChoiceRow(
-            title: "Another location",
-            subtitle: choice == .another ? (finder.picked?.code ?? "Scan it, or search the location code") : "Scan it, or search the location code",
-            isSelected: choice == .another,
-            identifier: "goodsIn.place.another"
-        ) {
-            isLocationMissing = false
-            choice = .another
+        if offersAnotherLocation {
+            GoodsInChoiceRow(
+                title: "Another location",
+                subtitle: choice == .another ? (finder.picked?.code ?? "Scan it, or search the location code") : "Scan it, or search the location code",
+                isSelected: choice == .another,
+                identifier: "goodsIn.place.another"
+            ) {
+                isLocationMissing = false
+                choice = .another
+            }
+        } else {
+            GoodsInHelper("Choosing another location needs a connection.")
+                .accessibilityIdentifier("goodsIn.place.anotherOffline")
         }
-        if choice == .another {
+        if choice == .another, offersAnotherLocation {
             GoodsInLocationPicker(finder: finder) { code in
-                if let linked = item.locations.first(where: { $0.location.code.caseInsensitiveCompare(code.trimmingCharacters(in: .whitespaces)) == .orderedSame }) {
+                if let linked = GoodsInPlaceOffline.linkedLocation(code, in: item.locations) {
                     choice = .link(locationOrgStockID: linked.locationOrgStockId)
                 } else {
                     Task { await finder.scan(code) }
@@ -344,11 +338,14 @@ private struct GoodsInPlaceItemContent: View {
 
     private func scanned(_ code: String) {
         isLocationMissing = false
-        if let linked = item.locations.first(where: { $0.location.code.caseInsensitiveCompare(code.trimmingCharacters(in: .whitespaces)) == .orderedSame }) {
-            choice = .link(locationOrgStockID: linked.locationOrgStockId)
-        } else {
+        switch GoodsInPlaceOffline.scanned(code, locations: item.locations, isOnline: isOnline) {
+        case .link(let id):
+            choice = .link(locationOrgStockID: id)
+        case .lookUp(let code):
             choice = .another
             Task { await finder.scan(code) }
+        case .rejected:
+            ScanFeedback.shared.rejected()
         }
     }
 
@@ -394,7 +391,6 @@ struct GoodsInLocationPicker: View {
     let onScanned: (String) -> Void
     @State private var query = ""
     @State private var isCameraOn = false
-    @State private var cameraAllowed: Bool?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -441,29 +437,14 @@ struct GoodsInLocationPicker: View {
             }
         }
         .hardwareScanner { code in onScanned(code) }
-        .task(id: isCameraOn) {
-            if isCameraOn, cameraAllowed == nil {
-                cameraAllowed = await CameraPermission.request()
-            }
-        }
     }
 
-    @ViewBuilder
     private var camera: some View {
-        if cameraAllowed == true, QRCodeScanner.isAvailable {
-            QRCodeScanner(symbologies: QRCodeScanner.warehouseSymbologies) { code in
-                isCameraOn = false
-                onScanned(code)
-            }
-            .frame(height: 190)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .accessibilityIdentifier("goodsIn.place.camera")
-        } else if cameraAllowed == false {
-            GoodsInHelper("Camera access is off. Allow it in Settings, or type the code.")
-            ErrorHelp(code: .cameraBlocked)
-        } else if cameraAllowed == true {
-            GoodsInHelper("This device can’t scan barcodes. Type the code instead.")
+        InlineScanCamera(hint: "Point at the location label") { code in
+            isCameraOn = false
+            onScanned(code)
         }
+        .accessibilityIdentifier("goodsIn.place.camera")
     }
 }
 

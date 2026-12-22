@@ -43,6 +43,7 @@ struct DispatchPickingSessionsView: View {
         }
         .onAppear { search = store.searchText }
         .screenRefreshable { await reload() }
+        .reloadOnReturnToApp { await reload() }
         .task(id: warehouseStore.selectedID) { await reload() }
         .aikuSheet(isPresented: $isChoosingNotes) {
             DispatchChooseDeliveryNotesSheet(mode: .create) { session in

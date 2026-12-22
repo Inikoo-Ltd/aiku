@@ -4,6 +4,7 @@ struct LocationsListView: View {
     @Environment(AppRouter.self) private var router
     @Environment(Session.self) private var session
     @Environment(\.apiClient) private var apiClient
+    @Environment(ToastCenter.self) private var toasts
     @State private var store = LocationsStore.shared
     @State private var isFiltering = false
     @State private var isScanning = false
@@ -42,6 +43,9 @@ struct LocationsListView: View {
             SearchField(text: $store.listQuery, placeholder: "Location code (starts with)", onScan: { isScanning = true }) {
                 openTypedOrScannedCode(store.listQuery, onlyResult: locations.count == 1 ? locations.first : nil)
             }
+            if let code = store.lookingUpCode {
+                InlineAlert(tone: .info, title: L10n.format("Looking up %@…", code))
+            }
             if locations.isEmpty, store.isLoadingList {
                 ProgressView()
                     .frame(maxWidth: .infinity, minHeight: 88)
@@ -75,6 +79,7 @@ struct LocationsListView: View {
             await store.reloadList(apiClient: apiClient)
         }
         .screenRefreshable { await store.refreshList(apiClient: apiClient) }
+        .reloadOnReturnToApp { await store.refreshList(apiClient: apiClient) }
         .aikuSheet(isPresented: $isFiltering) {
             LocationsFilterSheet(initial: store.listFilter, areas: store.warehouse.areas) { draft in
                 await store.resultCount(for: draft, apiClient: apiClient)
@@ -83,13 +88,25 @@ struct LocationsListView: View {
                 isFiltering = false
             }
         }
+        .hardwareScanner(isEnabled: !isFiltering && !isScanning) { code in
+            lookUp(code)
+        }
         .fullScreenCover(isPresented: $isScanning) {
-            LocationsScanCover(title: "Scan location") {
+            StockScanCover(
+                kicker: L10n.format("Locations · %@", session.warehouseLabel),
+                title: "Scan location",
+                hint: "Point at the location label",
+                onClose: { isScanning = false }
+            ) { code in
                 isScanning = false
-            } onScan: {
-                isScanning = false
-                router.open(LocationsRoute.location(code: store.firstScannableCode))
+                lookUp(code)
             }
+        }
+    }
+
+    private func lookUp(_ code: String) {
+        Task {
+            LocationsScanResult.show(await store.lookUpScan(code, apiClient: apiClient), router: router, toasts: toasts)
         }
     }
 

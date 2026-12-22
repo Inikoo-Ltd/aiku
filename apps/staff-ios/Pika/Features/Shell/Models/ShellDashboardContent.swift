@@ -23,6 +23,10 @@ enum ShellProfileContent {
         return waiting > 0 ? L10n.format("%lld waiting", waiting) : L10n.text("All synced")
     }
 
+    nonisolated static func warnsBeforeSignOut(isOnline: Bool, waiting: Int) -> Bool {
+        !isOnline && waiting > 0
+    }
+
     static func signOutWaitingMessage(_ waiting: Int) -> String {
         L10n.format("%lld actions from you are waiting; they will be sent when you sign in again on this phone.", waiting)
     }

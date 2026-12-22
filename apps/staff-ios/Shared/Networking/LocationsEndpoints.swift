@@ -68,6 +68,8 @@ struct MobileLocationsOverview: Decodable, Sendable, Equatable {
     let numberLocationsPartiallyEmpty: Int
     let stockValue: Double
     let emptyLocationsRemoval: MobileEmptyLocationsRemoval?
+    var utilisation: Double? = nil
+    var currencyCode: String? = nil
 }
 
 struct MobileEmptyLocationsRemoval: Decodable, Sendable, Equatable {
@@ -140,6 +142,9 @@ struct MobileLocation: Decodable, Sendable, Equatable {
         var version: Int? = nil
         var quantityLabel: String? = nil
         var packedIn: OptionalFlexibleDouble? = nil
+        var imageUrl: String? = nil
+        var pickingLocation: MobileOrgStockDetail.LocationReference? = nil
+        var pickingDropshippingLocation: MobileOrgStockDetail.LocationReference? = nil
     }
 
     let id: Int

@@ -55,6 +55,10 @@ struct FulfilmentPalletsView: View {
             }
             await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
         }
+        .reloadOnReturnToApp {
+            guard let warehouseID else { return }
+            await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
+        }
         .screenRefreshable {
             guard let warehouseID else { return }
             await feed.reload(warehouseID: warehouseID, apiClient: apiClient)
@@ -108,8 +112,12 @@ struct StoredPalletRows: View {
                 )
                 .accessibilityIdentifier("fulfilment.pallet.\(pallet.reference)")
             }
-            if feed.hasMorePages {
-                LocationsLoadMoreRow(isLoading: feed.isLoadingMore, page: feed.currentPage) {
+            if let problem = feed.nextPageError {
+                GoodsOutLoadProblem(title: showsIncident ? "Couldn’t load more incidents" : "Couldn’t load more pallets", problem: problem) {
+                    Task { await feed.loadNextPage(apiClient: apiClient) }
+                }
+            } else if feed.hasMorePages {
+                LoadMoreRow(page: feed.currentPage) {
                     await feed.loadNextPage(apiClient: apiClient)
                 }
             }

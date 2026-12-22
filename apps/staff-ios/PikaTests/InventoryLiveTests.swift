@@ -419,6 +419,21 @@ struct InventoryLiveTests {
         #expect(feed.reasonsError != nil)
     }
 
+    @Test func theSkoPageShowsItsFiveMostRecentMovements() async throws {
+        let detail = try Self.detail()
+        let rows = (1...7).map { #"{"id":\#($0),"type":"audit","type_label":"Audit","flow":"audit","quantity":-2,"location":{"id":1,"code":"8v5"}}"# }.joined(separator: ",")
+        let page = try decode(MobileOrgStockMovementsPage.self, #"{"data":[\#(rows)],"meta":{"current_page":1,"last_page":2,"per_page":5,"total":7}}"#)
+        let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
+            orgStock: { _, _ in detail },
+            recentMovements: { _, _ in page }
+        ))
+
+        await feed.load()
+
+        #expect(feed.recentMovements?.count == 5)
+        #expect(feed.recentMovements?.first?.title == "8v5")
+    }
+
     @Test func movementsFilterByFlowAndReadAsRows() async throws {
         let page = try decode(MobileOrgStockMovementsPage.self, #"{"data":[{"id":9,"date":"2026-11-16T10:22:00+00:00","type":"audit","type_label":"Audit","flow":"audit","quantity":-2,"quantity_label":"-2","running_quantity_org_stock":98,"location":{"id":1,"code":"8v5"},"reason":"damaged","reason_label":"Damaged","note":null,"parent_reference":null,"user":{"id":3,"name":"Jo K."}}],"meta":{"current_page":1,"last_page":1,"per_page":50,"total":1}}"#)
         let calls = Calls()
@@ -451,5 +466,42 @@ struct InventoryLiveTests {
 
         #expect(options == [InventoryLocationOption(code: "C-02", detail: "Area Bulk · empty", locationID: 7)])
         #expect(try await feed.locationOptions(search: " ").isEmpty)
+    }
+
+    @Test func aScanOnTheSkoListOpensTheSkoAikuFinds() async {
+        let feed = InventorySkoListFeed(service: InventoryService(scan: { _, code in
+            MobileScanResult(code: code, type: "sko", sko: MobileScannedSko(id: 74495, code: "RDEO-04"))
+        }))
+
+        #expect(await feed.lookUpScan(" 505579657613 ", warehouseID: 4) == .open(id: 74495))
+        #expect(feed.lookingUpCode == nil)
+    }
+
+    @Test func aScanOnTheSkoListWithNoSkoShowsNoMatch() async {
+        let location = InventorySkoListFeed(service: InventoryService(scan: { _, code in
+            MobileScanResult(code: code, type: "location", location: MobileScannedLocation(id: 3, code: "B-01"))
+        }))
+        let unknown = InventorySkoListFeed(service: InventoryService(scan: { _, _ in throw APIError.http(404) }))
+        let offline = InventorySkoListFeed(service: InventoryService(scan: { _, _ in throw APIError.offline }))
+
+        #expect(await location.lookUpScan("B-01", warehouseID: 4) == .noMatch(code: "B-01"))
+        #expect(await unknown.lookUpScan("5060000000000", warehouseID: 4) == .noMatch(code: "5060000000000"))
+        #expect(await offline.lookUpScan("5060", warehouseID: 4) == .failed(code: "5060", message: "Couldn’t look up 5060 · no connection"))
+    }
+
+    @Test func aScannedLocationIsPickedToAddUnlessTheSkoIsAlreadyThere() async throws {
+        let detail = try Self.detail()
+        let feed = InventorySkoFeed(warehouseID: 4, target: .id(74495), canEditStocks: true, service: InventoryService(
+            orgStock: { _, _ in detail },
+            scan: { _, code in
+                code == "c-01"
+                    ? MobileScanResult(code: code, type: "location", location: MobileScannedLocation(id: 45559, code: "C-01"))
+                    : MobileScanResult(code: code, type: "location", location: MobileScannedLocation(id: 900, code: "D-01"))
+            }
+        ))
+        await feed.load()
+
+        #expect(await feed.scannedLocationOption("d-01") == .found(InventoryLocationOption(code: "D-01", detail: "", locationID: 900)))
+        #expect(await feed.scannedLocationOption("c-01") == .failed(message: "C-01 is already a location of this SKO."))
     }
 }

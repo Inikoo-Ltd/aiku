@@ -31,10 +31,11 @@ struct LocationsLocationList: View {
 
 struct LocationsSlotThumb: View {
     let reference: String
+    var imageURL: String? = nil
     var size: CGFloat = 48
 
     var body: some View {
-        ProductThumb(size: size, label: L10n.format("Product photo of %@", reference))
+        GoodsInPhoto(code: reference, imageURL: imageURL, size: size)
     }
 }
 
@@ -92,29 +93,19 @@ struct LocationsOverviewLine: View {
     }
 }
 
-struct LocationsScanCover: View {
-    let title: String
-    var hint = "Point at the location label"
-    let onClose: () -> Void
-    let onScan: () -> Void
-    @Environment(Session.self) private var session
-
-    var body: some View {
-        CameraScanScreen(
-            kicker: L10n.format("Locations · %@", session.warehouseLabel),
-            title: title,
-            hint: hint,
-            onClose: onClose,
-            onSimulateScan: onScan
-        ) {
-            EmptyView()
-        } panel: {
-            Text("Scan a location label (Code 128) to open it.")
-                .font(.aiku(13))
-                .foregroundStyle(AikuColor.text3)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
+@MainActor
+enum LocationsScanResult {
+    static func show(_ outcome: LocationsScanOutcome?, router: AppRouter, toasts: ToastCenter) {
+        switch outcome {
+        case .open(let code):
+            router.open(LocationsRoute.location(code: code))
+        case .noMatch(let code):
+            ScanFeedback.shared.rejected()
+            toasts.show(L10n.format("No location in this warehouse for %@", code), tone: .info)
+        case .failed(_, let message):
+            toasts.show(message, tone: .danger)
+        case nil:
+            break
         }
     }
 }

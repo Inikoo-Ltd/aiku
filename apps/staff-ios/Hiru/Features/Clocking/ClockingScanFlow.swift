@@ -9,10 +9,9 @@ struct ClockingScanFlow: View {
     let onFailure: (ClockingRoute) -> Void
     @State private var event: ClockingEvent?
     @State private var isSending = false
-    @State private var cameraAllowed: Bool?
     @State private var isTypingCode = false
     @State private var typedCode = ""
-    @State private var usesCamera = !ExternalScanner.isConnected
+    var scanCamera = ScanCameraState()
 
     var body: some View {
         if let event {
@@ -27,8 +26,8 @@ struct ClockingScanFlow: View {
 
     private var scanner: some View {
         ZStack {
-            if usesCamera, cameraAllowed == true, QRCodeScanner.isAvailable {
-                QRCodeScanner { code in handle(code) }
+            if scanCamera.runsCamera {
+                QRCodeScanner(isTorchOn: scanCamera.isTorchOn) { code in handle(code) }
                     .ignoresSafeArea()
             } else {
                 RadialGradient(colors: [Color(hex: 0x374151), Color(hex: 0x111827)], center: UnitPoint(x: 0.5, y: 0.35), startRadius: 10, endRadius: 520)
@@ -37,18 +36,18 @@ struct ClockingScanFlow: View {
             VStack(spacing: 16) {
                 topBar
                 Spacer(minLength: 0)
-                if usesCamera {
+                if let reason = scanCamera.scannerReady {
+                    ScannerReadyNotice(reason: reason) { scanCamera.useCamera() }
+                } else {
                     ScanViewfinder()
                     Text(hint)
                         .font(.aiku(14))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, 24)
-                    if cameraAllowed == false {
+                    if scanCamera.showsCameraBlocked {
                         ErrorHelp(code: .cameraBlocked, alignment: .center, isOnDark: true)
                     }
-                } else {
-                    scannerReady
                 }
                 Spacer(minLength: 0)
                 Button {
@@ -81,10 +80,8 @@ struct ClockingScanFlow: View {
         }
         .accessibilityIdentifier("scan.camera")
         .hardwareScanner(isEnabled: !isSending && !isTypingCode) { code in handle(code) }
-        .task(id: usesCamera) {
-            if usesCamera, cameraAllowed == nil {
-                cameraAllowed = await CameraPermission.request()
-            }
+        .task(id: scanCamera.isOn) {
+            await scanCamera.askForCameraAccess()
         }
         .alert("Type the clocking code", isPresented: $isTypingCode) {
             TextField("Code or link on the machine", text: $typedCode)
@@ -97,43 +94,9 @@ struct ClockingScanFlow: View {
         }
     }
 
-    private var scannerReady: some View {
-        VStack(spacing: 12) {
-            AppIcon.scannerDevice.image
-                .font(.system(size: 40))
-                .foregroundStyle(.white)
-                .accessibilityHidden(true)
-            Text("Ready — scan with your scanner")
-                .font(.aiku(17, .bold))
-                .foregroundStyle(.white)
-            Text("A scanner is connected, so the camera stays off.")
-                .font(.aiku(14))
-                .foregroundStyle(Color(hex: 0xD1D5DB))
-                .multilineTextAlignment(.center)
-            Button {
-                usesCamera = true
-            } label: {
-                HStack(spacing: 8) {
-                    AppIcon.camera.image
-                    Text("Use the camera this time")
-                }
-                .font(.aiku(15, .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .frame(minHeight: 44)
-                .overlay(Capsule().strokeBorder(Color.white.opacity(0.6)))
-                .contentShape(Capsule())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("clocking.scan.useCamera")
-        }
-        .padding(.horizontal, 24)
-        .accessibilityIdentifier("clocking.scan.scannerReady")
-    }
-
     private var hint: String {
-        if cameraAllowed == false { return L10n.text("Camera access is off. Allow it in Settings, or type the code.") }
-        if cameraAllowed == true, !QRCodeScanner.isAvailable { return L10n.text("This device can’t scan QR codes. Type the code instead.") }
+        if scanCamera.showsCameraBlocked { return L10n.text("Camera access is off. Allow it in Settings, or type the code.") }
+        if scanCamera.cannotScanBarcodes { return L10n.text("This device can’t scan QR codes. Type the code instead.") }
         return L10n.text("Align QR code inside the frame")
     }
 
@@ -153,7 +116,11 @@ struct ClockingScanFlow: View {
                 Text("Scan QR Code").font(.aiku(16, .bold)).foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
-            Color.clear.frame(width: 44, height: 44)
+            if scanCamera.offersTorch {
+                ScanTorchButton(isOn: scanCamera.isTorchOn) { scanCamera.toggleTorch() }
+            } else {
+                Color.clear.frame(width: 44, height: 44)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)

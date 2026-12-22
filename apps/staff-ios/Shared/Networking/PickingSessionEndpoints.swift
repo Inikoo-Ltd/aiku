@@ -351,6 +351,7 @@ struct MobileSessionScanBody: Encodable, Sendable, Equatable {
     var quantity: Double?
     var deliveryNoteItemId: Int?
     var locationOrgStockId: Int?
+    var clientRequestId: String?
 }
 
 enum PickingSessionWrite: Equatable, Sendable {
