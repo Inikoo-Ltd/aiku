@@ -4290,6 +4290,71 @@ test('with pick time routing on, the lines home pickers could not find go on a l
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['pick_time_routing' => false]);
 });
 
+test('lines the picker could not find are valued at what the customer agreed to pay, before and after the order is picked', function (int $picked, float $soldFor, float $netOncePicked, float $missingValue, float $splitValue) {
+    [$products, $skos, $dispatcher] = otherWarehouseStockFixture($this, 'none');
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    $orgPartner = ResolveCrossDispatch::direction($this->organisation->id, $dispatcher->id);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['enabled' => true, 'allow_wholesale' => true, 'max_shipping_percentage' => 15, 'wholesale_routing' => 'off', 'pick_time_routing' => true]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $dispatcher, ['enabled' => true]);
+    $theirSko = OrgStock::where('organisation_id', $dispatcher->id)->where('stock_id', $skos['in_stock']->stock_id)->sole();
+    $location = \App\Actions\Inventory\Location\StoreLocation::make()->action($dispatcher->warehouses()->first(), \App\Models\Inventory\Location::factory()->definition());
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(orgStock: $theirSko, location: $location, modelData: ['quantity' => 1000, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()], strict: false);
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order, $products['in_stock']->historicAsset, ['quantity_ordered' => 6]);
+    StoreTransaction::make()->action($order, $products['at_zero']->historicAsset, ['quantity_ordered' => 1]);
+    $order = SubmitOrder::make()->action($order->refresh())->fresh();
+    $note  = SendOrderToWarehouse::make()->action($order, []);
+    $line  = $order->transactions()->where('model_id', $products['in_stock']->id)->sole();
+    $line->updateQuietly(['net_amount' => $soldFor, 'submitted_net_amount' => $soldFor, 'current_discount_factor' => 0.8, 'submitted_discount_factor' => 0.8]);
+    $order->updateQuietly(['tax_category_id' => \App\Models\Helpers\TaxCategory::where('rate', 0.2)->firstOrFail()->id]);
+    \App\Actions\Ordering\Order\CalculateOrderTotalAmounts::run($order->refresh(), calculateDiscounts: false);
+    $paid = (float) $order->fresh()->total_amount;
+    $cash = \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        \App\Models\Accounting\PaymentServiceProvider::where('type', \App\Enums\Accounting\PaymentServiceProvider\PaymentServiceProviderTypeEnum::CASH->value)->first(),
+        ['code' => 'ACC'.mt_rand(1000, 9999), 'name' => 'Cash Account Missing Lines']
+    );
+    \App\Actions\Ordering\Order\PayOrder::make()->action($order->fresh(), $cash, ['amount' => $paid, 'status' => \App\Enums\Accounting\Payment\PaymentStatusEnum::SUCCESS, 'state' => \App\Enums\Accounting\Payment\PaymentStateEnum::COMPLETED]);
+
+    \Illuminate\Support\Facades\Cache::put('current-currency-exchange:'.$dispatcher->currency->code.'-'.$order->currency->code, 1.0);
+    $card = \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $dispatcher->group_id, 'organisation_id' => $dispatcher->id, 'carrier' => 'HELP5349', 'service' => 'Cheap',
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+        'zones' => [['name' => 'All', 'match' => [['country' => $order->deliveryAddress->country_code]], 'bands' => ['30' => 3], 'extra_kg' => null]],
+    ]);
+
+    $note->deliveryNoteItems()->update(['quantity_picked' => DB::raw('quantity_required'), 'state' => 'picked']);
+    $note->deliveryNoteItems()->where('transaction_id', $line->id)->update(['quantity_picked' => $picked, 'quantity_not_picked' => 6 - $picked]);
+    $decision = fn () => \Illuminate\Support\Arr::only(RouteNotPickedLinesToOtherWarehouse::make()->handle($order->fresh(), live: true), ['decision', 'reason', 'goods_amount', 'missing_amount']);
+    $expected = ['decision' => 'send', 'reason' => null, 'goods_amount' => $missingValue, 'missing_amount' => $missingValue];
+
+    expect($decision())->toEqual($expected);
+
+    \App\Actions\Ordering\Order\UpdateState\UpdateOrderStateToPicked::make()->action($order->fresh(), $note->fresh());
+
+    expect((float) $line->fresh()->net_amount)->toBe($netOncePicked)
+        ->and($decision())->toEqual($expected);
+
+    $creditNotice = \App\Actions\Comms\Email\SendCreditBalanceEmailToCustomer::spy();
+    \App\Actions\Ordering\Order\UpdateState\FinaliseOrder::make()->action($order->fresh(), true);
+
+    $split = \App\Models\Ordering\Order::find($order->fresh()->data['pick_route_order_id'] ?? 0);
+    expect($split)->not->toBeNull()
+        ->and((float) $split->goods_amount)->toBe($splitValue)
+        ->and((float) $split->tax_amount)->toBe(round($splitValue * 0.2, 2))
+        ->and((float) $split->payment_amount)->toBe((float) $split->total_amount)
+        ->and($split->deliveryNotes()->sole()->organisation_id)->toBe($dispatcher->id);
+    $creditNotice->shouldNotHaveReceived('handle');
+
+    $card->delete();
+    UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['pick_time_routing' => false, 'max_shipping_percentage' => null]);
+})->with([
+    'none of 6 picked' => [0, 48.0, 0.0, 48.0, 48.0],
+    '3 of 6 picked'    => [3, 48.0, 24.0, 24.0, 24.0],
+    'a penny of tax rounding over the credit' => [3, 48.06, 24.03, 24.03, 24.02],
+]);
+
 test('an invoice deleted to be re-issued follows the order moved to a taxed country, while an invoiced order keeps its tax', function () {
     $orgCountry = \App\Models\Helpers\Country::where('code', 'GB')->firstOrFail();
     $this->organisation->update(['country_id' => $orgCountry->id]);

@@ -74,7 +74,7 @@ class FinaliseOrder extends OrgAction
                 );
                 $order->refresh();
                 $heldCredit = $invoiceGenerator->heldCreditTransaction;
-                if ($heldCredit && round((float) Arr::get($order->data ?? [], 'pick_route_paid', 0), 2) < round((float) $heldCredit->amount, 2)) {
+                if ($heldCredit && round((float) $heldCredit->amount - (float) Arr::get($order->data ?? [], 'pick_route_paid', 0), 2) > 0.01) {
                     ProcessCreditBalanceNotification::run($order->customer, notifyUser: false, creditTransaction: $heldCredit);
                 }
             }
