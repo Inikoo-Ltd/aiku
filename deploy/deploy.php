@@ -153,12 +153,18 @@ task('deploy:set-release', function () {
 });
 
 
-desc('Sync octane anchor');
+desc('Sync octane anchor: code first, then the Composer and Laravel lists that point to it');
 task('deploy:sync-octane-anchor', function () {
     // Runs silent for 16+ minutes on the staging HDD (158k files, ~670kB/s). The ssh
     // keepalives set at the top of this file are what keeps the channel from being
     // dropped underneath it — don't add progress output for that, it costs ~100k lines
     // of CI log per deploy.
+    run("rsync -ahHq --force --exclude=/vendor/composer --exclude=/vendor/autoload.php --exclude=/bootstrap/cache {{release_path}}/ {{deploy_path}}/anchor/octane");
+    run("cd {{release_path}} && rsync -ahHqR --delay-updates vendor/autoload.php vendor/composer bootstrap/cache {{deploy_path}}/anchor/octane/");
+});
+
+desc('Remove from the octane anchor what the release no longer has, once no old worker needs it');
+task('deploy:prune-octane-anchor', function () {
     run("rsync -ahHq --delete {{release_path}}/ {{deploy_path}}/anchor/octane");
 });
 
@@ -676,6 +682,7 @@ $deploySteps = [
     'deploy:translations:setup-guess-language',
     'deploy:aiku-public:index-notes',
     'deploy:aiku-public:indexnow',
+    'deploy:prune-octane-anchor',
 ];
 
 task('deploy', $deploySteps);
