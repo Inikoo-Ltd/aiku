@@ -13,6 +13,7 @@ use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\Slack\FormatSlackMessages;
 use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
 use App\Actions\Chat\Staff\Slack\RefreshSlackMessageSearch;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Actions\Chat\Staff\UI\IndexStaffCalls;
@@ -35,6 +36,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * through SlackChannel::visibleTo, plus mentions in the private channels the person is a member of now (privateVisibleTo,
  * INI-723); threads of private channels and Slack DMs stay out; Verba chats
  * only where they are a participant and never past the moment they left. Nothing is stored but the time they last looked.
+ * Muted V·Desks and muted Verba chats are left out of the unread number, as every other badge does (HELP-5368); the list still shows them, never as unread.
  */
 class GetVerbaActivity
 {
@@ -55,6 +57,11 @@ class GetVerbaActivity
     public const int MAX_READ_KEYS = 500;
 
     private const int EXCERPT_CHARACTERS = 180;
+
+    /**
+     * @var list<int>|null
+     */
+    private ?array $mutedDeskIds = null;
 
     public function rules(): array
     {
@@ -87,7 +94,7 @@ class GetVerbaActivity
             return 0;
         }
         $read = self::readKeys($user);
-        $rows = $this->rows($user, 'concerns', null, self::MAX_UNREAD + count($read), $seenAt);
+        $rows = $this->rows($user, 'concerns', null, self::MAX_UNREAD + count($read), $seenAt, StaffUnreadNumber::mutedDeskIds($user));
         $read = [...$read, ...$this->readInChat($rows, $user)];
 
         return min(self::MAX_UNREAD, $rows->reject(fn (array $row) => in_array(self::readKey($row), $read, true))->count());
@@ -154,10 +161,13 @@ class GetVerbaActivity
     }
 
     /**
+     * @param  list<int>|null  $mutedDeskIds  given only for the unread number, which also leaves out muted Verba chats
+     *
      * @return Collection<int, array{kind: string, source: string, id: int, replies: int, at: Carbon}>
      */
-    private function rows(User $user, string $kind, ?Carbon $before, int $limit, ?Carbon $after = null): Collection
+    private function rows(User $user, string $kind, ?Carbon $before, int $limit, ?Carbon $after = null, ?array $mutedDeskIds = null): Collection
     {
+        $this->mutedDeskIds = $mutedDeskIds;
         $from    = now()->subDays(self::DAYS);
         $from    = $after && $after->gt($from) ? $after : $from;
         $strict  = $after !== null;
@@ -287,6 +297,7 @@ class GetVerbaActivity
 
         return SlackMessage::query()
             ->whereIn('slack_channel_id', ($channels ?? SlackChannel::visibleTo($user))->select('id'))
+            ->when($this->mutedDeskIds, fn (Builder $query, array $muted) => $query->whereNotIn('slack_channel_id', $muted))
             ->where(fn (Builder $query) => $query->whereNull('subtype')->orWhereIn('subtype', array_filter(NotifySlackMentions::SUBTYPES)))
             ->where(fn (Builder $query) => $query->whereNull('user_id')->orWhere('user_id', '<>', $user->id))
             ->when($ids, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereNull('slack_user_id')->orWhereNotIn('slack_user_id', $ids)));
@@ -298,6 +309,7 @@ class GetVerbaActivity
             ->join('staff_conversation_participants as me', fn ($join) => $join->on('me.staff_conversation_id', '=', 'staff_messages.staff_conversation_id')->where('me.user_id', $user->id))
             ->notWrittenBy($user->id)
             ->whereNull('staff_messages.staff_call_id')
+            ->when($this->mutedDeskIds !== null, fn (Builder $query) => $query->whereNull('me.muted_at'))
             ->where(fn (Builder $query) => $query->whereNull('me.left_at')->orWhereColumn('staff_messages.created_at', '<=', 'me.left_at'));
     }
 
@@ -316,11 +328,19 @@ class GetVerbaActivity
     {
         $seenAt = self::seenAt($user);
         $read   = [...self::readKeys($user), ...$this->readInChat($rows, $user)];
-        $isUnread = fn (array $row) => $seenAt !== null && $row['at']->gt($seenAt) && !in_array(self::readKey($row), $read, true);
         $slack  = SlackMessage::whereIn('id', $rows->where('source', 'slack')->pluck('id'))
             ->with(['channel:id,name', 'user', 'slackUser:id,slack_id,user_id,name,real_name,display_name,is_bot', 'slackUser.user'])->get()->keyBy('id');
         $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
             ->with(['user', 'slackAuthor', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
+        $mutedDeskIds = StaffUnreadNumber::mutedDeskIds($user);
+        $mutedChatIds = $verba->isEmpty() ? [] : DB::table('staff_conversation_participants')->where('user_id', $user->id)->whereNotNull('muted_at')
+            ->whereIn('staff_conversation_id', $verba->pluck('staff_conversation_id')->unique())->pluck('staff_conversation_id')->map(fn ($id) => (int) $id)->all();
+        $isMutedRow = fn (array $row) => match ($row['source']) {
+            'slack' => in_array((int) $slack->get($row['id'])?->slack_channel_id, $mutedDeskIds, true),
+            'verba' => in_array((int) $verba->get($row['id'])?->staff_conversation_id, $mutedChatIds, true),
+            default => false,
+        };
+        $isUnread = fn (array $row) => $seenAt !== null && $row['at']->gt($seenAt) && !in_array(self::readKey($row), $read, true) && !$isMutedRow($row);
         $nodes  = FormatSlackMessages::make()->namingPrivateChannelsFor($user)->handle($slack->values());
         $verbaNodes = \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->handle($verba->values(), $user);
         $summaries = StaffCallRecording::whereIn('id', $rows->where('source', 'summary')->pluck('id'))

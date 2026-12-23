@@ -154,7 +154,7 @@ const onClick = (event: MouseEvent) => {
             :is="linkAs()"
             v-bind="linkProps()"
             class="flex h-[28px] w-full items-center gap-x-2 rounded-md pl-4 text-left"
-            :class="[linkPadding, isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']]"
+            :class="[linkPadding, isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : [unread && !isMuted && 'font-bold text-[var(--desk-strong)]', isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']]"
             @click="onClick"
             @mouseenter="startPrefetch"
             @mouseleave="stopPrefetch">

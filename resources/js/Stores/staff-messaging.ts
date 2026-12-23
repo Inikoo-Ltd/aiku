@@ -650,6 +650,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 await axios.patch(route("grp.models.profile.update"), { desk_muted: this.slackMutedDesks })
                 this.slackDeskMuteSaves--
                 if (this.slackDesksFetched) this.loadSlackDesks()
+                refreshVerbaCountsSoon()
                 return true
             } catch {
                 this.slackDeskMuteSaves--

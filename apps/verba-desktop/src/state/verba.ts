@@ -1741,6 +1741,7 @@ export async function toggleDeskMute(desk: SlackDesk) {
     }
     verba.settings = await updateVerbaSettings({ desk_muted: muted })
     reloadDesksSoon()
+    refreshActivityUnreadSoon()
 }
 
 const CATEGORIES_PREFERENCE = "chat-categories.v1"
@@ -1899,6 +1900,7 @@ export async function toggleMute(conversation: Conversation) {
     if (conversation.slack_attached) {
         reloadDesksSoon()
     }
+    refreshActivityUnreadSoon()
 }
 
 export async function toggleWatch(conversation: Conversation) {
