@@ -11,6 +11,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\FetchSeoPageSpeed;
+use App\Actions\Web\Seo\GetSeoAuditSummary;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoAuditScore;
@@ -49,13 +50,14 @@ class ExportSeoAuditPdf extends OrgAction
             'site'       => $site->loadMissing('competitors'),
             'audit'      => $audit,
             'figures'    => $audit->figures ?? [],
+            'summary'    => GetSeoAuditSummary::run($audit, $previous),
             'chromeAnswered' => FetchSeoPageSpeed::chromeAnswered($audit->id),
             'scores'     => $audit->scores->mapWithKeys(fn (SeoAuditScore $score) => [$score->score_key => ShowSeoSiteOverview::make()->score($score, $previous)]),
             'comparison' => $previous ? CompareSeoAudits::run($audit, $previous) : null,
             'topKeywords' => self::TOP_KEYWORDS,
         ])->render();
 
-        $pdf      = PDF::loadHTML($html, ['format' => 'A4', 'margin_top' => 12, 'margin_bottom' => 14, 'margin_left' => 12, 'margin_right' => 12]);
+        $pdf      = PDF::loadHTML($html, ['format' => 'A4', 'margin_top' => 12, 'margin_bottom' => 14, 'margin_left' => 12, 'margin_right' => 12, 'autoScriptToLang' => true, 'autoLangToFont' => true]);
         $filename = Str::slug($site->domain).'-seo-audit-'.$audit->finished_at?->toDateString();
 
         return response($pdf->output(), 200)

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { startUpVendorChunks } from "../../vite.app-plugins.mjs"
+import { mkdtempSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { langFilter, startUpVendorChunks } from "../../vite.app-plugins.mjs"
 
 const graph: Record<string, { isEntry?: boolean, importedIds: string[] }> = {
 	"/app/app-grp.js"                         : { isEntry: true, importedIds: ["/app/Layout.vue", "/app/node_modules/vue/index.js"] },
@@ -38,4 +41,14 @@ test("app code and excluded packages are never put in a vendor chunk", () => {
 
 	assert.equal(manualChunks("/app/Layout.vue", meta), undefined)
 	assert.equal(manualChunks("/app/node_modules/@sentry/vue/index.js", meta), undefined)
+})
+
+test("the language filter keeps a text whose apostrophe is escaped inside a template attribute", () => {
+	const page = join(mkdtempSync(join(tmpdir(), "lang-filter-")), "Page.vue")
+	writeFileSync(page, `<Card :hint="ctrans('Sessions in the site\\'s property')" :label="ctrans('Sessions')" />`)
+	const lang = { "Sessions in the site's property": "a", Sessions: "b", "Used nowhere": "c" }
+
+	const kept = langFilter({ collectModules: () => [page] }).transform(JSON.stringify(lang), "/app/lang/sk.json")
+
+	assert.deepEqual(Object.keys(JSON.parse(kept!.code)), ["Sessions in the site's property", "Sessions"])
 })

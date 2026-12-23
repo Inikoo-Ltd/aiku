@@ -818,6 +818,76 @@ test('an audit exports as a PDF with the figures and sources of its snapshot, th
         ->toContain('Source: DataForSEO. Keywords from 2026-12-01')
         ->not->toContain('watermark')
         ->and(str_replace(' · Paid</div>', ' · Free</div>', $html(SeoSitePlanEnum::PAID)))->toBe($free);
+
+    $score = App\Actions\Web\Seo\UI\ShowSeoSiteOverview::make()->score(new App\Models\Web\SeoAuditScore([
+        'score_key'  => 'site_health', 'score' => 60, 'band' => 'fair', 'missing' => [],
+        'components' => [['group' => 'broken_internal_links', 'points_lost' => 2, 'pages' => 4], ['key' => 'crawl', 'points_lost' => 0]],
+    ]), null);
+
+    expect($score['components'][0]['label'])->toBe('Broken internal links')
+        ->and($score['components'][1])->not->toHaveKey('label')
+        ->and(view('seo.audit-pdf', ['site' => $site, 'audit' => $audit(SeoSitePlanEnum::FREE), 'figures' => $figures, 'scores' => collect(['site_health' => $score]), 'comparison' => null, 'topKeywords' => 25])->render())
+        ->toContain('>Fair</span>')->toContain('Broken internal links');
+});
+
+test('the summary of an audit names the weakest score, the change and the next competitor, and orders what to do first by points lost with at most two per score', function () {
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-summary.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $audit = function (int $traffic, array $scores) use ($site) {
+        $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'plan' => SeoSitePlanEnum::FREE, 'started_at' => now(), 'finished_at' => '2026-12-01 10:00', 'formula_version' => '1.0', 'figures' => [
+            'site'        => ['domain' => 'aw-test-summary.co.uk', 'keywords' => 1200, 'top_10' => 40, 'estimated_traffic' => $traffic],
+            'competitors' => [['domain' => 'big.co.uk', 'estimated_traffic' => 9000], ['domain' => 'near.co.uk', 'estimated_traffic' => 2500], ['domain' => 'small.co.uk', 'estimated_traffic' => 5]],
+        ]]);
+
+        return $audit->setRelation('scores', (new App\Models\Web\SeoAuditScore())->newCollection(array_map(fn (array $score) => new App\Models\Web\SeoAuditScore($score), $scores)));
+    };
+    $visibility = ['score_key' => 'visibility', 'score' => 30, 'band' => 'weak', 'missing' => [], 'components' => [
+        ['key' => 'O2', 'points_lost' => 20, 'value' => 40, 'benchmark_median' => 90], ['key' => 'O3', 'points_lost' => 30, 'score' => 12], ['key' => 'A2', 'points_lost' => 19, 'score' => 3],
+    ]];
+    $health   = ['score_key' => 'site_health', 'score' => 95, 'band' => 'excellent', 'missing' => [], 'details' => ['crawl_id' => 7], 'components' => [['group' => 'titles', 'points_lost' => 3, 'pages' => 1500], ['group' => 'length', 'points_lost' => 0.1, 'pages' => 9]]];
+    $links    = ['score_key' => 'authority_rating', 'score' => 60, 'band' => 'fair', 'missing' => [], 'components' => [['key' => 'link_health', 'points_lost' => 8, 'toxic_share' => 0.5, 'broken_share' => 0.1]]];
+    $previous = $audit(2000, [[...$visibility, 'score' => 32.5], $health]);
+    $current  = $audit(2100, [$visibility, $health, $links]);
+
+    $summary = App\Actions\Web\Seo\GetSeoAuditSummary::run($current, $previous);
+
+    expect($summary['sentences'])->toBe([
+        'Strongest score: Site Health 95 of 100 (Excellent). Weakest score: Visibility 30 of 100 (Weak).',
+        'Keywords in Google: 1,200, of which in the top 10: 40. Estimated visits a month: 2,100.',
+        'Since the audit of 1 Dec 2026: Visibility −2.5, Estimated traffic +100.',
+        'By estimated traffic the site is number 3 of 4 sites compared. Next one up: near.co.uk, 2,500 visits a month.',
+    ])->and(array_column($summary['recommendations'], 'points'))->toBe([30.0, 20.0, 8.0, 3.0])
+        ->and(array_column(array_column($summary['recommendations'], 'route'), 'name'))->toBe(['grp.seo.sites.keywords', 'grp.seo.sites.keywords', 'grp.seo.sites.backlinks', 'grp.seo.crawler.show'])
+        ->and($summary['recommendations'][2]['text'])->toBe('Review the referring domains outside our group that look toxic: 50% of them.')
+        ->and($summary['recommendations'][3]['text'])->toBe('Fix the issues of the group "Titles". Pages: 1,500.');
+
+    $current->scores->firstWhere('score_key', 'site_health')->gate = 'homepage_not_https';
+    $current->formula_version = '2.0';
+    $gated = App\Actions\Web\Seo\GetSeoAuditSummary::run($current, $previous);
+
+    expect($gated['recommendations'][0]['text'])->toBe('Fix this first: The homepage is not served over HTTPS.')
+        ->and($gated['sentences'][2])->toBe('Since the audit of 1 Dec 2026: Estimated traffic +100.')
+        ->and(App\Actions\Web\Seo\GetSeoAuditSummary::run($site->audits()->make(['figures' => null]))['sentences'])->toBe([]);
+
+    $ahead  = [...$visibility, 'components' => [['key' => 'O1', 'points_lost' => 17, 'value' => 346, 'benchmark_median' => 83], ['key' => 'A2', 'points_lost' => 21, 'score' => 0, 'from' => 'ranked']]];
+    $broken = [...$links, 'components' => [['key' => 'link_health', 'points_lost' => 40, 'toxic_share' => 0, 'broken_share' => 1]]];
+    $later  = $audit(2100, [$ahead, $broken]);
+    $later->figures = [...$later->figures, 'site' => [...$later->figures['site'], 'broken_backlinks' => 86350]];
+    $advice = array_column(App\Actions\Web\Seo\GetSeoAuditSummary::run($later)['recommendations'], 'text');
+
+    expect($advice)->toBe([
+        'Repair or redirect the pages that broken backlinks point to. Broken backlinks: 86,350.',
+        'Get cited in more AI Overviews of the keywords the site ranks for. Now: 0 of 100.',
+    ]);
+
+    $change = fn (array $scores, string $formula = '1.0') => implode(' ', App\Actions\Web\Seo\GetSeoAuditSummary::run(tap($audit(2100, $scores))->forceFill(['formula_version' => $formula]), $later)['sentences']);
+
+    expect($change([$ahead, $broken]))->toContain('No change in the scores or the traffic since the audit of 1 Dec 2026.')
+        ->and($change([$ahead, $broken], '2.0'))->not->toContain('since the audit')
+        ->and($change([$ahead, $broken, $health]))->not->toContain('since the audit')
+        ->and(implode(' ', App\Actions\Web\Seo\GetSeoAuditSummary::run($previous, $later)['sentences']))->not->toContain('ince the audit');
 });
 
 test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the rest, and the old SEO URLs redirect', function () {

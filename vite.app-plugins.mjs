@@ -31,7 +31,10 @@ export const langFilter = (moduleGraph, extraKeys = () => []) => {
                     continue;
                 }
                 strings.add(value);
-                collect(value);
+                collect(match[2]);
+                if (value !== match[2]) {
+                    collect(value);
+                }
             }
         };
         for (const file of moduleGraph.collectModules()) {

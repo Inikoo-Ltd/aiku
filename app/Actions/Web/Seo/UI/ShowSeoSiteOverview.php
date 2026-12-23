@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\FetchSeoPageSpeed;
+use App\Actions\Web\Seo\GetSeoAuditSummary;
 use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -70,6 +71,7 @@ class ShowSeoSiteOverview extends OrgAction
                 'date'            => $audit->finished_at,
                 'formula_version' => $audit->formula_version,
                 'figures'         => $audit->figures,
+                'summary'         => GetSeoAuditSummary::run($audit, $previous),
                 'chrome_answered' => FetchSeoPageSpeed::chromeAnswered($audit->id),
                 'scores'          => $audit->scores->mapWithKeys(fn (SeoAuditScore $score) => [$score->score_key => $this->score($score, $previous)]),
             ] : null,
@@ -129,7 +131,7 @@ class ShowSeoSiteOverview extends OrgAction
             'band'           => $score->band,
             'gate'           => $score->gate,
             'margin'         => $score->margin !== null ? (float) $score->margin : null,
-            'components'     => $score->components,
+            'components'     => array_map(fn (array $component) => isset($component['group']) ? [...$component, 'label' => __(ucfirst(str_replace('_', ' ', $component['group'])))] : $component, $score->components ?? []),
             'missing'        => $score->missing,
             'benchmark'      => $score->benchmark,
             'details'        => $score->details,

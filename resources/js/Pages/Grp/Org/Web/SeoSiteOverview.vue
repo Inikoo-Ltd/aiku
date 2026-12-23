@@ -34,7 +34,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
-type Component = { key?: string, group?: string, pillar?: string, weight?: number, weight_used?: number, score?: number, value?: number, benchmark_median?: number, points_lost: number, pages?: number, share?: number }
+type Component = { key?: string, group?: string, label?: string, pillar?: string, weight?: number, weight_used?: number, score?: number, value?: number, benchmark_median?: number, points_lost: number, pages?: number, share?: number }
 
 type Score = {
     score: number | null
@@ -59,7 +59,7 @@ const props = defineProps<{
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
     tabs: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     audits: { id: number, date: string, cost: number | null, scheduled: boolean }[]
-    audit: { id: number, date: string, formula_version: string | null, chrome_answered: boolean, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
+    audit: { id: number, date: string, formula_version: string | null, summary: { sentences: string[], recommendations: { text: string, score: string, points: number | null, route: routeType | null }[] }, chrome_answered: boolean, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
     comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
     routes: { self: routeType, portfolio: routeType, pdf: routeType | null }
 }>()
@@ -68,13 +68,13 @@ library.add(faFilePdf, faExclamationTriangle, faChevronRight)
 
 const locale = useLocaleStore()
 
-const SCORES = [
+const SCORES = computed(() => [
     { key: "site_health", label: ctrans("Site Health"), source: ctrans("Aiku crawler") },
     { key: "visibility", label: ctrans("Visibility"), source: ctrans("DataForSEO Labs and AI mentions, tracked keywords") },
     { key: "authority_rating", label: ctrans("Authority Rating"), source: ctrans("DataForSEO Backlinks") },
-]
+])
 
-const FIGURES: Record<string, string> = {
+const FIGURES = computed<Record<string, string>>(() => ({
     keywords: ctrans("Organic keywords"),
     estimated_traffic: ctrans("Estimated traffic"),
     traffic_value: ctrans("Traffic value (USD)"),
@@ -103,9 +103,9 @@ const FIGURES: Record<string, string> = {
     cannibalised_traffic: ctrans("Traffic at stake to our other domains"),
     ga4_organic_sessions: ctrans("Organic sessions, last 28 days (GA4)"),
     ga4_organic_conversions: ctrans("Organic conversions, last 28 days (GA4)"),
-}
+}))
 
-const COMPONENT_LABELS: Record<string, string> = {
+const COMPONENT_LABELS = computed<Record<string, string>>(() => ({
     O1: ctrans("Non-brand traffic"),
     O2: ctrans("Keywords in the top 10"),
     O3: ctrans("Share of voice, tracked keywords"),
@@ -114,24 +114,28 @@ const COMPONENT_LABELS: Record<string, string> = {
     link_power: ctrans("Link power"),
     link_health: ctrans("Link health"),
     crawl: ctrans("Audit crawl"),
-}
+}))
 
-const REASONS: Record<string, string> = {
+const REASONS = computed<Record<string, string>>(() => ({
     too_few_pages: ctrans("Not shown: fewer than 50 pages were crawled."),
     no_audit_crawl: ctrans("Not shown yet: the site has not been crawled. An audit of an external site starts its crawl, which takes a while."),
     blocked_by_site: ctrans("Blocked by site: it refused our crawler (401/403 or a firewall). We don't try again as a browser."),
     blocked: ctrans("Blocked: the site kept answering 429 or 503, so the crawl stopped."),
     blocked_by_robots: ctrans("Not shown: robots.txt does not let our crawler open any page."),
-}
+}))
 
-const GATES: Record<string, string> = {
+const GATES = computed<Record<string, string>>(() => ({
     homepage_blocked_by_robots: ctrans("robots.txt blocks the homepage"),
     homepage_unavailable: ctrans("The homepage does not answer 200 or is not indexable"),
     error_urls: ctrans("A fifth or more of the crawled URLs fail"),
     homepage_not_https: ctrans("The homepage is not served over HTTPS"),
-}
+}))
 
-const auditOptions = computed(() => props.audits.map((audit) => ({ value: audit.id, label: useFormatTime(audit.date) + (audit.cost !== null ? ` · $${locale.number(audit.cost)}` : "") + (audit.scheduled ? ` · ${ctrans("scheduled")}` : "") })))
+const auditOptions = computed(() => {
+    const scheduled = ctrans("scheduled")
+
+    return props.audits.map((audit) => ({ value: audit.id, label: useFormatTime(audit.date) + (audit.cost !== null ? ` · $${locale.number(audit.cost)}` : "") + (audit.scheduled ? ` · ${scheduled}` : "") }))
+})
 
 const selectPt = { label: { class: "!w-auto !whitespace-normal" } }
 
@@ -157,11 +161,11 @@ const topTenOnly = ref(false)
 
 const SUMMARY = ["keywords", "estimated_traffic", "traffic_value", "paid_traffic"]
 
-const SUMMARY_HINTS: Record<string, string> = {
+const SUMMARY_HINTS = computed<Record<string, string>>(() => ({
     estimated_traffic: ctrans("Monthly visits from Google, estimated from positions and search volume"),
     traffic_value: ctrans("What the estimated traffic would cost in Google Ads"),
     paid_traffic: ctrans("Monthly visits from Google Ads"),
-}
+}))
 
 type PageSpeed = { date: string, url: string, field_scope: string | null, lcp_ms: number | null, inp_ms: number | null, cls: number | null }
 
@@ -179,11 +183,11 @@ const verdict = (speed: PageSpeed) => {
     return ratings.includes("poor") ? "poor" : ratings.includes("needs_improvement") ? "needs_improvement" : ratings.length ? "good" : null
 }
 
-const VERDICTS = {
+const VERDICTS = computed(() => ({
     good: { text: ctrans("Passes Core Web Vitals"), class: "bg-green-50 text-green-800 ring-green-600/20" },
     needs_improvement: { text: ctrans("Needs improvement"), class: "bg-amber-50 text-amber-800 ring-amber-600/20" },
     poor: { text: ctrans("Fails Core Web Vitals"), class: "bg-red-50 text-red-800 ring-red-600/20" },
-}
+}))
 
 type DomainProfile = { technologies: Record<string, Record<string, string[]>> | null, technologies_date: string | null, whois_included?: boolean, registrar: string | null, registered_at: string | null, expires_at: string | null, whois_date: string | null }
 
@@ -218,14 +222,14 @@ const figure = (key: string) => {
     return typeof value === "number" ? value : null
 }
 
-const KPIS = [
+const KPIS = computed(() => [
     { key: "keywords", label: ctrans("Organic keywords"), hint: ctrans("Keywords the site ranks for in Google, in its country") },
-    { key: "estimated_traffic", label: ctrans("Organic traffic"), hint: SUMMARY_HINTS.estimated_traffic },
-    { key: "traffic_value", label: ctrans("Traffic value"), hint: SUMMARY_HINTS.traffic_value, money: true },
+    { key: "estimated_traffic", label: ctrans("Organic traffic"), hint: SUMMARY_HINTS.value.estimated_traffic },
+    { key: "traffic_value", label: ctrans("Traffic value"), hint: SUMMARY_HINTS.value.traffic_value, money: true },
     { key: "referring_domains", label: ctrans("Referring domains"), hint: ctrans("Domains linking to the site") },
     { key: "backlinks", label: ctrans("Backlinks"), hint: ctrans("Links to the site") },
     { key: "ai_mentions", label: ctrans("AI mentions"), hint: ctrans("Times AI answers mention the site, from DataForSEO LLM Mentions") },
-]
+])
 
 const lostRows = (score: Score) => topLost(score).map((component) => ({
     key: component.key ?? component.group ?? "",
@@ -239,19 +243,19 @@ const lostRows = (score: Score) => topLost(score).map((component) => ({
 
 const positioning = computed(() => staticTable(props.audit?.figures ? [{ ...props.audit.figures.site, ours: true }, ...(props.audit.figures.competitors ?? []).map((competitor) => ({ ...competitor, ours: false }))] : []))
 
-const allFigures = computed(() => staticTable(Object.keys(FIGURES).map((figure) => ({ figure, current: props.audit?.figures?.site[figure] ?? null, previous: props.comparison?.figures[figure]?.previous ?? null }))))
+const allFigures = computed(() => staticTable(Object.keys(FIGURES.value).map((figure) => ({ figure, current: props.audit?.figures?.site[figure] ?? null, previous: props.comparison?.figures[figure]?.previous ?? null }))))
 
 const competitorMax = (key: string) => Math.max(...positioning.value.data.map((row) => typeof row[key] === "number" ? row[key] as number : 0), 1)
 
 const POSITIONING_FIGURES = ["keywords", "estimated_traffic", "top_10", "referring_main_domains", "ai_mentions", "ai_overview_keywords"]
 
-const AI_VISIBILITY = [
+const AI_VISIBILITY = computed(() => [
     { key: "ai_overview_keywords", label: ctrans("AI Overview citations"), hint: ctrans("Google searches whose AI Overview cites the site, from DataForSEO Labs"), sub: "ai_overview_traffic", subLabel: ":value visits a month", rate: false },
     { key: "ai_mentions", label: ctrans("AI mentions"), hint: ctrans("Times AI answers mention the site, from DataForSEO LLM Mentions"), sub: "ai_search_volume", subLabel: ":value AI searches a month", rate: false },
     { key: "chatgpt_mention_rate", label: ctrans("Named by ChatGPT"), hint: ctrans("Share of ChatGPT's answers to our prompts that name the site, last 28 days"), sub: "chatgpt_answers", subLabel: ":value answers", rate: true },
-]
+])
 
-const aiVisibility = computed(() => AI_VISIBILITY.filter((item) => figure(item.key) !== null))
+const aiVisibility = computed(() => AI_VISIBILITY.value.filter((item) => figure(item.key) !== null))
 
 const cannibalised = computed(() => ((props.audit?.figures as { cannibalisation?: { keyword: string, position: number | null, sibling_domain: string, sibling_position: number }[] } | null)?.cannibalisation ?? []))
 
@@ -318,7 +322,7 @@ const topKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).fi
 
 const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { class: "!text-right tabular-nums" } }
 
-const componentLabel = (component: Component) => component.group ? ctrans(component.group.replaceAll("_", " ")) : (COMPONENT_LABELS[component.key ?? ""] ?? component.key)
+const componentLabel = (component: Component) => component.label ?? COMPONENT_LABELS.value[component.key ?? ""] ?? component.key
 </script>
 
 <template>
@@ -360,6 +364,26 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
         </section>
 
         <template v-else>
+            <SeoCard v-if="audit.summary.sentences.length" :title="ctrans('Summary and recommendations')" :source="ctrans('Written by fixed rules from the figures of this audit')">
+                <p class="max-w-5xl text-sm text-gray-700">{{ audit.summary.sentences.join(" ") }}</p>
+                <template v-if="audit.summary.recommendations.length">
+                    <h3 class="mt-4 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("What to do first") }}</h3>
+                    <ol class="mt-1 divide-y divide-gray-100 text-sm">
+                        <li v-for="(recommendation, index) in audit.summary.recommendations" :key="index" class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-2">
+                            <span class="flex min-w-0 flex-1 basis-72 gap-2 text-gray-900">
+                                <span class="shrink-0 tabular-nums text-gray-500">{{ index + 1 }}.</span>
+                                <Link v-if="recommendation.route" :href="route(recommendation.route.name, recommendation.route.parameters)" class="hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">{{ recommendation.text }}</Link>
+                                <span v-else>{{ recommendation.text }}</span>
+                            </span>
+                            <span class="shrink-0 text-xs text-gray-500">
+                                {{ recommendation.score }}
+                                <span v-if="recommendation.points !== null" class="ml-1 font-medium tabular-nums text-red-700">−{{ number(recommendation.points) }}</span>
+                            </span>
+                        </li>
+                    </ol>
+                </template>
+            </SeoCard>
+
             <section v-if="audit.figures" class="rounded-xl bg-white px-5 py-4 shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Key figures')">
                 <dl class="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-6 xl:divide-x xl:divide-gray-100 [&>*:not(:first-child)]:xl:pl-6">
                     <SeoKpi
