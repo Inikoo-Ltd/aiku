@@ -1,4 +1,6 @@
 {
+    "Early warning for components (days)": "Včasné upozornenie na komponenty (dni)",
+    "How many days before the \"All components in\" date production is told to plan the first production run.": "Koľko dní pred dátumom „Všetky komponenty sú tu“ dostane výroba upozornenie, aby naplánovala prvú výrobu.",
     "The list of column file: reference, quantity": "Zoznam stĺpcov súboru: reference, quantity",
     "Adding SKOs to the Return": "Pridávanie SKO do vrátenia",
     "SKO \":reference\" not found.": "SKO \":reference\" sa nenašlo.",

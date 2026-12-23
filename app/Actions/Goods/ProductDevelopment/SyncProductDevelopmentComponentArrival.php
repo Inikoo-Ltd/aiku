@@ -18,8 +18,10 @@ use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum;
 use App\Enums\UI\Goods\ProductDevelopmentTabsEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Goods\ProductDevelopment;
+use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -61,7 +63,7 @@ class SyncProductDevelopmentComponentArrival
             ]));
         }
 
-        $warningDays = (int) config('product_development.components_warning_days', 7);
+        $warningDays = self::warningDays($productDevelopment->group);
         if ($arrival['date'] && !$arrival['is_late'] && ($seen['warned_for'] ?? null) !== $arrival['date']
             && Carbon::parse($arrival['date'])->lte($today->copy()->addDays($warningDays))) {
             $this->notify($productDevelopment, $this->withRoles($productDevelopment, [ProductDevelopmentMemberRoleEnum::PRODUCTION]), __('Components due soon: :code', ['code' => $productDevelopment->code]), __('All components of :name are expected on :date: plan the first production run.', [
@@ -115,6 +117,11 @@ class SyncProductDevelopmentComponentArrival
         }
 
         $this->notify($productDevelopment, $this->members($productDevelopment), __('All components in: :code', ['code' => $productDevelopment->code]), __('Every component of :name has arrived: production can start.', ['name' => $productDevelopment->name]));
+    }
+
+    public static function warningDays(Group $group): int
+    {
+        return (int) (Arr::get($group->settings, 'product_development.components_warning_days') ?: config('product_development.components_warning_days'));
     }
 
     public static function ensureReleaseStage(ProductDevelopment $productDevelopment): void

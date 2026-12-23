@@ -9,6 +9,7 @@
 namespace App\Actions\SysAdmin\Group\UI;
 
 use App\Actions\Goods\ProductDevelopment\Costing\CalculateProductDevelopmentCosting;
+use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentComponentArrival;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Enums\Inventory\OrgStock\OrgStockValuationMethodEnum;
 use App\Actions\OrgAction;
@@ -245,6 +246,13 @@ class EditGroupSettings extends OrgAction
                                 'information' => __('On the Costing tab of in-house developments, the RRP is the wholesale price times this number, before VAT. An RRP set by hand is not changed.'),
                                 'bind'        => ['min' => 0, 'minFractionDigits' => 0, 'maxFractionDigits' => 2],
                                 'value'       => CalculateProductDevelopmentCosting::rrpMultiplier($group),
+                            ],
+                            'components_warning_days' => [
+                                'type'        => 'input_number',
+                                'label'       => __('Early warning for components (days)'),
+                                'information' => __('How many days before the "All components in" date production is told to plan the first production run.'),
+                                'bind'        => ['min' => 1, 'max' => 90, 'maxFractionDigits' => 0],
+                                'value'       => SyncProductDevelopmentComponentArrival::warningDays($group),
                             ],
                         ]
                     ],

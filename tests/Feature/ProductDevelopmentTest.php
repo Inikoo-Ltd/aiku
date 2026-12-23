@@ -4700,6 +4700,58 @@ test('HELP-5355 release to production starts once every component is in, gives p
         ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::PLAN_PRODUCTION)->status->isOpen())->toBeFalse();
 });
 
+test('HELP-5355 production is warned the number of days set in the group settings before the all components in date, 7 when nothing is saved, and a change is in the changelog', function () {
+    $sync     = \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentComponentArrival::class;
+    $settings = \App\Actions\SysAdmin\Group\UpdateGroupSettings::make();
+    $group    = $this->group->fresh();
+    $group->updateQuietly(['settings' => \Illuminate\Support\Arr::except($group->settings, 'product_development.components_warning_days')]);
+
+    [$productDevelopment] = inHouseDevelopment($this, 1);
+    $maker                = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $maker->id, 'role' => ProductDevelopmentMemberRoleEnum::PRODUCTION->value]);
+
+    $date = now()->addDays(10)->toDateString();
+    \App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::shouldRun()->andReturn(['rows' => [[
+        'code'            => 'BOX', 'name' => 'Box', 'required' => 100, 'available' => 0, 'on_order' => 100,
+        'purchase_orders' => [['estimated_delivery' => $date, 'on_order' => 100, 'is_draft' => false, 'ordered' => 100, 'received' => 0, 'supplier' => 'Box Co']],
+    ]]]);
+    $warnings = fn () => $maker->notifications()->get()->filter(fn ($notification) => str_contains(json_encode($notification->data), 'Components due soon'))->count();
+
+    $sync::run($productDevelopment->fresh());
+    expect($sync::warningDays($group->fresh()))->toBe(7)
+        ->and($warnings())->toBe(0);
+
+    actingAs($this->user);
+    get(route('grp.sysadmin.settings.edit'))->assertInertia(fn (AssertableInertia $page) => $page->where(
+        'formData.blueprint',
+        fn ($blueprint) => collect($blueprint)->pluck('fields')->collapse()['components_warning_days']['value'] === 7
+    ));
+
+    foreach ([0, 91, 7.5, null, 'soon'] as $invalid) {
+        patch(route('grp.models.group-settings.update'), ['components_warning_days' => $invalid])->assertSessionHasErrors('components_warning_days');
+    }
+
+    \Illuminate\Support\Facades\Cache::put('bound-group-'.$this->user->id, $group->fresh(), 3600);
+    $settings->action($group->fresh(), ['rrp_multiplier' => 3]);
+    $this->travel(5)->seconds();
+    $lastAuditId = (int) $group->audits()->max('id');
+    patch(route('grp.models.group-settings.update'), ['components_warning_days' => 14])->assertSessionHasNoErrors();
+    $audits = $group->audits()->where('id', '>', $lastAuditId)->get();
+    expect($sync::warningDays($group->fresh()))->toBe(14)
+        ->and(\App\Actions\Goods\ProductDevelopment\Costing\CalculateProductDevelopmentCosting::rrpMultiplier($group->fresh()))->toBe(3.0)
+        ->and($audits)->toHaveCount(1)
+        ->and($audits[0]->old_values)->toBe(['settings.product_development.components_warning_days' => null])
+        ->and($audits[0]->user_id)->toBe($this->user->id)
+        ->and($audits[0]->new_values)->toBe(['settings.product_development.components_warning_days' => 14]);
+
+    $sync::run($productDevelopment->fresh());
+    $sync::run($productDevelopment->fresh());
+    expect($warnings())->toBe(1);
+
+    $settings->action($group->fresh(), ['components_warning_days' => 7, 'rrp_multiplier' => 2.5]);
+    \Illuminate\Support\Facades\Cache::forget('bound-group-'.$this->user->id);
+});
+
 test('the timeline follows the work: approved artwork overtakes a concept never submitted, stages move on by themselves to the sign-off and stop there, and ordering opens only after it, HELP-5300', function () {
     [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
     $item                          = $productDevelopment->items()->firstOrFail();

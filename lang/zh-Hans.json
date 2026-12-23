@@ -1,4 +1,6 @@
 {
+    "Early warning for components (days)": "组件提前提醒（天）",
+    "How many days before the \"All components in\" date production is told to plan the first production run.": "在“组件已全部到齐”日期前多少天通知生产部门安排首次生产。",
     "The list of column file: reference, quantity": "文件列列表：reference, quantity",
     "Adding SKOs to the Return": "正在将 SKO 添加到退回单",
     "SKO \":reference\" not found.": "未找到 SKO \":reference\"。",

@@ -1,4 +1,6 @@
 {
+    "Early warning for components (days)": "Aviso prévio de componentes (dias)",
+    "How many days before the \"All components in\" date production is told to plan the first production run.": "Quantos dias antes da data «Todos os componentes recebidos» a produção é avisada para planear a primeira produção.",
     "The list of column file: reference, quantity": "Lista de colunas do ficheiro: reference, quantity",
     "Adding SKOs to the Return": "A adicionar SKOs à devolução",
     "SKO \":reference\" not found.": "SKO \":reference\" não encontrado.",

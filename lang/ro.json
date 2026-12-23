@@ -1,4 +1,6 @@
 {
+    "Early warning for components (days)": "Avertizare timpurie pentru componente (zile)",
+    "How many days before the \"All components in\" date production is told to plan the first production run.": "Cu câte zile înainte de data „Toate componentele au sosit” este anunțată producția să planifice prima producție.",
     "The list of column file: reference, quantity": "Lista coloanelor fișierului: reference, quantity",
     "Adding SKOs to the Return": "Adăugarea de SKO la retur",
     "SKO \":reference\" not found.": "SKO \":reference\" nu a fost găsit.",
