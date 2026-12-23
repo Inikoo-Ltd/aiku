@@ -137,7 +137,7 @@
         "papaparse": "^5.4.1",
         "patch-package": "^8.0.0",
         "pdfjs-dist": "^6.3.289",
-        "pinia": "^2.0.20",
+        "pinia": "^4.1.1",
         "primevue": "^4.0.4",
         "puppeteer": "^25.7.0",
         "pusher-js": "^8.4.0-rc2",
