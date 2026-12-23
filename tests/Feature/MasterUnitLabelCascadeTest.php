@@ -23,6 +23,7 @@ use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Product\UI\IndexProductsInCatalogue;
 use App\Actions\Helpers\Translations\SyncShopTextsFromMaster;
 use App\Actions\Helpers\Translations\SyncTextFromMaster;
+use App\Actions\Masters\MasterProductCategory\CascadeMasterProductCategoryFaqToChildren;
 use App\Actions\Masters\MasterProductCategory\UpdateMasterProductCategory;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
@@ -2011,4 +2012,80 @@ test('the texts the AI translates for a new page show in the history as an AI tr
         ->and($latest['text'])->toBe('SK lavender soap')
         ->and($latest['master_text'])->toBe('lavender soap')
         ->and(IndexMasterChangedPages::make()->handle($this->shop)->getCollection()->where('model_type', 'Product')->pluck('model_id'))->not->toContain($this->product->id);
+});
+
+test('two shops of one language send the AI their own request and get their own text when a master page is translated, and a text it cannot adapt is flagged and never shows the marker', function () {
+    $german = Language::where('code', 'de')->first();
+    $this->shop->updateQuietly(['language_id' => $german->id, 'name' => 'AW Gifts Österreich', 'state' => ShopStateEnum::OPEN]);
+    $otherShop = $this->shop->replicate(['slug', 'code'])->fill(['slug' => 'de-'.uniqid(), 'code' => 'DE'.substr(uniqid(), -5), 'name' => 'AW Artisan Deutschland']);
+    $otherShop->save();
+
+    $name        = 'Lavender soap '.uniqid();
+    $description = 'UK only delivery '.uniqid();
+    $this->masterAsset->updateQuietly(['name' => $name, 'description' => $description, 'name_i8n' => ['en' => $name], 'description_i8n' => ['en' => $description]]);
+    $this->product->updateQuietly(['name' => 'alter Name', 'description' => 'alter Text', 'is_name_reviewed' => false, 'is_description_reviewed' => false]);
+    $otherProduct = $this->product->replicate(['slug'])->fill(['slug' => 'p-'.uniqid(), 'shop_id' => $otherShop->id, 'family_id' => null, 'description' => $description]);
+    $otherProduct->saveQuietly();
+
+    config()->set('services.openrouter.api_key', 'or-key');
+    config()->set('auto-translations.drivers.catalogue.quality_check', null);
+    Http::preventStrayRequests();
+    Http::fake(['openrouter.ai/api/v1/chat/completions' => function (Request $request) {
+        $brief = $request['messages'][0]['content'];
+        $text  = json_decode($request['messages'][1]['content'], true)[0];
+        $shop  = Str::match('/This text is for the shop (.+?)(?: \(|\. Its market)/', $brief);
+
+        $answer = str_contains($brief, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK) && str_contains($text, 'UK only') ? GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK : trim("$shop DE $text");
+
+        return Http::response(['choices' => [['message' => ['content' => json_encode(['0' => $answer], JSON_FORCE_OBJECT)]]]]);
+    }]);
+
+    TranslateFromMaster::make()->handle($this->product->refresh());
+    TranslateFromMaster::make()->handle($otherProduct->refresh());
+
+    $nameRequests = Http::recorded(fn (Request $request) => str_contains($request['messages'][1]['content'], $name));
+
+    expect($nameRequests)->toHaveCount(2)
+        ->and($this->product->refresh()->name)->toBe("AW Gifts Österreich DE $name")
+        ->and($otherProduct->refresh()->name)->toBe("AW Artisan Deutschland DE $name")
+        ->and($this->product->description)->toBe('alter Text')
+        ->and($otherProduct->description)->toBe("AW Artisan Deutschland DE $description")
+        ->and($this->product->data['needs_local_check'])->toBe(['description' => true])
+        ->and($otherProduct->data['needs_local_check'])->toBe(['description' => true]);
+
+    config()->set('services.openrouter.api_key', null);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+    TranslateModel::run($otherProduct, ['description' => $description]);
+
+    expect($otherProduct->refresh()->data['needs_local_check'])->toBe(['description' => true]);
+});
+
+test('the FAQ a master family sends to its shops is written for each shop, and an FAQ the AI cannot adapt leaves the shop its own', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']]]);
+    $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where?', 'answer' => 'In the UK']]]);
+
+    $briefs = [];
+    $reply  = GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK;
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(function (?string $text, $from, $to, $driver = null, $throw = false, $brief = null) use (&$briefs, &$reply) {
+        $briefs[] = $brief;
+
+        return str_replace('In the UK', $reply, $text);
+    });
+
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+
+    expect($family->refresh()->faq)->toEqual([['question' => 'alt', 'answer' => 'alt']])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true])
+        ->and($briefs[0])->toContain($this->shop->name);
+
+    $reply = 'In Deutschland';
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+
+    expect($family->refresh()->faq[0]['answer'])->toBe('In Deutschland')
+        ->and($family->data['needs_local_check'])->toBe([]);
 });

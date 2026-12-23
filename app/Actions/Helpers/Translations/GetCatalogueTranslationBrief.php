@@ -37,7 +37,7 @@ class GetCatalogueTranslationBrief
 
     private const int MAX_CORRECTION_LENGTH = 300;
 
-    public function handle(Language $languageTo, ?ProductCategory $family = null, ?Shop $shop = null): string
+    public function handle(Language $languageTo, ?ProductCategory $family = null, ?Shop $shop = null, bool $mayAskForLocalCheck = true): string
     {
         $language = $languageTo->name;
 
@@ -50,7 +50,7 @@ Any other capitalised name is a judgement call, not automatically a brand: a nam
 EOT;
 
         if ($shop) {
-            $brief .= "\n\n".$this->shopBrief($shop, $languageTo);
+            $brief .= "\n\n".$this->shopBrief($shop, $languageTo, $mayAskForLocalCheck);
         }
 
         $familyNames = $family ? $this->familyNames($family) : [];
@@ -71,21 +71,24 @@ EOT;
     /**
      * The master text is written by the UK team. For a shop it is localised, not just translated, and
      * each shop of one language gets its own wording so the pages do not duplicate each other in search.
+     * Without $mayAskForLocalCheck the translator always answers with a text, for a page that has none yet.
      */
-    public function shopBrief(Shop $shop, Language $languageTo): string
+    public function shopBrief(Shop $shop, Language $languageTo, bool $mayAskForLocalCheck = true): string
     {
         $domain  = $shop->website?->domain;
         $country = $shop->country?->name;
         $brand   = $shop->name.($domain ? " ($domain)" : '');
         $market  = $country ? "$country (judge the market also from the shop name and domain)" : 'the market the shop name and domain show';
 
-        $marker = self::NEEDS_LOCAL_CHECK;
+        $notAdaptable = $mayAskForLocalCheck
+            ? 'do not guess: answer with exactly '.self::NEEDS_LOCAL_CHECK.' as the whole value of that text.'
+            : 'translate it as it is.';
         $brief  = <<<EOT
 This text is for the shop $brand. Its market is $market, its language {$languageTo->name}.
 The master text was written for our UK shop. Localise it for this shop, so it reads as if it was written for this country:
 - Replace Ancient Wisdom, ancientwisdom.biz and any other UK brand, domain or website mention with this shop's own name and domain.
 - Rewrite what is specific to the UK for this market: UK carriers and delivery, VAT, prices in £, UK holidays, occasions and seasons, UK customers, shops and retailers, trends and ways of selling. Use this country's own occasions and the way its retailers sell.
-- If something UK-specific cannot be adapted sensibly, do not guess: answer with exactly $marker as the whole value of that text.
+- If something UK-specific cannot be adapted sensibly, $notAdaptable
 - Product codes, numbers, dimensions, materials, ingredients and safety or compliance wording stay exactly as in the master.
 EOT;
 

@@ -155,6 +155,15 @@ class SyncTextFromMaster
             $this->saveValid($webpageData, fn (array $data) => UpdateWebpage::make()->action($model->webpage, $data));
         }
 
+        self::flagLocalCheck($model, $fields, $localCheck);
+    }
+
+    /**
+     * @param array<int, string> $fields the fields just translated, whose earlier flag no longer counts
+     * @param array<string, bool> $localCheck the ones among them a person has to look at
+     */
+    public static function flagLocalCheck(Product|ProductCategory $model, array $fields, array $localCheck): void
+    {
         $data            = $model->fresh()->data ?? [];
         $needsLocalCheck = Arr::except($data['needs_local_check'] ?? [], $fields) + $localCheck;
         if ($needsLocalCheck !== ($data['needs_local_check'] ?? [])) {
