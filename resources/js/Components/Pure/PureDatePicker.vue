@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useSlots } from "vue"
 import { VueDatePicker } from "@vuepic/vue-datepicker"
 import "@vuepic/vue-datepicker/dist/main.css"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -11,6 +11,7 @@ import {
 	DEFAULT_DATE_FORMAT,
 	MULTIPLE_SEPARATOR,
 	RANGE_SEPARATOR,
+	dateToIso,
 	datePickerNames,
 	formatPickerValue,
 	fromInternalValue,
@@ -152,6 +153,7 @@ const onPickerUpdate = (internal: unknown) => {
 	emit("update:modelValue", next)
 	if (picked) {
 		emit("date-select", picked)
+		keepFocusOnPickedDay(picked)
 	}
 	if (props.selectionMode === "range" && !props.showTime && Array.isArray(next) && next.filter(isValidDate).length === 2) {
 		picker.value?.closeMenu()
@@ -187,21 +189,51 @@ const closeOnEscape = (event: KeyboardEvent) => {
 	event.preventDefault()
 	picker.value?.closeMenu()
 }
+const pressesInMenu = ref(false)
+const notePointerTarget = (event: PointerEvent) => {
+	pressesInMenu.value = !!menuElement.value?.contains(event.target as Node)
+}
 const onOpen = () => {
 	window.addEventListener("keydown", closeOnEscape, true)
+	window.addEventListener("pointerdown", notePointerTarget, true)
 	emit("show")
 }
 const onClosed = () => {
 	window.removeEventListener("keydown", closeOnEscape, true)
+	window.removeEventListener("pointerdown", notePointerTarget, true)
+	pressesInMenu.value = false
 	emit("hide")
 }
-onBeforeUnmount(() => window.removeEventListener("keydown", closeOnEscape, true))
+onBeforeUnmount(() => {
+	window.removeEventListener("keydown", closeOnEscape, true)
+	window.removeEventListener("pointerdown", notePointerTarget, true)
+})
 
+const keepFocusOnPickedDay = (picked: Date) => {
+	const menu = menuElement.value
+	if (!menu?.contains(document.activeElement) || props.view !== "date") {
+		return
+	}
+	const cellId = `-${dateToIso(picked)}`
+	nextTick(() =>
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => {
+					if (menu.isConnected) {
+						menu.querySelector<HTMLElement>(`.dp--calendar-item[id$="${cellId}"]`)?.focus({ preventScroll: true })
+					}
+				}),
+			),
+		),
+	)
+}
 const focusesMenuOnMount = ref(false)
 const menuElement = ref<HTMLElement | null>(null)
 const focusFirstChoice = (menu: HTMLElement) => {
 	const choice =
 		menu.querySelector<HTMLElement>("[data-dp-element-active]") ??
+		menu.querySelector<HTMLElement>(".dp--calendar-item:has(.dp--active:not(.dp--cell-offset))") ??
+		menu.querySelector<HTMLElement>(".dp--calendar-item:has(.dp--active)") ??
 		menu.querySelector<HTMLElement>('[data-dp-focus-target="true"]') ??
 		menu.querySelector<HTMLElement>(".dp--calendar-item:has(.dp--today)") ??
 		menu.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
@@ -259,6 +291,7 @@ const onFieldInput = (event: Event, libraryInput: (event: Event) => void, isMenu
 		return
 	}
 	typedText.value = (event.target as HTMLInputElement).value
+	pressesInMenu.value = false
 	if (!isMenuOpen) {
 		openMenu()
 	}
@@ -287,7 +320,9 @@ const onFieldFocus = (event: FocusEvent, libraryFocus: () => void) => {
 	emit("focus", event)
 }
 const onFieldBlur = (event: FocusEvent, libraryBlur: () => void) => {
-	if (readsOwnText.value) {
+	if (readsOwnText.value && pressesInMenu.value) {
+		typedText.value = null
+	} else if (readsOwnText.value) {
 		commitTypedText()
 	} else {
 		libraryBlur()
