@@ -166,6 +166,7 @@ class ShowPurchaseOrder extends OrgAction
         $showProductsTab = $purchaseOrder->state == PurchaseOrderStateEnum::IN_PROCESS
             && $purchaseOrder->parent instanceof OrgSupplier
             && !$purchaseOrder->isReplacementOrder();
+        $hiddenAttachmentScopes = $purchaseOrder->organisation_id === $this->organisation->id ? [] : PurchaseOrderAttachmentScopeEnum::hiddenFromAgent();
         $uploadExcel = $this->canEdit && $this->acceptsSpreadsheet($purchaseOrder);
         $draftOrgAgent = $this->draftOrgAgent($purchaseOrder);
         $products = fn () => match (true) {
@@ -501,8 +502,8 @@ class ShowPurchaseOrder extends OrgAction
                 'compliance_checklist' => Inertia::optional(fn () => $this->getComplianceChecklist($purchaseOrder)),
 
                 PurchaseOrderTabsEnum::ATTACHMENTS->value => $this->tab == PurchaseOrderTabsEnum::ATTACHMENTS->value ?
-                    fn () => AttachmentsResource::collection(IndexAttachments::run($purchaseOrder))
-                    : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run($purchaseOrder))),
+                    fn () => AttachmentsResource::collection(IndexAttachments::run($purchaseOrder, exceptScopes: $hiddenAttachmentScopes))
+                    : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run($purchaseOrder, exceptScopes: $hiddenAttachmentScopes))),
 
                 'attachmentRoutes' => [
                     'attachRoute' => [
@@ -519,7 +520,7 @@ class ShowPurchaseOrder extends OrgAction
 
                 'removable_attachment_ids' => fn () => RemovePurchaseOrderAttachment::make()->removableMediaIds($purchaseOrder, $request->user()),
 
-                'attachmentScopes' => PurchaseOrderAttachmentScopeEnum::options(),
+                'attachmentScopes' => PurchaseOrderAttachmentScopeEnum::options((bool) $hiddenAttachmentScopes),
                 'supplier_proformas' => in_array($purchaseOrder->parent_type, ['OrgAgent', 'OrgSupplier']) ? $this->supplierProformas($purchaseOrder) : null,
 
                 PurchaseOrderTabsEnum::DISPATCHED_EMAILS->value => $this->tab == PurchaseOrderTabsEnum::DISPATCHED_EMAILS->value ?
@@ -527,8 +528,8 @@ class ShowPurchaseOrder extends OrgAction
                     : Inertia::optional(fn () => DispatchedEmailsInOrderResource::collection(IndexDispatchedEmailsInOrder::run(parent: $purchaseOrder, prefix: PurchaseOrderTabsEnum::DISPATCHED_EMAILS->value))),
 
                 PurchaseOrderTabsEnum::HISTORY->value => $this->tab == PurchaseOrderTabsEnum::HISTORY->value ?
-                    fn () => HistoryResource::collection(IndexHistory::run($purchaseOrder, PurchaseOrderTabsEnum::HISTORY->value, auditScope: $this->historyAuditScope($purchaseOrder)))
-                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($purchaseOrder, PurchaseOrderTabsEnum::HISTORY->value, auditScope: $this->historyAuditScope($purchaseOrder)))),
+                    fn () => HistoryResource::collection(IndexHistory::run($purchaseOrder, PurchaseOrderTabsEnum::HISTORY->value, auditScope: $this->historyAuditScope($purchaseOrder), exceptAttachmentTypes: $hiddenAttachmentScopes))
+                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($purchaseOrder, PurchaseOrderTabsEnum::HISTORY->value, auditScope: $this->historyAuditScope($purchaseOrder), exceptAttachmentTypes: $hiddenAttachmentScopes))),
             ]
         )->table(
             $draftOrgAgent

@@ -24,7 +24,10 @@ class IndexStockDeliveryAttachmentsJson extends OrgAction
 {
     private StockDelivery $stockDelivery;
 
-    public function handle(StockDelivery $stockDelivery): Collection
+    /**
+     * @param  list<string>  $exceptScopes
+     */
+    public function handle(StockDelivery $stockDelivery, array $exceptScopes = []): Collection
     {
         $scopeLabels = PurchaseOrderAttachmentScopeEnum::labels();
 
@@ -32,6 +35,7 @@ class IndexStockDeliveryAttachmentsJson extends OrgAction
             ->join('media', 'media.id', 'model_has_attachments.media_id')
             ->where('model_has_attachments.model_type', 'StockDelivery')
             ->where('model_has_attachments.model_id', $stockDelivery->id)
+            ->whereNotIn(DB::raw("coalesce(model_has_attachments.scope, '')"), $exceptScopes)
             ->orderBy('model_has_attachments.id')
             ->get([
                 'model_has_attachments.id',
@@ -78,6 +82,9 @@ class IndexStockDeliveryAttachmentsJson extends OrgAction
         $this->stockDelivery = $stockDelivery;
         $this->initialisation($stockDelivery->organisation, $request);
 
-        return $this->handle($stockDelivery);
+        return $this->handle(
+            $stockDelivery,
+            $request->user()->authTo("procurement.$stockDelivery->organisation_id.view") ? [] : PurchaseOrderAttachmentScopeEnum::hiddenFromAgent()
+        );
     }
 }

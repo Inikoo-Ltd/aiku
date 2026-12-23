@@ -1604,6 +1604,77 @@ test('agents upload evidence, edit the shipping details of their containers and 
         ->and($purchaseOrder->attachments()->wherePivot('scope', 'Sample photo')->count())->toBeGreaterThan(0);
 })->depends('create purchase order through an agent');
 
+test('the buyer gets the shipping quote of an order and its delivery, the agent gets neither the row nor the file (HELP-5309)', function (PurchaseOrder $purchaseOrder) {
+    PurchaseOrder::enableAuditing();
+    \App\Models\GoodsIn\StockDelivery::enableAuditing();
+    $agentUser         = User::where('username', 'agent-clerk')->firstOrFail();
+    $agentOrganisation = $purchaseOrder->agent->organisation;
+    $stockDelivery     = createStockDeliveryWithItems($this, 'AGENT-QUOTE-'.Str::random(6), [3]);
+    $stockDelivery->updateQuietly(['agent_id' => $purchaseOrder->agent_id]);
+
+    $attach = function (string $model, int $id, string $scope): \App\Models\Helpers\Media {
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent(Str::slug($scope).'.pdf', '%PDF-1.4 '.Str::random(20));
+        $this->post(route("grp.models.$model.attachment.attach", $id), ['attachments' => [$file], 'scope' => $scope])->assertSessionHasNoErrors();
+
+        return \App\Models\Helpers\Media::where('media_scope', $scope)->latest('id')->firstOrFail();
+    };
+    $quote         = $attach('purchase-order', $purchaseOrder->id, 'Shipping quote');
+    $photo         = $attach('purchase-order', $purchaseOrder->id, 'Sample photo');
+    $deliveryQuote = $attach('stock-delivery', $stockDelivery->id, 'Shipping quote');
+    $packingList   = $attach('stock-delivery', $stockDelivery->id, 'Packing list');
+
+    $props        = fn (string $route, Organisation $organisation, $model, string $tab) => $this->get(route($route, [$organisation->slug, $model->slug]).'?tab='.$tab)->assertOk()->viewData('page')['props'];
+    $ulids        = fn (array $props) => collect($props['attachments']['data'])->pluck('media_ulid');
+    $deliveryJson = fn () => collect($this->getJson(route('grp.json.stock_delivery.attachments', $stockDelivery->id))->assertOk()->json('data'))->pluck('media_id');
+
+    $orderPage    = $props('grp.org.procurement.purchase_orders.show', $purchaseOrder->organisation, $purchaseOrder, 'attachments');
+    $deliveryPage = $props('grp.org.procurement.stock_deliveries.show', $stockDelivery->organisation, $stockDelivery, 'attachments');
+    expect($ulids($orderPage))->toContain($quote->ulid, $photo->ulid)
+        ->and($ulids($deliveryPage))->toContain($deliveryQuote->ulid, $packingList->ulid)
+        ->and($deliveryPage['tabs']['navigation']['attachments']['number'])->toBe(2)
+        ->and($deliveryJson())->toContain($deliveryQuote->id, $packingList->id)
+        ->and(collect($orderPage['attachmentScopes'])->pluck('code'))->toContain('Shipping quote');
+    foreach ([$quote, $photo, $deliveryQuote, $packingList] as $media) {
+        $this->get(route('grp.media.download', $media->ulid))->assertOk();
+        $this->get(route('grp.media.show', $media->ulid))->assertOk();
+    }
+
+    actingAs($agentUser);
+    $orderPage    = $props('grp.org.agent.purchase_orders.show', $agentOrganisation, $purchaseOrder, 'attachments');
+    $deliveryPage = $props('grp.org.agent.stock_deliveries.show', $agentOrganisation, $stockDelivery, 'attachments');
+    expect($ulids($orderPage))->toContain($photo->ulid)->not->toContain($quote->ulid)
+        ->and($ulids($deliveryPage)->all())->toBe([$packingList->ulid])
+        ->and($deliveryPage['tabs']['navigation']['attachments']['number'])->toBe(1)
+        ->and(\App\Actions\GoodsIn\StockDelivery\UI\IndexStockDeliveryAttachmentsJson::make()->handle($stockDelivery, \App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum::hiddenFromAgent())->pluck('media_id')->all())->toBe([$packingList->id])
+        ->and(collect($orderPage['attachmentScopes'])->pluck('code'))->toContain('Sample photo')->not->toContain('Shipping quote');
+    foreach (['grp.media.download', 'grp.media.show'] as $route) {
+        $this->get(route($route, $photo->ulid))->assertOk();
+        $this->get(route($route, $packingList->ulid))->assertOk();
+        $this->get(route($route, ['media' => $quote->ulid, 'inline' => 1]))->assertNotFound();
+        $this->get(route($route, $deliveryQuote->ulid))->assertNotFound();
+    }
+    $this->patch(route('grp.models.stock-delivery.attachment.update', [$stockDelivery->id, $deliveryQuote->id]), ['scope' => 'Other'])->assertForbidden();
+    $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $deliveryQuote->id]), ['reason' => 'Not needed here'])->assertForbidden();
+    $this->delete(route('grp.models.stock-delivery.attachment.detach', [$stockDelivery->id, $packingList->id]), ['reason' => 'Uploaded by mistake'])->assertSessionHasNoErrors();
+    expect($stockDelivery->attachments()->pluck('media.id')->all())->toBe([$deliveryQuote->id]);
+
+    actingAs($this->adminGuest->getUser());
+    foreach ([$quote, $photo] as $media) {
+        $this->delete(route('grp.models.purchase-order.attachment.detach', [$purchaseOrder->id, $media->id]), ['reason' => 'Uploaded by mistake'])->assertSessionHasNoErrors();
+    }
+    \App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment::audit($stockDelivery, 'import_file_mark', ['shipping_quotes' => null], ['shipping_quotes' => ['status' => 'done']]);
+    $deliveryEvents = fn (string $route, Organisation $organisation) => collect($props($route, $organisation, $stockDelivery, 'history')['history']['data'])->pluck('event');
+    expect($deliveryEvents('grp.org.procurement.stock_deliveries.show', $stockDelivery->organisation))->toContain('import_file_mark');
+    $removedTypes = fn (array $props) => collect($props['history']['data'])->where('event', 'attachment_removed')->pluck('old_values.type');
+    expect($removedTypes($props('grp.org.procurement.purchase_orders.show', $purchaseOrder->organisation, $purchaseOrder, 'history')))->toContain('Shipping quote', 'Sample photo');
+
+    actingAs($agentUser);
+    expect($removedTypes($props('grp.org.agent.purchase_orders.show', $agentOrganisation, $purchaseOrder, 'history')))->toContain('Sample photo')->not->toContain('Shipping quote')
+        ->and($deliveryEvents('grp.org.agent.stock_deliveries.show', $agentOrganisation))->toContain('attachment_removed')->not->toContain('import_file_mark');
+    $this->get(route('grp.media.download', $quote->ulid))->assertNotFound();
+    actingAs($this->adminGuest->getUser());
+})->depends('create purchase order through an agent');
+
 test('stages carry expected dates, late orders reach the weekly summary and agent changes reach the buyer', function (PurchaseOrder $purchaseOrder) {
     \Illuminate\Support\Facades\Notification::fake();
     $agentUser = User::where('username', 'agent-clerk')->firstOrFail();

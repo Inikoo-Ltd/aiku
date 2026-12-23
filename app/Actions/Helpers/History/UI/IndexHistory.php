@@ -33,8 +33,9 @@ class IndexHistory
 
     /**
      * @param array<int, array{type: string, labels: array<int, string>, shops: array<int, int>|null}> $auditScope
+     * @param list<string> $exceptAttachmentTypes
      */
-    public function handle($model, $prefix = null, mixed $eventScopeFilter = null, mixed $excludeEventScopeFilter = null, mixed $userScopeFilter = null, array $auditScope = [], ?int $perPage = null): LengthAwarePaginator|array|bool
+    public function handle($model, $prefix = null, mixed $eventScopeFilter = null, mixed $excludeEventScopeFilter = null, mixed $userScopeFilter = null, array $auditScope = [], ?int $perPage = null, array $exceptAttachmentTypes = []): LengthAwarePaginator|array|bool
     {
         $this->model = class_basename($model);
 
@@ -57,6 +58,10 @@ class IndexHistory
         $queryBuilder = QueryBuilder::for(Audit::on($this->auditReadConnection($model)));
 
         $queryBuilder->where('event', '!=', AuditEventEnum::CUSTOMER_NOTE->value);
+
+        foreach ($exceptAttachmentTypes as $attachmentType) {
+            $queryBuilder->whereRaw("old_values->>'type' is distinct from ? and new_values->>'type' is distinct from ?", [$attachmentType, $attachmentType]);
+        }
 
         if ($auditScope) {
             $queryBuilder->where(function ($query) use ($auditScope) {

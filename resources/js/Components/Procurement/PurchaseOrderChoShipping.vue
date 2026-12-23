@@ -109,21 +109,21 @@ const quote = (delivery: ChoShippingDelivery): string => String(locale.currencyF
         <div v-for="delivery in shipping.deliveries" :key="delivery.key" class="space-y-0.5">
             <div v-if="shipping.deliveries.length > 1" class="font-medium text-gray-500">{{ delivery.reference }}</div>
             <dl v-if="hasShipping(delivery)" class="space-y-0.5">
-                <div v-if="delivery.shipping_agent" class="flex justify-between gap-2">
-                    <dt class="whitespace-nowrap text-gray-500">{{ ctrans("Shipping company") }}</dt>
-                    <dd class="min-w-0 break-words text-right text-gray-700">{{ delivery.shipping_agent }}</dd>
+                <div v-if="delivery.shipping_agent">
+                    <dt class="text-gray-500">{{ ctrans("Shipping company") }}</dt>
+                    <dd class="break-words text-gray-700">{{ delivery.shipping_agent }}</dd>
                 </div>
-                <div v-if="delivery.tracking_number" class="flex justify-between gap-2">
-                    <dt class="whitespace-nowrap text-gray-500">{{ ctrans("Tracking") }}</dt>
-                    <dd class="min-w-0 text-right">
+                <div v-if="delivery.tracking_number">
+                    <dt class="text-gray-500">{{ ctrans("Tracking") }}</dt>
+                    <dd>
                         <a :href="trackingUrl(delivery)" target="_blank" rel="noopener noreferrer" class="break-all text-gray-700 underline hover:text-gray-900" @click.stop>
                             {{ isLink(delivery.tracking_number) ? ctrans("Track") : delivery.tracking_number }}
                         </a>
                     </dd>
                 </div>
-                <div v-if="delivery.shipping_quote != null && delivery.shipping_quote !== ''" class="flex justify-between gap-2">
-                    <dt class="whitespace-nowrap text-gray-500">{{ ctrans("Shipping quote") }}</dt>
-                    <dd class="text-right tabular-nums text-gray-700">{{ quote(delivery) }}</dd>
+                <div v-if="delivery.shipping_quote != null && delivery.shipping_quote !== ''">
+                    <dt class="text-gray-500">{{ ctrans("Shipping quote") }}</dt>
+                    <dd class="tabular-nums text-gray-700">{{ quote(delivery) }}</dd>
                 </div>
                 <div v-if="delivery.shipping_note" class="whitespace-pre-line text-gray-600">{{ delivery.shipping_note }}</div>
             </dl>

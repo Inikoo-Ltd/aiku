@@ -29,13 +29,17 @@ use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Spatie\QueryBuilder\AllowedFilter;
 
 class IndexAttachments extends OrgAction
 {
     protected Employee|TradeUnit|Agent|Supplier|Customer|PurchaseOrder|StockDelivery|PalletReturn|StoredItem|PalletDelivery|Order|Invoice $parent;
 
-    public function handle(Employee|TradeUnit|Agent|Supplier|Customer|PurchaseOrder|StockDelivery|Order|Invoice|PalletDelivery|PalletReturn|StoredItem $parent, $prefix = null, $bucket = null): LengthAwarePaginator
+    /**
+     * @param  list<string>  $exceptScopes
+     */
+    public function handle(Employee|TradeUnit|Agent|Supplier|Customer|PurchaseOrder|StockDelivery|Order|Invoice|PalletDelivery|PalletReturn|StoredItem $parent, $prefix = null, $bucket = null, array $exceptScopes = []): LengthAwarePaginator
     {
 
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
@@ -53,7 +57,8 @@ class IndexAttachments extends OrgAction
 
         $queryBuilder->join('model_has_attachments', 'model_has_attachments.media_id', '=', 'media.id')
                 ->where('model_has_attachments.model_type', class_basename($parent))
-                ->where('model_has_attachments.model_id', $parent->id);
+                ->where('model_has_attachments.model_id', $parent->id)
+                ->whereNotIn(DB::raw("coalesce(model_has_attachments.scope, '')"), $exceptScopes);
 
         $queryBuilder
             ->defaultSort('model_has_attachments.id')

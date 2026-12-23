@@ -301,7 +301,7 @@ class ShowStockDelivery extends OrgAction
                     'field'      => AddItemNotOnPurchaseOrderToStockDelivery::isPartnerDelivery($stockDelivery) ? 'org_stock_id' : 'org_supplier_product_id',
                 ] : null,
                 'products_not_on_purchase_order' => $canAddItemNotOnPurchaseOrder ? Inertia::optional(fn () => $this->getProductsNotOnPurchaseOrder($stockDelivery)) : null,
-                'attachmentScopes' => PurchaseOrderAttachmentScopeEnum::options(),
+                'attachmentScopes' => PurchaseOrderAttachmentScopeEnum::options($this->viewedByAgent),
                 'invoice_costing'  => $invoiceCosting,
                 'invoice_differences' => $invoiceCosting ? GetStockDeliveryInvoiceCosting::make()->explained($stockDelivery, $invoiceCosting) : null,
                 'service_invoices' => $this->goodsIn ? null : $this->getServiceInvoices($stockDelivery),
@@ -374,8 +374,8 @@ class ShowStockDelivery extends OrgAction
                     : Inertia::optional(fn () => PurchaseOrdersResource::collection(IndexPurchaseOrders::run($stockDelivery, StockDeliveryTabsEnum::PURCHASE_ORDERS->value))),
 
                 StockDeliveryTabsEnum::ATTACHMENTS->value => $this->tab == StockDeliveryTabsEnum::ATTACHMENTS->value ?
-                    fn () => AttachmentsResource::collection(IndexAttachments::run($stockDelivery))
-                    : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run($stockDelivery))),
+                    fn () => AttachmentsResource::collection(IndexAttachments::run($stockDelivery, exceptScopes: $this->hiddenAttachmentScopes()))
+                    : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run($stockDelivery, exceptScopes: $this->hiddenAttachmentScopes()))),
 
                 StockDeliveryTabsEnum::NOTES->value => $this->tab == StockDeliveryTabsEnum::NOTES->value ?
                     fn () => ProcurementNoteResource::collection(IndexProcurementNotes::run($stockDelivery, StockDeliveryTabsEnum::NOTES->value, forAgent: $stockDelivery->organisation_id !== $this->organisation->id))
@@ -395,8 +395,8 @@ class ShowStockDelivery extends OrgAction
                 ],
 
                 StockDeliveryTabsEnum::HISTORY->value => $this->tab == StockDeliveryTabsEnum::HISTORY->value ?
-                    fn () => HistoryResource::collection(IndexHistory::run($stockDelivery, StockDeliveryTabsEnum::HISTORY->value, auditScope: $this->historyAuditScope($stockDelivery)))
-                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stockDelivery, StockDeliveryTabsEnum::HISTORY->value, auditScope: $this->historyAuditScope($stockDelivery)))),
+                    fn () => HistoryResource::collection(IndexHistory::run($stockDelivery, StockDeliveryTabsEnum::HISTORY->value, excludeEventScopeFilter: $this->viewedByAgent ? 'import_file_mark' : null, auditScope: $this->historyAuditScope($stockDelivery), exceptAttachmentTypes: $this->hiddenAttachmentScopes()))
+                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stockDelivery, StockDeliveryTabsEnum::HISTORY->value, excludeEventScopeFilter: $this->viewedByAgent ? 'import_file_mark' : null, auditScope: $this->historyAuditScope($stockDelivery), exceptAttachmentTypes: $this->hiddenAttachmentScopes()))),
             ]
         )->table(IndexStockDeliveryItems::make()->tableStructure($stockDelivery, prefix: StockDeliveryTabsEnum::ITEMS->value, withCosting: !$this->viewedByAgent, bookingIn: false, withFeedback: !$this->viewedByAgent))
             ->table(IndexStockDeliveryItems::make()->tableStructure($stockDelivery, prefix: StockDeliveryTabsEnum::PENDING_ITEMS->value, withCosting: false, withFeedback: !$this->viewedByAgent))
@@ -1846,6 +1846,14 @@ class ShowStockDelivery extends OrgAction
     }
 
     /**
+     * @return list<string>
+     */
+    private function hiddenAttachmentScopes(): array
+    {
+        return $this->viewedByAgent ? PurchaseOrderAttachmentScopeEnum::hiddenFromAgent() : [];
+    }
+
+    /**
      * @param  string[]  $missingEvidence
      */
     private function getTabsNavigation(StockDelivery $stockDelivery, array $missingEvidence): array
@@ -1853,7 +1861,9 @@ class ShowStockDelivery extends OrgAction
         $navigation = Arr::only(StockDeliveryTabsEnum::navigation(), $this->getTabs($stockDelivery));
 
         if (isset($navigation[StockDeliveryTabsEnum::ATTACHMENTS->value])) {
-            $navigation[StockDeliveryTabsEnum::ATTACHMENTS->value]['number'] = $stockDelivery->attachments()->count();
+            $navigation[StockDeliveryTabsEnum::ATTACHMENTS->value]['number'] = $stockDelivery->attachments()
+                ->whereNotIn(DB::raw("coalesce(model_has_attachments.scope, '')"), $this->hiddenAttachmentScopes())
+                ->count();
 
             if ($missingEvidence) {
                 $navigation[StockDeliveryTabsEnum::ATTACHMENTS->value]['indicator'] = true;

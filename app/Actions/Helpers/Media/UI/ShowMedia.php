@@ -26,6 +26,8 @@ class ShowMedia
 
     public function asController(Media $media, ActionRequest $request): Media
     {
+        abort_if($media->collection_name === 'attachment' && !DownloadAttachment::make()->canDownload($media, $request->user()), 404);
+
         return $media;
     }
 

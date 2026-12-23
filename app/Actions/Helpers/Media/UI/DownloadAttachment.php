@@ -12,6 +12,7 @@ namespace App\Actions\Helpers\Media\UI;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentAccess;
 use App\Actions\Goods\ProductDevelopment\UI\GetTrialRunBrief;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
+use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Models\Goods\ProductDevelopment;
 use App\Models\Goods\ProductDevelopmentComment;
 use App\Models\Accounting\Invoice;
@@ -142,7 +143,7 @@ class DownloadAttachment
                 "accounting.$owner->organisation_id.view",
                 'supply-chain.view',
                 ...$this->goodsInPermissions($owner->organisation_id),
-                ...$this->agentOrganisationPermissions($owner->agent_id ?? Supplier::where('id', $owner->supplier_id)->value('agent_id')),
+                ...($this->isHiddenFromAgent($owner, $media) ? [] : $this->agentOrganisationPermissions($owner->agent_id ?? Supplier::where('id', $owner->supplier_id)->value('agent_id'))),
             ]),
             $owner instanceof StockDeliveryServiceInvoice => $user->authTo([
                 "procurement.$owner->organisation_id.view",
@@ -152,7 +153,7 @@ class DownloadAttachment
                 "procurement.$owner->organisation_id.view",
                 "accounting.$owner->organisation_id.view",
                 'supply-chain.view',
-                ...$this->agentOrganisationPermissions($owner->agent_id),
+                ...($this->isHiddenFromAgent($owner, $media) ? [] : $this->agentOrganisationPermissions($owner->agent_id)),
             ]),
             $owner instanceof AgentGoodsReceipt => $user->authTo(["procurement.{$owner->agent->organisation_id}.view"]),
             $owner instanceof Supplier => $user->authTo(['supply-chain.view']),
@@ -167,6 +168,16 @@ class DownloadAttachment
             $owner instanceof AgentGoodsReceiptItem => $user->authTo(["procurement.{$owner->agentGoodsReceipt?->agent?->organisation_id}.view"]),
             default => null,
         };
+    }
+
+    /**
+     * A file taken off the order or delivery has no type there any more, so the type it was uploaded as counts.
+     */
+    private function isHiddenFromAgent(PurchaseOrder|StockDelivery $owner, Media $media): bool
+    {
+        $attached = $owner->attachments()->where('media.id', $media->id)->first();
+
+        return in_array($attached ? $attached->pivot->scope : $media->media_scope, PurchaseOrderAttachmentScopeEnum::hiddenFromAgent(), true);
     }
 
     private function isHumanResources(User $user, int $organisationId): bool

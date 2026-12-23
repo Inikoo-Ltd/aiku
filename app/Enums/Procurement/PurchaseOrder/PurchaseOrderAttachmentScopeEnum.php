@@ -54,6 +54,16 @@ enum PurchaseOrderAttachmentScopeEnum: string
         return [self::PROFORMA->value, self::INVOICE->value, self::SERVICE_INVOICE->value];
     }
 
+    /**
+     * The buyer's own documents: the agent of an order or a stock delivery never sees them (HELP-5309).
+     *
+     * @return list<string>
+     */
+    public static function hiddenFromAgent(): array
+    {
+        return [self::SHIPPING_QUOTE->value];
+    }
+
     public static function labels(): array
     {
         return [
@@ -81,9 +91,10 @@ enum PurchaseOrderAttachmentScopeEnum: string
     /**
      * @return array<int, array{name: string, code: string}>
      */
-    public static function options(): array
+    public static function options(bool $forAgent = false): array
     {
         return collect(self::labels())
+            ->except($forAgent ? self::hiddenFromAgent() : [])
             ->map(fn (string $label, string $code) => ['name' => $label, 'code' => $code])
             ->values()
             ->all();
