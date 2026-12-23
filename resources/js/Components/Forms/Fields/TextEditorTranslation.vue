@@ -57,6 +57,7 @@ const historyRoute = computed(() => {
 
 const onRestored = (text: string | null) => {
   props.form[props.fieldName] = text ?? ""
+  props.form.defaults?.(props.fieldName, text ?? "")
   props.fieldData.reviewed = true
   key.value = ulid()
   emits("update:form", { ...props.form })
