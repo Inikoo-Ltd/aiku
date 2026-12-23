@@ -555,6 +555,10 @@ describe('packing change guard', function () {
 
         expect($valuation['fifo'])->toEqualWithDelta($expectedPerSku, 0.0001)
             ->and($valuation['wac'])->toEqualWithDelta($expectedPerSku, 0.0001);
+
+        if (str_contains((string)$this->dataName(), 'PRE-217')) {
+            expect(\App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make()->getLppPerSku($orgStock, now()))->toEqualWithDelta($expectedPerSku, 0.0001);
+        }
     })->with([
         'a negative location converted first' => [[
             ['shelf', OrgStockMovementTypeEnum::PURCHASE, 10, ['cost_per_sku' => 6, 'org_amount' => 60]],
@@ -605,6 +609,85 @@ describe('packing change guard', function () {
             ['shelf', OrgStockMovementTypeEnum::AUDIT, -768, ['audited_quantity' => 32, 'days_ago' => 2]],
             ['production', OrgStockMovementTypeEnum::AUDIT, -1220, ['audited_quantity' => 305]],
         ], 125.0],
+        'a location counted several times, the other one days later, PRE-217 (AWHBL-Bag-01)' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 480, ['cost_per_sku' => 1, 'org_amount' => 480, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 326, ['cost_per_sku' => 1, 'org_amount' => 326, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -432, ['audited_quantity' => 48, 'days_ago' => 2]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -8, ['audited_quantity' => 40, 'days_ago' => 2]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -22, ['audited_quantity' => 18, 'days_ago' => 2]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -313, ['audited_quantity' => 13, 'days_ago' => 0]],
+        ], 806 / 31],
+        'boxes missing on the first location, the other one days later, PRE-217 (AWHBL-Bag-03)' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 800, ['cost_per_sku' => 1, 'org_amount' => 800, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 620, ['cost_per_sku' => 1, 'org_amount' => 620, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -773, ['audited_quantity' => 27, 'days_ago' => 2]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -595, ['audited_quantity' => 25, 'days_ago' => 0]],
+        ], 1420 / 52],
+        'the last location needs several counts days later, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 800, ['cost_per_sku' => 1, 'org_amount' => 800, 'days_ago' => 4]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 725, ['cost_per_sku' => 1, 'org_amount' => 725, 'days_ago' => 4]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -768, ['audited_quantity' => 32, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -652, ['audited_quantity' => 73, 'days_ago' => 0]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -42, ['audited_quantity' => 31, 'days_ago' => 0]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -2, ['audited_quantity' => 29, 'days_ago' => 0]],
+        ], 1525 / 61],
+        'a count corrected upwards before the last location, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 480, ['cost_per_sku' => 1, 'org_amount' => 480, 'days_ago' => 4]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 326, ['cost_per_sku' => 1, 'org_amount' => 326, 'days_ago' => 4]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -462, ['audited_quantity' => 18, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, 1, ['audited_quantity' => 19, 'days_ago' => 1]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -313, ['audited_quantity' => 13, 'days_ago' => 0]],
+        ], 806 / 32],
+        'a small shelf that holds less than one new sko, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 800, ['cost_per_sku' => 1, 'org_amount' => 800, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 10, ['cost_per_sku' => 1, 'org_amount' => 10, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -768, ['audited_quantity' => 32, 'days_ago' => 2]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -9, ['audited_quantity' => 1, 'days_ago' => 0]],
+        ], 810 / 33],
+        'a purchase in the new packing between the counts, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 800, ['cost_per_sku' => 1, 'org_amount' => 800, 'days_ago' => 4]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 725, ['cost_per_sku' => 1, 'org_amount' => 725, 'days_ago' => 4]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -768, ['audited_quantity' => 32, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 10, ['cost_per_sku' => 25, 'org_amount' => 250, 'days_ago' => 2]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -696, ['audited_quantity' => 29, 'days_ago' => 0]],
+        ], 25.0],
+        'a shelf of a few pieces counted before the bulk, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 10, ['cost_per_sku' => 1, 'org_amount' => 10, 'days_ago' => 4]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 1000, ['cost_per_sku' => 1, 'org_amount' => 1000, 'days_ago' => 4]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -9, ['audited_quantity' => 1, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -960, ['audited_quantity' => 40, 'days_ago' => 0]],
+        ], 1010 / 41],
+        'a first count that joins the change and is corrected minutes later, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 480, ['cost_per_sku' => 1, 'org_amount' => 480, 'days_ago' => 4]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 326, ['cost_per_sku' => 1, 'org_amount' => 326, 'days_ago' => 4]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -462, ['audited_quantity' => 18, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -306, ['audited_quantity' => 20, 'days_ago' => 0]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -7, ['audited_quantity' => 13, 'days_ago' => 0]],
+        ], 806 / 31],
+        'a second packing change months later, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 1000, ['cost_per_sku' => 1, 'org_amount' => 1000, 'days_ago' => 100]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -900, ['audited_quantity' => 100, 'days_ago' => 99]],
+            ['shelf', OrgStockMovementTypeEnum::PICKED, -95, ['org_amount' => -950, 'days_ago' => 50]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 500, ['cost_per_sku' => 10, 'org_amount' => 5000, 'days_ago' => 40]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -83, ['audited_quantity' => 417, 'days_ago' => 0]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -1, ['audited_quantity' => 4, 'days_ago' => 0]],
+        ], 10 * 505 / 421],
+        'a second packing change with one location empty since, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 1000, ['cost_per_sku' => 1, 'org_amount' => 1000, 'days_ago' => 100]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 1000, ['cost_per_sku' => 1, 'org_amount' => 1000, 'days_ago' => 100]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -960, ['audited_quantity' => 40, 'days_ago' => 99]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -960, ['audited_quantity' => 40, 'days_ago' => 99]],
+            ['production', OrgStockMovementTypeEnum::PICKED, -40, ['org_amount' => -1000, 'days_ago' => 50]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -15, ['audited_quantity' => 25, 'days_ago' => 0]],
+        ], 40.0],
+        'a conversion and its undoing on small shelves, days apart' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 6, ['cost_per_sku' => 1, 'org_amount' => 6, 'days_ago' => 4]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 1, ['cost_per_sku' => 1, 'org_amount' => 1, 'days_ago' => 4]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -4.8, ['audited_quantity' => 1.2, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -0.8, ['audited_quantity' => 0.2, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, 4.8, ['audited_quantity' => 6, 'days_ago' => 0]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, 0.8, ['audited_quantity' => 1, 'days_ago' => 0]],
+        ], 1.0],
         'a change reverted on the same location' => [[
             ['shelf', OrgStockMovementTypeEnum::PURCHASE, 10, ['cost_per_sku' => 6, 'org_amount' => 60]],
             ['shelf', OrgStockMovementTypeEnum::AUDIT, 50, ['audited_quantity' => 60]],
