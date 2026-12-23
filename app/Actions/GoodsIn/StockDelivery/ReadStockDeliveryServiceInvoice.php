@@ -19,6 +19,7 @@ use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Helpers\Media;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 use RuntimeException;
@@ -109,7 +110,7 @@ class ReadStockDeliveryServiceInvoice extends OrgAction
                 'amounts_missing'   => $textAvailable
                     ? array_values(array_unique(array_filter($amounts, fn ($amount) => !StockDeliveryDocumentChecks::amountInText((float) $amount, $text))))
                     : [],
-                'mentions_delivery' => StockDeliveryDocumentChecks::mentions($stockDelivery->reference, $haystack),
+                'mentions_delivery' => StockDeliveryDocumentChecks::mentionsAny([$stockDelivery->reference, Arr::get($stockDelivery->data, 'shipper_reference')], $haystack),
                 'currency_printed'  => $textAvailable && $first['currency'] ? StockDeliveryDocumentChecks::currencyInText($first['currency'], $text) : null,
                 'number_printed'    => $textAvailable && $first['invoice_number']
                     ? str_contains(StockDeliveryDocumentChecks::normalise($text), StockDeliveryDocumentChecks::normalise($first['invoice_number']))

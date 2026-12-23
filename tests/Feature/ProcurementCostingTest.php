@@ -3000,6 +3000,39 @@ test('a service invoice that does not name the delivery is added only once the r
         ->and(\App\Actions\GoodsIn\StockDelivery\ReadStockDeliveryInvoice::reading($stockDelivery, $media)['delivery_confirmed']['dates_fit'])->toBeTrue();
 });
 
+test('a service invoice that prints the shipper reference of the delivery needs no typed confirmation, and one of another delivery is refused', function () {
+    $shipper       = 'SMFIS'.random_int(100000, 999999);
+    $otherShipper  = 'SMFIS'.random_int(1000000, 9999999);
+    $stockDelivery = createStockDeliveryWithItems($this, 'SDtest-'.random_int(100000, 999999), [200000]);
+    $stockDelivery->update(['dispatched_at' => '2026-08-14']);
+    $stockDelivery = UpdateStockDelivery::make()->action($stockDelivery, ['shipper_reference' => "$shipper (FELIXSTOWE)"]);
+    $other         = createStockDeliveryWithItems($this, 'SDtest-'.random_int(1000000, 9999999), [10]);
+    UpdateStockDelivery::make()->action($other, ['shipper_reference' => $otherShipper]);
+    $currency      = $stockDelivery->organisation->currency->code;
+    $read          = fn (string $number, string $references) => readServiceInvoiceDocument(
+        $this,
+        $stockDelivery,
+        "Invoice,$number\nShipment,$references\nSea freight,39.55\nTotal $currency,39.55\n",
+        ['invoice_number' => $number, 'references' => [$references], 'lines' => [['description' => 'Sea freight', 'type' => 'freight', 'amount' => 39.55]], 'net_total' => 39.55, 'total_payable' => 39.55]
+    );
+    $number        = 'SHR-'.Str::upper(Str::random(6));
+
+    [, $ofBoth] = $read("$number-A", "$shipper $otherShipper");
+
+    expect($ofBoth['can_apply'])->toBeFalse()
+        ->and(implode(' ', $ofBoth['problems']))->toContain($other->reference);
+
+    [$media, $review] = $read($number, $shipper);
+
+    expect($review['problems'])->toBe([])
+        ->and($review['delivery_confirmation'])->toBeNull()
+        ->and($review['needs_manual_check'])->toBeFalse();
+
+    $this->post(route('grp.models.stock-delivery.service-invoice.apply', [$stockDelivery->id, $media->id]), ['types' => ['freight'], 'read_at' => $review['read_at']])->assertSessionHasNoErrors();
+
+    expect($stockDelivery->serviceInvoices()->where('reference', $number)->count())->toBe(1);
+});
+
 test('a service invoice reading that fails a check is refused and never reaches the costing', function () {
     $shipment      = 'VAL'.random_int(100000, 999999);
     $stockDelivery = createStockDeliveryWithItems($this, "FWD-93-$shipment", [200000]);
@@ -3147,6 +3180,11 @@ test('document checks find amounts and delivery numbers the way documents print 
         ->and($checks::mentions('Brenntag-00035', 'Your order Brenntag 00035'))->toBeTrue()
         ->and($checks::mentions('0000228359', 'Ref 0000228359'))->toBeTrue()
         ->and($checks::mentions('Spring', $invoice))->toBeNull()
+        ->and($checks::mentions('JAK270062 (AWINDO-44 - SURABAYA)', 'Our ref JAK270062'))->toBeTrue()
+        ->and($checks::mentions('JAK270062 (AWINDO-44 - SURABAYA)', 'AWINDO-44 SURABAYA'))->toBeFalse()
+        ->and($checks::mentions('OF-EXP 124', 'Ref OF EXP-124'))->toBeTrue()
+        ->and($checks::mentionsAny(['AW07', null], 'Ref AW07'))->toBeNull()
+        ->and($checks::mentionsAny(['ESH', 'JAK270062'], $invoice))->toBeFalse()
         ->and($checks::mentions('2026-10', 'Invoice date 2026-10-13'))->toBeNull()
         ->and($checks::amountInText(12, 'Weight 12,000 kg'))->toBeFalse()
         ->and($checks::amountInText(1234.5, '1,234,500'))->toBeFalse()
