@@ -113,7 +113,7 @@ class WaitingDeliveryNoteItemsGroupedByItemDeliveryNoteResource extends JsonReso
             'delivery_note_has_extra_packing'   => $deliveryNote?->has_extra_packing,
             'delivery_note_customer_notes'      => $deliveryNote?->customer_notes,
             'delivery_note_public_notes'        => $deliveryNote?->public_notes,
-            'delivery_note_internal_notes'      => $deliveryNote?->internal_notes,
+            'delivery_note_private_warehouse_note' => $deliveryNote?->private_warehouse_note,
             'delivery_note_shipping_notes'      => $deliveryNote?->shipping_notes,
 
             'quantity_required'                 => $this->quantity_required,

@@ -44,6 +44,7 @@ const props = defineProps<{
         delivery_note_id: any
         delivery_note_state: any
         state: any
+        delivery_note_private_warehouse_note?: string | null
     }
 }>()
 
@@ -253,6 +254,12 @@ onMounted(() => {
                 @click="handleSetAsPacked" />
         </template>
     </PageHeading>
+
+    <div v-if="props.deliveryNote?.delivery_note_private_warehouse_note?.trim()"
+        class="my-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-gray-800">
+        <div class="text-sm font-semibold">{{ ctrans("Note from customer service") }}</div>
+        <div class="whitespace-pre-line break-words text-base">{{ props.deliveryNote.delivery_note_private_warehouse_note.trim() }}</div>
+    </div>
 
     <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 gap-4 py-4">
         <div v-for="n in 2" :key="n" class="p-4 border border-gray-200 rounded-lg shadow-sm space-y-4">

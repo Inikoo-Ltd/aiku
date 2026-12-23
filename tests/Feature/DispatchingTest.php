@@ -8653,13 +8653,14 @@ test('a picking session offers to put back the parts of a set sold only complete
         'delivery_note_slug'                => $deliveryNote->slug,
         'delivery_note_customer_notes'      => null,
         'delivery_note_public_notes'        => null,
-        'delivery_note_internal_notes'      => null,
+        'delivery_note_private_warehouse_note' => 'Goes with the other parcel',
         'delivery_note_shipping_notes'      => null,
         'delivery_note_is_premium_dispatch' => false,
         'delivery_note_has_extra_packing'   => false,
     ]))->toArray(request());
 
     expect($deliveryNote->state)->toBe(DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        ->and($groupedRow['delivery_note_private_warehouse_note'])->toBe('Goes with the other parcel')
         ->and($groupedRow['put_back_incomplete_sets']['route']['name'])->toBe('grp.models.delivery_note.state.put_back_incomplete_sets')
         ->and(collect($groupedRow['put_back_incomplete_sets']['parts'])->pluck('code')->all())->toBe([$item->orgStock->code]);
 });
@@ -8676,15 +8677,20 @@ test('a picking session waiting on a set sold only complete shows the parts to p
     $item->transaction->model->update(['is_indivisible' => true]);
 
     $deliveryNote = UpdateDeliveryNoteStateToPicked::run($deliveryNote->refresh());
+    $deliveryNote->update(['private_warehouse_note' => 'Goes with the other parcel']);
     $pickingSession->update(['state' => PickingSessionStateEnum::HANDLING_BLOCKED]);
     request()->setRouteResolver(fn () => new Route('GET', 'test', []));
 
+    $groupedNote = \App\Actions\Dispatching\DeliveryNoteItem\UI\IndexDeliveryNoteItemsInPickingSessionGrouped::run($pickingSession)
+        ->firstWhere('delivery_note_id', $deliveryNote->id);
     $incompleteSets = \App\Actions\Dispatching\PickingSession\UI\ShowPickingSession::make()->getIncompleteSets($pickingSession->refresh());
     $itemizedRow    = collect(\App\Http\Resources\Dispatching\PickingSessionDeliveryNoteItemsStateHandlingResource::collection(
         \App\Actions\Dispatching\DeliveryNoteItem\UI\IndexDeliveryNoteItemsInPickingSessionStateActive::run($pickingSession)
     )->resolve())->firstWhere('id', $item->id);
 
     expect($deliveryNote->state)->toBe(DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        ->and($itemizedRow['delivery_note_private_warehouse_note'])->toBe('Goes with the other parcel')
+        ->and($groupedNote->delivery_note_private_warehouse_note)->toBe('Goes with the other parcel')
         ->and($incompleteSets)->toHaveCount(1)
         ->and($incompleteSets[0]['delivery_note_reference'])->toBe($deliveryNote->reference)
         ->and(collect($incompleteSets[0]['action']['parts'])->pluck('code')->all())->toBe([$item->orgStock->code])

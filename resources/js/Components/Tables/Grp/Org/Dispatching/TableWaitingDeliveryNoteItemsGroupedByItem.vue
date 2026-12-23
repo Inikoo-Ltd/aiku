@@ -121,7 +121,7 @@ const getWaitingCrmFractional = (deliveryItem: any) => {
                                 :note-fields="{
                                     shipping: 'delivery_note_shipping_notes',
                                     customer: 'delivery_note_customer_notes',
-                                    internal: 'delivery_note_internal_notes',
+                                    warehouse: 'delivery_note_private_warehouse_note',
                                     public:   'delivery_note_public_notes',
                                 }"
                             />

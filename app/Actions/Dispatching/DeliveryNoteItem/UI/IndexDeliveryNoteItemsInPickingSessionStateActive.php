@@ -91,7 +91,7 @@ class IndexDeliveryNoteItemsInPickingSessionStateActive extends OrgAction
                 'delivery_notes.has_extra_packing as delivery_note_has_extra_packing',
                 'delivery_notes.customer_notes as delivery_note_customer_notes',
                 'delivery_notes.public_notes as delivery_note_public_notes',
-                'delivery_notes.private_warehouse_note as delivery_note_internal_notes',
+                'delivery_notes.private_warehouse_note as delivery_note_private_warehouse_note',
                 'delivery_notes.shipping_notes as delivery_note_shipping_notes',
                 'delivery_notes.shop_type',
             ])

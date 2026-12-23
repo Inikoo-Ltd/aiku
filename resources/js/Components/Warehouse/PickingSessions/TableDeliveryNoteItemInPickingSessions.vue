@@ -615,17 +615,16 @@ onUnmounted(() => {
                 <FontAwesomeIcon v-if="item.delivery_note_is_premium_dispatch" v-tooltip="ctrans('Priority dispatch')" icon="fas fa-star" class="text-yellow-500 animate-bounce" fixed-width aria-hidden="true" />
                 <FontAwesomeIcon v-if="item.delivery_note_has_extra_packing" v-tooltip="ctrans('Extra packing')" icon="fas fa-box-heart" class="text-yellow-500 animate-bounce" fixed-width aria-hidden="true" />
                 <FontAwesomeIcon v-if="item.delivery_note_is_for_collection" v-tooltip="ctrans('For Collection')" icon="fas fa-people-arrows" class="text-purple-500 animate-bounce" fixed-width aria-hidden="true" />
-
-
-
-
                 <NotesDisplay reference-field="delivery_note_reference" :item="item" :note-fields="{
                     shipping: 'delivery_note_shipping_notes',
                     customer: 'delivery_note_customer_notes',
-                    internal: 'delivery_note_internal_notes',
+                    warehouse: 'delivery_note_private_warehouse_note',
                     public: 'delivery_note_public_notes'
                 }" />
             </div>
+            <div
+                v-if="item.delivery_note_private_warehouse_note?.trim()"
+                class="mt-1 max-w-64 whitespace-pre-line break-words line-clamp-[10] rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-sm text-gray-800">{{ item.delivery_note_private_warehouse_note.trim() }}</div>
         </template>
 
         <template #cell(reference)="{ item }">
