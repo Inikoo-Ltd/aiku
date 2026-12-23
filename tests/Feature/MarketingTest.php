@@ -21,6 +21,7 @@ use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\CRM\Customer\UI\GetCustomerJourney;
 use App\Actions\CRM\Customer\UI\IndexCustomers;
 use App\Actions\CRM\Prospect\StoreProspect;
+use App\Actions\CRM\TrafficSource\AttachTrafficSourcesToModel;
 use App\Actions\CRM\TrafficSource\GetAggregatedMarketingOverview;
 use App\Actions\CRM\TrafficSource\GetAttributionWindow;
 use App\Actions\CRM\TrafficSource\GetShopAttributionDataQuality;
@@ -77,6 +78,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 beforeAll(function () {
@@ -483,6 +485,21 @@ describe('traffic source attribution', function () {
         expect($pivot->traffic_source_id)->toBe($trafficSource->id);
         expect((float) $pivot->share)->toBe(1.0);
         expect($pivot->traffic_source_campaign_id)->toBeNull();
+    });
+
+    it('still registers the customer when attributing the traffic source fails', function () {
+        Exceptions::fake();
+        AttachTrafficSourcesToModel::shouldRun()->once()->andThrow(new RuntimeException('attribution failed'));
+
+        $customer = StoreCustomer::make()->action(
+            $this->shop,
+            array_merge(Customer::factory()->definition(), [
+                'traffic_sources' => '1700000000a',
+            ])
+        );
+
+        expect($customer->exists)->toBeTrue();
+        Exceptions::assertReported(fn (RuntimeException $exception) => $exception->getMessage() === 'attribution failed');
     });
 
     it('splits credit across multiple distinct traffic sources on registration', function () {
