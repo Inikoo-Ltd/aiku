@@ -1416,5 +1416,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Przestaniesz otrzymywać wiadomości z tego czatu. Aby wrócić, otwórz czat z samego rekordu.",
     "Image copied": "Obraz skopiowany",
     "Could not copy the image": "Nie udało się skopiować obrazu",
-    "You stop getting its messages. Nobody can add you back.": "Przestajesz otrzymywać wiadomości z tego czatu. Nikt nie może dodać Cię ponownie."
+    "You stop getting its messages. Nobody can add you back.": "Przestajesz otrzymywać wiadomości z tego czatu. Nikt nie może dodać Cię ponownie.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Aby wysyłać wiadomości bezpośrednie, połącz swojego Slacka z Verba. To zajmie minutę."
 }

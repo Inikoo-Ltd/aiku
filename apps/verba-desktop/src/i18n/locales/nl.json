@@ -1376,5 +1376,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Je krijgt de berichten ervan niet meer. Open de chat vanuit het record zelf om terug te komen.",
     "Image copied": "Afbeelding gekopieerd",
     "Could not copy the image": "De afbeelding kon niet worden gekopieerd",
-    "You stop getting its messages. Nobody can add you back.": "Je krijgt de berichten niet meer. Niemand kan je weer toevoegen."
+    "You stop getting its messages. Nobody can add you back.": "Je krijgt de berichten niet meer. Niemand kan je weer toevoegen.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Verbind je Slack met Verba om directe berichten te sturen. Het duurt een minuutje."
 }

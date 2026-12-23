@@ -1376,5 +1376,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Nem kapod meg többé az üzeneteit. A visszatéréshez nyisd meg a csevegést magából a rekordból.",
     "Image copied": "Kép másolva",
     "Could not copy the image": "A képet nem sikerült másolni",
-    "You stop getting its messages. Nobody can add you back.": "Nem kapod meg többé az üzeneteit. Senki sem tud visszavenni."
+    "You stop getting its messages. Nobody can add you back.": "Nem kapod meg többé az üzeneteit. Senki sem tud visszavenni.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Közvetlen üzenetek küldéséhez kapcsolja össze a Slacket a Verbával. Egy percet vesz igénybe."
 }

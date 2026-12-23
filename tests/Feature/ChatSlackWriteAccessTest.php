@@ -1263,6 +1263,8 @@ test('someone who has not joined Verba cannot write a 1:1 message in aiku; someo
     actingAs($notJoined)->postJson(route('grp.chat.staff.conversations.messages.store', $blocked->ulid), ['body' => 'hello'])->assertForbidden();
     expect($blocked->isDirectClosedTo($notJoined))->toBeTrue()
         ->and($open->isDirectClosedTo($noSlack))->toBeFalse()
+        ->and(app(\App\Actions\Api\Group\Verba\GetMobileVerbaSettings::class)->handle($notJoined)['join']['dm'])->not->toBeNull()
+        ->and(app(\App\Actions\Api\Group\Verba\GetMobileVerbaSettings::class)->handle($noSlack)['join']['dm'])->toBeNull()
         ->and(fn () => \App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage::ensureSendable($notJoined, null, $blocked, 'later', false))->toThrow(\Illuminate\Validation\ValidationException::class);
 
     $notJoined->update(['settings' => [...($notJoined->settings ?? []), 'verba_join_later_until' => now()->addDay()->toDateString()]]);

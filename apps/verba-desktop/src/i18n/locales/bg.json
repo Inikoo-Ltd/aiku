@@ -1376,5 +1376,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Спирате да получавате съобщенията му. За да се върнете, отворете чата от самия запис.",
     "Image copied": "Изображението е копирано",
     "Could not copy the image": "Изображението не можа да бъде копирано",
-    "You stop getting its messages. Nobody can add you back.": "Спираш да получаваш съобщенията му. Никой не може да те добави отново."
+    "You stop getting its messages. Nobody can add you back.": "Спираш да получаваш съобщенията му. Никой не може да те добави отново.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "За да изпращате директни съобщения, свържете Slack с Verba. Отнема минута."
 }

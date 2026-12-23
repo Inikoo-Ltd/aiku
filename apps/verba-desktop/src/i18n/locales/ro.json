@@ -1396,5 +1396,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Nu mai primești mesajele lui. Ca să revii, deschide chatul chiar din înregistrare.",
     "Image copied": "Imagine copiată",
     "Could not copy the image": "Imaginea nu a putut fi copiată",
-    "You stop getting its messages. Nobody can add you back.": "Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou."
+    "You stop getting its messages. Nobody can add you back.": "Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Pentru a trimite mesaje directe, conectați-vă contul Slack la Verba. Durează un minut."
 }

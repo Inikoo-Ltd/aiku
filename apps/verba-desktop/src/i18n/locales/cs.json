@@ -1416,5 +1416,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Přestanete dostávat jeho zprávy. Vrátíte se otevřením chatu přímo ze záznamu.",
     "Image copied": "Obrázek zkopírován",
     "Could not copy the image": "Obrázek se nepodařilo zkopírovat",
-    "You stop getting its messages. Nobody can add you back.": "Přestanete dostávat jeho zprávy. Nikdo vás nemůže přidat zpět."
+    "You stop getting its messages. Nobody can add you back.": "Přestanete dostávat jeho zprávy. Nikdo vás nemůže přidat zpět.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Chcete-li posílat přímé zprávy, propojte Slack s Verbou. Trvá to minutu."
 }

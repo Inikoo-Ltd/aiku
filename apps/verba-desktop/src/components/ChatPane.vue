@@ -332,6 +332,9 @@ const joinNotice = computed(() => {
     if (!conversation || !join) {
         return null
     }
+    if (conversation.type === "dm" && conversation.is_bot_direct === false && join.dm) {
+        return { isClosed: true, text: t("To send direct messages, connect your Slack to Verba. It takes a minute.") }
+    }
     if (WORK_CHATS.includes(conversation.context_type ?? "") && join.ops) {
         if (join.deadline_passed) {
             return { isClosed: true, text: t("Connect your Slack to Verba to use V·Ops. Messages and task buttons open again as soon as you connect. It takes a minute.") }
@@ -584,7 +587,7 @@ function onRemind(target: ReminderTarget, when: "hour" | "tomorrow" | "choose") 
     }
 }
 
-const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value)
+const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value && !joinNotice.value?.isClosed)
 
 const { isDragging, onDragOver, onDragLeave, onDrop, stopDragging } = useDropZone(canDropFiles, (files) => composer.value?.addFiles(files))
 

@@ -1356,5 +1356,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "このチャットのメッセージは届かなくなります。戻るには、元の記録からチャットを開いてください。",
     "Image copied": "画像をコピーしました",
     "Could not copy the image": "画像をコピーできませんでした",
-    "You stop getting its messages. Nobody can add you back.": "このチャットのメッセージは届かなくなります。誰もあなたを再び追加できません。"
+    "You stop getting its messages. Nobody can add you back.": "このチャットのメッセージは届かなくなります。誰もあなたを再び追加できません。",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "ダイレクトメッセージを送るには、SlackをVerbaに接続してください。1分ほどで完了します。"
 }

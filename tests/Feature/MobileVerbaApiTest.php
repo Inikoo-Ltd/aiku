@@ -776,3 +776,14 @@ test('Verba saves v1: @handles become ids, code and @aiku stay as typed, install
         ->and($forwarded->format)->toBeNull()
         ->and(\App\Actions\Chat\Staff\Text\WriteVerbaText::fromMarkdown("**Bold** and __this__\n## Steps ##\n`**code**` stays"))->toBe("*Bold* and *this*\n*Steps*\n`**code**` stays");
 });
+
+test('the list tells the chat with Aiku from a chat with a colleague, so an app keeps it open for someone who has not connected Slack, HELP-5367', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    $colleague = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->me, ['user_ids' => [$this->other->id]]);
+    $aiku      = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->me, ['user_ids' => [\App\Actions\Tasks\GetAikuAssistant::run($this->me->group_id)->id]]);
+
+    $isBotDirect = collect(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->assertOk()->json('data'))->pluck('is_bot_direct', 'ulid');
+
+    expect($isBotDirect[$colleague->ulid])->toBeFalse()
+        ->and($isBotDirect[$aiku->ulid])->toBeTrue();
+});

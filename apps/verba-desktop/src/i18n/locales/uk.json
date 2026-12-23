@@ -1416,5 +1416,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Ви більше не отримуватимете його повідомлень. Щоб повернутися, відкрийте чат із самого запису.",
     "Image copied": "Зображення скопійовано",
     "Could not copy the image": "Не вдалося скопіювати зображення",
-    "You stop getting its messages. Nobody can add you back.": "Ви більше не отримуватимете його повідомлень. Ніхто не зможе додати вас знову."
+    "You stop getting its messages. Nobody can add you back.": "Ви більше не отримуватимете його повідомлень. Ніхто не зможе додати вас знову.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Щоб надсилати особисті повідомлення, підключіть свій Slack до Verba. Це займе хвилину."
 }

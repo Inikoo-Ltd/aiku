@@ -1376,5 +1376,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "आपको इसके संदेश मिलना बंद हो जाएँगे। वापस आने के लिए चैट को उसी रिकॉर्ड से खोलें।",
     "Image copied": "छवि कॉपी हो गई",
     "Could not copy the image": "छवि कॉपी नहीं हो सकी",
-    "You stop getting its messages. Nobody can add you back.": "आपको इसके संदेश मिलना बंद हो जाएंगे। कोई आपको वापस नहीं जोड़ सकता।"
+    "You stop getting its messages. Nobody can add you back.": "आपको इसके संदेश मिलना बंद हो जाएंगे। कोई आपको वापस नहीं जोड़ सकता।",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "सीधे संदेश भेजने के लिए अपना Slack Verba से कनेक्ट करें। इसमें एक मिनट लगता है।"
 }

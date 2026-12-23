@@ -1,6 +1,6 @@
 import { t } from "../i18n"
 import { markCallsSeen } from "../api/calls"
-import { UserFacingError } from "../api/http"
+import { ApiError, UserFacingError } from "../api/http"
 import { computed, reactive, watch, ref } from "vue"
 import type { DirectRoutePage, Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
 import {
@@ -685,6 +685,9 @@ watch(isWindowFocused, (focused) => {
         return
     }
     markVisibleChatRead()
+    if (verba.settings?.join?.dm || verba.settings?.join?.ops) {
+        void refreshJoin().catch(() => undefined)
+    }
     if (liveState.value !== "connected") {
         void catchUpActiveChat().catch(() => undefined)
     }
@@ -1117,6 +1120,24 @@ export async function refreshReaderLanguage() {
     await whileSignedIn(loadVerbaSettings(), (settings) => {
         if (verba.settings) {
             verba.settings.language_id = settings.language_id
+        }
+    })
+}
+
+async function refreshJoin() {
+    await whileSignedIn(loadVerbaSettings(), (settings) => {
+        if (!verba.settings) {
+            return
+        }
+        const hasJustJoined = !!verba.settings.join?.dm && !settings.join?.dm
+        verba.settings = { ...verba.settings, join: settings.join }
+        if (!hasJustJoined) {
+            return
+        }
+        verba.directRoutes = {}
+        const conversation = activeConversation.value
+        if (conversation && sharesSlack(conversation)) {
+            void refreshDirectRoute(conversation.ulid).catch(() => undefined)
         }
     })
 }
@@ -1627,6 +1648,9 @@ async function deliverLocal(localId: number, isRetry = false) {
     } catch (error) {
         if (error instanceof EveryoneConfirmNeeded) {
             throw error
+        }
+        if (error instanceof ApiError && error.status === 403) {
+            void refreshJoin().catch(() => undefined)
         }
         if (nowGoesToSlack(error)) {
             delete verba.directRoutes[pending.ulid]

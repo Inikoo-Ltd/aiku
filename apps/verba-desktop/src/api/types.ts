@@ -35,6 +35,7 @@ export interface Conversation {
     purpose?: string | null
     is_open?: boolean
     is_alerts_feed?: boolean
+    is_bot_direct?: boolean
     context_type?: string | null
     context_id?: number | null
     context_label?: string | null
@@ -164,6 +165,7 @@ export interface LookStored {
 }
 
 export interface VerbaJoin {
+    dm?: unknown
     ops?: unknown
     ops_deadline?: string | null
     deadline_passed?: boolean

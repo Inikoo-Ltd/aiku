@@ -1356,5 +1356,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "你将不再收到其消息。要返回，请从该记录中打开聊天。",
     "Image copied": "图片已复制",
     "Could not copy the image": "无法复制图片",
-    "You stop getting its messages. Nobody can add you back.": "你将不再收到它的消息。没有人能重新添加你。"
+    "You stop getting its messages. Nobody can add you back.": "你将不再收到它的消息。没有人能重新添加你。",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "要发送私信，请将您的 Slack 连接到 Verba。只需一分钟。"
 }

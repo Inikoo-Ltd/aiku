@@ -1416,5 +1416,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Njegovih sporočil ne boste več prejemali. Za vrnitev odprite klepet iz samega zapisa.",
     "Image copied": "Slika je kopirana",
     "Could not copy the image": "Slike ni bilo mogoče kopirati",
-    "You stop getting its messages. Nobody can add you back.": "Njegovih sporočil ne boste več prejemali. Nihče vas ne more znova dodati."
+    "You stop getting its messages. Nobody can add you back.": "Njegovih sporočil ne boste več prejemali. Nihče vas ne more znova dodati.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Za pošiljanje neposrednih sporočil povežite svoj Slack z Verbo. Traja minuto."
 }

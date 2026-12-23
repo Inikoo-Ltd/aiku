@@ -1376,5 +1376,6 @@
     "You stop getting its messages. Open the chat from the record itself to come back.": "Mesajlarını artık almazsınız. Geri dönmek için sohbeti kaydın kendisinden açın.",
     "Image copied": "Resim kopyalandı",
     "Could not copy the image": "Resim kopyalanamadı",
-    "You stop getting its messages. Nobody can add you back.": "Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez."
+    "You stop getting its messages. Nobody can add you back.": "Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez.",
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": "Doğrudan mesaj göndermek için Slack'inizi Verba'ya bağlayın. Bir dakika sürer."
 }

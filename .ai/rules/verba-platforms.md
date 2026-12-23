@@ -41,6 +41,7 @@ Decided by `GetStaffDirectRoute` (see "Direct chats" in `chat.md`), read through
 | Not loaded, or could not be loaded | Not sent; the person can try again |
 | Slack refuses, or the connection must be renewed | Not sent, with aiku's reason |
 | A reply to a Verba message | Saved in Verba, next to what it answers |
+| The person must still connect Slack (`join.dm` in `verba/settings`, `verba_dm_join` on the web) | aiku refuses every direct message with 403 (INI-635). The message box gives way to "To send direct messages, connect your Slack to Verba. It takes a minute." with a button to connect. An app that is refused asks for `join` again, and once more when the person comes back to it. The chat with Aiku stays open: `is_bot_direct` on the conversation (HELP-5367, 23 Dec 2026) |
 | Text, files, voice notes, GIFs, Send later | All the same as above |
 | Sent by an assistant (`VerbaSendTool`, `to` or a Verba `conversation`) | Always saved in Verba, on purpose, also when the pair's chat goes to Slack; the preview says so. Louis, 21 Dec 2026, confirming Raul's INI-666 (7 Dec). A Slack chat named as `slack-<id>` is still written in Slack |
 | A message forwarded into the chat | `ForwardStaffMessage` follows the same route on the server (`OpenStaffConversationSlackDirect::channelForSending`) and starts with "Forwarded", as Slack has no such mark |
@@ -147,6 +148,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 
 | Difference | Where | Reason |
 | --- | --- | --- |
+| A direct message is refused with 403 because Slack is not connected yet, and the chat has no notice with a button to connect | Android, iOS. Android shows a "Join Verba" card only in the lists, not in the chat; iOS reads only `join.ops` and shows nothing for direct chats | Found 23 Dec 2026 (HELP-5367), which fixed Verba Desktop only |
 | A message from Aiku or a person's assistant has no "Assistant" or "Answer by …'s assistant" line | Verba Desktop. The label comes from `StaffMessageResource::assistant()` and only for the `aiku-assistant` account, never for the bot accounts `aiku` and `wayan` | None recorded |
 
 **Missing: the action is not offered.**
