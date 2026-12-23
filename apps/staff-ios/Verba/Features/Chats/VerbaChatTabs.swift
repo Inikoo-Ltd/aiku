@@ -545,7 +545,7 @@ struct VerbaChatPeopleView: View {
                         }
                     }
                 }
-                if let chat, chat.canInvite || chat.isAikuDesk || chat.isOpenChannel, chat.kind != .team {
+                if let chat, chat.canLeave {
                     VerbaSecondaryButton(title: "Leave (chat)", systemImage: "rectangle.portrait.and.arrow.right") {
                         confirmsLeave = true
                     }
@@ -567,7 +567,7 @@ struct VerbaChatPeopleView: View {
         .aikuConfirm(
             L10n.format("Leave %@?", chat.map(store.title(of:)) ?? ""),
             isPresented: $confirmsLeave,
-            message: L10n.text("You stop getting its messages. Someone in it can add you again."),
+            message: chat?.leaveNote ?? "",
             confirmTitle: "Leave (chat)",
             isDestructive: true,
             onConfirm: leave

@@ -1371,5 +1371,10 @@
     "Mute all": "सभी को म्यूट करें",
     "Muted by the host": "होस्ट द्वारा म्यूट",
     "The host muted you.": "होस्ट ने आपको म्यूट किया।",
-    "Mark calls as seen": "कॉल को देखा गया चिह्नित करें"
+    "Mark calls as seen": "कॉल को देखा गया चिह्नित करें",
+    "You stop getting its messages.": "आपको इसके संदेश मिलना बंद हो जाएँगे।",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "आपको इसके संदेश मिलना बंद हो जाएँगे। वापस आने के लिए चैट को उसी रिकॉर्ड से खोलें।",
+    "Image copied": "छवि कॉपी हो गई",
+    "Could not copy the image": "छवि कॉपी नहीं हो सकी",
+    "You stop getting its messages. Nobody can add you back.": "आपको इसके संदेश मिलना बंद हो जाएंगे। कोई आपको वापस नहीं जोड़ सकता।"
 }

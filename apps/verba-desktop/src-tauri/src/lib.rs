@@ -9,7 +9,10 @@ mod store;
 mod share_capture;
 mod unread;
 
-use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+use tauri::menu::{Menu, MenuItem, MenuItemKind, PredefinedMenuItem};
 use tauri::webview::{PermissionKind, PermissionResponse};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, WindowEvent};
@@ -17,9 +20,87 @@ use tauri_plugin_autostart::MacosLauncher;
 
 pub const TRAY_ID: &str = "verba";
 pub(crate) const MAIN_WINDOW: &str = "main";
+const CALL_WINDOW: &str = "call";
 const STARTED_HIDDEN_FLAG: &str = "--hidden";
 
+const FULLSCREEN_SETTLED: Duration = Duration::from_millis(900);
+const FULLSCREEN_LIMIT: Duration = Duration::from_secs(5);
+const FULLSCREEN_STEP: Duration = Duration::from_millis(100);
+
+static HIDE_PENDING: AtomicBool = AtomicBool::new(false);
+static LAST_RESIZE: Mutex<Option<Instant>> = Mutex::new(None);
+
+fn note_resize() {
+    if let Ok(mut last) = LAST_RESIZE.lock() {
+        *last = Some(Instant::now());
+    }
+}
+
+fn hide_main_window(window: &tauri::Window) {
+    if HIDE_PENDING.load(Ordering::SeqCst) {
+        return;
+    }
+    if !window.is_fullscreen().unwrap_or(false) {
+        let _ = window.hide();
+        return;
+    }
+    HIDE_PENDING.store(true, Ordering::SeqCst);
+    note_resize();
+    let _ = window.set_fullscreen(false);
+    let window = window.clone();
+    std::thread::spawn(move || {
+        let started = Instant::now();
+        while started.elapsed() < FULLSCREEN_LIMIT {
+            std::thread::sleep(FULLSCREEN_STEP);
+            let last = LAST_RESIZE.lock().ok().and_then(|last| *last);
+            if last.is_none_or(|last| last.elapsed() >= FULLSCREEN_SETTLED) {
+                break;
+            }
+        }
+        if HIDE_PENDING.swap(false, Ordering::SeqCst) {
+            let _ = window.hide();
+        }
+    });
+}
+
+const CLOSE_WINDOW_ID: &str = "close-window";
+
+fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
+    let menu = Menu::default(app)?;
+    for item in menu.items()? {
+        let MenuItemKind::Submenu(submenu) = item else {
+            continue;
+        };
+        for (position, entry) in submenu.items()?.into_iter().enumerate() {
+            let MenuItemKind::Predefined(entry) = entry else {
+                continue;
+            };
+            if entry.text()?.replace('&', "") == "Close Window" {
+                submenu.remove(&entry)?;
+                submenu.insert(&MenuItem::with_id(app, CLOSE_WINDOW_ID, "Close Window", true, Some("CmdOrCtrl+W"))?, position)?;
+            }
+        }
+    }
+    app.set_menu(menu)?;
+    Ok(())
+}
+
+fn close_focused_window(app: &AppHandle) {
+    let Some(window) = app.webview_windows().into_values().find(|window| window.is_focused().unwrap_or(false)) else {
+        return;
+    };
+    match window.label() {
+        CALL_WINDOW => {
+            let _ = app.emit_to(CALL_WINDOW, "call:small", ());
+        }
+        _ => {
+            let _ = window.close();
+        }
+    }
+}
+
 pub(crate) fn show_main_window(app: &AppHandle) {
+    HIDE_PENDING.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
@@ -188,13 +269,28 @@ pub fn run() {
             share_capture::stop_share_capture,
         ])
         .on_window_event(|window, event| {
-            if let (WindowEvent::CloseRequested { api, .. }, MAIN_WINDOW) = (event, window.label()) {
-                api.prevent_close();
-                let _ = window.hide();
+            if window.label() != MAIN_WINDOW {
+                return;
+            }
+            match event {
+                WindowEvent::CloseRequested { api, .. } => {
+                    api.prevent_close();
+                    hide_main_window(window);
+                }
+                WindowEvent::Resized(_) => note_resize(),
+                _ => {}
+            }
+        })
+        .on_menu_event(|app, event| {
+            if event.id.as_ref() == CLOSE_WINDOW_ID {
+                close_focused_window(app);
             }
         })
         .setup(|app| {
             build_tray(app.handle())?;
+            if cfg!(target_os = "macos") {
+                build_mac_menu(app.handle())?;
+            }
             Ok(())
         })
         .build(tauri::generate_context!())

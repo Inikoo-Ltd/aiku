@@ -23,7 +23,7 @@ import ImageAttachment from "./ImageAttachment.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 import { hoverPerson, leavePerson } from "../state/personHover"
 import { calls, startCallIn } from "../state/calls"
-import { copyImage } from "../state/copyImage"
+import { copyImage, pictureAt, pictureToCopy } from "../state/copyImage"
 import { editStaffMessage } from "../api/verba"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
 import { faDesktop, faPencil, faPhone, faPhoneSlash, faTrashAlt, faUsers, faVideo } from "../icons"
@@ -282,7 +282,8 @@ function choose(action: () => unknown) {
     void action()
 }
 
-function openMenu(point: { x: number, y: number } | null) {
+function openMenu(point: { x: number, y: number } | null, picture: string | null = null) {
+    clickedPicture.value = picture
     isPickerOpen.value = false
     menuPoint.value = point
     isMenuOpen.value = true
@@ -305,13 +306,16 @@ function onContextMenu(event: MouseEvent) {
         return
     }
     event.preventDefault()
-    openMenu({ x: event.clientX, y: event.clientY })
+    openMenu({ x: event.clientX, y: event.clientY }, pictureAt(event))
 }
 
 const shownBody = ref<HTMLElement | null>(null)
 const copyText = () => copyShownMessage(shownBody.value, shownText.value)
 
-const copyableImage = computed(() => files.value.find((file) => file.is_image)?.url ?? props.message.image?.original_2x ?? props.message.image?.original ?? null)
+const messagePicture = computed(() => props.message.image?.original_2x ?? props.message.image?.original ?? null)
+const pictures = computed(() => [...files.value.filter((file) => file.is_image).map((file) => file.url), ...(messagePicture.value ? [messagePicture.value] : [])])
+const clickedPicture = ref<string | null>(null)
+const copyableImage = computed(() => pictureToCopy(clickedPicture.value, pictures.value))
 const isVoiceListened = computed(() => {
     const listeners = props.message.voice?.listened_by ?? []
     if (!isMine.value) {
@@ -449,7 +453,7 @@ function onBodyClick(event: MouseEvent) {
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="isTranslationFlipped = !isTranslationFlipped">{{ showsTranslation ? t("Show original") : t("Show translation") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
-            <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
+            <img v-if="messagePicture" :src="messagePicture" :data-picture-url="messagePicture" alt="" class="gif">
             <template v-for="file in files" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
                 <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />

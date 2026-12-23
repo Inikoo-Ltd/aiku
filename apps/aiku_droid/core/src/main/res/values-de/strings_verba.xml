@@ -211,8 +211,12 @@
     <string name="verba_join">Beitreten</string>
     <string name="verba_join_failed">Beitritt nicht möglich, später erneut versuchen</string>
     <string name="verba_leave_failed">Verlassen nicht möglich, später erneut versuchen</string>
-    <string name="verba_leave_group">Gruppe verlassen</string>
-    <string name="verba_leave_group_question">Diese Gruppe verlassen? Du erhältst keine Nachrichten mehr, bis dich jemand wieder hinzufügt.</string>
+    <string name="verba_leave_chat">Diesen Chat verlassen</string>
+    <string name="verba_leave_note_record">Du erhältst seine Nachrichten nicht mehr. Öffne den Chat direkt aus dem Datensatz, um zurückzukommen.</string>
+    <string name="verba_leave_note">Du erhältst seine Nachrichten nicht mehr.</string>
+    <string name="verba_leave_note_group">Du erhältst keine Nachrichten mehr daraus. Niemand kann dich wieder hinzufügen.</string>
+    <string name="verba_leave_note_open">Sie behalten die bisherigen Nachrichten und können jederzeit wieder beitreten.</string>
+    <string name="verba_leave_note_invite">Sie behalten die bisherigen Nachrichten und kommen nur mit einer neuen Einladung wieder hinein.</string>
     <string name="verba_left_group">Du hast die Gruppe verlassen</string>
     <string name="verba_mute">Stummschalten</string>
     <string name="verba_muted_label">Stumm</string>

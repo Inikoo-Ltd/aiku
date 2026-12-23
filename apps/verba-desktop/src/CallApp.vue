@@ -6,7 +6,7 @@ import type { StaffCall } from "./api/calls"
 import { firstProblemOf } from "./api/verba"
 import CallWindow from "./components/CallWindow.vue"
 import { decodeFromUrl, type CallIntent } from "./desktop/callWindows"
-import { leaveMiniWindow } from "./desktop/miniWindow"
+import { enterMiniWindow, leaveMiniWindow } from "./desktop/miniWindow"
 import { t } from "./i18n"
 import type { VerbaSettings } from "./api/types"
 import { readEncrypted } from "./session/localVault"
@@ -116,6 +116,7 @@ onMounted(async () => {
     void listen<StaffCall>("call:event", (event) => receiveCallEvent(event.payload))
     void listen<CallIntent>("call:intent", (event) => void runIntent(event.payload))
     void listen("call:hangup", () => void (calls.active ? hangUp() : closeWindow()))
+    void listen("call:small", () => (calls.active ? enterMiniWindow(() => !!calls.active) : closeWindow()))
     void appWindow.onCloseRequested(async (event) => {
         if (calls.active) {
             event.preventDefault()

@@ -209,8 +209,12 @@
     <string name="verba_join">参加</string>
     <string name="verba_join_failed">参加できませんでした。後でもう一度お試しください</string>
     <string name="verba_leave_failed">退出できませんでした。後でもう一度お試しください</string>
-    <string name="verba_leave_group">グループを退出</string>
-    <string name="verba_leave_group_question">このグループを退出しますか？誰かが再び追加するまでメッセージは届きません。</string>
+    <string name="verba_leave_chat">このチャットを退出</string>
+    <string name="verba_leave_note_record">このチャットのメッセージは届かなくなります。戻るには、元の記録からチャットを開いてください。</string>
+    <string name="verba_leave_note">このチャットのメッセージは届かなくなります。</string>
+    <string name="verba_leave_note_group">このチャットのメッセージは届かなくなります。誰もあなたを再び追加できません。</string>
+    <string name="verba_leave_note_open">これまでのメッセージは残ります。いつでも再参加できます。</string>
+    <string name="verba_leave_note_invite">これまでのメッセージは残ります。再度招待された場合のみ戻れます。</string>
     <string name="verba_left_group">グループを退出しました</string>
     <string name="verba_mute">ミュート</string>
     <string name="verba_muted_label">ミュート中</string>

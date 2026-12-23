@@ -54,6 +54,7 @@ export interface Conversation {
     can_call?: boolean
     can_invite?: boolean
     can_manage?: boolean
+    can_leave?: boolean
     creator_id?: number | null
     members_can_invite?: boolean | null
     image?: Avatar | null
@@ -259,7 +260,9 @@ export interface SlackDesk {
     is_notes?: boolean
     in_list?: boolean
     is_closed?: boolean
+    is_hidden?: boolean
     is_muted?: boolean
+    can_leave?: boolean
     counts_mentions?: boolean
     member_count?: number | null
     requested?: boolean

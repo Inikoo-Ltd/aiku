@@ -1498,7 +1498,7 @@ final class VerbaStore {
     }
 
     private func isListed(_ chat: VerbaChat) -> Bool {
-        chat.isInList || chat.isStarred || chat.unread > 0 || chat.hasMention || chat.id == openChatID
+        (!chat.isHidden && (chat.isInList || chat.isStarred)) || chat.unread > 0 || chat.hasMention || chat.id == openChatID
     }
 
     func chats(in section: VerbaSection) -> [VerbaChat] {
@@ -1761,6 +1761,20 @@ final class VerbaStore {
     }
 
     func archiveConversation(_ chatID: String) async -> String? {
+        if let direct = chat(chatID), direct.kind == .slackDirect, direct.ulid == nil, let channelID = direct.slackChannelID {
+            do {
+                try await api.archiveSlackDirect(channelID: channelID)
+            } catch {
+                return error.shownReason(orElse: L10n.text("Not saved, try again later"))
+            }
+            update(chatID) {
+                $0.unread = 0
+                $0.hasMention = false
+                $0.badge = 0
+                $0.isHidden = true
+            }
+            return nil
+        }
         guard let ulid = chat(chatID)?.ulid else { return nil }
         do {
             try await api.archive(ulid: ulid)

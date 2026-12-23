@@ -150,6 +150,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var pinnedCount = 0
     var canInvite = false
     var canManage = false
+    var canLeave = false
     var creatorID: Int?
     var membersCanInvite: Bool?
     var imageURL: String?
@@ -167,6 +168,29 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var slackUnread = 0
     var lastMessageAt: Date?
     var isInList = true
+    var isHidden = false
+    var isNotes = false
+    var opensFromRecord = false
+
+    var canArchive: Bool {
+        guard kind != .team, kind != .alerts else { return false }
+        return ulid != nil || (kind == .slackDirect && !isNotes)
+    }
+
+    var leaveNote: String {
+        if opensFromRecord {
+            return L10n.text("You stop getting its messages. Open the chat from the record itself to come back.")
+        }
+        if kind == .ops {
+            return L10n.text("You stop getting its messages.")
+        }
+        if kind == .group && !isNamedGroup {
+            return L10n.text("You stop getting its messages. Nobody can add you back.")
+        }
+        return isOpenChannel
+            ? L10n.text("You keep the messages up to now and can join again at any time.")
+            : L10n.text("You keep the messages up to now and get back in only if invited again.")
+    }
 
     var badgeCount: Int {
         isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
@@ -185,7 +209,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     }
 
     var canMuteDesk: Bool {
-        isDesk && isSlack && !isArchived
+        isSlack && !isArchived && !isNotes && (isDesk || (kind == .slackDirect && ulid == nil))
     }
 
     var isSlack: Bool {

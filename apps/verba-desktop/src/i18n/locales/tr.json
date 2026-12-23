@@ -1371,5 +1371,10 @@
     "Mute all": "Herkesi sessize al",
     "Muted by the host": "Toplantı sahibi tarafından sessize alındı",
     "The host muted you.": "Toplantı sahibi sesinizi kapattı.",
-    "Mark calls as seen": "Aramaları görüldü olarak işaretle"
+    "Mark calls as seen": "Aramaları görüldü olarak işaretle",
+    "You stop getting its messages.": "Mesajlarını artık almazsınız.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Mesajlarını artık almazsınız. Geri dönmek için sohbeti kaydın kendisinden açın.",
+    "Image copied": "Resim kopyalandı",
+    "Could not copy the image": "Resim kopyalanamadı",
+    "You stop getting its messages. Nobody can add you back.": "Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez."
 }

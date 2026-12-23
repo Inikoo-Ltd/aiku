@@ -1411,5 +1411,10 @@
     "Mute all": "Wycisz wszystkich",
     "Muted by the host": "Wyciszony przez gospodarza",
     "The host muted you.": "Gospodarz cię wyciszył.",
-    "Mark calls as seen": "Oznacz połączenia jako widziane"
+    "Mark calls as seen": "Oznacz połączenia jako widziane",
+    "You stop getting its messages.": "Przestaniesz otrzymywać wiadomości z tego czatu.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Przestaniesz otrzymywać wiadomości z tego czatu. Aby wrócić, otwórz czat z samego rekordu.",
+    "Image copied": "Obraz skopiowany",
+    "Could not copy the image": "Nie udało się skopiować obrazu",
+    "You stop getting its messages. Nobody can add you back.": "Przestajesz otrzymywać wiadomości z tego czatu. Nikt nie może dodać Cię ponownie."
 }

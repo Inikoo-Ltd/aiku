@@ -215,8 +215,12 @@
     <string name="verba_join">Připojit se</string>
     <string name="verba_join_failed">Nelze se připojit, zkuste to později</string>
     <string name="verba_leave_failed">Nelze odejít, zkuste to později</string>
-    <string name="verba_leave_group">Opustit skupinu</string>
-    <string name="verba_leave_group_question">Opustit tuto skupinu? Přestanete dostávat její zprávy, dokud vás někdo znovu nepřidá.</string>
+    <string name="verba_leave_chat">Opustit tento chat</string>
+    <string name="verba_leave_note_record">Přestanete dostávat jeho zprávy. Vrátíte se otevřením chatu přímo ze záznamu.</string>
+    <string name="verba_leave_note">Přestanete dostávat jeho zprávy.</string>
+    <string name="verba_leave_note_group">Přestanete dostávat jeho zprávy. Nikdo vás nemůže přidat zpět.</string>
+    <string name="verba_leave_note_open">Dosavadní zprávy si ponecháte a znovu se můžete připojit kdykoli.</string>
+    <string name="verba_leave_note_invite">Dosavadní zprávy si ponecháte a vrátíte se jen po novém pozvání.</string>
     <string name="verba_left_group">Opustili jste skupinu</string>
     <string name="verba_mute">Ztlumit</string>
     <string name="verba_muted_label">Ztlumeno</string>

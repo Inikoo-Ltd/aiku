@@ -257,6 +257,9 @@ class VerbaMessageChangesTest {
         assertFalse(VerbaGroupRules.canLeave(chat))
         assertFalse(VerbaGroupRules.canLeave(group.copy(myLeftAt = "2026-12-14T09:00:00Z")))
         assertFalse(VerbaGroupRules.canLeave(group.copy(isOpen = false)))
+        assertTrue(VerbaGroupRules.canLeave(group.copy(isOpen = false, canLeave = true)))
+        assertFalse(VerbaGroupRules.canLeave(group.copy(canLeave = false)))
+        assertFalse(VerbaGroupRules.canLeave(group.copy(canLeave = true, myLeftAt = "2026-12-14T09:00:00Z")))
         assertTrue(VerbaGroupRules.canLeave(group.copy(isOpen = false, canInvite = true)))
     }
 

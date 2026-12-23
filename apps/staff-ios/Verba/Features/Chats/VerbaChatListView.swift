@@ -10,6 +10,7 @@ struct VerbaChatListView: View {
     @State private var actionsChat: VerbaChat?
     @State private var wallpaperChat: VerbaChat?
     @State private var categoryChat: VerbaChat?
+    @State private var leavingChat: VerbaChat?
     @State private var managedCategory: VerbaChatCategory?
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
@@ -92,6 +93,14 @@ struct VerbaChatListView: View {
         .verbaSheet(item: $wallpaperChat) { chat in
             VerbaChatWallpaperSheet(chatID: chat.id) { wallpaperChat = nil }
         }
+        .aikuConfirm(
+            L10n.format("Leave %@?", leavingChat.map(store.title(of:)) ?? ""),
+            isPresented: Binding(get: { leavingChat != nil }, set: { if !$0 { leavingChat = nil } }),
+            message: leavingChat?.leaveNote ?? "",
+            confirmTitle: "Leave (chat)",
+            isDestructive: true,
+            onConfirm: leaveChosen
+        )
         .verbaSheet(item: $categoryChat) { chat in
             VerbaMoveToCategorySheet(chatID: chat.id, section: section) { categoryChat = nil }
         }
@@ -346,6 +355,18 @@ struct VerbaChatListView: View {
         }
     }
 
+    private func leaveChosen() {
+        guard let chat = leavingChat else { return }
+        leavingChat = nil
+        Task {
+            if let problem = await store.leaveConversation(chat.id) {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show(L10n.text("You left the chat"))
+            }
+        }
+    }
+
     private func actions(for chat: VerbaChat) -> some View {
         VerbaSheet {
             HStack(spacing: 10) {
@@ -418,14 +439,27 @@ struct VerbaChatListView: View {
                     store.toggleWatching(chat.id)
                     actionsChat = nil
                 }
+            }
+            if chat.canArchive || chat.canLeave {
                 VerbaSheetDivider()
-                VerbaSheetRow(systemImage: "archivebox", title: "Archive") {
-                    actionsChat = nil
-                    Task {
-                        if let problem = await store.archiveConversation(chat.id) {
-                            toasts.show(problem, tone: .danger)
-                        } else {
-                            toasts.show(L10n.format("%@ archived. It comes back when someone writes.", store.title(of: chat)))
+                if chat.canArchive {
+                    VerbaSheetRow(systemImage: "archivebox", title: "Archive") {
+                        actionsChat = nil
+                        Task {
+                            if let problem = await store.archiveConversation(chat.id) {
+                                toasts.show(problem, tone: .danger)
+                            } else {
+                                toasts.show(L10n.format("%@ archived. It comes back when someone writes.", store.title(of: chat)))
+                            }
+                        }
+                    }
+                }
+                if chat.canLeave {
+                    VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave (chat)") {
+                        actionsChat = nil
+                        Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(400))
+                            leavingChat = chat
                         }
                     }
                 }

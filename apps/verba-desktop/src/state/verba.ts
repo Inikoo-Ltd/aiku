@@ -5,8 +5,11 @@ import { computed, reactive, watch, ref } from "vue"
 import type { DirectRoutePage, Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
 import {
     archiveConversation,
+    archiveSlackDirect,
     firstProblemOf,
     forwardMessage,
+    changeDesk,
+    leaveDesk,
     markActivitySeen,
     forwardSlackMessage,
     loadConversations,
@@ -210,9 +213,14 @@ export function badgeOf(conversation: Conversation): number {
     return conversation.badge_count ?? (countsEveryMessage(conversation) ? conversation.unread_count : Number(conversation.has_mention))
 }
 
-export const mutedDeskIds = computed(() => new Set([...verba.conversations.filter((conversation) => conversation.is_muted).map((conversation) => directDeskOf(conversation)?.id), ...(verba.settings?.muted_desks ?? [])]))
+const conversationByDesk = computed(() => new Map(verba.conversations.flatMap((conversation) => {
+    const desk = directDeskOf(conversation)
+    return desk ? [[desk.id, conversation] as const] : []
+})))
 
-export const isDeskMuted = (desk: SlackDesk) => !!desk.is_muted || mutedDeskIds.value.has(desk.id)
+const mutedDeskIds = computed(() => new Set(verba.settings?.muted_desks ?? []))
+
+export const isDeskMuted = (desk: SlackDesk) => conversationByDesk.value.get(desk.id)?.is_muted ?? (!!desk.is_muted || mutedDeskIds.value.has(desk.id))
 
 export const badgeOfDesk = (desk: SlackDesk) => (isDeskMuted(desk) ? 0 : directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions)
 
@@ -707,6 +715,7 @@ export function takeMembersChange(change: MembersChange) {
     }
     if (wasIn && !isIn && !conversation.my_left_at) {
         conversation.my_left_at = new Date().toISOString()
+        reloadConversationsSoon()
     } else if (isIn && conversation.my_left_at) {
         conversation.my_left_at = null
     }
@@ -993,6 +1002,10 @@ function receiveSlackMessage(payload: Record<string, unknown>, isCountedByLoad =
     const isInStream = !message || ((!message.thread_ts || message.thread_ts === message.ts || !!message.is_broadcast) && !message.is_system && !message.is_deleted)
     if (isInStream && !isCountedByLoad) {
         desk.last_message_at = String(payload.at ?? new Date().toISOString())
+        if (desk.is_hidden) {
+            desk.is_hidden = false
+            desk.is_closed = false
+        }
     }
     if (authorId === verba.myId || message?.is_system || message?.is_deleted) {
         return
@@ -1690,12 +1703,13 @@ export type ReminderTarget = { kind: "verba", messageId: number } | { kind: "sla
 
 export const remind = (target: ReminderTarget, remindAt: string) => target.kind === "slack" ? remindAboutSlack(target.channelId, target.ts, remindAt) : remindAbout(target.messageId, remindAt)
 
-export async function startChatWith(userIds: number[], name?: string) {
+export async function startChatWith(userIds: number[], name?: string): Promise<string> {
     const conversation = await startConversation(userIds, name)
     if (!verba.conversations.some((candidate) => candidate.ulid === conversation.ulid)) {
         verba.conversations.unshift(conversation)
     }
     await openTarget({ kind: "verba", ulid: conversation.ulid })
+    return conversation.ulid
 }
 
 export async function toggleStar(target: ChatTarget) {
@@ -1713,9 +1727,10 @@ export async function toggleDeskMute(desk: SlackDesk) {
         return
     }
     const isMuting = !isDeskMuted(desk)
-    const mutedConversation = isMuting ? undefined : verba.conversations.find((conversation) => conversation.is_muted && directDeskOf(conversation)?.id === desk.id)
-    if (mutedConversation) {
-        await toggleMute(mutedConversation)
+    const pairedConversation = conversationByDesk.value.get(desk.id)
+    if (pairedConversation) {
+        await toggleMute(pairedConversation)
+        return
     }
     const mutedDesks = verba.settings.muted_desks ?? []
     const muted = isMuting ? [...mutedDesks.filter((id) => id !== desk.id), desk.id] : mutedDesks.filter((id) => id !== desk.id)
@@ -1891,8 +1906,43 @@ export async function toggleWatch(conversation: Conversation) {
     await setWatching(conversation.ulid, !!conversation.is_watching)
 }
 
+export async function leaveChat(conversation: Conversation) {
+    await leaveDesk(conversation.ulid)
+    dropConversation(conversation)
+}
+
+export async function leaveSlackDesk(desk: SlackDesk) {
+    await changeDesk(desk.id, "leave")
+    await reloadDesks()
+}
+
 export async function archive(conversation: Conversation) {
+    const pairedDesk = directDeskOf(conversation)
     await archiveConversation(conversation.ulid)
+    if (pairedDesk) {
+        hideDesk(pairedDesk)
+    }
+    dropConversation(conversation)
+}
+
+export const isDirectDesk = (desk: SlackDesk) => directDeskIds.value.has(desk.id)
+
+export async function archiveDirectDesk(desk: SlackDesk) {
+    await archiveSlackDirect(desk.id)
+    hideDesk(desk)
+    if (isSameTarget(verba.active, { kind: "slack", id: desk.id })) {
+        verba.active = null
+    }
+}
+
+function hideDesk(desk: SlackDesk) {
+    desk.unread_count = 0
+    desk.unread_mentions = 0
+    desk.is_hidden = true
+    desk.is_closed = true
+}
+
+function dropConversation(conversation: Conversation) {
     verba.conversations = verba.conversations.filter((candidate) => candidate.ulid !== conversation.ulid)
     if (isSameTarget(verba.active, { kind: "verba", ulid: conversation.ulid })) {
         verba.active = null

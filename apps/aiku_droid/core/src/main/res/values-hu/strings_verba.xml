@@ -211,8 +211,12 @@
     <string name="verba_join">Csatlakozás</string>
     <string name="verba_join_failed">Nem sikerült csatlakozni, próbáld újra később</string>
     <string name="verba_leave_failed">Nem sikerült kilépni, próbáld újra később</string>
-    <string name="verba_leave_group">Kilépés a csoportból</string>
-    <string name="verba_leave_group_question">Kilépsz ebből a csoportból? Nem kapod meg az üzeneteit, amíg valaki újra hozzá nem ad.</string>
+    <string name="verba_leave_chat">Csevegés elhagyása</string>
+    <string name="verba_leave_note_record">Nem kapod meg többé az üzeneteit. A visszatéréshez nyisd meg a csevegést magából a rekordból.</string>
+    <string name="verba_leave_note">Nem kapod meg többé az üzeneteit.</string>
+    <string name="verba_leave_note_group">Nem kapod meg többé az üzeneteit. Senki sem tud visszavenni.</string>
+    <string name="verba_leave_note_open">Az eddigi üzeneteket megtartja, és bármikor újra csatlakozhat.</string>
+    <string name="verba_leave_note_invite">Az eddigi üzeneteket megtartja, és csak újabb meghívással térhet vissza.</string>
     <string name="verba_left_group">Kiléptél a csoportból</string>
     <string name="verba_mute">Némítás</string>
     <string name="verba_muted_label">Némítva</string>

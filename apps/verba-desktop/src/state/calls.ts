@@ -5,6 +5,7 @@ import { ConnectionQuality, createLocalVideoTrack, DisconnectReason, LocalAudioT
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { callLink, declineCall, endMeeting, inviteToCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall, loadLiveCalls } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
+import { hideUnlessFullscreen } from "../desktop/platform"
 import { devicePreferences, microphoneOptions, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
 import { namedPerson } from "./mrkdwn"
@@ -596,7 +597,7 @@ export async function allowCallSound() {
 async function finishCall(tellServer: boolean, keepWindow = false) {
     const active = calls.active
     if (windowRole === "call" && active && !keepWindow) {
-        void getCurrentWindow().hide().catch(() => undefined)
+        void hideUnlessFullscreen()
     }
     if (nativeShare) {
         void invoke("stop_share_capture").catch(() => undefined)

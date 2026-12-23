@@ -1391,5 +1391,10 @@
     "Mute all": "Isključi mikrofon svima",
     "Muted by the host": "Mikrofon isključio domaćin",
     "The host muted you.": "Domaćin vam je isključio mikrofon.",
-    "Mark calls as seen": "Označi pozive kao viđene"
+    "Mark calls as seen": "Označi pozive kao viđene",
+    "You stop getting its messages.": "Više nećete primati njegove poruke.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Više nećete primati njegove poruke. Za povratak otvorite chat iz samog zapisa.",
+    "Image copied": "Slika je kopirana",
+    "Could not copy the image": "Sliku nije bilo moguće kopirati",
+    "You stop getting its messages. Nobody can add you back.": "Više ne primate njegove poruke. Nitko vas ne može ponovno dodati."
 }

@@ -65,7 +65,10 @@ data class VerbaHubState(
 
     val categories: List<VerbaChatCategory> get() = settings?.categories.orEmpty()
 
-    val mutedDeskIds: Set<Long> by lazy { VerbaDeskMutes.idsOf(settings?.mutedDesks.orEmpty(), desks) }
+    val mutedDeskIds: Set<Long> by lazy {
+        val pairs = conversations.filter { it.myLeftAt == null }.mapNotNull { conversation -> slackDirectOf(conversation)?.let { it.id to conversation.isMuted } }.toMap()
+        VerbaDeskMutes.idsOf(settings?.mutedDesks.orEmpty(), desks, pairs)
+    }
 
     fun isDeskMuted(channelId: Long): Boolean = channelId in mutedDeskIds
 

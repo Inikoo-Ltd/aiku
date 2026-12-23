@@ -76,7 +76,7 @@ export function conversationRow(conversation: Conversation): SidebarRow {
     }
 }
 
-const isListed = (desk: SlackDesk) => (desk.in_list !== false && !desk.is_closed) || desk.unread_count > 0 || isStarred({ kind: "slack", id: desk.id }) || isSameTarget(verba.active, { kind: "slack", id: desk.id })
+const isListed = (desk: SlackDesk) => (desk.in_list !== false && !desk.is_closed) || desk.unread_count > 0 || (!desk.is_hidden && isStarred({ kind: "slack", id: desk.id })) || isSameTarget(verba.active, { kind: "slack", id: desk.id })
 
 function deskRow(desk: SlackDesk): SidebarRow {
     const isDirect = directDeskIds.value.has(desk.id)

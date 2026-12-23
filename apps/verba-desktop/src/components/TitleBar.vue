@@ -1,22 +1,20 @@
 <script setup lang="ts">
 import { getCurrentWindow } from "@tauri-apps/api/window"
+import { isMac } from "../desktop/platform"
 import { onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { faArrowLeft, faArrowRight, faHistory, faSearch } from "../icons"
+import { faSearch } from "../icons"
 import { t } from "../i18n"
-import { canGoBack, canGoForward, goBack, goForward, recentPlaces, revisit, type Place } from "../state/navigation"
 import { loadOnlinePanel, onlinePanel, onlinePeople, setOnlinePanelOpen } from "../state/onlinePeople"
 import { ui } from "../state/ui"
 import { verba } from "../state/verba"
-import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
+import TitleBarNav from "./TitleBarNav.vue"
 import VerbaLogo from "./VerbaLogo.vue"
 
 defineProps<{ hasUnread: boolean, compact?: boolean }>()
 
 const appWindow = getCurrentWindow()
 const isMaximized = ref(false)
-const isHistoryOpen = ref(false)
-const historyButton = ref<HTMLElement | null>(null)
 let stopWatchingSize: (() => void) | undefined
 
 async function readMaximized() {
@@ -31,28 +29,20 @@ onMounted(async () => {
 onBeforeUnmount(() => stopWatchingSize?.())
 
 watch(() => verba.coworkers.length > 0, (loaded) => loaded && void loadOnlinePanel(), { immediate: true })
-
-function openPlace(place: Place) {
-    isHistoryOpen.value = false
-    void revisit(place)
-}
 </script>
 
 <template>
-    <header class="title-bar" :class="{ compact }" data-tauri-drag-region>
+    <header class="title-bar" :class="{ compact, mac: isMac }" data-tauri-drag-region>
         <div class="brand" data-tauri-drag-region>
-            <template v-if="!compact">
+            <TitleBarNav v-if="!compact && isMac" />
+            <template v-else-if="!compact">
                 <VerbaLogo :has-unread="hasUnread" class="title-logo" />
                 <span class="wordmark" data-tauri-drag-region>Verba</span>
             </template>
         </div>
 
         <div v-if="!compact" class="centre">
-            <div class="nav">
-                <button type="button" class="nav-button" :disabled="!canGoBack" :title="t('Back (Alt+←)')" :aria-label="t('Back')" @click="goBack()"><Icon :icon="faArrowLeft" /></button>
-                <button type="button" class="nav-button" :disabled="!canGoForward" :title="t('Forward (Alt+→)')" :aria-label="t('Forward')" @click="goForward()"><Icon :icon="faArrowRight" /></button>
-                <button ref="historyButton" type="button" class="nav-button" :class="{ open: isHistoryOpen }" :title="t('Recent')" :aria-label="t('Recent places')" :disabled="!recentPlaces.length" @click="isHistoryOpen = true"><Icon :icon="faHistory" /></button>
-            </div>
+            <TitleBarNav v-if="!isMac" />
             <button type="button" class="search" :title="t('Search people, chats and messages (Ctrl+J)')" @click="ui.isJumpOpen = true">
                 <Icon :icon="faSearch" />
                 <span class="search-text">{{ t("Search Verba") }}</span>
@@ -64,7 +54,7 @@ function openPlace(place: Place) {
             </button>
         </div>
 
-        <div class="controls" data-tauri-drag-region>
+        <div v-if="!isMac" class="controls" data-tauri-drag-region>
             <button type="button" class="window-button" :aria-label="t('Minimise')" :title="t('Minimise')" @click="appWindow.minimize()">
                 <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg>
             </button>
@@ -76,16 +66,6 @@ function openPlace(place: Place) {
                 <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg>
             </button>
         </div>
-
-        <FloatingLayer v-if="isHistoryOpen" :anchor="historyButton" @close="isHistoryOpen = false">
-            <div class="menu history" role="menu">
-                <p class="history-label">{{ t("Recent") }}</p>
-                <button v-for="(entry, index) in recentPlaces" :key="index" type="button" role="menuitem" @click="openPlace(entry.place)">
-                    <span class="history-title">{{ entry.label }}</span>
-                    <span v-if="entry.label !== entry.section" class="history-section">{{ entry.section }}</span>
-                </button>
-            </div>
-        </FloatingLayer>
     </header>
 </template>
 
@@ -136,34 +116,6 @@ function openPlace(place: Place) {
     display: flex;
     align-items: center;
     gap: 10px;
-}
-
-.nav {
-    display: flex;
-    gap: 2px;
-}
-
-.nav-button {
-    width: 28px;
-    height: 28px;
-    display: grid;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--desk-strong);
-    font-size: 14px;
-}
-
-.nav-button:hover:not(:disabled),
-.nav-button.open {
-    background: var(--desk-hover);
-}
-
-.nav-button:disabled {
-    opacity: 0.35;
-    cursor: default;
 }
 
 .search {
@@ -288,29 +240,7 @@ function openPlace(place: Place) {
     shape-rendering: geometricPrecision;
 }
 
-.history {
-    min-width: 260px;
-    max-width: 340px;
-}
-
-.history-label {
-    margin: 4px 10px 4px;
-    font-size: 11px;
-    font-weight: 700;
-    text-transform: uppercase;
-    color: var(--chat-muted);
-}
-
-.history-title {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.history-section {
-    font-size: 12px;
-    color: var(--chat-faint);
+.mac .brand {
+    padding-left: var(--window-buttons-room, 80px);
 }
 </style>

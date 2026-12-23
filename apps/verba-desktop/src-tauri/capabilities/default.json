@@ -26,6 +26,7 @@
     "core:window:allow-set-resizable",
     "core:window:allow-set-maximizable",
     "core:window:allow-unmaximize",
+    "core:window:allow-set-fullscreen",
     "core:window:allow-center",
     "notification:default",
     "dialog:allow-save",

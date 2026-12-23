@@ -45,7 +45,7 @@ object VerbaLive {
         else -> false
     }
 
-    fun counted(desks: VerbaSlackDesks, data: String, myId: Long, readingKey: String?, mutedDeskIds: Set<Long> = emptySet()): VerbaSlackDesks? {
+    fun counted(desks: VerbaSlackDesks, data: String, myId: Long, readingKey: String?, mutedDeskIds: Set<Long> = VerbaDeskMutes.idsOf(emptyList(), desks)): VerbaSlackDesks? {
         val payload = payloadOf(data) ?: return null
         val channelId = (payload["channel_id"] as? JsonPrimitive)?.longOrNull
         val message = payload["message"] as? JsonObject

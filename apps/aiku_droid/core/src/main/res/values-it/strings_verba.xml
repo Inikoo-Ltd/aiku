@@ -213,8 +213,12 @@
     <string name="verba_join">Unisciti</string>
     <string name="verba_join_failed">Impossibile unirsi, riprova più tardi</string>
     <string name="verba_leave_failed">Impossibile uscire, riprova più tardi</string>
-    <string name="verba_leave_group">Esci dal gruppo</string>
-    <string name="verba_leave_group_question">Uscire da questo gruppo? Non riceverai più i suoi messaggi finché qualcuno non ti aggiunge di nuovo.</string>
+    <string name="verba_leave_chat">Abbandona questa chat</string>
+    <string name="verba_leave_note_record">Non ricevi più i suoi messaggi. Per tornare, apri la chat dalla scheda stessa.</string>
+    <string name="verba_leave_note">Non ricevi più i suoi messaggi.</string>
+    <string name="verba_leave_note_group">Non ricevi più i suoi messaggi. Nessuno può aggiungerti di nuovo.</string>
+    <string name="verba_leave_note_open">Conserva i messaggi fino a ora e può unirsi di nuovo in qualsiasi momento.</string>
+    <string name="verba_leave_note_invite">Conserva i messaggi fino a ora e rientra solo se viene invitato di nuovo.</string>
     <string name="verba_left_group">Sei uscito dal gruppo</string>
     <string name="verba_mute">Silenzia</string>
     <string name="verba_muted_label">Silenziato</string>

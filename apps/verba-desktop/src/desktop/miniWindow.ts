@@ -2,6 +2,7 @@ import { LogicalPosition, LogicalSize } from "@tauri-apps/api/dpi"
 import { listen } from "@tauri-apps/api/event"
 import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window"
 import { ref } from "vue"
+import { leaveFullscreen } from "./platform"
 
 const MINI_WIDTH = 380
 const MINI_HEIGHT = 240
@@ -15,10 +16,16 @@ export const isMini = ref(false)
 let fullPlace: { x: number, y: number, width: number, height: number, maximised: boolean } | null = null
 let stopWatchingMove: (() => void) | null = null
 let isListening = false
+let isEntering = false
 
-export async function enterMiniWindow() {
+export async function enterMiniWindow(isStillWanted: () => boolean = () => true) {
     const appWindow = getCurrentWindow()
-    if (isMini.value) {
+    if (isMini.value || isEntering) {
+        return
+    }
+    isEntering = true
+    await leaveFullscreen().finally(() => (isEntering = false))
+    if (!isStillWanted()) {
         return
     }
     const scale = await appWindow.scaleFactor()
@@ -29,6 +36,7 @@ export async function enterMiniWindow() {
         await appWindow.unmaximize()
     }
     isMini.value = true
+    await appWindow.setMaximizable(false)
     await appWindow.setMinSize(MINI_MINIMUM)
     await appWindow.setSize(new LogicalSize(MINI_WIDTH, MINI_HEIGHT))
     const saved = JSON.parse(localStorage.getItem(MINI_PLACE_KEY) ?? "null") as { x: number, y: number } | null
@@ -54,7 +62,9 @@ export async function leaveMiniWindow() {
     isMini.value = false
     stopWatchingMove?.()
     stopWatchingMove = null
+    await leaveFullscreen()
     await appWindow.setAlwaysOnTop(false)
+    await appWindow.setMaximizable(true)
     await appWindow.setMinSize(FULL_MINIMUM)
     if (fullPlace) {
         await appWindow.setSize(new LogicalSize(fullPlace.width, fullPlace.height))

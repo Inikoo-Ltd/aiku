@@ -1351,5 +1351,10 @@
     "Mute all": "全员静音",
     "Muted by the host": "已被主持人静音",
     "The host muted you.": "主持人已将你静音。",
-    "Mark calls as seen": "将通话标记为已查看"
+    "Mark calls as seen": "将通话标记为已查看",
+    "You stop getting its messages.": "你将不再收到其消息。",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "你将不再收到其消息。要返回，请从该记录中打开聊天。",
+    "Image copied": "图片已复制",
+    "Could not copy the image": "无法复制图片",
+    "You stop getting its messages. Nobody can add you back.": "你将不再收到它的消息。没有人能重新添加你。"
 }

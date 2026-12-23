@@ -1371,5 +1371,10 @@
     "Mute all": "Alle stummschalten",
     "Muted by the host": "Vom Gastgeber stummgeschaltet",
     "The host muted you.": "Der Gastgeber hat dich stummgeschaltet.",
-    "Mark calls as seen": "Anrufe als gesehen markieren"
+    "Mark calls as seen": "Anrufe als gesehen markieren",
+    "You stop getting its messages.": "Du erhältst seine Nachrichten nicht mehr.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Du erhältst seine Nachrichten nicht mehr. Öffne den Chat direkt aus dem Datensatz, um zurückzukommen.",
+    "Image copied": "Bild kopiert",
+    "Could not copy the image": "Das Bild konnte nicht kopiert werden",
+    "You stop getting its messages. Nobody can add you back.": "Du erhältst keine Nachrichten mehr daraus. Niemand kann dich wieder hinzufügen."
 }

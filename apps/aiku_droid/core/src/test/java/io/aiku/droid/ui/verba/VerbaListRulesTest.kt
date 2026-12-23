@@ -251,6 +251,7 @@ class VerbaListRulesTest {
                 VerbaSlackChannel(id = 23, name = "Old", isClosed = true, directType = "im"),
                 VerbaSlackChannel(id = 24, name = "Old but unread", isClosed = true, unread = 1, directType = "im"),
                 VerbaSlackChannel(id = 25, name = "Me", isNotes = true),
+                VerbaSlackChannel(id = 26, name = "Archived", isClosed = true, isHidden = true, directType = "im"),
             ),
         ),
     )
@@ -264,7 +265,7 @@ class VerbaListRulesTest {
         assertEquals("2026-12-21T10:00:00Z", pairHub.lastActivityOf(chat))
         assertEquals(7, pairHub.unreadVerbs)
         assertEquals(0, pairHub.badgeOf(chat.asMuted(true)))
-        val starred = pairHub.copy(settings = pairHub.settings?.copy(starred = listOf("slack-23", "slack-21")))
+        val starred = pairHub.copy(settings = pairHub.settings?.copy(starred = listOf("slack-23", "slack-21", "slack-26")))
         assertEquals(listOf(22L, 23L, 24L), starred.separateDirects.map { it.id })
         assertEquals(listOf(3L), VerbaListing.peopleFound(pairHub, "sef", listOf(chat)).map { it.id })
         assertTrue(VerbaListing.matches(chat, "sefti", pairHub))

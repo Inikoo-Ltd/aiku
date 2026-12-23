@@ -1391,5 +1391,10 @@
     "Mute all": "Couper le micro de tous",
     "Muted by the host": "Micro coupé par l'hôte",
     "The host muted you.": "L'hôte a coupé votre micro.",
-    "Mark calls as seen": "Marquer les appels comme vus"
+    "Mark calls as seen": "Marquer les appels comme vus",
+    "You stop getting its messages.": "Vous ne recevez plus ses messages.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Vous ne recevez plus ses messages. Pour revenir, ouvrez le chat depuis la fiche elle-même.",
+    "Image copied": "Image copiée",
+    "Could not copy the image": "Impossible de copier l'image",
+    "You stop getting its messages. Nobody can add you back.": "Vous ne recevez plus ses messages. Personne ne peut vous y ajouter à nouveau."
 }

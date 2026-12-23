@@ -1411,5 +1411,10 @@
     "Mute all": "Вимкнути мікрофон усім",
     "Muted by the host": "Мікрофон вимкнув організатор",
     "The host muted you.": "Організатор вимкнув ваш мікрофон.",
-    "Mark calls as seen": "Позначити дзвінки як переглянуті"
+    "Mark calls as seen": "Позначити дзвінки як переглянуті",
+    "You stop getting its messages.": "Ви більше не отримуватимете його повідомлень.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Ви більше не отримуватимете його повідомлень. Щоб повернутися, відкрийте чат із самого запису.",
+    "Image copied": "Зображення скопійовано",
+    "Could not copy the image": "Не вдалося скопіювати зображення",
+    "You stop getting its messages. Nobody can add you back.": "Ви більше не отримуватимете його повідомлень. Ніхто не зможе додати вас знову."
 }

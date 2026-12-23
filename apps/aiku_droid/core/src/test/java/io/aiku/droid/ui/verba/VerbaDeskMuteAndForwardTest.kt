@@ -1,6 +1,8 @@
 package io.aiku.droid.ui.verba
 
 import io.aiku.droid.data.api.GoodsOutResult
+import io.aiku.droid.data.api.VerbaConversation
+import io.aiku.droid.data.api.VerbaParticipant
 import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackChannelHeader
@@ -117,6 +119,21 @@ class VerbaDeskMuteAndForwardTest {
     }
 
     @Test
+    fun `a Slack chat follows the mute of the Verba chat with the same person`() {
+        val desks = VerbaSlackDesks(directChannels = listOf(VerbaSlackChannel(id = 7, directType = "im", otherUserId = 5, unread = 2, isMuted = true)))
+        val people = listOf(VerbaParticipant(id = 3), VerbaParticipant(id = 5))
+        fun hub(isMuted: Boolean) = VerbaHubState(
+            settings = VerbaSettings(userId = 3, mutedDesks = listOf(7)),
+            desks = desks,
+            conversations = listOf(VerbaConversation(ulid = "a", type = "dm", participants = people, isMuted = isMuted)),
+        )
+
+        assertEquals(emptySet<Long>(), hub(isMuted = false).mutedDeskIds)
+        assertEquals(setOf(7L), hub(isMuted = true).mutedDeskIds)
+        assertEquals(setOf(7L), hub(isMuted = false).copy(conversations = emptyList()).mutedDeskIds)
+    }
+
+    @Test
     fun `a failed mute takes aiku's list instead of undoing one desk`() {
         val desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 1), VerbaSlackChannel(id = 2)))
         val shown = VerbaDeskMutes.applied(VerbaDeskMutes.applied(VerbaHubState(settings = VerbaSettings(userId = 3), desks = desks), 1, isMuted = true), 2, isMuted = true)
@@ -130,9 +147,10 @@ class VerbaDeskMuteAndForwardTest {
     }
 
     @Test
-    fun `only V-Desks offer mute`() {
+    fun `V-Desks and Slack chats offer mute`() {
         assertTrue(VerbaDeskMutes.canMute(VerbaSlackChannel(id = 1)))
-        assertFalse(VerbaDeskMutes.canMute(VerbaSlackChannel(id = 1, directType = "im")))
+        assertTrue(VerbaDeskMutes.canMute(VerbaSlackChannel(id = 1, directType = "im")))
+        assertFalse(VerbaDeskMutes.canMute(VerbaSlackChannel(id = 1, directType = "im", isNotes = true)))
         assertFalse(VerbaDeskMutes.canMute(VerbaSlackChannel(id = 1, isArchived = true)))
         assertTrue(VerbaDeskMutes.canMute(VerbaSlackChannelHeader(id = 1)))
         assertFalse(VerbaDeskMutes.canMute(VerbaSlackChannelHeader(id = 1, isDirect = true)))

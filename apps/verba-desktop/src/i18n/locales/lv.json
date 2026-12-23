@@ -1391,5 +1391,10 @@
     "Mute all": "Izslēgt mikrofonu visiem",
     "Muted by the host": "Rīkotājs izslēdza mikrofonu",
     "The host muted you.": "Rīkotājs izslēdza jūsu mikrofonu.",
-    "Mark calls as seen": "Atzīmēt zvanus kā redzētus"
+    "Mark calls as seen": "Atzīmēt zvanus kā redzētus",
+    "You stop getting its messages.": "Jūs vairs nesaņemsiet tās ziņojumus.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Jūs vairs nesaņemsiet tās ziņojumus. Lai atgrieztos, atveriet tērzēšanu no paša ieraksta.",
+    "Image copied": "Attēls nokopēts",
+    "Could not copy the image": "Attēlu neizdevās nokopēt",
+    "You stop getting its messages. Nobody can add you back.": "Tu vairs nesaņemsi tā ziņas. Neviens nevar tevi pievienot atpakaļ."
 }
