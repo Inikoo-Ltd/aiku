@@ -619,6 +619,8 @@
     "e.g. last invoice cost per box": "napr. cena za krabicu z poslednej faktúry",
     "Stock value after": "Hodnota zásob potom",
     "Value per SKO: :before → :after :currency": "Hodnota za SKO: :before → :after :currency",
+    "Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.": "Po prepočítaní by sa každé SKO :code ocenilo na :times-násobok súčasnej hodnoty, čo je ďaleko od toho, čo za rovnakú položku platia ostatné organizácie: počty už zrejme sú v novom balení. Radšej ponechajte počty.",
+    "Converting would put the value of :code in :organisations far from what the other organisations pay for the same item: their counts already look like they are in the new packing. Keep the counts instead.": "Po prepočítaní by hodnota :code v :organisations bola ďaleko od toho, čo za rovnakú položku platia ostatné organizácie: ich počty už zrejme sú v novom balení. Radšej ponechajte počty.",
     "Aurora landed costs": "Obstarávacie náklady z Aurory",
     "Aurora landed costs (freight, duty and extras together)": "Obstarávacie náklady z Aurory (doprava, clo a ďalšie spolu)",
     "Costed in Aurora": "Nacenené v Aurore",

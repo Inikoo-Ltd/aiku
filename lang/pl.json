@@ -619,6 +619,8 @@
     "e.g. last invoice cost per box": "np. koszt za karton z ostatniej faktury",
     "Stock value after": "Wartość zapasów po",
     "Value per SKO: :before → :after :currency": "Wartość na SKO: :before → :after :currency",
+    "Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.": "Po przekształceniu każde SKO :code byłoby wycenione na :times razy więcej niż obecnie, co znacznie odbiega od tego, ile inne organizacje płacą za ten sam artykuł: wygląda na to, że ilości są już policzone w nowym opakowaniu. Zamiast tego zachowaj ilości.",
+    "Converting would put the value of :code in :organisations far from what the other organisations pay for the same item: their counts already look like they are in the new packing. Keep the counts instead.": "Po przekształceniu wartość :code w :organisations znacznie odbiegałaby od tego, ile inne organizacje płacą za ten sam artykuł: wygląda na to, że ich ilości są już policzone w nowym opakowaniu. Zamiast tego zachowaj ilości.",
     "Aurora landed costs": "Koszty nabycia z Aurory",
     "Aurora landed costs (freight, duty and extras together)": "Koszty nabycia z Aurory (fracht, cło i dodatki razem)",
     "Costed in Aurora": "Wyceniono w Aurorze",

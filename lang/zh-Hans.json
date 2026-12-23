@@ -619,6 +619,8 @@
     "e.g. last invoice cost per box": "例如上一张发票的每箱成本",
     "Stock value after": "调整后的库存价值",
     "Value per SKO: :before → :after :currency": "每个 SKO 的价值：:before → :after :currency",
+    "Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.": "转换后，每个 :code SKO 的价值将是当前价值的 :times 倍，与其他组织为同一物品支付的价格相差甚远：这些数量看起来已经是按新包装计算的。请改为保留数量。",
+    "Converting would put the value of :code in :organisations far from what the other organisations pay for the same item: their counts already look like they are in the new packing. Keep the counts instead.": "转换后，:code 在 :organisations 中的价值将与其他组织为同一物品支付的价格相差甚远：它们的数量看起来已经是按新包装计算的。请改为保留数量。",
     "Aurora landed costs": "Aurora 到岸成本",
     "Aurora landed costs (freight, duty and extras together)": "Aurora 到岸成本（运费、关税和其他费用合计）",
     "Costed in Aurora": "已在 Aurora 核算成本",

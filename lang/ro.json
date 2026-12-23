@@ -619,6 +619,8 @@
     "e.g. last invoice cost per box": "de ex. costul pe cutie din ultima factură",
     "Stock value after": "Valoarea stocului după",
     "Value per SKO: :before → :after :currency": "Valoare per SKO: :before → :after :currency",
+    "Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.": "Conversia ar evalua fiecare SKO :code la de :times ori valoarea actuală, mult diferit de cât plătesc celelalte organizații pentru același articol: cantitățile par deja să fie în noua ambalare. Păstrați mai bine cantitățile.",
+    "Converting would put the value of :code in :organisations far from what the other organisations pay for the same item: their counts already look like they are in the new packing. Keep the counts instead.": "Conversia ar duce valoarea pentru :code în :organisations mult diferit de cât plătesc celelalte organizații pentru același articol: cantitățile lor par deja să fie în noua ambalare. Păstrați mai bine cantitățile.",
     "Aurora landed costs": "Costuri de achiziție din Aurora",
     "Aurora landed costs (freight, duty and extras together)": "Costuri de achiziție din Aurora (transport, taxe vamale și extra împreună)",
     "Costed in Aurora": "Costat în Aurora",
