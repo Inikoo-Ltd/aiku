@@ -2518,7 +2518,7 @@ const handleClickOutside = (e: MouseEvent) => {
                     v-tooltip="ctrans('Drag to resize, double-click to reset')"
                     class="group/resize absolute inset-x-0 -top-1.5 z-10 flex h-3 cursor-row-resize justify-center"
                     @pointerdown="startComposerResize" @dblclick="resetComposerHeight">
-                    <span class="mt-1 h-1 w-10 rounded-full bg-gray-300 transition-colors group-hover/resize:bg-[--app-accent]" />
+                    <span class="mt-1 h-1 w-10 rounded-full bg-gray-300 transition-colors group-hover/resize:bg-[var(--app-accent)]" />
                 </div>
                 <div v-if="showAuraRow" class="flex items-center gap-1.5 border-b border-pink-200 px-4 py-1.5 text-[11px] font-medium text-pink-700">
                     <button type="button" class="aura-tag inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold text-white shadow-sm"
@@ -2585,7 +2585,7 @@ const handleClickOutside = (e: MouseEvent) => {
                     class="px-4 pt-3 pb-1"
                     :style="{ ...(isEmailChat && composerHeight ? { '--composer-height': `${composerHeight}px` } : {}), ...(isEmailChat && lockedEditorHeight ? { minHeight: `${lockedEditorHeight}px` } : {}) }"
                     :class="isEmailChat && composerHeight
-                        ? '[&_.ProseMirror]:min-h-[--composer-height] [&_.ProseMirror]:max-h-[--composer-height]'
+                        ? '[&_.ProseMirror]:min-h-[var(--composer-height)] [&_.ProseMirror]:max-h-[var(--composer-height)]'
                         : isEmailChat && isComposerExpanded
                         ? '[&_.ProseMirror]:min-h-[30vh] [&_.ProseMirror]:max-h-[55vh]'
                         : isEmailChat
@@ -2605,7 +2605,7 @@ const handleClickOutside = (e: MouseEvent) => {
                         <div ref="emojiPickerContainer" class="relative">
                             <button type="button" @click.stop="showEmojiPicker = !showEmojiPicker"
                                 class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"
-                                :class="showEmojiPicker ? 'text-[--app-accent] bg-gray-100' : 'text-gray-500'"
+                                :class="showEmojiPicker ? 'text-[var(--app-accent)] bg-gray-100' : 'text-gray-500'"
                                 v-tooltip="ctrans('Emoji')" :aria-label="ctrans('Emoji')">
                                 <FontAwesomeIcon :icon="faFaceSmile" class="text-sm" fixed-width />
                             </button>

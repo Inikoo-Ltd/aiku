@@ -89,7 +89,7 @@ const statuses = [
                     :href="backlink.target_url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="block max-w-48 truncate text-[--app-accent] underline-offset-2 hover:underline focus-visible:underline"
+                    class="block max-w-48 truncate text-[var(--app-accent)] underline-offset-2 hover:underline focus-visible:underline"
                     :title="backlink.target_url">
                     {{ backlink.target_path }}
                 </a>

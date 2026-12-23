@@ -48,7 +48,7 @@ const customFromDate = dateModel(customFrom)
 const customToDate = dateModel(customTo)
 
 const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const modeLabel = computed(() => props.compare.options.find(option => option.value === props.compare.mode)?.label)
 const buttonTooltip = computed(() => {
@@ -104,7 +104,7 @@ const apply = () => {
         <button type="button" v-tooltip="buttonTooltip" :aria-label="buttonTooltip" :aria-disabled="!compare.available" @click="toggle"
                 class="flex items-center justify-center rounded border px-2 sm:p-2"
                 :class="[
-                    compare.mode ? 'border-transparent bg-[--app-accent-soft] text-[--app-accent-deep]' : 'border-gray-300 text-gray-400',
+                    compare.mode ? 'border-transparent bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'border-gray-300 text-gray-400',
                     compare.available ? 'cursor-pointer hover:bg-gray-200' : 'cursor-not-allowed opacity-50',
                 ]">
             <LoadingIcon v-if="isLoading" class="text-lg sm:text-2xl" />

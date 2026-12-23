@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div v-if="isSearching" aria-live="polite">
-            <p class="mb-2 flex items-center gap-1.5 text-xs text-[--app-accent-strong]">
+            <p class="mb-2 flex items-center gap-1.5 text-xs text-[var(--app-accent-strong)]">
                 <LoadingIcon />
                 {{ ctrans("Looking for related tickets…") }}
             </p>
@@ -127,11 +127,11 @@ onBeforeUnmount(() => {
                 <div
                     role="button"
                     tabindex="0"
-                    class="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1.5 transition duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                    class="flex cursor-pointer items-center gap-2 rounded px-1.5 py-1.5 transition duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     @click="quickLook = similar"
                     @keydown.enter.prevent="quickLook = similar">
                     <Icon v-if="similar.type_icon" :data="similar.type_icon" class="shrink-0 text-gray-400" />
-                    <a :href="ticketRoute(similar.reference)" target="_blank" rel="noopener" class="shrink-0 font-medium text-[--app-accent-strong] hover:underline" @click.stop>{{ similar.reference }}</a>
+                    <a :href="ticketRoute(similar.reference)" target="_blank" rel="noopener" class="shrink-0 font-medium text-[var(--app-accent-strong)] hover:underline" @click.stop>{{ similar.reference }}</a>
                     <span class="min-w-0 flex-1 truncate text-gray-700">{{ similar.subject }}</span>
                     <span v-tooltip="similar.status_label" class="shrink-0"><Icon :data="similar.status_icon" /></span>
                 </div>

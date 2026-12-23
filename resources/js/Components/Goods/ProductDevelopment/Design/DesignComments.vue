@@ -98,7 +98,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                 v-for="thread in threads"
                 :key="thread.id"
                 class="space-y-2 rounded-md p-1.5 transition-colors"
-                :class="thread.id === activeId ? 'bg-[--app-accent-soft]' : ''"
+                :class="thread.id === activeId ? 'bg-[var(--app-accent-soft)]' : ''"
                 @click="emit('focus', thread.id)"
             >
                 <template v-for="comment in [thread, ...(thread.replies ?? [])]" :key="comment.id">
@@ -135,10 +135,10 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                         {{ thread.resolved_in ? ctrans("Resolved in v:version", { version: String(thread.resolved_in) }) : ctrans("Resolved") }}
                     </span>
                     <span v-else class="text-amber-700">{{ ctrans("Open") }}</span>
-                    <button v-if="data.route" type="button" class="text-gray-500 hover:text-[--app-accent] disabled:opacity-50" :disabled="updating === thread.id" @click.stop="setStatus(thread, thread.status === 'resolved' ? 'open' : 'resolved')">
+                    <button v-if="data.route" type="button" class="text-gray-500 hover:text-[var(--app-accent)] disabled:opacity-50" :disabled="updating === thread.id" @click.stop="setStatus(thread, thread.status === 'resolved' ? 'open' : 'resolved')">
                         {{ thread.status === "resolved" ? ctrans("Reopen") : ctrans("Resolve") }}
                     </button>
-                    <button v-if="data.route && replyingTo !== thread.id" type="button" class="text-gray-500 hover:text-[--app-accent]" @click.stop="replyingTo = thread.id">{{ ctrans("Reply") }}</button>
+                    <button v-if="data.route && replyingTo !== thread.id" type="button" class="text-gray-500 hover:text-[var(--app-accent)]" @click.stop="replyingTo = thread.id">{{ ctrans("Reply") }}</button>
                 </div>
                 <div v-if="data.route && replyingTo === thread.id" class="ml-8" @click.stop>
                     <ProductDevelopmentCommentComposer

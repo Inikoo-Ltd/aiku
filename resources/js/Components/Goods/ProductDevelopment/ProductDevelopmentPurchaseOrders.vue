@@ -95,7 +95,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
 
 <template>
     <div>
-        <button type="button" class="flex items-center gap-1 text-left text-gray-800 hover:text-[--app-accent]" @click="(event) => popover?.toggle(event)">
+        <button type="button" class="flex items-center gap-1 text-left text-gray-800 hover:text-[var(--app-accent)]" @click="(event) => popover?.toggle(event)">
             {{ data.rows.length === 1 ? ctrans("1 purchase order") : data.rows.length ? ctrans(":count purchase orders", { count: String(data.rows.length) }) : ctrans("Not raised yet") }}
             <FontAwesomeIcon icon="fal fa-chevron-down" class="text-xs text-gray-400" fixed-width aria-hidden="true" />
         </button>
@@ -104,9 +104,9 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                 <ul v-if="data.rows.length" class="-mx-1.5 space-y-0.5">
                     <li v-for="purchaseOrder in data.rows" :key="purchaseOrder.id" class="group flex items-center gap-1 rounded-md transition-colors hover:bg-gray-50">
                         <Link :href="route(purchaseOrder.route.name, purchaseOrder.route.parameters)" class="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2" @click="popover?.hide()">
-                            <FontAwesomeIcon icon="fal fa-clipboard-list" class="shrink-0 text-gray-400 transition-colors group-hover:text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-clipboard-list" class="shrink-0 text-gray-400 transition-colors group-hover:text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             <span class="min-w-0 flex-1">
-                                <span class="block truncate font-medium text-gray-800 transition-colors group-hover:text-[--app-accent-strong]">{{ purchaseOrder.reference }}</span>
+                                <span class="block truncate font-medium text-gray-800 transition-colors group-hover:text-[var(--app-accent-strong)]">{{ purchaseOrder.reference }}</span>
                                 <span class="block truncate text-xs text-gray-500">
                                     {{ [purchaseOrder.state, formatDate(purchaseOrder.date), purchaseOrder.linked === "manual" ? ctrans("linked by hand") : ctrans("orders this development's SKUs")].filter(Boolean).join(" · ") }}
                                 </span>

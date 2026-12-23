@@ -63,7 +63,7 @@ const stats = computed(() => [
 ])
 
 const cellClass = (state: string) => activeState.value === state
-    ? "bg-[--app-accent]/10 ring-2 ring-inset ring-[--app-accent]"
+    ? "bg-[var(--app-accent)]/10 ring-2 ring-inset ring-[var(--app-accent)]"
     : "hover:bg-gray-50"
 </script>
 

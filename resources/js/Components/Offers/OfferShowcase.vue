@@ -220,7 +220,7 @@ const trendBars = computed(() => {
                             <div v-for="(bar, idxBar) in trendBars" :key="idxBar" v-tooltip.top="bar.tooltip"
                                 class="group flex h-full min-w-0 flex-1 cursor-pointer items-end rounded-t hover:bg-gray-50">
                                 <div class="w-full rounded-t opacity-80 transition group-hover:opacity-100"
-                                    :class="activeMetric === 'redemptions' ? 'bg-[--app-accent]' : 'bg-emerald-500'"
+                                    :class="activeMetric === 'redemptions' ? 'bg-[var(--app-accent)]' : 'bg-emerald-500'"
                                     :style="{ height: bar.height }" />
                             </div>
                         </div>

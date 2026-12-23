@@ -61,7 +61,7 @@ const props = defineProps<{
 const locale = useLocaleStore()
 const organisation = computed(() => route().params.organisation as string)
 const kg = (value: number | null | undefined) => (value === null || value === undefined ? "—" : locale.number(Math.round(value * 10) / 10))
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
 
 const rows = computed(() => {

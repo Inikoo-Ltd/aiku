@@ -178,7 +178,7 @@ const getIcon = (type: string) => {
                     <li v-for="categoryBox in props.data.attachment_category_box?.public" :key="categoryBox.scope"
                         class="relative flex flex-col overflow-hidden rounded-xl border bg-gray-50 transition duration-300 ease-in-out"
                         :class="{
-                            'border-[--app-accent] ring-2 ring-[--app-accent-muted] bg-[--app-accent-soft] shadow-md': activeCategory === categoryBox.scope,
+                            'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] shadow-md': activeCategory === categoryBox.scope,
                             'cursor-pointer': editable,
                             'cursor-not-allowed': !editable,
                         }" @dragover.prevent @dragenter.prevent="activeCategory = categoryBox.scope"
@@ -254,7 +254,7 @@ const getIcon = (type: string) => {
                     <li v-for="categoryBox in props.data.attachment_category_box.private" :key="categoryBox.scope"
                         class="relative flex flex-col overflow-hidden rounded-xl border bg-gray-50 transition duration-300 ease-in-out"
                         :class="{
-                            'border-[--app-accent] ring-2 ring-[--app-accent-muted] bg-[--app-accent-soft] shadow-md': activeCategory === categoryBox.scope,
+                            'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] shadow-md': activeCategory === categoryBox.scope,
                             'cursor-pointer': editable,
                             'cursor-not-allowed': !editable,
                         }" @dragover.prevent @dragenter.prevent="activeCategory = categoryBox.scope"

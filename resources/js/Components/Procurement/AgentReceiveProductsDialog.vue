@@ -203,7 +203,7 @@ const hasProblem = computed(() => selectedLines.value.some(line => problem(line)
 
 const totalUnits = computed(() => selectedLines.value.reduce((sum, line) => sum + (quantities.value[line.id] ?? 0), 0))
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
 const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
@@ -256,8 +256,8 @@ const submit = () => {
 		:style="{ width: '60rem', maxWidth: 'calc(100vw - 2rem)' }"
 		:draggable="false"
 	>
-		<div class="mb-3 flex gap-2 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] p-3 text-sm text-gray-700">
-			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+		<div class="mb-3 flex gap-2 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3 text-sm text-gray-700">
+			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 			<p>{{ ctrans("Choose the supplier or the purchase order the goods came from, then paste or type one code and quantity in units per line. Each time you receive makes one goods receipt, with the signed delivery note photo. What you receive moves to Received; what is still missing stays in production.") }}</p>
 		</div>
 
@@ -296,7 +296,7 @@ const submit = () => {
 				<div class="flex gap-2">
 					<Button type="tertiary" :label="ctrans('Fill quantities')" :disabled="!pasted.trim() || isLoading" @click="applyPasted">
 						<template #icon>
-							<FontAwesomeIcon :icon="faMagic" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+							<FontAwesomeIcon :icon="faMagic" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 						</template>
 					</Button>
 					<Button type="tertiary" :label="ctrans('Clear')" :disabled="selectedLines.length === 0" @click="clearQuantities">
@@ -326,7 +326,7 @@ const submit = () => {
 						v-for="line in filteredLines"
 						:key="line.id"
 						class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 px-3 py-2 last:border-b-0"
-						:class="(quantities[line.id] ?? 0) > 0 ? 'bg-[--app-accent-soft]' : ''"
+						:class="(quantities[line.id] ?? 0) > 0 ? 'bg-[var(--app-accent-soft)]' : ''"
 					>
 						<div class="min-w-0 flex-1 text-sm">
 							<div class="font-medium text-gray-800">

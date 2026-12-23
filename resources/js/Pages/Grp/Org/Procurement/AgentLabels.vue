@@ -57,7 +57,7 @@ const expiryDateModel = computed<Date | null>({
     },
 })
 const datePickerPt = { pcInputText: { root: { class: "!w-40 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const orgStocks = computed(() => {
     const query = search.value.trim().toLowerCase()

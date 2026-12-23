@@ -257,7 +257,7 @@ watch(
                                         optionLabel="label"
                                         optionValue="slug"
                                         filter
-                                        class="min-w-0 flex-1 [&.p-focus]:!border-[--app-accent]"
+                                        class="min-w-0 flex-1 [&.p-focus]:!border-[var(--app-accent)]"
                                         :pt="{ label: { class: '!text-sm' } }"
                                         :aria-label="ctrans('Jump to product')"
                                         @update:modelValue="(slug: string) => slug && emits('navigate', slug)"

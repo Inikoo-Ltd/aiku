@@ -300,7 +300,7 @@ const recordErrors = (record: UploadRecord): string[] => {
                                     </a>
                                     <a v-if="upload.preview_route"
                                         :href="route(upload.preview_route.name, upload.preview_route.parameters)"
-                                        class="font-medium text-[--app-accent-strong] hover:underline">
+                                        class="font-medium text-[var(--app-accent-strong)] hover:underline">
                                         {{ ctrans('Open preview') }}
                                     </a>
                                 </div>
@@ -329,7 +329,7 @@ const recordErrors = (record: UploadRecord): string[] => {
                             </ul>
 
                             <button v-if="upload.records_route && (upload.number_success || upload.number_fails)" type="button"
-                                class="flex items-center gap-x-1 text-xs text-[--app-accent] hover:text-[--app-accent-strong] hover:underline"
+                                class="flex items-center gap-x-1 text-xs text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
                                 @click="toggleRows(upload)">
                                 {{ openRows[upload.id] ? ctrans('Hide rows') : ctrans('Show rows') }}
                                 <FontAwesomeIcon icon="fal fa-chevron-down" class="text-[10px] transition-transform"
@@ -387,7 +387,7 @@ const recordErrors = (record: UploadRecord): string[] => {
                         <button
                             v-if="!openRows[upload.id].isLoading && openRows[upload.id].meta && openRows[upload.id].meta!.current_page < openRows[upload.id].meta!.last_page"
                             type="button"
-                            class="mt-2 text-xs text-[--app-accent] hover:text-[--app-accent-strong] hover:underline"
+                            class="mt-2 text-xs text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
                             @click="loadRows(upload, openRows[upload.id].filter, openRows[upload.id].meta!.current_page + 1)">
                             {{ ctrans('Load more (:shown of :total)', { shown: String(openRows[upload.id].records.length), total: String(openRows[upload.id].meta!.total) }) }}
                         </button>

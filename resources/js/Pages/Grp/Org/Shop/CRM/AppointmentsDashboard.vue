@@ -135,7 +135,7 @@ const appointmentUrl = (appointmentId: number) =>
     <div class="space-y-5 p-4">
         <dl class="grid grid-cols-2 gap-4 lg:grid-cols-4">
             <Link v-for="stat in dashboard.stats" :key="stat.key" :href="route(stat.route.name, stat.route.parameters)"
-                class="rounded-lg border border-gray-200 bg-white px-4 py-4 transition hover:border-[--app-accent-muted] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[--app-accent]">
+                class="rounded-lg border border-gray-200 bg-white px-4 py-4 transition hover:border-[var(--app-accent-muted)] hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]">
                 <dt class="flex items-center justify-between gap-x-2 text-sm font-medium text-gray-500">
                     <span class="truncate">{{ stat.label }}</span>
                     <FontAwesomeIcon :icon="stat.icon" :class="stat.icon_class" fixed-width aria-hidden="true" />
@@ -162,7 +162,7 @@ const appointmentUrl = (appointmentId: number) =>
                         </span>
                         <div class="flex w-full flex-1 items-end">
                             <div class="w-full rounded-t"
-                                :class="day.count ? 'bg-[--app-accent]' : 'bg-gray-200'"
+                                :class="day.count ? 'bg-[var(--app-accent)]' : 'bg-gray-200'"
                                 :style="{ height: day.count ? `${Math.max(6, (day.count / busiestDayCount) * 100)}%` : '2px' }" />
                         </div>
                         <span class="mt-1 text-xs" :class="day.is_today ? 'font-semibold text-gray-700' : 'text-gray-500'">
@@ -232,7 +232,7 @@ const appointmentUrl = (appointmentId: number) =>
                             </span>
                         </div>
                         <div class="mt-1 h-1 rounded bg-gray-100">
-                            <div class="h-1 rounded bg-[--app-accent]" :style="{ width: `${share(row.total, dashboard.total)}%` }" />
+                            <div class="h-1 rounded bg-[var(--app-accent)]" :style="{ width: `${share(row.total, dashboard.total)}%` }" />
                         </div>
                     </li>
                 </ul>
@@ -251,7 +251,7 @@ const appointmentUrl = (appointmentId: number) =>
                             </span>
                         </div>
                         <div class="mt-1 h-1 rounded bg-gray-100">
-                            <div class="h-1 rounded bg-[--app-accent]" :style="{ width: `${share(source.total, dashboard.total)}%` }" />
+                            <div class="h-1 rounded bg-[var(--app-accent)]" :style="{ width: `${share(source.total, dashboard.total)}%` }" />
                         </div>
                     </li>
                 </ul>

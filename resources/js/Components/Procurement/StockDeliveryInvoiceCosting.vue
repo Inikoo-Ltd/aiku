@@ -106,7 +106,7 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)]"
 const drafts = reactive<Record<string, Draft>>({})
 const openInvoice = ref<number | null>(null)
 const busy = ref<number | null>(null)

@@ -23,8 +23,8 @@ const recommendedSize = computed(() => recommendedImageSize(activeRecommendation
 </script>
 
 <template>
-	<div class="mt-2 flex gap-2 rounded border border-[--app-accent-muted] bg-[--app-accent-soft] px-3 py-2 text-xs text-gray-700">
-		<FontAwesomeIcon icon="fal fa-info-circle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+	<div class="mt-2 flex gap-2 rounded border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-3 py-2 text-xs text-gray-700">
+		<FontAwesomeIcon icon="fal fa-info-circle" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 		<div class="space-y-0.5">
 			<div>
 				{{ ctrans("Recommended size") }}:

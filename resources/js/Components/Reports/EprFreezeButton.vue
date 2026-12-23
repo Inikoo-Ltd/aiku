@@ -48,7 +48,7 @@ const freeze = () => {
 }
 
 const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 </script>
 
 <template>

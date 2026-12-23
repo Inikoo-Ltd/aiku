@@ -280,7 +280,7 @@ const [DefineMasterValue, MasterValue] = createReusableTemplate<{ value: string 
 
     <div class="space-y-4">
         <Teleport defer :to="`#${productSettingActionsId}`">
-            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-3">
                 <div>
                     <div class="text-sm font-semibold text-gray-900">{{ ctrans("Fill in the product information") }}</div>
                     <div class="text-sm text-gray-600">

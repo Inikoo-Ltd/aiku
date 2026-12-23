@@ -178,7 +178,7 @@ const sinceLabel = (v: LiveVisitor) => {
         <div class="flex flex-wrap items-center gap-3">
             <select
                 v-model="currentGrouping"
-                class="rounded-md border-gray-300 py-1.5 pl-3 pr-9 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]"
+                class="rounded-md border-gray-300 py-1.5 pl-3 pr-9 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
             >
                 <option v-for="opt in groupingOptions" :key="opt.value" :value="opt.value">
                     {{ ctrans('Group by') }} {{ opt.label }}
@@ -190,7 +190,7 @@ const sinceLabel = (v: LiveVisitor) => {
                     v-model="searchQuery"
                     type="text"
                     :placeholder="ctrans('Search visitors')"
-                    class="rounded-md border-gray-300 py-1.5 pl-3 pr-9 text-sm focus:border-[--app-accent] focus:ring-[--app-accent] w-64"
+                    class="rounded-md border-gray-300 py-1.5 pl-3 pr-9 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)] w-64"
                 >
                 <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none">
                     <FontAwesomeIcon :icon="faSearch" class="text-gray-400" fixed-width />
@@ -260,7 +260,7 @@ const sinceLabel = (v: LiveVisitor) => {
                         :data-session="visitor.session_id"
                         class="transition-colors"
                         :class="[
-                            highlighted === visitor.session_id ? 'bg-[--app-accent-soft]' : 'hover:bg-gray-50',
+                            highlighted === visitor.session_id ? 'bg-[var(--app-accent-soft)]' : 'hover:bg-gray-50',
                             visitor.flash_until > clock ? 'flash' : '',
                         ]"
                         @mouseenter="hoveredSession = visitor.session_id"

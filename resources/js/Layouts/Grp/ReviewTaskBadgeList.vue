@@ -20,7 +20,7 @@ defineProps<{
     <div class="text-sm">
         <div class="flex items-center justify-between border-b border-gray-100 pb-2">
             <span class="font-semibold text-gray-900">{{ ctrans("To review & publish") }}</span>
-            <Link :href="tasksRoute('review')" class="text-xs text-[--app-accent-strong] hover:underline" @click="close">{{ ctrans("Open all") }}</Link>
+            <Link :href="tasksRoute('review')" class="text-xs text-[var(--app-accent-strong)] hover:underline" @click="close">{{ ctrans("Open all") }}</Link>
         </div>
         <ul v-if="review.tasks.length" class="divide-y divide-gray-50">
             <li v-for="task in review.tasks" :key="task.id">

@@ -65,7 +65,7 @@ const dateModel = (target: typeof from) =>
     })
 const fromDate = dateModel(from)
 const toDate = dateModel(to)
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 function load(period: string) {
     router.get(window.location.pathname, period === "custom" ? { period, from: from.value, to: to.value } : { period }, { preserveState: false })

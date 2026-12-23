@@ -98,8 +98,8 @@ const onHide = () => {
                 v-if="editable"
                 v-tooltip="ctrans('Add or remove colleagues')"
                 type="button"
-                class="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-gray-300 text-sm text-gray-500 transition duration-200 hover:border-[--app-accent] hover:text-[--app-accent-strong] active:!border-[--app-accent] active:!text-[--app-accent-strong]"
-                :class="isOpen && '!border-[--app-accent] !bg-[--app-accent-soft] !text-[--app-accent-strong]'"
+                class="flex h-8 w-8 items-center justify-center rounded-full border border-dashed border-gray-300 text-sm text-gray-500 transition duration-200 hover:border-[var(--app-accent)] hover:text-[var(--app-accent-strong)] active:!border-[var(--app-accent)] active:!text-[var(--app-accent-strong)]"
+                :class="isOpen && '!border-[var(--app-accent)] !bg-[var(--app-accent-soft)] !text-[var(--app-accent-strong)]'"
                 @click="popover.toggle($event)">
                 <FontAwesomeIcon :icon="pending ? 'fal fa-spinner' : 'fal fa-user-plus'" :spin="pending" fixed-width />
             </button>
@@ -117,7 +117,7 @@ const onHide = () => {
                         v-tooltip="isLocked(person.id) ? ctrans('Only the assignee or the requester can remove :name', { name: person.name }) : undefined"
                         class="flex items-center gap-2 rounded p-2 text-left transition duration-200 hover:bg-gray-100 active:!bg-gray-200 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-transparent"
                         @click="toggle(person.id)">
-                        <FontAwesomeIcon :icon="modelValue.includes(person.id) ? 'fal fa-check-square' : 'fal fa-square'" fixed-width :class="modelValue.includes(person.id) ? 'text-[--app-accent-strong]' : 'text-gray-400'" />
+                        <FontAwesomeIcon :icon="modelValue.includes(person.id) ? 'fal fa-check-square' : 'fal fa-square'" fixed-width :class="modelValue.includes(person.id) ? 'text-[var(--app-accent-strong)]' : 'text-gray-400'" />
                         <TicketUserAvatar :name="person.name" :avatar="person.avatar" size="sm" />
                         <span class="truncate">{{ person.name }}</span>
                     </button>

@@ -324,8 +324,8 @@ const submit = () => {
 		:draggable="false"
 	>
 		<p v-if="warning" class="mb-3 rounded border border-red-200 bg-red-50 p-2 text-sm font-medium text-red-700">{{ warning }}</p>
-		<div class="mb-3 flex gap-2 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] p-3 text-sm text-gray-700">
-			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+		<div class="mb-3 flex gap-2 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3 text-sm text-gray-700">
+			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 			<div class="space-y-1">
 				<p>
 					<span class="font-semibold">{{ ctrans("Unit") }}</span>: {{ ctrans("one single piece, the smallest thing we count.") }}
@@ -334,7 +334,7 @@ const submit = () => {
 				<p>{{ ctrans("Tick a purchase order to add everything still awaiting delivery on it, or open it to pick single items and how many of each. Choose whether you type the quantity in SKOs or in units. Every line shows the result in units, SKOs and cartons before you add it, and what is not added stays on the purchase order for another container.") }}</p>
 				<button
 					type="button"
-					class="flex items-center gap-1 font-semibold text-[--app-accent] hover:text-[--app-accent-strong]"
+					class="flex items-center gap-1 font-semibold text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]"
 					:aria-expanded="isListingRulesOpen"
 					@click="isListingRulesOpen = !isListingRulesOpen"
 				>
@@ -409,7 +409,7 @@ const submit = () => {
 					v-for="item in isExpanded(purchaseOrder) ? purchaseOrder.items : []"
 					:key="item.id"
 					class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-3 py-2.5 sm:grid-cols-[auto_1fr_auto]"
-					:class="isSelected(item) ? 'bg-[--app-accent-soft]' : ''"
+					:class="isSelected(item) ? 'bg-[var(--app-accent-soft)]' : ''"
 				>
 					<Checkbox :modelValue="isSelected(item)" binary class="mt-0.5" @update:modelValue="toggleItem(item)" />
 					<div class="min-w-0 text-sm">

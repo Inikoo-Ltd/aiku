@@ -666,7 +666,7 @@ onMounted(() => {
                     isSource(location) ? '[&>td]:bg-green-50' :
                     isTarget(location) ? '[&>td]:bg-blue-50' :
                     'hover:bg-gray-50',
-                    isSource(location) || isTarget(location) ? '[&>td]:sticky [&>td]:top-[--sticky-top] [&>td]:z-10' : ''
+                    isSource(location) || isTarget(location) ? '[&>td]:sticky [&>td]:top-[var(--sticky-top)] [&>td]:z-10' : ''
                 ]">
                 <td class="py-2 pl-1">
                     <FontAwesomeIcon

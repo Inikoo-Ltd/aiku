@@ -40,7 +40,7 @@ const emit = defineEmits<{ close: [] }>()
 
 const locale = useLocaleStore()
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const formatQuantity = (value: number | null) => locale.number(Math.round(Number(value ?? 0) * 1000) / 1000)

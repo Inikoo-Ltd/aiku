@@ -177,33 +177,33 @@ function commitQuantity(product: ProductCard) {
                 v-model="searchTerm"
                 type="text"
                 :placeholder="ctrans('Search products')"
-                class="w-full rounded-md border-gray-300 shadow-sm focus:border-[--app-accent] focus:ring-[--app-accent]"
+                class="w-full rounded-md border-gray-300 shadow-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
             />
         </div>
 
         <nav v-if="level !== 'search' && level !== 'cover'" class="flex flex-wrap items-center gap-2 text-sm">
-            <button class="rounded-full px-3 py-1" :class="level === 'root' ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'text-gray-500 hover:bg-gray-100'" @click="goTo({})">
+            <button class="rounded-full px-3 py-1" :class="level === 'root' ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-500 hover:bg-gray-100'" @click="goTo({})">
                 {{ ctrans("All") }} · {{ useLocaleStore().number(browseStats.products) }}
             </button>
             <template v-if="filters.department">
                 <span class="text-gray-300">/</span>
-                <button class="rounded-full px-3 py-1" :class="!filters.sub_department && !filters.family ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'text-gray-500 hover:bg-gray-100'" @click="goTo({ department: filters.department })">
+                <button class="rounded-full px-3 py-1" :class="!filters.sub_department && !filters.family ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-500 hover:bg-gray-100'" @click="goTo({ department: filters.department })">
                     {{ filterNames.department ?? filters.department }}
                 </button>
             </template>
             <template v-if="filters.sub_department">
                 <span class="text-gray-300">/</span>
-                <button class="rounded-full px-3 py-1 bg-[--app-accent-soft] text-[--app-accent-strong]" @click="goTo({ sub_department: filters.sub_department })">
+                <button class="rounded-full px-3 py-1 bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]" @click="goTo({ sub_department: filters.sub_department })">
                     {{ filterNames.sub_department ?? filters.sub_department }}
                 </button>
             </template>
             <template v-if="filters.family && level === 'family'">
                 <span class="text-gray-300">/</span>
-                <span class="rounded-full px-3 py-1 bg-[--app-accent-soft] text-[--app-accent-strong]">{{ filterNames.family ?? filters.family }}</span>
+                <span class="rounded-full px-3 py-1 bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">{{ filterNames.family ?? filters.family }}</span>
             </template>
             <template v-if="filters.collection && level === 'collection'">
                 <span class="text-gray-300">/</span>
-                <span class="rounded-full px-3 py-1 bg-[--app-accent-soft] text-[--app-accent-strong]">{{ filterNames.collection ?? filters.collection }}</span>
+                <span class="rounded-full px-3 py-1 bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">{{ filterNames.collection ?? filters.collection }}</span>
             </template>
         </nav>
 
@@ -211,14 +211,14 @@ function commitQuantity(product: ProductCard) {
             <nav class="-mb-px flex gap-6 text-sm">
                 <button
                     class="border-b-2 px-1 pb-2 font-medium"
-                    :class="browseTab === 'categories' ? 'border-[--app-accent] text-[--app-accent]' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                    :class="browseTab === 'categories' ? 'border-[var(--app-accent)] text-[var(--app-accent)]' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     @click="browseTab = 'categories'"
                 >
                     {{ level === "root" ? ctrans("Departments") : ctrans("Categories") }}
                 </button>
                 <button
                     class="border-b-2 px-1 pb-2 font-medium"
-                    :class="browseTab === 'collections' ? 'border-[--app-accent] text-[--app-accent]' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                    :class="browseTab === 'collections' ? 'border-[var(--app-accent)] text-[var(--app-accent)]' : 'border-transparent text-gray-500 hover:text-gray-700'"
                     @click="browseTab = 'collections'"
                 >
                     {{ ctrans("Collections") }}
@@ -337,7 +337,7 @@ function commitQuantity(product: ProductCard) {
                             <button
                                 type="button"
                                 class="cursor-pointer rounded-md border border-dashed px-2 py-1 text-xs font-medium tabular-nums"
-                                :class="product.recommended_quantity ? 'border-[--app-accent-muted] text-[--app-accent] hover:bg-[--app-accent-soft]' : 'border-gray-200 text-gray-400 hover:bg-gray-50'"
+                                :class="product.recommended_quantity ? 'border-[var(--app-accent-muted)] text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]' : 'border-gray-200 text-gray-400 hover:bg-gray-50'"
                                 :title="ctrans('Suggested order, click to fill')"
                                 @click="setQuantity(product, product.recommended_quantity ?? 0)"
                             >
@@ -381,7 +381,7 @@ function commitQuantity(product: ProductCard) {
                             <button
                                 v-if="product.order_history.length > HISTORY_PREVIEW"
                                 type="button"
-                                class="w-full border-t border-gray-100 px-2 py-1 text-left text-[--app-accent] hover:bg-[--app-accent-soft]"
+                                class="w-full border-t border-gray-100 px-2 py-1 text-left text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]"
                                 @click="expandedHistory[product.id] = !expandedHistory[product.id]"
                             >
                                 {{ expandedHistory[product.id]

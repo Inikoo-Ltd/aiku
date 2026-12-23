@@ -120,10 +120,10 @@ const confirm = useConfirm()
 const confirmGroup = 'overtime-types'
 const deletingOvertimeTypeId = ref<number | null>(null)
 
-const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
-const inputFocusClass = 'focus:!border-[--app-accent]'
+const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
+const inputFocusClass = 'focus:!border-[var(--app-accent)]'
 const checkboxAccentClass =
-    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[--app-accent] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[--app-accent] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[--app-accent-text]'
+    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]'
 
 const optionLabel = (options: { value: string; label: string }[], value: string): string =>
     options.find((option) => option.value === value)?.label ?? value
@@ -208,7 +208,7 @@ const modalTitle = computed(() =>
             <div class="flex justify-end gap-2">
                 <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(item)">
                     <template #icon>
-                        <FontAwesomeIcon :icon="faPencil" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon :icon="faPencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
                 <Button
@@ -263,7 +263,7 @@ const modalTitle = computed(() =>
                     <input
                         v-model="form.color"
                         type="color"
-                        class="mt-1 block w-full h-9 rounded-md border border-gray-300 p-1 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]"
+                        class="mt-1 block w-full h-9 rounded-md border border-gray-300 p-1 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                     />
                     <div v-if="form.errors.color" class="mt-1 text-sm text-red-600">
                         {{ form.errors.color }}

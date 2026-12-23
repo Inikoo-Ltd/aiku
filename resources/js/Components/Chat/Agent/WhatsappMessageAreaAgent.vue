@@ -1447,8 +1447,8 @@ onUnmounted(() => {
 
         <!-- Footer: Takeover banner for team chats -->
         <footer v-else-if="!isMyChat" class="px-3 py-3 bg-white border-t">
-            <div class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-[--app-accent-soft] border border-[--app-accent-muted]">
-                <div class="text-xs text-[--app-accent-strong]">
+            <div class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg bg-[var(--app-accent-soft)] border border-[var(--app-accent-muted)]">
+                <div class="text-xs text-[var(--app-accent-strong)]">
                     <span class="font-semibold">{{ session?.assigned_agent?.name }}</span>
                     {{ ctrans(' is handling this chat') }}
                 </div>

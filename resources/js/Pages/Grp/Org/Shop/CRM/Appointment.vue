@@ -141,16 +141,16 @@ const statusMessage = computed(() => ({
                     <h2 class="mb-4 text-sm font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Visitor") }}</h2>
                     <div class="flex items-center gap-2">
                         <span class="text-lg font-semibold text-gray-900">{{ appointment.contact_name }}</span>
-                        <span v-if="appointment.visitor" class="rounded border border-[--app-accent-muted] bg-[--app-accent-soft] px-1.5 py-px text-xs text-gray-700">{{ appointment.visitor.label }}</span>
+                        <span v-if="appointment.visitor" class="rounded border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-1.5 py-px text-xs text-gray-700">{{ appointment.visitor.label }}</span>
                     </div>
-                    <Link v-if="appointment.visitor" :href="route(appointment.visitor.route.name, appointment.visitor.route.parameters)" class="mt-1 inline-block text-sm text-[--app-accent] hover:underline">
+                    <Link v-if="appointment.visitor" :href="route(appointment.visitor.route.name, appointment.visitor.route.parameters)" class="mt-1 inline-block text-sm text-[var(--app-accent)] hover:underline">
                         {{ ctrans("Open :type", { type: appointment.visitor.label.toLowerCase() }) }} →
                     </Link>
 
                     <ul class="mt-4 space-y-2 text-sm">
                         <li v-if="appointment.email" class="flex gap-2">
                             <FontAwesomeIcon icon="fal fa-envelope" class="mt-0.5 text-gray-400" fixed-width aria-hidden="true" />
-                            <a :href="`mailto:${appointment.email}`" class="text-[--app-accent] hover:underline">{{ appointment.email }}</a>
+                            <a :href="`mailto:${appointment.email}`" class="text-[var(--app-accent)] hover:underline">{{ appointment.email }}</a>
                         </li>
                         <li v-if="appointment.email && (appointment.reminder_sent_at || (appointment.state === 'accepted' && !appointment.is_past))" class="flex gap-2 text-gray-500">
                             <FontAwesomeIcon icon="fal fa-bell" class="mt-0.5 text-gray-400" fixed-width aria-hidden="true" />
@@ -159,7 +159,7 @@ const statusMessage = computed(() => ({
                         </li>
                         <li v-if="appointment.phone" class="flex flex-wrap items-center gap-2">
                             <FontAwesomeIcon icon="fal fa-phone" class="text-gray-400" fixed-width aria-hidden="true" />
-                            <a :href="`tel:${appointment.phone}`" class="text-[--app-accent] hover:underline">{{ appointment.phone }}</a>
+                            <a :href="`tel:${appointment.phone}`" class="text-[var(--app-accent)] hover:underline">{{ appointment.phone }}</a>
                             <a v-if="appointment.whatsapp_url" :href="appointment.whatsapp_url" target="_blank" rel="noopener"
                                 class="inline-flex items-center gap-1 rounded-md border border-green-500 px-2 py-0.5 text-xs font-medium text-green-700 hover:bg-green-50">
                                 <FontAwesomeIcon :icon="faWhatsapp" fixed-width aria-hidden="true" /> {{ ctrans("Call on WhatsApp") }}
@@ -167,12 +167,12 @@ const statusMessage = computed(() => ({
                         </li>
                         <li v-if="appointment.appointment_type.media === 'zoom'" class="flex flex-wrap items-center gap-2">
                             <FontAwesomeIcon icon="fal fa-video" class="text-gray-400" fixed-width aria-hidden="true" />
-                            <a v-if="appointment.zoom_join_url" :href="appointment.zoom_join_url" target="_blank" rel="noopener" class="break-all text-[--app-accent] hover:underline">{{ appointment.zoom_join_url }}</a>
+                            <a v-if="appointment.zoom_join_url" :href="appointment.zoom_join_url" target="_blank" rel="noopener" class="break-all text-[var(--app-accent)] hover:underline">{{ appointment.zoom_join_url }}</a>
                             <span v-else class="text-gray-500">{{ ctrans("The Zoom meeting is created when the appointment is accepted") }}</span>
                         </li>
                         <li v-if="appointment.appointment_type.media === 'google_meet'" class="flex flex-wrap items-center gap-2">
                             <FontAwesomeIcon icon="fal fa-video" class="text-gray-400" fixed-width aria-hidden="true" />
-                            <a v-if="appointment.google_meet_join_url" :href="appointment.google_meet_join_url" target="_blank" rel="noopener" class="break-all text-[--app-accent] hover:underline">{{ appointment.google_meet_join_url }}</a>
+                            <a v-if="appointment.google_meet_join_url" :href="appointment.google_meet_join_url" target="_blank" rel="noopener" class="break-all text-[var(--app-accent)] hover:underline">{{ appointment.google_meet_join_url }}</a>
                             <span v-else class="text-gray-500">{{ ctrans("The Google Meet is created when the appointment is written into the shop's Google Calendar") }}</span>
                         </li>
                         <li v-if="appointment.appointment_type.meeting_mode === 'store_visit'" class="flex gap-2">

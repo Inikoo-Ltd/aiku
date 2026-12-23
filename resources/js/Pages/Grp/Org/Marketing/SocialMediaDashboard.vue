@@ -236,7 +236,7 @@ const compareDate = (key: 'from' | 'to') => computed<Date | null>({
 const compareFrom = compareDate('from')
 const compareTo = compareDate('to')
 const datePickerPt = { pcInputText: { root: { class: '!w-32 !py-1 !text-xs' } } }
-const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
+const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
 
 const comparedIsEmpty = computed(() => {
     const p = props.performance?.kpis.previous
@@ -720,7 +720,7 @@ const uploadInformation = ctrans('Upload the CSV or Excel exports from Meta Busi
                 <Button icon="fal fa-file-export" :label="ctrans('Export posts')" type="tertiary" />
             </a>
             <Button v-if="meta_sync?.length" icon="fal fa-sync-alt" :label="ctrans('Sync from Meta')" type="tertiary" data-test="social-sync-open" @click="isSyncOpen = true">
-                <template #icon><FontAwesomeIcon icon="fal fa-sync-alt" :spin="anyRunning" class="text-[--app-accent]" fixed-width /></template>
+                <template #icon><FontAwesomeIcon icon="fal fa-sync-alt" :spin="anyRunning" class="text-[var(--app-accent)]" fixed-width /></template>
             </Button>
             <Button v-if="uploadShopOptions.length" icon="fal fa-upload" :label="ctrans('Import export')" type="tertiary" @click="startUpload" />
         </template>
@@ -1343,7 +1343,7 @@ const uploadInformation = ctrans('Upload the CSV or Excel exports from Meta Busi
                 </div>
                 <div class="shrink-0">
                     <Button v-if="isSetUp(shop)" :label="syncLabel(shop)" type="tertiary" size="s" :disabled="shop.running || isCoolingDown(shop)" v-tooltip="isCoolingDown(shop) ? ctrans('A brand can sync again :minutes minutes after its last sync, so Meta\'s rate limit is not spent twice', { minutes: 10 }) : undefined" :data-test="'social-sync-' + shop.slug" @click="syncShop(shop)">
-                        <template #icon><FontAwesomeIcon icon="fal fa-sync-alt" :spin="shop.running" class="text-[--app-accent]" fixed-width /></template>
+                        <template #icon><FontAwesomeIcon icon="fal fa-sync-alt" :spin="shop.running" class="text-[var(--app-accent)]" fixed-width /></template>
                     </Button>
                     <span v-else-if="!shop.can_edit" class="text-xs text-gray-500" data-test="social-sync-ask-admin">{{ ctrans('Ask an admin of this brand to set it up') }}</span>
                     <a v-else :href="route(shop.edit_route.name, shop.edit_route.parameters)" class="inline-flex">
@@ -1356,7 +1356,7 @@ const uploadInformation = ctrans('Upload the CSV or Excel exports from Meta Busi
         </ul>
         <div v-if="syncShops.filter(isSetUp).length > 1" class="mt-3 flex justify-end">
             <Button :label="ctrans('Sync all set-up brands')" type="tertiary" :disabled="anyRunning" @click="syncAll">
-                <template #icon><FontAwesomeIcon icon="fal fa-sync-alt" class="text-[--app-accent]" fixed-width /></template>
+                <template #icon><FontAwesomeIcon icon="fal fa-sync-alt" class="text-[var(--app-accent)]" fixed-width /></template>
             </Button>
         </div>
     </Dialog>

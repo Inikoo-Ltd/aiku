@@ -67,7 +67,7 @@ const display = (value: unknown): string => {
                         :target="records[index]?.url ? '_blank' : undefined"
                         :rel="records[index]?.url ? 'noopener' : undefined"
                         class="inline-flex items-center gap-1 rounded border border-gray-200 px-1.5 py-0.5 text-xs font-medium text-gray-600"
-                        :class="{ 'transition-colors hover:border-[--app-accent] hover:text-[--app-accent]': records[index]?.url }"
+                        :class="{ 'transition-colors hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]': records[index]?.url }"
                     >
                         <FontAwesomeIcon :icon="records[index]?.icon ?? 'fal fa-box'" :class="{ hidden: !records[index] }" fixed-width aria-hidden="true" />
                         {{ entry.record }}
@@ -94,7 +94,7 @@ const display = (value: unknown): string => {
             :href="fullHistoryUrl"
             target="_blank"
             rel="noopener"
-            class="mt-2 inline-block rounded px-1.5 py-0.5 text-sm font-medium text-[--app-accent] transition-colors hover:bg-[--app-accent-soft]"
+            class="mt-2 inline-block rounded px-1.5 py-0.5 text-sm font-medium text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)]"
         >
             {{ ctrans("Open full history") }} →
         </a>

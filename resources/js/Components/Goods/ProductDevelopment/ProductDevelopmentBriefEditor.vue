@@ -170,7 +170,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
         <section class="rounded-lg border border-gray-200 bg-white px-4 py-4">
             <div class="mb-2 flex items-center justify-between gap-2">
                 <h3 class="text-sm font-semibold text-gray-900">{{ ctrans("General brief") }}</h3>
-                <button v-if="editor.can_edit && !editingGeneral" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]" :aria-label="ctrans('Edit the general brief')" @click="editGeneralBrief">
+                <button v-if="editor.can_edit && !editingGeneral" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit the general brief')" @click="editGeneralBrief">
                     <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                 </button>
             </div>
@@ -190,7 +190,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
 
             <div v-if="editingGeneral || editor.references.length" class="mt-3 rounded-md border border-dashed border-gray-300 px-3 py-3">
                 <div v-if="editingGeneral" class="flex flex-wrap items-center gap-3">
-                    <FontAwesomeIcon icon="fal fa-paperclip" class="text-lg text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-paperclip" class="text-lg text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     <div class="min-w-0 flex-1">
                         <div class="text-sm text-gray-900">{{ ctrans("Attach files") }} <span class="text-xs text-gray-400">{{ ctrans("(optional)") }}</span></div>
                         <div class="text-xs text-gray-500">{{ ctrans("A concept, mood board or other reference for the designer: PDF, image or video.") }}</div>
@@ -203,7 +203,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
                 <ul v-if="editor.references.length" class="mt-2 space-y-1.5">
                     <li v-for="file in editor.references" :key="file.id" class="flex items-center gap-2 rounded-md bg-gray-50 px-2.5 py-1.5 text-sm">
                         <FontAwesomeIcon :icon="fileIcon(file)" :class="fileIcon(file) === 'fas fa-file-pdf' ? 'text-red-500' : 'text-gray-500'" fixed-width aria-hidden="true" />
-                        <button type="button" class="min-w-0 flex-1 truncate text-left text-gray-800 hover:text-[--app-accent]" @click="openPreview(editor.references, file)">{{ file.name }}</button>
+                        <button type="button" class="min-w-0 flex-1 truncate text-left text-gray-800 hover:text-[var(--app-accent)]" @click="openPreview(editor.references, file)">{{ file.name }}</button>
                         <span class="shrink-0 text-xs tabular-nums text-gray-400">{{ formatSize(file.size) }}</span>
                         <a v-if="file.url" :href="file.url" class="flex h-7 w-7 items-center justify-center rounded text-gray-500 hover:bg-gray-100" v-tooltip="ctrans('Download')" :aria-label="ctrans('Download')">
                             <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />
@@ -248,7 +248,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
                         <button
                             v-if="editingProduct === product.id && editor.routes.upload"
                             type="button"
-                            class="flex h-14 w-14 items-center justify-center rounded-md border border-dashed border-gray-300 text-gray-400 hover:border-[--app-accent] hover:text-[--app-accent]"
+                            class="flex h-14 w-14 items-center justify-center rounded-md border border-dashed border-gray-300 text-gray-400 hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]"
                             v-tooltip="ctrans('Add reference images')"
                             :aria-label="ctrans('Add reference images')"
                             @click="pickImages(product.id)"
@@ -269,7 +269,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
                     </div>
                     <div v-else class="flex items-start gap-2">
                         <p class="min-w-0 flex-1 whitespace-pre-line text-sm" :class="product.brief ? 'text-gray-800' : 'text-gray-400'">{{ product.brief || ctrans("No product brief yet") }}</p>
-                        <button v-if="product.brief_route" type="button" class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]" :aria-label="ctrans('Edit the brief of :sku', { sku: product.code })" @click="editProductBrief(product)">
+                        <button v-if="product.brief_route" type="button" class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit the brief of :sku', { sku: product.code })" @click="editProductBrief(product)">
                             <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                         </button>
                     </div>

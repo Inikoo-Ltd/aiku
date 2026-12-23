@@ -55,7 +55,7 @@ const fromIsoDate = (iso: string): Date => {
 	return new Date(year, month - 1, day)
 }
 const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const location = computed(() => props.batchCount.locations.find((candidate) => candidate.location_org_stock_id === locationOrgStockId.value) ?? null)
 const total = computed(() => counted.value.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0) + (Number(withoutBatch.value) || 0))

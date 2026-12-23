@@ -125,7 +125,7 @@ const openBucket = (event: Event, item: (typeof stockItems.value)[number]) => {
 						v-for="item in stockItems"
 						:key="item.key"
 						type="button"
-						class="h-full cursor-pointer transition-opacity hover:opacity-75 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[--app-accent]"
+						class="h-full cursor-pointer transition-opacity hover:opacity-75 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--app-accent)]"
 						:class="item.color"
 						:style="{ width: stockPercentage(overview.totals.stock_health, item.key) + '%' }"
 						:aria-label="`${item.label}: ${overview.totals.stock_health[item.key]}`"
@@ -138,7 +138,7 @@ const openBucket = (event: Event, item: (typeof stockItems.value)[number]) => {
 						v-for="item in stockItems"
 						:key="item.key"
 						type="button"
-						class="-mx-1 flex flex-col rounded px-1 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+						class="-mx-1 flex flex-col rounded px-1 text-left transition-colors hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
 						v-tooltip="item.help"
 						@click="openBucket($event, item)"
 					>
@@ -153,7 +153,7 @@ const openBucket = (event: Event, item: (typeof stockItems.value)[number]) => {
 			<ul v-if="overview.organisations.length > 0" class="divide-y divide-gray-100 border-t border-gray-100 text-xs">
 				<li v-for="org in overview.organisations" :key="org.slug" class="group flex items-center gap-x-3 px-4 py-2 hover:bg-gray-50 transition-colors">
 					<span class="w-1/3 truncate font-medium">
-						<Link v-if="organisationHref(org)" :href="organisationHref(org)!" class="text-gray-800 group-hover:text-[--app-accent] hover:underline">{{ org.name }}</Link>
+						<Link v-if="organisationHref(org)" :href="organisationHref(org)!" class="text-gray-800 group-hover:text-[var(--app-accent)] hover:underline">{{ org.name }}</Link>
 						<span v-else class="text-gray-800">{{ org.name }}</span>
 					</span>
 					<div class="flex h-2 flex-1 overflow-hidden rounded-full bg-gray-100">
@@ -175,7 +175,7 @@ const openBucket = (event: Event, item: (typeof stockItems.value)[number]) => {
 							/>
 						</template>
 					</div>
-					<Link v-if="organisationHref(org)" :href="organisationHref(org)!" class="w-12 text-right tabular-nums text-gray-700 hover:text-[--app-accent] hover:underline">
+					<Link v-if="organisationHref(org)" :href="organisationHref(org)!" class="w-12 text-right tabular-nums text-gray-700 hover:text-[var(--app-accent)] hover:underline">
 						{{ locale.numberShort(stockTotal(org.stock_health)) }}
 					</Link>
 					<span v-else class="w-12 text-right tabular-nums text-gray-700">{{ locale.numberShort(stockTotal(org.stock_health)) }}</span>
@@ -192,7 +192,7 @@ const openBucket = (event: Event, item: (typeof stockItems.value)[number]) => {
 					v-tooltip="ctrans('All organisations together')"
 				>
 					<span class="inline-block h-2.5 w-2.5 rounded-full" :class="selectedBucket.color" />
-					<span class="font-semibold text-gray-800 group-hover/head:text-[--app-accent]">{{ selectedBucket.label }}</span>
+					<span class="font-semibold text-gray-800 group-hover/head:text-[var(--app-accent)]">{{ selectedBucket.label }}</span>
 					<span class="ml-auto tabular-nums text-gray-500">{{ locale.number(overview.totals.stock_health[selectedBucket.key]) }}</span>
 					<FontAwesomeIcon icon="fal fa-chevron-right" class="text-gray-300" fixed-width aria-hidden="true" />
 				</Link>
@@ -207,7 +207,7 @@ const openBucket = (event: Event, item: (typeof stockItems.value)[number]) => {
 						<Link
 							v-if="organisation.href"
 							:href="organisation.href"
-							class="flex items-center gap-x-2 rounded px-1 py-1.5 text-gray-700 hover:bg-gray-50 hover:text-[--app-accent]"
+							class="flex items-center gap-x-2 rounded px-1 py-1.5 text-gray-700 hover:bg-gray-50 hover:text-[var(--app-accent)]"
 						>
 							<span class="truncate">{{ organisation.name }}</span>
 							<span class="ml-auto tabular-nums">{{ locale.number(organisation.count) }}</span>

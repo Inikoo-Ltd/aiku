@@ -200,7 +200,7 @@ const ticketTiles = computed(() => [
 
         <div v-else class="grid gap-4 lg:grid-cols-5 [&>*]:min-w-0">
             <div class="lg:col-span-3 bg-white rounded-lg shadow-sm border border-gray-300 overflow-hidden">
-                <h3 class="bg-[--app-accent] text-[--app-accent-text] font-semibold px-4 py-2.5">{{ ctrans("New ticket") }}</h3>
+                <h3 class="bg-[var(--app-accent)] text-[var(--app-accent-text)] font-semibold px-4 py-2.5">{{ ctrans("New ticket") }}</h3>
                 <div class="p-4">
                     <TicketForm :store-route="storeRoute" :priorities="priorities" :kinds="kinds" :types="types" :modules="modules" />
                 </div>

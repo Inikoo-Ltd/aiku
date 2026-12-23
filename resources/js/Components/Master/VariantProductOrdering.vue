@@ -112,7 +112,7 @@ const followMaster = () => save({ follow_master_variant_order: true }, ctrans("T
                     <div v-else class="text-sm font-medium">{{ item.code }}</div>
                     <div class="truncate text-xs text-gray-400">{{ item.name }}</div>
                 </div>
-                <span v-if="item.option_label" class="shrink-0 rounded-full border border-[--app-accent] bg-[--app-accent-soft] px-2.5 py-0.5 text-xs font-medium text-[--app-accent-strong]">
+                <span v-if="item.option_label" class="shrink-0 rounded-full border border-[var(--app-accent)] bg-[var(--app-accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--app-accent-strong)]">
                     {{ item.option_label }}
                 </span>
                 <span v-if="item.unit" class="hidden shrink-0 text-xs text-gray-500 sm:inline">{{ item.unit }}</span>
@@ -129,7 +129,7 @@ const followMaster = () => save({ follow_master_variant_order: true }, ctrans("T
                     <span v-else class="text-xs text-gray-400">{{ item.code }}</span>
                 </div>
                 <div class="line-clamp-2 text-sm font-medium">{{ item.name }}</div>
-                <div v-if="item.option_label" class="mt-1 text-xs font-medium text-[--app-accent-strong]">{{ item.option_label }}</div>
+                <div v-if="item.option_label" class="mt-1 text-xs font-medium text-[var(--app-accent-strong)]">{{ item.option_label }}</div>
             </template>
             <template #before-button-list>
                 <Button

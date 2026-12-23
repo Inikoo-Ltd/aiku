@@ -141,7 +141,7 @@ const throttledValue = throttle((newValue) => {
                                 <Link
                                     v-if="upload.report_route?.name"
                                     :href="route(upload.report_route.name, upload.report_route.parameters)"
-                                    class="self-center text-[--app-accent] hover:text-[--app-accent-strong] hover:underline"
+                                    class="self-center text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
                                     @click="closeModal"
                                 >
                                     {{ ctrans('See this upload in the upload history') }}
@@ -149,7 +149,7 @@ const throttledValue = throttle((newValue) => {
                                 <Link
                                     v-else-if="upload.show_route?.name"
                                     :href="route(upload.show_route.name, upload.show_route.parameters)"
-                                    class="self-center text-[--app-accent] hover:text-[--app-accent-strong] hover:underline"
+                                    class="self-center text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
                                 >
                                     {{ ctrans('See every row of this upload') }}
                                 </Link>

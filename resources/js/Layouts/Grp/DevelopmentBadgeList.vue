@@ -57,7 +57,7 @@ const formatDate = (date: string) => useFormatTime(date, { formatTime: "d MMM" }
     <div class="w-full text-sm">
         <div class="mb-2 flex items-center justify-between">
             <span class="font-semibold">{{ ctrans("Developments waiting on me") }}</span>
-            <Link :href="route('grp.product_developments.waiting_on_me')" class="text-xs text-[--app-accent-strong] hover:underline" @click="close()">{{ ctrans("Open") }}</Link>
+            <Link :href="route('grp.product_developments.waiting_on_me')" class="text-xs text-[var(--app-accent-strong)] hover:underline" @click="close()">{{ ctrans("Open") }}</Link>
         </div>
 
         <div v-if="isLoading && !rows.length" class="space-y-1.5">
@@ -72,7 +72,7 @@ const formatDate = (date: string) => useFormatTime(date, { formatTime: "d MMM" }
         <ul v-else>
             <li v-for="(row, index) in rows" :key="index">
                 <Link :href="route(row.route.name, row.route.parameters)" class="flex items-center gap-2 rounded px-1 py-1.5 hover:bg-gray-50" @click="close()">
-                    <FontAwesomeIcon :icon="kindIcon[row.kind]" class="shrink-0 text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon :icon="kindIcon[row.kind]" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     <span class="min-w-0 flex-1">
                         <span class="block truncate text-gray-800">{{ row.label }}</span>
                         <span class="block truncate text-xs text-gray-500">{{ [row.development.code, row.role_label].filter(Boolean).join(" · ") }}</span>
@@ -84,7 +84,7 @@ const formatDate = (date: string) => useFormatTime(date, { formatTime: "d MMM" }
             </li>
         </ul>
 
-        <Link v-if="total > rows.length" :href="route('grp.product_developments.waiting_on_me')" class="mt-1 block border-t border-gray-100 pt-2 text-center text-xs text-[--app-accent-strong] hover:underline" @click="close()">
+        <Link v-if="total > rows.length" :href="route('grp.product_developments.waiting_on_me')" class="mt-1 block border-t border-gray-100 pt-2 text-center text-xs text-[var(--app-accent-strong)] hover:underline" @click="close()">
             {{ ctrans("See all :count", { count: String(total) }) }}
         </Link>
     </div>

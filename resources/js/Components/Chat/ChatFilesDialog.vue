@@ -268,7 +268,7 @@ const pictureIndex = (item: ChatFile): number => pictures.value.findIndex((pictu
                 <div v-if="showPictures" class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                     <button v-for="item in pictures" :key="item.id" type="button"
                         class="group flex flex-col gap-1 text-left" @click="openIndex = pictureIndex(item)">
-                        <span class="block aspect-square overflow-hidden rounded-lg border border-gray-200 bg-gray-50 group-hover:border-[--app-accent-muted]">
+                        <span class="block aspect-square overflow-hidden rounded-lg border border-gray-200 bg-gray-50 group-hover:border-[var(--app-accent-muted)]">
                             <img :src="sourceOf(item.thumbnail) ?? undefined" :alt="item.file_name ?? ''" loading="lazy"
                                 class="h-full w-full object-cover" />
                         </span>

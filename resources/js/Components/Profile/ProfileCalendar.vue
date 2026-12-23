@@ -109,17 +109,17 @@ const daysWithEntries = computed(() => (calendar.value?.weeks ?? []).flat().filt
                 <div class="flex flex-wrap items-center gap-2">
                     <Button type="tertiary" :label="ctrans('Previous')" :loading="loadingMonth === calendar.previous" @click="goTo(calendar.previous)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-chevron-left" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-chevron-left" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button type="tertiary" :label="ctrans('Today')" :disabled="calendar.month === calendar.current" :loading="loadingMonth === calendar.current" @click="goTo(calendar.current)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-calendar-day" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-calendar-day" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button type="tertiary" :label="ctrans('Next')" :loading="loadingMonth === calendar.next" @click="goTo(calendar.next)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                 </div>
@@ -136,7 +136,7 @@ const daysWithEntries = computed(() => (calendar.value?.weeks ?? []).flat().filt
                     v-for="item in kinds"
                     :key="item.kind"
                     type="button"
-                    class="flex items-center gap-1.5 rounded-full border px-3 py-1 focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                    class="flex items-center gap-1.5 rounded-full border px-3 py-1 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                     :class="hidden[item.kind] ? 'border-gray-200 bg-white text-gray-400' : kindClass[item.kind]"
                     :aria-pressed="!hidden[item.kind]"
                     @click="hidden[item.kind] = !hidden[item.kind]">
@@ -163,7 +163,7 @@ const daysWithEntries = computed(() => (calendar.value?.weeks ?? []).flat().filt
                         <div class="mb-1 flex justify-end">
                             <span
                                 class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums"
-                                :class="day.is_today ? 'bg-[--app-accent] font-semibold text-[--app-accent-text]' : day.in_month ? 'text-gray-700' : 'text-gray-400'">
+                                :class="day.is_today ? 'bg-[var(--app-accent)] font-semibold text-[var(--app-accent-text)]' : day.in_month ? 'text-gray-700' : 'text-gray-400'">
                                 {{ day.day }}
                             </span>
                         </div>
@@ -172,7 +172,7 @@ const daysWithEntries = computed(() => (calendar.value?.weeks ?? []).flat().filt
                                 <Link
                                     :href="entry.url"
                                     v-tooltip="tooltip(entry)"
-                                    class="block truncate rounded border px-1.5 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block truncate rounded border px-1.5 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="entryClass(entry)">
                                     <FontAwesomeIcon :icon="kindIcon(entry.kind)" fixed-width aria-hidden="true" />
                                     <span v-if="entry.time" class="font-semibold tabular-nums">{{ entry.time }}</span>
@@ -190,12 +190,12 @@ const daysWithEntries = computed(() => (calendar.value?.weeks ?? []).flat().filt
                 </p>
                 <ul v-else class="space-y-3">
                     <li v-for="day in daysWithEntries" :key="day.date" class="rounded-lg border border-gray-200 bg-white p-3">
-                        <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[--app-accent]' : 'text-gray-700'">
+                        <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[var(--app-accent)]' : 'text-gray-700'">
                             {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }}
                         </div>
                         <ul class="space-y-1">
                             <li v-for="entry in visible(day.entries)" :key="entry.key">
-                                <Link :href="entry.url" class="block rounded border px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[--app-accent]" :class="entryClass(entry)">
+                                <Link :href="entry.url" class="block rounded border px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]" :class="entryClass(entry)">
                                     <FontAwesomeIcon :icon="kindIcon(entry.kind)" fixed-width aria-hidden="true" />
                                     <span v-if="entry.time" class="font-semibold tabular-nums">{{ entry.time }}</span>
                                     {{ entry.title }}

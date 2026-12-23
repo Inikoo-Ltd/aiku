@@ -226,15 +226,15 @@ const stateHelp: Record<string, string> = {
                 </div>
                 <DeltaBadge v-if="previous" class="mt-1" :current="data.totals.buyers" :previous="previous.totals.buyers" :format="locale.number" />
             </div>
-            <div class="rounded-xl bg-[--app-accent-soft] ring-1 ring-[--app-accent-muted] p-5">
-                <div class="text-xs text-[--app-accent-deep]">{{ ctrans("Brought by ads") }}</div>
-                <div class="mt-1 flex items-baseline gap-2 tabular-nums text-[--app-accent-deep]">
+            <div class="rounded-xl bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)] p-5">
+                <div class="text-xs text-[var(--app-accent-deep)]">{{ ctrans("Brought by ads") }}</div>
+                <div class="mt-1 flex items-baseline gap-2 tabular-nums text-[var(--app-accent-deep)]">
                     <span class="text-3xl font-semibold">{{ pct(data.totals.paid_registrations, data.totals.registrations) }}</span>
                     <span class="text-sm">{{ locale.number(data.totals.paid_buyers) }} {{ ctrans("buyers") }}</span>
                 </div>
                 <DeltaBadge v-if="previous" class="mt-1" :current="share(data.totals.paid_registrations, data.totals.registrations)" :previous="previousShare('paid_registrations', 'registrations')" :format="percentText" />
             </div>
-            <div class="rounded-xl bg-[--app-accent] p-5 text-[--app-accent-text]">
+            <div class="rounded-xl bg-[var(--app-accent)] p-5 text-[var(--app-accent-text)]">
                 <div class="text-xs opacity-90">{{ ctrans("Paid CAC") }}</div>
                 <div class="mt-1 flex items-center gap-2">
                     <span class="text-3xl font-semibold tabular-nums">{{ data.totals.paid_cac !== null ? money(data.totals.paid_cac) : "—" }}</span>
@@ -472,8 +472,8 @@ const stateHelp: Record<string, string> = {
                                 <td v-for="cell in row.cells" :key="cell.days" v-tooltip="stateHelp[cell.state]"
                                     class="h-12 rounded-lg text-center font-medium tabular-nums"
                                     :class="{
-                                        'bg-[--app-accent] text-[--app-accent-text]': cell.state === 'final',
-                                        'bg-[--app-accent-soft] text-[--app-accent-deep]': cell.state === 'growing',
+                                        'bg-[var(--app-accent)] text-[var(--app-accent-text)]': cell.state === 'final',
+                                        'bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]': cell.state === 'growing',
                                         'border-2 border-dashed border-gray-200': cell.state === 'not_yet',
                                     }">
                                     {{ cell.state !== "not_yet" && cell.revenue_per_buyer !== null ? money(cell.revenue_per_buyer) : "" }}
@@ -483,8 +483,8 @@ const stateHelp: Record<string, string> = {
                     </table>
                 </div>
                 <div class="mt-2 flex flex-wrap gap-4 text-xs text-gray-600">
-                    <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-[--app-accent]" />{{ ctrans("Final") }}</span>
-                    <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-[--app-accent-soft] ring-1 ring-[--app-accent-muted]" />{{ ctrans("Growing") }}</span>
+                    <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-[var(--app-accent)]" />{{ ctrans("Final") }}</span>
+                    <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)]" />{{ ctrans("Growing") }}</span>
                     <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm border-2 border-dashed border-gray-300" />{{ ctrans("Not yet") }}</span>
                 </div>
             </section>

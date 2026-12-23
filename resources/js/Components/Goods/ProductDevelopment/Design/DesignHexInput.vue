@@ -59,7 +59,7 @@ function toggle(event: Event) {
     <div class="flex items-center gap-2">
         <button
             type="button"
-            class="h-8 w-8 shrink-0 rounded-md border border-gray-300 shadow-inner transition-shadow hover:ring-2 hover:ring-[--app-accent-muted]"
+            class="h-8 w-8 shrink-0 rounded-md border border-gray-300 shadow-inner transition-shadow hover:ring-2 hover:ring-[var(--app-accent-muted)]"
             :style="{ backgroundColor: model }"
             :aria-label="ctrans('Choose a colour')"
             @click="toggle"

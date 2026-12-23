@@ -563,7 +563,7 @@ const needLabel = (need: string) => ({
 const needClass = (need: string) => ({
 	required: "bg-red-50 text-red-700",
 	quantity: "bg-green-50 text-green-700",
-	recommended: "bg-[--app-accent-soft] text-[--app-accent-deep]",
+	recommended: "bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]",
 	optional: "bg-gray-100 text-gray-600",
 })[need]
 
@@ -664,7 +664,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 				<button
 					v-if="preview && !preview.errors.length && !isLoading"
 					type="button"
-					class="ml-auto text-xs font-medium text-[--app-accent] hover:underline"
+					class="ml-auto text-xs font-medium text-[var(--app-accent)] hover:underline"
 					@click="isGuideOpen = !isGuideOpen"
 				>
 					{{ isGuideOpen ? ctrans("Hide which columns are read") : ctrans("Which columns are read?") }}
@@ -757,7 +757,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 						</div>
 						<p>
 							{{ ctrans("Nobody recorded them arriving at the agent warehouse. Add them only if you checked that they are really there; otherwise receive them first.") }}
-							<a v-if="preview.receive_url" :href="preview.receive_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[--app-accent] hover:underline">
+							<a v-if="preview.receive_url" :href="preview.receive_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
 								{{ ctrans("Receive goods") }}
 								<FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" fixed-width aria-hidden="true" />
 							</a>
@@ -842,7 +842,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 												:href="purchaseOrderUrl(item.purchase_order_slug)"
 												target="_blank"
 												rel="noopener"
-												class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[--app-accent] hover:underline"
+												class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline"
 											>
 												{{ item.purchase_order_reference }}
 												<FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" fixed-width aria-hidden="true" />
@@ -862,7 +862,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 													:href="purchaseOrderUrl(itemOf(id).purchase_order_slug)"
 													target="_blank"
 													rel="noopener"
-													class="w-36 truncate whitespace-nowrap text-[--app-accent] hover:underline"
+													class="w-36 truncate whitespace-nowrap text-[var(--app-accent)] hover:underline"
 												>{{ itemOf(id).purchase_order_reference }}</a>
 												<InputNumber
 													:modelValue="allocation[line.key]?.[id] ?? 0"
@@ -894,7 +894,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 												<FontAwesomeIcon :icon="faExclamationTriangle" class="mt-0.5" fixed-width aria-hidden="true" />
 												<span>
 													{{ problem.text }}
-													<a v-if="problem.link" :href="problem.link.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[--app-accent] hover:underline">
+													<a v-if="problem.link" :href="problem.link.url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
 														{{ problem.link.label }}
 														<FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" fixed-width aria-hidden="true" />
 													</a>
@@ -903,7 +903,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 											<button
 												v-if="lineStates[line.key].overrides"
 												type="button"
-												class="flex items-center gap-1 text-[--app-accent] hover:underline"
+												class="flex items-center gap-1 text-[var(--app-accent)] hover:underline"
 												@click="resetLine(line)"
 											>
 												<FontAwesomeIcon :icon="faUndoAlt" fixed-width aria-hidden="true" />
@@ -947,7 +947,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 										<div v-for="group in purchaseOrderGroups(row)" :key="group.title" class="mt-1">
 											<div class="text-[10px] font-semibold uppercase tracking-wide text-gray-400">{{ group.title }}</div>
 											<div v-for="purchaseOrder in group.purchaseOrders" :key="purchaseOrder.slug" class="flex items-center gap-1.5">
-												<a :href="purchaseOrderUrl(purchaseOrder.slug)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[--app-accent] hover:underline">
+												<a :href="purchaseOrderUrl(purchaseOrder.slug)" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
 													{{ purchaseOrder.reference }}
 													<FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" fixed-width aria-hidden="true" />
 												</a>
@@ -958,7 +958,7 @@ const rowsText = (rows: number[]) => rows.length === 1 ? ctrans("Row :row", { ro
 									</td>
 									<td class="px-2 py-1 font-medium text-gray-700">
 										{{ row.reason }}
-										<a v-if="row.needs_receiving && preview.receive_url" :href="preview.receive_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[--app-accent] hover:underline">
+										<a v-if="row.needs_receiving && preview.receive_url" :href="preview.receive_url" target="_blank" rel="noopener" class="inline-flex items-center gap-1 whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">
 											{{ ctrans("Receive goods") }}
 											<FontAwesomeIcon :icon="faExternalLink" class="text-[10px]" fixed-width aria-hidden="true" />
 										</a>

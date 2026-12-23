@@ -157,7 +157,7 @@ const layout = inject('layout', layoutStructure)
                     <div class="mx-auto max-w-2xl lg:mx-0 lg:flex-auto">
                         <div
                             class="relative flex w-fit items-center gap-x-4 rounded-full bg-gray-100 px-4 py-1 text-sm/6 text-gray-600 ring-1 ring-gray-900/10 hover:ring-gray-900/20">
-                            <span class="font-medium text-[--app-accent] italic">
+                            <span class="font-medium text-[var(--app-accent)] italic">
                                 {{ props.step.label }}
                             </span>
                         </div>

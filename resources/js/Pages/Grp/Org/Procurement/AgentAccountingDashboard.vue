@@ -93,7 +93,7 @@ const tiles = computed(() => [
 const toneClasses: Record<string, string> = {
 	red: "bg-red-50 text-red-600",
 	amber: "bg-amber-50 text-amber-600",
-	neutral: "bg-[--app-accent-soft] text-[--app-accent]",
+	neutral: "bg-[var(--app-accent-soft)] text-[var(--app-accent)]",
 }
 </script>
 

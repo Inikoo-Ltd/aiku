@@ -54,7 +54,7 @@ const props = defineProps<{
 const visible = defineModel<boolean>("visible", { required: true })
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] [&_textarea:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] [&_textarea:focus]:!border-[var(--app-accent)]"
 const fullWidthPt = { pcInputText: { root: { class: "!w-full" } } }
 
 const fromIsoDate = (iso: string): Date => {

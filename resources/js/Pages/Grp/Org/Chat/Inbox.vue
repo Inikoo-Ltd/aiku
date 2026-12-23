@@ -2716,9 +2716,9 @@ const toggleShopChecked = (shopId: number) => pickShop(shopId, { ctrlKey: true }
 
 const shopCheckboxPt = {
     box: ({ context }: { context: { checked: boolean } }) => ({
-        class: context.checked ? "!border-[--app-accent] !bg-[--app-accent]" : "!border-gray-300",
+        class: context.checked ? "!border-[var(--app-accent)] !bg-[var(--app-accent)]" : "!border-gray-300",
     }),
-    icon: { class: "!text-[--app-accent-text]" },
+    icon: { class: "!text-[var(--app-accent-text)]" },
 }
 
 const isMyShopsView = computed(() =>
@@ -3969,7 +3969,7 @@ onUnmounted(() => {
                 ? (selectedSession ? 'hidden' : 'flex flex-1 min-w-0')
                 : ['min-[1440px]:w-80 min-[1440px]:shrink-0 min-[1440px]:flex-none', selectedSession ? 'hidden min-[1440px]:flex' : 'flex flex-1 min-w-0']">
             <button v-if="emailToResume" type="button"
-                class="flex items-center gap-2 border-b border-[--app-accent-muted] bg-[--app-accent-soft] px-3 py-1.5 text-left text-xs text-[--app-accent-deep] hover:bg-[--app-accent-muted]"
+                class="flex items-center gap-2 border-b border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-3 py-1.5 text-left text-xs text-[var(--app-accent-deep)] hover:bg-[var(--app-accent-muted)]"
                 v-tooltip="ctrans('Your reply is kept as you left it')"
                 @click="openApp('email')">
                 <FontAwesomeIcon :icon="faEnvelope" class="shrink-0" fixed-width aria-hidden="true" />
@@ -4024,7 +4024,7 @@ onUnmounted(() => {
                         v-tooltip="newEmailBlockedReason ?? (hasNewEmailDraft ? ctrans('New email: you have an unsent email, it opens where you left it') : ctrans('New email'))"
                         :aria-disabled="newEmailBlockedReason !== null"
                         class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium"
-                        :class="newEmailBlockedReason ? 'text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 text-[--app-accent]'"
+                        :class="newEmailBlockedReason ? 'text-gray-400 cursor-not-allowed' : 'hover:bg-gray-100 text-[var(--app-accent)]'"
                         @click="newEmailBlockedReason === null && (newEmailVisible = true)">
                         <FontAwesomeIcon :icon="faPlus" class="text-xs" fixed-width />
                         {{ ctrans("New email") }}
@@ -4299,7 +4299,7 @@ onUnmounted(() => {
                     @restore-success="onRestoreFromThread" />
 
                 <template v-if="isEmbedded && panelSession && sidePanelVisible">
-                    <div class="h-1 shrink-0 cursor-row-resize bg-gray-200 hover:bg-[--app-accent]"
+                    <div class="h-1 shrink-0 cursor-row-resize bg-gray-200 hover:bg-[var(--app-accent)]"
                         v-tooltip="ctrans('Drag to resize')" @pointerdown="startStackedPanelResize" />
                     <ChatConversationSidePanel stacked :style="{ height: `${stackedPanelHeight}%` }"
                         :session="panelSession" :initial-tab="sidePanelTab" @close="closeSidePanel" @priority-updated="onPriorityUpdated" @agent-assigned="onAgentAssigned"
@@ -4378,7 +4378,7 @@ onUnmounted(() => {
                                 @click="toggleContactLabel(menuContact, label)">
                                 <span class="h-2.5 w-2.5 shrink-0 rounded-full" :style="{ backgroundColor: label.colour }" aria-hidden="true" />
                                 <span class="flex-1 truncate text-left">{{ label.name }}</span>
-                                <span v-if="contactHasLabel(menuContact, label)" class="text-[11px] text-[--app-accent]">✓</span>
+                                <span v-if="contactHasLabel(menuContact, label)" class="text-[11px] text-[var(--app-accent)]">✓</span>
                             </button>
                         </template>
                         <div class="border-t border-gray-100 my-1"></div>

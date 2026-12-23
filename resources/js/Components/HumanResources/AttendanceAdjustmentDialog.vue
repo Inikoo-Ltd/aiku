@@ -127,7 +127,7 @@ const submitAdjustment = () => {
 		})
 }
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const fileUploadPt = {
 	root: { class: "!border-0 !bg-transparent" },
 	header: { class: "!p-0 !border-0 !bg-transparent" },
@@ -248,7 +248,7 @@ const fileUploadPt = {
 					maxlength="1000"
 					:invalid="!!adjustmentForm.errors.reason"
 					:placeholder="ctrans('Please explain what happened')"
-					class="focus:!border-[--app-accent]" />
+					class="focus:!border-[var(--app-accent)]" />
 				<p v-if="adjustmentForm.errors.reason" class="text-sm text-red-500 mt-1">
 					{{ adjustmentForm.errors.reason }}
 				</p>
@@ -271,7 +271,7 @@ const fileUploadPt = {
 					<template #header="{ chooseCallback }">
 						<Button type="tertiary" :label="ctrans('Choose file')" @click="chooseCallback">
 							<template #icon>
-								<FontAwesomeIcon icon="fal fa-paperclip" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon icon="fal fa-paperclip" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
 					</template>

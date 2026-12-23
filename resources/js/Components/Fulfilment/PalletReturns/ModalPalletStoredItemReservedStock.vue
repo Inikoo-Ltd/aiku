@@ -114,7 +114,7 @@ defineExpose({ open })
                         :is="reservingReturn.href ? Link : 'div'"
                         :href="reservingReturn.href"
                         class="flex items-center justify-between gap-x-3 rounded px-2 py-2"
-                        :class="reservingReturn.href ? 'transition-colors hover:bg-[--app-accent-soft] focus:outline-none focus-visible:bg-[--app-accent-soft] focus-visible:ring-2 focus-visible:ring-[--app-accent]' : ''"
+                        :class="reservingReturn.href ? 'transition-colors hover:bg-[var(--app-accent-soft)] focus:outline-none focus-visible:bg-[var(--app-accent-soft)] focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
                         @start="() => loadingReservingReturnId = reservingReturn.id"
                         @finish="() => loadingReservingReturnId = null"
                         @success="() => isOpen = false"

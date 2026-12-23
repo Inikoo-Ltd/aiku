@@ -44,7 +44,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
 </script>
 
 <template>
-    <article class="overflow-hidden rounded-xl border bg-white transition-shadow" :class="open ? 'border-[--app-accent] shadow-md' : 'border-gray-200 hover:shadow-sm'">
+    <article class="overflow-hidden rounded-xl border bg-white transition-shadow" :class="open ? 'border-[var(--app-accent)] shadow-md' : 'border-gray-200 hover:shadow-sm'">
         <component
             :is="canFillIn ? 'button' : Link"
             v-bind="canFillIn ? { type: 'button' } : { href: route(row.route.name, row.route.parameters) }"
@@ -70,7 +70,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                     <ProductDevelopmentSpecField :row="field" :updateRoute="row.context!.update_route" :countries="row.context!.countries" :options="row.context!.options" />
                 </div>
             </div>
-            <Link :href="route(row.route.name, row.route.parameters)" class="inline-flex items-center gap-1.5 text-sm text-[--app-accent] hover:text-[--app-accent-strong]">
+            <Link :href="route(row.route.name, row.route.parameters)" class="inline-flex items-center gap-1.5 text-sm text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]">
                 {{ ctrans("Open :code", { code: row.development.code }) }}
                 <FontAwesomeIcon icon="fal fa-arrow-right" fixed-width aria-hidden="true" />
             </Link>

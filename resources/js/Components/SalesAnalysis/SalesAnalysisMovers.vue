@@ -156,7 +156,7 @@ const isOpen = computed(() => isOpenByUser.value ?? hasMovers.value)
 						<component :is="row.href ? Link : 'span'" :href="row.href ?? undefined" v-tooltip="isWide ? null : tooltip(row)" class="whitespace-nowrap pl-2 text-right text-green-600" :class="{ 'hover:underline': row.href }">{{ display(row) }}</component>
 						<component :is="row.href ? Link : 'span'" v-if="isWide" :href="row.href ?? undefined" class="whitespace-nowrap pl-1 text-right text-green-600/70" :class="{ 'hover:underline': row.href }">{{ tooltip(row) }}</component>
 						<template v-if="column.hasPageLinks">
-							<a v-if="row.pageHref" :href="row.pageHref" target="_blank" rel="noopener noreferrer" v-tooltip="ctrans('Open the live page in a new tab')" :aria-label="ctrans('Open the live page in a new tab')" class="flex justify-center text-gray-400 hover:text-[--app-accent]">
+							<a v-if="row.pageHref" :href="row.pageHref" target="_blank" rel="noopener noreferrer" v-tooltip="ctrans('Open the live page in a new tab')" :aria-label="ctrans('Open the live page in a new tab')" class="flex justify-center text-gray-400 hover:text-[var(--app-accent)]">
 								<FontAwesomeIcon :icon="faExternalLink" class="text-[11px]" fixed-width aria-hidden="true" />
 							</a>
 							<span v-else />
@@ -181,7 +181,7 @@ const isOpen = computed(() => isOpenByUser.value ?? hasMovers.value)
 						<component :is="row.href ? Link : 'span'" :href="row.href ?? undefined" v-tooltip="isWide ? null : tooltip(row)" class="whitespace-nowrap pl-2 text-right text-red-600" :class="{ 'hover:underline': row.href }">{{ display(row) }}</component>
 						<component :is="row.href ? Link : 'span'" v-if="isWide" :href="row.href ?? undefined" class="whitespace-nowrap pl-1 text-right text-red-600/70" :class="{ 'hover:underline': row.href }">{{ tooltip(row) }}</component>
 						<template v-if="column.hasPageLinks">
-							<a v-if="row.pageHref" :href="row.pageHref" target="_blank" rel="noopener noreferrer" v-tooltip="ctrans('Open the live page in a new tab')" :aria-label="ctrans('Open the live page in a new tab')" class="flex justify-center text-gray-400 hover:text-[--app-accent]">
+							<a v-if="row.pageHref" :href="row.pageHref" target="_blank" rel="noopener noreferrer" v-tooltip="ctrans('Open the live page in a new tab')" :aria-label="ctrans('Open the live page in a new tab')" class="flex justify-center text-gray-400 hover:text-[var(--app-accent)]">
 								<FontAwesomeIcon :icon="faExternalLink" class="text-[11px]" fixed-width aria-hidden="true" />
 							</a>
 							<span v-else />

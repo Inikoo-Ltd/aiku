@@ -70,7 +70,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                 <ul class="divide-y divide-gray-100">
                     <li v-for="(row, index) in group.rows" :key="index">
                         <Link :href="route(row.route.name, row.route.parameters)" class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-gray-50 active:bg-gray-100">
-                            <FontAwesomeIcon :icon="kindIcon[row.kind]" class="shrink-0 text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon :icon="kindIcon[row.kind]" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             <span class="min-w-0 flex-1">
                                 <span class="block text-sm text-gray-900">{{ row.label }}</span>
                                 <span class="block truncate text-xs text-gray-500">

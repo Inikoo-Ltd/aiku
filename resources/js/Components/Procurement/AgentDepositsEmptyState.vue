@@ -19,7 +19,7 @@ withDefaults(
 
 <template>
 	<div class="flex flex-col items-center px-6 py-12 text-center">
-		<span class="flex h-12 w-12 items-center justify-center rounded-full bg-[--app-accent-soft] text-[--app-accent]">
+		<span class="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent)]">
 			<FontAwesomeIcon :icon="icon" class="text-xl" fixed-width aria-hidden="true" />
 		</span>
 		<h2 class="mt-4 text-base font-semibold text-gray-900">{{ title }}</h2>

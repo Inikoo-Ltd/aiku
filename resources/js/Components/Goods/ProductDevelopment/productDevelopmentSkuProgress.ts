@@ -22,6 +22,6 @@ export const skuProgress = (entry: { done: number, total: number }): SkuProgress
 
 export const skuProgressPills: Record<SkuProgress, { label: string, class: string, dot: string }> = {
     not_started: { label: "Not started", class: "bg-gray-100 text-gray-700", dot: "bg-gray-400" },
-    in_progress: { label: "In progress", class: "bg-[--app-accent-soft] text-[--app-accent-deep]", dot: "bg-[--app-accent]" },
+    in_progress: { label: "In progress", class: "bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]", dot: "bg-[var(--app-accent)]" },
     complete: { label: "Complete", class: "bg-green-50 text-green-700", dot: "bg-green-500" },
 }

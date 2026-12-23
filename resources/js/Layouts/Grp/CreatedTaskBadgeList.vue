@@ -43,7 +43,7 @@ const sections = computed<{ key: string; label: string; icon: string; tone: stri
     <div class="text-sm">
         <div class="flex items-center justify-between border-b border-gray-100 pb-2">
             <span class="font-semibold text-gray-900">{{ ctrans("Tasks I created") }}</span>
-            <Link :href="allMineHref()" class="text-xs text-[--app-accent-strong] hover:underline" @click="close">{{ ctrans("Open all") }}</Link>
+            <Link :href="allMineHref()" class="text-xs text-[var(--app-accent-strong)] hover:underline" @click="close">{{ ctrans("Open all") }}</Link>
         </div>
 
         <template v-if="sections.length">

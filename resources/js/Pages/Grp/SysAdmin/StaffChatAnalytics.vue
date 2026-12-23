@@ -304,7 +304,7 @@ const typeClass = (type: string): string => type === "dm" ? "bg-indigo-50 text-i
         <template #cell(username)="{ item }">
             <Link
                 :href="`${indexUrl()}?conversations_filter[global]=${encodeURIComponent(item.username)}`"
-                class="font-medium text-[--app-accent] hover:text-[--app-accent-strong] hover:underline"
+                class="font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline"
                 v-tooltip="ctrans('See conversations of this user')"
                 @click="activeTab = 'conversations'"
             >
@@ -324,7 +324,7 @@ const typeClass = (type: string): string => type === "dm" ? "bg-indigo-50 text-i
 
     <Table v-show="activeTab === 'conversations'" :resource="conversations" name="conversations" class="mt-2">
         <template #cell(members)="{ item }">
-            <Link v-if="showUrl(item.ulid)" :href="showUrl(item.ulid)!" class="font-medium text-[--app-accent] hover:text-[--app-accent-strong] hover:underline">{{ item.members ?? '-' }}</Link>
+            <Link v-if="showUrl(item.ulid)" :href="showUrl(item.ulid)!" class="font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-strong)] hover:underline">{{ item.members ?? '-' }}</Link>
             <span v-else class="font-medium">{{ item.members ?? '-' }}</span>
         </template>
         <template #cell(type)="{ item }">
