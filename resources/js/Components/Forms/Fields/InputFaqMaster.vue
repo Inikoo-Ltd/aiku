@@ -137,7 +137,7 @@ defineExpose({ addFaq })
 
             <InputText v-model="faq.question" class="w-full" :placeholder="ctrans('Enter question')" />
 
-            <div class="rounded-md border border-gray-300 p-2 focus-within:border-[--app-accent]">
+            <div class="rounded-md border border-gray-300 p-2 focus-within:border-[var(--app-accent)]">
                 <EditorV2
                     v-model="faq.answer"
                     :key="answerKeyMap[index]"

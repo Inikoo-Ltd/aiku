@@ -52,7 +52,7 @@ const save = () => {
 const remove = (id: number) => router.delete(route("grp.models.shipment_packaging.delete", { organisation: props.organisationId, orgStock: id }), { preserveScroll: true })
 
 const totalKg = computed(() => (props.data ?? []).reduce((sum, row) => sum + row.kg, 0))
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 </script>
 
 <template>

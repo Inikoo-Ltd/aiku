@@ -304,7 +304,7 @@ class AskShoppingAssistant
         $customer  = $conversation->customer;
         $mainModel = (string) config('services.shopping_assistant.model');
         $hasImages = $customerMessage->images()->isNotEmpty();
-        $lookup    = $hasImages ? null : ($this->greetingTurn($conversation, $customer, $message) ?? $this->thanksTurn($conversation, $customer, $message) ?? $this->productCodeTurn($conversation, $customer, $message) ?? $this->plainSearchTurn($conversation, $customer, $message));
+        $lookup    = $hasImages ? null : ($this->greetingTurn($conversation, $customer, $customerMessage) ?? $this->thanksTurn($conversation, $customer, $message) ?? $this->productCodeTurn($conversation, $customer, $message) ?? $this->plainSearchTurn($conversation, $customer, $message));
         $model     = match (true) {
             $lookup !== null => match (true) {
                 in_array('greeting', $lookup['flags'], true)     => self::GREETING_MODEL,
@@ -380,6 +380,11 @@ class AskShoppingAssistant
         $answeredByOurFacts  = (!$askedShopInfo || $promotionAnswered) && $turn['facts'] !== [];
         $unsourced           = !$cited && !($actedOnRequest && !$askedShopInfo) && !$answeredByOurFacts && ($declaredKind === ShoppingAssistantAnswerKindEnum::SHOP_ANSWER || $askedShopInfo);
 
+        if ($unsourced && $answered && !$turn['cleared'] && $declaredKind !== ShoppingAssistantAnswerKindEnum::OFFER_PERSON && $this->saysOnlyWhatIsProven($message, $reply, $turn)) {
+            $unsourced = false;
+            $flags[]   = 'uncited_answer_checked';
+        }
+
         if ($answered && !$cited && $answeredByOurFacts && !$orderLooked && $declaredKind === ShoppingAssistantAnswerKindEnum::SHOP_ANSWER) {
             $reply = '';
         }
@@ -407,7 +412,7 @@ class AskShoppingAssistant
         }
 
         $known = $offerReason && $customer && !$turn['cleared']
-            ? $this->knownPart($message, $reply, $turn, $flags, $offerReason)
+            ? $this->knownPart($message, $reply, $turn, $flags, $offerReason, $cited !== [])
             : null;
         $withKnown = fn (string $sentence) => $known ? $known."\n\n".$sentence : $sentence;
         $previous  = $offerReason ? $conversation->messages()->where('id', '<', $customerMessage->id)->where('role', ShoppingAssistantMessageRoleEnum::ASSISTANT)->orderByDesc('id')->first() : null;
@@ -1045,7 +1050,7 @@ class AskShoppingAssistant
         }
 
         $available = $used
-            ? $this->recommendableProducts($customer->shop, $customer)->select('products.*')->whereIn('products.id', array_keys($used))->get()->keyBy('id')
+            ? $this->recommendableProducts($customer->shop, $customer, lastStock: true)->select('products.*')->whereIn('products.id', array_keys($used))->get()->keyBy('id')
             : collect();
 
         $groups = [];
@@ -1107,7 +1112,7 @@ class AskShoppingAssistant
         $products        = collect($result['content']['products'] ?? []);
         $exact           = $products->filter(fn (array $product) => !empty($product['exact_code_match']));
 
-        if ($result['error'] !== null || $exact->count() !== 1) {
+        if ($result['error'] !== null || $exact->count() !== 1 || !empty($exact->first()['last_stock'])) {
             return null;
         }
 
@@ -1135,23 +1140,28 @@ class AskShoppingAssistant
 
     /**
      * A message that is only a greeting ("Hey", "Buenas tardes", "Hi Merlin") read as a search showed
-     * products nobody asked for. It is answered with a fixed greeting and no model call.
+     * products nobody asked for. It is answered with a fixed greeting and no model call. A customer
+     * whose question from this conversation still waits with our team ("Hello?") is told so instead of
+     * being greeted as if they had just arrived.
      *
      * @return ?array<string, mixed>
      */
-    private function greetingTurn(ShoppingAssistantConversation $conversation, ?Customer $customer, string $message): ?array
+    private function greetingTurn(ShoppingAssistantConversation $conversation, ?Customer $customer, ShoppingAssistantMessage $customerMessage): ?array
     {
-        if (!$this->isGreeting($message)) {
+        if (!$this->isGreeting((string) $customerMessage->body)) {
             return null;
         }
 
         $locale = $conversation->language_code;
         $name   = $customer ? $this->firstName($customer) : null;
+        $waiting = $customer && $conversation->handed_over_at && $conversation->entry_point !== ShoppingAssistantEntryPointEnum::WHATSAPP
+            ? HandOverShoppingAssistantConversation::make()->addToOpenChat($conversation, $customer, $customerMessage, fromThisConversation: true)
+            : null;
 
-        $turn           = ['answer' => null, 'found' => [], 'names' => [], 'basket' => [], 'facts' => [], 'families' => [], 'sources' => [], 'cleared' => false, 'tool_calls' => [], 'flags' => ['greeting'], 'model_calls' => 0, 'prompt_tokens' => 0, 'completion_tokens' => 0, 'cost' => 0.0, 'call_ids' => []];
+        $turn           = ['answer' => null, 'found' => [], 'names' => [], 'basket' => [], 'facts' => [], 'families' => [], 'sources' => [], 'cleared' => false, 'tool_calls' => [], 'flags' => $waiting ? ['greeting', 'added_to_hand_over'] : ['greeting'], 'model_calls' => 0, 'prompt_tokens' => 0, 'completion_tokens' => 0, 'cost' => 0.0, 'call_ids' => []];
         $turn['answer'] = [
-            'reply'       => $name ? __('Hello :name! What can I help you find today?', ['name' => $name], $locale) : __('Hello! What can I help you find today?', [], $locale),
-            'answer_kind' => ShoppingAssistantAnswerKindEnum::QUESTION->value,
+            'reply'       => $waiting ?? ($name ? __('Hello :name! What can I help you find today?', ['name' => $name], $locale) : __('Hello! What can I help you find today?', [], $locale)),
+            'answer_kind' => ($waiting ? ShoppingAssistantAnswerKindEnum::OTHER : ShoppingAssistantAnswerKindEnum::QUESTION)->value,
             'language'    => $locale,
             'must_haves'  => [],
             'add_ons'     => [],
@@ -1391,12 +1401,14 @@ class AskShoppingAssistant
      * alone, as before. On order questions and requests for a person the draft is kept unless Jev
      * finds it more likely wrong than right: the 0.9 bar refused about nine drafts in ten there,
      * good ones included ("not paid yet, top up and Pay with balance"), and customers saw only the
-     * order line and the offer again and again (INI-575).
+     * order line and the offer again and again (INI-575). The same bar goes for a not-sure draft that
+     * cites a shop text it was given: the 0.9 bar refused 208 of 229 not-sure drafts in 11-22 Dec
+     * 2026, 114 of them citing a text. A not-sure draft citing nothing keeps 0.9.
      *
      * @param  array<string, mixed>  $turn
      * @param  array<int, string>  $flags
      */
-    private function knownPart(string $question, string $draft, array $turn, array &$flags, ShoppingAssistantHandOverReasonEnum $reason): ?string
+    private function knownPart(string $question, string $draft, array $turn, array &$flags, ShoppingAssistantHandOverReasonEnum $reason, bool $citesSource): ?string
     {
         $draft    = $this->withoutHandOverClaims(trim($draft));
         $evidence = $turn['evidence'] ?? [];
@@ -1412,7 +1424,7 @@ class AskShoppingAssistant
             'No: some statement is not in the evidence, is only likely, is a promise, an exception, a policy decision or a figure not in the evidence.'
         );
 
-        $bar = $reason === ShoppingAssistantHandOverReasonEnum::NOT_SURE ? self::PARTIAL_ANSWER_CONFIDENCE : self::ORDER_ANSWER_CONFIDENCE;
+        $bar = $reason === ShoppingAssistantHandOverReasonEnum::NOT_SURE && !$citesSource ? self::PARTIAL_ANSWER_CONFIDENCE : self::ORDER_ANSWER_CONFIDENCE;
         if ($confidence !== null && $confidence >= $bar) {
             $flags[] = 'partial_answer';
 
@@ -1424,6 +1436,31 @@ class AskShoppingAssistant
         }
 
         return null;
+    }
+
+    /**
+     * A reply that names no shop text is replaced by "I am not sure", whatever kind it was declared as,
+     * because a claim about our service can hide in any of them. That also threw away questions back to
+     * the customer, a "you are welcome" and product lists that claimed nothing. It is kept when Jev is
+     * sure it states nothing the tools of this turn did not show; no verdict, or no tool result to
+     * check it against, keeps it replaced.
+     *
+     * @param  array<string, mixed>  $turn
+     */
+    private function saysOnlyWhatIsProven(string $question, string $reply, array $turn): bool
+    {
+        if ($reply === '' || empty($turn['evidence'])) {
+            return false;
+        }
+
+        $confidence = AskJev::make()->noul(
+            ['customer_message' => $question, 'reply' => $reply, 'evidence' => implode("\n\n", $turn['evidence'])],
+            'A shop assistant wrote this reply to a customer without naming the shop text it comes from. Is it free of unproven claims? Every statement about the shop, its service, its products, the customer\'s account or how something works must follow from the evidence its tools returned. A greeting, a thank-you, a good wish or a question back to the customer states nothing and needs no evidence.',
+            'Yes: the reply states nothing, or everything it states is in the evidence, and it makes no promise, exception or policy decision.',
+            'No: the reply states or implies something about the shop, its service, a product, the account or how something works that the evidence does not show, or makes a promise.'
+        );
+
+        return $confidence !== null && $confidence >= self::PARTIAL_ANSWER_CONFIDENCE;
     }
 
     /**
@@ -1796,7 +1833,7 @@ Reply in $language{$addressForm}. When the customer writes to you in another lan
 
 Rules:
 - Only recommend products returned by the tools, by their ids, through present_products.
-- Never state prices, discounts, stock quantities, delivery times or how many shops buy something, except a figure stated in a text shop_information or an email recent_emails_to_customer returned and that you cite in sources, repeated exactly. When the customer asks for codes, barcodes, prices, RRP, stock or the size (how big, tall, wide or deep) of products, call product_details instead of refusing: the system lists them under your reply.
+- Never state prices, discounts, stock quantities, delivery times or how many shops buy something, except a figure stated in a text shop_information or an email recent_emails_to_customer returned and that you cite in sources, repeated exactly. When the customer asks for codes, barcodes, prices, RRP, stock, how many come in a pack or the size (how big, tall, wide or deep) of products, call product_details instead of refusing: the system lists them under your reply.
 - When the customer mentions an email, newsletter, offer, code or news we sent them, call recent_emails_to_customer and answer from those emails with answer_kind shop_answer and their ids in sources. Say when the email was sent, and never say an offer in it is still running unless the email's own dates show it.
 $deliveryRule
 - Never mention other customers.

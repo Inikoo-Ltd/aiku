@@ -155,7 +155,7 @@ class IndexAgentReceivedProducts extends OrgAction
             return [
                 'tooltip' => __('In container :reference, :state', ['reference' => $row->container_reference, 'state' => $state->labels()[$state->value] ?? $state->value]),
                 'icon'    => 'fal fa-truck-container',
-                'class'   => 'text-[--app-accent]',
+                'class'   => 'text-[var(--app-accent)]',
             ];
         }
 

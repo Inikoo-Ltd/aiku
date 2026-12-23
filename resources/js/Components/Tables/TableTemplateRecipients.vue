@@ -438,7 +438,7 @@ watch(
                     <label v-for="option in channelOptions" :key="option.value"
                         class="flex items-center gap-2 cursor-pointer select-none">
                         <input type="checkbox" v-model="selectedChannels[option.value]" @change="onChannelChange"
-                            class="rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]" />
+                            class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                         <span class="text-xs text-gray-700 whitespace-nowrap">{{ ctrans(option.label) }}</span>
                     </label>
                 </div>
@@ -807,14 +807,14 @@ watch(
         </div>
 
         <div v-if="showEstimate && !inlineEstimate" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[--app-accent-soft] text-[--app-accent-strong]">
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">
                 <FontAwesomeIcon :icon="faUsers" fixed-width aria-hidden="true" />
             </span>
             <div class="min-w-0">
                 <p class="text-xs text-gray-500">{{ ctrans(estimateLabel) }}</p>
                 <p class="text-2xl font-semibold tabular-nums tracking-tight text-gray-900">{{ formatNumber(estimatedRecipients) }}</p>
             </div>
-            <span class="ml-auto rounded-full px-2.5 py-1 text-xs font-medium" :class="isAllCustomers ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'bg-gray-100 text-gray-600'">
+            <span class="ml-auto rounded-full px-2.5 py-1 text-xs font-medium" :class="isAllCustomers ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'bg-gray-100 text-gray-600'">
                 {{ isAllCustomers ? ctrans("Audience: all customers") : ctrans("Based on current filters") }}
             </span>
         </div>

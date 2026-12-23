@@ -529,7 +529,7 @@ const typeTagClass = (type: string): string => {
             <div class="flex items-center gap-2">
                 <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEditDialog(item)">
                     <template #icon>
-                        <FontAwesomeIcon icon="fal fa-pencil" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-pencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
                 <Button type="tertiary" size="xs" :label="ctrans('Delete')" @click="confirmDelete(item)">

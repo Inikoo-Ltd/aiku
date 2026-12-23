@@ -10,6 +10,8 @@ namespace App\Actions\Inventory\OrgStockMovement;
 
 use App\Actions\Inventory\OrgStock\Stock\Concerns\CalculatesOrgStockHistories;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementClassEnum;
+use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
+use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Models\SysAdmin\Organisation;
@@ -28,13 +30,16 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
 {
     use AsUniqueUntilProcessingAction;
     use CalculatesOrgStockHistories {
-        getLppPerSku as lppPerSkuFromPurchases;
+        lppPerSkuAt as lppPerSkuFromPurchases;
     }
 
     private const int WRITE_CHUNK_SIZE = 1000;
 
     /** @var array<string, float> */
-    private array $lppPerSkuByDay = [];
+    private array $lppPerSkuByMoment = [];
+
+    /** @var array<string, true> */
+    private array $costChangeDays = [];
 
     public string $jobQueue = 'sales_slave_historic';
 
@@ -65,16 +70,21 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
     }
 
     /**
-     * Movements without purchases price themselves from the same day lookup again and again.
+     * Movements without purchases price themselves from the same day lookup again and again. The price
+     * only changes within a day that has a purchase, a packing conversion or a revaluation.
      */
-    public function getLppPerSku(OrgStock $orgStock, Carbon $date): float
+    protected function lppPerSkuAt(OrgStock $orgStock, Carbon $at): float
     {
-        return $this->lppPerSkuByDay[$date->toDateString()] ??= $this->lppPerSkuFromPurchases($orgStock, $date);
+        $day    = $at->toDateString();
+        $moment = isset($this->costChangeDays[$day]) ? $at->toDateTimeString('microsecond') : $day;
+
+        return $this->lppPerSkuByMoment[$moment] ??= $this->lppPerSkuFromPurchases($orgStock, $at);
     }
 
     private function calculate(int $orgStockId): void
     {
-        $this->lppPerSkuByDay = [];
+        $this->lppPerSkuByMoment  = [];
+        $this->packingConversions = null;
 
         $orgStock = OrgStock::find($orgStockId);
         if (!$orgStock) {
@@ -92,6 +102,12 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
             return;
         }
 
+        $this->costChangeDays = $movements
+            ->filter(fn (OrgStockMovement $movement) => in_array($movement->getRawOriginal('type'), [OrgStockMovementTypeEnum::PURCHASE->value, OrgStockMovementTypeEnum::PRODUCTION->value], true)
+                || in_array($movement->getRawOriginal('reason'), [OrgStockMovementReasonEnum::UOM->value, OrgStockMovementReasonEnum::REVALUATION->value], true))
+            ->mapWithKeys(fn (OrgStockMovement $movement) => [Carbon::parse($movement->date)->toDateString() => true])
+            ->all();
+
         $wacStartDate = $orgStock->organisation->wac_calculations_start_date
             ? Carbon::parse($orgStock->organisation->wac_calculations_start_date)->startOfDay()
             : null;
@@ -101,6 +117,7 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
             : ['onHand' => 0.0, 'wac' => null, 'layers' => []];
 
         $lppPerSku          = null;
+        $lastPurchase       = null;
         $locationQuantities = [];
         $runningValues      = [];
 
@@ -125,11 +142,12 @@ class CalculateOrgStockMovementRunningValues implements ShouldBeUniqueUntilProce
             }
 
             if ($this->bringsCost($movement) && $movement->cost_per_sku > 0) {
-                $lppPerSku = (float) $movement->cost_per_sku;
+                $lastPurchase = $movement;
             }
-            if ($lppPerSku === null) {
-                $lppPerSku = $this->getLppPerSku($orgStock, Carbon::parse($movement->date));
+            if ($lastPurchase && ($lastPurchase === $movement || in_array($movement->reason, [OrgStockMovementReasonEnum::UOM, OrgStockMovementReasonEnum::REVALUATION], true))) {
+                $lppPerSku = $this->purchaseCostPerSkuAt($orgStock, $lastPurchase, Carbon::parse($movement->date));
             }
+            $lppPerSku ??= $this->getLppPerSku($orgStock, Carbon::parse($movement->date));
 
             $quantity   = array_sum($locationQuantities);
             $wacPerSku  = $inValuationWindow && $wacStartDate !== null ? $state['wac'] : null;

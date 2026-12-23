@@ -102,9 +102,10 @@ class GetProductDevelopmentChecklistEditor
                 'route'      => ['name' => 'grp.models.product_development.compliance_template', 'parameters' => ['productDevelopment' => $productDevelopment->id]],
             ] : null,
             'options'   => $this->groupOptions($checklistItems),
-            'countries' => $needsCountries ? Country::orderBy('name')->get(['id', 'name'])->map(fn (Country $country) => ['value' => $country->id, 'label' => $country->name])->all() : [],
+            'countries' => $needsCountries ? Country::orderBy('name')->get(['id', 'name', 'code', 'iso3'])->map(fn (Country $country) => ['value' => $country->id, 'label' => $country->name, 'codes' => array_values(array_filter([$country->code, $country->iso3]))])->all() : [],
             'routes'    => [
                 'update'           => 'grp.models.product_development.checklist_item.update',
+                'bulk_update'      => ['name' => 'grp.models.product_development.checklist_items.update', 'parameters' => ['productDevelopment' => $productDevelopment->id]],
                 'on_label'         => 'grp.models.product_development.item.on_label',
                 'supplier_product' => 'grp.models.product_development.item.supplier_product',
                 'supplier_products_search' => $productDevelopment->supplier_id ? ['name' => 'grp.product_developments.json.supplier_products', 'parameters' => ['productDevelopment' => $productDevelopment->slug]] : null,
@@ -246,6 +247,7 @@ class GetProductDevelopmentChecklistEditor
 
         return [
             'id'           => $row->id,
+            'key'          => $row->key,
             'label'        => $row->label,
             'role'         => [
                 'value' => $row->role->value,

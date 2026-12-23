@@ -2,11 +2,14 @@
 
 namespace App\Actions\HumanResources\Leave\UI;
 
+use App\Actions\Helpers\History\UI\IndexHistory;
+use App\Actions\HumanResources\IndexOrganisationTypeHistory;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\UI\HumanResources\ShowHumanResourcesDashboard;
 use App\Enums\HumanResources\Leave\LeaveCategoryEnum;
 use App\InertiaTable\InertiaTable;
+use App\Http\Resources\History\HistoryResource;
 use App\Models\HumanResources\LeaveType;
 use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
@@ -110,6 +113,7 @@ class IndexLeaveTypes extends OrgAction
                     'subNavigation' => $this->getLeaveSubNavigation($request),
                 ],
                 'data' => $leaveTypes,
+                'history' => HistoryResource::collection(IndexOrganisationTypeHistory::run($this->organisation, LeaveType::class, 'history')),
                 'categoryOptions' => collect(LeaveCategoryEnum::cases())
                     ->map(fn ($case) => [
                         'value' => $case->value,
@@ -117,7 +121,8 @@ class IndexLeaveTypes extends OrgAction
                     ])
                     ->values(),
             ]
-        )->table($this->tableStructure());
+        )->table($this->tableStructure())
+            ->table(IndexHistory::make()->tableStructure(prefix: 'history', withRecordColumn: true));
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): LengthAwarePaginator

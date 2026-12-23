@@ -317,7 +317,7 @@ const subtaskSummary = (task: any) => task.subtasks?.length
                     type="button"
                     class="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition"
                     :class="filters[key].includes(option.value)
-                        ? 'border-[--app-accent] bg-[--app-accent] text-[--app-accent-text] shadow-sm'
+                        ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm'
                         : option.value === 'Urgent' ? 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100' : 'border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-300 hover:bg-white'"
                     @click="toggleFilter(key, option.value)">
                     <span>{{ option.value }}</span>

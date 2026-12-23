@@ -44,7 +44,7 @@ class IndexMobileShippers
                 'trade_as'       => $shipper->trade_as,
                 'api_shipper'    => $shipper->api_shipper,
                 'type'           => $shipper->api_shipper ? 'api' : 'manual',
-                'needs_tracking' => !$shipper->api_shipper && $directive['tracking_channel'] !== null,
+                'needs_tracking' => !$shipper->api_shipper,
                 'is_locked_out'  => $directive['locked_shipper_id']
                     && $directive['locked_shipper_id'] != $shipper->id
                     && ($directive['locked_by'] === 'customer' || !$canOverrideLock),

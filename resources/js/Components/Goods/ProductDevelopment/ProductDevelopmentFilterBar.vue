@@ -131,7 +131,7 @@ const idleCount = "bg-gray-100 text-gray-600"
             <div ref="chipScroller" class="flex items-center gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:none] lg:flex-wrap lg:overflow-visible lg:whitespace-normal [&::-webkit-scrollbar]:hidden">
                 <button
                     class="flex shrink-0 items-center gap-x-1.5 rounded-full border px-3 py-1 text-sm"
-                    :class="!selected.status ? 'bg-[--app-accent] text-[--app-accent-text] border-[--app-accent]' : idleChip"
+                    :class="!selected.status ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] border-[var(--app-accent)]' : idleChip"
                     @click="setStatus(null)"
                 >
                     {{ ctrans("All") }}

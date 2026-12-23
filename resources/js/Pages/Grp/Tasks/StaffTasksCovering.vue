@@ -78,7 +78,7 @@ const workToTakeOver = (work: CoveredWork[]) => work.filter((kind) => kind.items
                                 class="flex items-center justify-between gap-x-3 rounded px-1 py-1.5 text-sm"
                                 :class="item.url && 'hover:bg-gray-50'">
                                 <span class="flex min-w-0 items-center gap-x-2">
-                                    <span class="shrink-0 font-mono text-xs text-[--app-accent-strong]">{{ item.reference }}</span>
+                                    <span class="shrink-0 font-mono text-xs text-[var(--app-accent-strong)]">{{ item.reference }}</span>
                                     <span class="truncate text-gray-800">{{ item.title }}</span>
                                 </span>
                                 <span class="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{{ item.status }}</span>

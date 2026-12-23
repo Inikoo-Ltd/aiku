@@ -23,6 +23,7 @@ use App\Models\Goods\TradeUnit;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Str;
@@ -69,15 +70,28 @@ class CreateProductDevelopmentArtworkTradeUnit extends OrgAction
      */
     public static function existingTradeUnit(ProductDevelopmentArtwork $artwork): ?TradeUnit
     {
-        if ($artwork->trade_unit_id) {
-            return null;
+        return $artwork->trade_unit_id ? null : self::existingTradeUnits(collect([$artwork]))->first();
+    }
+
+    /**
+     * The same for many artworks of one development in one query: finding a code whatever its case reads every trade unit.
+     *
+     * @param Collection<int, ProductDevelopmentArtwork> $artworks none with a trade unit yet
+     *
+     * @return Collection<string, TradeUnit> by suggested code in lower case
+     */
+    public static function existingTradeUnits(Collection $artworks): Collection
+    {
+        if ($artworks->isEmpty()) {
+            return collect();
         }
 
-        return TradeUnit::where('group_id', $artwork->productDevelopment->group_id)
-            ->whereRaw('lower(code) = ?', [Str::lower(self::suggestedCode($artwork))])
-            ->whereNotIn('id', ProductDevelopmentArtwork::whereNotNull('trade_unit_id')->where('id', '!=', $artwork->id)->select('trade_unit_id'))
-            ->orderBy('id')
-            ->first();
+        return TradeUnit::where('group_id', $artworks->first()->productDevelopment->group_id)
+            ->whereIn(DB::raw('lower(code)'), $artworks->map(fn (ProductDevelopmentArtwork $artwork) => Str::lower(self::suggestedCode($artwork)))->unique()->values())
+            ->whereNotIn('id', ProductDevelopmentArtwork::whereNotNull('trade_unit_id')->select('trade_unit_id'))
+            ->orderByDesc('id')
+            ->get()
+            ->keyBy(fn (TradeUnit $tradeUnit) => Str::lower($tradeUnit->code));
     }
 
     /**

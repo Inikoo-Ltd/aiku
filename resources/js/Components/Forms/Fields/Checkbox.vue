@@ -71,7 +71,7 @@ const isNoneSelected = computed(() => !(props.form?.[props.fieldName] ?? []).som
                             :name="`item-${index}`"
                             type="checkbox"
                             xtitles="`I'm Interested in ${option.label}`"
-                            class="h-6 w-6 rounded cursor-pointer border-gray-300 hover:border-[--theme-color-0] text-[--theme-color-0] focus:ring-[--theme-color-0]" />
+                            class="h-6 w-6 rounded cursor-pointer border-gray-300 hover:border-[var(--theme-color-0)] text-[var(--theme-color-0)] focus:ring-[var(--theme-color-0)]" />
                     </td>
                 </tr>
             </tbody>

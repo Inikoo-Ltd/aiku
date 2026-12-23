@@ -76,7 +76,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                     </div>
                 </template>
                 <div v-if="data.route" class="ml-8">
-                    <button v-if="replyingTo !== thread.id" type="button" class="text-xs text-gray-500 hover:text-[--app-accent]" @click="replyingTo = thread.id">
+                    <button v-if="replyingTo !== thread.id" type="button" class="text-xs text-gray-500 hover:text-[var(--app-accent)]" @click="replyingTo = thread.id">
                         {{ ctrans("Reply") }}
                     </button>
                     <ProductDevelopmentCommentComposer

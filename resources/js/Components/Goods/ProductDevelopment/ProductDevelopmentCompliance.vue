@@ -20,13 +20,16 @@ import ProductDevelopmentCopiedFrom from "@/Components/Goods/ProductDevelopment/
 import { skuProgress, skuProgressPills } from "@/Components/Goods/ProductDevelopment/productDevelopmentSkuProgress"
 import ProductDevelopmentProgressBar from "@/Components/Goods/ProductDevelopment/ProductDevelopmentProgressBar.vue"
 import ProductDevelopmentSpecField from "@/Components/Goods/ProductDevelopment/ProductDevelopmentSpecField.vue"
+import ProductDevelopmentApplyDialog from "@/Components/Goods/ProductDevelopment/ProductDevelopmentApplyDialog.vue"
+import ProductDevelopmentSkuTable from "@/Components/Goods/ProductDevelopment/ProductDevelopmentSkuTable.vue"
+import { useBulkDrafts } from "@/Components/Goods/ProductDevelopment/productDevelopmentBulk"
 import { productDevelopmentColor } from "@/Components/Goods/ProductDevelopment/productDevelopmentColors"
 import type { ChecklistEditorData, ChecklistSku } from "@/Components/Goods/ProductDevelopment/productDevelopmentChecklist"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faExternalLink, faClipboardList, faTags, faInfoCircle } from "@fal"
+import { faExternalLink, faClipboardList, faTags, faInfoCircle, faTable, faClone } from "@fal"
 import { faAsterisk } from "@fas"
-library.add(faExternalLink, faClipboardList, faTags, faInfoCircle, faAsterisk)
+library.add(faExternalLink, faClipboardList, faTags, faInfoCircle, faTable, faClone, faAsterisk)
 
 const props = defineProps<{
     data: ChecklistEditorData
@@ -50,10 +53,15 @@ const selected = computed(() => skus.value.find((sku) => sku.id === selectedId.v
 
 const color = computed(() => productDevelopmentColor(role.value?.color ?? "gray"))
 
-type View = "information" | "label"
+const applyDialog = ref<InstanceType<typeof ProductDevelopmentApplyDialog> | null>(null)
+const complianceSkus = computed(() => skus.value.map((sku) => ({ ...sku, rows: rowsOf(sku), can_link_supplier_product: false })))
+const { drafts, draftCount } = useBulkDrafts(() => complianceSkus.value)
+
+type View = "information" | "table" | "label"
 const view = ref<View>("information")
 const views = computed(() => [
     { value: "information" as View, label: ctrans("Compliance information"), icon: "fal fa-clipboard-list" },
+    { value: "table" as View, label: ctrans("Table, all SKUs"), icon: "fal fa-table", count: draftCount.value || undefined },
     { value: "label" as View, label: ctrans("Label & packaging"), icon: "fal fa-tags" },
 ])
 
@@ -105,7 +113,8 @@ function setTemplate(category: string) {
                 <SegmentedToggle v-model="view" :options="views" :ariaLabel="ctrans('Show')" soft class="ml-auto" />
             </header>
 
-            <div class="grid 2xl:grid-cols-[18rem_minmax(0,1fr)]">
+            <ProductDevelopmentSkuTable v-if="view === 'table'" v-model:drafts="drafts" :data="data" :skus="complianceSkus" />
+            <div v-else class="grid 2xl:grid-cols-[18rem_minmax(0,1fr)]">
                 <ProductDevelopmentSkuList v-model="selectedId" :entries="entries" />
 
                 <div v-if="selected" :key="selected.id" class="min-w-0 p-4">
@@ -114,7 +123,7 @@ function setTemplate(category: string) {
                             <span class="text-xs text-gray-500">{{ ctrans("SKU") }}</span>
                             <span class="whitespace-nowrap text-xl font-semibold text-gray-900">{{ selected.code }}</span>
                             <span class="text-base text-gray-700">{{ selected.name }}</span>
-                            <Link :href="route(selected.route.name, selected.route.parameters)" class="text-xs text-gray-400 hover:text-[--app-accent]" v-tooltip="ctrans('Open the trade unit')" :aria-label="ctrans('Open the trade unit')">
+                            <Link :href="route(selected.route.name, selected.route.parameters)" class="text-xs text-gray-400 hover:text-[var(--app-accent)]" v-tooltip="ctrans('Open the trade unit')" :aria-label="ctrans('Open the trade unit')">
                                 <FontAwesomeIcon icon="fal fa-external-link" fixed-width aria-hidden="true" />
                             </Link>
                         </div>
@@ -151,6 +160,10 @@ function setTemplate(category: string) {
                                                 <FontAwesomeIcon v-if="row.information" v-tooltip="row.information" icon="fal fa-info-circle" class="cursor-help text-xs text-gray-400" fixed-width :aria-label="row.information" />
                                             </span>
                                             <span v-if="!row.required" class="block text-xs font-normal text-gray-400">{{ ctrans("optional") }}</span>
+                                            <button v-if="skus.length > 1 && row.can_edit" type="button" class="mt-0.5 flex items-center gap-1 whitespace-nowrap text-xs font-normal text-gray-500 hover:text-[var(--app-accent)]" :aria-label="ctrans('Set :field for several SKUs', { field: row.label })" @click="applyDialog?.open({ fields: [row.key], value: row.state === 'complete' ? row.value : null })">
+                                                <FontAwesomeIcon icon="fal fa-clone" fixed-width aria-hidden="true" />
+                                                {{ ctrans("Apply to SKUs") }}
+                                            </button>
                                         </th>
                                         <td class="px-3 py-2">
                                             <ProductDevelopmentSpecField :row="row" :updateRoute="data.routes.update" :countries="data.countries" :options="data.options" hideLabel />
@@ -217,7 +230,7 @@ function setTemplate(category: string) {
                             <ul class="space-y-2">
                                 <li v-for="component in selected.components" :key="component.id" class="rounded-md border px-3 py-2.5 text-sm" :class="component.missing.length ? 'border-amber-200 bg-amber-50/40' : 'border-gray-200'">
                                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                                        <Link :href="route(component.route.name, component.route.parameters)" class="whitespace-nowrap font-medium text-gray-900 hover:text-[--app-accent]">{{ component.code }}</Link>
+                                        <Link :href="route(component.route.name, component.route.parameters)" class="whitespace-nowrap font-medium text-gray-900 hover:text-[var(--app-accent)]">{{ component.code }}</Link>
                                         <span class="text-gray-600">{{ component.name }}</span>
                                         <span class="text-xs" :class="component.approved ? 'text-green-700' : 'text-amber-700'">{{ component.status }}</span>
                                         <span v-if="component.missing.length" class="ml-auto text-xs text-amber-800">{{ ctrans("Missing: :items", { items: component.missing.join(", ") }) }}</span>
@@ -234,7 +247,7 @@ function setTemplate(category: string) {
                                         <div>
                                             <dt class="text-gray-500">{{ ctrans("Documents") }}</dt>
                                             <dd class="flex flex-wrap gap-x-2">
-                                                <a v-for="document in component.documents" :key="document.url" :href="document.url" class="text-[--app-accent] hover:underline" :title="document.name">{{ document.label }}</a>
+                                                <a v-for="document in component.documents" :key="document.url" :href="document.url" class="text-[var(--app-accent)] hover:underline" :title="document.name">{{ document.label }}</a>
                                                 <span v-if="!component.documents.length" class="text-gray-800">—</span>
                                             </dd>
                                         </div>
@@ -249,5 +262,7 @@ function setTemplate(category: string) {
         </section>
 
         <p v-else class="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-400">{{ ctrans("No SKUs in this development yet") }}</p>
+
+        <ProductDevelopmentApplyDialog ref="applyDialog" :data="data" :skus="complianceSkus" />
     </div>
 </template>

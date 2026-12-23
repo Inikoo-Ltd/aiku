@@ -3,6 +3,7 @@ import { Head, router, useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Table from '@/Components/Table/Table.vue'
+import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import InputText from 'primevue/inputtext'
@@ -25,6 +26,7 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
     data: any
+    history: object
     categoryOptions: { value: string; label: string }[]
     compensationTypeOptions: { value: string; label: string }[]
 }>()
@@ -118,10 +120,10 @@ const confirm = useConfirm()
 const confirmGroup = 'overtime-types'
 const deletingOvertimeTypeId = ref<number | null>(null)
 
-const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
-const inputFocusClass = 'focus:!border-[--app-accent]'
+const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
+const inputFocusClass = 'focus:!border-[var(--app-accent)]'
 const checkboxAccentClass =
-    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[--app-accent] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[--app-accent] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[--app-accent-text]'
+    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]'
 
 const optionLabel = (options: { value: string; label: string }[], value: string): string =>
     options.find((option) => option.value === value)?.label ?? value
@@ -206,7 +208,7 @@ const modalTitle = computed(() =>
             <div class="flex justify-end gap-2">
                 <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(item)">
                     <template #icon>
-                        <FontAwesomeIcon :icon="faPencil" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon :icon="faPencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
                 <Button
@@ -223,6 +225,9 @@ const modalTitle = computed(() =>
             </div>
         </template>
     </Table>
+
+    <h2 class="mx-4 mt-8 text-sm font-semibold text-gray-600">{{ ctrans('History of changes') }}</h2>
+    <TableHistories :data="history" tab="history" />
 
     <Modal :isOpen="showCreateModal" @onClose="closeModal" width="w-full max-w-2xl">
         <h2 class="text-lg font-semibold text-gray-800 mb-4">
@@ -258,7 +263,7 @@ const modalTitle = computed(() =>
                     <input
                         v-model="form.color"
                         type="color"
-                        class="mt-1 block w-full h-9 rounded-md border border-gray-300 p-1 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]"
+                        class="mt-1 block w-full h-9 rounded-md border border-gray-300 p-1 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                     />
                     <div v-if="form.errors.color" class="mt-1 text-sm text-red-600">
                         {{ form.errors.color }}

@@ -4673,7 +4673,7 @@ test('the search bar on an agent organisation dashboard finds its suppliers by a
     $filters = [];
     $engine  = Mockery::mock(Engine::class);
     $engine->shouldReceive('search')->andReturnUsing(function (ScoutBuilder $builder) use (&$filters) {
-        $filters[class_basename($builder->model)] = $builder->wheres;
+        $filters[class_basename($builder->model)] = array_column($builder->wheres, 'value', 'field');
 
         return ['hits' => []];
     });
@@ -5872,4 +5872,91 @@ test('a shipped purchase order line can be lowered to the units in containers, n
 
     expect((float) $line->refresh()->quantity_ordered)->toBe(70.0)
         ->and(AskPurchaseOrderTransactionQuantityChange::isQuantityChangeable($line))->toBeFalse();
+});
+
+test('agent accounting opens for the agent manager and accounting staff, not for agent clerks or procurement viewers, who keep procurement (INI-779)', function () {
+    $this->withoutVite();
+    $orgAgent = createFreshOrgAgent($this);
+    $agent    = $orgAgent->agent;
+    UpdateAgentMonthlyBilling::make()->action($agent, ['agent_fee_monthly' => true, 'monthly_billing_mode' => AgentMonthlyBillingModeEnum::EACH_ORGANISATION->value, 'monthly_billing_currency_id' => $agent->organisation->currency_id, 'charges_retainer' => true, 'monthly_retainer_amount' => 300]);
+    $organisation = $agent->refresh()->organisation;
+    $order        = createConfirmedAgentOrder($this, ...[...createAgentOrgSupplierWithProduct($this, $orgAgent), 0, 5]);
+    $invoice      = IssueAgentMonthlyInvoice::make()->handle($agent, AgentMonthlyInvoiceTypeEnum::RETAINER, CarbonImmutable::parse('2026-11-01'))->first();
+
+    StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $orgAgent->organisation_id, 'type' => AgentPaymentTypeEnum::SUPPLIER_DEPOSIT->value, 'date' => now()->toDateString(), 'amount' => 1, 'purchase_order_id' => $order->id]);
+
+    setPermissionsTeamId($this->group->id);
+    $staff = fn (string ...$codes) => tap(
+        agentOrganisationAdmin($organisation, 'agt-acc-'.Str::lower(Str::random(8)), $codes[0]),
+        fn (User $user) => isset($codes[1]) ? $user->assignRole(RolesEnum::getRoleName($codes[1], $organisation)) : null
+    );
+
+    $accounting = 'grp.org.agent.accounting.';
+    $pages      = [
+        ...array_map(fn (string $name) => route($accounting.$name, $organisation->slug), ['dashboard', 'ledger.index', 'deposit_requests.index', 'invoices.index', 'invoice_commission.index', 'commission.index']),
+        route($accounting.'monthly_invoices.pdf', [$organisation->slug, $invoice->id]),
+    ];
+    $createPage = route($accounting.'deposit_requests.create', $organisation->slug);
+    $orderPage  = route('grp.org.agent.purchase_orders.show', [$organisation->slug, $order->slug]);
+    $storeEntry = fn (array $data = []) => $this->post(route('grp.models.agent.ledger_entry.store', $agent->id), [
+        'organisation_id' => $orgAgent->organisation_id,
+        'date'            => now()->toDateString(),
+        'type'            => AgentPaymentTypeEnum::OTHER_EXPENSE->value,
+        'amount'          => 5,
+        ...$data,
+    ]);
+    $menu = fn (User $user) => array_keys(\App\Actions\UI\Grp\Layout\GetAgentOrganisationNavigation::run($user, $organisation));
+
+    foreach ([['agt-c'], ['buy-v']] as $codes) {
+        actingAs($user = $staff(...$codes));
+        foreach ([...$pages, $createPage] as $url) {
+            $this->get($url)->assertForbidden();
+        }
+        $this->post(route('grp.models.agent.money_request.store', $agent->id))->assertForbidden();
+        $this->post(route('grp.models.agent.commission_invoice.store', $agent->id))->assertForbidden();
+        expect($menu($user))->not->toContain('agent_accounting')->toContain('agent_orders');
+        $this->get($orderPage)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money.route', null)->where('agent_money.requests_route', null));
+        $this->get(route('grp.org.agent.purchase_orders.index', $organisation->slug))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('selected_purchase_orders_money_request', null));
+    }
+
+    $agentMoneyTab = route('grp.org.agent.org_agents.show', [$organisation->slug, $orgAgent->slug, 'tab' => 'money']);
+    $lineOf        = fn (array $data) => StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $orgAgent->organisation_id, 'date' => now()->toDateString(), 'amount' => 2, ...$data]);
+
+    actingAs($staff('agt-c'));
+    $this->get($agentMoneyTab)->assertForbidden();
+    $storeEntry()->assertForbidden();
+    $storeEntry(['purchase_order_id' => $order->id, 'type' => AgentPaymentTypeEnum::TRANSFER_RECEIVED->value])->assertForbidden();
+    $storeEntry(['purchase_order_id' => $order->id])->assertSessionHasNoErrors()->assertRedirect();
+    $this->delete(route('grp.models.agent_payment.delete', $lineOf(['type' => AgentPaymentTypeEnum::OTHER_EXPENSE->value])->id))->assertForbidden();
+    $this->delete(route('grp.models.agent_payment.delete', $lineOf(['type' => AgentPaymentTypeEnum::SUPPLIER_BALANCE->value, 'purchase_order_id' => $order->id])->id), ['reason' => 'Entered twice by mistake'])->assertSessionHasNoErrors()->assertRedirect();
+
+    foreach ([['agt-m'], ['agt-c', RolesEnum::ACCOUNTING_CLERK->value], ['acc-c'], ['org-admin']] as $codes) {
+        actingAs($user = $staff(...$codes));
+        foreach ([...$pages, $createPage] as $url) {
+            $this->get($url)->assertOk();
+        }
+        $this->get($pages[1])->assertInertia(fn (AssertableInertia $page) => $page->whereNot('form', null));
+        $this->get($agentMoneyTab)->assertOk();
+        $storeEntry()->assertSessionHasNoErrors()->assertRedirect();
+        $this->post(route('grp.models.agent.money_request.store', $agent->id))->assertSessionHasErrors();
+        expect($menu($user))->toContain('agent_accounting');
+        $this->get($orderPage)->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('agent_money.route.name', $accounting.'deposit_requests.create')->where('agent_money.requests_route.name', $accounting.'deposit_requests.index'));
+    }
+
+    actingAs($viewer = $staff('acc-v'));
+    foreach ($pages as $url) {
+        $this->get($url)->assertOk();
+    }
+    $this->get($createPage)->assertForbidden();
+    $storeEntry()->assertForbidden();
+    $this->get($pages[1])->assertInertia(fn (AssertableInertia $page) => $page->where('form', null));
+    expect($menu($viewer))->toBe(['agent_accounting']);
+
+    actingAs(userWithJobPosition($this, 'buy', 'buyer-'.Str::lower(Str::random(8))));
+    $this->get(route('grp.org.procurement.org_agents.show.monthly_invoices.pdf', [$orgAgent->organisation->slug, $orgAgent->slug, $invoice->id]))->assertOk();
+
+    actingAs($this->adminGuest->getUser());
 });

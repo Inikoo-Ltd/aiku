@@ -13,7 +13,6 @@ import { ZiggyVue } from "ziggy-js";
 import { i18nVue } from "laravel-vue-i18n";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
-import * as Sentry from "@sentry/vue";
 import FloatingVue from "floating-vue";
 import "floating-vue/dist/style.css";
 import Layout from "@/Layouts/Retina.vue";
@@ -24,6 +23,8 @@ import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
+
+Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 
 const MyPreset = definePreset(Aura, {
   semantic: {
@@ -152,14 +153,35 @@ createInertiaApp(
     setup({ el, App, props, plugin }) {
       const app = createApp({ render: () => h(App, props) });
       if (import.meta.env.VITE_SENTRY_RETINA_DSN) {
-        Sentry.init({
-                      app,
-                      dsn                     : import.meta.env.VITE_SENTRY_RETINA_DSN,
-                      environment             : import.meta.env.VITE_APP_ENV,
-                      release                 : import.meta.env.VITE_RELEASE,
-                      ignoreErrors            : sentryIgnoreErrors,
-                      denyUrls                : sentryDenyUrls,
-                    });
+        const earlyErrors = [];
+        const keepEarlyError = (event) => earlyErrors.push(event.error ?? event.reason ?? event.message);
+        window.addEventListener("error", keepEarlyError);
+        window.addEventListener("unhandledrejection", keepEarlyError);
+        app.config.errorHandler = (error) => {
+          earlyErrors.push(error);
+          console.error(error);
+        };
+        const startSentry = () => import("@sentry/vue").then(({ init: sentryInit, captureException }) => {
+          window.removeEventListener("error", keepEarlyError);
+          window.removeEventListener("unhandledrejection", keepEarlyError);
+          app.config.errorHandler = undefined;
+          sentryInit({
+                       app,
+                       dsn             : import.meta.env.VITE_SENTRY_RETINA_DSN,
+                       environment     : import.meta.env.VITE_APP_ENV,
+                       release         : import.meta.env.VITE_RELEASE,
+                       attachStacktrace: false,
+                       enhanceFetchErrorMessages: false,
+                       ignoreErrors    : sentryIgnoreErrors,
+                       denyUrls        : sentryDenyUrls
+                     });
+          earlyErrors.forEach((error) => captureException(error, { mechanism: { type: "generic", handled: false } }));
+        });
+        if (document.readyState === "complete") {
+          startSentry();
+        } else {
+          window.addEventListener("load", startSentry, { once: true });
+        }
       }
 
       app.use(plugin);

@@ -8,6 +8,7 @@ use App\Enums\Web\WebsiteDialog\WebsiteDialogStatusEnum;
 use App\Enums\Web\WebsiteDialog\WebsiteDialogTriggerEnum;
 use App\Models\Helpers\Deployment;
 use App\Models\Helpers\Snapshot;
+use App\Models\Traits\HasHistory;
 use App\Models\Traits\HasImage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -16,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\MediaLibrary\HasMedia;
 
 /**
@@ -66,11 +68,17 @@ use Spatie\MediaLibrary\HasMedia;
  * @method static Builder<static>|WebsiteDialog query()
  * @mixin \Eloquent
  */
-class WebsiteDialog extends Model implements HasMedia
+class WebsiteDialog extends Model implements HasMedia, Auditable
 {
     use HasImage;
+    use HasHistory;
 
     protected $guarded = [];
+
+    /**
+     * Nothing is audited by itself: only changes to the settings are recorded, by the action that saves them.
+     */
+    protected array $auditEvents = [];
 
     protected $attributes = [
         'fields'               => '{}',

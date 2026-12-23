@@ -547,7 +547,7 @@ function productionRoute(artefact: { slug: string }) {
     <Dialog :visible="!!editingMixBatchSizes" modal :closable="!isMoving" :header="ctrans('Mix batch sizes')" :style="{ width: '24rem' }" @update:visible="(visible: boolean) => { if (!visible && !isMoving) editingMixBatchSizes = null }">
         <div class="text-xs text-gray-500">{{ ctrans('The batch sizes recipes can choose from. A size taken off the list stays on the recipes already using it.') }}</div>
         <div v-for="(size, index) in editingMixBatchSizes ?? []" :key="index" class="mt-2 flex items-center gap-2">
-            <InputNumber v-model="editingMixBatchSizes![index]" :min="0" :maxFractionDigits="3" suffix=" kg" fluid :invalid="!!mixBatchSizesErrors[`sizes.${index}`]" :aria-label="ctrans('Batch size')" class="[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]" />
+            <InputNumber v-model="editingMixBatchSizes![index]" :min="0" :maxFractionDigits="3" suffix=" kg" fluid :invalid="!!mixBatchSizesErrors[`sizes.${index}`]" :aria-label="ctrans('Batch size')" class="[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]" />
             <button type="button" class="rounded px-1 text-red-500 hover:bg-gray-100" :aria-label="ctrans('Remove')" @click="editingMixBatchSizes?.splice(index, 1)">
                 <FontAwesomeIcon :icon="['fal', 'times']" fixed-width aria-hidden="true" />
             </button>

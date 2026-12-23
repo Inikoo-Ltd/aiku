@@ -917,6 +917,14 @@ test('chat hours come from the work schedule, and the next opening skips closed 
         ->and($closedLine(false))->toEndWith('Please tell us how we can help and we will pick it up first thing.')
         ->and(__('Thank you for your message. We are closed for :holiday and will reply :when.', ['holiday' => 'Navidad', 'when' => 'mañana'], 'es'))->toStartWith('Gracias');
 
+    $holiday->update(['type' => \App\Enums\HumanResources\Holiday\HolidayTypeEnum::COMPANY->value, 'to' => '2026-10-09']);
+
+    expect(IsWithinWorkingHours::run($shop, $at('2026-09-28 11:00')))->toBeFalse()
+        ->and($next('2026-09-28 11:00'))->toBe('2026-10-12 10:00')
+        ->and($closedLine(true))->not->toContain('Monday bank holiday')
+        ->and(\App\Actions\CRM\ShoppingAssistant\HandOverShoppingAssistantConversation::openingDay(GetChatConfig::make()->nextOpening($shop)['opens'], 'en'))->toBe('Monday 12 October')
+        ->and(\App\Actions\CRM\ShoppingAssistant\HandOverShoppingAssistantConversation::openingDay($at('2026-09-30 10:00'), 'en'))->toBe('Wednesday');
+
     $holiday->delete();
     outOfHoursTestCleanUp($schedule);
 });

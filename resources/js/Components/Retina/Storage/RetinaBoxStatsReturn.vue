@@ -2,7 +2,7 @@
 import PalletReturnRecipient from "@/Components/Fulfilment/PalletReturns/PalletReturnRecipient.vue";
 import { ctrans } from "@/Composables/useTrans";
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue";
-import DatePicker from "@vuepic/vue-datepicker";
+import { VueDatePicker as DatePicker } from "@vuepic/vue-datepicker";
 import "@vuepic/vue-datepicker/dist/main.css";
 import { useFormatTime, retinaUseDaysLeftFromToday } from "@/Composables/useFormatTime";
 import { notify } from "@kyvg/vue3-notification";
@@ -347,7 +347,7 @@ const disableBeforeToday = (date: Date) => {
           <template #content="{ close }">
             <DatePicker v-model="data_pallet.estimated_delivery_date"
                         @update:modelValue="() => onChangeEstimateDate(close)" inline auto-apply
-                        :xdisabled-dates="disableBeforeToday" :enable-time-picker="false" />
+                        :xdisabled-dates="disableBeforeToday" :time-config="{ enableTimePicker: false }" week-start="1" />
             <div v-if="isLoadingSetEstimatedDate" class="absolute inset-0 bg-white/70 flex items-center justify-center">
               <LoadingIcon class="text-5xl" />
             </div>
@@ -406,7 +406,7 @@ const disableBeforeToday = (date: Date) => {
             <span v-html="box_stats.fulfilment_customer?.address?.value?.formatted_address" />
             <div
               @click="() => (isDeliveryAddressManagementModal = true)"
-              class="whitespace-nowrap select-none text-gray-500 hover:text-[--app-accent] underline cursor-pointer">
+              class="whitespace-nowrap select-none text-gray-500 hover:text-[var(--app-accent)] underline cursor-pointer">
               <span>{{ctrans('Edit')}}</span>
             </div>
           </div>
@@ -447,7 +447,7 @@ const disableBeforeToday = (date: Date) => {
             <a
               :href="route(box_stats.customer_shipping.shipping_label.download_route.name, box_stats.customer_shipping.shipping_label.download_route.parameters)"
               target="_blank"
-              class="underline hover:text-[--app-accent]">
+              class="underline hover:text-[var(--app-accent)]">
               {{ box_stats.customer_shipping.shipping_label.name }}
             </a>
           </template>

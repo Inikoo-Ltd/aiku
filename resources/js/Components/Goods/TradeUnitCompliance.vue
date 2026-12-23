@@ -84,21 +84,21 @@ const grams = (value: number | null) => value === null ? "—" : `${Number(value
     <div class="p-4 space-y-4 text-sm text-gray-700">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-5xl">
             <div class="rounded-lg border border-gray-200 bg-white p-3 flex items-center gap-3">
-                <FontAwesomeIcon icon="fal fa-shield-check" class="text-[--app-accent]" fixed-width />
+                <FontAwesomeIcon icon="fal fa-shield-check" class="text-[var(--app-accent)]" fixed-width />
                 <div>
                     <div class="text-xs text-gray-500">{{ ctrans("GPSR answers") }}</div>
                     <div class="font-medium tabular-nums">{{ filled(gpsrFields) }} / {{ gpsrFields.length }}</div>
                 </div>
             </div>
             <div class="rounded-lg border border-gray-200 bg-white p-3 flex items-center gap-3">
-                <FontAwesomeIcon icon="fal fa-tree" class="text-[--app-accent]" fixed-width />
+                <FontAwesomeIcon icon="fal fa-tree" class="text-[var(--app-accent)]" fixed-width />
                 <div class="min-w-0">
                     <div class="text-xs text-gray-500">{{ ctrans("EUDR") }}</div>
                     <div class="font-medium truncate" :title="eudrStatus ?? ''">{{ eudrStatus ?? ctrans("Not declared") }}</div>
                 </div>
             </div>
             <div class="rounded-lg border border-gray-200 bg-white p-3 flex items-center gap-3">
-                <FontAwesomeIcon icon="fal fa-weight-hanging" class="text-[--app-accent]" fixed-width />
+                <FontAwesomeIcon icon="fal fa-weight-hanging" class="text-[var(--app-accent)]" fixed-width />
                 <div>
                     <div class="text-xs text-gray-500">{{ ctrans("Packaging per unit") }}</div>
                     <div class="font-medium tabular-nums">

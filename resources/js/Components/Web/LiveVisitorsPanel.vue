@@ -219,7 +219,7 @@ useIntervalFn(() => (clock.value = Date.now()), 1000)
                             :key="visitor.session_id"
                             class="transition-colors"
                             :class="[
-                                hoveredSession === visitor.session_id ? 'bg-[--app-accent-soft]' : 'hover:bg-gray-50',
+                                hoveredSession === visitor.session_id ? 'bg-[var(--app-accent-soft)]' : 'hover:bg-gray-50',
                                 visitor.flash_until > clock ? 'flash' : '',
                             ]"
                             @mouseenter="hoveredSession = visitor.session_id"

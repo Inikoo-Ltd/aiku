@@ -22,6 +22,7 @@ trait WithCustomerMailboxBlueprint
                     'noTitle'      => true,
                     'noSaveButton' => true,
                     'value'        => [
+                        'can_connect'      => $request->user()->authTo(['org-admin.'.$shop->organisation_id, 'shop-admin.'.$shop->id]),
                         'connected'        => filled(Arr::get($shop->settings, 'gmail.email')),
                         'email'            => Arr::get($shop->settings, 'gmail.email'),
                         'connected_at'     => Arr::get($shop->settings, 'gmail.connected_at'),

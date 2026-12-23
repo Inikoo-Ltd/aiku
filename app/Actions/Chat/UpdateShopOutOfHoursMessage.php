@@ -13,6 +13,7 @@ use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
 use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -31,6 +32,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateShopOutOfHoursMessage extends OrgAction
 {
     use WithChatAgentAuthorisation;
+    use WithSettingsHistory;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -104,7 +106,7 @@ class UpdateShopOutOfHoursMessage extends OrgAction
             }
         }
 
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         return $shop;
     }

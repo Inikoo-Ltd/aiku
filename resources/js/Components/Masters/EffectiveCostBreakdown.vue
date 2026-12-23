@@ -34,15 +34,16 @@ interface OrganisationLine {
     fifo: number | null
     lpp: number | null
     supplier: number | null
+    sales?: number
     cost: number | null
     share: number
-    excluded: "above_price" | "buys_from_maker" | "maker" | "no_cost" | null
+    excluded: "above_price" | "not_selling" | "no_cost" | null
 }
 
 interface TradeUnitLine {
     code: string
     quantity: number
-    weighted: boolean
+    weight?: "product" | "master_shop" | "equal" | null
     disagree: boolean
     cost: number | null
     organisations: OrganisationLine[]
@@ -82,8 +83,7 @@ const sourceLabel = (line: OrganisationLine) => ({
 
 const excludedLabel = (line: OrganisationLine) => ({
     above_price: ctrans("Left out"),
-    buys_from_maker: ctrans("Buys from maker"),
-    maker: ctrans("Maker, not counted"),
+    not_selling: ctrans("Does not sell here"),
     no_cost: ctrans("No cost"),
 }[line.excluded ?? ""] ?? "")
 
@@ -157,11 +157,16 @@ const askToFix = async (unit: TradeUnitLine, line: OrganisationLine) => {
 const linkClass = "underline decoration-dotted decoration-gray-400 underline-offset-2 hover:decoration-solid"
 const costSourceUrl = (line: OrganisationLine, target: "sko" | "fifo" | "last_purchase" | "supplier") => route("grp.json.org_stock.cost_source", { orgStock: line.org_stock_id, target })
 
+const shareNote = computed(() => ({
+    product: ctrans("Share = sales of this product to outside customers, last 12 months"),
+    master_shop: ctrans("Few sales of this product: share = all sales to outside customers, last 12 months"),
+    equal: ctrans("No sales to outside customers: plain average"),
+}[props.breakdown?.trade_units.find(unit => unit.weight)?.weight ?? ""] ?? ""))
+
 const isBundle = computed(() => (props.breakdown?.trade_units.length ?? 0) > 1)
 const unitHasIssue = (unit: TradeUnitLine) => unit.disagree || unit.organisations.some(line => line.excluded === "above_price")
 const hasLeftOut = computed(() => (props.breakdown?.trade_units ?? []).some(unit => unit.organisations.some(line => line.excluded === "above_price")))
 const hasDisagree = computed(() => (props.breakdown?.trade_units ?? []).some(unit => unit.disagree))
-const hasMakerLeftOut = computed(() => (props.breakdown?.trade_units ?? []).some(unit => unit.organisations.some(line => line.excluded === "maker")))
 
 // Bundles list one line per part; only the parts with something wrong open their organisations
 const expandedUnits = ref(new Set<string>((props.breakdown?.trade_units ?? []).filter(unitHasIssue).map(unit => unit.code)))
@@ -188,7 +193,7 @@ const toggleUnit = (code: string) => {
                     <button
                         v-if="isBundle"
                         type="button"
-                        class="flex w-[51rem] items-center gap-x-3 whitespace-nowrap py-0.5 text-left tabular-nums hover:bg-gray-50"
+                        class="flex w-[58rem] items-center gap-x-3 whitespace-nowrap py-0.5 text-left tabular-nums hover:bg-gray-50"
                         @click="toggleUnit(unit.code)"
                     >
                         <FontAwesomeIcon :icon="expandedUnits.has(unit.code) ? faChevronDown : faChevronRight" class="w-3 text-gray-400" fixed-width aria-hidden="true" />
@@ -199,11 +204,12 @@ const toggleUnit = (code: string) => {
                     </button>
                     <div v-else-if="unit.quantity !== 1" class="mb-1 whitespace-nowrap text-xs font-semibold text-gray-500">{{ unit.code }} ×{{ locale.number(unit.quantity) }}</div>
                     <div v-if="!isBundle || expandedUnits.has(unit.code)" :class="isBundle ? 'mb-2 ml-6' : ''">
-                    <table class="w-[51rem] table-fixed">
+                    <table class="w-[58rem] table-fixed">
                         <thead>
                             <tr class="whitespace-nowrap text-xs text-gray-400">
                                 <th class="w-52 py-1 pr-4 text-left font-normal">{{ ctrans("Organisation") }}</th>
                                 <th class="w-20 py-1 pr-4 text-right font-normal">{{ ctrans("Stock") }}</th>
+                                <th class="w-28 py-1 pr-4 text-right font-normal">{{ ctrans("Outside sales") }}</th>
                                 <th class="w-16 py-1 pr-4 text-right font-normal">{{ ctrans("Share") }}</th>
                                 <th class="w-36 py-1 pr-4 text-left font-normal">{{ ctrans("Used") }}</th>
                                 <th class="w-24 py-1 pr-4 text-right font-normal">{{ ctrans("FIFO") }}</th>
@@ -235,6 +241,7 @@ const toggleUnit = (code: string) => {
                                     <a v-if="line.org_stock_id" :href="costSourceUrl(line, 'sko')" target="_blank" :class="linkClass">{{ locale.number(line.available) }}</a>
                                     <span v-else>{{ locale.number(line.available) }}</span>
                                 </td>
+                                <td class="py-1 pr-4 text-right">{{ money(line.sales ?? null) }}</td>
                                 <td class="py-1 pr-4 text-right">{{ line.excluded ? "-" : Math.round(line.share * 100) + "%" }}</td>
                                 <td class="py-1 pr-4">
                                     <span v-if="!line.excluded">{{ sourceLabel(line) }} <span class="font-semibold">{{ money(line.cost) }}</span></span>
@@ -265,11 +272,8 @@ const toggleUnit = (code: string) => {
             <div v-if="hasDisagree" class="mt-1 text-xs text-amber-600">
                 {{ ctrans("Organisations over 3x apart: one of them likely has the packing wrong") }}
             </div>
-            <div v-if="hasMakerLeftOut" class="mt-1 text-xs text-gray-400">
-                {{ ctrans("The maker does not sell here: the cost is what the organisations selling it paid for it") }}
-            </div>
             <div class="mt-1 text-xs text-gray-400">
-                {{ breakdown.trade_units.every(unit => !unit.weighted) ? ctrans("No stock at the organisations counted: plain average") : ctrans("Share = stock each organisation has available") }}
+                {{ shareNote }}
             </div>
 
             <div class="mt-3 border-t border-gray-200 pt-2">

@@ -72,7 +72,7 @@ watch(filter, () => {
                 <button
                     type="button"
                     class="w-full border-l-2 px-3 py-2.5 text-left"
-                    :class="selectedId === entry.id ? 'border-[--app-accent] bg-[--app-accent-soft]' : 'border-transparent hover:bg-gray-50'"
+                    :class="selectedId === entry.id ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-transparent hover:bg-gray-50'"
                     :aria-current="selectedId === entry.id ? 'true' : undefined"
                     @click="selectedId = entry.id"
                 >

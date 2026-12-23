@@ -234,7 +234,7 @@ onBeforeUnmount(closeCamera)
                 class="relative flex aspect-[4/3] flex-col items-center justify-center overflow-hidden rounded-md text-xs transition-colors"
                 :class="[
                     angle.preview_url ? 'border border-gray-200 bg-gray-100 text-green-800' : 'border border-dashed border-orange-300 bg-orange-50/40 text-orange-700',
-                    editable ? 'cursor-pointer hover:border-[--app-accent]' : 'cursor-default',
+                    editable ? 'cursor-pointer hover:border-[var(--app-accent)]' : 'cursor-default',
                 ]"
                 :disabled="!editable"
                 :aria-label="angle.preview_url ? ctrans('Replace the :angle photo', { angle: angle.label }) : ctrans('Add the :angle photo', { angle: angle.label })"
@@ -265,15 +265,15 @@ onBeforeUnmount(closeCamera)
             <div class="w-56 text-sm" role="menu">
                 <p v-if="pendingAngle" class="px-2 pb-1.5 text-xs text-gray-500">{{ pendingAngle.label }}</p>
                 <button v-if="pendingAngle?.url" type="button" role="menuitem" class="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 text-left text-gray-800 hover:bg-gray-50 active:bg-gray-100" @click="viewImage">
-                    <FontAwesomeIcon icon="fal fa-eye" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-eye" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     {{ ctrans("View image") }}
                 </button>
                 <button type="button" role="menuitem" class="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 text-left text-gray-800 hover:bg-gray-50 active:bg-gray-100" @click="fromPhotos">
-                    <FontAwesomeIcon icon="fal fa-images" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-images" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     {{ ctrans("Upload from photos") }}
                 </button>
                 <button type="button" role="menuitem" class="flex w-full items-center gap-2.5 rounded-md px-2 py-2.5 text-left text-gray-800 hover:bg-gray-50 active:bg-gray-100" @click="takePicture">
-                    <FontAwesomeIcon icon="fal fa-camera" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-camera" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     {{ ctrans("Take picture") }}
                 </button>
             </div>

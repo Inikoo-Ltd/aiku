@@ -8,7 +8,7 @@
 import { chatAutoTranslate } from "@/Composables/useChatTranslation"
 import { ref, computed, watch, onBeforeUnmount } from "vue"
 import axios from "axios"
-import { useNow } from "@vueuse/core"
+import { useIntervalFn, useNow } from "@vueuse/core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faChevronUp, faChevronRight, faExclamationTriangle, faCheck, faClipboardCheck, faLanguage, faTimes, faArrowDown, faArrowUp, faTrashAlt, faCommentsAlt, faLink, faBoxFragile } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
@@ -155,7 +155,7 @@ const load = async () => {
 
 // When Aura's draft is due, while there is none. Nothing tells this box that a run looked at the chat and
 // left it, so once the time has passed it asks again.
-const now = useNow({ interval: 30_000 })
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 30_000) })
 const bakingLabel = computed(() => {
     if (expectedAt.value === null || draft.value || checkedFor.value !== props.sessionUlid) return null
     const minutes = Math.ceil((expectedAt.value - now.value.getTime()) / 60_000)

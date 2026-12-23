@@ -34,7 +34,7 @@ import StaffDeskRoom from "@/Components/Messaging/StaffDeskRoom.vue"
 import StaffProfileCard from "@/Components/Messaging/StaffProfileCard.vue"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
 import { nameFor } from "@/Composables/useStaffNicknames"
-import { useIdle, useNow, useOnline } from "@vueuse/core"
+import { useIdle, useIntervalFn, useNow, useOnline } from "@vueuse/core"
 import { isFocusOn, isQuietAt, myStatus } from "@/Composables/useFocusMode"
 import DeskSidebarRow from "@/Components/Messaging/DeskSidebarRow.vue"
 import { draftChannelIds } from "@/Components/Messaging/deskDrafts"
@@ -818,7 +818,7 @@ const compactStarredChannels = computed(() => [...(isDesks.value ? starredChanne
 const isDirectsTab = computed(() => !isChannelsTab.value && !isOpsTab.value)
 const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => !isCategorized("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isDirectsFolded.value || isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) || directChannelUnread(channel) > 0)) : []))
 const RAIL_KEEPS_READ_MS = 3 * 24 * 60 * 60 * 1000
-const railNow = useNow({ interval: 60_000 })
+const railNow = useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) })
 const isRecentForRail = (lastMessageAt: number) => railNow.value.getTime() - lastMessageAt < RAIL_KEEPS_READ_MS
 const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => directChannelUnread(channel) > 0 || isSelectedChannel(channel.id) || isRecentForRail(Date.parse(channel.last_message_at ?? "") || 0)) : []))
 const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id)) : []))

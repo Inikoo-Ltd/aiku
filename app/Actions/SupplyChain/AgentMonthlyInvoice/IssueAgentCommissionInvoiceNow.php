@@ -57,7 +57,7 @@ class IssueAgentCommissionInvoiceNow extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $this->agent->chargesAgentFeeMonthly() && $request->user()->authTo("procurement.{$this->agent->organisation_id}.edit");
+        return $this->agent->chargesAgentFeeMonthly() && $request->user()->authTo("accounting.{$this->agent->organisation_id}.edit");
     }
 
     public function asController(Agent $agent, ActionRequest $request): Collection

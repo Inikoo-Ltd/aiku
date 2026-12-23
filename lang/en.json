@@ -14154,6 +14154,7 @@
     "Only when they show prices to logged in trade customers": "Only when they show prices to logged in trade customers",
     "Only when this ad account belongs to another business manager": "Only when this ad account belongs to another business manager",
     "Only where this person can edit goods in Aiku.": "Only where this person can edit goods in Aiku.",
+    "Only where this person can edit goods in Aiku, or compliance for packaging, non-packaging materials and battery type.": "Only where this person can edit goods in Aiku, or compliance for packaging, non-packaging materials and battery type.",
     "Only where this person can edit procurement in Aiku.": "Only where this person can edit procurement in Aiku.",
     "Only where this person can edit products, the master catalogue or the website in Aiku.": "Only where this person can edit products, the master catalogue or the website in Aiku.",
     "Only where this person can edit the master catalogue in Aiku.": "Only where this person can edit the master catalogue in Aiku.",
@@ -28075,5 +28076,11 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Your fingerprint, face or screen lock. It takes ten seconds.",
     "Reset passkeys": "Reset passkeys",
     "Click again to reset": "Click again to reset",
-    "Could not reset the passkeys": "Could not reset the passkeys"
+    "Could not reset the passkeys": "Could not reset the passkeys",
+    "Show agreed prices to the customer": "Show agreed prices to the customer",
+    "The customer sees these prices in their portal exactly as they are saved here.": "The customer sees these prices in their portal exactly as they are saved here.",
+    "Signed off from the artwork OK by :user, :date": "Signed off from the artwork OK by :user, :date",
+    "Compliance signed off automatically, from its OK on every artwork": "Compliance signed off automatically, from its OK on every artwork",
+    "Compliance signed off automatically, from its OK on every artwork; the artwork is now locked": "Compliance signed off automatically, from its OK on every artwork; the artwork is now locked",
+    "Compliance has to sign off again: something changed after its OK": "Compliance has to sign off again: something changed after its OK"
 }

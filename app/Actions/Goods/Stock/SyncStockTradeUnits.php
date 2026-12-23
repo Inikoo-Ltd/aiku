@@ -50,8 +50,10 @@ class SyncStockTradeUnits
         StockHydrateGrossWeightFromTradeUnits::dispatch($stock);
         StockHydrateGbOrigin::run($stock);
 
+        $conversionMisvalues = $stock->orgStocks->mapWithKeys(fn ($orgStock) => [$orgStock->id => SyncOrgStockTradeUnits::conversionMisvalues($orgStock, $tradeUnitsData)]);
+
         foreach ($stock->orgStocks as $orgStock) {
-            SyncOrgStockTradeUnits::run($orgStock, $tradeUnitsData, $stockStrategy, $userId);
+            SyncOrgStockTradeUnits::run($orgStock, $tradeUnitsData, $stockStrategy, $userId, $conversionMisvalues->get($orgStock->id));
 
             $jobs = $orgStock->products
                 ->map(fn ($product) => SyncProductOrgStocksFromTradeUnits::makeJob($product))

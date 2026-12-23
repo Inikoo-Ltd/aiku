@@ -3293,6 +3293,7 @@
     "Could not update the suggested customer": "Önerilen müşteri güncellenemedi",
     "Could not update warehouse packing": "Depo paketlemesi güncellenemedi",
     "Count converted after packing change": "Paketleme değişikliğinden sonra sayım çevrildi",
+    "Cost converted after packing change": "Paketleme değişikliğinden sonra maliyet çevrildi",
     "Count of boxes": "Kutu sayısı",
     "Count of oversizes": "Büyük boy sayısı",
     "Count of pallets": "Palet sayısı",

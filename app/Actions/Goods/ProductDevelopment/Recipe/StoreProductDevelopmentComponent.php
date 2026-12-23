@@ -51,6 +51,7 @@ class StoreProductDevelopmentComponent extends OrgAction
             'product_development_id' => $item->product_development_id,
             'trade_unit_id'          => $modelData['trade_unit_id'],
             'quantity'               => $modelData['quantity'],
+            'quantity_per_unit'      => $modelData['quantity_per_unit'] ?? 1,
             'note'                   => trim((string) ($modelData['note'] ?? '')) ?: null,
             'status'                 => ProductDevelopmentComponentStatusEnum::PENDING,
         ]);
@@ -69,6 +70,7 @@ class StoreProductDevelopmentComponent extends OrgAction
         return [
             'trade_unit_id' => ['required', 'integer', Rule::exists('trade_units', 'id')->where('group_id', $this->item->productDevelopment->group_id), Rule::notIn([$this->item->trade_unit_id]), Rule::unique('product_development_components', 'trade_unit_id')->where('product_development_item_id', $this->item->id)],
             'quantity'      => ['required', 'numeric', 'gt:0', 'max:9999999'],
+            'quantity_per_unit' => ['sometimes', 'numeric', 'gt:0', 'max:9999'],
             'note'          => ['sometimes', 'nullable', 'string', 'max:255'],
         ];
     }

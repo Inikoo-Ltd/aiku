@@ -39,6 +39,7 @@ use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipment;
 use App\Models\Dispatching\Shipper;
+use App\Models\SysAdmin\User;
 use App\Models\Fulfilment\PalletReturn;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -95,30 +96,17 @@ class StoreShipment extends OrgAction
     {
         $isCrossDispatch = $parent instanceof DeliveryNote && $parent->isCrossDispatch();
 
-        $shopType = $parent instanceof PalletReturn ? ShopTypeEnum::FULFILMENT : $parent->shop?->type;
-        if (!$shipper->servesShopType($shopType)) {
-            throw ValidationException::withMessages([
-                'shipper' => __(':shipper is not used for :shop_type shops.', ['shipper' => $shipper->name, 'shop_type' => ShopTypeEnum::labels()[$shopType?->value] ?? ''])
-            ]);
-        }
+        $this->guardShipperServesParent($parent, $shipper);
 
         if ($parent instanceof DeliveryNote) {
-            if ($isCrossDispatch) {
-                $this->guardCrossDispatch($parent, $shipper);
-            }
-
-            $order = $parent->orders->first();
-            if ($order?->is_shipper_locked && $order->shipper_id && $order->shipper_id != $shipper->id) {
-                throw ValidationException::withMessages([
-                    'shipper' => __('The customer chose a shipper for this order. Contact customer services to change it.')
-                ]);
-            }
-
             $this->guardShipmentChangeByStaff($parent, $shipper, $modelData);
             if (!Arr::get($modelData, 'combined_label_url')) {
                 $this->guardShipperLock($parent, $shipper);
             }
             $this->guardUnconfirmedShipping($parent, $modelData);
+            if (request()->user() && !$shipper->api_shipper && !Arr::get($modelData, 'combined_label_url')) {
+                $this->guardFillerTracking($parent, Arr::get($modelData, 'tracking'));
+            }
         }
 
         data_set($modelData, 'group_id', $parent->group_id);
@@ -313,6 +301,80 @@ class StoreShipment extends OrgAction
     }
 
     /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function guardShipperServesParent(DeliveryNote|PalletReturn $parent, Shipper $shipper): void
+    {
+        $shopType = $parent instanceof PalletReturn ? ShopTypeEnum::FULFILMENT : $parent->shop?->type;
+        if (!$shipper->servesShopType($shopType)) {
+            throw ValidationException::withMessages([
+                'shipper' => __(':shipper is not used for :shop_type shops.', ['shipper' => $shipper->name, 'shop_type' => ShopTypeEnum::labels()[$shopType?->value] ?? ''])
+            ]);
+        }
+
+        if ($parent instanceof PalletReturn) {
+            return;
+        }
+
+        if ($parent->isCrossDispatch()) {
+            $this->guardCrossDispatch($parent, $shipper);
+        }
+
+        $order = $parent->orders->first();
+        if ($order?->is_shipper_locked && $order->shipper_id && $order->shipper_id != $shipper->id) {
+            throw ValidationException::withMessages([
+                'shipper' => __('The customer chose a shipper for this order. Contact customer services to change it.')
+            ]);
+        }
+    }
+
+    /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function guardSupervisorOnlyShipper(DeliveryNote $deliveryNote, Shipper $shipper, User $user): void
+    {
+        if ($shipper->isSupervisorOnly() && !$user->authTo([
+            "supervisor-dispatching.$deliveryNote->warehouse_id",
+            "org-admin.$deliveryNote->organisation_id",
+        ])) {
+            throw ValidationException::withMessages([
+                'shipper' => __('Only a dispatch supervisor can use :shipper.', ['shipper' => $shipper->name])
+            ]);
+        }
+    }
+
+    /**
+     * HELP-5383. The carrier of a dispatched note is corrected under the same rules as when it is chosen.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function guardCorrectedShipper(DeliveryNote $deliveryNote, Shipper $shipper, User $user): void
+    {
+        $this->guardShipperServesParent($deliveryNote, $shipper);
+        $this->guardSupervisorOnlyShipper($deliveryNote, $shipper, $user);
+        $this->guardShipperLock($deliveryNote, $shipper);
+    }
+
+    /**
+     * HELP-5383. The customer reads what is typed here in the dispatch email and in their account. Words are allowed
+     * ("SK Trailer", "Number to follow"), as our own transport and pallet carriers may have no number.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public function guardFillerTracking(DeliveryNote $deliveryNote, ?string $tracking): void
+    {
+        $characters = mb_strtolower(preg_replace('/[^\p{L}\p{N}]+/u', '', (string) $tracking));
+
+        if (mb_strlen($characters) < 4 || $characters === 'none' || str_starts_with('1234567890', $characters) || preg_match('/^(.)\1*$/u', $characters)) {
+            throw ValidationException::withMessages([
+                'tracking_number' => $deliveryNote->canTrackingFollow()
+                    ? __('The customer sees this, so enter the real tracking number. If the carrier has not given it yet, write "Number to follow" and correct it after dispatch.')
+                    : __('The customer sees this, so enter the real tracking number.')
+            ]);
+        }
+    }
+
+    /**
      * The lock only ever lived in the UI, so both the block and the trail belong
      * here: this is the one place an override cannot be faked by the client.
      *
@@ -371,14 +433,7 @@ class StoreShipment extends OrgAction
             ]);
         }
 
-        if ($shipper->isSupervisorOnly() && !$user->authTo([
-            "supervisor-dispatching.$deliveryNote->warehouse_id",
-            "org-admin.$deliveryNote->organisation_id",
-        ])) {
-            throw ValidationException::withMessages([
-                'shipper' => __('Only a dispatch supervisor can use :shipper.', ['shipper' => $shipper->name])
-            ]);
-        }
+        $this->guardSupervisorOnlyShipper($deliveryNote, $shipper, $user);
 
         $channel = $this->trackingChannel($deliveryNote);
         if ($channel && !$shipper->api_shipper && blank(Arr::get($modelData, 'tracking'))) {

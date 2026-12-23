@@ -8,6 +8,8 @@
 
 namespace App\Actions\Goods\ProductDevelopment;
 
+use App\Actions\Goods\ProductDevelopment\Costing\SyncProductDevelopmentCosting;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStageEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum;
 use App\Models\Goods\ProductDevelopment;
@@ -21,7 +23,8 @@ use Throwable;
  * HELP-5300: the timeline follows the work. After anything a stage gate reads changes, the development moves on
  * through every stage whose gate is already met, so nobody has to press "next stage" for work that is done.
  * It stops at Final approval: moving on from the sign-offs stays a person's step, so a sign-off can still be
- * withdrawn and Artwork to supplier is never passed before the artwork is sent.
+ * withdrawn and Artwork to supplier is never passed before the artwork is sent. There it keeps the automatic
+ * compliance sign-off and the sign-off tasks up to date (HELP-5364).
  */
 class SyncProductDevelopmentStages
 {
@@ -42,6 +45,10 @@ class SyncProductDevelopmentStages
             $productDevelopment = MoveProductDevelopmentToNextStage::make()->action($productDevelopment, $user)->refresh();
         }
 
+        if (SignOffProductDevelopment::isOpenForSignOff($productDevelopment)) {
+            CreateProductDevelopmentTask::make()->ensureForDevelopment($productDevelopment, $user);
+        }
+
         return $productDevelopment;
     }
 
@@ -58,6 +65,11 @@ class SyncProductDevelopmentStages
                     report($exception);
                 }
             });
+
+        ProductDevelopment::query()
+            ->where('kind', ProductDevelopmentKindEnum::RECIPE->value)
+            ->where('status', '!=', ProductDevelopmentStatusEnum::CANCELLED->value)
+            ->each(fn (ProductDevelopment $productDevelopment) => SyncProductDevelopmentCosting::dispatch($productDevelopment));
 
         return 0;
     }

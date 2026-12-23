@@ -286,7 +286,7 @@ it('finds agent organisation purchase orders and stock deliveries by agent, not 
     $filters = [];
     $engine  = Mockery::mock(Engine::class);
     $engine->shouldReceive('search')->andReturnUsing(function (ScoutBuilder $builder) use (&$filters) {
-        $filters[class_basename($builder->model)] = ['wheres' => $builder->wheres, 'whereNotIns' => $builder->whereNotIns];
+        $filters[class_basename($builder->model)] = ['wheres' => array_column($builder->wheres, 'value', 'field'), 'whereNotIns' => $builder->whereNotIns];
 
         return ['hits' => []];
     });

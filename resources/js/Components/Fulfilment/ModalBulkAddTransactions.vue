@@ -178,7 +178,7 @@ const onSubmit = () => {
 				<span
 					v-for="option in selectedTransactions"
 					:key="option.historic_asset_id"
-					class="inline-flex items-center gap-1 rounded border border-[--app-accent-muted] bg-[--app-accent-soft] px-2 py-0.5 text-xs">
+					class="inline-flex items-center gap-1 rounded border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs">
 					{{ option.name }} × {{ quantities[option.historic_asset_id] }}
 					<button
 						type="button"
@@ -195,7 +195,7 @@ const onSubmit = () => {
 					v-for="option in options"
 					:key="option.historic_asset_id"
 					class="flex items-center gap-3 border-b border-gray-100 px-3 py-2 last:border-b-0 hover:bg-gray-50"
-					:class="(quantities[option.historic_asset_id] ?? 0) > 0 ? 'bg-[--app-accent-soft]' : ''">
+					:class="(quantities[option.historic_asset_id] ?? 0) > 0 ? 'bg-[var(--app-accent-soft)]' : ''">
 					<div class="min-w-0 grow">
 						<ServiceSelectOption v-if="isService" :option="option" />
 						<template v-else>

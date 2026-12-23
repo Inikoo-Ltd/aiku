@@ -9,6 +9,7 @@
 namespace App\Actions\Production\Production;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Production\Production;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
@@ -20,6 +21,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class UpdateProductionMixBatchSizes extends OrgAction
 {
+    use WithSettingsHistory;
+
     /**
      * @param array{sizes: array<int, float|int|string>} $modelData
      */
@@ -27,9 +30,7 @@ class UpdateProductionMixBatchSizes extends OrgAction
     {
         $sizes = collect($modelData['sizes'])->map(fn ($size) => round((float) $size, 3))->unique()->sort()->values()->all();
 
-        $production->update([
-            'settings' => array_merge($production->settings ?? [], ['mix_batch_sizes_kg' => $sizes]),
-        ]);
+        $this->updateSettings($production, array_merge($production->settings ?? [], ['mix_batch_sizes_kg' => $sizes]));
 
         return $production;
     }

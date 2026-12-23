@@ -8,12 +8,14 @@
 
 namespace App\Actions\Fulfilment\Fulfilment\UI;
 
+use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentShopAuthorisation;
 use App\Actions\Traits\WithDashboard;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\UI\Fulfilment\FulfilmentTabsEnum;
+use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Fulfilment\FulfilmentResource;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\Fulfilment;
@@ -316,6 +318,11 @@ class ShowFulfilment extends OrgAction
 
     public function htmlResponse(Fulfilment $fulfilment, ActionRequest $request): Response
     {
+        $history = fn () => HistoryResource::collection(IndexHistory::run($fulfilment, FulfilmentTabsEnum::HISTORY->value, auditScope: [
+            ['type' => 'Fulfilment', 'labels' => [$fulfilment->id => $fulfilment->shop->code], 'shops' => null],
+            ['type' => 'Shop', 'labels' => [$fulfilment->shop_id => $fulfilment->shop->code], 'shops' => null],
+        ]));
+
         return Inertia::render(
             'Org/Fulfilment/Fulfilment',
             [
@@ -351,9 +358,11 @@ class ShowFulfilment extends OrgAction
                     fn () => GetFulfilmentCharges::run($fulfilment, $request->query('charges_month'))
                     : Inertia::optional(fn () => GetFulfilmentCharges::run($fulfilment, $request->query('charges_month'))),
 
-
+                FulfilmentTabsEnum::HISTORY->value => $this->tab == FulfilmentTabsEnum::HISTORY->value
+                    ? $history
+                    : Inertia::optional($history),
             ]
-        );
+        )->table(IndexHistory::make()->tableStructure(FulfilmentTabsEnum::HISTORY->value));
     }
 
     public function prepareForValidation(ActionRequest $request): void

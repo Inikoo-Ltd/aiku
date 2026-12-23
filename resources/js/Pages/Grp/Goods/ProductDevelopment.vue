@@ -36,10 +36,11 @@ import ProductDevelopmentFiles from "@/Components/Goods/ProductDevelopment/Produ
 import ProductDevelopmentDesign from "@/Components/Goods/ProductDevelopment/ProductDevelopmentDesign.vue"
 import ProductDevelopmentFormulation from "@/Components/Goods/ProductDevelopment/ProductDevelopmentFormulation.vue"
 import ProductDevelopmentBuyersList from "@/Components/Goods/ProductDevelopment/ProductDevelopmentBuyersList.vue"
+import ProductDevelopmentCosting from "@/Components/Goods/ProductDevelopment/ProductDevelopmentCosting.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPlayCircle, faPauseCircle, faCheckCircle, faBan, faSparkles, faPaintBrush, faTag, faLightbulbOn, faClipboard, faAtom, faShieldCheck, faPencilRuler, faPaperclip, faTasks, faClock, faLock, faArrowRight, faPencil } from "@fal"
-library.add(faPlayCircle, faPauseCircle, faCheckCircle, faBan, faSparkles, faPaintBrush, faTag, faLightbulbOn, faClipboard, faAtom, faShieldCheck, faPencilRuler, faPaperclip, faTasks, faClock, faLock, faArrowRight, faPencil)
+import { faPlayCircle, faPauseCircle, faCheckCircle, faBan, faSparkles, faPaintBrush, faTag, faLightbulbOn, faClipboard, faAtom, faShieldCheck, faPencilRuler, faPaperclip, faTasks, faClock, faLock, faArrowRight, faPencil, faCalculator } from "@fal"
+library.add(faPlayCircle, faPauseCircle, faCheckCircle, faBan, faSparkles, faPaintBrush, faTag, faLightbulbOn, faClipboard, faAtom, faShieldCheck, faPencilRuler, faPaperclip, faTasks, faClock, faLock, faArrowRight, faPencil, faCalculator)
 
 const props = defineProps<{
     title: string
@@ -67,6 +68,7 @@ const props = defineProps<{
     products?: object
     formulation?: object
     buyers_list?: object
+    costing?: object
     compliance?: object
     design?: object
     activity?: object
@@ -86,7 +88,7 @@ const currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 const JUMP_WAIT_MS = 8000
-const JUMP_HIGHLIGHT = ["rounded-md", "ring-2", "ring-[--app-accent]", "ring-offset-4"]
+const JUMP_HIGHLIGHT = ["rounded-md", "ring-2", "ring-[var(--app-accent)]", "ring-offset-4"]
 
 /**
  * From "Waiting on": opens the tab the field lives on, waits for it to load, then brings the field into
@@ -129,6 +131,7 @@ const component = computed(() => {
         buyers_list: ProductDevelopmentBuyersList,
         compliance: ProductDevelopmentCompliance,
         design: ProductDevelopmentDesign,
+        costing: ProductDevelopmentCosting,
         files: ProductDevelopmentFiles,
         tasks: ProductDevelopmentTasks,
         activity: ProductDevelopmentActivity,
@@ -192,10 +195,10 @@ function moveToNextStage() {
     <ProductDevelopmentStageStrip :segments="overview.strip" :canEditDates="canEditStageDates" />
     <ProductDevelopmentRoleCards :roles="overview.roles" @jump="jumpTo" />
 
-    <div class="grid gap-4 px-4 pb-6 md:px-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div class="grid gap-4 px-4 pb-6 md:px-6" :class="currentTab === 'costing' ? 'min-[2000px]:grid-cols-[minmax(0,1fr)_20rem]' : 'lg:grid-cols-[minmax(0,1fr)_20rem]'">
         <div class="min-w-0 space-y-3">
             <ProductDevelopmentTabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
-            <div :class="['products', 'compliance', 'brief', 'design'].includes(currentTab) ? '' : 'overflow-hidden rounded-lg border border-gray-200 bg-white'">
+            <div :class="['products', 'compliance', 'brief', 'design', 'costing'].includes(currentTab) ? '' : 'overflow-hidden rounded-lg border border-gray-200 bg-white'">
                 <component :is="component" :data="props[currentTab as keyof typeof props]" :tab="currentTab" v-bind="currentTab === 'brief' ? { editor } : {}" />
             </div>
         </div>

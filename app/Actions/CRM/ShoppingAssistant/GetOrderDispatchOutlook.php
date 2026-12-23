@@ -13,9 +13,12 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\HumanResources\Holiday;
 use App\Models\Inventory\Warehouse;
 use App\Models\Ordering\Order;
 use Carbon\Carbon;
+use Illuminate\Support\Carbon as LaravelCarbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -32,6 +35,10 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * services), warehouse_hold (held on our side), overdue (waiting far longer than this week's pace,
  * or picked or being packed past the same bar: INI-691, an order in packing for eleven days was told
  * it was nearly ready).
+ *
+ * Days the organisation is closed (its HR holidays, public and company) are not working days: no
+ * dispatch date falls on one and waiting through one does not make an order overdue. Around a long
+ * closure the pace is the one of the week before it, as the quiet week says nothing.
  */
 class GetOrderDispatchOutlook
 {
@@ -63,6 +70,14 @@ class GetOrderDispatchOutlook
      */
     public const float BUSY_DAYS = 2;
 
+    public const int LONG_CLOSURE_DAYS = 3;
+
+    /**
+     * The last day before a long closure ends early: at Christmas 2026 the UK warehouses stop at
+     * 11:00 or 12:00 and the Slovak one at 12:00. HR holidays hold whole days only.
+     */
+    public const int LAST_DAY_CLOSES_AT_HOUR = 11;
+
     /**
      * @return array{kind: string, from?: Carbon, to?: Carbon, busy?: bool, items?: array<int, string>, delivery_note_id: int}|null
      */
@@ -92,12 +107,14 @@ class GetOrderDispatchOutlook
         }
 
         $stream   = $this->streamOf($note->shop_id);
-        $capacity = Cache::remember('dispatch-outlook-capacity:'.$note->warehouse_id.':'.$stream, self::CACHE_SECONDS, fn () => GetWarehouseCapacity::run($note->warehouse, $stream));
-        $pace     = (float) ($capacity['out_per_day'] ?? 0);
+        $timezone = $note->warehouse->organisation->timezone?->name ?? 'UTC';
         $placed   = Carbon::parse($note->date);
+        $closures = $this->closures($note->warehouse->organisation_id, $placed->min($now));
+        $capacity = $this->capacity($note->warehouse, $stream, $now, $timezone, $closures);
+        $pace     = (float) ($capacity['out_per_day'] ?? 0);
         $overdue  = max(self::OVERDUE_MIN_HOURS, self::OVERDUE_MEDIANS * (float) ($capacity['median_hours'] ?? 0));
 
-        if ($placed->diffInHours($now) > $overdue) {
+        if ($placed->diffInHours($now) - 24 * $this->closedDaysBetween($placed, $now, $timezone, $closures) > $overdue) {
             return ['kind' => 'overdue', 'delivery_note_id' => $note->id];
         }
 
@@ -110,7 +127,7 @@ class GetOrderDispatchOutlook
         }
 
         $ahead = $this->ordersAhead($note->warehouse_id, $stream, $note);
-        $range = $this->range($ahead, $pace, $stream, $now, $note->warehouse->organisation->timezone?->name ?? 'UTC');
+        $range = $this->range($ahead, $pace, $stream, $now, $timezone, $closures);
 
         if (!$range) {
             return null;
@@ -140,8 +157,11 @@ class GetOrderDispatchOutlook
             return null;
         }
 
+        $now      = $now ?? now();
         $stream   = $this->streamOf($shop->id);
-        $capacity = Cache::remember('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, self::CACHE_SECONDS, fn () => GetWarehouseCapacity::run($warehouse, $stream));
+        $timezone = $warehouse->organisation->timezone?->name ?? 'UTC';
+        $closures = $this->closures($warehouse->organisation_id, $now);
+        $capacity = $this->capacity($warehouse, $stream, $now, $timezone, $closures);
         $pace     = (float) ($capacity['out_per_day'] ?? 0);
 
         if ($pace <= 0) {
@@ -149,15 +169,17 @@ class GetOrderDispatchOutlook
         }
 
         $ahead = $this->ordersAhead($warehouse->id, $stream);
-        $range = $this->range($ahead, $pace, $stream, $now ?? now(), $warehouse->organisation->timezone?->name ?? 'UTC');
+        $range = $this->range($ahead, $pace, $stream, $now, $timezone, $closures);
 
         return $range ? [...$range, 'busy' => $ahead / $pace > self::BUSY_DAYS] : ['too_far' => true];
     }
 
     /**
+     * @param  Collection<int, Holiday>  $closures
+     *
      * @return array{from: Carbon, to: Carbon}|null
      */
-    private function range(int $ahead, float $pace, string $stream, Carbon $now, string $timezone): ?array
+    private function range(int $ahead, float $pace, string $stream, Carbon $now, string $timezone, Collection $closures): ?array
     {
         $wholesale = $stream === GetWarehouseCapacity::WHOLESALE;
         $fast      = (int) floor($ahead / ($pace * ($wholesale ? self::WHOLESALE_FAST : self::FAST)));
@@ -168,8 +190,8 @@ class GetOrderDispatchOutlook
         }
 
         return [
-            'from' => $this->workingDaysFrom($now, $fast, $timezone),
-            'to'   => $this->workingDaysFrom($now, max($slow, $fast), $timezone),
+            'from' => $this->workingDaysFrom($now, $fast, $timezone, $closures),
+            'to'   => $this->workingDaysFrom($now, max($slow, $fast), $timezone, $closures),
         ];
     }
 
@@ -237,19 +259,106 @@ class GetOrderDispatchOutlook
             ->all();
     }
 
-    private function workingDaysFrom(Carbon $now, int $days, string $timezone): Carbon
+    /**
+     * @param  Collection<int, Holiday>  $closures
+     */
+    private function workingDaysFrom(Carbon $now, int $days, string $timezone, Collection $closures): Carbon
     {
-        $day = $now->copy()->setTimezone($timezone)->startOfDay();
-        while ($day->isWeekend()) {
+        $local = $now->copy()->setTimezone($timezone);
+        $day   = $local->copy()->startOfDay();
+
+        if ($local->hour >= self::LAST_DAY_CLOSES_AT_HOUR && $this->longClosures($closures)->contains(fn (Holiday $closure) => $closure->from->toDateString() === $day->copy()->addDay()->toDateString())) {
+            $day->addDay();
+        }
+
+        while (!$this->isWorkingDay($day, $closures)) {
             $day->addDay();
         }
         for ($added = 0; $added < $days;) {
             $day->addDay();
-            if (!$day->isWeekend()) {
+            if ($this->isWorkingDay($day, $closures)) {
                 $added++;
             }
         }
 
         return $day;
+    }
+
+    /**
+     * @param  Collection<int, Holiday>  $closures
+     */
+    private function isWorkingDay(Carbon $day, Collection $closures): bool
+    {
+        return !$day->isWeekend() && !$this->isClosed($day, $closures);
+    }
+
+    /**
+     * @param  Collection<int, Holiday>  $closures
+     */
+    private function isClosed(Carbon $day, Collection $closures): bool
+    {
+        $date = $day->toDateString();
+
+        return $closures->contains(fn (Holiday $closure) => $closure->from->toDateString() <= $date && $closure->to->toDateString() >= $date);
+    }
+
+    /**
+     * @param  Collection<int, Holiday>  $closures
+     */
+    private function closedDaysBetween(Carbon $from, Carbon $to, string $timezone, Collection $closures): int
+    {
+        $last   = $to->copy()->setTimezone($timezone)->startOfDay();
+        $closed = 0;
+        for ($day = $from->copy()->setTimezone($timezone)->startOfDay()->addDay(); $day->lte($last); $day->addDay()) {
+            $closed += (int) $this->isClosed($day, $closures);
+        }
+
+        return $closed;
+    }
+
+    /**
+     * @return Collection<int, Holiday>
+     */
+    private function closures(int $organisationId, Carbon $since): Collection
+    {
+        return Holiday::where('organisation_id', $organisationId)
+            ->whereDate('to', '>=', $since->copy()->subDays(GetWarehouseCapacity::DEMAND_DAYS + 1)->toDateString())
+            ->get(['from', 'to']);
+    }
+
+    /**
+     * @param  Collection<int, Holiday>  $closures
+     *
+     * @return Collection<int, Holiday>
+     */
+    private function longClosures(Collection $closures): Collection
+    {
+        return $closures->filter(fn (Holiday $closure) => $closure->from->diffInDays($closure->to) + 1 >= self::LONG_CLOSURE_DAYS);
+    }
+
+    /**
+     * @param  Collection<int, Holiday>  $closures
+     *
+     * @return array<string, mixed>
+     */
+    private function capacity(Warehouse $warehouse, string $stream, Carbon $now, string $timezone, Collection $closures): array
+    {
+        return Cache::remember('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, self::CACHE_SECONDS, fn () => GetWarehouseCapacity::run($warehouse, $stream, $this->paceAsOf($now, $timezone, $closures)));
+    }
+
+    /**
+     * The start of a long closure while it runs and until a full week has passed after it, else null.
+     *
+     * @param  Collection<int, Holiday>  $closures
+     */
+    private function paceAsOf(Carbon $now, string $timezone, Collection $closures): ?LaravelCarbon
+    {
+        $today   = $now->copy()->setTimezone($timezone)->toDateString();
+        $closure = $this->longClosures($closures)
+            ->filter(fn (Holiday $closure) => $closure->from->toDateString() <= $today && $closure->to->copy()->addDays(GetWarehouseCapacity::DEMAND_DAYS)->toDateString() >= $today)
+            ->sortByDesc('from')
+            ->first();
+
+        return $closure ? LaravelCarbon::parse($closure->from->toDateString(), $timezone)->utc() : null;
     }
 }

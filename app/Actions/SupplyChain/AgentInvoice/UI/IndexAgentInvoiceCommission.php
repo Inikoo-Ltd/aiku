@@ -13,7 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\AgentInvoice\UpdateAgentInvoiceCharges;
 use App\Actions\SupplyChain\AgentPayment\UI\ShowAgentAccountingDashboard;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SysAdmin\Organisation;
@@ -29,7 +29,7 @@ use Lorisleiva\Actions\ActionRequest;
 class IndexAgentInvoiceCommission extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingAuthorisation;
 
     /**
      * @return array{from: string, to: string, invoices: array<int, array<string, mixed>>, totals: array<int, array{currency_code: string, invoices: int, goods_amount: float, commission_amount: float, percentage: float|null}>}

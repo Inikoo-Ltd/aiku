@@ -15,12 +15,17 @@ import ProductDevelopmentMarketSelect from "@/Components/Goods/ProductDevelopmen
 import { ctrans } from "@/Composables/useTrans"
 import type { ChecklistGroupOptions, ChecklistInputType } from "@/Components/Goods/ProductDevelopment/productDevelopmentChecklist"
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
     type: Extract<ChecklistInputType, "pictograms" | "label_marks" | "ingredients">
     options: ChecklistGroupOptions
     readonly?: boolean
     ingredientOptions?: { slug: string, name: string }[]
-}>()
+    overlayTo?: "body" | "self"
+}>(), {
+    overlayTo: "body",
+})
+
+const emit = defineEmits<{ known: [ingredients: { slug: string, name: string }[]] }>()
 
 const model = defineModel<Record<string, any>>({ required: true })
 
@@ -60,19 +65,19 @@ const labelFor = (list: { value: string, label: string }[] | undefined, values: 
                 <div class="grid gap-3 sm:grid-cols-2">
                     <label class="space-y-1">
                         <span class="text-xs text-gray-500">{{ ctrans("Markets") }}</span>
-                        <ProductDevelopmentMarketSelect v-model="model.markets" :options="marks.markets" :placeholder="ctrans('Select markets')" />
+                        <ProductDevelopmentMarketSelect v-model="model.markets" :options="marks.markets" :placeholder="ctrans('Select markets')" :appendTo="overlayTo" />
                     </label>
                     <label class="space-y-1">
                         <span class="text-xs text-gray-500">{{ ctrans("Languages") }}</span>
-                        <MultiSelect v-model="model.languages" :options="marks.languages" optionLabel="label" optionValue="value" filter display="chip" :placeholder="ctrans('Select languages')" class="w-full" overlayClass="text-sm" />
+                        <MultiSelect v-model="model.languages" :options="marks.languages" optionLabel="label" optionValue="value" filter display="chip" :appendTo="overlayTo" :placeholder="ctrans('Select languages')" class="w-full" overlayClass="text-sm" />
                     </label>
                     <label class="space-y-1">
                         <span class="text-xs text-gray-500">{{ ctrans("PAO / Expiry / Best before") }}</span>
-                        <Select v-model="model.best_before" :options="marks.best_before" optionLabel="label" optionValue="value" showClear :placeholder="ctrans('Select an option')" class="w-full" overlayClass="text-sm" />
+                        <Select v-model="model.best_before" :options="marks.best_before" optionLabel="label" optionValue="value" showClear :appendTo="overlayTo" :placeholder="ctrans('Select an option')" class="w-full" overlayClass="text-sm" />
                     </label>
                     <label class="space-y-1">
                         <span class="text-xs text-gray-500">{{ ctrans("Packaging material codes") }}</span>
-                        <MultiSelect v-model="model.packaging_material_codes" :options="marks.packaging" optionLabel="label" optionValue="value" filter display="comma" :placeholder="ctrans('Select packaging materials')" class="w-full" overlayClass="text-sm" />
+                        <MultiSelect v-model="model.packaging_material_codes" :options="marks.packaging" optionLabel="label" optionValue="value" filter display="comma" :appendTo="overlayTo" :placeholder="ctrans('Select packaging materials')" class="w-full" overlayClass="text-sm" />
                     </label>
                 </div>
                 <div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">
@@ -89,7 +94,7 @@ const labelFor = (list: { value: string, label: string }[] | undefined, values: 
                 <span v-for="ingredient in ingredientOptions ?? []" :key="ingredient.slug" class="rounded border border-gray-200 bg-white px-2 py-0.5 text-xs text-gray-800">{{ ingredient.name }}</span>
                 <span v-if="!(ingredientOptions ?? []).length" class="text-gray-500">—</span>
             </div>
-            <IngredientsField v-else :form="model" fieldName="ingredients" :options="ingredientOptions ?? []" :fieldData="options.ingredients" />
+            <IngredientsField v-else :form="model" fieldName="ingredients" :options="ingredientOptions ?? []" :fieldData="options.ingredients" @known="(ingredients) => emit('known', ingredients)" />
         </template>
     </div>
 </template>

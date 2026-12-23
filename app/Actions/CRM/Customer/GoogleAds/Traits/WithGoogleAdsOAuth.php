@@ -12,6 +12,7 @@ use App\Models\Catalogue\Shop;
 use Exception;
 use Google_Client;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Throwable;
 
@@ -45,7 +46,7 @@ trait WithGoogleAdsOAuth
            or Google answers redirect_uri_mismatch before the consent screen is ever shown. */
         $client->setRedirectUri(route('google_ads.callback'));
         $client->setScopes([self::GOOGLE_ADS_SCOPE, self::DATA_MANAGER_SCOPE]);
-        $client->setState(Crypt::encryptString($shop->id.'|'.now()->addMinutes(15)->timestamp));
+        $client->setState(Crypt::encryptString($shop->id.'|'.now()->addMinutes(15)->timestamp.'|'.Auth::id()));
         $client->setAccessType('offline');
         // consent: Google only returns a refresh token when the consent screen is shown, so a reconnect without it saved nothing
         $client->setPrompt('select_account consent');
@@ -53,15 +54,27 @@ trait WithGoogleAdsOAuth
         return $client;
     }
 
+    /**
+     * Google comes back without our session, so the user who pressed Connect travels in the encrypted state
+     * and signs this one request: without it the history could not name who connected the account.
+     */
     private function shopFromGoogleAdsState(string $state): ?Shop
     {
         try {
-            [$shopId, $expiresAt] = explode('|', Crypt::decryptString($state));
+            [$shopId, $expiresAt, $userId] = array_pad(explode('|', Crypt::decryptString($state)), 3, null);
         } catch (Throwable) {
             return null;
         }
 
-        return (int) $expiresAt >= now()->timestamp ? Shop::find((int) $shopId) : null;
+        if ((int) $expiresAt < now()->timestamp) {
+            return null;
+        }
+
+        if ($userId) {
+            Auth::guard('web')->onceUsingId((int) $userId);
+        }
+
+        return Shop::find((int) $shopId);
     }
 
     /**

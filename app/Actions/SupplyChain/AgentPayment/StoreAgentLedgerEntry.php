@@ -162,7 +162,17 @@ class StoreAgentLedgerEntry extends OrgAction
             return true;
         }
 
-        return $request->user()->authTo("procurement.{$this->agent->organisation_id}.edit");
+        return $request->user()->authTo("accounting.{$this->agent->organisation_id}.edit")
+            || ($this->isOrderOrContainerCost($request) && $request->user()->authTo("procurement.{$this->agent->organisation_id}.edit"));
+    }
+
+    /**
+     * What the agent's procurement staff record from the page of an order or a container, without its accounting.
+     */
+    private function isOrderOrContainerCost(ActionRequest $request): bool
+    {
+        return ($request->filled('purchase_order_id') || $request->filled('stock_delivery_id'))
+            && !AgentPaymentTypeEnum::tryFrom($request->string('type')->toString())?->isMoneyIn();
     }
 
     public function asController(Agent $agent, ActionRequest $request): AgentPayment

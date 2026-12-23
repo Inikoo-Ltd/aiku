@@ -385,7 +385,7 @@ const money = (value: number | null | undefined, symbol = "") => (value === null
                     type="button"
                     :aria-pressed="stateFilter === state"
                     :disabled="!rowStates[state].length"
-                    class="flex items-center gap-2 rounded border px-3 py-2 text-left transition duration-200 hover:brightness-95 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent] disabled:cursor-default disabled:opacity-50 disabled:hover:shadow-none disabled:hover:brightness-100"
+                    class="flex items-center gap-2 rounded border px-3 py-2 text-left transition duration-200 hover:brightness-95 hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] disabled:cursor-default disabled:opacity-50 disabled:hover:shadow-none disabled:hover:brightness-100"
                     :class="[meta.tile, stateFilter === state && 'ring-2 ring-current ring-offset-1']"
                     @click="toggleStateFilter(state)"
                 >
@@ -511,7 +511,7 @@ const money = (value: number | null | undefined, symbol = "") => (value === null
                         type="button"
                         class="ml-auto rounded border px-2.5 py-1 text-xs font-medium transition duration-200"
                         :class="isSkipped(row)
-                            ? 'border-[--app-accent] bg-[--app-accent] text-[--app-accent-text] hover:bg-[--app-accent-strong]'
+                            ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)]'
                             : hasErrors(row)
                                 ? 'border-red-300 bg-white text-red-700 hover:bg-red-50'
                                 : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"

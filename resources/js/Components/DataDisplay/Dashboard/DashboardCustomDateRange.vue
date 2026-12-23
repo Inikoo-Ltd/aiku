@@ -3,7 +3,7 @@ import { Popover } from 'primevue'
 import { router } from '@inertiajs/vue3'
 import { ctrans } from '@/Composables/useTrans'
 import { onBeforeMount, ref, computed } from 'vue'
-import VueDatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -277,11 +277,12 @@ const _popover = ref(null);
                 <VueDatePicker
                     v-model="dateFilterValue"
                     @update:modelValue="(v) => onUpdateDatePicker(v)"
-                    range
+                    :range="{ partialRange: false }"
                     multi-calendars
                     inline
                     auto-apply
-                    :enableTimePicker="false"
+                    :time-config="{ enableTimePicker: false }"
+                    week-start="1"
                 />
 
                 <div class="grid grid-cols-2 text-sm mt-3">
@@ -305,7 +306,7 @@ const _popover = ref(null);
 </template>
 
 <style scoped>
-:deep(.dp__theme_light) {
+:deep(.dp--theme-light) {
     --dp-primary-color: var(--theme-color-4);
     --dp-primary-text-color: var(--theme-color-5);
     --dp-primary-disabled-color: color-mix(in srgb, var(--theme-color-4) 50%, white);

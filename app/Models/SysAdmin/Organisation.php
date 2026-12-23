@@ -329,6 +329,8 @@ class Organisation extends Model implements HasMedia, Auditable
         'currency_id',
         'language_id',
         'timezone_id',
+        'colour',
+        'contact_name',
     ];
 
     public function getSlugOptions(): SlugOptions

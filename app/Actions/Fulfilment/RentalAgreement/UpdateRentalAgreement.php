@@ -35,6 +35,7 @@ use App\Models\CRM\WebUser;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\RecurringBill;
 use App\Models\Fulfilment\RentalAgreement;
+use App\Models\Fulfilment\RentalAgreementClause;
 use App\Rules\IUnique;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
@@ -88,6 +89,12 @@ class UpdateRentalAgreement extends OrgAction
             Event::dispatch(new AuditCustom($customer));
         }
 
+        if ($rentalAgreement->wasChanged('state') && $rentalAgreement->state === RentalAgreementStateEnum::ACTIVE) {
+            $rentalAgreement->clauses()
+                ->where('state', RentalAgreementCauseStateEnum::DRAFT)
+                ->get()
+                ->each(fn (RentalAgreementClause $clause) => $clause->update(['state' => RentalAgreementCauseStateEnum::ACTIVE]));
+        }
 
         $currentAssetsInClauses = $rentalAgreement->clauses()->pluck('id', 'asset_id')->toArray();
 
@@ -252,7 +259,11 @@ class UpdateRentalAgreement extends OrgAction
 
     public function prepareForValidation(): void
     {
-        $clauses = $this->get('clauses', []);
+        $clauses = $this->get('clauses');
+        if (!is_array($clauses)) {
+            return;
+        }
+
         foreach ($clauses as $clauseType => $clauseData) {
             foreach ($clauseData as $key => $clause) {
                 if (!Arr::get($clause, 'percentage_off', 0)) {

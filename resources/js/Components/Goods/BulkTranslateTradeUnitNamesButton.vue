@@ -38,7 +38,7 @@ const translateNames = () => {
         @click="translateNames"
     >
         <template #icon>
-            <FontAwesomeIcon icon="fal fa-robot" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+            <FontAwesomeIcon icon="fal fa-robot" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
         </template>
     </Button>
 </template>

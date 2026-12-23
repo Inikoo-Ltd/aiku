@@ -218,6 +218,8 @@ class GetShoppingAssistantTools
 
     private const int OTHER_OPEN_ORDERS_NAMED = 5;
 
+    private const int JUST_SENT_DAYS = 7;
+
     private const int NEAR_REFERENCE_MISSING = 2;
 
     private const int NEAR_REFERENCE_MIN_LENGTH = 6;
@@ -428,11 +430,12 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'product_documents',
-                'The public documents of one product and its compliance details: SDS (safety data sheet), IFRA certificate, allergen declaration, declaration of conformity, CPSR, test reports and how-to-use guides, plus its CPNP number, ingredients and countries of origin. Use it whenever the customer asks for any of these, for a product or a kind of product. The download links, the CPNP number and the ingredients are added under your reply by the system; you get only which documents exist, never the ingredients themselves, so never say the ingredients list answers a question about a particular ingredient. Returns no products.',
+                'The public documents of one product and its compliance details: SDS (safety data sheet), IFRA certificate, allergen declaration, declaration of conformity, CPSR, test reports and how-to-use guides, plus its CPNP number, ingredients and countries of origin. Use it whenever the customer asks for any of these, for a product or a kind of product. The download links are added under your reply by the system, and with with_details so are the CPNP number and the ingredients; you get only which documents exist, never the ingredients themselves, so never say the ingredients list answers a question about a particular ingredient. Returns no products.',
                 [
                     'query' => ['type' => 'string', 'description' => 'The product the customer asked about, by name or code, in their words.'],
+                    'with_details' => ['type' => 'boolean', 'description' => 'true when they ask for the ingredients (INCI), the materials, the CPNP number, what is in it, or everything a label needs. false for anything else, such as only a safety data sheet or certificate, how to use it, who makes it or where it is made.'],
                 ],
-                ['query']
+                ['query', 'with_details']
             ),
             $this->tool(
                 'order_status',
@@ -540,7 +543,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'product_details',
-                'The code, barcode, price, RRP, stock and size (length, width, height) of products, as lines the system writes under your reply. Use it whenever the customer asks for codes, barcodes, prices, RRP, how many are in stock or how big, tall, wide or deep a product is, or wants products as a list or table. Pass the ids of products shown in this conversation or returned by a tool in this turn. You get no figures. Returns no products.',
+                'The code, barcode, price, RRP, stock, pack size (how many units come in the pack they order) and size (length, width, height) of products, as lines the system writes under your reply. Use it whenever the customer asks for codes, barcodes, prices, RRP, how many come in a pack, how many are in stock or how big, tall, wide or deep a product is, or wants products as a list or table. Pass the ids of products shown in this conversation or returned by a tool in this turn. You get no figures. Returns no products.',
                 [
                     'product_ids' => ['type' => 'array', 'items' => ['type' => 'integer'], 'maxItems' => self::MAX_DETAILS, 'description' => 'Ids of the products to list.'],
                 ],
@@ -759,7 +762,7 @@ class GetShoppingAssistantTools
         if ($sort || $priced) {
             $sort ??= 'cheapest';
             $matches = $query === ''
-                ? $this->recommendableProducts($customer->shop, $customer)->select('products.*')
+                ? $this->recommendableProducts($customer->shop, $customer, lastStock: true)->select('products.*')
                     ->when($minPrice !== null, fn ($products) => $products->where('products.price', '>=', $minPrice))
                     ->when($maxPrice !== null, fn ($products) => $products->where('products.price', '<=', $maxPrice))
                     ->orderBy('products.price', $sort === 'cheapest' ? 'asc' : 'desc')->orderBy('products.id')->limit($limit)->get()->toBase()
@@ -835,7 +838,7 @@ class GetShoppingAssistantTools
             return $this->error('made_in must be a two-letter ISO country code, such as GB.');
         }
 
-        $madeThere = $this->recommendableProducts($customer->shop, $customer)
+        $madeThere = $this->recommendableProducts($customer->shop, $customer, lastStock: true)
             ->whereRaw("(',' || replace(products.country_of_origin, ' ', '') || ',') like ?", ['%,'.$country->iso3.',%'])
             ->select('products.*');
 
@@ -991,7 +994,7 @@ class GetShoppingAssistantTools
             return collect();
         }
 
-        return $this->recommendableProducts($customer->shop, $customer, false)
+        return $this->recommendableProducts($customer->shop, $customer, false, true)
             ->select('products.*')
             ->whereIn(DB::raw("lower(regexp_replace(products.code, '[^A-Za-z0-9]', '', 'g'))"), $candidates->all())
             ->limit(self::MAX_OUT_OF_STOCK)
@@ -1033,7 +1036,7 @@ class GetShoppingAssistantTools
         }
 
         return [
-            'products' => $this->recommendableProducts($customer->shop, $customer)->select('products.*')->whereIn('products.family_id', $familyIds)->orderBy('products.code')->limit($limit)->get()->toBase(),
+            'products' => $this->recommendableProducts($customer->shop, $customer, lastStock: true)->select('products.*')->whereIn('products.family_id', $familyIds)->orderBy('products.code')->limit($limit)->get()->toBase(),
             'exact'    => $exact,
             'families' => ProductCategory::whereIn('id', $familyIds)->get(['id', 'name'])->map(fn (ProductCategory $family) => ['family_id' => $family->id, 'name' => $family->name])->all(),
         ];
@@ -1682,6 +1685,10 @@ class GetShoppingAssistantTools
             ? Order::where('customer_id', $customer->id)->where('state', OrderStateEnum::CREATING)->whereHas('transactions', fn ($transactions) => $transactions->where('model_type', 'Product'))->latest('id')->first()
             : null;
 
+        $justSent = $reference === '' && $open->isNotEmpty()
+            ? Order::where('customer_id', $customer->id)->where('state', OrderStateEnum::DISPATCHED)->where('dispatched_at', '>=', now()->subDays(self::JUST_SENT_DAYS))->latest('dispatched_at')->limit(self::OTHER_OPEN_ORDERS_NAMED)->pluck('reference')
+            : collect();
+
         $date     = match ($order->state) {
             OrderStateEnum::DISPATCHED => $order->dispatched_at,
             OrderStateEnum::CANCELLED  => $order->cancelled_at,
@@ -1745,6 +1752,9 @@ class GetShoppingAssistantTools
                 },
                 'other_open_orders' => $reference === '' && $open->count() > 1
                     ? ($open->count() - 1).' more of their orders are not dispatched yet ('.$open->where('id', '!=', $order->id)->take(self::OTHER_OPEN_ORDERS_NAMED)->pluck('reference')->implode(', ').'); this is the oldest. When they ask about another one or about all of them, call order_status again with that number as reference instead of asking them for it; never write these numbers yourself, each call adds its own line.'
+                    : null,
+                'just_sent'    => $justSent->isNotEmpty()
+                    ? 'We also dispatched orders of theirs in the last few days ('.$justSent->implode(', ').', latest first). When they may mean one of those (it was sent, its tracking, its delivery, something wrong with what arrived), call order_status again with that number as reference and answer about it first; never write these numbers yourself.'
                     : null,
                 'basket_too'   => $waitingBasket
                     ? 'They also have a basket with products that is not an order yet ('.$waitingBasket->reference.'), and this order is their last placed one. When "my order" may mean that basket (something to change or arrange before it is placed, such as collection), call order_status again with that number as reference, or ask which one they mean; never write the number yourself.'
@@ -2433,6 +2443,7 @@ class GetShoppingAssistantTools
             $singleTradeUnit && filled($product->cpnp_number) ? __('CPNP Number', [], $locale).': '.$product->cpnp_number : null,
             $singleTradeUnit && filled($product->marketing_ingredients) ? __('Ingredients', [], $locale).': '.trim(strip_tags((string) $product->marketing_ingredients)) : null,
         ]);
+        $showDetails = $details && ($arguments['with_details'] ?? true) !== false;
         $countries = array_values(array_filter(array_map(fn (string $code) => NaturalLanguage::make()->country(trim($code))['name'] ?? null, explode(',', (string) $product->country_of_origin))));
 
         $result = [
@@ -2446,8 +2457,8 @@ class GetShoppingAssistantTools
                 'other_close_products' => $matches->slice(1)->pluck('name')->values()->all(),
                 'note'                 => $documents->isEmpty() && !$details
                     ? 'We have no public documents for this product online. Say so by its name, and offer a person (answer_kind offer_person, offer_reason not_sure) if they need a document.'
-                    : 'Say by the product name which of these we have: the download links and the CPNP number and ingredients are added under your reply, so never write a link or a number. Each product page lists its documents too. If the product may not be the one they meant, name other_close_products and ask.'.($singleTradeUnit && filled($product->marketing_ingredients)
-                        ? ' You never see the ingredients list, which is usually written in INCI (Latin and chemical) names, so never say it shows, answers or confirms anything about a particular ingredient (which essential oils or fragrance it has, allergens, whether it contains or is free of something). An allergen declaration or IFRA certificate in documents does cover allergens: name it. If they asked about a particular ingredient, use answer_kind offer_person with offer_reason not_sure; the ingredients list stays under the offer.'
+                    : 'Say by the product name which of these we have: the download links '.($showDetails ? 'and the CPNP number and ingredients ' : '').'are added under your reply, so never write a link or a number.'.($details && !$showDetails ? ' The CPNP number and ingredients are not added this time: never say they are below.' : '').' Each product page lists its documents too. If the product may not be the one they meant, name other_close_products and ask.'.($singleTradeUnit && filled($product->marketing_ingredients)
+                        ? ' You never see the ingredients list, which is usually written in INCI (Latin and chemical) names, so never say it shows, answers or confirms anything about a particular ingredient (which essential oils or fragrance it has, allergens, whether it contains or is free of something). An allergen declaration or IFRA certificate in documents does cover allergens: name it. If they asked about a particular ingredient, use answer_kind offer_person with offer_reason not_sure'.($showDetails ? '; the ingredients list stays under the offer.' : '.')
                         : ''),
             ],
             'products'  => [],
@@ -2455,7 +2466,7 @@ class GetShoppingAssistantTools
             'documents' => $documents->map(fn (array $document) => ['label' => $document['label'], 'media' => $document['media']])->all(),
             'names'     => [$product->name],
         ];
-        if ($details) {
+        if ($showDetails) {
             $result['fact'] = $product->name.' – '.implode('. ', $details);
         }
 
@@ -2477,7 +2488,7 @@ class GetShoppingAssistantTools
     private function productsOnOffer(Customer $customer, array $arguments, string $locale): array
     {
         $kind   = $this->kindOf($arguments);
-        $onSale = $this->recommendableProducts($customer->shop, $customer)
+        $onSale = $this->recommendableProducts($customer->shop, $customer, lastStock: true)
             ->join('offers', 'offers.id', '=', DB::raw("(products.offers_data::jsonb->'best_percentage_off'->>'offer_id')::bigint"))
             ->join('offer_campaigns', 'offer_campaigns.id', '=', 'offers.offer_campaign_id')
             ->where('offer_campaigns.type', 'category-offers')
@@ -2659,7 +2670,7 @@ class GetShoppingAssistantTools
         $sizes = $products->mapWithKeys(fn (Product $product) => [$product->id => $this->sizeOf($product, $locale)]);
         $lines = $products->map(fn (Product $product) => implode(' · ', array_filter([
             $product->code,
-            $product->name,
+            $this->nameWithPack($product),
             $money($product->price),
             (float) $product->rrp > 0 ? __('RRP :amount', ['amount' => $money($product->rrp)], $locale) : null,
             filled($product->barcode) ? __('Barcode :barcode', ['barcode' => $product->barcode], $locale) : null,
@@ -2668,11 +2679,32 @@ class GetShoppingAssistantTools
         ])));
 
         return [
-            'content' => ['listed' => $products->pluck('name')->all(), 'no_size_on_record' => $products->filter(fn (Product $product) => !$sizes[$product->id])->pluck('name')->values()->all(), 'note' => 'A line for each product (code, name, price before tax, RRP, barcode, stock and, where we have it, its size) is added under your reply. Introduce it in one sentence and write no figure yourself. When they asked for the size of a product in no_size_on_record, say we do not have its size on record.'],
+            'content' => ['listed' => $products->pluck('name')->all(), 'no_size_on_record' => $products->filter(fn (Product $product) => !$sizes[$product->id])->pluck('name')->values()->all(), 'no_barcode_on_record' => $products->filter(fn (Product $product) => blank($product->barcode))->pluck('name')->values()->all(), 'note' => 'A line for each product (code, how many units a pack holds written before the name as "12 ×", name, price of the pack before tax, RRP, barcode where we have it, stock and, where we have it, its size) is added under your reply. A weight or volume after the name (25 kg) is what the pack holds. A name with neither is sold as one unit. Introduce it in one sentence and write no figure yourself. For a product in no_barcode_on_record never say its barcode is shown: when they asked for it, say we do not have its barcode on record. When they asked for the size of a product in no_size_on_record, say we do not have its size on record.'],
             'products' => [],
             'error'    => null,
             'fact'     => $lines->implode("\n"),
         ];
+    }
+
+    /**
+     * "12 × name" for a pack of pieces. Units sold by weight or volume count kilos or litres, not
+     * pieces, so they follow the name ("Demerara Sugar · 25 kg"). A name that already starts with its
+     * own count ("3x Bath Salts") is left as it is.
+     */
+    private function nameWithPack(Product $product): string
+    {
+        $units = (float) $product->units;
+        $unit  = trim((string) $product->unit);
+
+        if ($units <= 1 || preg_match('/^\s*'.preg_quote((string) $units, '/').'\s?[x×]/iu', (string) $product->name)) {
+            return (string) $product->name;
+        }
+
+        if (preg_match('/^(kgs?|g|l|lt|litres?|liters?|ml|m|cm)\.?$/i', $unit)) {
+            return $product->name.' · '.$units.' '.$unit;
+        }
+
+        return floor($units) === $units ? $units.' × '.$product->name : (string) $product->name;
     }
 
     /**
@@ -2970,6 +3002,10 @@ class GetShoppingAssistantTools
                 $item['already_listed'] = true;
             }
 
+            if ($product->state === ProductStateEnum::DISCONTINUING) {
+                $item['last_stock'] = true;
+            }
+
             $content[] = $item;
             $found[]   = ['id' => $product->id, 'reason_code' => $reasonCode, 'reason' => $this->reasonText($reasonCode, $customer, $locale)];
         }
@@ -2977,6 +3013,10 @@ class GetShoppingAssistantTools
         $result = ['content' => ['products' => $content], 'products' => $found, 'error' => null];
         if ($listed && collect($content)->contains('already_listed', true)) {
             $result['content']['already_listed_note'] = 'Products marked already_listed are already in the customer\'s stores: never present them as new or as something to add; leave them out unless the customer asked for that product.';
+        }
+
+        if (collect($content)->contains('last_stock', true)) {
+            $result['content']['last_stock_note'] = 'Products marked last_stock are still on sale but are being discontinued: once this stock sells out they will not be restocked. Say so when the customer asked for that product, or wants to list it in their store or order it again.';
         }
 
         return $result;

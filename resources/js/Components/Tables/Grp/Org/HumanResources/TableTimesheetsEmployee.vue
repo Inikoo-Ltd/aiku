@@ -192,7 +192,7 @@ function applyStatus(status: string | null) {
             </span>
             <Button v-else-if="canRequestAdjustment(timesheet)" type="tertiary" size="xs" :label="ctrans('Request correction')" @click="openAdjustmentDialog(timesheet)">
                 <template #icon>
-                    <FontAwesomeIcon icon="fal fa-pen" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-pen" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                 </template>
             </Button>
         </template>

@@ -8,12 +8,14 @@
 
 namespace App\Actions\Web\StaticWebsite\UI;
 
+use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\OrgAction;
 use App\Actions\Web\StaticWebsite\GetStaticWebsiteCruxReport;
 use App\Enums\Helpers\Snapshot\SnapshotBuilderEnum;
 use App\Enums\UI\Web\StaticWebsiteTabsEnum;
 use App\Enums\Web\StaticWebsite\StaticWebsiteComponentEnum;
 use App\Enums\Web\StaticWebsite\StaticWebsiteStateEnum;
+use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Web\StaticWebpagesResource;
 use App\Http\Resources\Web\StaticWebsiteComponentsResource;
 use App\Http\Resources\Web\StaticWebsiteSnapshotsResource;
@@ -89,11 +91,16 @@ class ShowStaticWebsite extends OrgAction
                 StaticWebsiteTabsEnum::SNAPSHOTS->value => $tab(StaticWebsiteTabsEnum::SNAPSHOTS, fn () => StaticWebsiteSnapshotsResource::collection(
                     IndexStaticWebsiteSnapshots::make()->handle($staticWebsite, StaticWebsiteTabsEnum::SNAPSHOTS->value)
                 )),
+
+                StaticWebsiteTabsEnum::HISTORY->value => $tab(StaticWebsiteTabsEnum::HISTORY, fn () => HistoryResource::collection(
+                    IndexHistory::run($staticWebsite, StaticWebsiteTabsEnum::HISTORY->value)
+                )),
             ]
         )
             ->table(IndexStaticWebpages::make()->tableStructure(StaticWebsiteTabsEnum::WEBPAGES->value))
             ->table(IndexStaticWebsiteComponents::make()->tableStructure(StaticWebsiteTabsEnum::COMPONENTS->value))
-            ->table(IndexStaticWebsiteSnapshots::make()->tableStructure(prefix: StaticWebsiteTabsEnum::SNAPSHOTS->value));
+            ->table(IndexStaticWebsiteSnapshots::make()->tableStructure(prefix: StaticWebsiteTabsEnum::SNAPSHOTS->value))
+            ->table(IndexHistory::make()->tableStructure(StaticWebsiteTabsEnum::HISTORY->value));
     }
 
     private function showcase(StaticWebsite $staticWebsite, ActionRequest $request): array

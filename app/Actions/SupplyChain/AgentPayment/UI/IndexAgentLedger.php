@@ -14,7 +14,7 @@ use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Actions\SupplyChain\AgentPayment\DeleteAgentPayment;
 use App\Actions\SupplyChain\AgentPayment\ImportAgentLedgerExcel;
 use App\Actions\SupplyChain\Supplier\GetSupplierOptionFields;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -48,7 +48,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexAgentLedger extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingAuthorisation;
 
     private Agent $agent;
 
@@ -378,7 +378,7 @@ class IndexAgentLedger extends OrgAction
     {
         $user    = $request->user();
         $clients = $this->clients($this->agent);
-        $canEdit = $user->authTo("procurement.{$this->organisation->id}.edit");
+        $canEdit = $this->canEdit;
         $fundedOrders = $this->fundedOrders($entries);
         $askedForIds  = AgentPayment::idsAskedForInMoneyRequest($entries->items());
 

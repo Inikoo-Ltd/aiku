@@ -66,7 +66,7 @@ const rowHref = (row: TicketBadgeRow) => elementsHref(row.elements)
     <div class="w-full text-sm">
         <div class="mb-2 flex items-center justify-between" :class="openAll ? 'border-b border-gray-100 pb-2' : ''">
             <span class="font-semibold text-gray-900">{{ title }}</span>
-            <Link v-if="openAll" :href="elementsHref(openAll)" class="text-xs text-[--app-accent-strong] hover:underline" @click="close()">{{ ctrans("Open all") }}</Link>
+            <Link v-if="openAll" :href="elementsHref(openAll)" class="text-xs text-[var(--app-accent-strong)] hover:underline" @click="close()">{{ ctrans("Open all") }}</Link>
         </div>
         <Link v-if="waitingForMe?.count" :href="rowHref(waitingForMe)" class="mb-2 block rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800 hover:bg-amber-100" @click="close()">
             {{ ctrans(":count waiting for your answer", { count: String(waitingForMe.count) }) }}

@@ -3,10 +3,12 @@
 namespace App\Actions\Web\WebsiteDialog\UI;
 
 use App\Actions\Helpers\Snapshot\UI\IndexSnapshots;
+use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Website\UI\ShowWebsite;
 use App\Enums\Web\WebsiteDialog\WebsiteDialogTabsEnum;
+use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Helpers\SnapshotResource;
 use App\Http\Resources\Web\WebsiteDialogResource;
 use App\Models\Catalogue\Shop;
@@ -61,6 +63,8 @@ class ShowWebsiteDialog extends OrgAction
             )
         );
 
+        $history = fn () => HistoryResource::collection(IndexHistory::run($websiteDialog, WebsiteDialogTabsEnum::HISTORY->value));
+
         return Inertia::render(
             'Websites/WebsiteDialog',
             [
@@ -108,13 +112,17 @@ class ShowWebsiteDialog extends OrgAction
                 WebsiteDialogTabsEnum::SNAPSHOTS->value => $this->tab == WebsiteDialogTabsEnum::SNAPSHOTS->value
                     ? $snapshots
                     : Inertia::optional($snapshots),
+
+                WebsiteDialogTabsEnum::HISTORY->value => $this->tab == WebsiteDialogTabsEnum::HISTORY->value
+                    ? $history
+                    : Inertia::optional($history),
             ]
         )->table(
             IndexSnapshots::make()->tableStructure(
                 parent: $websiteDialog,
                 prefix: WebsiteDialogTabsEnum::SNAPSHOTS->value
             )
-        );
+        )->table(IndexHistory::make()->tableStructure(WebsiteDialogTabsEnum::HISTORY->value));
     }
 
     public function getBreadcrumbs(WebsiteDialog $websiteDialog, array $routeParameters, ?string $suffix = null): array

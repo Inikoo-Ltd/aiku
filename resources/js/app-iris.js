@@ -123,10 +123,13 @@ createInertiaApp(
                         environment     : import.meta.env.VITE_APP_ENV,
                         release         : document.querySelector('meta[name="app-release"]')?.content || undefined,
                         tracesSampleRate: 0.05,
+                        traceLifecycle  : "static",
+                        attachStacktrace: false,
+                        enhanceFetchErrorMessages: false,
                         ignoreErrors    : sentryIgnoreErrors,
                         denyUrls        : sentryDenyUrls,
                         beforeSend      : (event) => (isIosChromeInjectedRecursion(event, navigator.userAgent) ? null : event),
-                        integrations    : [sentryTracing()]
+                        integrations    : [sentryTracing({ enableInp: false, enableLongAnimationFrame: false, instrumentBfcacheRestore: false, detectRedirects: false })]
                       });
         });
         if (document.readyState === "complete") {

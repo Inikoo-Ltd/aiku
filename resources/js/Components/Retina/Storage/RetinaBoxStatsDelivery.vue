@@ -1,7 +1,7 @@
 <script setup lang='ts'>
 import { ctrans } from "@/Composables/useTrans"
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 import { useFormatTime, retinaUseDaysLeftFromToday } from '@/Composables/useFormatTime'
 import { notify } from '@kyvg/vue3-notification'
@@ -116,7 +116,7 @@ const disableBeforeToday = (date: Date) => {
                     <template #content="{ close }">
                         <DatePicker v-model="data_pallet.estimated_delivery_date"
                             @update:modelValue="() => onChangeEstimateDate(close)" inline auto-apply
-                            :xdisabled-dates="disableBeforeToday" :enable-time-picker="false" />
+                            :xdisabled-dates="disableBeforeToday" :time-config="{ enableTimePicker: false }" week-start="1" />
                         
                         <div v-if="isLoadingSetEstimatedDate" class="absolute inset-0 bg-white/70 flex items-center justify-center">
                             <LoadingIcon class="text-5xl" />

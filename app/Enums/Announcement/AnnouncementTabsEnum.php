@@ -18,6 +18,7 @@ enum AnnouncementTabsEnum: string
 
     case SHOWCASE = 'showcase';
     case SNAPSHOTS = 'snapshots';
+    case HISTORY = 'history';
 
     public function blueprint(): array
     {
@@ -32,6 +33,12 @@ enum AnnouncementTabsEnum: string
                 'icon' => 'fal fa-layer-group',
                 'type' => 'icon',
             ],
+            AnnouncementTabsEnum::HISTORY => [
+                'title' => __('History'),
+                'icon'  => 'fal fa-clock',
+                'type'  => 'icon',
+                'align' => 'right',
+            ],
         };
     }
 
@@ -39,7 +46,8 @@ enum AnnouncementTabsEnum: string
     {
         return [
             'showcase' => __('Showcase'),
-            'snapshots'      => __('Snapshots')
+            'snapshots'      => __('Snapshots'),
+            'history'   => __('History'),
         ];
     }
 }

@@ -8,7 +8,7 @@ import Tag from '@/Components/Tag.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { cloneDeep, get, remove, set } from 'lodash-es'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import VueDatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker } from '@vuepic/vue-datepicker'
 import { Link } from '@inertiajs/vue3'
 import { faLink, faExternalLinkAlt } from '@fal'
 import { faExclamationTriangle } from '@fas'
@@ -449,10 +449,12 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                         <VueDatePicker
                             :modelValue="announcementData.schedule_at"
                             @update:modelValue="(e) => announcementData.schedule_at = e"
-                            time-picker-inline
+                            :time-config="{ timePickerInline: true }"
+                            week-start="1"
                             auto-apply
                             :min-date="new Date()"
-                            :clearable="false"
+                            :input-attrs="{ clearable: false }"
+                            @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
                             class="w-fit"
                         >
                             <template #trigger>
@@ -495,10 +497,12 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                         <VueDatePicker
                             :modelValue="announcementData.schedule_finish_at"
                             @update:modelValue="(e) => announcementData.schedule_finish_at = e"
-                            time-picker-inline
+                            :time-config="{ timePickerInline: true }"
+                            week-start="1"
                             auto-apply
                             :min-date="new Date(announcementData.schedule_at) || new Date()"
-                            :clearable="false"
+                            :input-attrs="{ clearable: false }"
+                            @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
                             class="w-fit"
                         >
                             <template #trigger>

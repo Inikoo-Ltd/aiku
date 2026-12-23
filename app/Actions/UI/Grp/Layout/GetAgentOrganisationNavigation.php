@@ -24,7 +24,10 @@ class GetAgentOrganisationNavigation
     {
         $navigation = [];
 
-        if ($user->authTo("procurement.$organisation->id.view")) {
+        $canSeeProcurement = $user->authTo("procurement.$organisation->id.view");
+        $canSeeAccounting  = $user->authTo("accounting.$organisation->id.view");
+
+        if ($canSeeProcurement || $canSeeAccounting) {
             $topMenus = [
                 'agent_orders'                   => [
                     $this->procurementSubSection(__('PO Overview'), 'fa-route', 'grp.org.agent.purchase_orders.overview', 'grp.org.agent.purchase_orders.overview', $organisation),
@@ -74,6 +77,10 @@ class GetAgentOrganisationNavigation
                     'agent_reports'         => [__('Reports'), 'fa-analytics', 'grp.org.agent.purchase_orders.reports'],
                 ] as $key => [$label, $icon, $root]
             ) {
+                if (!($key === 'agent_accounting' ? $canSeeAccounting : $canSeeProcurement)) {
+                    continue;
+                }
+
                 $navigation[$key] = [
                     'root'    => $root.'.',
                     'roots'   => match ($key) {

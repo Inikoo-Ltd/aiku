@@ -462,6 +462,8 @@ test('mobile adds a manual shipment, asks eBay orders for the tracking, and dele
     postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => 999999999])->assertUnprocessable()->assertJsonValidationErrors(['shipper_id']);
     postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => $backup->id, 'tracking' => 'BK1'])->assertUnprocessable()->assertJsonValidationErrors(['shipper']);
 
+    expect(collect(getGoodsOut('grp.api.mobile.delivery_notes.shippers', $packed->id)->json('data'))->firstWhere('id', $manual->id)['needs_tracking'])->toBeTrue();
+
     $requestId = (string) Str::uuid();
     $response  = postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => $manual->id, 'tracking' => 'TRK123', 'client_request_id' => $requestId])->assertOk()
         ->assertJsonPath('result', ['status' => 'done', 'message' => 'Shipment added.'])
@@ -583,7 +585,7 @@ test('mobile finalises and dispatches a packed note once it has a shipment, and 
     postGoodsOut('grp.api.mobile.delivery_notes.finalise_and_dispatch', $packed->id)->assertUnprocessable()->assertJsonValidationErrors(['shipment']);
     expect($packed->refresh()->state)->toBe(DeliveryNoteStateEnum::PACKED);
 
-    $shipmentId = postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => mobileManualShipper($this)->id, 'tracking' => 'FD1'])->assertOk()
+    $shipmentId = postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => mobileManualShipper($this)->id, 'tracking' => 'FD1001'])->assertOk()
         ->json('data.shipments.0.id');
 
     postGoodsOut('grp.api.mobile.delivery_notes.finalise', $packed->id)->assertUnprocessable()->assertJsonValidationErrors(['state']);

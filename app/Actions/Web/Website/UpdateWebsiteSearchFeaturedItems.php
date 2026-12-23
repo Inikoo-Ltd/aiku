@@ -9,6 +9,7 @@ namespace App\Actions\Web\Website;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
@@ -24,6 +25,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateWebsiteSearchFeaturedItems extends OrgAction
 {
     use WithWebAuthorisation;
+    use WithSettingsHistory;
 
     public const array MAX_FEATURED_ITEMS_PER_TYPE = [
         'product'          => 7,
@@ -108,7 +110,7 @@ class UpdateWebsiteSearchFeaturedItems extends OrgAction
 
         $settings = $website->settings;
         data_set($settings, 'search_featured_items', $validFeaturedItems);
-        $website->update(['settings' => $settings]);
+        $this->updateSettings($website, $settings);
 
         BreakWebsiteIrisCache::run($website);
 

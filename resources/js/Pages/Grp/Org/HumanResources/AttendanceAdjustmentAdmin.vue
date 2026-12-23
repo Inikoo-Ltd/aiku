@@ -344,7 +344,7 @@ const submitReject = () => {
 					maxlength="500"
 					:invalid="!!rejectForm.errors.approval_comment"
 					:placeholder="ctrans('Please provide a reason for rejection')"
-					class="focus:!border-[--app-accent]" />
+					class="focus:!border-[var(--app-accent)]" />
 				<p v-if="rejectForm.errors.approval_comment" class="mt-1 text-sm text-red-500">
 					{{ rejectForm.errors.approval_comment }}
 				</p>
@@ -386,7 +386,7 @@ const submitReject = () => {
 			</p>
 			<div>
 				<label for="adjustment-lock-reason" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Reason") }} <span class="text-red-500">*</span></label>
-				<Textarea v-model="approvalLockReason" id="adjustment-lock-reason" rows="2" autoResize fluid maxlength="1000" class="focus:!border-[--app-accent]" />
+				<Textarea v-model="approvalLockReason" id="adjustment-lock-reason" rows="2" autoResize fluid maxlength="1000" class="focus:!border-[var(--app-accent)]" />
 			</div>
 			<div class="flex justify-end gap-2 pt-2">
 				<Button type="tertiary" :label="ctrans('Cancel')" @click.prevent="lockedApproval = null">

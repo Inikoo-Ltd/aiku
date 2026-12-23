@@ -3857,11 +3857,23 @@ test('an agent order the agent keeps a ledger for shows its goods, money request
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('agent_money.requested', fn ($amount) => (float) $amount === 0.0)
             ->where('agent_money.route.name', 'grp.org.agent.accounting.deposit_requests.create')
-            ->where('agent_money.route.parameters.purchase_order', $order->id));
+            ->where('agent_money.route.parameters.purchase_orders', [$order->id]));
 
-    $this->get(route('grp.org.agent.accounting.deposit_requests.create', [$agentOrganisation->slug, 'client' => $client->slug, 'purchase_order' => $order->id]))
+    $this->get(route('grp.org.agent.accounting.deposit_requests.create', [$agentOrganisation->slug, 'client' => $client->slug, 'purchase_orders' => [$order->id]]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('purchase_order', $order->reference)
+            ->where('purchase_orders', [$order->reference])
+            ->where('due.orders', fn ($orders) => collect($orders)->pluck('purchase_order_id')->all() === [$order->id]));
+
+    $this->get(route('grp.org.agent.purchase_orders.index', [$agentOrganisation->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('selected_purchase_orders_money_request.route.name', 'grp.org.agent.accounting.deposit_requests.create')
+            ->where('selected_purchase_orders_money_request.route.parameters.organisation', $agentOrganisation->slug));
+
+    $this->get(route('grp.org.agent.accounting.deposit_requests.create', [$agentOrganisation->slug, 'purchase_orders' => [$order->id, 0]]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('client.slug', $client->slug)
+            ->where('purchase_orders', [$order->reference])
+            ->where('due.shipments', [])
             ->where('due.orders', fn ($orders) => collect($orders)->pluck('purchase_order_id')->all() === [$order->id]));
 
     $this->post(route('grp.models.agent.money_request.store', $agent->id), ['organisation_id' => $client->id, 'lines' => [['kind' => 'advance', 'purchase_order_id' => $order->id, 'amount' => $advance]]])

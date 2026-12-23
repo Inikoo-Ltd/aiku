@@ -34,7 +34,7 @@ const selectedLabel = computed(() => props.options.find((option) => option.value
 const idleClass = "text-gray-500 hover:bg-white hover:text-gray-800"
 
 function selectedClass(value: string | null): string {
-    return `bg-white font-medium shadow-sm ring-1 ring-gray-200 ${value === null ? "text-gray-800" : "text-[--app-accent]"}`
+    return `bg-white font-medium shadow-sm ring-1 ring-gray-200 ${value === null ? "text-gray-800" : "text-[var(--app-accent)]"}`
 }
 
 function choose(value: string | null): void {
@@ -48,7 +48,7 @@ function choose(value: string | null): void {
         <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition"
-            :class="selected === null ? 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50' : 'border-gray-300 bg-white text-[--app-accent] shadow-sm'"
+            :class="selected === null ? 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50' : 'border-gray-300 bg-white text-[var(--app-accent)] shadow-sm'"
             @click="popover.toggle($event)">
             <span :class="selected === null ? 'text-gray-400' : ''">{{ label }}</span>
             <span class="font-medium">{{ selected === null ? ctrans("All") : selectedLabel }}</span>

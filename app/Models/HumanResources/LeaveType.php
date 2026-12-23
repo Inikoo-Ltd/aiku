@@ -3,9 +3,11 @@
 namespace App\Models\HumanResources;
 
 use App\Enums\HumanResources\Leave\LeaveCategoryEnum;
+use App\Models\Traits\HasHistory;
 use App\Models\Traits\InOrganisation;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use OwenIt\Auditing\Contracts\Auditable;
 
 /**
  * @property int $id
@@ -34,11 +36,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|LeaveType query()
  * @mixin \Eloquent
  */
-class LeaveType extends Model
+class LeaveType extends Model implements Auditable
 {
     use InOrganisation;
+    use HasHistory;
 
     protected $guarded = [];
+
+    protected array $auditInclude = [
+        'code',
+        'name',
+        'color',
+        'description',
+        'category',
+        'requires_approval',
+        'max_days_per_year',
+        'is_active',
+        'ignore_concurrency_leave_rules',
+    ];
     protected $appends = ['value'];
 
     protected $casts = [

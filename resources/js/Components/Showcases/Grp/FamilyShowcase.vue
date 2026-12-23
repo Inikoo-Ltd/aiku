@@ -93,11 +93,11 @@ function offerRoute(offer: {}) {
 <template>
    
     <div v-if="data.webpage_url"
-		class="w-full bg-[--app-accent-soft] border border-[--app-accent-muted] px-4 py-3 mb-3 shadow-sm">
-		<div class="flex items-center gap-2 text-[--app-accent-strong] text-sm">
-			<FontAwesomeIcon :icon="faExternalLink" class="text-[--app-accent]" fixed-width />
+		class="w-full bg-[var(--app-accent-soft)] border border-[var(--app-accent-muted)] px-4 py-3 mb-3 shadow-sm">
+		<div class="flex items-center gap-2 text-[var(--app-accent-strong)] text-sm">
+			<FontAwesomeIcon :icon="faExternalLink" class="text-[var(--app-accent)]" fixed-width />
 			<a :href="data.webpage_url" target="_blank" rel="noopener noreferrer"
-				class="font-medium break-all hover:underline hover:text-[--app-accent-deep] transition-colors duration-200">
+				class="font-medium break-all hover:underline hover:text-[var(--app-accent-deep)] transition-colors duration-200">
 				{{ data.webpage_url }}
 			</a>
 		</div>

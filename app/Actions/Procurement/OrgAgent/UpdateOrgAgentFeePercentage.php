@@ -43,7 +43,7 @@ class UpdateOrgAgentFeePercentage extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $request->user()->authTo("procurement.{$this->orgAgent->agent->organisation_id}.edit");
+        return $request->user()->authTo(["procurement.{$this->orgAgent->agent->organisation_id}.edit", "accounting.{$this->orgAgent->agent->organisation_id}.edit"]);
     }
 
     public function asController(OrgAgent $orgAgent, ActionRequest $request): OrgAgent

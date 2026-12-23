@@ -11,6 +11,7 @@ namespace App\Models\Web;
 use App\Enums\Web\StaticWebsite\StaticWebsiteLiveDomainStatusEnum;
 use App\Enums\Web\StaticWebsite\StaticWebsiteStateEnum;
 use App\Models\SysAdmin\Group;
+use App\Models\Traits\HasHistory;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
+use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -43,9 +45,10 @@ use Spatie\Sluggable\SlugOptions;
  * @property-read \Illuminate\Database\Eloquent\Collection<int, StaticWebpage> $webpages
  * @property-read \Illuminate\Database\Eloquent\Collection<int, StaticWebsiteComponent> $components
  */
-class StaticWebsite extends Model
+class StaticWebsite extends Model implements Auditable
 {
     use HasSlug;
+    use HasHistory;
 
     public const string ASSET_URL_PREFIX = '/_assets/';
 
@@ -73,6 +76,11 @@ class StaticWebsite extends Model
     ];
 
     protected $guarded = [];
+
+    /**
+     * Nothing is audited by itself: only changes to the settings are recorded, by the action that saves them.
+     */
+    protected array $auditEvents = [];
 
     protected $attributes = [
         'settings' => '{}',

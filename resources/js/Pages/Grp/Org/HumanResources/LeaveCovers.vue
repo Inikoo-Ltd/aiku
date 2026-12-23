@@ -87,7 +87,7 @@ const coverForm = useForm({
 	cover_employee_id: "" as string | number,
 })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)]"
 
 const formatDate = (date: string) => useFormatTime(date, { localeCode: locale?.language?.code })
 
@@ -180,7 +180,7 @@ const saveCover = (leave: LeaveCover, coverEmployeeId: string | number) => {
 					class="whitespace-nowrap"
 					@click="openCoverModal(leave)">
 					<template #icon>
-						<FontAwesomeIcon :icon="leave.covered_by ? faEdit : faPlus" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon :icon="leave.covered_by ? faEdit : faPlus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 				<Button

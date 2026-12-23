@@ -4,6 +4,7 @@ namespace App\Actions\Catalogue\Shop\External\Shopify;
 
 use App\Actions\Catalogue\Shop\Traits\WithShopifyExternalShopApi;
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
@@ -24,6 +25,7 @@ use Throwable;
 class ConnectShopifyExternalShop extends OrgAction
 {
     use WithShopifyExternalShopApi;
+    use WithSettingsHistory;
 
     public string $commandSignature = 'external_shop:shopify_connect {shop} {store}';
 
@@ -79,7 +81,7 @@ class ConnectShopifyExternalShop extends OrgAction
                 data_set($settings, 'shopify.auth_url', $this->getAuthUrl($shopifyUser));
             }
 
-            $shop->update(['settings' => $settings]);
+            $this->updateSettings($shop, $settings);
 
             return $shopifyUser;
         });

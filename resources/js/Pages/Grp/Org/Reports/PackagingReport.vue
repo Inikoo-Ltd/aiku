@@ -144,7 +144,7 @@ const rangeFrom = dateModel("from")
 const rangeTo = dateModel("to")
 
 const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const ukReturnUrl = computed(() =>
 	route(props.ukReturnRoute.name, { ...props.ukReturnRoute.parameters, from: props.period.from, to: props.period.to, ...(props.ownBrandImports ? { own_brand_imports: 1 } : {}) })

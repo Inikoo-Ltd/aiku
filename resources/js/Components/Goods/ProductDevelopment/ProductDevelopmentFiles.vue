@@ -161,7 +161,7 @@ const formatSize = (bytes: number | null) => !bytes ? "" : bytes > 1048576 ? `${
                     :key="tab.value ?? 'all'"
                     type="button"
                     class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm"
-                    :class="tab.value === scope ? 'border-[--app-accent] font-medium text-[--app-accent]' : 'border-transparent text-gray-600 hover:text-gray-900'"
+                    :class="tab.value === scope ? 'border-[var(--app-accent)] font-medium text-[var(--app-accent)]' : 'border-transparent text-gray-600 hover:text-gray-900'"
                     @click="scope = tab.value"
                 >
                     <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />
@@ -180,7 +180,7 @@ const formatSize = (bytes: number | null) => !bytes ? "" : bytes > 1048576 ? `${
 
             <div
                 class="flex flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed px-4 py-6 text-center text-sm transition-colors"
-                :class="isDragging ? 'border-[--app-accent] bg-[--app-accent-soft]' : 'border-gray-200 text-gray-500'"
+                :class="isDragging ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-gray-200 text-gray-500'"
                 @dragover.prevent="isDragging = true"
                 @dragleave.prevent="isDragging = false"
                 @drop.prevent="onDrop"
@@ -215,7 +215,7 @@ const formatSize = (bytes: number | null) => !bytes ? "" : bytes > 1048576 ? `${
             <div class="flex items-center justify-end gap-3">
                 <span v-if="selectedScope?.versioned" class="text-xs text-gray-500">{{ ctrans("A new upload replaces the current file; the old one is kept as an earlier version") }}</span>
                 <div v-if="uploading" class="h-1.5 w-32 overflow-hidden rounded-full bg-gray-100">
-                    <div class="h-full bg-[--app-accent] transition-all" :style="{ width: progress + '%' }" />
+                    <div class="h-full bg-[var(--app-accent)] transition-all" :style="{ width: progress + '%' }" />
                 </div>
                 <Button type="primary" size="xs" icon="fal fa-cloud-upload" :label="ctrans('Upload')" :loading="uploading" :disabled="!canSubmit" class="disabled:cursor-not-allowed disabled:opacity-50" @click="upload" />
             </div>
@@ -233,7 +233,7 @@ const formatSize = (bytes: number | null) => !bytes ? "" : bytes > 1048576 ? `${
                     <button
                         v-if="file.preview_url && canPreview(file)"
                         type="button"
-                        class="group/thumb relative shrink-0 overflow-hidden rounded-md ring-1 ring-gray-200 transition hover:ring-2 hover:ring-[--app-accent]"
+                        class="group/thumb relative shrink-0 overflow-hidden rounded-md ring-1 ring-gray-200 transition hover:ring-2 hover:ring-[var(--app-accent)]"
                         :aria-label="ctrans('Preview :file', { file: file.name })"
                         @click="openPreview(group.current, file.id)"
                     >
@@ -241,14 +241,14 @@ const formatSize = (bytes: number | null) => !bytes ? "" : bytes > 1048576 ? `${
                     </button>
                     <img v-else-if="file.preview_url" :src="file.preview_url" :alt="file.name" class="h-16 w-16 shrink-0 rounded-md object-cover ring-1 ring-gray-200" loading="lazy" />
                     <div class="min-w-0 flex-1">
-                        <button v-if="canPreview(file)" type="button" class="block max-w-full truncate text-left text-[--app-accent-strong] hover:underline" @click="openPreview(group.current, file.id)">{{ file.name }}</button>
-                        <a v-else-if="file.url" :href="file.url" class="block max-w-full truncate text-[--app-accent-strong] hover:underline">{{ file.name }}</a>
+                        <button v-if="canPreview(file)" type="button" class="block max-w-full truncate text-left text-[var(--app-accent-strong)] hover:underline" @click="openPreview(group.current, file.id)">{{ file.name }}</button>
+                        <a v-else-if="file.url" :href="file.url" class="block max-w-full truncate text-[var(--app-accent-strong)] hover:underline">{{ file.name }}</a>
                         <span v-else class="block truncate text-gray-400">{{ file.name }}</span>
                         <span class="text-xs text-gray-500">
                             <template v-if="group.versioned">v{{ file.version }} · </template>{{ [file.uploaded_by, formatWhen(file.uploaded_at), formatSize(file.size)].filter(Boolean).join(" · ") }}
                         </span>
                     </div>
-                    <a v-if="file.url" :href="file.url" class="shrink-0 text-[--app-accent] hover:text-[--app-accent-strong]" :aria-label="ctrans('Download')">
+                    <a v-if="file.url" :href="file.url" class="shrink-0 text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Download')">
                         <FontAwesomeIcon icon="fal fa-download" fixed-width aria-hidden="true" />
                     </a>
                 </li>

@@ -9,6 +9,7 @@ namespace App\Actions\Inventory\OrgStock;
 use App\Actions\Catalogue\Product\SyncProductOrgStocksFromTradeUnits;
 use App\Actions\Dispatching\DeliveryNoteItem\SyncDeliveryNoteItemsRequiredPickQuantity;
 use App\Actions\OrgAction;
+use App\Actions\SupplyChain\SupplierProduct\SyncSupplierProductUnitsPerPackFromSko;
 use App\Actions\Traits\Authorisations\WithGoodsEditAuthorisation;
 use App\Models\Inventory\OrgStock;
 use Illuminate\Http\RedirectResponse;
@@ -86,7 +87,14 @@ class UpdateOrgStockTradeUnits extends OrgAction
             ]);
         }
 
+        $previousPackedIn = $orgStock->packed_in;
+
         $orgStock = SyncOrgStockTradeUnits::run($orgStock, $tradeUnitsData, $stockStrategy, $this->actingUserId);
+
+        foreach ($orgStock->stock?->supplierProducts ?? [] as $supplierProduct) {
+            $cartonHoldsWholeNewPacks = $orgStock->packed_in && $supplierProduct->units_per_carton % $orgStock->packed_in === 0;
+            SyncSupplierProductUnitsPerPackFromSko::run($supplierProduct, $cartonHoldsWholeNewPacks ? null : $previousPackedIn);
+        }
 
         $orgStock->unsetRelation('products');
         $jobs = $orgStock->products

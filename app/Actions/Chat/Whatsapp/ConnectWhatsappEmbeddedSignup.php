@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Whatsapp;
 use App\Actions\Chat\Whatsapp\Concerns\WithWhatsappCredentials;
 use App\Actions\Chat\Whatsapp\Concerns\WithWhatsappPhoneNumberResponse;
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
@@ -30,6 +31,7 @@ class ConnectWhatsappEmbeddedSignup extends OrgAction
 {
     use WithWhatsappCredentials;
     use WithWhatsappPhoneNumberResponse;
+    use WithSettingsHistory;
 
     /**
      * @param  array{code: string, waba_id: string, phone_number_id?: string|null}  $modelData
@@ -87,7 +89,7 @@ class ConnectWhatsappEmbeddedSignup extends OrgAction
             'mode'            => $isCoexistence ? self::WHATSAPP_COEXISTENCE : 'cloud_api',
             'connected_at'    => now()->toIso8601String(),
         ]));
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         $subscribed = SubscribeWhatsappApp::make()->handle($shop);
 

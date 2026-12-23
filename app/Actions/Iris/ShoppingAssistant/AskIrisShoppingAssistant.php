@@ -126,7 +126,7 @@ class AskIrisShoppingAssistant extends IrisAction
         $probability = AskJev::make()->noul(
             ['our_offer' => (string) $last[0]->body, 'customer_reply' => $message],
             'Our shop assistant could not answer a customer and offered to pass their question to our team. The customer replied with this message. Is the customer simply accepting the offer?',
-            'They say yes: they want their question passed to our team or to talk to a person, and add no new question or information.',
+            'They say yes: they want their question passed to our team or to talk to a person. Naming again what that question is about, such as "yes, let the team check where the parcel is", is still a yes. They add no new question or information.',
             'They decline, ask something else, add details about their problem, or the message is about anything other than accepting the offer.'
         );
 

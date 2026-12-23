@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $number_required_missing_designer
  * @property int $number_required_missing_webmaster
  * @property int $number_required_missing_approver
+ * @property int $number_required_missing_costing
  * @property int $number_open_comments
  * @property-read ProductDevelopment|null $productDevelopment
  * @mixin \Eloquent

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import JsBarcode from "jsbarcode"
 import { inject, onMounted, ref } from "vue"
-import DatePicker from "@vuepic/vue-datepicker"
+import { VueDatePicker as DatePicker } from "@vuepic/vue-datepicker"
 import { useFormatTime, useDaysLeftFromToday } from "@/Composables/useFormatTime"
 import { PalletDelivery, BoxStats } from "@/types/Pallet"
 import { capitalize } from "@/Composables/capitalize"
@@ -292,7 +292,8 @@ const onUpdateCustomerReference = () => {
 							inline
 							auto-apply
 							:xxdisabled-dates="disableBeforeToday"
-							:enable-time-picker="false" />
+							:time-config="{ enableTimePicker: false }"
+							week-start="1" />
 						<div
 							v-if="isLoadingSetEstimatedDate"
 							class="absolute inset-0 bg-white/70 flex items-center justify-center">

@@ -52,8 +52,8 @@ watch([state, photo], () => {
 			<AgentReceiveGoodsButton :scopes="receive" />
 		</template>
 	</PageHeading>
-	<div class="mx-4 mt-3 flex gap-2 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] p-3 text-sm text-gray-700">
-		<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+	<div class="mx-4 mt-3 flex gap-2 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3 text-sm text-gray-700">
+		<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 		<p>{{ ctrans("Every delivery we received from a supplier, with the purchase order lines it brought and the photo of its signed delivery note. Use Receive goods when a supplier delivers; open a goods receipt to add its photo or cancel it.") }}</p>
 	</div>
 	<div class="flex flex-wrap gap-x-4 gap-y-2 px-4 pt-3">

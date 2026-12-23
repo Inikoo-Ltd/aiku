@@ -39,6 +39,7 @@ import { startFreezeRecording } from "@/Composables/useInboxTimings";
 import { lazyPlainTextTooltips, startSharedTooltip } from "@/Composables/sharedTooltip";
 import { formatAppTitle } from "@/Composables/useAppTitle";
 
+Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 skipUnchangedTooltips(vTooltip);
 lazyPlainTextTooltips(vTooltip);
 
@@ -137,15 +138,23 @@ createInertiaApp(
                       release                 : import.meta.env.VITE_RELEASE,
                       debug                   : false,
                       tracesSampleRate        : 1.0,
-                      profilesSampleRate      : 1.0,
+                      traceLifecycle          : "static",
+                      profileSessionSampleRate: 0.3,
+                      profileLifecycle        : "trace",
+                      attachStacktrace        : false,
+                      enhanceFetchErrorMessages: false,
+                      dataCollection          : { cookies: false, httpHeaders: { request: { allow: ["user-agent", "referer"] }, response: false } },
+                      beforeSend              : withoutHttpErrorStack,
                       ignoreErrors            : sentryIgnoreErrors,
                       denyUrls                : sentryDenyUrls,
                       integrations            : [
                         Sentry.httpClientIntegration(),
                         Sentry.browserTracingIntegration({
-                                                           enableInp           : true,
-                                                           instrumentNavigation: false,
-                                                           beforeStartSpan     : nameSpanAfterRoute
+                                                           enableInp               : true,
+                                                           enableLongAnimationFrame: false,
+                                                           instrumentNavigation    : false,
+                                                           instrumentBfcacheRestore: false,
+                                                           beforeStartSpan         : nameSpanAfterRoute
                                                          }),
                         Sentry.browserProfilingIntegration()
 
@@ -162,7 +171,7 @@ createInertiaApp(
           Sentry.startBrowserTracingNavigationSpan(Sentry.getClient(), {
             name      : window.location.pathname,
             op        : "navigation",
-            attributes: { [Sentry.SEMANTIC_ATTRIBUTE_SENTRY_SOURCE]: "url" }
+            attributes: { "sentry.segment.name.source": "url" }
           });
         });
       }
@@ -213,9 +222,14 @@ function nameSpanAfterRoute(context) {
     return context;
   }
 
-  return {
-    ...context,
-    name      : "/" + routeName,
-    attributes: { ...context.attributes, [Sentry.SEMANTIC_ATTRIBUTE_SENTRY_SOURCE]: "route" }
-  };
+  return { ...context, name: "/" + routeName };
+}
+
+function withoutHttpErrorStack(event) {
+  const exception = event.exception?.values?.[0];
+  if (exception?.mechanism?.type?.startsWith("auto.http.client")) {
+    delete exception.stacktrace;
+  }
+
+  return event;
 }

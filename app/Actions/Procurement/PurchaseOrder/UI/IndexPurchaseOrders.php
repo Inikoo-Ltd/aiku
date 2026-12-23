@@ -805,6 +805,7 @@ class IndexPurchaseOrders extends OrgAction
                 'purchase_orders_import' => $purchaseOrdersImport,
                 'oneRowPerPurchaseOrder' => $this->onlyPendingThroughAgents,
                 'selected_purchase_orders_pdf' => $this->selectedPurchaseOrdersPdf(),
+                'selected_purchase_orders_money_request' => $this->selectedPurchaseOrdersMoneyRequest(),
             ],
         )->table($this->tableStructure($this->parent));
     }
@@ -821,6 +822,24 @@ class IndexPurchaseOrders extends OrgAction
         return [
             'route' => [
                 'name'       => 'grp.org.agent.purchase_orders.selected_pdf',
+                'parameters' => ['organisation' => $this->parent->slug],
+            ],
+            'max'   => PdfSelectedPurchaseOrders::MAX_PURCHASE_ORDERS,
+        ];
+    }
+
+    /**
+     * @return array{route: array{name: string, parameters: array<string, string>}, max: int}|null
+     */
+    private function selectedPurchaseOrdersMoneyRequest(): ?array
+    {
+        if (!$this->selectedPurchaseOrdersPdf() || !request()->user()?->authTo("accounting.{$this->parent->id}.edit")) {
+            return null;
+        }
+
+        return [
+            'route' => [
+                'name'       => 'grp.org.agent.accounting.deposit_requests.create',
                 'parameters' => ['organisation' => $this->parent->slug],
             ],
             'max'   => PdfSelectedPurchaseOrders::MAX_PURCHASE_ORDERS,

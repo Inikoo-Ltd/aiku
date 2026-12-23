@@ -24,14 +24,14 @@ const trafficHref = routeParams.shop && routeParams.website ? route("grp.org.sho
 
 <template>
     <div role="note" class="mx-4 mb-5 mt-4 flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
-        <FontAwesomeIcon icon="fal fa-info-circle" class="mt-0.5 shrink-0 text-[--app-accent-strong]" fixed-width aria-hidden="true" />
+        <FontAwesomeIcon icon="fal fa-info-circle" class="mt-0.5 shrink-0 text-[var(--app-accent-strong)]" fixed-width aria-hidden="true" />
         <p class="text-gray-700">
             <span class="font-medium text-gray-900">{{ summary }}</span>
             {{ detail }}
             <Link
                 v-if="trafficHref"
                 :href="trafficHref"
-                class="font-medium text-[--app-accent-strong] underline underline-offset-2 hover:text-[--app-accent-deep] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--app-accent]">
+                class="font-medium text-[var(--app-accent-strong)] underline underline-offset-2 hover:text-[var(--app-accent-deep)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
                 {{ ctrans("See their daily totals on the Traffic page") }}
             </Link>
         </p>

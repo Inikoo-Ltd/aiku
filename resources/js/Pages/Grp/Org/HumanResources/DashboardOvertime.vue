@@ -63,7 +63,7 @@ const selectedFilters = reactive({
     overtime_type_id: props.filters.overtime_type_id ?? null,
 })
 
-const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
+const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
 
 const layout = useLayoutStore()
 const stickyTopClass = computed(() => (layout.hasTopBanner ? 'top-[61px] lg:top-[68px]' : 'top-[33px] lg:top-10'))
@@ -215,7 +215,7 @@ const getOvertimeForDay = (overtimes: any[], day: number) => {
                 </Button>
                 <span
                     v-if="activeFilterCount"
-                    class="pointer-events-none absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[--app-accent] px-1 text-[10px] font-semibold leading-none tabular-nums text-[--app-accent-text]">
+                    class="pointer-events-none absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[var(--app-accent)] px-1 text-[10px] font-semibold leading-none tabular-nums text-[var(--app-accent-text)]">
                     {{ activeFilterCount }}
                 </span>
             </div>

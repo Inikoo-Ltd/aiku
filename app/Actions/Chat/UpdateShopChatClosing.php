@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat;
 
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use App\Actions\OrgAction;
@@ -21,6 +22,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateShopChatClosing extends OrgAction
 {
     use WithChatAgentAuthorisation;
+    use WithSettingsHistory;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -45,7 +47,7 @@ class UpdateShopChatClosing extends OrgAction
             data_set($settings, 'chat.wait_for_customer_hours', (int) $modelData['wait_for_customer_hours']);
         }
 
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         return $shop;
     }

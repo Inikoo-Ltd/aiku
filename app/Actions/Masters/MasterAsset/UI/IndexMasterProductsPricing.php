@@ -242,7 +242,7 @@ class IndexMasterProductsPricing extends OrgAction
             }
 
             $table
-                ->column(key: 'effective_cost', label: __('Cost price'), tooltip: __('Effective cost of one outer. For each organisation that stocks it: stock value per SKO (FIFO, what the stock on hand cost landed), or the last purchase price, or the current supplier cost when there is none, divided by units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by the outers each one has available; with no stock anywhere it is a plain average. A value above the price and more than 3 times the cheapest organisation is left out as a packing mix-up; organisations more than 3 times apart are flagged. Hover a cost to see each organisation\'s values and share. Converted to each currency at today\'s rate'), sortable: true, align: 'right', tooltipIcon: true)
+                ->column(key: 'effective_cost', label: __('Cost price'), tooltip: __('What one outer costs us. Every organisation selling it counts at its own cost: its stock value (FIFO, with freight and duty), or its last purchase price, or the current supplier cost. They are averaged by their sales of the product to outside customers in the last 12 months, or by all their sales when it sells little. A cost above the price and over 3 times the cheapest organisation is left out as a packing mix-up.'), sortable: true, align: 'right', tooltipIcon: true)
                 ->column(key: 'price', label: __('Price'), sortable: true, align: 'right')
                 ->column(key: 'rrp', label: __('RRP').'/'.($masterShop->type == ShopTypeEnum::DROPSHIPPING ? __('Outer') : __('Unit')), sortable: true, align: 'right');
 

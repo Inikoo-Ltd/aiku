@@ -428,7 +428,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             </div>
             <select
                 v-else
-                class="w-full rounded-md border-gray-300 text-sm text-gray-600 focus:border-[--app-accent] focus:ring-[--app-accent]"
+                class="w-full rounded-md border-gray-300 text-sm text-gray-600 focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                 :aria-label="ctrans('Include a department')"
                 :disabled="isPending('department')"
                 @change="addDepartment">

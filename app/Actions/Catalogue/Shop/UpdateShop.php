@@ -699,8 +699,10 @@ class UpdateShop extends OrgAction
             }
             data_set($settings, 'gmail.labeled_senders', $labeledSenders);
 
-            $shop->settings = $settings;
+            $previousSettings = $shop->settings;
+            $shop->settings   = $settings;
             $shop->saveQuietly();
+            $this->recordSettingsChange($shop, $previousSettings, $settings);
         }
 
         // Zero and blank both mean "no opinion": the shop is left following the group's time
@@ -754,10 +756,12 @@ class UpdateShop extends OrgAction
         $dataContactOptionsPanel = null;
         if (Arr::exists($modelData, 'data_contact_options_panel')) {
             $dataContactOptionsPanel = Arr::pull($modelData, 'data_contact_options_panel');
-            $settings = $shop->settings ?? [];
+            $previousSettings = $shop->settings;
+            $settings         = $previousSettings ?? [];
             data_set($settings, 'chat.data_contact_options_panel', $dataContactOptionsPanel);
             $shop->settings = $settings;
             $shop->saveQuietly();
+            $this->recordSettingsChange($shop, $previousSettings, $settings);
         }
 
         if (Arr::exists($modelData, 'enable_chat') || !is_null($viewContactOptionsPanel) || !is_null($dataContactOptionsPanel)) {
@@ -1117,10 +1121,12 @@ class UpdateShop extends OrgAction
             "letter_of_authorisation_$letterImage"
         );
 
-        $settings = $shop->settings ?? [];
+        $previousSettings = $shop->settings;
+        $settings         = $previousSettings ?? [];
         data_set($settings, "letter_of_authorisation.{$letterImage}_media_id", $media->id);
         $shop->settings = $settings;
         $shop->save();
+        $this->recordSettingsChange($shop, $previousSettings, $settings);
 
         if ($previousMediaId && $previousMediaId != $media->id) {
             Media::find($previousMediaId)?->delete();
@@ -1132,6 +1138,11 @@ class UpdateShop extends OrgAction
         $invoiceSerialReference = SerialReference::where('model', SerialReferenceModelEnum::INVOICE)
             ->where('container_type', 'Shop')
             ->where('container_id', $shop->id)->first();
+
+        $previousInvoiceNumbering = [
+            'invoice_numbers_format' => $invoiceSerialReference->format,
+            'invoice_numbers_serial' => $invoiceSerialReference->serial,
+        ];
 
         $invoiceSerialReference->updateQuietly(
             [
@@ -1145,6 +1156,11 @@ class UpdateShop extends OrgAction
             ->where('container_type', 'Shop')
             ->where('container_id', $shop->id)->first();
 
+        $previousInvoiceNumbering += [
+            'refund_numbers_format' => $refundSerialReference->format,
+            'refund_numbers_serial' => $refundSerialReference->serial,
+        ];
+
         $refundSerialReference->updateQuietly(
             [
                 'format' => $modelData['stand_alone_refund_numbers_format'],
@@ -1152,7 +1168,8 @@ class UpdateShop extends OrgAction
             ]
         );
 
-        $settings = $shop->settings;
+        $previousSettings = $shop->settings ?? [];
+        $settings         = $shop->settings;
         data_set($settings, 'invoicing.stand_alone_invoice_numbers', $modelData['stand_alone_invoice_numbers']);
         data_set($settings, 'invoicing.stand_alone_refund_numbers', $modelData['stand_alone_refund_numbers']);
 
@@ -1160,6 +1177,20 @@ class UpdateShop extends OrgAction
             'settings' => $settings,
         ]);
         $shop->refresh();
+        $invoiceSerialReference->refresh();
+        $refundSerialReference->refresh();
+
+        $this->recordJsonChanges(
+            $shop,
+            [...$previousInvoiceNumbering, ...$this->dotJsonLeaves(['settings' => $previousSettings])],
+            [
+                'invoice_numbers_format' => $invoiceSerialReference->format,
+                'invoice_numbers_serial' => $invoiceSerialReference->serial,
+                'refund_numbers_format'  => $refundSerialReference->format,
+                'refund_numbers_serial'  => $refundSerialReference->serial,
+                ...$this->dotJsonLeaves(['settings' => $settings]),
+            ]
+        );
 
         return $shop;
     }

@@ -23,7 +23,7 @@ import axios from "axios"
 import { notify } from '@kyvg/vue3-notification'
 import { routeType } from "@/types/route";
 import { Popover, ToggleSwitch, InputText, InputNumber } from 'primevue';
-import VueDatePicker from '@vuepic/vue-datepicker';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
 import ModalConfirmation from '@/Components/Utils/ModalConfirmation.vue'
 import AlertMessage from '@/Components/Utils/AlertMessage.vue'
 import { ctrans } from "@/Composables/useTrans"
@@ -214,7 +214,7 @@ const confirmSchedule = async () => {
 
     scheduleInProgress.value = true;
 
-     const formattedDateTime = scheduleDateTime.value
+     const formattedDateTime = new Date(scheduleDateTime.value).toISOString()
      const convertToTimezone = toZonedTime(formattedDateTime, selectedTimezone.value)
      const displayFormated = format(convertToTimezone, 'yyyy-MM-dd HH:mm:ss')
 
@@ -710,9 +710,9 @@ watch(
 
             <div class="mb-4 flex justify-center z-10">
                 <VueDatePicker v-model="scheduleDateTime" :min-date="minDateTime" :min-time="minTime"
-                    :text-input="true" :inline="true" :enable-time-picker="true" :is-24="true" :minutes-increment="1"
-                    :seconds-increment="1" :auto-apply="true" :open-on-focus="true" :time-picker-inline="true"
-                    class="w-full" placeholder="" :teleport="true" model-type="iso" :timezone="selectedTimezone"  />
+                    :text-input="true" :inline="true"
+                    :time-config="{ enableTimePicker: true, is24: true, minutesIncrement: 1, secondsIncrement: 1, timePickerInline: true }" week-start="1" :auto-apply="true" :open-on-focus="true"
+                    class="w-full" placeholder="" model-type="iso" :timezone="selectedTimezone"  />
             </div>
             <div class="flex gap-2 justify-end w-full">
                 <Button :label="ctrans('Cancel')" @click="cancelSchedule"

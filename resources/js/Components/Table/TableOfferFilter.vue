@@ -4,7 +4,7 @@ import { router } from '@inertiajs/vue3'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faBadgePercent } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import VueDatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker } from '@vuepic/vue-datepicker'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
 import Select from 'primevue/select'
@@ -190,11 +190,12 @@ const toggle = (event: Event) => {
                 <div class="flex justify-end w-[520px]">
                     <VueDatePicker
                         v-model="dateFilterValue"
-                        range
+                        :range="{ partialRange: false }"
                         multi-calendars
                         inline
                         auto-apply
-                        :enableTimePicker="false"
+                        :time-config="{ enableTimePicker: false }"
+                        week-start="1"
                         @update:model-value="selectedInterval = null"
                     />
                 </div>

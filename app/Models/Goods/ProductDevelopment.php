@@ -58,6 +58,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property string|null $brief
  * @property array<array-key, mixed> $markets
  * @property array<array-key, mixed> $data
+ * @property array<string, mixed> $costing the last cost recorded per SKU and the costing approval (HELP-5382)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -96,11 +97,13 @@ class ProductDevelopment extends Model implements Auditable, HasMedia
         'target_online_date'  => 'date',
         'markets'             => 'array',
         'data'                => 'array',
+        'costing'             => 'array',
     ];
 
     protected $attributes = [
         'markets' => '[]',
         'data'    => '{}',
+        'costing' => '{}',
     ];
 
     protected $guarded = [];

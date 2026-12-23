@@ -311,9 +311,9 @@ const openPdf = () => {
 
 const checkboxPt = {
     box: ({ context }: { context: { checked: boolean } }) => ({
-        class: context.checked ? "!border-[--app-accent] !bg-[--app-accent]" : "",
+        class: context.checked ? "!border-[var(--app-accent)] !bg-[var(--app-accent)]" : "",
     }),
-    icon: { class: "!text-[--app-accent-text]" },
+    icon: { class: "!text-[var(--app-accent-text)]" },
 }
 
 </script>
@@ -355,7 +355,7 @@ const checkboxPt = {
                         v-model="batch"
                         maxlength="20"
                         :invalid="!isBatchValid"
-                        class="!text-sm uppercase focus:!border-[--app-accent]" />
+                        class="!text-sm uppercase focus:!border-[var(--app-accent)]" />
                 </label>
 
                 <div v-if="blockers.length" class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
@@ -372,7 +372,7 @@ const checkboxPt = {
                         :loading="isTranslatingNames"
                         @click="translateMissingNames">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-robot" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-robot" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                 </div>
@@ -417,7 +417,7 @@ const checkboxPt = {
                         :maxlength="options.custom_text_max_length"
                         :disabled="!selected.with_custom_text"
                         :placeholder="ctrans('Custom text')"
-                        class="ml-6 !w-[calc(100%-1.5rem)] !text-sm focus:!border-[--app-accent]" />
+                        class="ml-6 !w-[calc(100%-1.5rem)] !text-sm focus:!border-[var(--app-accent)]" />
 
                     <div
                         v-if="field.preview"

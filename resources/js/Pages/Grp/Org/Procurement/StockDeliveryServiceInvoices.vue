@@ -41,7 +41,7 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const datePickerPt = { pcInputText: { root: { class: "!w-32" } } }
 
 const fromIsoDate = (iso: string | null): Date | null => {

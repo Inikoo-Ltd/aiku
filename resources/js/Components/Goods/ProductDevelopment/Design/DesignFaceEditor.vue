@@ -1365,7 +1365,7 @@ onBeforeUnmount(endGesture)
             </div>
             <Popover ref="shapePopover">
                 <div class="grid w-56 grid-cols-5 gap-1.5">
-                    <button v-for="shape in shapeOptions" :key="shape.value" type="button" v-tooltip="shape.label" class="flex aspect-square items-center justify-center rounded border border-gray-200 text-lg text-gray-600 hover:border-[--app-accent] hover:text-[--app-accent]" :aria-label="shape.label" @click="addShape(shape.value)">
+                    <button v-for="shape in shapeOptions" :key="shape.value" type="button" v-tooltip="shape.label" class="flex aspect-square items-center justify-center rounded border border-gray-200 text-lg text-gray-600 hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]" :aria-label="shape.label" @click="addShape(shape.value)">
                         <FontAwesomeIcon :icon="shape.icon" fixed-width aria-hidden="true" />
                     </button>
                 </div>
@@ -1375,13 +1375,13 @@ onBeforeUnmount(endGesture)
                     <div>
                         <div class="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Text") }}</div>
                         <div class="flex flex-wrap gap-1">
-                            <button v-for="source in data.sources.text" :key="source.key" type="button" class="rounded border border-gray-200 px-2 py-1 text-xs hover:border-[--app-accent] hover:bg-[--app-accent-soft]" :class="data.values && !data.values.text[source.key] ? 'text-gray-400' : 'text-gray-800'" @click="addData('data', source.key)">{{ source.label }}</button>
+                            <button v-for="source in data.sources.text" :key="source.key" type="button" class="rounded border border-gray-200 px-2 py-1 text-xs hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]" :class="data.values && !data.values.text[source.key] ? 'text-gray-400' : 'text-gray-800'" @click="addData('data', source.key)">{{ source.label }}</button>
                         </div>
                     </div>
                     <div>
                         <div class="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Pictograms") }}</div>
                         <div class="grid grid-cols-5 gap-1.5">
-                            <button v-for="source in data.sources.pictograms" :key="source.key" type="button" v-tooltip="source.label" class="rounded border p-1 hover:border-[--app-accent]" :class="data.values?.pictograms[source.key] ? 'border-[--app-accent-muted] bg-[--app-accent-soft]' : 'border-gray-200'" @click="addData('pictogram', source.key)">
+                            <button v-for="source in data.sources.pictograms" :key="source.key" type="button" v-tooltip="source.label" class="rounded border p-1 hover:border-[var(--app-accent)]" :class="data.values?.pictograms[source.key] ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)]' : 'border-gray-200'" @click="addData('pictogram', source.key)">
                                 <img :src="source.icon" :alt="source.label" class="h-8 w-8 object-contain" />
                             </button>
                         </div>
@@ -1390,7 +1390,7 @@ onBeforeUnmount(endGesture)
                     <div>
                         <div class="mb-1 text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Barcodes") }}</div>
                         <div class="flex flex-wrap gap-1">
-                            <button v-for="source in data.sources.barcodes" :key="source.key" type="button" class="rounded border border-gray-200 px-2 py-1 text-xs hover:border-[--app-accent] hover:bg-[--app-accent-soft]" :class="data.values && !data.values.barcodes[source.key] ? 'text-gray-400' : 'text-gray-800'" @click="addData('barcode', source.key)">{{ source.label }}</button>
+                            <button v-for="source in data.sources.barcodes" :key="source.key" type="button" class="rounded border border-gray-200 px-2 py-1 text-xs hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]" :class="data.values && !data.values.barcodes[source.key] ? 'text-gray-400' : 'text-gray-800'" @click="addData('barcode', source.key)">{{ source.label }}</button>
                         </div>
                     </div>
                 </div>
@@ -1406,10 +1406,10 @@ onBeforeUnmount(endGesture)
                 <div class="flex items-center justify-between border-b border-gray-100 px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-500">
                     <span>{{ ctrans("Layers") }} <span class="tabular-nums text-gray-400">{{ face.elements.length }}</span></span>
                     <span class="flex items-center gap-0.5 normal-case">
-                        <button type="button" class="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-[--app-accent] disabled:cursor-not-allowed disabled:opacity-40" :disabled="selectedIds.length < 2 || isGrouped" v-tooltip="ctrans('Group (Ctrl+G)')" :aria-label="ctrans('Group')" @click="groupSelected">
+                        <button type="button" class="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-40" :disabled="selectedIds.length < 2 || isGrouped" v-tooltip="ctrans('Group (Ctrl+G)')" :aria-label="ctrans('Group')" @click="groupSelected">
                             <FontAwesomeIcon icon="fal fa-object-group" fixed-width aria-hidden="true" />
                         </button>
-                        <button type="button" class="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-[--app-accent] disabled:cursor-not-allowed disabled:opacity-40" :disabled="!selection.some((element) => element.group_id)" v-tooltip="ctrans('Ungroup (Ctrl+Shift+G)')" :aria-label="ctrans('Ungroup')" @click="ungroupSelected">
+                        <button type="button" class="rounded p-1 text-gray-500 hover:bg-gray-100 hover:text-[var(--app-accent)] disabled:cursor-not-allowed disabled:opacity-40" :disabled="!selection.some((element) => element.group_id)" v-tooltip="ctrans('Ungroup (Ctrl+Shift+G)')" :aria-label="ctrans('Ungroup')" @click="ungroupSelected">
                             <FontAwesomeIcon icon="fal fa-object-ungroup" fixed-width aria-hidden="true" />
                         </button>
                     </span>
@@ -1421,8 +1421,8 @@ onBeforeUnmount(endGesture)
                             draggable="true"
                             class="group flex cursor-pointer items-center gap-1.5 border-y px-2 py-1.5 text-sm"
                             :class="[
-                                row.members.every((member) => selectedIds.includes(member.id)) ? 'border-transparent bg-[--app-accent-soft] text-[--app-accent-deep]' : 'border-transparent text-gray-800 hover:bg-gray-50',
-                                dropTarget === `group:${row.id}` && draggedLayer !== `group:${row.id}` ? '!border-t-[--app-accent]' : '',
+                                row.members.every((member) => selectedIds.includes(member.id)) ? 'border-transparent bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'border-transparent text-gray-800 hover:bg-gray-50',
+                                dropTarget === `group:${row.id}` && draggedLayer !== `group:${row.id}` ? '!border-t-[var(--app-accent)]' : '',
                             ]"
                             @click="selectGroupLayer($event, row.id)"
                             @dragstart="draggedLayer = `group:${row.id}`"
@@ -1439,7 +1439,7 @@ onBeforeUnmount(endGesture)
                                 :id="`group-name-${row.id}`"
                                 v-model="groupDraftName"
                                 maxlength="60"
-                                class="min-w-0 flex-1 rounded border border-[--app-accent] bg-white px-1 py-0 text-sm font-medium text-gray-900 outline-none"
+                                class="min-w-0 flex-1 rounded border border-[var(--app-accent)] bg-white px-1 py-0 text-sm font-medium text-gray-900 outline-none"
                                 @click.stop
                                 @keydown.enter.prevent="finishRenaming(true)"
                                 @keydown.esc.prevent.stop="finishRenaming(false)"
@@ -1449,7 +1449,7 @@ onBeforeUnmount(endGesture)
                             <span class="shrink-0 text-xs tabular-nums text-gray-400">{{ row.members.length }}</span>
                             <button
                                 type="button"
-                                class="shrink-0 rounded p-0.5 text-xs transition-opacity hover:text-[--app-accent]"
+                                class="shrink-0 rounded p-0.5 text-xs transition-opacity hover:text-[var(--app-accent)]"
                                 :class="row.members.every((member) => member.locked) ? 'text-gray-600' : 'text-gray-400 opacity-0 group-hover:opacity-100'"
                                 :aria-label="ctrans('Lock or unlock the group')"
                                 @click.stop="toggleGroupLock(row.id)"
@@ -1463,8 +1463,8 @@ onBeforeUnmount(endGesture)
                             class="group flex cursor-pointer items-center gap-2 border-y py-1.5 pr-3 text-sm"
                             :class="[
                                 row.nested ? 'pl-8' : 'pl-3',
-                                selectedIds.includes(row.element.id) ? 'border-transparent bg-[--app-accent-soft] text-[--app-accent-deep]' : 'border-transparent text-gray-700 hover:bg-gray-50',
-                                dropTarget === row.element.id && draggedLayer !== row.element.id ? '!border-t-[--app-accent]' : '',
+                                selectedIds.includes(row.element.id) ? 'border-transparent bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'border-transparent text-gray-700 hover:bg-gray-50',
+                                dropTarget === row.element.id && draggedLayer !== row.element.id ? '!border-t-[var(--app-accent)]' : '',
                             ]"
                             @click="selectLayer($event, row.element)"
                             @dragstart="draggedLayer = row.element.id"
@@ -1477,7 +1477,7 @@ onBeforeUnmount(endGesture)
                             <span class="min-w-0 flex-1 truncate">{{ layerName(row.element) }}</span>
                             <button
                                 type="button"
-                                class="shrink-0 rounded p-0.5 text-xs transition-opacity hover:text-[--app-accent]"
+                                class="shrink-0 rounded p-0.5 text-xs transition-opacity hover:text-[var(--app-accent)]"
                                 :class="row.element.locked ? 'text-gray-600' : 'text-gray-400 opacity-0 group-hover:opacity-100'"
                                 :aria-label="row.element.locked ? ctrans('Unlock') : ctrans('Lock')"
                                 @click.stop="toggleLayerLock(row.element)"
@@ -1490,7 +1490,7 @@ onBeforeUnmount(endGesture)
                     <li
                         v-if="face.elements.length"
                         class="min-h-10 flex-1 border-t-2 px-3 pt-1.5 text-xs transition-colors"
-                        :class="draggedLayer ? (dropTarget === DROP_AT_BACK ? 'border-[--app-accent] bg-[--app-accent-soft]/40 text-[--app-accent-strong]' : 'border-transparent text-gray-400') : 'border-transparent text-transparent'"
+                        :class="draggedLayer ? (dropTarget === DROP_AT_BACK ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]/40 text-[var(--app-accent-strong)]' : 'border-transparent text-gray-400') : 'border-transparent text-transparent'"
                         :aria-hidden="!draggedLayer"
                         @dragover.prevent="dropTarget = DROP_AT_BACK"
                         @dragleave="dropTarget === DROP_AT_BACK && (dropTarget = null)"
@@ -1502,7 +1502,7 @@ onBeforeUnmount(endGesture)
             </aside>
 
             <div ref="stage" class="relative flex min-h-[18rem] flex-1 select-none items-center justify-center overflow-hidden bg-gray-100" @pointerdown.self="startMarquee">
-                <div v-if="marqueeStyle" class="pointer-events-none absolute z-50 rounded-sm border border-[--app-accent] bg-[--app-accent-soft] opacity-60" :style="marqueeStyle" />
+                <div v-if="marqueeStyle" class="pointer-events-none absolute z-50 rounded-sm border border-[var(--app-accent)] bg-[var(--app-accent-soft)] opacity-60" :style="marqueeStyle" />
                 <div v-if="drawingShape" class="pointer-events-none absolute left-1/2 top-3 z-50 -translate-x-1/2 rounded-full bg-gray-900/80 px-3 py-1 text-xs text-white">
                     {{ drawingShape === "line" ? ctrans("Drag to draw the line (Shift snaps the angle) · Esc to cancel") : ctrans("Drag to draw the shape (Shift keeps it even) · click for a default size · Esc to cancel") }}
                 </div>
@@ -1536,7 +1536,7 @@ onBeforeUnmount(endGesture)
 
                     <div
                         v-if="editingBackground"
-                        class="absolute inset-0 z-20 cursor-grab ring-2 ring-[--app-accent] active:cursor-grabbing"
+                        class="absolute inset-0 z-20 cursor-grab ring-2 ring-[var(--app-accent)] active:cursor-grabbing"
                         @pointerdown="startBackgroundPan"
                         @dblclick="editingBackground = false"
                     />
@@ -1546,7 +1546,7 @@ onBeforeUnmount(endGesture)
                             v-for="element in face.elements"
                             :key="element.id"
                             class="absolute cursor-move touch-none"
-                            :class="selectedIds.includes(element.id) ? (selectedIds.length > 1 ? 'outline outline-2 outline-[--app-accent]' : '') : 'hover:outline hover:outline-1 hover:outline-[--app-accent]'"
+                            :class="selectedIds.includes(element.id) ? (selectedIds.length > 1 ? 'outline outline-2 outline-[var(--app-accent)]' : '') : 'hover:outline hover:outline-1 hover:outline-[var(--app-accent)]'"
                             :style="boxStyle(element)"
                             @pointerdown="startMove($event, element)"
                             @dblclick="() => { if (element.group_id) { selectedIds = [element.id] } if (element.type === 'text') { focusText() } }"
@@ -1563,11 +1563,11 @@ onBeforeUnmount(endGesture)
                             class="pointer-events-none absolute z-10"
                             :style="{ left: `${selectionBounds.x * scale}px`, top: `${selectionBounds.y * scale}px`, width: `${selectionBounds.w * scale}px`, height: `${selectionBounds.h * scale}px` }"
                         >
-                            <div class="absolute inset-0 outline-dashed outline-1 outline-[--app-accent]" />
-                            <span class="absolute left-1/2 top-0 h-5 w-px -translate-y-full bg-[--app-accent]" />
+                            <div class="absolute inset-0 outline-dashed outline-1 outline-[var(--app-accent)]" />
+                            <span class="absolute left-1/2 top-0 h-5 w-px -translate-y-full bg-[var(--app-accent)]" />
                             <button
                                 type="button"
-                                class="pointer-events-auto absolute left-1/2 top-0 h-3.5 w-3.5 -translate-x-1/2 -translate-y-[calc(100%+1.25rem)] cursor-grab touch-none rounded-full border-2 border-[--app-accent] bg-white"
+                                class="pointer-events-auto absolute left-1/2 top-0 h-3.5 w-3.5 -translate-x-1/2 -translate-y-[calc(100%+1.25rem)] cursor-grab touch-none rounded-full border-2 border-[var(--app-accent)] bg-white"
                                 :aria-label="ctrans('Rotate the selection')"
                                 @pointerdown="startGroupRotate"
                             />
@@ -1575,7 +1575,7 @@ onBeforeUnmount(endGesture)
                                 v-for="handle in handles"
                                 :key="`g${handle.join()}`"
                                 type="button"
-                                class="pointer-events-auto absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 touch-none rounded-sm border border-white bg-[--app-accent] shadow"
+                                class="pointer-events-auto absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 touch-none rounded-sm border border-white bg-[var(--app-accent)] shadow"
                                 :style="handleStyle(handle)"
                                 :aria-label="ctrans('Resize the selection')"
                                 @pointerdown="startGroupResize($event, handle)"
@@ -1583,11 +1583,11 @@ onBeforeUnmount(endGesture)
                         </div>
 
                         <div v-if="selected && !selected.locked" class="pointer-events-none absolute z-10" :style="boxStyle(selected)">
-                            <div class="absolute inset-0 outline outline-1 outline-[--app-accent]" />
-                            <span class="absolute left-1/2 top-0 h-5 w-px -translate-y-full bg-[--app-accent]" />
+                            <div class="absolute inset-0 outline outline-1 outline-[var(--app-accent)]" />
+                            <span class="absolute left-1/2 top-0 h-5 w-px -translate-y-full bg-[var(--app-accent)]" />
                             <button
                                 type="button"
-                                class="pointer-events-auto absolute left-1/2 top-0 h-3.5 w-3.5 -translate-x-1/2 -translate-y-[calc(100%+1.25rem)] cursor-grab touch-none rounded-full border-2 border-[--app-accent] bg-white"
+                                class="pointer-events-auto absolute left-1/2 top-0 h-3.5 w-3.5 -translate-x-1/2 -translate-y-[calc(100%+1.25rem)] cursor-grab touch-none rounded-full border-2 border-[var(--app-accent)] bg-white"
                                 :aria-label="ctrans('Rotate')"
                                 @pointerdown="startRotate"
                             />
@@ -1595,7 +1595,7 @@ onBeforeUnmount(endGesture)
                                 v-for="handle in handles"
                                 :key="handle.join()"
                                 type="button"
-                                class="pointer-events-auto absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 touch-none rounded-sm border border-white bg-[--app-accent] shadow"
+                                class="pointer-events-auto absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 touch-none rounded-sm border border-white bg-[var(--app-accent)] shadow"
                                 :style="handleStyle(handle)"
                                 :aria-label="ctrans('Resize')"
                                 @pointerdown="startResize($event, handle)"
@@ -1781,7 +1781,7 @@ onBeforeUnmount(endGesture)
                         <span class="flex justify-between text-xs text-gray-500"><span>{{ ctrans("Zoom level") }}</span><span class="tabular-nums">{{ Math.round(backgroundZoom * 100) }}%</span></span>
                         <Slider v-model="backgroundZoom" :min="1" :max="3" :step="0.05" @slideend="remember" />
                     </label>
-                    <p v-if="editingBackground" class="rounded-md bg-[--app-accent-soft] px-2 py-1.5 text-xs text-[--app-accent-deep]">{{ ctrans("Drag the image to choose which part shows. It always covers the whole side.") }}</p>
+                    <p v-if="editingBackground" class="rounded-md bg-[var(--app-accent-soft)] px-2 py-1.5 text-xs text-[var(--app-accent-deep)]">{{ ctrans("Drag the image to choose which part shows. It always covers the whole side.") }}</p>
                     <p class="text-xs leading-relaxed text-gray-500">
                         {{ ctrans("Drag an item to move it, its corners to resize (Shift keeps the shape) and the round handle to rotate; hold Alt to stop snapping. Shift-click, or drag a box from an empty spot, to select several. Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste (also onto another side), Ctrl+D duplicates, Ctrl+A selects all, Ctrl+Z undoes and Ctrl+Y redoes. Arrow keys nudge by 1 mm (Shift: 5 mm), Delete removes. Double-click the side to move its background.") }}
                     </p>

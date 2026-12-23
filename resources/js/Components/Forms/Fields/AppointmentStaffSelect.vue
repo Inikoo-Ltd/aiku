@@ -44,7 +44,7 @@ const placeholder = computed(() => {
     return staffForType.value.length ? ctrans("Anyone who arranges this type") : ctrans("No staff arrange this type yet")
 })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)]"
 </script>
 
 <template>

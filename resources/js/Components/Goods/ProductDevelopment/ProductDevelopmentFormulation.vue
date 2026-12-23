@@ -15,6 +15,8 @@ import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import FormulationSize, { type Size } from "@/Components/Goods/ProductDevelopment/Formulation/FormulationSize.vue"
+import PureInputNumber from "@/Components/Pure/PureInputNumber.vue"
 import RecipeIngredients, { type Ingredient } from "@/Components/Goods/ProductDevelopment/Formulation/RecipeIngredients.vue"
 import FormulationPercentages, { type Percentages } from "@/Components/Goods/ProductDevelopment/Formulation/FormulationPercentages.vue"
 import SampleThread from "@/Components/Goods/ProductDevelopment/Formulation/SampleThread.vue"
@@ -72,6 +74,7 @@ interface Formulation {
     artefact: ArtefactLink | null
     recipe: Recipe | null
     in_finished_recipe: boolean | null
+    kg_per_piece: number | null
     percentages: Percentages | null
     trial_runs: { total: number, reviewed: number }
     can_edit: boolean
@@ -126,6 +129,8 @@ interface Component {
     name: string
     route: routeType
     quantity: number
+    quantity_per_unit: number
+    is_in_recipe: boolean
     note: string | null
     status: Status
     approved_by: string | null
@@ -139,6 +144,7 @@ interface Sku {
     id: number
     code: string
     name: string
+    size: Size
     image: (Record<string, string> & { original: string }) | null
     brief: string | null
     artefact: { code: string, name: string, state: string, branched_from: string | null, route: routeType } | null
@@ -447,9 +453,9 @@ function sendPackaging(sku: Sku) {
     })
 }
 
-const newComponent = ref<{ trade_unit_id: number | null, quantity: number | null, note: string }>({ trade_unit_id: null, quantity: null, note: "" })
+const newComponent = ref<{ trade_unit_id: number | null, quantity_per_unit: number | null, quantity: number | null, note: string }>({ trade_unit_id: null, quantity_per_unit: 1, quantity: null, note: "" })
 const componentErrors = ref<Record<string, string>>({})
-const componentDialog = ref<{ component: Component, trade_unit_id: number | null, quantity: number | null, note: string } | null>(null)
+const componentDialog = ref<{ component: Component, trade_unit_id: number | null, quantity_per_unit: number | null, quantity: number | null, note: string } | null>(null)
 
 function addComponent(sku: Sku) {
     router.post(route(sku.routes.component_store.name, sku.routes.component_store.parameters), { ...newComponent.value, note: newComponent.value.note || null }, {
@@ -457,22 +463,24 @@ function addComponent(sku: Sku) {
         only,
         onStart: () => working.value = `component-${sku.id}`,
         onFinish: () => working.value = null,
-        onSuccess: () => { newComponent.value = { trade_unit_id: null, quantity: null, note: "" }; componentErrors.value = {} },
+        onSuccess: () => { newComponent.value = { trade_unit_id: null, quantity_per_unit: 1, quantity: null, note: "" }; componentErrors.value = {} },
         onError: (errors) => componentErrors.value = errors,
     })
 }
 
 function openComponent(component: Component) {
     componentErrors.value = {}
-    componentDialog.value = { component, trade_unit_id: component.trade_unit_id, quantity: component.quantity, note: component.note ?? "" }
+    componentDialog.value = { component, trade_unit_id: component.trade_unit_id, quantity_per_unit: component.quantity_per_unit, quantity: component.quantity, note: component.note ?? "" }
 }
+
+const quantityIsInRecipe = computed(() => !!componentDialog.value?.component.is_in_recipe && componentDialog.value.trade_unit_id === componentDialog.value.component.trade_unit_id)
 
 function saveComponent() {
     const dialog = componentDialog.value
     if (!dialog) {
         return
     }
-    router.patch(route(dialog.component.routes.update.name, dialog.component.routes.update.parameters), { trade_unit_id: dialog.trade_unit_id, quantity: dialog.quantity, note: dialog.note || null }, {
+    router.patch(route(dialog.component.routes.update.name, dialog.component.routes.update.parameters), { trade_unit_id: dialog.trade_unit_id, quantity_per_unit: quantityIsInRecipe.value ? undefined : dialog.quantity_per_unit, quantity: dialog.quantity, note: dialog.note || null }, {
         preserveScroll: true,
         only,
         onStart: () => saving.value = true,
@@ -528,6 +536,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                         <div class="min-w-0">
                             <div class="whitespace-nowrap text-base font-semibold text-gray-900">{{ selected.code }}</div>
                             <div class="text-sm text-gray-600">{{ selected.name }}</div>
+                            <FormulationSize :size="selected.size" :code="selected.code" :only="only" />
                             <div v-if="selected.artefact?.branched_from" class="whitespace-nowrap text-xs text-gray-400">{{ ctrans("branch of :code", { code: selected.artefact.branched_from }) }}</div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
@@ -697,7 +706,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                 {{ ctrans("Trial run :number of :stage was made on :code before that stage was a blend, so its ingredients may still be in :code's recipe below. Take them out of :code in Production and use the blend instead.", { number: blend.number, stage: blend.stage, code: formulation.artefact?.code ?? selected.code }) }}
                                             </p>
 
-                                            <FormulationPercentages v-if="formulation.percentages" :key="formulation.percentages.trial_run" :percentages="formulation.percentages" withBatch />
+                                            <FormulationPercentages v-if="formulation.percentages" :key="formulation.percentages.trial_run" :percentages="formulation.percentages" :kgPerPiece="formulation.kg_per_piece" withBatch />
                                             <div v-else-if="formulation.approved_recipe?.ingredients?.length">
                                                 <p class="mb-1 text-xs text-gray-600">{{ ctrans("Approved in trial run :number", { number: formulation.approved ?? "" }) }}</p>
                                                 <RecipeIngredients :ingredients="formulation.approved_recipe.ingredients" />
@@ -892,6 +901,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                     <thead class="whitespace-nowrap bg-gray-50 text-left text-xs text-gray-500">
                                         <tr>
                                             <th class="px-3 py-1.5 font-medium">{{ ctrans("Component") }}</th>
+                                            <th class="px-3 py-1.5 text-right font-medium">{{ ctrans("Per unit") }}</th>
                                             <th class="px-3 py-1.5 text-right font-medium">{{ ctrans("Needed to start") }}</th>
                                             <th class="px-3 py-1.5 font-medium">{{ ctrans("Status") }}</th>
                                             <th class="px-3 py-1.5" />
@@ -904,6 +914,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                 <span class="ml-1.5 text-gray-600">{{ component.name }}</span>
                                                 <div v-if="component.note" class="text-xs text-gray-500">{{ component.note }}</div>
                                             </td>
+                                            <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{{ formatQuantity(component.quantity_per_unit) }}</td>
                                             <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{{ formatQuantity(component.quantity) }}</td>
                                             <td class="px-3 py-1.5">
                                                 <span class="inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs" :class="productDevelopmentColor(component.status.color).active" v-tooltip="component.approved_by ? ctrans('Approved by :name on :date', { name: component.approved_by, date: formatDate(component.approved_at) }) : undefined">
@@ -926,16 +937,17 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                             </td>
                                         </tr>
                                         <tr v-if="!selected.components.length">
-                                            <td colspan="4" class="px-3 py-3 text-center text-xs text-gray-400">{{ ctrans("No components yet") }}</td>
+                                            <td colspan="5" class="px-3 py-3 text-center text-xs text-gray-400">{{ ctrans("No components yet") }}</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <div v-if="selected.can_add_component" class="mt-2 grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,12rem)_auto]">
-                                <ProductDevelopmentRemoteSelect v-model="newComponent.trade_unit_id" :searchRoute="data.component_search" :placeholder="ctrans('Search a component by code')" />
-                                <InputNumber v-model="newComponent.quantity" :min="0" :maxFractionDigits="3" :placeholder="ctrans('Quantity')" class="w-full" inputClass="w-full" />
+                            <div v-if="selected.can_add_component" class="mt-2 grid gap-2 sm:grid-cols-[7rem_10rem_minmax(0,1fr)_auto]">
+                                <ProductDevelopmentRemoteSelect v-model="newComponent.trade_unit_id" :searchRoute="data.component_search" :placeholder="ctrans('Search a component by code')" class="sm:col-span-4" />
+                                <PureInputNumber v-model="newComponent.quantity_per_unit" :minValue="0" :placeholder="ctrans('Per unit')" :suffix="ctrans('/ unit')" />
+                                <InputNumber v-model="newComponent.quantity" :min="0" :maxFractionDigits="3" :placeholder="ctrans('Needed to start')" class="w-full" inputClass="w-full" />
                                 <InputText v-model="newComponent.note" maxlength="255" :placeholder="ctrans('Note (optional)')" class="w-full" />
-                                <Button type="tertiary" :label="ctrans('Add')" :loading="working === `component-${selected.id}`" :disabled="!newComponent.trade_unit_id || !newComponent.quantity" @click="addComponent(selected)">
+                                <Button type="tertiary" :label="ctrans('Add')" :loading="working === `component-${selected.id}`" :disabled="!newComponent.trade_unit_id || !newComponent.quantity || !newComponent.quantity_per_unit" @click="addComponent(selected)">
                                     <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                                 </Button>
                             </div>
@@ -1007,6 +1019,11 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Replace with another component") }}</label>
                     <ProductDevelopmentRemoteSelect v-model="componentDialog.trade_unit_id" :searchRoute="data.component_search" :placeholder="componentDialog.component.code" />
                     <p v-if="componentDialog.component.status.value === 'approved' && componentDialog.trade_unit_id !== componentDialog.component.trade_unit_id" class="mt-1 text-xs text-amber-700">{{ ctrans("The new component will need approval before it can be ordered.") }}</p>
+                </div>
+                <div>
+                    <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Quantity per finished unit") }} <span class="text-red-500">*</span></label>
+                    <PureInputNumber v-model="componentDialog.quantity_per_unit" :minValue="0" :disabled="quantityIsInRecipe" />
+                    <p v-if="quantityIsInRecipe" class="mt-1 text-xs text-gray-500">{{ ctrans("It is in the recipe already: change it there, in Production.") }}</p>
                 </div>
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Needed to start production") }}</label>

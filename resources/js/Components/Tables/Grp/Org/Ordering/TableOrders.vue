@@ -12,7 +12,7 @@ import type { Links, Meta } from "@/types/Table"
 import { useFormatTime, useRangeFromNow } from "@/Composables/useFormatTime"
 import Icon from "@/Components/Icon.vue"
 import { useLocaleStore } from "@/Stores/locale"
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import { faSeedling, faPaperPlane, faWarehouse, faHandsHelping, faBox, faTasks, faShippingFast, faTimesCircle, faCalendar, faCalendarAlt, faInfoCircle, faGlobeStand, faClock, faCheckCircle, faCheck, faHandPaper, faBoxOpen, faCircle, faAdjust, faPlusCircle, faUndoAlt, faQuestionCircle } from "@fal"
 import { faShieldAlt, faStar, faHighlighter, faPennant, faCertificate } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -262,9 +262,11 @@ const setNewMarkerDate = (newVal: Date) => {
                 v-tooltip="isValidMark ? ctrans('Order before :_selectedDate will be marked', {_selectedDate: getDateLocaleString(markerDate)}) : ctrans('Nothing is marked')"
                 @update:modelValue="(newVal: Date) => { setNewMarkerDate(newVal ?? new Date()) }"
                 :modelValue="markerDate"
-                :selectText="ctrans('Select')"
-                :enableTimePicker="false"
-                :clearable="isValidMark"
+                :action-row="{ selectBtnLabel: ctrans('Select') }"
+                :time-config="{ enableTimePicker: false }"
+                week-start="1"
+                :input-attrs="{ clearable: isValidMark }"
+                @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
             >
                 <template #dp-input>
                     <span class="h-9 rounded flex justify-center items-center border border-gray-300 hover:bg-gray-300 text-gray-600 hover:cursor-pointer" :class="isValidMark ? 'ps-3 pe-10 ' : 'px-3'">

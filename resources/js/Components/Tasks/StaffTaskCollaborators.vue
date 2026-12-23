@@ -83,11 +83,11 @@ const remove = (person: Person) => emit("update:modelValue", props.modelValue.fi
             v-model="query"
             type="text"
             :placeholder="ctrans('Search colleague…')"
-            class="px-2 py-0.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[--app-accent]"
+            class="px-2 py-0.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--app-accent)]"
             @input="onInput"
             @keydown.esc.stop="isSearching = false"
             @blur="isSearching = false" />
-        <button v-else type="button" v-tooltip="ctrans('Add a colleague to work on this too')" class="flex items-center gap-x-1 text-xs text-gray-400 hover:text-[--app-accent]" @click="startSearching">
+        <button v-else type="button" v-tooltip="ctrans('Add a colleague to work on this too')" class="flex items-center gap-x-1 text-xs text-gray-400 hover:text-[var(--app-accent)]" @click="startSearching">
             <FontAwesomeIcon icon="fal fa-user-plus" fixed-width aria-hidden="true" />
             <span v-if="!compact">{{ ctrans('Add colleague') }}</span>
         </button>

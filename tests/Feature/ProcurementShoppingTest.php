@@ -5172,3 +5172,19 @@ test('a payer undoes what was set as paid from a bank transfer: the request open
 
     actingAs($this->adminGuest->getUser());
 });
+
+test('a settled order whose goods were placed keeps its planned hand over date, so its clean hand over is still judged on time', function () {
+    $orgAgent             = createFreshOrgAgent($this);
+    [$supplier, $product] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $order                = createConfirmedAgentOrder($this, $supplier, $product, 0, 10)->refresh();
+    $misses               = fn () => \App\Actions\SupplyChain\Agent\UI\GetAgentCleanHandoverScore::make()->cleanHandoverMisses($order->refresh()->load('agent'));
+
+    $order->updateQuietly(['handed_over_at' => now(), 'approved_ready_at' => null, 'balance_paid_at' => null]);
+    expect($misses())->toBe([]);
+
+    $order->updateQuietly(['state' => 'settled', 'delivery_state' => 'placed', 'settled_at' => now()->subDays(90)]);
+    expect($misses())->toBe([]);
+
+    $onBoard = \App\Actions\SupplyChain\UI\ShowSupplyChainPurchaseOrderJourney::make()->ribbons($order->group, agent: $orgAgent->agent)->pluck('id');
+    expect($onBoard)->not->toContain($order->id);
+});

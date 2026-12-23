@@ -23,6 +23,7 @@ enum ProductDevelopmentTabsEnum: string
     case BUYERS_LIST = 'buyers_list';
     case COMPLIANCE = 'compliance';
     case DESIGN     = 'design';
+    case COSTING    = 'costing';
     case FILES      = 'files';
     case TASKS      = 'tasks';
     case ACTIVITY   = 'activity';
@@ -53,6 +54,10 @@ enum ProductDevelopmentTabsEnum: string
             ProductDevelopmentTabsEnum::DESIGN => [
                 'title' => __('Design'),
                 'icon'  => 'fal fa-pencil-ruler',
+            ],
+            ProductDevelopmentTabsEnum::COSTING => [
+                'title' => __('Costing'),
+                'icon'  => 'fal fa-calculator',
             ],
             ProductDevelopmentTabsEnum::FILES => [
                 'title' => __('Files'),

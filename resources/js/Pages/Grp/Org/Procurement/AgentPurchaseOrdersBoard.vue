@@ -84,7 +84,7 @@ watch([supplier, organisation], ([supplierId, organisationId]) => {
 	)
 })
 
-const fieldClass = "h-9 w-64 items-center text-sm [&.p-focus]:!border-[--app-accent]"
+const fieldClass = "h-9 w-64 items-center text-sm [&.p-focus]:!border-[var(--app-accent)]"
 
 const hasFilters = computed(() => supplier.value || organisation.value)
 </script>

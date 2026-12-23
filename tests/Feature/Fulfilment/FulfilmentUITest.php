@@ -383,12 +383,24 @@ test('UI edit fulfilment', function () {
     $mailbox = collect($response->viewData('page')['props']['formData']['blueprint'])->firstWhere('label', 'Gmail inbox');
     expect($mailbox['fields'])->toHaveKey('mailbox')
         ->and($mailbox['fields'])->not->toHaveKey('mailbox_sender_name')
-        ->and($mailbox['fields']['mailbox']['value']['connect_url'])->toContain('from=fulfilment');
+        ->and($mailbox['fields']['mailbox']['value']['connect_url'])->toContain('from=fulfilment')
+        ->and($mailbox['fields']['mailbox']['value']['can_connect'])->toBeTrue();
 
     $googleUrl = \App\Actions\Comms\Mailbox\ConnectShopMailbox::make()->handle($this->fulfilment->shop, 1, null, 'fulfilment')->getTargetUrl();
     parse_str(parse_url($googleUrl, PHP_URL_QUERY), $query);
     expect(json_decode(\Illuminate\Support\Facades\Crypt::decryptString($query['state']), true)['return'])
         ->toStartWith(route('grp.org.fulfilments.show.settings.edit', [$this->organisation->slug, $this->fulfilment->slug]));
+});
+
+test('a fulfilment supervisor sees the Gmail inbox but only an admin can connect it', function () {
+    $supervisor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, [...\App\Models\SysAdmin\Guest::factory()->definition(), 'positions' => []])->getUser();
+    actingAsUserWithRoles($supervisor, [\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName('fulfilment-shop-supervisor', $this->fulfilment)]);
+
+    $response = get(route('grp.org.fulfilments.show.settings.edit', [$this->organisation->slug, $this->fulfilment->slug]))->assertOk();
+    $mailbox  = collect($response->viewData('page')['props']['formData']['blueprint'])->firstWhere('label', 'Gmail inbox');
+    expect($mailbox['fields']['mailbox']['value']['can_connect'])->toBeFalse();
+
+    get(route('grp.org.shops.show.settings.mailbox.connect', [$this->organisation->slug, $this->fulfilment->shop->slug]))->assertForbidden();
 });
 
 test('UI show fulfilment shop', function () {
@@ -410,6 +422,17 @@ test('UI show fulfilment shop', function () {
     });
 });
 
+
+test('the fulfilment history tab lists changes to its settings and to its shop', function () {
+    $fulfilment = $this->shop->fulfilment;
+    \App\Actions\Fulfilment\Fulfilment\UpdateFulfilment::make()->action($fulfilment, ['weekly_cut_off_day' => 'Tuesday']);
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($fulfilment->shop, ['name' => 'Renamed for its history']);
+
+    $response = get(route('grp.org.fulfilments.show.operations.dashboard', [$this->organisation->slug, $fulfilment->slug, 'tab' => 'history']))->assertOk();
+    $history  = collect($response->viewData('page')['props']['history']['data']);
+
+    expect($history->pluck('auditable_type')->unique()->sort()->values()->all())->toBe(['Fulfilment', 'Shop']);
+});
 
 test('UI show fulfilment shop customers list', function () {
     $fulfilment = $this->shop->fulfilment;
@@ -1940,7 +1963,8 @@ test('UI create rental agreement', function () {
     $response->assertInertia(function (AssertableInertia $page) {
         $page
             ->component('CreateModel')
-            ->has('title')->has('formData')->has('pageHead')->has('breadcrumbs', 4);
+            ->has('title')->has('formData')->has('pageHead')->has('breadcrumbs', 4)
+            ->where('formData.blueprint', fn ($blueprint) => data_get($blueprint, '0.fields.clauses.currency.code') === $this->fulfilment->shop->currency->code);
     });
 });
 
@@ -1956,7 +1980,9 @@ test('UI edit rental agreement', function () {
         $page
             ->component('EditModel')
             ->has('title')
-            ->has('formData.blueprint.0.fields', 3)
+            ->has('formData.blueprint.0.fields', 4)
+            ->where('formData.blueprint.0.fields.agreed_prices_published.value', false)
+            ->where('formData.blueprint.0.fields.clauses.currency.code', $this->rentalAgreement->fulfilment->shop->currency->code)
             ->has('pageHead')
             ->has(
                 'formData.args.updateRoute',
@@ -1965,6 +1991,58 @@ test('UI edit rental agreement', function () {
                     ->where('parameters', ['rentalAgreement' => $this->rentalAgreement->id])
             )
             ->has('breadcrumbs', 4);
+    });
+});
+
+test('publishing the prices of a rental agreement changes neither its prices nor its last updated date', function () {
+    $clause = $this->rentalAgreement->clauses()->create([
+        'group_id'               => $this->rentalAgreement->group_id,
+        'organisation_id'        => $this->rentalAgreement->organisation_id,
+        'fulfilment_id'          => $this->rentalAgreement->fulfilment_id,
+        'fulfilment_customer_id' => $this->rentalAgreement->fulfilment_customer_id,
+        'type'                   => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementClauseTypeEnum::SERVICE,
+        'state'                  => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE,
+        'asset_id'               => $this->service->asset_id,
+        'percentage_off'         => 10,
+    ]);
+    $this->rentalAgreement->updateQuietly(['updated_at' => '2026-01-01 10:00:00']);
+    $publish = fn (bool $published) => $this->patch(route('grp.models.rental-agreement.publish-prices', $this->rentalAgreement->id), ['agreed_prices_published' => $published])->assertRedirect();
+
+    $publish(true);
+    $rentalAgreement = $this->rentalAgreement->fresh();
+    expect($rentalAgreement->hasPublishedPrices())->toBeTrue()
+        ->and($rentalAgreement->updated_at->toDateString())->toBe('2026-01-01')
+        ->and($clause->fresh()->state)->toBe(\App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE);
+
+    $publish(false);
+    expect($this->rentalAgreement->fresh()->hasPublishedPrices())->toBeFalse();
+});
+
+test('agreed prices tab shows the price after the discount in the currency of the shop', function () {
+    $this->rentalAgreement->clauses()->updateOrCreate(
+        ['asset_id' => $this->service->asset_id],
+        [
+            'group_id'               => $this->rentalAgreement->group_id,
+            'organisation_id'        => $this->rentalAgreement->organisation_id,
+            'fulfilment_id'          => $this->rentalAgreement->fulfilment_id,
+            'fulfilment_customer_id' => $this->rentalAgreement->fulfilment_customer_id,
+            'type'                   => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementClauseTypeEnum::SERVICE,
+            'state'                  => \App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE,
+            'percentage_off'         => 10,
+        ]
+    );
+    $this->service->asset->updateQuietly(['price' => 100]);
+
+    get(route('grp.org.fulfilments.show.crm.customers.show', [
+        $this->organisation->slug,
+        $this->fulfilment->slug,
+        $this->rentalAgreement->fulfilmentCustomer->slug,
+        'tab' => 'agreed_prices',
+    ]))->assertInertia(function (AssertableInertia $page) {
+        $row = collect($page->toArray()['props']['agreed_prices']['data'])->firstWhere('asset_code', $this->service->asset->code);
+
+        expect((float) $row['agreed_price'])->toBe(90.0)
+            ->and($row['currency_code'])->toBe($this->fulfilment->shop->currency->code);
     });
 });
 

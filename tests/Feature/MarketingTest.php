@@ -5518,7 +5518,7 @@ describe('browsing and restoring an info website', function () {
     it('shows the info website with its webpages, shared parts and snapshots', function () {
         Pest\Laravel\actingAs($this->user);
 
-        foreach (['showcase', 'webpages', 'components', 'snapshots'] as $tab) {
+        foreach (['showcase', 'webpages', 'components', 'snapshots', 'history'] as $tab) {
             Pest\Laravel\get(route('grp.marketing.info_websites.show', [$this->staticWebsite->slug, 'tab' => $tab]))
                 ->assertOk()
                 ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page

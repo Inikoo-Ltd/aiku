@@ -139,7 +139,7 @@ const partnerMarginTooltip = (margin: number | null): string => {
 					<FontAwesomeIcon
 						:icon="faQuestionCircle"
 						class="text-gray-400 hover:text-gray-600 cursor-help"
-						v-tooltip="ctrans('What one outer costs us. For each organisation that stocks it: its stock value per SKO (FIFO, with freight and duty), or its last purchase price, or the current supplier cost, divided by the units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by how many outers each one has available; with no stock anywhere it is a plain average. A value above the price and over 3 times the cheapest organisation is left out as a packing mix-up.')"
+						v-tooltip="ctrans('What one outer costs us. Every organisation selling it counts at its own cost: its stock value (FIFO, with freight and duty), or its last purchase price, or the current supplier cost. They are averaged by their sales of the product to outside customers in the last 12 months, or by all their sales when it sells little. A cost above the price and over 3 times the cheapest organisation is left out as a packing mix-up.')"
 						fixed-width
 						aria-hidden="true"
 					/>

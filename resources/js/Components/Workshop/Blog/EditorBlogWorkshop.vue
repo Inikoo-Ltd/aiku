@@ -273,12 +273,12 @@ watch(currentView, (newVal) => {
       <div class="flex items-center justify-between bg-white border-b px-4 py-2 shadow-sm">
         <div class="flex items-center gap-3 text-gray-600">
           <ScreenView v-model="currentView" @screenView="(e) => (currentView = e)" />
-          <FontAwesomeIcon :icon="faEye" fixed-width class="cursor-pointer hover:text-[--app-accent]"
+          <FontAwesomeIcon :icon="faEye" fixed-width class="cursor-pointer hover:text-[var(--app-accent)]"
             v-tooltip="ctrans('Open preview in new tab')" @click="openFullScreenPreview" />
           <FontAwesomeIcon :icon="!fullScreen ? faExpandWide : faCompressWide" fixed-width
-            class="cursor-pointer hover:text-[--app-accent]" v-tooltip="'Full screen'" @click="fullScreen = !fullScreen" />
+            class="cursor-pointer hover:text-[var(--app-accent)]" v-tooltip="'Full screen'" @click="fullScreen = !fullScreen" />
           <FontAwesomeIcon :icon="faLink" fixed-width
-            :class="['cursor-pointer', isHighlightingLinks ? 'text-[--app-accent]' : 'hover:text-[--app-accent]']"
+            :class="['cursor-pointer', isHighlightingLinks ? 'text-[var(--app-accent)]' : 'hover:text-[var(--app-accent)]']"
             v-tooltip="`${isHighlightingLinks ? ctrans('Hide link highlights') : ctrans('Highlight links')} (${formatShortcutKey('L')})`"
             @click="toggleHighlightLinks" />
         </div>

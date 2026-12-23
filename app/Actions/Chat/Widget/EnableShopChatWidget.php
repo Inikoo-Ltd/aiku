@@ -8,6 +8,7 @@
 namespace App\Actions\Chat\Widget;
 
 use App\Actions\Catalogue\Shop\Seeders\SeedShopPermissions;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use Illuminate\Console\Command;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -15,6 +16,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class EnableShopChatWidget
 {
     use AsAction;
+    use WithSettingsHistory;
 
     public string $commandSignature = 'chat:enable-widget {shop : Shop slug} {--disable}';
 
@@ -27,7 +29,7 @@ class EnableShopChatWidget
     {
         $settings = $shop->settings ?? [];
         data_set($settings, 'chat.enabled', $enabled);
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         $shop->refresh();
 

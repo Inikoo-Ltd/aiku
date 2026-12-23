@@ -39,7 +39,7 @@ const initials = computed(
 
 <template>
 	<span
-		class="relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-[--app-accent-soft] font-medium leading-none text-[--app-accent-deep]"
+		class="relative inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full bg-[var(--app-accent-soft)] font-medium leading-none text-[var(--app-accent-deep)]"
 		:class="sizeClasses[size]"
 		aria-hidden="true">
 		{{ initials }}

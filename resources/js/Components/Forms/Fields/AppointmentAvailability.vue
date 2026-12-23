@@ -107,7 +107,7 @@ const removeDate = (index: number) => {
 
 const dateLabel = (isoDate: string): string => fromIsoDate(isoDate).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const selectPt = { label: { class: "!py-1 !text-sm" } }
 </script>
 

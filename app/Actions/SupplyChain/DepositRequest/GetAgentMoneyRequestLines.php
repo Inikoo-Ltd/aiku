@@ -39,17 +39,18 @@ class GetAgentMoneyRequestLines
 
     /**
      * @return array{currency_code: string, wallet: array{received: float, paid: float, balance: float}, credit_available: float, shipments: list<array{stock_delivery_id: int, stock_delivery_slug: string, reference: string, state: string|null, charges: list<array{type: string, label: string, amount: float}>, total: float, requested: float, due: float}>, expenses: list<array{agent_payment_id: int, type: string, type_label: string, date: string, amount: float, requested: float, due: float, reference: string|null, notes: string|null, supplier_code: string|null, supplier_name: string|null, purchase_order_reference: string|null, purchase_order_slug: string|null, receipt: string|null}>, orders: list<array{purchase_order_id: int, purchase_order_slug: string, reference: string, is_open: bool, submitted_at: string|null, deposit_paid_at: string|null, deposit_paid_amount: float, placed_by: string|null, supplier_id: int|null, supplier_slug: string|null, supplier_code: string|null, supplier_name: string|null, supplier_company: string|null, supplier_nickname: string|null, total: float, requested: float, paid_to_supplier: float, advance_percentage: float, advance_due: float, balance_due: float, products: string}>, skipped: list<array{kind: string, due: float, at: string|null, by: string|null, reason: string|null, order: array<string, mixed>|null, shipment: array<string, mixed>|null, expense: array<string, mixed>|null}>}
+     * @param  list<int>  $purchaseOrderIds
      */
-    public function handle(Agent $agent, Organisation $client, ?int $purchaseOrderId = null): array
+    public function handle(Agent $agent, Organisation $client, array $purchaseOrderIds = []): array
     {
         $currency = $agent->organisation->currency;
         $wallet   = collect(IndexAgentLedger::make()->wallets($agent))
             ->first(fn (array $wallet) => $wallet['organisation_id'] === $client->id && $wallet['currency_code'] === $currency->code)
             ?? ['received' => 0.0, 'paid' => 0.0, 'balance' => 0.0];
 
-        $shipments = $purchaseOrderId ? [] : array_values(array_filter($this->shipments($agent, $client, $currency->id), fn (array $shipment) => $shipment['due'] > 0));
-        $expenses  = $purchaseOrderId ? [] : $this->expenses($agent, $client, $currency->id);
-        $orders    = $this->orders($agent, $client, $currency->id, $purchaseOrderId);
+        $shipments = $purchaseOrderIds ? [] : array_values(array_filter($this->shipments($agent, $client, $currency->id), fn (array $shipment) => $shipment['due'] > 0));
+        $expenses  = $purchaseOrderIds ? [] : $this->expenses($agent, $client, $currency->id);
+        $orders    = $this->orders($agent, $client, $currency->id, $purchaseOrderIds);
         $skipped   = [];
 
         $orderSkips = $this->skipsOf('purchase_orders', array_column($orders, 'purchase_order_id'));
@@ -159,9 +160,10 @@ class GetAgentMoneyRequestLines
     }
 
     /**
+     * @param  list<int>  $purchaseOrderIds
      * @return list<array<string, mixed>>
      */
-    private function orders(Agent $agent, Organisation $client, int $currencyId, ?int $purchaseOrderId): array
+    private function orders(Agent $agent, Organisation $client, int $currencyId, array $purchaseOrderIds): array
     {
         $openStates = PurchaseOrderStateEnum::openValues();
 
@@ -194,7 +196,7 @@ class GetAgentMoneyRequestLines
             ->where('purchase_orders.organisation_id', $client->id)
             ->where('purchase_orders.agent_id', $agent->id)
             ->trackedThroughAgent()
-            ->when($purchaseOrderId, fn ($query) => $query->where('purchase_orders.id', $purchaseOrderId))
+            ->when($purchaseOrderIds, fn ($query) => $query->whereIn('purchase_orders.id', $purchaseOrderIds))
             ->leftJoin('suppliers', 'suppliers.id', 'purchase_orders.supplier_id')
             ->leftJoin('users as buyers', 'buyers.id', 'purchase_orders.buyer_id')
             ->leftJoinSub($requested, 'requested', 'requested.purchase_order_id', 'purchase_orders.id')

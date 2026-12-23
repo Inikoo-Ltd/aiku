@@ -125,11 +125,11 @@ watch(
               class="flex items-center gap-3 p-4 py-2 bg-gray-50 rounded-md border border-gray-200 shadow-sm text-sm">
               <span class="font-medium">
                 {{ ctrans("Showing") }}
-                <span :class="['font-semibold', `text-[--theme-color-0]`]">
+                <span :class="['font-semibold', `text-[var(--theme-color-0)]`]">
                   {{ dummyProducts.length }}
                 </span>
                 {{ ctrans("of") }}
-                <span :class="['font-semibold', `text-[--theme-color-0]`]">
+                <span :class="['font-semibold', `text-[var(--theme-color-0)]`]">
                   {{ dummyProducts.length }}
                 </span>
                 {{ ctransChoice("product|products", dummyProducts.length) }}

@@ -363,7 +363,8 @@ class Group extends Authenticatable implements Auditable, HasMedia
         'country_id',
         'currency_id',
         'language_id',
-        'timezone_id'
+        'timezone_id',
+        'extra_languages',
     ];
 
     public function tradeUnits(): HasMany

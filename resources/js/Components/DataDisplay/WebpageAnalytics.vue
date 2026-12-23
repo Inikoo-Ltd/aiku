@@ -216,7 +216,7 @@ const granularityOptions = [
 ]
 
 const datePickerPt = { pcInputText: { root: { class: "!w-40 !py-1.5 !text-sm" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] [&_input:hover]:!border-gray-400"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] [&_input:hover]:!border-gray-400"
 
 const formatTotal = (key: keyof typeof series) =>
 	key === "sales" ? locale.currencyFormat(props.data.currency, totals.value.sales) : totals.value[key].toLocaleString()

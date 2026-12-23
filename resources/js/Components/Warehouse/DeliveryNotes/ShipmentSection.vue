@@ -28,10 +28,11 @@ import { InputNumber } from "primevue"
 import { Address, AddressOptions } from "@/types/PureComponent/Address"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
+import CorrectTrackingDialog from "@/Components/Warehouse/DeliveryNotes/CorrectTrackingDialog.vue"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faBarcodeRead, faPrint, faChevronDown, faLock, faExclamationTriangle, faHandHoldingBox } from '@fal'
+import { faBarcodeRead, faPrint, faChevronDown, faLock, faExclamationTriangle, faHandHoldingBox, faPencil, faClock } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -44,6 +45,7 @@ const props = withDefaults(defineProps<{
 	shipments: {
 		id: number
 		name: string
+		shipper_id?: number
 		tracking: string
 		label?: string
 		label_type?: string
@@ -73,6 +75,8 @@ const props = withDefaults(defineProps<{
 		can_override_lock?: boolean
 		unconfirmed_shipping_order?: string | null
 		shipments_locked?: boolean
+		can_correct_tracking?: boolean
+		can_tracking_follow?: boolean
 		tracking_channel?: string | null
 		preferred_shipper?: {
 			id: number
@@ -267,7 +271,9 @@ const onSubmitShipment = () => {
 						isModalErrorShipment.value = true // Open the modal if the error related to address
 					}
 
-					reportError(errors.message)
+					if (!errors.tracking_number) {
+						reportError(errors.message)
+					}
 				},
 				onFinish: () => {
 					isLoadingButton.value = false
@@ -492,6 +498,10 @@ const isAskingCrm = ref(false)
 const canWork = computed(() => props.isEditable && props.shipments_routes?.can_work !== false)
 // PRE-73: the channel got the tracking at dispatch, so a dispatched note keeps its shipment (labels still print)
 const canChangeShipments = computed(() => canWork.value && !props.shipper_directive?.shipments_locked)
+const canCorrectTracking = (shipment: (typeof props.shipments)[number]) => canWork.value && !!props.shipper_directive?.can_correct_tracking && !shipment.is_printable
+const shipmentToCorrect = ref<(typeof props.shipments)[number] | null>(null)
+
+const NUMBER_TO_FOLLOW = "Number to follow"
 const trackingChannel = computed(() => props.shipper_directive?.tracking_channel ?? null)
 const unconfirmedShippingOrder = computed(() => props.shipper_directive?.unconfirmed_shipping_order ?? null)
 
@@ -681,6 +691,18 @@ const onClickButtonShipmentPlatform = () => {
 						<div v-if="shipment.tracking" class="text-gray-400 text-base">
 							{{ shipment.tracking }}
 						</div>
+						<Button
+							v-if="canCorrectTracking(shipment)"
+							type="tertiary"
+							size="xs"
+							class="mt-1 w-fit"
+							data-track="action:shipment.tracking.correct"
+							:label="ctrans('Correct tracking')"
+							@click="shipmentToCorrect = shipment">
+							<template #icon>
+								<FontAwesomeIcon :icon="faPencil" class="text-gray-500" fixed-width aria-hidden="true" />
+							</template>
+						</Button>
 						<div
 							v-if="isDeleteShipment === shipment.id"
 							class="px-1 absolute top-0 right-0">
@@ -780,7 +802,6 @@ const onClickButtonShipmentPlatform = () => {
 
 		<!-- Modal: Shipment -->
 		<Modal
-			xv-if="['packed', 'finalised', 'dispatched'].includes(delivery_note_state.value)"
 			:isOpen="isModalShipment"
 			@onClose="!isModalErrorShipment ? (isModalShipment = false) : null"
 			width="w-full max-w-2xl">
@@ -877,13 +898,24 @@ const onClickButtonShipmentPlatform = () => {
 						<!-- Manual shipper: tracking number is required before saving -->
 						<div v-if="!preferredShipper.api_shipper" class="ml-auto w-1/2 shrink-0" @click.stop>
 							<span class="text-xs">
-								<FontAwesomeIcon icon="fas fa-asterisk" class="text-red-500" fixed-width aria-hidden="true" />
-								{{ ctrans("Tracking number") }}:
+								{{ ctrans("Tracking number") }} <span class="text-red-500">*</span>
 							</span>
 							<PureInput
 								v-model="preferredTrackingNumber"
 								placeholder="ABC-DE-1234567"
 								@keydown.enter="() => onSavePreferredShipment()" />
+							<Button
+								v-if="shipper_directive?.can_tracking_follow"
+								type="tertiary"
+								size="xs"
+								class="mt-2"
+								data-track="action:shipment.tracking.follow"
+								:label="ctrans('No number yet')"
+								@click="preferredTrackingNumber = NUMBER_TO_FOLLOW">
+								<template #icon>
+									<FontAwesomeIcon :icon="faClock" class="text-amber-500" fixed-width aria-hidden="true" />
+								</template>
+							</Button>
 							<p v-if="trackingChannel" class="mt-2 text-sm text-amber-700">
 								<FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
 								{{ ctrans("This order is from the customer's :channel store. The tracking number you type here is sent to :channel when you dispatch and cannot be changed afterwards. Make sure it is the real tracking number.", { channel: trackingChannel }) }}
@@ -1085,13 +1117,23 @@ const onClickButtonShipmentPlatform = () => {
 						"
 						class="mt-3">
 						<span class="text-xs xpx-1 my-2">
-							<FontAwesomeIcon icon="fas fa-asterisk" class="text-red-500" fixed-width aria-hidden="true" />
-							{{ ctrans("Tracking number") }}:
+							{{ ctrans("Tracking number") }} <span class="text-red-500">*</span>
 						</span>
 						<PureInput
 							v-model="formTrackingNumber.tracking_number"
-							placeholder="ABC-DE-1234567"
-							xxkeydown.enter="() => onSubmitAddService(action, closed)" />
+							placeholder="ABC-DE-1234567" />
+						<Button
+							v-if="shipper_directive?.can_tracking_follow"
+							type="tertiary"
+							size="xs"
+							class="mt-2"
+							data-track="action:shipment.tracking.follow"
+							:label="ctrans('No number yet')"
+							@click="formTrackingNumber.tracking_number = NUMBER_TO_FOLLOW">
+							<template #icon>
+								<FontAwesomeIcon :icon="faClock" class="text-amber-500" fixed-width aria-hidden="true" />
+							</template>
+						</Button>
 						<p v-if="trackingChannel" class="mt-2 text-sm text-amber-700">
 							<FontAwesomeIcon icon="fal fa-exclamation-triangle" fixed-width aria-hidden="true" />
 							{{ ctrans("This order is from the customer's :channel store. The tracking number you type here is sent to :channel when you dispatch and cannot be changed afterwards. Make sure it is the real tracking number.", { channel: trackingChannel }) }}
@@ -1173,11 +1215,7 @@ const onClickButtonShipmentPlatform = () => {
 				<div
 					v-if="isLoadingData === 'addTrackingNumber'"
 					class="bg-white/50 absolute inset-0 flex place-content-center items-center">
-					<FontAwesomeIcon
-						icon="fad fa-spinner-third"
-						class="animate-spin text-5xl"
-						fixed-width
-						aria-hidden="true" />
+					<LoadingIcon class="text-5xl" />
 				</div>
 			</div>
 		</Modal>
@@ -1325,14 +1363,17 @@ const onClickButtonShipmentPlatform = () => {
 			<div
 				v-if="isLoadingData === 'addTrackingNumber'"
 				class="bg-white/50 absolute inset-0 flex place-content-center items-center">
-				<FontAwesomeIcon
-					icon="fad fa-spinner-third"
-					class="animate-spin text-5xl"
-					fixed-width
-					aria-hidden="true" />
+				<LoadingIcon class="text-5xl" />
 			</div>
 		</div>
 	</Modal>
+
+	<CorrectTrackingDialog
+		v-if="shipmentToCorrect"
+		:shipment="shipmentToCorrect"
+		:shippersRoute="shipments_routes.fetch_route"
+		@close="shipmentToCorrect = null"
+		@saved="emits('addSuccsess', shipmentToCorrect.id)" />
 
 	<ConfirmDialog :group="'confirm-delete'">
 		<template #icon>

@@ -633,7 +633,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                     showClear
                     class="w-52 normal-case tracking-normal"
                 :pt="{ label: { class: '!text-xs' }, option: { class: '!text-xs' }, emptyMessage: { class: '!text-xs' }, pcFilter: { root: { class: '!text-xs !py-1' } } }"
-                    :class="stats.assignee && '!border-[--app-accent] !bg-[--app-accent-soft]'"
+                    :class="stats.assignee && '!border-[var(--app-accent)] !bg-[var(--app-accent-soft)]'"
                     @update:modelValue="(value) => filterByAssignee(value ?? '')" />
             </label>
         </div>
@@ -646,7 +646,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                 role="tab"
                 :aria-selected="reportTab === tab.key"
                 class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition duration-200"
-                :class="reportTab === tab.key ? 'border-[--app-accent] text-[--app-accent-strong]' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                :class="reportTab === tab.key ? 'border-[var(--app-accent)] text-[var(--app-accent-strong)]' : 'border-transparent text-gray-500 hover:text-gray-700'"
                 @click="selectReportTab(tab.key)">
                 {{ tab.label }}
             </button>
@@ -654,7 +654,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
             <ProcurementOverviewPill :card="{ label: ctrans('Created'), description: '', icon: 'fal fa-ticket-alt', value: stats.created, tone: 'violet', route: listRoute({ filter: { created_since: stats.from } }), metrics: [] }" compact />
             <ProcurementOverviewPill :card="{ label: ctrans('Resolved'), description: '', icon: 'fal fa-check', value: stats.done, tone: 'emerald', route: listRoute({ filter: { resolved_since: stats.from } }), metrics: [] }" compact />
             <Link v-tooltip="ctrans('Median time to resolve')" :href="listUrl({ filter: { resolved_since: stats.from } })" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm tabular-nums">
-                <FontAwesomeIcon icon="fal fa-stopwatch" class="text-[--app-accent-strong]" fixed-width aria-hidden="true" />{{ hours(stats.median_hours) }}
+                <FontAwesomeIcon icon="fal fa-stopwatch" class="text-[var(--app-accent-strong)]" fixed-width aria-hidden="true" />{{ hours(stats.median_hours) }}
             </Link>
             <Link v-tooltip="ctrans('Customer satisfaction')" :href="listUrl({ filter: { rated_since: stats.from } })" class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm tabular-nums">
                 <FontAwesomeIcon icon="fal fa-star" class="text-sky-600" fixed-width aria-hidden="true" />{{ pillValue(stats.csat) }}<span class="font-normal text-gray-400">/5</span>
@@ -676,7 +676,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                 </div>
                 <div class="lg:col-span-2 lg:border-l lg:border-gray-100 lg:pl-6">
                     <p class="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-600">
-                        <FontAwesomeIcon icon="fal fa-chart-pie" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-chart-pie" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         {{ ctrans("Status overview") }}
                         <span class="text-xs font-normal text-gray-400">{{ ctrans("Tickets created in this period") }} · <Link :href="listUrl({ filter: { created_since: stats.from } })" class="hover:text-gray-600">{{ ctrans("View all") }}</Link></span>
                     </p>
@@ -698,14 +698,14 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                                     class="group cursor-pointer outline-none"
                                     @click="router.visit(listUrl({ filter: { created_since: stats.from }, elements: { status: row.status } }))"
                                     @keydown.enter="router.visit(listUrl({ filter: { created_since: stats.from }, elements: { status: row.status } }))">
-                                    <td class="rounded-l-md py-1 pl-2 pr-5 transition duration-200 group-hover:bg-[--app-accent-soft] group-focus-visible:bg-[--app-accent-soft]">
-                                        <span class="flex items-center gap-2 transition duration-200 group-hover:text-[--app-accent-strong] group-focus-visible:text-[--app-accent-strong]">
+                                    <td class="rounded-l-md py-1 pl-2 pr-5 transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-focus-visible:bg-[var(--app-accent-soft)]">
+                                        <span class="flex items-center gap-2 transition duration-200 group-hover:text-[var(--app-accent-strong)] group-focus-visible:text-[var(--app-accent-strong)]">
                                             <span class="h-3 w-3 shrink-0 rounded-sm transition duration-200 group-hover:scale-110" :style="{ backgroundColor: STATUS_COLORS[row.status] ?? '#9ca3af' }" />
                                             {{ row.label }}
                                         </span>
                                     </td>
-                                    <td class="py-1 pr-5 text-right font-medium transition duration-200 group-hover:bg-[--app-accent-soft] group-hover:text-[--app-accent-strong] group-focus-visible:bg-[--app-accent-soft] group-focus-visible:text-[--app-accent-strong]">{{ row.total }}</td>
-                                    <td class="rounded-r-md py-1 pr-2 text-right text-gray-500 transition duration-200 group-hover:bg-[--app-accent-soft] group-hover:text-[--app-accent-strong] group-focus-visible:bg-[--app-accent-soft] group-focus-visible:text-[--app-accent-strong]">{{ totalTickets ? ((row.total / totalTickets) * 100).toFixed(1) : 0 }}%</td>
+                                    <td class="py-1 pr-5 text-right font-medium transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-hover:text-[var(--app-accent-strong)] group-focus-visible:bg-[var(--app-accent-soft)] group-focus-visible:text-[var(--app-accent-strong)]">{{ row.total }}</td>
+                                    <td class="rounded-r-md py-1 pr-2 text-right text-gray-500 transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-hover:text-[var(--app-accent-strong)] group-focus-visible:bg-[var(--app-accent-soft)] group-focus-visible:text-[var(--app-accent-strong)]">{{ totalTickets ? ((row.total / totalTickets) * 100).toFixed(1) : 0 }}%</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -722,7 +722,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
             <DashboardWidgetBox storageKey="tickets_reports_by_hour_collapsed">
                 <template #header>
                     <span class="flex items-center gap-2 text-sm font-semibold text-gray-600">
-                        <FontAwesomeIcon icon="fal fa-clock" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-clock" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         {{ ctrans("Tickets by time of day") }}
                     </span>
                     <span class="text-xs text-gray-400">{{ stats.assignee ? ctrans("Created by anyone; started, resolved and closed are tickets of the chosen assignee") : ctrans("Created by anyone; started, resolved and closed are tickets of every assignee") }}</span>
@@ -754,7 +754,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
         <DashboardWidgetBox v-if="!['overview', 'time_of_day'].includes(reportTab)" storageKey="tickets_reports_by_module_collapsed">
             <template #header>
                 <span class="flex items-center gap-2 text-sm font-semibold text-gray-600">
-                    <FontAwesomeIcon :icon="groupBy === 'module' ? 'fal fa-cubes' : 'fal fa-tags'" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon :icon="groupBy === 'module' ? 'fal fa-cubes' : 'fal fa-tags'" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     {{ reportTab === "reporters" ? ctrans("Tickets by reporter") : groupBy === "module" ? ctrans("Tickets by module") : ctrans("Tickets by kind") }}
                 </span>
                 <span class="text-xs text-gray-400">{{ dimensionOptions(groupBy).length }} {{ groupBy === "module" ? ctrans("modules") : ctrans("kinds") }}</span>
@@ -766,7 +766,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                         :key="tab.key"
                         type="button"
                         class="px-2.5 py-px transition duration-200"
-                        :class="moduleMode === tab.key ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'text-gray-500 hover:bg-gray-50'"
+                        :class="moduleMode === tab.key ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-500 hover:bg-gray-50'"
                         @click="moduleMode = tab.key">
                         {{ tab.label }}
                     </button>
@@ -779,7 +779,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                     :key="row.value"
                     type="button"
                     class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-px text-xs"
-                    :class="isSelected('module', row.value) ? 'border-[--app-accent] bg-[--app-accent-soft] text-[--app-accent-strong]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
+                    :class="isSelected('module', row.value) ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
                     @click="toggleSelection('module', row.value)">
                     <span class="h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: dimensionColor('module', row.value) }" />
                     {{ row.label }} {{ chipTotals.module[row.value] ?? 0 }}
@@ -794,7 +794,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                     :key="row.value"
                     type="button"
                     class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-px text-xs"
-                    :class="isSelected('kind', row.value) ? 'border-[--app-accent] bg-[--app-accent-soft] text-[--app-accent-strong]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
+                    :class="isSelected('kind', row.value) ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
                     @click="toggleSelection('kind', row.value)">
                     <span v-if="groupBy === 'kind'" class="h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: dimensionColor('kind', row.value) }" />
                     <FontAwesomeIcon :icon="ticketKindIcon(row.value)" class="text-[10px]" fixed-width aria-hidden="true" />
@@ -810,7 +810,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                     :key="row.status"
                     type="button"
                     class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-px text-xs"
-                    :class="isSelected('status', row.status) ? 'border-[--app-accent] bg-[--app-accent-soft] text-[--app-accent-strong]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
+                    :class="isSelected('status', row.status) ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
                     @click="toggleSelection('status', row.status)">
                     <span class="h-2 w-2 shrink-0 rounded-full" :style="{ backgroundColor: STATUS_COLORS[row.status] ?? '#9ca3af' }" />
                     {{ row.label }} {{ chipTotals.status[row.status] ?? 0 }}
@@ -836,7 +836,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                             <td class="px-4 py-2 font-medium">
                                 <span class="inline-flex items-center gap-2">
                                     <TicketUserAvatar :name="row.name ?? '-'" :avatar="row.avatar" size="sm" />
-                                    <Link :href="listUrl({ filter: reporterFilter(row.key) })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.name ?? "-" }}</Link>
+                                    <Link :href="listUrl({ filter: reporterFilter(row.key) })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.name ?? "-" }}</Link>
                                     <span v-if="!row.is_staff" class="text-xs font-normal text-gray-400">{{ ctrans("Customer") }}</span>
                                 </span>
                             </td>
@@ -870,7 +870,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                             :key="tab.key"
                             type="button"
                             class="rounded-full border px-2.5 py-px text-xs"
-                            :class="peopleTab === tab.key ? 'border-[--app-accent] bg-[--app-accent-soft] text-[--app-accent-strong]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
+                            :class="peopleTab === tab.key ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
                             @click="peopleTab = tab.key as 'assignees' | 'reporters'">
                             {{ tab.label }}
                         </button>
@@ -881,7 +881,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                             :key="tab.key"
                             type="button"
                             class="px-2.5 py-px transition duration-200"
-                            :class="involvement === tab.key ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'text-gray-500 hover:bg-gray-50'"
+                            :class="involvement === tab.key ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-500 hover:bg-gray-50'"
                             @click="involvement = tab.key">
                             {{ tab.label }}
                         </button>
@@ -915,14 +915,14 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                                 <span v-if="!row.is_staff" class="text-xs font-normal text-gray-400">{{ ctrans("Customer") }}</span>
                             </span>
                         </td>
-                        <td class="px-4 py-2 text-right"><Link v-if="row.created" :href="listUrl({ filter: reporterFilter(row.key) })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.created }}</Link><span v-else>{{ row.created }}</span><span class="inline-block w-16 text-gray-400">{{ sharePercent(row.created, stats.assignees_total.created) }}</span></td>
-                        <td class="px-4 py-2 text-right"><Link v-if="row.open" :href="listUrl({ filter: reporterFilter(row.key), elements: { status: OPEN_STATUSES } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.open }}</Link><span v-else>{{ row.open }}</span></td>
-                        <td class="px-4 py-2 text-right"><Link v-if="row.resolved" :href="listUrl({ filter: reporterFilter(row.key), elements: { status: 'resolved' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.resolved }}</Link><span v-else>{{ row.resolved }}</span></td>
-                        <td class="px-4 py-2 text-right"><span class="inline-block w-12 pr-2 text-[9px] text-gray-400">{{ sharePercent(row.cancelled, row.created) }}</span><Link v-if="row.cancelled" :href="listUrl({ filter: reporterFilter(row.key), elements: { status: 'cancelled' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.cancelled }}</Link><span v-else>{{ row.cancelled }}</span></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="row.created" :href="listUrl({ filter: reporterFilter(row.key) })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.created }}</Link><span v-else>{{ row.created }}</span><span class="inline-block w-16 text-gray-400">{{ sharePercent(row.created, stats.assignees_total.created) }}</span></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="row.open" :href="listUrl({ filter: reporterFilter(row.key), elements: { status: OPEN_STATUSES } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.open }}</Link><span v-else>{{ row.open }}</span></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="row.resolved" :href="listUrl({ filter: reporterFilter(row.key), elements: { status: 'resolved' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.resolved }}</Link><span v-else>{{ row.resolved }}</span></td>
+                        <td class="px-4 py-2 text-right"><span class="inline-block w-12 pr-2 text-[9px] text-gray-400">{{ sharePercent(row.cancelled, row.created) }}</span><Link v-if="row.cancelled" :href="listUrl({ filter: reporterFilter(row.key), elements: { status: 'cancelled' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.cancelled }}</Link><span v-else>{{ row.cancelled }}</span></td>
                         <td class="px-4 py-2 text-right">{{ inDays(row.median_hours) }}</td>
                         <td class="px-4 py-2 text-right">{{ row.longest_wait_days ?? "-" }}</td>
                         <td class="px-4 py-2 text-right">
-                            <Link v-if="row.rating !== null" :href="listUrl({ filter: { ...reporterFilter(row.key), rated: 1 } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.rating }}<span class="text-gray-400">/5 ({{ row.ratings }})</span></Link>
+                            <Link v-if="row.rating !== null" :href="listUrl({ filter: { ...reporterFilter(row.key), rated: 1 } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.rating }}<span class="text-gray-400">/5 ({{ row.ratings }})</span></Link>
                             <span v-else>-</span>
                         </td>
                     </tr>
@@ -933,14 +933,14 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                 <tfoot v-if="stats.reporters.length" class="border-t-2 border-gray-200 font-semibold">
                     <tr>
                         <td class="px-4 py-2">{{ ctrans("Total") }}</td>
-                        <td class="px-4 py-2 text-right"><Link v-if="stats.assignees_total.created" :href="listUrl({ filter: { created_since: stats.from } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ stats.assignees_total.created }}</Link><span v-else>{{ stats.assignees_total.created }}</span><span class="inline-block w-16" /></td>
-                        <td class="px-4 py-2 text-right"><Link v-if="stats.assignees_total.open" :href="listUrl({ filter: { created_since: stats.from }, elements: { status: OPEN_STATUSES } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ stats.assignees_total.open }}</Link><span v-else>{{ stats.assignees_total.open }}</span></td>
-                        <td class="px-4 py-2 text-right"><Link v-if="stats.assignees_total.resolved" :href="listUrl({ filter: { created_since: stats.from }, elements: { status: 'resolved' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ stats.assignees_total.resolved }}</Link><span v-else>{{ stats.assignees_total.resolved }}</span></td>
-                        <td class="px-4 py-2 text-right"><span class="inline-block w-12 pr-2 text-[9px] text-gray-400">{{ sharePercent(stats.assignees_total.cancelled, stats.assignees_total.created) }}</span><Link v-if="stats.assignees_total.cancelled" :href="listUrl({ filter: { created_since: stats.from }, elements: { status: 'cancelled' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ stats.assignees_total.cancelled }}</Link><span v-else>{{ stats.assignees_total.cancelled }}</span></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="stats.assignees_total.created" :href="listUrl({ filter: { created_since: stats.from } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ stats.assignees_total.created }}</Link><span v-else>{{ stats.assignees_total.created }}</span><span class="inline-block w-16" /></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="stats.assignees_total.open" :href="listUrl({ filter: { created_since: stats.from }, elements: { status: OPEN_STATUSES } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ stats.assignees_total.open }}</Link><span v-else>{{ stats.assignees_total.open }}</span></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="stats.assignees_total.resolved" :href="listUrl({ filter: { created_since: stats.from }, elements: { status: 'resolved' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ stats.assignees_total.resolved }}</Link><span v-else>{{ stats.assignees_total.resolved }}</span></td>
+                        <td class="px-4 py-2 text-right"><span class="inline-block w-12 pr-2 text-[9px] text-gray-400">{{ sharePercent(stats.assignees_total.cancelled, stats.assignees_total.created) }}</span><Link v-if="stats.assignees_total.cancelled" :href="listUrl({ filter: { created_since: stats.from }, elements: { status: 'cancelled' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ stats.assignees_total.cancelled }}</Link><span v-else>{{ stats.assignees_total.cancelled }}</span></td>
                         <td class="px-4 py-2 text-right">{{ inDays(stats.assignees_total.median_hours) }}</td>
                         <td class="px-4 py-2 text-right">{{ stats.assignees_total.longest_wait_days ?? "-" }}</td>
                         <td class="px-4 py-2 text-right">
-                            <Link v-if="stats.assignees_total.rating !== null" :href="listUrl({ filter: { created_since: stats.from, rated: 1 } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ stats.assignees_total.rating }}<span class="text-gray-400">/5 ({{ stats.assignees_total.ratings }})</span></Link>
+                            <Link v-if="stats.assignees_total.rating !== null" :href="listUrl({ filter: { created_since: stats.from, rated: 1 } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ stats.assignees_total.rating }}<span class="text-gray-400">/5 ({{ stats.assignees_total.ratings }})</span></Link>
                             <span v-else>-</span>
                         </td>
                     </tr>
@@ -967,23 +967,23 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                         </td>
                         <template v-if="mode === 'assignees'">
                             <td v-for="status in ['assigned', 'in_progress'] as const" :key="status" class="px-4 py-2 text-right">
-    <Link v-if="row[status]" :href="listUrl({ filter: assigneeFilter(mode, row.username, involvementFor(mode)), elements: { status: status } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row[status] }}</Link>
+    <Link v-if="row[status]" :href="listUrl({ filter: assigneeFilter(mode, row.username, involvementFor(mode)), elements: { status: status } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row[status] }}</Link>
                                 <span v-else>{{ row[status] }}</span>
                             </td>
                         </template>
                         <td v-if="mode === 'assignees'" class="px-4 py-2 text-right">
-<Link v-if="row.open" :href="listUrl({ filter: assigneeFilter(mode, row.username, involvementFor(mode)), elements: { status: OPEN_STATUSES } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.open }}</Link>
+<Link v-if="row.open" :href="listUrl({ filter: assigneeFilter(mode, row.username, involvementFor(mode)), elements: { status: OPEN_STATUSES } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.open }}</Link>
                             <span v-else>{{ row.open }}</span>
                         </td>
                         <td class="px-4 py-2 text-right">
-<Link v-if="row.done" :href="listUrl({ filter: assigneeFilter(mode, row.username, involvementFor(mode)), elements: { status: 'resolved' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.done }}</Link>
+<Link v-if="row.done" :href="listUrl({ filter: assigneeFilter(mode, row.username, involvementFor(mode)), elements: { status: 'resolved' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.done }}</Link>
                             <span v-else>{{ row.done }}</span>
                             <span class="inline-block w-16 text-gray-400">{{ sharePercent(row.done, engineerTotal(mode).done) }}</span>
                         </td>
                         <td class="px-4 py-2 text-right">{{ inDays(row.median_hours) }}</td>
                         <td v-if="mode === 'assignees'" class="px-4 py-2 text-right">{{ row.longest_wait_days ?? "-" }}</td>
                         <td class="px-4 py-2 text-right">
-                            <Link v-if="row.rating !== null" :href="listUrl({ filter: { ...assigneeFilter(mode, row.username), rated: 1 } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ row.rating }}<span class="text-gray-400">/5 ({{ row.ratings }})</span></Link>
+                            <Link v-if="row.rating !== null" :href="listUrl({ filter: { ...assigneeFilter(mode, row.username), rated: 1 } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ row.rating }}<span class="text-gray-400">/5 ({{ row.ratings }})</span></Link>
                             <span v-else>-</span>
                         </td>
                     </tr>
@@ -994,14 +994,14 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                 <tfoot v-if="engineerRows(mode).length && involvementFor(mode) === 'assignee'" class="border-t-2 border-gray-200 font-semibold">
                     <tr>
                         <td class="px-4 py-2">{{ ctrans("Total") }}</td>
-                        <td v-if="mode === 'assignees'" class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).assigned" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: 'assigned' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ engineerTotal(mode).assigned }}</Link><span v-else>{{ engineerTotal(mode).assigned }}</span></td>
-                        <td v-if="mode === 'assignees'" class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).in_progress" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: 'in_progress' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ engineerTotal(mode).in_progress }}</Link><span v-else>{{ engineerTotal(mode).in_progress }}</span></td>
-                        <td v-if="mode === 'assignees'" class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).open" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: OPEN_STATUSES } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ engineerTotal(mode).open }}</Link><span v-else>{{ engineerTotal(mode).open }}</span></td>
-                        <td class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).done" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: 'resolved' } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ engineerTotal(mode).done }}</Link><span v-else>{{ engineerTotal(mode).done }}</span><span class="inline-block w-16" /></td>
+                        <td v-if="mode === 'assignees'" class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).assigned" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: 'assigned' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ engineerTotal(mode).assigned }}</Link><span v-else>{{ engineerTotal(mode).assigned }}</span></td>
+                        <td v-if="mode === 'assignees'" class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).in_progress" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: 'in_progress' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ engineerTotal(mode).in_progress }}</Link><span v-else>{{ engineerTotal(mode).in_progress }}</span></td>
+                        <td v-if="mode === 'assignees'" class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).open" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: OPEN_STATUSES } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ engineerTotal(mode).open }}</Link><span v-else>{{ engineerTotal(mode).open }}</span></td>
+                        <td class="px-4 py-2 text-right"><Link v-if="engineerTotal(mode).done" :href="listUrl({ filter: engineerTotalFilter(mode), elements: { status: 'resolved' } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ engineerTotal(mode).done }}</Link><span v-else>{{ engineerTotal(mode).done }}</span><span class="inline-block w-16" /></td>
                         <td class="px-4 py-2 text-right">{{ inDays(engineerTotal(mode).median_hours) }}</td>
                         <td v-if="mode === 'assignees'" class="px-4 py-2 text-right">{{ engineerTotal(mode).longest_wait_days ?? "-" }}</td>
                         <td class="px-4 py-2 text-right">
-                            <Link v-if="engineerTotal(mode).rating !== null" :href="listUrl({ filter: { ...engineerTotalFilter(mode), rated: 1 } })" class="text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline">{{ engineerTotal(mode).rating }}<span class="text-gray-400">/5 ({{ engineerTotal(mode).ratings }})</span></Link>
+                            <Link v-if="engineerTotal(mode).rating !== null" :href="listUrl({ filter: { ...engineerTotalFilter(mode), rated: 1 } })" class="text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline">{{ engineerTotal(mode).rating }}<span class="text-gray-400">/5 ({{ engineerTotal(mode).ratings }})</span></Link>
                             <span v-else>-</span>
                         </td>
                     </tr>

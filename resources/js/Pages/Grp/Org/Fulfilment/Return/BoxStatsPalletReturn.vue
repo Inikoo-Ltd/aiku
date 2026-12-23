@@ -16,7 +16,7 @@ import { Link, router, useForm } from "@inertiajs/vue3"
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import Modal from "@/Components/Utils/Modal.vue"
 import { routeType } from "@/types/route"
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
@@ -703,7 +703,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 					<template #content="{ close }">
 						<DatePicker v-model="dataPalletReturn.estimated_delivery_date"
 							@update:modelValue="() => onChangeEstimateDate(close)" inline auto-apply
-							:xdisabled-dates="disableBeforeToday" :enable-time-picker="false" />
+							:xdisabled-dates="disableBeforeToday" :time-config="{ enableTimePicker: false }" week-start="1" />
 						<div v-if="isLoadingSetEstimatedDate" class="absolute inset-0 bg-white/70 flex items-center justify-center">
 							<LoadingIcon class="text-5xl" />
 						</div>
@@ -730,7 +730,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 							{{ ctrans("For collection") }}
 						</label>
 					</div>
-					<div v-else class="border-l-4 border-[--app-accent-muted] bg-[--app-accent-soft] px-2 py-0.5">
+					<div v-else class="border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-2 py-0.5">
 						{{ ctrans("For Collection") }}: {{ dataPalletReturn.is_collection ? ctrans("Yes") : ctrans("No") }}
 					</div>
 				</div>
@@ -775,7 +775,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 						<div
 							v-if="!isWarehouseDispatchingPalletReturnPage"
 							@click="() => (isDeliveryAddressManagementModal = true)"
-							class="whitespace-nowrap select-none text-gray-500 hover:text-[--app-accent] underline cursor-pointer">
+							class="whitespace-nowrap select-none text-gray-500 hover:text-[var(--app-accent)] underline cursor-pointer">
               <span>{{ctrans('Edit')}}</span>
 						</div>
 					</div>
@@ -862,7 +862,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 						<a
 							:href="route(boxStats.customer_shipping.shipping_label.download_route.name, boxStats.customer_shipping.shipping_label.download_route.parameters)"
 							target="_blank"
-							class="text-gray-500 underline hover:text-[--app-accent]">
+							class="text-gray-500 underline hover:text-[var(--app-accent)]">
 							{{ boxStats.customer_shipping.shipping_label.name }}
 						</a>
 					</div>
@@ -887,7 +887,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 							<span v-if="leaflet.printable" class="flex shrink-0 gap-x-1">
 								<button
 									type="button"
-									class="p-0.5 text-gray-400 hover:text-[--app-accent] disabled:text-gray-300"
+									class="p-0.5 text-gray-400 hover:text-[var(--app-accent)] disabled:text-gray-300"
 									v-tooltip="ctrans('Print by PrintNode')"
 									:disabled="printingLeafletId === leaflet.id"
 									@click="onPrintLeaflet(leaflet)">
@@ -895,7 +895,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 								</button>
 								<button
 									type="button"
-									class="p-0.5 text-gray-400 hover:text-[--app-accent] disabled:text-gray-300"
+									class="p-0.5 text-gray-400 hover:text-[var(--app-accent)] disabled:text-gray-300"
 									v-tooltip="ctrans('Print in browser')"
 									:disabled="printingLeafletId === leaflet.id"
 									@click="onPrintLeafletInBrowser(leaflet)">
@@ -1015,10 +1015,10 @@ const base64HtmlToPdf = async (base64: string, index) => {
             <div v-if="hasPickingUsers || canChangePicker || canChangePacker" class="mb-1 border-t border-gray-300 pt-1">
 				<div class="text-sm font-semibold text-gray-600">{{ pickingTitle }}</div>
 				<div class="flex flex-wrap gap-2 text-sm">
-					<div v-if="showPickerInfo" class="border-l-4 border-[--app-accent-muted] bg-[--app-accent-soft] px-2 py-0.5">
+					<div v-if="showPickerInfo" class="border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-2 py-0.5">
 						<span class="font-semibold text-gray-700">{{ ctrans('Picker') }}:</span> {{ dataPalletReturn?.picker_user?.contact_name || '-' }}
 					</div>
-					<div v-if="showPackerInfo" class=" border-l-4 border-[--app-accent-muted] bg-[--app-accent-soft] px-2 py-0.5">
+					<div v-if="showPackerInfo" class=" border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-2 py-0.5">
 						<span class="font-semibold text-gray-700">{{ ctrans('Packer') }}:</span> {{ dataPalletReturn?.packer_user?.contact_name || '-' }}
 					</div>
 					<Button

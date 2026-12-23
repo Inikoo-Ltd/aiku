@@ -10,9 +10,13 @@
 namespace App\Enums\Goods\ProductDevelopment;
 
 use App\Enums\EnumHelperTrait;
+use App\Enums\Goods\TradeUnit\TradeUnitBestBeforeEnum;
 use App\Enums\Goods\TradeUnit\TradeUnitLabelPresenceEnum;
+use App\Enums\Goods\TradeUnit\TradeUnitMarketEnum;
 use App\Models\Goods\TradeUnit;
+use App\Models\Helpers\Country;
 use App\Models\SupplyChain\SupplierProduct;
+use Illuminate\Support\Str;
 
 enum ProductDevelopmentTargetFieldEnum: string
 {
@@ -176,6 +180,44 @@ enum ProductDevelopmentTargetFieldEnum: string
             'show_net_quantity'             => (bool) data_get($labelInfo, 'show_net_quantity', false),
             ...collect(TradeUnitLabelPresenceEnum::values())->mapWithKeys(fn (string $key) => [$key => data_get($labelInfo, $key) === true])->all(),
         ];
+    }
+
+    /**
+     * A saved value as text for the activity log, from the raw value the checklist editor reads.
+     */
+    public function displayValue(mixed $value): ?string
+    {
+        if ($value === null || $value === '' || $value === []) {
+            return null;
+        }
+
+        $text = match ($this->inputType()) {
+            'country' => Country::find($value)?->name ?? (string) $value,
+            'dimensions' => implode(' × ', array_map(fn (string $side) => (string) (float) ($value[$side] ?? 0), ['w', 'l', 'h'])).' '.($value['units'] ?? 'cm'),
+            'ingredients' => collect($value)->pluck('name')->implode(', '),
+            'materials' => collect($value)->map(fn (array $line) => trim(($line['material'] ?? '').(isset($line['percentage']) ? ' '.(float) $line['percentage'].'%' : '')))->implode(', '),
+            'pictograms' => collect(self::pictograms())->filter(fn (array $pictogram, string $key) => $value[$key] ?? false)->pluck('label')->implode(', ') ?: __('No hazard pictograms'),
+            'label_marks' => $this->labelMarksText($value),
+            'integer', 'decimal' => trim((float) $value.' '.$this->unit()),
+            default => (string) $value,
+        };
+
+        return Str::limit($text, 140);
+    }
+
+    private function labelMarksText(array $value): string
+    {
+        $markets  = TradeUnitMarketEnum::labels();
+        $presence = TradeUnitLabelPresenceEnum::labels();
+
+        return implode(' · ', array_filter([
+            collect($value['markets'] ?? [])->map(fn (string $market) => $markets[$market] ?? $market)->implode(', '),
+            Str::upper(implode(', ', $value['languages'] ?? [])),
+            isset($value['best_before']) ? (TradeUnitBestBeforeEnum::labels()[$value['best_before']] ?? $value['best_before']) : null,
+            implode(', ', $value['packaging_material_codes'] ?? []),
+            collect($presence)->filter(fn (string $label, string $key) => $value[$key] ?? false)->implode(', '),
+            ($value['show_net_quantity'] ?? false) ? __('Net quantity') : null,
+        ])) ?: __('None');
     }
 
     public function isFilledOn(TradeUnit $tradeUnit, ?SupplierProduct $supplierProduct): bool

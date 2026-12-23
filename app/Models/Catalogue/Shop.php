@@ -364,7 +364,19 @@ class Shop extends Model implements HasMedia, Auditable
         'timezone_id',
         'company_name',
         'contact_name',
-        'identity_document_number'
+        'identity_document_number',
+        'short_name',
+        'type',
+        'colour',
+        'extra_languages',
+        'identity_document_type',
+        'invoice_footer',
+        'zero_tax_invoice_footer',
+        'proforma_footer',
+        'master_shop_id',
+        'product_price_currency_exchange',
+        'registration_needs_approval',
+        'send_chat_ai_suggestions',
     ];
 
     protected static function booted()

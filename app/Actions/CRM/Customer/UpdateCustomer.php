@@ -309,13 +309,13 @@ class UpdateCustomer extends OrgAction
         if (Arr::has($modelData, 'is_gift_opted_out')) {
             $settings = $customer->settings ?? [];
             data_set($settings, 'is_gift_opted_out', Arr::pull($modelData, 'is_gift_opted_out'));
-            $customer->update(['settings' => $settings]);
+            $this->updateSettings($customer, $settings);
         }
 
         if (Arr::has($modelData, 'excess_refund_mode')) {
             $settings = $customer->settings ?? [];
             data_set($settings, 'excess_refund_mode', Arr::pull($modelData, 'excess_refund_mode'));
-            $customer->update(['settings' => $settings]);
+            $this->updateSettings($customer, $settings);
         }
 
         $oldRegisteredAt = $customer->registered_at;

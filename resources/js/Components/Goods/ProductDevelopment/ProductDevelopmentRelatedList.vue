@@ -65,7 +65,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
             <li v-if="!data.rows.length" class="px-4 py-6 text-center text-sm text-gray-400">{{ emptyText ?? ctrans("No product development yet") }}</li>
         </ul>
         <div v-if="data.create_route && !compact" class="mt-3 flex justify-end">
-            <Link :href="route(data.create_route.name, data.create_route.parameters)" class="inline-flex items-center gap-1.5 text-sm text-[--app-accent] hover:text-[--app-accent-strong]">
+            <Link :href="route(data.create_route.name, data.create_route.parameters)" class="inline-flex items-center gap-1.5 text-sm text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]">
                 <FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />{{ ctrans("New development") }}
             </Link>
         </div>

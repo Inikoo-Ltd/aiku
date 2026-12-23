@@ -14,6 +14,7 @@ use App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum;
 use App\Http\Resources\Catalogue\ProductsResource;
 use App\Http\Resources\Catalogue\RentalsResource;
 use App\Http\Resources\Catalogue\ServicesResource;
+use App\Http\Resources\Helpers\CurrencyResource;
 use App\Models\Fulfilment\Fulfilment;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\SysAdmin\Organisation;
@@ -96,6 +97,7 @@ class CreateRentalAgreement extends OrgAction
                                         'rentals'          => RentalsResource::collection($fulfilmentCustomer->fulfilment->rentals),
                                         'services'         => ServicesResource::collection($fulfilmentCustomer->fulfilment->shop->services),
                                         'physical_goods'   => ProductsResource::collection($fulfilmentCustomer->fulfilment->shop->products),
+                                        'currency'         => CurrencyResource::make($fulfilmentCustomer->fulfilment->shop->currency)->resolve(),
                                         'clauses'          => $fulfilmentCustomer->rentalAgreementClauses,
                                     ],
                                 ]

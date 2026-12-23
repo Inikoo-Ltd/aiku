@@ -168,7 +168,7 @@ const copyTextToClipboard = () =>  {
             @update:modelValue="(e) => resetSwitch(e)"
             class="pr-1 relative inline-flex h-6 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75"
             :class="[
-                value.has_2fa ? 'bg-[--app-accent]' : 'bg-[--app-accent-soft]',
+                value.has_2fa ? 'bg-[var(--app-accent)]' : 'bg-[var(--app-accent-soft)]',
                 form.errors[fieldName] ? 'errorShake' : ''
             ]" 
         >
@@ -240,7 +240,7 @@ const copyTextToClipboard = () =>  {
                     <div v-if="!initialValue" class="text-center font-semibold w-full px-8">
                         {{ ctrans('Verify your OTP before you could continue:') }}
                         <div class="w-full flex">
-                            <input v-model="value.one_time_password" :autofocus="true" class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[--app-accent] focus:border-[--app-accent] sm:text-sm" :class="errorsMsg ? 'ring-1 ring-red-500' : ''"/>
+                            <input v-model="value.one_time_password" :autofocus="true" class="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[var(--app-accent)] focus:border-[var(--app-accent)] sm:text-sm" :class="errorsMsg ? 'ring-1 ring-red-500' : ''"/>
                         </div>
                         <ValidationErrors />
                         <div v-if="errorsMsg" class="text-red-500 text-sm italic">

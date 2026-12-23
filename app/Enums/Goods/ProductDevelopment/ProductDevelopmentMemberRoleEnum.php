@@ -23,6 +23,7 @@ enum ProductDevelopmentMemberRoleEnum: string
     case WEBMASTER  = 'webmaster';
     case APPROVER   = 'approver';
     case PRODUCTION = 'production';
+    case COSTING    = 'costing';
 
     public static function labels(): array
     {
@@ -35,6 +36,7 @@ enum ProductDevelopmentMemberRoleEnum: string
             'webmaster'  => __('Webmaster'),
             'approver'   => __('Approver'),
             'production' => __('Production'),
+            'costing'    => __('Costing'),
         ];
     }
 
@@ -49,6 +51,7 @@ enum ProductDevelopmentMemberRoleEnum: string
             self::WEBMASTER => 'fal fa-globe',
             self::APPROVER => 'fal fa-stamp',
             self::PRODUCTION => 'fal fa-flask',
+            self::COSTING => 'fal fa-calculator',
         };
     }
 
@@ -63,6 +66,7 @@ enum ProductDevelopmentMemberRoleEnum: string
             self::WEBMASTER => 'cyan',
             self::APPROVER => 'rose',
             self::PRODUCTION => 'amber',
+            self::COSTING => 'teal',
         };
     }
 

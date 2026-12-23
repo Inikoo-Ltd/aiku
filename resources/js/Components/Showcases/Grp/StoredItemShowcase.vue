@@ -380,7 +380,7 @@ const saveBarcode = (value: string | null) => {
                                 :is="generateLinkPalletShow(pallet) ? Link : 'div'"
                                 :href="generateLinkPalletShow(pallet)"
                                 class="-mx-2 flex min-w-0 items-center gap-x-2 rounded px-2 py-1"
-                                :class="generateLinkPalletShow(pallet) ? 'transition-colors hover:bg-[--app-accent-soft] focus:outline-none focus-visible:bg-[--app-accent-soft] focus-visible:ring-2 focus-visible:ring-[--app-accent]' : ''"
+                                :class="generateLinkPalletShow(pallet) ? 'transition-colors hover:bg-[var(--app-accent-soft)] focus:outline-none focus-visible:bg-[var(--app-accent-soft)] focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
                             >
                                 <Icon :data="pallet.state_icon" />
                                 <span class="truncate font-medium" :class="generateLinkPalletShow(pallet) ? 'primaryLink' : 'text-gray-700'">{{ pallet.reference || ctrans('To be delivered') }}</span>
@@ -391,7 +391,7 @@ const saveBarcode = (value: string | null) => {
                                     v-if="pallet.last_picked_from?.code"
                                     :href="movementsHref(pallet.reference ?? '')"
                                     v-tooltip="ctrans('Last picked from :location on :date · see movements', { location: pallet.last_picked_from.code, date: useFormatTime(pallet.last_picked_from.moved_at ?? undefined) })"
-                                    class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]"
+                                    class="shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-500 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]"
                                 >
                                     {{ ctrans("from :location", { location: pallet.last_picked_from.code }) }}
                                 </Link>

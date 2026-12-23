@@ -212,7 +212,7 @@ const tagClass = "inline-flex items-center whitespace-nowrap rounded-full px-2.5
 			<div class="flex justify-end gap-2">
 				<Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEdit(item)">
 					<template #icon>
-						<FontAwesomeIcon icon="fal fa-pencil" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon icon="fal fa-pencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 				<Button type="tertiary" size="xs" :label="ctrans('Delete')" @click="confirmDelete(item)">

@@ -11,9 +11,7 @@
 namespace App\Actions\Helpers\AI\Traits;
 
 use GuzzleHttp\Client;
-use Illuminate\Support\Facades\Response;
 use App\Models\Helpers\Chunk;
-use Cloudstudio\Ollama\Facades\Ollama;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -153,85 +151,4 @@ trait WithAIBot
             return Arr::get($data, 'choices.0.message.content', '');
         }
     }
-
-    /**
-     * @throws \GuzzleHttp\Exception\GuzzleException
-     */
-    public function askDeepseek(array $messages): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        $apiKey  = config('askbot-laravel.deepseek_api_key');
-        $baseUrl = config('askbot-laravel.deepseek_api_url');
-        $model   = config('askbot-laravel.model');
-
-        $payload = [
-            'model'      => $model,
-            'messages'   => $messages,
-            'stream'     => true,
-            'max_tokens' => 800
-        ];
-
-        $client = new Client([
-            'base_uri' => $baseUrl,
-            'headers'  => [
-                'Authorization' => 'Bearer '.$apiKey,
-                'Content-Type'  => 'application/json',
-                'Accept'        => 'text/event-stream',
-            ],
-        ]);
-
-        $response = $client->post('', [
-            'json'   => $payload,
-            'stream' => true,
-        ]);
-
-        return Response::stream(function () use ($response) {
-            $stream = $response->getBody();
-
-            while (!$stream->eof()) {
-                $chunk = $stream->read(32);
-                echo $chunk;
-                ob_flush();
-                flush();
-            }
-        }, 200, [
-            'Content-Type'  => 'text/event-stream',
-            'Cache-Control' => 'no-cache',
-            'Connection'    => 'keep-alive',
-        ]);
-    }
-
-    /**
-     * @throws \GuzzleHttp\Exception\GuzzleException
-     */
-    public function askLlama($question): \Symfony\Component\HttpFoundation\StreamedResponse
-    {
-        $response = Ollama::model(config('ollama-laravel.model'))
-            ->prompt($question)
-            ->stream(true)
-            ->ask();
-
-        return Response::stream(function () use ($response) {
-            Ollama::processStream($response->getBody(), function ($data) {
-                echo 'data: '.json_encode(
-                    [
-                            'choices' => [
-                                [
-                                    'delta' => [
-                                        'content' => $data['response']
-                                    ]
-                                ]
-                            ]
-                        ]
-                )."\n\n";
-                ob_flush();
-                flush();
-            });
-        }, 200, [
-            'Content-Type'  => 'text/event-stream',
-            'Cache-Control' => 'no-cache',
-            'Connection'    => 'keep-alive',
-        ]);
-    }
-
-
 }

@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import DatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 
 import { faExclamationCircle, faCheckCircle } from '@fas'
@@ -41,15 +41,18 @@ const _datePicker: any = ref(null)
 <template>
     <DatePicker v-model="form[fieldName]"
         ref="_datePicker"
-        :enable-time-picker="!!fieldData.enableTime"
-        :is-24="true"
-        :start-time="fieldData.enableTime ? { hours: 23, minutes: 59 } : undefined"
-        :minutes-increment="15"
-        :minutes-grid-increment="15"
+        :time-config="{
+            enableTimePicker: !!fieldData.enableTime,
+            is24: true,
+            startTime: fieldData.enableTime ? { hours: 23, minutes: 59 } : undefined,
+            minutesIncrement: 15,
+            minutesGridIncrement: 15
+        }"
+        week-start="1"
         :model-type="fieldData.modelType"
         :close-on-auto-apply="!fieldData.enableTime"
-        :format="fieldData.enableTime ? 'dd MMMM yyyy HH:mm' : 'dd MMMM yyyy'" auto-apply
-        :clearable="!fieldData.required || true"
+        :formats="{ input: fieldData.enableTime ? 'dd MMMM yyyy HH:mm' : 'dd MMMM yyyy' }" auto-apply
+        :input-attrs="{ clearable: !fieldData.required || true }"
         :readonly="fieldData.readonly"
         :ui="{
             input: fieldData.readonly ? '!text-gray-500' : ''
@@ -57,6 +60,7 @@ const _datePicker: any = ref(null)
         :minDate="fieldData.minDate"
         teleport
         keepActionRow
+        @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
         @update:modelValue="() => form.clearErrors()"
     >
         <template #action-row="{ internalModelValue, selectDate }">

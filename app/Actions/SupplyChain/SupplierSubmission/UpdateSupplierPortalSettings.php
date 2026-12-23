@@ -10,6 +10,7 @@ namespace App\Actions\SupplyChain\SupplierSubmission;
 
 use App\Actions\OrgAction;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalSummary;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\SysAdmin\Group;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
@@ -22,6 +23,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class UpdateSupplierPortalSettings extends OrgAction
 {
+    use WithSettingsHistory;
+
     /**
      * @param  array{start: string, target_days: int, minimum_orders: int, planning_days?: int, planning_user_ids?: array<int, int>}  $modelData
      */
@@ -39,7 +42,7 @@ class UpdateSupplierPortalSettings extends OrgAction
                 'user_ids' => array_values(array_unique(array_map('intval', $modelData['planning_user_ids'] ?? []))),
             ]);
         }
-        $group->update(['settings' => $settings]);
+        $this->updateSettings($group, $settings);
 
         return $group;
     }

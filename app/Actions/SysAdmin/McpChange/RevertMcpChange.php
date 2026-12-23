@@ -170,6 +170,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::ORG_STOCK_FLAGS => $this->revertOrgStockFlags($mcpChange->before),
                 McpChangeTypeEnum::PRODUCT_PACKAGING => $this->revertProductPackaging($mcpChange->before),
                 McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING => $this->revertTradeUnitNonPackaging($mcpChange->before),
+                McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE => $this->revertTradeUnitBatteryType($mcpChange->before),
                 McpChangeTypeEnum::INFO_WEBSITE_CONTENT => RevertStaticWebsiteChange::run($mcpChange),
                 McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->revertStaffChatLists($mcpChange->before),
                 McpChangeTypeEnum::WEBPAGE_CONTENT => $this->revertWebpageContent($target, $mcpChange->before),
@@ -471,6 +472,13 @@ class RevertMcpChange
                 collect(TradeUnitNonPackagingMaterialEnum::cases())->mapWithKeys(fn (TradeUnitNonPackagingMaterialEnum $material) => [$material->field() => $tradeUnit['non_packaging_materials'][$material->value] ?? 0])->all(),
                 strict: false
             );
+        }
+    }
+
+    private function revertTradeUnitBatteryType(array $before): void
+    {
+        foreach ($before['trade_units'] as $tradeUnitId => $tradeUnit) {
+            UpdateTradeUnit::make()->action(TradeUnit::findOrFail($tradeUnitId), ['battery_type' => $tradeUnit['battery_type']], strict: false);
         }
     }
 

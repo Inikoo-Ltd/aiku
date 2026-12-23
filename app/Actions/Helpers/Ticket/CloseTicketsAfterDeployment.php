@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Ticket;
 
+use App\Actions\DevOps\GitHub\IsCommitOnGitHubMain;
 use App\Enums\Helpers\Ticket\TicketCommentTypeEnum;
 use App\Enums\Helpers\Ticket\TicketStatusEnum;
 use App\Models\Helpers\Ticket;
@@ -60,6 +61,10 @@ class CloseTicketsAfterDeployment
         return $process->isSuccessful();
     }
 
+    /**
+     * A commit this server does not know was either rewritten by a rebase or pushed after the deployment fetched the
+     * code. Only GitHub can tell them apart, so without a clear answer the ticket waits for the next deployment.
+     */
     private function wasRewrittenAndDeployed(Ticket $ticket, string $fixCommit): bool
     {
         if (empty(data_get($ticket->data, 'commits'))) {
@@ -69,6 +74,6 @@ class CloseTicketsAfterDeployment
         $process = new Process(['git', 'cat-file', '-e', $fixCommit.'^{commit}'], base_path());
         $process->run();
 
-        return !$process->isSuccessful();
+        return !$process->isSuccessful() && IsCommitOnGitHubMain::run($fixCommit) === false;
     }
 }

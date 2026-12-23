@@ -13,6 +13,7 @@ use App\Actions\Goods\ProductDevelopment\Recipe\FormulationPercentages;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
 use App\Actions\Goods\ProductDevelopment\Recipe\SendProductDevelopmentPackagingToRecipe;
 use App\Actions\Goods\ProductDevelopment\Recipe\SetProductDevelopmentSampleUnits;
+use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemSize;
 use App\Actions\Goods\ProductDevelopment\UploadProductDevelopmentFiles;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentComponentStatusEnum;
@@ -25,6 +26,7 @@ use App\Models\Goods\ProductDevelopmentFile;
 use App\Models\Goods\ProductDevelopmentFormulation;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentFormulationTypeEnum;
 use App\Models\Production\Artefact;
+use App\Models\Production\RawMaterial;
 use App\Models\Production\RecipeStepRawMaterial;
 use App\Actions\Goods\ProductDevelopment\Recipe\WithProductDevelopmentFormulationRules;
 use App\Models\Production\JobOrder;
@@ -32,6 +34,7 @@ use App\Models\Goods\ProductDevelopmentItem;
 use App\Models\Goods\ProductDevelopmentSample;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -125,7 +128,8 @@ class GetProductDevelopmentFormulation
         $open      = $samples->first(fn (ProductDevelopmentSample $sample) => $sample->status->isOpen());
         $latest    = $samples->first();
         $current   = $formulations->first(fn (ProductDevelopmentFormulation $formulation) => !$approvedOf($formulation)) ?? $formulations->last();
-        $ingredientIds = $artefact ? $this->ingredientArtefactIds($artefact) : [];
+        $blendQuantities  = $artefact ? $this->blendQuantities($artefact) : [];
+        $recipeQuantities = $artefact ? $this->packagingQuantities($item, $artefact) : [];
 
         return [
             'id'       => $item->id,
@@ -133,6 +137,13 @@ class GetProductDevelopmentFormulation
             'name'     => $tradeUnit->name,
             'image'    => $tradeUnit->image_id ? $tradeUnit->imageSources(96, 96) : null,
             'brief'    => $item->brief,
+            'size'     => [
+                'volume'    => $tradeUnit->net_volume,
+                'weight'    => $tradeUnit->net_weight,
+                'can_edit'  => $canManage,
+                'ingredients' => $canManage ? UpdateProductDevelopmentItemSize::scalableIngredients($item) : [],
+                'route'     => ['name' => 'grp.models.product_development.item.size', 'parameters' => ['productDevelopmentItem' => $item->id]],
+            ],
             'artefact' => $artefact ? [
                 'code'  => $artefact->code,
                 'name'  => $artefact->name,
@@ -146,7 +157,7 @@ class GetProductDevelopmentFormulation
             'recipe_changed' => $final && $recipe && !self::sameIngredients($final->recipe['ingredients'] ?? [], $recipe['ingredients']),
             'can_start_sample' => $canManage && $artefact && !$open,
             'no_artefact_reason' => !$artefact ? $this->noArtefactReason($productDevelopment, $item) : null,
-            'formulations' => $formulations->map(fn (ProductDevelopmentFormulation $formulation) => $this->formulation($item, $formulation, $samples, $approvedOf($formulation), $canEdit, $canChangeStages, $canChangeStages && $formulations->count() > 1, $current?->id === $formulation->id, $ingredientIds))->values()->all(),
+            'formulations' => $formulations->map(fn (ProductDevelopmentFormulation $formulation) => $this->formulation($item, $formulation, $samples, $approvedOf($formulation), $canEdit, $canChangeStages, $canChangeStages && $formulations->count() > 1, $current?->id === $formulation->id, $blendQuantities))->values()->all(),
             'has_finished_stage' => (bool) $finished,
             'progress' => $this->skuProgress($formulations, $samples, $current, $final, $artefact, (bool) $finished, $approvedOf),
             'can_add_formulation' => $canChangeStages,
@@ -158,6 +169,8 @@ class GetProductDevelopmentFormulation
                 'name'          => $component->tradeUnit->name,
                 'route'         => ['name' => 'grp.trade_units.units.show', 'parameters' => ['tradeUnit' => $component->tradeUnit->slug]],
                 'quantity'      => (float) $component->quantity,
+                'quantity_per_unit' => $recipeQuantities[$component->trade_unit_id] ?? (float) $component->quantity_per_unit,
+                'is_in_recipe'  => isset($recipeQuantities[$component->trade_unit_id]),
                 'note'          => $component->note,
                 'status'        => [
                     'value' => $component->status->value,
@@ -183,6 +196,21 @@ class GetProductDevelopmentFormulation
                 'formulation_store' => ['name' => 'grp.models.product_development.item.formulation.store', 'parameters' => ['productDevelopmentItem' => $item->id]],
             ],
         ];
+    }
+
+    /**
+     * How much of each component one piece takes, for those already in the recipe: from then on Production sets it.
+     *
+     * @return array<int, float> by trade unit id
+     */
+    private function packagingQuantities(ProductDevelopmentItem $item, Artefact $artefact): array
+    {
+        $quantities = collect(ProductDevelopmentRecipes::packaging($artefact))->groupBy('raw_material_id')->map(fn (Collection $lines) => (float) $lines->sum('quantity'));
+
+        return SendProductDevelopmentPackagingToRecipe::rawMaterialsOf($item, $artefact)
+            ->map(fn (RawMaterial $rawMaterial) => $quantities->get($rawMaterial->id))
+            ->filter()
+            ->all();
     }
 
     /**
@@ -275,7 +303,7 @@ class GetProductDevelopmentFormulation
      *
      * @return array<string, mixed>
      */
-    private function formulation(ProductDevelopmentItem $item, ProductDevelopmentFormulation $formulation, $samples, ?ProductDevelopmentSample $approved, bool $canEdit, bool $canChangeType, bool $canRemove, bool $isCurrent, array $ingredientIds): array
+    private function formulation(ProductDevelopmentItem $item, ProductDevelopmentFormulation $formulation, $samples, ?ProductDevelopmentSample $approved, bool $canEdit, bool $canChangeType, bool $canRemove, bool $isCurrent, array $blendQuantities): array
     {
         $own      = $samples->filter(fn (ProductDevelopmentSample $sample) => $sample->product_development_formulation_id === $formulation->id);
         $latest   = $own->first();
@@ -302,7 +330,8 @@ class GetProductDevelopmentFormulation
             'assignment'  => $latest?->jobOrder ? self::assignment($latest->jobOrder) : null,
             'artefact'    => $artefact ? $this->artefactRow($artefact) : null,
             'recipe'      => $artefact ? ProductDevelopmentRecipes::recipe($artefact) : null,
-            'in_finished_recipe' => $formulation->type->hasOwnArtefact() && $artefact ? in_array($artefact->id, $ingredientIds, true) : null,
+            'in_finished_recipe' => $formulation->type->hasOwnArtefact() && $artefact ? isset($blendQuantities[$artefact->id]) : null,
+            'kg_per_piece' => $formulation->type->hasOwnArtefact() && $artefact ? ($blendQuantities[$artefact->id] ?? null) : null,
             'percentages' => $this->percentages($formulation, $own, $approved),
             'trial_runs'  => ['total' => $own->count(), 'reviewed' => $own->filter(fn (ProductDevelopmentSample $sample) => in_array($sample->status, [ProductDevelopmentSampleStatusEnum::APPROVED, ProductDevelopmentSampleStatusEnum::CHANGES_REQUIRED], true))->count()],
             'can_edit'    => $canEdit,
@@ -371,20 +400,21 @@ class GetProductDevelopmentFormulation
     }
 
     /**
-     * The artefacts the SKU's own recipe uses as in-house ingredients (its approved blends among them).
+     * How much of each in-house ingredient one piece of the SKU takes, its approved blends among them.
      *
-     * @return array<int, int>
+     * @return array<int, float> quantity by artefact id
      */
-    private function ingredientArtefactIds(Artefact $artefact): array
+    private function blendQuantities(Artefact $artefact): array
     {
         return RecipeStepRawMaterial::query()
             ->join('artefacts_manufacture_tasks', 'artefacts_manufacture_tasks.id', 'recipe_step_raw_materials.artefact_manufacture_task_id')
             ->join('raw_materials', 'raw_materials.id', 'recipe_step_raw_materials.raw_material_id')
             ->where('artefacts_manufacture_tasks.artefact_id', $artefact->id)
             ->whereNotNull('raw_materials.artefact_id')
-            ->distinct()
-            ->pluck('raw_materials.artefact_id')
-            ->map(fn ($id) => (int) $id)
+            ->groupBy('raw_materials.artefact_id')
+            ->selectRaw('raw_materials.artefact_id, sum(recipe_step_raw_materials.quantity_per_unit) as quantity')
+            ->pluck('quantity', 'raw_materials.artefact_id')
+            ->map(fn ($quantity) => (float) $quantity)
             ->all();
     }
 

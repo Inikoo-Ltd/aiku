@@ -30,9 +30,7 @@ const props = defineProps<{
 
 const layout = inject('layout', layoutStructure)
 const isVerbaRoute = computed(() => (layout.currentRoute ?? '').startsWith('grp.chat.staff.'))
-const isAskBotEnabled =  import.meta.env.VITE_ASK_BOT_UI;
 const showSearchDialog = ref(false)
-const showAskBot = ref(false)
 
 const sumBadgeCounts = (rows: Record<string, { count: number }> | null | undefined, keys: string[]) =>
     Object.entries(rows ?? {}).filter(([key]) => keys.includes(key)).reduce((total, [, row]) => total + row.count, 0)
@@ -59,10 +57,6 @@ onMounted(() => {
             if( ( isUserMac ? event.metaKey : event.ctrlKey ) && event.key === 'k') {
                 event.preventDefault()
                 showSearchDialog.value = !showSearchDialog.value
-            }
-            if ((isUserMac ? event.metaKey : event.ctrlKey) && event.shiftKey && event.key === 'K') {
-                event.preventDefault();
-                showAskBot.value = !showAskBot.value;
             }
         })
     }
@@ -98,25 +92,6 @@ const isUserMac = navigator.platform.includes('Mac')
             <QuickCallButton v-if="!isVerbaRoute" class="sm:pl-4 md:hidden" />
             <FocusModeButton class="pl-2" />
             <VerbaFullButton v-if="isVerbaRoute" class="sm:pl-4" />
-
-            <!-- Search: AI -->
-            <!-- <button v-if="true" @click="showAskBot = !showAskBot" id="ask-bot"
-                class="bg-gradient-to-tr from-pink-200 xvia-pink-200 to-pink-100 border-none ring-1 ring-fuchsia-400 h-7 w-fit flex items-center justify-center gap-x-3 rounded-md px-3">
-                <div class="flex gap-x-1 items-center ">
-                    <FontAwesomeIcon icon="fas fa-sparkles" class="text-pink-500" fixed-width aria-hidden="true" />
-                    <h1 class="xanimate-linear xbg-gradient-to-r xfrom-fuchsia-300 text-pink-500 xto-fuchsia-300 xbg-[length:200%_auto] xbg-clip-text font-bold xtext-transparent">
-                        <span class="">AI</span>
-                    </h1>
-                </div>
-
-                <div class="hidden whitespace-nowrap md:flex items-center justify-end text-gray-500/80 tracking-tight space-x-1">
-                    <span v-if="isUserMac" class="ring-1 ring-fuchsia-400 bg-fuchsia-50 text-fuchsia-500 px-2 leading-none text-xl rounded">⌘</span>
-                    <span v-else class="ring-1 ring-fuchsia-400 bg-fuchsia-50 text-fuchsia-500 px-2 py-0.5 text-xs rounded">Ctrl</span>
-                    <span class="ring-1 ring-fuchsia-400 bg-fuchsia-50 text-fuchsia-500 px-2 py-0.5 text-xs rounded">Shift</span>
-                    <span class="ring-1 ring-fuchsia-400 bg-fuchsia-50 text-fuchsia-500 px-1.5 py-0.5 text-xs rounded">K</span>
-                </div>
-                <AskBot v-model="showAskBot" />
-            </button> -->
 
             <!-- Shown on mobile always; on md+ only in the micro sidebar view, which has no rail to hold these -->
             <div class="verba-account pl-2 sm:pl-4 flex items-center gap-x-2" :class="layout?.messagingSidebar?.micro ? '' : 'md:hidden'">

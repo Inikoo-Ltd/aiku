@@ -16,14 +16,18 @@ import ProductDevelopmentSkuList from "@/Components/Goods/ProductDevelopment/Pro
 import ProductDevelopmentCopiedFrom from "@/Components/Goods/ProductDevelopment/ProductDevelopmentCopiedFrom.vue"
 import ProductDevelopmentSpecField from "@/Components/Goods/ProductDevelopment/ProductDevelopmentSpecField.vue"
 import ProductDevelopmentSupplierProductLink from "@/Components/Goods/ProductDevelopment/ProductDevelopmentSupplierProductLink.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import ProductDevelopmentApplyDialog from "@/Components/Goods/ProductDevelopment/ProductDevelopmentApplyDialog.vue"
+import ProductDevelopmentSkuTable from "@/Components/Goods/ProductDevelopment/ProductDevelopmentSkuTable.vue"
+import { useBulkDrafts } from "@/Components/Goods/ProductDevelopment/productDevelopmentBulk"
 import { productDevelopmentColor } from "@/Components/Goods/ProductDevelopment/productDevelopmentColors"
 import { skuProgress, skuProgressPills } from "@/Components/Goods/ProductDevelopment/productDevelopmentSkuProgress"
 import type { ChecklistEditorData, ChecklistRow, ChecklistSku } from "@/Components/Goods/ProductDevelopment/productDevelopmentChecklist"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faExternalLink, faInfoCircle, faLink, faAtom } from "@fal"
+import { faExternalLink, faInfoCircle, faLink, faAtom, faTable, faClone, faClipboardList } from "@fal"
 import { faAsterisk } from "@fas"
-library.add(faExternalLink, faInfoCircle, faLink, faAtom, faAsterisk)
+library.add(faExternalLink, faInfoCircle, faLink, faAtom, faTable, faClone, faClipboardList, faAsterisk)
 
 const props = defineProps<{
     data: {
@@ -69,6 +73,17 @@ const sectionsOf = (sku: ChecklistSku) => {
 
 const needsSupplierProduct = (sku: ChecklistSku) => rowsOf(sku).some((row) => row.needs_supplier_product)
 
+const applyDialog = ref<InstanceType<typeof ProductDevelopmentApplyDialog> | null>(null)
+const specSkus = computed(() => skus.value.map((sku) => ({ ...sku, rows: rowsOf(sku) })))
+const { drafts, draftCount } = useBulkDrafts(() => specSkus.value)
+
+type View = "single" | "table"
+const view = ref<View>("single")
+const views = computed(() => [
+    { value: "single" as View, label: ctrans("One SKU"), icon: "fal fa-clipboard-list" },
+    { value: "table" as View, label: ctrans("Table, all SKUs"), icon: "fal fa-table", count: draftCount.value || undefined },
+])
+
 const linkDialog = ref<InstanceType<typeof ProductDevelopmentSupplierProductLink> | null>(null)
 </script>
 
@@ -76,13 +91,15 @@ const linkDialog = ref<InstanceType<typeof ProductDevelopmentSupplierProductLink
     <div v-if="data" class="space-y-3">
         <section v-if="skus.length" class="overflow-hidden rounded-lg border border-gray-200 bg-white">
             <header class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-100 px-4 py-3">
-                <FontAwesomeIcon icon="fal fa-atom" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon icon="fal fa-atom" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                 <h3 class="text-sm font-semibold text-gray-900">{{ data.in_house ? ctrans("Product specs") : ctrans("Product specs and terms") }}</h3>
                 <span class="text-xs text-gray-500">{{ ctrans(":done of :total SKUs done", { done: String(entries.filter((entry) => !entry.missing.length).length), total: String(entries.length) }) }}</span>
-                <span class="ml-auto text-xs text-gray-500">{{ data.in_house ? ctrans("Saved values go straight to the trade unit") : ctrans("Saved values go straight to the trade unit and supplier product") }}</span>
+                <span v-if="view === 'single'" class="text-xs text-gray-500">{{ data.in_house ? ctrans("Saved values go straight to the trade unit") : ctrans("Saved values go straight to the trade unit and supplier product") }}</span>
+                <SegmentedToggle v-model="view" :options="views" :ariaLabel="ctrans('Show')" soft class="ml-auto" />
             </header>
 
-            <div class="grid 2xl:grid-cols-[18rem_minmax(0,1fr)]">
+            <ProductDevelopmentSkuTable v-if="view === 'table'" v-model:drafts="drafts" :data="data.editor" :skus="specSkus" @link="(sku) => linkDialog?.open(sku)" />
+            <div v-else class="grid 2xl:grid-cols-[18rem_minmax(0,1fr)]">
                 <ProductDevelopmentSkuList v-model="selectedId" :entries="entries" />
 
                 <div v-if="selected" :key="selected.id" class="min-w-0 space-y-5 p-4">
@@ -92,7 +109,7 @@ const linkDialog = ref<InstanceType<typeof ProductDevelopmentSupplierProductLink
                                 <span class="text-xs text-gray-500">{{ ctrans("SKU") }}</span>
                                 <span class="whitespace-nowrap text-xl font-semibold text-gray-900">{{ selected.code }}</span>
                                 <span class="text-base text-gray-700">{{ selected.name }}</span>
-                                <Link :href="route(selected.route.name, selected.route.parameters)" class="text-xs text-gray-400 hover:text-[--app-accent]" v-tooltip="ctrans('Open the trade unit')" :aria-label="ctrans('Open the trade unit')">
+                                <Link :href="route(selected.route.name, selected.route.parameters)" class="text-xs text-gray-400 hover:text-[var(--app-accent)]" v-tooltip="ctrans('Open the trade unit')" :aria-label="ctrans('Open the trade unit')">
                                     <FontAwesomeIcon icon="fal fa-external-link" fixed-width aria-hidden="true" />
                                 </Link>
                             </div>
@@ -120,7 +137,7 @@ const linkDialog = ref<InstanceType<typeof ProductDevelopmentSupplierProductLink
                     <div v-if="needsSupplierProduct(selected)" class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-amber-50/70 px-3 py-2 text-xs text-amber-800">
                         <span>{{ ctrans("Carton, pack and lead time are saved on the supplier product: link one to :sku first", { sku: selected.code }) }}</span>
                         <Button v-if="selected.can_link_supplier_product" type="tertiary" size="xs" :label="ctrans('Link supplier product')" @click="linkDialog?.open(selected)">
-                            <template #icon><FontAwesomeIcon icon="fal fa-link" class="text-[--app-accent]" fixed-width aria-hidden="true" /></template>
+                            <template #icon><FontAwesomeIcon icon="fal fa-link" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
                     </div>
 
@@ -146,6 +163,10 @@ const linkDialog = ref<InstanceType<typeof ProductDevelopmentSupplierProductLink
                                                 <FontAwesomeIcon v-if="row.information" v-tooltip="row.information" icon="fal fa-info-circle" class="cursor-help text-xs text-gray-400" fixed-width :aria-label="row.information" />
                                             </span>
                                             <span v-if="!row.required" class="block text-xs font-normal text-gray-400">{{ ctrans("optional") }}</span>
+                                            <button v-if="skus.length > 1 && row.can_edit" type="button" class="mt-0.5 flex items-center gap-1 whitespace-nowrap text-xs font-normal text-gray-500 hover:text-[var(--app-accent)]" :aria-label="ctrans('Set :field for several SKUs', { field: row.label })" @click="applyDialog?.open({ fields: [row.key], value: row.state === 'complete' ? row.value : null })">
+                                                <FontAwesomeIcon icon="fal fa-clone" fixed-width aria-hidden="true" />
+                                                {{ ctrans("Apply to SKUs") }}
+                                            </button>
                                         </th>
                                         <td class="px-3 py-2">
                                             <ProductDevelopmentSpecField :row="row" :updateRoute="data.editor.routes.update" :countries="data.editor.countries" :options="data.editor.options" hideLabel />
@@ -161,6 +182,7 @@ const linkDialog = ref<InstanceType<typeof ProductDevelopmentSupplierProductLink
 
         <p v-else class="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-400">{{ ctrans("No SKUs in this development yet") }}</p>
 
+        <ProductDevelopmentApplyDialog ref="applyDialog" :data="data.editor" :skus="specSkus" />
         <ProductDevelopmentSupplierProductLink ref="linkDialog" :linkRoute="data.editor.routes.supplier_product" :searchRoute="data.editor.routes.supplier_products_search" :currency="data.editor.currency" />
     </div>
 </template>
