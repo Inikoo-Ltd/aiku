@@ -123,11 +123,11 @@
     "laravel/pint": "^1.0",
     "league/flysystem-sftp-v3": "^3.26",
     "mockery/mockery": "^1.4.4",
-    "nunomaduro/collision": "^8.1",
-    "pestphp/pest": "^4.0",
-    "pestphp/pest-plugin-browser": "^4.3",
-    "pestphp/pest-plugin-laravel": "^4.0",
-    "phpunit/phpunit": "^12"
+    "nunomaduro/collision": "^8.10",
+    "pestphp/pest": "^5.5",
+    "pestphp/pest-plugin-browser": "5.0.0",
+    "pestphp/pest-plugin-laravel": "^5.0",
+    "phpunit/phpunit": "^13"
   },
   "autoload": {
     "psr-4": {
