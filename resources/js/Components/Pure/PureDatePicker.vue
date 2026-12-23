@@ -9,6 +9,8 @@ import { ctrans } from "@/Composables/useTrans"
 import { localesCode } from "@/Composables/useFormatTime"
 import {
 	DEFAULT_DATE_FORMAT,
+	MULTIPLE_SEPARATOR,
+	RANGE_SEPARATOR,
 	datePickerNames,
 	formatPickerValue,
 	fromInternalValue,
@@ -16,6 +18,7 @@ import {
 	isValidDate,
 	latestPickedDate,
 	parsePickerValue,
+	parseTypedModel,
 	readModelDates,
 	startOfLocalDay,
 	toInternalValue,
@@ -131,9 +134,9 @@ const displayFormat = (value: Date | Date[]) => {
 	}
 	const texts = value.filter(isValidDate).map(formatOne)
 	if (props.selectionMode === "range") {
-		return texts[0] === texts[1] ? texts[0] : texts.join(" - ")
+		return texts[0] === texts[1] ? texts[0] : texts.join(RANGE_SEPARATOR)
 	}
-	return texts.join(", ")
+	return texts.join(MULTIPLE_SEPARATOR)
 }
 const parseText = (text: string): Date | null => {
 	const base = readModelDates(props.modelValue, mode.value, dateFormat.value)[0] ?? null
@@ -194,10 +197,102 @@ const onClosed = () => {
 }
 onBeforeUnmount(() => window.removeEventListener("keydown", closeOnEscape, true))
 
+const focusesMenuOnMount = ref(false)
+const menuElement = ref<HTMLElement | null>(null)
+const focusFirstChoice = (menu: HTMLElement) => {
+	const choice =
+		menu.querySelector<HTMLElement>("[data-dp-element-active]") ??
+		menu.querySelector<HTMLElement>('[data-dp-focus-target="true"]') ??
+		menu.querySelector<HTMLElement>(".dp--calendar-item:has(.dp--today)") ??
+		menu.querySelector<HTMLElement>('[role="gridcell"][tabindex="0"]')
+	;(choice ?? menu).focus({ preventScroll: true })
+}
 const focusMenu = (menu: HTMLElement) => {
-	if (!props.inline && !(props.manualInput && !props.readonly)) {
+	menuElement.value = menu
+	if (props.inline) {
+		return
+	}
+	if (focusesMenuOnMount.value) {
+		focusesMenuOnMount.value = false
+		requestAnimationFrame(() => requestAnimationFrame(() => focusFirstChoice(menu)))
+		return
+	}
+	if (!(props.manualInput && !props.readonly)) {
 		menu.focus({ preventScroll: true })
 	}
+}
+const moveIntoMenu = (event: KeyboardEvent, isMenuOpen: boolean, openMenu: () => void) => {
+	if (props.inline || props.disabled) {
+		return
+	}
+	event.preventDefault()
+	event.stopPropagation()
+	if (isMenuOpen && menuElement.value?.isConnected) {
+		focusFirstChoice(menuElement.value)
+		return
+	}
+	focusesMenuOnMount.value = true
+	openMenu()
+}
+
+const readsOwnText = computed(() => props.selectionMode !== "single" && props.manualInput && !props.readonly)
+const typedText = ref<string | null>(null)
+const commitTypedText = () => {
+	if (typedText.value === null) {
+		return
+	}
+	const text = typedText.value
+	typedText.value = null
+	const next = parseTypedModel(text, mode.value, dateFormat.value, { minDate: props.minDate, maxDate: props.maxDate, disabledDates: props.disabledDates, disabledDays: props.disabledDays }, names.value)
+	if (next === undefined || isSameModelValue(next, props.modelValue, mode.value, dateFormat.value)) {
+		return
+	}
+	const picked = latestPickedDate(next, props.modelValue, mode.value, dateFormat.value)
+	emit("update:modelValue", next)
+	if (picked) {
+		emit("date-select", picked)
+	}
+}
+const onFieldInput = (event: Event, libraryInput: (event: Event) => void, isMenuOpen: boolean, openMenu: () => void) => {
+	if (!readsOwnText.value) {
+		libraryInput(event)
+		return
+	}
+	typedText.value = (event.target as HTMLInputElement).value
+	if (!isMenuOpen) {
+		openMenu()
+	}
+}
+const onFieldEnter = (event: KeyboardEvent, libraryEnter: (event: KeyboardEvent) => void, closeMenu: () => void) => {
+	if (!readsOwnText.value) {
+		libraryEnter(event)
+		return
+	}
+	event.preventDefault()
+	commitTypedText()
+	closeMenu()
+}
+const onFieldTab = (event: KeyboardEvent, libraryTab: (event: KeyboardEvent) => void, closeMenu: () => void) => {
+	if (!readsOwnText.value) {
+		libraryTab(event)
+		return
+	}
+	commitTypedText()
+	closeMenu()
+}
+const onFieldFocus = (event: FocusEvent, libraryFocus: () => void) => {
+	if (!readsOwnText.value) {
+		libraryFocus()
+	}
+	emit("focus", event)
+}
+const onFieldBlur = (event: FocusEvent, libraryBlur: () => void) => {
+	if (readsOwnText.value) {
+		commitTypedText()
+	} else {
+		libraryBlur()
+	}
+	emit("blur", event)
 }
 
 const keepsMenuOpen = computed(() => props.showTime || props.selectionMode !== "single")
@@ -211,7 +306,7 @@ const teleportTarget = computed(() => {
 
 const textInput = computed(() =>
 	props.manualInput && !props.readonly
-		? { enterSubmit: true, tabSubmit: true, openMenu: "open", rangeSeparator: " - ", format: parseText }
+		? { enterSubmit: true, tabSubmit: true, openMenu: "open", rangeSeparator: RANGE_SEPARATOR, format: parseText }
 		: false,
 )
 
@@ -275,6 +370,7 @@ defineExpose({
 			:multi-calendars="numberOfMonths > 1 ? numberOfMonths : undefined"
 			:inline="inline ? { input: false } : false"
 			:text-input="textInput"
+			:arrow-navigation="true"
 			:formats="{ input: displayFormat }"
 			:placeholder="placeholder"
 			:disabled="disabled"
@@ -291,14 +387,15 @@ defineExpose({
 			@open="onOpen"
 			@closed="onClosed"
 			@menu-mounted="focusMenu">
-			<template #dp-input="{ value, onInput, onEnter, onTab, onBlur, onFocus, onKeypress, onPaste, closeMenu, toggleMenu, onClear }">
+			<template #dp-input="{ value, isMenuOpen, onInput, onEnter, onTab, onBlur, onFocus, onKeypress, onPaste, openMenu, closeMenu, toggleMenu, onClear }">
 				<div class="relative flex w-full items-stretch">
 					<input
 						v-bind="inputAttrs"
 						:id="inputId"
 						type="text"
+						data-test-id="dp-input"
 						autocomplete="off"
-						:value="value"
+						:value="typedText ?? value"
 						:placeholder="placeholder"
 						:disabled="disabled"
 						:readonly="readonly || !manualInput"
@@ -307,21 +404,22 @@ defineExpose({
 						:aria-invalid="invalid || undefined"
 						:class="inputClasses"
 						:style="inputStyle as any"
-						@input="onInput"
-						@keydown.enter="onEnter"
-						@keydown.tab="onTab"
+						@input="(event) => onFieldInput(event, onInput, isMenuOpen, openMenu)"
+						@keydown.enter="(event) => onFieldEnter(event, onEnter, closeMenu)"
+						@keydown.tab="(event) => onFieldTab(event, onTab, closeMenu)"
+						@keydown.down="(event) => moveIntoMenu(event, isMenuOpen, openMenu)"
 						@keydown.space="!manualInput && ($event.preventDefault(), toggleMenu())"
-						@keypress="onKeypress"
-						@paste="onPaste"
-						@focus="(event) => { onFocus(); emit('focus', event) }"
-						@blur="(event) => { onBlur(); emit('blur', event) }" />
+						@keypress="(event) => !readsOwnText && onKeypress(event)"
+						@paste="(event) => !readsOwnText && onPaste(event)"
+						@focus="(event) => onFieldFocus(event, onFocus)"
+						@blur="(event) => onFieldBlur(event, onBlur)" />
 					<button
 						v-if="showClear && hasValue && !disabled && !readonly"
 						type="button"
 						class="absolute top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded text-gray-400 transition-colors duration-200 hover:text-gray-600"
 						:class="showIcon && iconDisplay === 'input' ? 'right-8' : showIcon ? 'right-12' : 'right-2'"
 						:aria-label="ctrans('Clear')"
-						@click.stop="() => { onClear(); emit('clear-click') }">
+						@click.stop="() => { typedText = null; onClear(); emit('clear-click') }">
 						<FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
 					</button>
 					<span v-if="showIcon && iconDisplay === 'input'" class="absolute right-3 top-1/2 flex -translate-y-1/2 items-center text-gray-400">
@@ -365,6 +463,11 @@ defineExpose({
 .app-date-picker .dp--main,
 .app-date-picker .dp--input-wrap {
 	width: 100%;
+}
+
+.app-date-picker.block .dp--outer-menu-wrap {
+	flex: 1 1 auto;
+	min-width: 0;
 }
 
 .dp--menu.app-date-picker-menu {

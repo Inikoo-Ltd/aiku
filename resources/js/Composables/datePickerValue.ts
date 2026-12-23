@@ -411,7 +411,101 @@ export const fromInternalValue = (internal: unknown, mode: DatePickerMode, previ
 	return dates.filter(isValidDate)
 }
 
-export const latestPickedDate = (next: Date | (Date | null)[] | null, previous: DatePickerModel, mode: DatePickerMode, dateFormat: string): Date | null => {
+export type DateLimits = {
+	minDate?: Date | null
+	maxDate?: Date | null
+	disabledDates?: Date[] | null
+	disabledDays?: number[] | null
+}
+
+export const RANGE_SEPARATOR = " - "
+export const MULTIPLE_SEPARATOR = ", "
+
+const periodStart = (date: Date, mode: DatePickerMode): number => {
+	if (mode.view === "month") {
+		return new Date(date.getFullYear(), date.getMonth(), 1).getTime()
+	}
+	if (mode.view === "year") {
+		return new Date(date.getFullYear(), 0, 1).getTime()
+	}
+	return startOfLocalDay(date).getTime()
+}
+
+export const isAllowedDate = (date: Date, mode: DatePickerMode, limits: DateLimits = {}): boolean => {
+	if (mode.timeOnly) {
+		return true
+	}
+	const period = periodStart(date, mode)
+	if (limits.minDate && period < periodStart(limits.minDate, mode)) {
+		return false
+	}
+	if (limits.maxDate && period > periodStart(limits.maxDate, mode)) {
+		return false
+	}
+	if (mode.view !== "date") {
+		return true
+	}
+	if (limits.disabledDates?.some((disabled) => isValidDate(disabled) && startOfLocalDay(disabled).getTime() === period)) {
+		return false
+	}
+	return !limits.disabledDays?.includes(date.getDay())
+}
+
+const splitMultipleText = (text: string, readOne: (part: string) => Date | null): Date[] | undefined => {
+	const dates: Date[] = []
+	let pending = ""
+	for (const piece of text.split(MULTIPLE_SEPARATOR)) {
+		pending = pending ? `${pending}${MULTIPLE_SEPARATOR}${piece}` : piece
+		const date = readOne(pending)
+		if (date) {
+			dates.push(date)
+			pending = ""
+		}
+	}
+	return pending.trim() ? undefined : dates
+}
+
+export const parseTypedModel = (
+	text: string,
+	mode: DatePickerMode,
+	dateFormat: string,
+	limits: DateLimits = {},
+	names?: DatePickerNames,
+	base: Date | null = null,
+): Date | (Date | null)[] | null | undefined => {
+	const value = text.trim()
+	if (!value) {
+		return null
+	}
+	const readOne = (part: string): Date | null => {
+		const date = parsePickerValue(part, mode, dateFormat, base, names)
+		return date && isAllowedDate(date, mode, limits) ? settle(date, mode) : null
+	}
+	if (mode.selectionMode === "single") {
+		return readOne(value) ?? undefined
+	}
+	if (mode.selectionMode === "multiple") {
+		return splitMultipleText(value, readOne)
+	}
+	const parts = value.split(/\s+-\s+|\s+-$/).map((part) => part.trim())
+	if (parts.length > 2) {
+		return undefined
+	}
+	const start = readOne(parts[0])
+	if (!start) {
+		return undefined
+	}
+	if (!parts[1]) {
+		return [start, null]
+	}
+	const end = readOne(parts[1])
+	if (!end || end.getTime() < start.getTime()) {
+		return undefined
+	}
+	return [start, end]
+}
+
+export const latestPickedDate =(next: Date | (Date | null)[] | null, previous: DatePickerModel, mode: DatePickerMode, dateFormat: string): Date | null => {
 	if (!Array.isArray(next)) {
 		return next
 	}

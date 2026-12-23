@@ -145,18 +145,21 @@ const locale = useLocaleStore()
 }
 
 :deep(.appointment-calendar .dp--menu-inner),
-:deep(.appointment-calendar .dp--instance-calendar) {
+:deep(.appointment-calendar .dp--instance-calendar),
+:deep(.appointment-calendar .dp--calendar),
+:deep(.appointment-calendar .dp--calendar > div) {
     width: 100%;
     padding: 0;
 }
 
-:deep(.appointment-calendar .dp--month-year-row) {
+:deep(.appointment-calendar .dp--header-wrap > .dp--month-year-wrap) {
     justify-content: center;
     gap: 1.5rem;
     margin-bottom: 0.5rem;
 }
 
-:deep(.appointment-calendar .dp--month-year-wrap) {
+:deep(.appointment-calendar .dp--month-year-wrap .dp--month-year-wrap) {
+    width: auto;
     flex: none;
     gap: 0.35rem;
 }
@@ -177,7 +180,7 @@ const locale = useLocaleStore()
     color: #64748b;
 }
 
-:deep(.appointment-calendar .dp--inner-nav:last-child) {
+:deep(.appointment-calendar .dp--arrow-btn-nav:last-child .dp--inner-nav) {
     color: var(--theme-color-0);
 }
 

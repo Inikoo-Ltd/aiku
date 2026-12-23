@@ -6,11 +6,13 @@ import {
 	formatPickerValue,
 	fromInternalValue,
 	isoDayToDate,
+	isAllowedDate,
 	isoToDate,
 	isSameModelValue,
 	latestPickedDate,
 	parsePickerDate,
 	parsePickerValue,
+	parseTypedModel,
 	toInternalValue,
 	type DatePickerMode,
 } from "../../resources/js/Composables/datePickerValue.ts"
@@ -193,4 +195,39 @@ test("a picker with a time keeps the exact moment the server sent", () => {
 		const shown = toInternalValue(sent, mode({ showTime: true }), "d M yy") as Date
 		assert.equal(shown.toISOString(), "2026-11-10T09:30:00.000Z", timeZone)
 	})
+})
+
+test("a typed range is read as start and end days in every time zone (QA, INI-777 row 8)", () => {
+	const range = mode({ selectionMode: "range" })
+	inEveryTimeZone((timeZone) => {
+		const typed = parseTypedModel("2026-03-10 - 2026-03-20", range, "yy-mm-dd") as Date[]
+		assert.deepEqual(typed.map(dateToIso), ["2026-03-10", "2026-03-20"], timeZone)
+		const open = parseTypedModel("10 Mar 2026 -", range, "d M yy") as (Date | null)[]
+		assert.deepEqual(open.map((date) => dateToIso(date)), ["2026-03-10", null], timeZone)
+		const months = parseTypedModel("02/2026 - 04/2026", mode({ selectionMode: "range", view: "month" }), "mm/yy") as Date[]
+		assert.deepEqual(months.map(dateToIso), ["2026-02-01", "2026-04-01"], timeZone)
+	})
+	assert.equal(parseTypedModel("", range, "yy-mm-dd"), null)
+	assert.equal(parseTypedModel("2026-03-20 - 2026-03-10", range, "yy-mm-dd"), undefined)
+	assert.equal(parseTypedModel("2026-03-10 - 2026-13-40", range, "yy-mm-dd"), undefined)
+	assert.equal(parseTypedModel("2026-03-10 - 2026-03-12 - 2026-03-14", range, "yy-mm-dd"), undefined)
+})
+
+test("several typed dates are read as a list, also when the format has a comma", () => {
+	const multiple = mode({ selectionMode: "multiple" })
+	assert.deepEqual((parseTypedModel("2026-03-10, 2026-03-12", multiple, "yy-mm-dd") as Date[]).map(dateToIso), ["2026-03-10", "2026-03-12"])
+	assert.deepEqual((parseTypedModel("Mar 10, 2026, Mar 12, 2026", multiple, "M d, yy") as Date[]).map(dateToIso), ["2026-03-10", "2026-03-12"])
+	assert.equal(parseTypedModel("2026-03-10, nonsense", multiple, "yy-mm-dd"), undefined)
+})
+
+test("a typed date outside the minimum, maximum or disabled dates is refused", () => {
+	const limits = { minDate: new Date(2026, 2, 5, 15), maxDate: new Date(2026, 2, 25), disabledDates: [new Date(2026, 2, 15)], disabledDays: [0] }
+	const range = mode({ selectionMode: "range" })
+	assert.deepEqual((parseTypedModel("2026-03-05 - 2026-03-25", range, "yy-mm-dd", limits) as Date[]).map(dateToIso), ["2026-03-05", "2026-03-25"])
+	assert.equal(parseTypedModel("2026-03-04 - 2026-03-10", range, "yy-mm-dd", limits), undefined)
+	assert.equal(parseTypedModel("2026-03-10 - 2026-03-26", range, "yy-mm-dd", limits), undefined)
+	assert.equal(parseTypedModel("2026-03-15 - 2026-03-20", range, "yy-mm-dd", limits), undefined)
+	assert.equal(parseTypedModel("2026-03-08 - 2026-03-20", range, "yy-mm-dd", limits), undefined)
+	assert.equal(isAllowedDate(new Date(2026, 2, 1), mode({ view: "month" }), limits), true)
+	assert.equal(isAllowedDate(new Date(2026, 1, 1), mode({ view: "month" }), limits), false)
 })
