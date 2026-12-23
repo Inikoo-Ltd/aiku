@@ -215,7 +215,7 @@ const statusClass = (segment: Segment) => {
 </script>
 
 <template>
-    <div class="relative isolate border-b border-gray-200">
+    <div class="relative isolate overflow-x-clip border-b border-gray-200">
     <div ref="scroller" class="overflow-x-auto px-4 py-3 [scrollbar-width:none] md:px-6 [&::-webkit-scrollbar]:hidden">
         <div v-if="phases.length > 1" class="mb-2 grid min-w-[56rem] gap-2" :style="gridStyle">
             <div v-for="phase in phases" :key="phase.key" class="truncate rounded bg-gray-100 px-2 py-0.5 text-center text-xs font-medium uppercase tracking-wide text-gray-600" :style="{ gridColumn: `span ${phase.span}` }">

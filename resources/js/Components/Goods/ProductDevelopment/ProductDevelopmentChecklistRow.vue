@@ -135,7 +135,7 @@ const firstError = computed(() => Object.values(errors.value)[0] ?? null)
 
                 <template v-if="mode === 'view'">
                     <div v-if="row.state === 'not_applicable'" class="mt-0.5 text-xs text-gray-500">{{ ctrans("N/A") }}: {{ row.na_reason }}</div>
-                    <div v-else-if="displayValue" class="mt-0.5 whitespace-pre-line text-gray-800">{{ displayValue }}</div>
+                    <div v-else-if="displayValue" class="mt-0.5 whitespace-pre-line break-words text-gray-800">{{ displayValue }}</div>
                     <div v-if="row.needs_supplier_product" class="mt-0.5 flex items-center gap-1 text-xs text-amber-700">
                         <FontAwesomeIcon icon="fal fa-link" fixed-width aria-hidden="true" />
                         {{ ctrans("Link a supplier product to this SKU first") }}

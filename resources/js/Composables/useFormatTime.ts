@@ -32,6 +32,8 @@ export const useFormatTime = (dateIso: string | Date | undefined, OptionsTime?: 
     let tempDateIso = OptionsTime?.keepTimezone
         ? new Date((typeof dateIso === 'string' ? dateIso : dateIso.toISOString()).replace('Z', ''))
         : new Date(dateIso)
+    const isDayWithoutTime = typeof dateIso === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateIso)
+    if (isDayWithoutTime) tempDateIso = parseISO(dateIso)
     if (isNaN(tempDateIso.getTime())) return '-'
     if (OptionsTime?.formatTime === 'short-datetime') return format(tempDateIso, 'EEE, dd MMM yy HH:mm', { locale: localesCode[tempLocaleCode] })
     if (OptionsTime?.formatTime === 'aiku') return format(tempDateIso, 'EEE, do MMM yy', { locale: localesCode[tempLocaleCode] })  // Sun, 1st Jan 23
