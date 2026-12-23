@@ -18,9 +18,16 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class StockFamiliesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
+    public function __construct(private readonly ?int $organisationId = null)
+    {
+    }
+
     public function query(): Relation|\Illuminate\Database\Eloquent\Builder|StockFamily|Builder
     {
-        return StockFamily::query();
+        return StockFamily::query()->when(
+            $this->organisationId,
+            fn ($query) => $query->whereHas('orgStockFamilies', fn ($query) => $query->where('organisation_id', $this->organisationId))
+        );
     }
 
     /** @var StockFamily $row */

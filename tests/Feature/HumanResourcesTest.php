@@ -237,6 +237,34 @@ test('can delete workplace', function (Workplace $workplace) {
     expect(Workplace::find($workplace->id))->toBeNull();
 })->depends('can store workplace');
 
+test('employees export has the employees of the organisation only', function () {
+    $employeeData = fn (string $alias) => [
+        ...Employee::factory()->definition(),
+        'worker_number'   => $alias,
+        'alias'           => $alias,
+        'type'            => EmployeeTypeEnum::EMPLOYEE,
+        'employment_type' => EmploymentTypeEnum::FULL_TIME,
+        'state'           => EmployeeStateEnum::WORKING,
+    ];
+
+    $otherOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code' => 'ex'.rand(1000, 9999),
+        'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+    ]);
+    $employee      = StoreEmployee::make()->action($this->organisation, $employeeData('exportown'.rand(100000, 999999)));
+    $otherEmployee = StoreEmployee::make()->action($otherOrganisation, $employeeData('exportother'.rand(100000, 999999)));
+
+    actingAs(createAdminGuest($this->group)->getUser());
+
+    $csv = get(route('grp.org.hr.employees.export', [$this->organisation->slug, 'type' => 'csv']))->assertOk()->getFile()->getContent();
+
+    expect($csv)->toContain('"'.$employee->worker_number.'"')
+        ->not->toContain('"'.$otherEmployee->worker_number.'"');
+
+    get(route('grp.org.hr.employees.export', [$this->organisation->slug, 'type' => 'xlsx']))->assertOk();
+});
+
 test('can store job position', function () {
     $modelData = [
         'code' => 'JP' . rand(1000, 9999),

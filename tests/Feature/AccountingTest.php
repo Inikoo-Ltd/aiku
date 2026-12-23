@@ -5429,3 +5429,26 @@ test('the reports index shows the cached report counts at once and refreshes the
         ->and($refreshed['intrastat_exports'])->not->toBe(7001)
         ->and($refreshed['packer_performance'])->not->toBe(7006);
 });
+
+test('invoices export has the invoices of the organisation only', function () {
+    $otherOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code' => 'ix'.rand(1000, 9999),
+        'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+    ]);
+    $otherShop    = StoreShop::run($otherOrganisation, Shop::factory()->definition());
+    $invoice      = StoreInvoice::make()->action(createCustomer($this->shop), Invoice::factory()->definition());
+    $otherInvoice = StoreInvoice::make()->action(createCustomer($otherShop), Invoice::factory()->definition());
+
+    DB::table('invoices')->where('id', $invoice->id)->update(['org_exchange' => 1.25, 'net_amount' => 101.5, 'total_amount' => 121.8, 'payment_amount' => 60.9]);
+
+    expect($otherInvoice->organisation_id)->toBe($otherOrganisation->id);
+
+    $csv = get(route('grp.org.accounting.invoices.export', [$this->organisation->slug, 'type' => 'csv']))->assertOk()->getFile()->getContent();
+
+    expect($csv)->toContain('"'.$invoice->slug.'"')
+        ->not->toContain('"'.$otherInvoice->slug.'"')
+        ->and(collect(explode("\n", $csv))->first(fn (string $line) => str_contains($line, '"'.$invoice->slug.'"')))->toMatch('/"1\.250*","101\.50?","121\.80?","60\.90?"/');
+
+    get(route('grp.org.accounting.invoices.export', [$this->organisation->slug, 'type' => 'xlsx']))->assertOk();
+});
