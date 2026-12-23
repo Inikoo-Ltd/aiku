@@ -1,4 +1,5 @@
 {
+    "Setting default terms": "Standaardvoorwaarden instellen",
     "Not available": "Niet beschikbaar",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} Bestelling :orders wacht in Shopify: vraag daar fulfilment aan en de bestelling komt bij AW binnen.|[2,*] De bestellingen :orders wachten in Shopify: vraag daar fulfilment aan en ze komen bij AW binnen.",
     "Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.": "Je winkel kon de productafbeeldingen niet opslaan, de map uploads is niet beschrijfbaar. Vraag je hostingprovider om de rechten van de WordPress-map uploads te herstellen en upload dit product daarna opnieuw.",

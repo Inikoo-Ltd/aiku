@@ -1,4 +1,5 @@
 {
+    "Setting default terms": "Задаване на условия по подразбиране",
     "Not available": "Не е налично",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} Поръчка :orders чака в Shopify: заявете изпълнението ѝ там и тя ще пристигне в AW.|[2,*] Поръчките :orders чакат в Shopify: заявете изпълнението им там и те ще пристигнат в AW.",
     "Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.": "Вашият магазин не можа да запази снимките на продукта, тъй като в папката му uploads не може да се записва. Помолете хостинг доставчика си да поправи правата на папката uploads на WordPress, след което качете този продукт отново.",

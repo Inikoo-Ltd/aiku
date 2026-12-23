@@ -118,7 +118,7 @@ const segmentsByKey = computed(() => Object.fromEntries(props.ribbon.segments.ma
 
 const journeyIcon = { agent: "fal fa-user-tie", supplier: "fal fa-industry-alt", partner: "fal fa-building" }
 
-const journeyLabel = { agent: ctrans("Agent"), supplier: ctrans("Direct supplier"), partner: ctrans("Inter-company") }
+const journeyLabel = computed(() => ({ agent: ctrans("Agent"), supplier: ctrans("Direct supplier"), partner: ctrans("Inter-company") }))
 
 const isCurrent = (segment: JourneySegment) => ["on_track", "at_risk", "overdue"].includes(segment.state)
 

@@ -1,4 +1,5 @@
 {
+    "Setting default terms": "Nastavitev privzetih pogojev",
     "Something went wrong on our side while sending this product, our team can see the technical details.": "Pri pošiljanju tega izdelka je šlo nekaj narobe na naši strani, naša ekipa vidi tehnične podrobnosti.",
     "The store timed out before answering (gateway timeout), it may be busy or too slow. Try again in a few minutes.": "Trgovina ni odgovorila pravočasno (gateway timeout), morda je zasedena ali prepočasna. Poskusite znova čez nekaj minut.",
     "The store answered with a web page instead of data, it may be down, in maintenance mode or blocking the connection.": "Trgovina je namesto podatkov vrnila spletno stran, morda ne deluje, je v vzdrževalnem načinu ali blokira povezavo.",

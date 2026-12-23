@@ -1,4 +1,5 @@
 {
+    "Setting default terms": "Postavljanje zadanih uvjeta",
     "Not available": "Nije dostupno",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} Narudžba :orders čeka u Shopify: tamo zatražite njezino ispunjenje i stići će u AW.|[2,*] Narudžbe :orders čekaju u Shopify: tamo zatražite njihovo ispunjenje i stići će u AW.",
     "Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.": "Vaša trgovina nije mogla spremiti slike proizvoda jer u njezinu mapu uploads nije moguće zapisivati. Zamolite svog pružatelja hostinga da popravi dopuštenja mape uploads u WordPressu, a zatim ponovno prenesite ovaj proizvod.",

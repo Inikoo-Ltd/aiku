@@ -1,4 +1,5 @@
 {
+    "Setting default terms": "Varsayılan koşulları belirleme",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} :orders numaralı sipariş Shopify'da bekliyor: oradan fulfillment talebi gönderin, sipariş AW'ye ulaşacaktır.|[2,*] :orders numaralı siparişler Shopify'da bekliyor: oradan fulfillment talebi gönderin, siparişler AW'ye ulaşacaktır.",
     "No new orders here": "Burada yeni sipariş yok",
     "This channel no longer takes new orders. The orders already here can still be finished.": "Bu kanal artık yeni sipariş almıyor. Buradaki mevcut siparişler yine de tamamlanabilir.",

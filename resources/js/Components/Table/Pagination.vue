@@ -120,7 +120,7 @@ import { routeType } from "@/types/route"
 import { ctrans } from '@/Composables/useTrans'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 
-const translations = getTranslations()
+const translations = computed(() => getTranslations())
 const locale = inject('locale', aikuLocaleStructure)
 
 const props = withDefaults(defineProps<{

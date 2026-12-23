@@ -1,4 +1,5 @@
 {
+    "Setting default terms": "Alapértelmezett feltételek beállítása",
     "Not available": "Nem elérhető",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} A(z) :orders rendelés a Shopifyban várakozik: kérje ott a teljesítését, és megérkezik az AW-hez.|[2,*] A(z) :orders rendelések a Shopifyban várakoznak: kérje ott a teljesítésüket, és megérkeznek az AW-hez.",
     "Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.": "Az áruháza nem tudta menteni a termékképeket, mert a feltöltési mappa nem írható. Kérje meg a tárhelyszolgáltatóját, hogy javítsa ki a WordPress feltöltési mappájának jogosultságait, majd töltse fel újra a terméket.",

@@ -13,7 +13,7 @@ import { computed } from "vue"
 import uniq from "lodash-es/uniq"
 import { getTranslations } from "./translations.js"
 
-const translations = getTranslations()
+const translations = computed(() => getTranslations())
 
 const props = withDefaults(defineProps<{
     dusk: string
