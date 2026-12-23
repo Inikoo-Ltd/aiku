@@ -1414,7 +1414,12 @@ test('iris side basket sends the customer credit balance', function () {
     $fetchBasket = \App\Actions\Iris\Basket\FetchIrisEcomBasket::make();
     (fn () => $this->shop = $order->shop)->call($fetchBasket);
 
-    expect((float) $fetchBasket->jsonResponse($order->refresh())['balance'])->toBe(25.5);
+    $sideBasket   = $fetchBasket->jsonResponse($order->refresh());
+    $productsLine = $sideBasket['order_summary'][0][0];
+
+    expect((float) $sideBasket['balance'])->toBe(25.5)
+        ->and($productsLine['label'])->toBe('Products')
+        ->and($productsLine['quantity'])->toBe(1);
 });
 
 test('department families list takes collection families only from active collections attached to the department', function () {

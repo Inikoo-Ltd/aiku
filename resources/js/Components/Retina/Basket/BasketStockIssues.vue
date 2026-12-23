@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { transChoice } from 'laravel-vue-i18n'
-import { ctrans } from '@/Composables/useTrans'
+import { ctransChoice, ctrans } from '@/Composables/useTrans'
 import { Link } from '@inertiajs/vue3'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faExclamationTriangle } from '@fas'
@@ -37,7 +36,7 @@ const locale = inject('locale', aikuLocaleStructure)
     <div v-if="stock_issues?.out_of_stock?.length" class="rounded border border-red-300 bg-red-50 text-red-700 px-4 py-3 text-sm space-y-1">
         <div class="font-semibold flex items-center gap-x-2">
             <FontAwesomeIcon icon="fas fa-exclamation-triangle" fixed-width aria-hidden="true" />
-            {{ transChoice(':count item is out of stock|:count items are out of stock', stock_issues.out_of_stock.length, { count: stock_issues.out_of_stock.length }) }}
+            {{ ctransChoice(':count product is out of stock|:count products are out of stock', stock_issues.out_of_stock.length) }}
         </div>
         <ul class="list-disc pl-5">
             <li v-for="line in stock_issues.out_of_stock" :key="line.transaction_id" class="flex flex-wrap items-center gap-x-2">
@@ -56,7 +55,7 @@ const locale = inject('locale', aikuLocaleStructure)
     <div v-if="stock_issues?.low_stock?.length" class="rounded border border-amber-300 bg-amber-50 text-amber-800 px-4 py-3 text-sm space-y-1">
         <div class="font-semibold flex items-center gap-x-2">
             <FontAwesomeIcon icon="fas fa-exclamation-triangle" fixed-width aria-hidden="true" />
-            {{ transChoice('Low stock on :count item|Low stock on :count items', stock_issues.low_stock.length, { count: stock_issues.low_stock.length }) }}
+            {{ ctransChoice('Low stock on :count product|Low stock on :count products', stock_issues.low_stock.length) }}
         </div>
         <ul class="list-disc pl-5">
             <li v-for="line in stock_issues.low_stock" :key="line.transaction_id">

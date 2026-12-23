@@ -7,7 +7,7 @@ import Icon from "@/Components/Icon.vue"
 import { inject } from "vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { GridProducts } from "@/Components/Product"
@@ -127,7 +127,7 @@ function orderRoute(order) {
                         </div>
 
                         <div class="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
-                            <span>{{ item.number_item_transactions }} {{ ctrans("products") }}</span>
+                            <span>{{ ctransChoice(":count product|:count products", item.number_item_transactions) }}</span>
 
                             <span>•</span>
 

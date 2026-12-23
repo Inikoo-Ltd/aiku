@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ctrans } from '@/Composables/useTrans'
+import { ctrans, ctransChoice } from '@/Composables/useTrans'
 import { basketSizeSuffix } from '@/Composables/useBasketSizeSuffix'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { debounce, get, set } from 'lodash-es'
@@ -404,7 +404,7 @@ onBeforeUnmount(() => window.removeEventListener('pageshow', onPageShow))
 
             <div class="flex items-start justify-between mb-1">
                 <div class="text-lg font-medium">
-                    {{ ctrans("Your Basket (:xxx items)", { xxx: layout.iris_variables?.cart_count ?? 0 }) }}
+                    {{ ctransChoice("Your Basket (:count product)|Your Basket (:count products)", layout.iris_variables?.cart_count ?? 0) }}
                 </div>
 
                 <div class="relative overflow-hidden">
