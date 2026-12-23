@@ -213,8 +213,12 @@
     <string name="verba_join">Entrar</string>
     <string name="verba_join_failed">Não foi possível entrar, tente mais tarde</string>
     <string name="verba_leave_failed">Não foi possível sair, tente mais tarde</string>
-    <string name="verba_leave_group">Sair do grupo</string>
-    <string name="verba_leave_group_question">Sair deste grupo? Você deixa de receber as mensagens até alguém o adicionar de novo.</string>
+    <string name="verba_leave_chat">Sair deste chat</string>
+    <string name="verba_leave_note_record">Deixa de receber as mensagens dele. Para voltar, abra o chat a partir do próprio registo.</string>
+    <string name="verba_leave_note">Deixa de receber as mensagens dele.</string>
+    <string name="verba_leave_note_group">Deixa de receber as mensagens. Ninguém pode voltar a adicioná-lo.</string>
+    <string name="verba_leave_note_open">Mantém as mensagens até agora e pode voltar a entrar a qualquer momento.</string>
+    <string name="verba_leave_note_invite">Mantém as mensagens até agora e só volta a entrar se for convidado novamente.</string>
     <string name="verba_left_group">Você saiu do grupo</string>
     <string name="verba_mute">Silenciar</string>
     <string name="verba_muted_label">Silenciado</string>

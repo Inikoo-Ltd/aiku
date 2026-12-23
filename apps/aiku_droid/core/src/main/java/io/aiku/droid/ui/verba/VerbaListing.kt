@@ -40,6 +40,7 @@ object VerbaListing {
 
     fun isSeparateDirect(channel: VerbaSlackChannel, peopleWithChat: Set<Long>, starred: Set<String>): Boolean = when {
         channel.isNotes || channel.otherUserId in peopleWithChat -> false
+        channel.isHidden -> channel.isUnread
         else -> !channel.isClosed || channel.starKey in starred || channel.isUnread
     }
 

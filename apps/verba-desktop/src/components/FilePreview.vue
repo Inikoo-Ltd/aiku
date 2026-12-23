@@ -2,13 +2,16 @@
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { fileBytes, viewableUrl } from "../api/media"
+import { copyImage } from "../state/copyImage"
 import { downloadFile } from "../state/downloads"
-import { faChevronLeft, faChevronRight, faDownload, faMinus, faPlus, faTimes } from "../icons"
+import { faChevronLeft, faChevronRight, faCopy, faDownload, faMinus, faPlus, faTimes } from "../icons"
 import { localeTag, t } from "../i18n"
 import { closePreview, extensionOf, preview, stepPreview, type PreviewItem } from "../state/preview"
+import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import VideoPlayer from "./VideoPlayer.vue"
 
+const PREVIEW_LAYER = 200
 const MAX_SCALE = 8
 const SHEET_ROWS = 2000
 const SHEET_COLUMNS = 100
@@ -171,6 +174,19 @@ async function load(current: PreviewItem | null) {
     }
 }
 
+const menuPoint = ref<{ x: number, y: number } | null>(null)
+
+function choose(action: () => void) {
+    menuPoint.value = null
+    action()
+}
+
+function copyPicture() {
+    if (item.value?.kind === "image") {
+        void copyImage(item.value.url)
+    }
+}
+
 function download() {
     if (item.value) {
         void downloadFile(item.value.url, item.value.name)
@@ -190,7 +206,13 @@ function keepLinksInside(event: MouseEvent) {
 }
 
 function onKey(event: KeyboardEvent) {
-    if (!item.value) {
+    if (!item.value || menuPoint.value) {
+        return
+    }
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "c" && item.value.kind === "image" && !window.getSelection()?.toString()) {
+        event.preventDefault()
+        event.stopPropagation()
+        copyPicture()
         return
     }
     const handled = ["Escape", "ArrowLeft", "ArrowRight", "+", "=", "-", "0"]
@@ -212,7 +234,10 @@ function onKey(event: KeyboardEvent) {
     }
 }
 
-watch(item, (current) => void load(current))
+watch(item, (current) => {
+    menuPoint.value = null
+    void load(current)
+})
 
 onMounted(() => window.addEventListener("keydown", onKey, true))
 onBeforeUnmount(() => {
@@ -235,6 +260,7 @@ onBeforeUnmount(() => {
                         <button type="button" class="percent" :title="t('Fit to screen')" @click="resetZoom">{{ zoomPercent }}%</button>
                         <button type="button" class="tool" :title="t('Zoom in')" :aria-label="t('Zoom in')" :disabled="scale >= 8" @click="zoomAt(scale * 1.25)"><Icon :icon="faPlus" /></button>
                     </div>
+                    <button v-if="item.kind === 'image' && imageSource" type="button" class="tool" :title="t('Copy image')" :aria-label="t('Copy image')" @click="copyPicture"><Icon :icon="faCopy" /></button>
                     <button type="button" class="download" @click="download"><Icon :icon="faDownload" /> {{ t("Download") }}</button>
                     <button type="button" class="tool" :title="t('Close')" :aria-label="t('Close')" @click="closePreview"><Icon :icon="faTimes" /></button>
                 </header>
@@ -261,6 +287,7 @@ onBeforeUnmount(() => {
                             :style="imageStyle"
                             draggable="false"
                             @load="measureFit"
+                            @contextmenu.prevent="menuPoint = { x: $event.clientX, y: $event.clientY }"
                             @dblclick="onDoubleClick"
                             @pointerdown="startDrag"
                             @pointermove="moveDrag"
@@ -283,6 +310,13 @@ onBeforeUnmount(() => {
                         <p v-if="isSheetCut" class="cut">{{ t("Showing the first :rows rows and :columns columns. Download the file to see all of it.", { rows: SHEET_ROWS.toLocaleString(localeTag()), columns: SHEET_COLUMNS }) }}</p>
                     </div>
                 </div>
+
+                <FloatingLayer v-if="menuPoint" :point="menuPoint" :above="PREVIEW_LAYER" @close="menuPoint = null">
+                    <div class="menu" role="menu">
+                        <button type="button" @click="choose(copyPicture)"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
+                        <button type="button" @click="choose(download)"><Icon :icon="faDownload" /> {{ t("Download") }}</button>
+                    </div>
+                </FloatingLayer>
 
                 <template v-if="preview.items.length > 1">
                     <button type="button" class="step previous" :aria-label="t('Previous file')" :title="t('Previous')" @click="stepPreview(-1)"><Icon :icon="faChevronLeft" /></button>
@@ -319,7 +353,7 @@ onBeforeUnmount(() => {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 14px;
+    padding: 10px 14px 10px var(--window-buttons-room, 14px);
     flex: none;
 }
 

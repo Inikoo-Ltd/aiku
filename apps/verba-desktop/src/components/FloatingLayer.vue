@@ -2,10 +2,10 @@
 import { nextTick, onBeforeUnmount, onMounted, ref } from "vue"
 import { claimLayer, releaseLayer } from "../desktop/layers"
 
-const props = defineProps<{ anchor?: HTMLElement | null, point?: { x: number, y: number } | null }>()
+const props = defineProps<{ anchor?: HTMLElement | null, point?: { x: number, y: number } | null, above?: number }>()
 const emit = defineEmits<{ close: [] }>()
 
-const layer = claimLayer()
+const layer = claimLayer() + (props.above ?? 0)
 const EDGE = 8
 const GAP = 4
 

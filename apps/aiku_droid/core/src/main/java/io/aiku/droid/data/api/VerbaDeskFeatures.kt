@@ -131,6 +131,8 @@ suspend fun VerbaClient.setMuted(ulid: String, isMuted: Boolean): GoodsOutResult
 suspend fun VerbaClient.setWatching(ulid: String, isWatching: Boolean): GoodsOutResult<Boolean> =
     postAs<VerbaWatchAnswer>("conversations/$ulid/watch", buildJsonObject { put("is_watching", isWatching) }).map { it.isWatching }
 
+suspend fun VerbaClient.archiveSlackDirect(channelId: Long): GoodsOutResult<Unit> = send("slack/$channelId/archive")
+
 suspend fun VerbaClient.archive(ulid: String): GoodsOutResult<Unit> = send("conversations/$ulid/archive")
 
 suspend fun VerbaClient.openChannels(): GoodsOutResult<List<VerbaOpenChannel>> = getAs<VerbaOpenChannels>("open-channels").map { it.data }

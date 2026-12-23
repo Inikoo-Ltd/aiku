@@ -68,6 +68,7 @@ data class VerbaConversation(
     @SerialName("is_muted") val isMuted: Boolean = false,
     @SerialName("is_watching") val isWatching: Boolean = false,
     @SerialName("can_invite") val canInvite: Boolean = false,
+    @SerialName("can_leave") val canLeave: Boolean? = null,
     @SerialName("is_alerts_feed") val isAlertsFeed: Boolean = false,
     @SerialName("pinned_count") val pinnedCount: Int? = null,
     val team: VerbaTeam? = null,
@@ -362,6 +363,7 @@ data class VerbaSlackChannel(
     @SerialName("direct_type") val directType: String? = null,
     @SerialName("is_notes") val isNotes: Boolean = false,
     @SerialName("is_closed") val isClosed: Boolean = false,
+    @SerialName("is_hidden") val isHidden: Boolean = false,
     @SerialName("is_muted") val isMuted: Boolean = false,
     @SerialName("counts_mentions") val countsMentions: Boolean = true,
 ) {

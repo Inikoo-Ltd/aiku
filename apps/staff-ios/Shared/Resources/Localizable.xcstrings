@@ -529630,6 +529630,691 @@
         }
       }
     },
+    "You stop getting its messages. Open the chat from the record itself to come back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Спирате да получавате съобщенията му. За да се върнете, отворете чата от самия запис."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Přestanete dostávat jeho zprávy. Vrátíte se otevřením chatu přímo ze záznamu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du erhältst seine Nachrichten nicht mehr. Öffne den Chat direkt aus dem Datensatz, um zurückzukommen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dejas de recibir sus mensajes. Para volver, abre el chat desde el propio registro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous ne recevez plus ses messages. Pour revenir, ouvrez le chat depuis la fiche elle-même."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपको इसके संदेश मिलना बंद हो जाएँगे। वापस आने के लिए चैट को उसी रिकॉर्ड से खोलें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Više nećete primati njegove poruke. Za povratak otvorite chat iz samog zapisa."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nem kapod meg többé az üzeneteit. A visszatéréshez nyisd meg a csevegést magából a rekordból."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anda berhenti menerima pesannya. Untuk kembali, buka chat dari datanya langsung."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Non ricevi più i suoi messaggi. Per tornare, apri la chat dalla scheda stessa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このチャットのメッセージは届かなくなります。戻るには、元の記録からチャットを開いてください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jūs vairs nesaņemsiet tās ziņojumus. Lai atgrieztos, atveriet tērzēšanu no paša ieraksta."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ। फर्कन, त्यही रेकर्डबाट च्याट खोल्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Je krijgt de berichten ervan niet meer. Open de chat vanuit het record zelf om terug te komen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Przestaniesz otrzymywać wiadomości z tego czatu. Aby wrócić, otwórz czat z samego rekordu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deixa de receber as mensagens dele. Para voltar, abra o chat a partir do próprio registo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nu mai primești mesajele lui. Ca să revii, deschide chatul chiar din înregistrare."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prestanete dostávať jeho správy. Vrátite sa otvorením chatu priamo zo záznamu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du får inte längre dess meddelanden. Öppna chatten från själva posten för att komma tillbaka."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mesajlarını artık almazsınız. Geri dönmek için sohbeti kaydın kendisinden açın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви більше не отримуватимете його повідомлень. Щоб повернутися, відкрийте чат із самого запису."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "你将不再收到其消息。要返回，请从该记录中打开聊天。"
+          }
+        }
+      }
+    },
+    "You stop getting its messages.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Спирате да получавате съобщенията му."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Přestanete dostávat jeho zprávy."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du erhältst seine Nachrichten nicht mehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dejas de recibir sus mensajes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous ne recevez plus ses messages."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपको इसके संदेश मिलना बंद हो जाएँगे।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Više nećete primati njegove poruke."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nem kapod meg többé az üzeneteit."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anda berhenti menerima pesannya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Non ricevi più i suoi messaggi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このチャットのメッセージは届かなくなります。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jūs vairs nesaņemsiet tās ziņojumus."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Je krijgt de berichten ervan niet meer."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Przestaniesz otrzymywać wiadomości z tego czatu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deixa de receber as mensagens dele."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nu mai primești mesajele lui."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prestanete dostávať jeho správy."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du får inte längre dess meddelanden."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mesajlarını artık almazsınız."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви більше не отримуватимете його повідомлень."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "你将不再收到其消息。"
+          }
+        }
+      }
+    },
+    "You stop getting its messages. Nobody can add you back.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Спираш да получаваш съобщенията му. Никой не може да те добави отново."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Přestanete dostávat jeho zprávy. Nikdo vás nemůže přidat zpět."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du erhältst keine Nachrichten mehr daraus. Niemand kann dich wieder hinzufügen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dejas de recibir sus mensajes. Nadie puede volver a añadirte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous ne recevez plus ses messages. Personne ne peut vous y ajouter à nouveau."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपको इसके संदेश मिलना बंद हो जाएंगे। कोई आपको वापस नहीं जोड़ सकता।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Više ne primate njegove poruke. Nitko vas ne može ponovno dodati."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nem kapod meg többé az üzeneteit. Senki sem tud visszavenni."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anda berhenti menerima pesannya. Tidak ada yang bisa menambahkan Anda lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Non ricevi più i suoi messaggi. Nessuno può aggiungerti di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このチャットのメッセージは届かなくなります。誰もあなたを再び追加できません。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tu vairs nesaņemsi tā ziņas. Neviens nevar tevi pievienot atpakaļ."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुन्छ। कसैले तपाईंलाई फेरि थप्न सक्दैन।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Je krijgt de berichten niet meer. Niemand kan je weer toevoegen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Przestajesz otrzymywać wiadomości z tego czatu. Nikt nie może dodać Cię ponownie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deixa de receber as mensagens. Ninguém pode voltar a adicioná-lo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prestanete dostávať jeho správy. Nikto vás nemôže pridať späť."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du får inte längre dess meddelanden. Ingen kan lägga till dig igen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви більше не отримуватимете його повідомлень. Ніхто не зможе додати вас знову."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "你将不再收到它的消息。没有人能重新添加你。"
+          }
+        }
+      }
+    },
+    "You keep the messages up to now and can join again at any time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Запазвате съобщенията дотук и можете да се присъедините отново по всяко време."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dosavadní zprávy si ponecháte a znovu se můžete připojit kdykoli."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sie behalten die bisherigen Nachrichten und können jederzeit wieder beitreten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conserva los mensajes hasta ahora y puede volver a unirse en cualquier momento."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous gardez les messages jusqu'à présent et pouvez revenir à tout moment."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अब तक के संदेश आपके पास रहेंगे और आप कभी भी फिर से जुड़ सकते हैं।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zadržavate dosadašnje poruke i možete se ponovno pridružiti u bilo kojem trenutku."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az eddigi üzeneteket megtartja, és bármikor újra csatlakozhat."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anda tetap memiliki pesan sampai sekarang dan dapat bergabung lagi kapan saja."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conserva i messaggi fino a ora e può unirsi di nuovo in qualsiasi momento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "これまでのメッセージは残ります。いつでも再参加できます。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jums paliek ziņojumi līdz šim brīdim, un jūs varat pievienoties vēlreiz jebkurā laikā."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अहिलेसम्मका सन्देशहरू तपाईंसँग रहन्छन् र तपाईं जुनसुकै बेला फेरि सामेल हुन सक्नुहुन्छ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "U houdt de berichten tot nu toe en kunt op elk moment weer lid worden."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zachowujesz dotychczasowe wiadomości i możesz dołączyć ponownie w dowolnym momencie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mantém as mensagens até agora e pode voltar a entrar a qualquer momento."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Păstrați mesajele de până acum și vă puteți alătura din nou oricând."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Správy doteraz si ponechávate a môžete sa kedykoľvek znova pripojiť."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du behåller meddelandena fram till nu och kan gå med igen när som helst."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Şimdiye kadarki mesajları saklarsınız ve istediğiniz zaman yeniden katılabilirsiniz."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви зберігаєте повідомлення до цього моменту й можете приєднатися знову будь-коли."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您保留到目前为止的消息，并可随时再次加入。"
+          }
+        }
+      }
+    },
+    "You keep the messages up to now and get back in only if invited again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Запазвате съобщенията дотук и можете да се върнете само с нова покана."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dosavadní zprávy si ponecháte a vrátíte se jen po novém pozvání."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sie behalten die bisherigen Nachrichten und kommen nur mit einer neuen Einladung wieder hinein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conserva los mensajes hasta ahora y solo puede volver a entrar si lo invitan de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous gardez les messages jusqu'à présent et ne revenez que si vous êtes invité à nouveau."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अब तक के संदेश आपके पास रहेंगे और आप फिर से आमंत्रित होने पर ही वापस आ सकेंगे।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zadržavate dosadašnje poruke i vraćate se samo ako vas netko ponovno pozove."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Az eddigi üzeneteket megtartja, és csak újabb meghívással térhet vissza."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anda tetap memiliki pesan sampai sekarang dan hanya bisa masuk lagi jika diundang kembali."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Conserva i messaggi fino a ora e rientra solo se viene invitato di nuovo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "これまでのメッセージは残ります。再度招待された場合のみ戻れます。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jums paliek ziņojumi līdz šim brīdim, un jūs varat atgriezties tikai tad, ja jūs uzaicina vēlreiz."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अहिलेसम्मका सन्देशहरू तपाईंसँग रहन्छन् र फेरि निम्तो दिइएमा मात्र तपाईं फर्कन सक्नुहुन्छ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "U houdt de berichten tot nu toe en komt alleen terug als u opnieuw wordt uitgenodigd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zachowujesz dotychczasowe wiadomości i wrócisz tylko po ponownym zaproszeniu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mantém as mensagens até agora e só volta a entrar se for convidado novamente."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Păstrați mesajele de până acum și puteți reveni doar dacă sunteți invitat din nou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Správy doteraz si ponechávate a späť sa dostanete, iba ak vás znova pozvú."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du behåller meddelandena fram till nu och kommer bara tillbaka om du bjuds in igen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Şimdiye kadarki mesajları saklarsınız ve yalnızca yeniden davet edilirseniz geri dönebilirsiniz."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви зберігаєте повідомлення до цього моменту, а повернутися зможете, лише якщо вас запросять знову."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您保留到目前为止的消息，只有再次受邀才能重新加入。"
+          }
+        }
+      }
+    },
     "You stop getting its messages. Someone in it can add you again.": {
       "extractionState": "manual",
       "localizations": {

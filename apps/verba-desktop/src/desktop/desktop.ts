@@ -1,4 +1,5 @@
 import { t } from "../i18n"
+import { isMac } from "./platform"
 import { playSound, SOUNDS, soundKeyOf, useOutputDevice, type SoundKey } from "./sound"
 import { invoke } from "@tauri-apps/api/core"
 import { listen } from "@tauri-apps/api/event"
@@ -64,7 +65,6 @@ export const microphoneOptions = () => ({
 watch(() => devicePreferences.speakerId, (speakerId) => void useOutputDevice(speakerId), { immediate: true })
 export const isWindowFocused = ref(true)
 
-const IS_MAC = navigator.userAgent.includes("Mac")
 const POPUP_FOLLOWED_WITHIN_MS = 8000
 
 let lastPopup: { chat: unknown, shownAt: number } | null = null
@@ -102,7 +102,7 @@ function followPopup(chat: unknown) {
 }
 
 function followPopupOnMacFocus() {
-    if (IS_MAC && lastPopup && Date.now() - lastPopup.shownAt < POPUP_FOLLOWED_WITHIN_MS) {
+    if (isMac && lastPopup && Date.now() - lastPopup.shownAt < POPUP_FOLLOWED_WITHIN_MS) {
         followPopup(lastPopup.chat)
     }
     lastPopup = null

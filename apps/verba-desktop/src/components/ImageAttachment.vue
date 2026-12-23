@@ -10,7 +10,7 @@ const emit = defineEmits<{ open: [] }>()
 </script>
 
 <template>
-    <div class="image-attachment">
+    <div class="image-attachment" :data-picture-url="url">
         <button type="button" class="open" :aria-label="t('Open :name', { name })" @click="emit('open')"><SignedMedia :url="thumbnailUrl || url" kind="image" :alt="name" /></button>
         <button type="button" class="download" :title="t('Download')" :aria-label="t('Download :name', { name })" @click="downloadFile(url, name)"><Icon :icon="faDownload" /></button>
     </div>

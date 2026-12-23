@@ -1,7 +1,9 @@
+import { LogicalPosition } from "@tauri-apps/api/dpi"
 import { emitTo, listen } from "@tauri-apps/api/event"
 import { currentMonitor, getCurrentWindow, primaryMonitor } from "@tauri-apps/api/window"
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow"
 import { reactive } from "vue"
+import { isMac } from "./platform"
 import type { CallKind, StaffCall } from "../api/calls"
 import { phrase, t } from "../i18n"
 
@@ -51,7 +53,7 @@ const callWindowOptions = {
     minWidth: 560,
     minHeight: 400,
     center: true,
-    decorations: false,
+    ...(isMac ? { decorations: true, titleBarStyle: "overlay" as const, hiddenTitle: true, trafficLightPosition: new LogicalPosition(14, 24) } : { decorations: false }),
     visible: false,
 }
 

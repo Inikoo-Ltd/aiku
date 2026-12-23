@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { emitTo } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
+import { isMac } from "../desktop/platform"
 import { enterMiniWindow, isMini, leaveMiniWindow, listenForRestore } from "../desktop/miniWindow"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { allowScreenShareInCall, decideGuest, handOverHost, inviteToCall, lockCall, muteAllInCall, muteInCall, removeFromCall, startRecording, stopRecording, type StaffCall } from "../api/calls"
@@ -30,6 +31,7 @@ import {
     faPlay,
     faPhone,
     faPhoneSlash,
+    faPictureInPicture,
     faThLarge,
     faTimes,
     faUnlock,
@@ -205,7 +207,7 @@ async function minimise() {
     isFocusMenuOpen.value = false
     isConnectionOpen.value = false
     panel.value = null
-    await enterMiniWindow()
+    await enterMiniWindow(() => !!active.value)
 }
 
 const backToFullCall = () => (isOwnWindow ? leaveMiniWindow() : Promise.resolve())
@@ -748,7 +750,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <span class="live-dot" /> {{ t(":title · :count in the call · Back to the call", { title, count: active.people.length }) }}
     </button>
 
-    <section v-if="active && isMini" class="mini" :aria-label="t('Call')" @dblclick="backToFullCall">
+    <section v-if="active && isMini" class="mini" :class="{ mac: isMac }" :aria-label="t('Call')" @dblclick="backToFullCall">
         <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :is-host="isHostPerson(stageTile.person)" :is-host-muted="isHostMuted(stageTile.person)" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="mini-stage">
             <template v-if="stageTile.isScreen">
                 <svg class="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -768,7 +770,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         </div>
     </section>
 
-    <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
+    <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow, mac: isMac && isOwnWindow }" :aria-label="t('Call')">
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
             <strong class="call-title" :title="title">{{ headerTitle }}</strong>
             <span class="spacer" />
@@ -780,8 +782,9 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <button type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
             <button v-if="call?.meeting_url && isHost" type="button" class="head-button" :title="call?.meeting_locked ? t('Locked: nobody new can ask to join. Colleagues can still join.') : t('Lock the meeting: guests who are waiting are turned away and nobody new can ask to join. Colleagues can still join.')" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
             <div class="window-buttons" :class="{ flush: isOwnWindow }">
-                <button type="button" class="window-button" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg></button>
-                <template v-if="isOwnWindow">
+                <button v-if="isMac && isOwnWindow" type="button" class="head-button" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><Icon :icon="faPictureInPicture" /></button>
+                <button v-else type="button" class="window-button" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg></button>
+                <template v-if="isOwnWindow && !isMac">
                     <button type="button" class="window-button" :aria-label="t('Maximise')" :title="t('Maximise')" @click="appWindow.toggleMaximize()"><svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" rx="1.2" /></svg></button>
                     <button type="button" class="window-button close" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.8 0.8l8.4 8.4M9.2 0.8l-8.4 8.4" /></svg></button>
                 </template>
@@ -1383,6 +1386,15 @@ header > .focus-picker {
     font-weight: 700;
     background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
     cursor: move;
+}
+
+.mac .mini-top,
+.mac.call.own header {
+    padding-left: var(--window-buttons-room, 80px);
+}
+
+.mac .window-buttons {
+    align-items: center;
 }
 
 .mini-live {

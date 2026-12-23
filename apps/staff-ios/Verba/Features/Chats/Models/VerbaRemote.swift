@@ -147,6 +147,7 @@ enum VerbaRemote {
             pinnedCount: conversation.pinnedCount ?? 0,
             canInvite: conversation.canInvite ?? false,
             canManage: conversation.canManage ?? false,
+            canLeave: conversation.canLeave ?? false,
             creatorID: conversation.creatorId.map(identity.local),
             membersCanInvite: conversation.membersCanInvite,
             imageURL: conversation.image?["original_2x"]?.string ?? conversation.image?["original"]?.string,
@@ -163,6 +164,7 @@ enum VerbaRemote {
                 }
             }
         )
+        chat.opensFromRecord = conversation.contextType.map { VerbaOpsJoin.recordsThatOpenTheirChat.contains($0) } ?? false
         chat.isWorkChat = conversation.contextType.map { VerbaOpsJoin.workContexts.contains($0) } ?? false
         chat.badge = conversation.badgeCount ?? (chat.countsEveryMessage ? chat.unread : chat.hasMention ? 1 : 0)
         chat.lastMessageAt = date(conversation.lastMessageAt)
@@ -194,12 +196,15 @@ enum VerbaRemote {
             kind: .slackDirect,
             unread: channel.unreadCount ?? 0,
             hasMention: (channel.unreadMentions ?? 0) > 0,
+            isMuted: channel.isMuted ?? false,
             isStarred: starred.contains("slack-\(channel.id)"),
             topic: channel.workspace,
             slackChannelID: channel.id,
             otherPersonID: channel.otherUserId.map(identity.local),
             badge: channel.unreadCount ?? 0,
-            isInList: channel.isClosed != true
+            isInList: channel.isClosed != true,
+            isHidden: channel.isHidden ?? false,
+            isNotes: channel.isNotes ?? false
         )
     }
 

@@ -1371,5 +1371,10 @@
     "Mute all": "Изключи микрофона на всички",
     "Muted by the host": "Изключен от домакина",
     "The host muted you.": "Домакинът изключи микрофона ви.",
-    "Mark calls as seen": "Отбележи разговорите като видени"
+    "Mark calls as seen": "Отбележи разговорите като видени",
+    "You stop getting its messages.": "Спирате да получавате съобщенията му.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Спирате да получавате съобщенията му. За да се върнете, отворете чата от самия запис.",
+    "Image copied": "Изображението е копирано",
+    "Could not copy the image": "Изображението не можа да бъде копирано",
+    "You stop getting its messages. Nobody can add you back.": "Спираш да получаваш съобщенията му. Никой не може да те добави отново."
 }

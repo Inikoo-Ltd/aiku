@@ -213,8 +213,12 @@
     <string name="verba_join">Intră</string>
     <string name="verba_join_failed">Nu s-a putut intra, încearcă mai târziu</string>
     <string name="verba_leave_failed">Nu s-a putut ieși, încearcă mai târziu</string>
-    <string name="verba_leave_group">Ieși din grup</string>
-    <string name="verba_leave_group_question">Ieși din acest grup? Nu vei mai primi mesajele lui până nu te adaugă cineva din nou.</string>
+    <string name="verba_leave_chat">Părăsește acest chat</string>
+    <string name="verba_leave_note_record">Nu mai primești mesajele lui. Ca să revii, deschide chatul chiar din înregistrare.</string>
+    <string name="verba_leave_note">Nu mai primești mesajele lui.</string>
+    <string name="verba_leave_note_group">Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou.</string>
+    <string name="verba_leave_note_open">Păstrați mesajele de până acum și vă puteți alătura din nou oricând.</string>
+    <string name="verba_leave_note_invite">Păstrați mesajele de până acum și puteți reveni doar dacă sunteți invitat din nou.</string>
     <string name="verba_left_group">Ai ieșit din grup</string>
     <string name="verba_mute">Dezactivează sunetul</string>
     <string name="verba_muted_label">Fără sunet</string>

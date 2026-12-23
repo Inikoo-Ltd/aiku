@@ -211,8 +211,12 @@
     <string name="verba_join">Lid worden</string>
     <string name="verba_join_failed">Lid worden mislukt, probeer het later opnieuw</string>
     <string name="verba_leave_failed">Verlaten mislukt, probeer het later opnieuw</string>
-    <string name="verba_leave_group">Groep verlaten</string>
-    <string name="verba_leave_group_question">Deze groep verlaten? Je krijgt geen berichten meer tot iemand je weer toevoegt.</string>
+    <string name="verba_leave_chat">Deze chat verlaten</string>
+    <string name="verba_leave_note_record">Je krijgt de berichten ervan niet meer. Open de chat vanuit het record zelf om terug te komen.</string>
+    <string name="verba_leave_note">Je krijgt de berichten ervan niet meer.</string>
+    <string name="verba_leave_note_group">Je krijgt de berichten niet meer. Niemand kan je weer toevoegen.</string>
+    <string name="verba_leave_note_open">U houdt de berichten tot nu toe en kunt op elk moment weer lid worden.</string>
+    <string name="verba_leave_note_invite">U houdt de berichten tot nu toe en komt alleen terug als u opnieuw wordt uitgenodigd.</string>
     <string name="verba_left_group">Je hebt de groep verlaten</string>
     <string name="verba_mute">Dempen</string>
     <string name="verba_muted_label">Gedempt</string>

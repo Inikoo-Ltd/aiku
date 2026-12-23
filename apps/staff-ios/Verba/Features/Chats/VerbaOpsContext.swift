@@ -10,6 +10,7 @@ struct VerbaChatTask: Hashable, Sendable {
 }
 
 struct VerbaOpsJoin: Hashable, Sendable {
+    static let recordsThatOpenTheirChat: Set<String> = ["Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote"]
     static let workContexts: Set<String> = ["StaffTask", "Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "Ticket"]
 
     let isClosed: Bool

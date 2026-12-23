@@ -211,8 +211,12 @@
     <string name="verba_join">जुड़ें</string>
     <string name="verba_join_failed">जुड़ नहीं सके, बाद में फिर कोशिश करें</string>
     <string name="verba_leave_failed">छोड़ नहीं सके, बाद में फिर कोशिश करें</string>
-    <string name="verba_leave_group">समूह छोड़ें</string>
-    <string name="verba_leave_group_question">यह समूह छोड़ें? जब तक कोई आपको फिर न जोड़े, आपको इसके संदेश नहीं मिलेंगे।</string>
+    <string name="verba_leave_chat">यह चैट छोड़ें</string>
+    <string name="verba_leave_note_record">आपको इसके संदेश मिलना बंद हो जाएँगे। वापस आने के लिए चैट को उसी रिकॉर्ड से खोलें।</string>
+    <string name="verba_leave_note">आपको इसके संदेश मिलना बंद हो जाएँगे।</string>
+    <string name="verba_leave_note_group">आपको इसके संदेश मिलना बंद हो जाएंगे। कोई आपको वापस नहीं जोड़ सकता।</string>
+    <string name="verba_leave_note_open">अब तक के संदेश आपके पास रहेंगे और आप कभी भी फिर से जुड़ सकते हैं।</string>
+    <string name="verba_leave_note_invite">अब तक के संदेश आपके पास रहेंगे और आप फिर से आमंत्रित होने पर ही वापस आ सकेंगे।</string>
     <string name="verba_left_group">आपने समूह छोड़ दिया</string>
     <string name="verba_mute">म्यूट करें</string>
     <string name="verba_muted_label">म्यूट</string>

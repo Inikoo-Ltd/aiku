@@ -1411,5 +1411,10 @@
     "Mute all": "Utišaj vse",
     "Muted by the host": "Utišal gostitelj",
     "The host muted you.": "Gostitelj vam je izklopil mikrofon.",
-    "Mark calls as seen": "Označi klice kot videne"
+    "Mark calls as seen": "Označi klice kot videne",
+    "You stop getting its messages.": "Njegovih sporočil ne boste več prejemali.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Njegovih sporočil ne boste več prejemali. Za vrnitev odprite klepet iz samega zapisa.",
+    "Image copied": "Slika je kopirana",
+    "Could not copy the image": "Slike ni bilo mogoče kopirati",
+    "You stop getting its messages. Nobody can add you back.": "Njegovih sporočil ne boste več prejemali. Nihče vas ne more znova dodati."
 }
