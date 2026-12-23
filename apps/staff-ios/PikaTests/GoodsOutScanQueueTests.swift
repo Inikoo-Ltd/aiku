@@ -35,6 +35,7 @@ private func decodeScan<T: Decodable>(_ type: T.Type, _ json: String) throws -> 
 
 private let scanNoteJSON = """
 {"id": 501, "reference": "AR501", "state": "handling", "allow_actions": true,
+ "settings": {"allow_scan_to_pick": true},
  "lines": [
    {"id": 11, "quantity_required": 2, "quantity_picked": 0, "quantity_to_pick": 2, "barcodes": ["5001"], "org_stock": {"code": "SKO-1"}},
    {"id": 12, "quantity_required": 1, "quantity_picked": 0, "quantity_to_pick": 1, "barcodes": ["5002"], "org_stock": {"code": "SKO-2"}}

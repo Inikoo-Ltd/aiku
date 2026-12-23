@@ -82,7 +82,7 @@ private func pickingStore(calls: PickingScanCalls, pickAndPack: Bool = true) thr
     let store = GoodsOutStore(service: service, now: { GoodsOutDateFormat.date(day: 11, hour: 10, minute: 0) })
     store.configure(
         userID: 7,
-        warehouse: try decodeNote(MobileWarehouse.self, #"{"id": 4, "code": "PAR", "name": "Paris", "organisation": {"id": 1, "name": "AW"}, "can": {"view_locations": true, "view_goods_out": true, "pick_and_pack": \#(pickAndPack), "supervise_goods_out": false}}"#),
+        warehouse: try decodeNote(MobileWarehouse.self, #"{"id": 4, "code": "PAR", "name": "Paris", "organisation": {"id": 1, "name": "AW"}, "can": {"view_locations": true, "edit_locations": false, "view_goods_out": true, "pick_and_pack": \#(pickAndPack), "supervise_goods_out": false}}"#),
         currentUser: "Artha"
     )
     store.store(try decodeNote(GoodsOutDeliveryNoteDTO.self, json))
