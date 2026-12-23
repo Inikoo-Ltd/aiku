@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Shopify\Product;
 
+use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
 use App\Models\Dropshipping\Portfolio;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -31,10 +32,12 @@ class SetShopifyPortfolioPriceManagement
 
         $portfolio->markShopifyPriceManagedByUs($managedByUs);
 
-        if (!$managedByUs) {
-            return [true, ''];
+        [$done, $message] = $managedByUs ? UpdateShopifyProductVariant::run($portfolio->refresh()) : [true, ''];
+
+        if ($done) {
+            UpdateAndUploadRetinaPortfolioToCurrentChannel::recordPriceRefusal($portfolio, null);
         }
 
-        return UpdateShopifyProductVariant::run($portfolio->refresh());
+        return [$done, $message];
     }
 }

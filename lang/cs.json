@@ -21621,6 +21621,8 @@
     "The selected inserts and their files that will be printed with this order": "Vybrané přílohy a jejich soubory, které budou vytištěny s touto objednávkou",
     "The selected leave status is invalid.": "Vybraný stav dovolené je neplatný.",
     "The selected leave type is invalid.": "Vybraný typ dovolené je neplatný.",
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "Vybrané produkty si ponechávají cenu na :platform beze změny. Cenu neaktualizujeme, a to ani v případě změny doporučené maloobchodní ceny.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "Počet produktů aktualizovaných na pozadí: :count, přibližně jeden za sekundu. Každá nová cena se zobrazí v sekci Moje produkty, jakmile bude hotová.",
     "The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.": "Vybrané produkty si ponechávají cenu na eBay beze změny. Cenu neaktualizujeme, a to ani v případě změny doporučené maloobchodní ceny.",
     "The selected redirect webpage does not belong to this website": "Vybraná webová stránka přesměrování nepatří k tomuto webu.",
     "The server answered in :seconds s": "Server odpověděl za :seconds s",

@@ -9753,6 +9753,8 @@
     "The selected export format is invalid.": "Il formato di esportazione selezionato non è valido.",
     "The selected leave status is invalid.": "Lo stato di congedo selezionato non è valido.",
     "The selected leave type is invalid.": "Il tipo di congedo selezionato non è valido.",
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "I prodotti selezionati manterranno il prezzo attuale su :platform. Non lo aggiorneremo, nemmeno quando cambia l'RRP.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": ":count prodotti sono in fase di aggiornamento in background, circa uno al secondo. Ogni nuovo prezzo compare in I miei prodotti non appena è pronto.",
     "The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.": "I prodotti selezionati manterranno il prezzo attuale su eBay. Non lo aggiorneremo, nemmeno quando cambia l'RRP.",
     "The selected redirect webpage does not belong to this website": "La pagina web di reindirizzamento selezionata non appartiene a questo sito web",
     "The server could not upload the file (error :status). Try again later.": "Il server non ha potuto caricare il file (errore :status). Riprovi più tardi.",

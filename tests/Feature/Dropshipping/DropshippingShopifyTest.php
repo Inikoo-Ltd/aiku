@@ -1283,16 +1283,20 @@ test('matching with the price managed by us sends our price to the merchant vari
         ]]]]),
     ]);
 
+    $portfolio->update(['data' => ['price_refusal' => 'old refusal']]);
     MatchPortfolioToCurrentShopifyProduct::run($portfolio->refresh(), ['shopify_product_id' => 'gid://shopify/Product/7800', 'manage_price' => true]);
     $portfolio->refresh();
 
     expect($portfolio->isShopifyVariantAdopted())->toBeTrue()
         ->and($portfolio->isShopifyPriceManagedByUs())->toBeTrue()
+        ->and($portfolio->data)->not->toHaveKey('price_refusal')
         ->and(ShopifyFake::calls('ProductVariantsList'))->toBeEmpty()
         ->and(ShopifyFake::calls('ProductVariantsBulkUpdate'))->toHaveCount(1)
         ->and(ShopifyFake::calls('ProductVariantsBulkUpdate')[0]['variables']['variants'][0])->toBe(['id' => 'gid://shopify/ProductVariant/8801', 'price' => '12']);
 
+    $portfolio->update(['data' => array_merge($portfolio->data ?? [], ['price_refusal' => 'old refusal'])]);
     [$switchedOff] = SetShopifyPortfolioPriceManagement::run($portfolio, false);
+    expect($portfolio->refresh()->data)->not->toHaveKey('price_refusal');
     [$priced]      = UpdateShopifyProductVariant::run($portfolio->refresh());
 
     expect($switchedOff)->toBeTrue()
@@ -1507,7 +1511,7 @@ test('a queued bulk price shopify refuses shows on the connected product in My P
     expect(ShopifyFake::calls('ProductVariantsBulkUpdate'))->toHaveCount(1)
         ->and((float) $portfolio->customer_price)->toBe(round($this->product->refresh()->dropshippingBasePrice() + 5, 2))
         ->and($portfolio->platform_status)->toBeTrue()
-        ->and(myProductsRowOf($portfolio)['message'])->toStartWith('Saved, but Shopify did not accept the price')->toContain('Price is too high');
+        ->and(myProductsRowOf($portfolio)['message'])->toBe('Saved, but Shopify did not accept the price: Price is too high');
 });
 
 test('a queued bulk price for a product removed meanwhile is dropped instead of failing the job', function () {
@@ -1545,6 +1549,27 @@ test('a price refusal is cleared from the product once a later price is accepted
     expect($result)->toBe(['updated' => 1, 'queued' => 0])
         ->and($portfolio->data)->not->toHaveKey('price_refusal')
         ->and(myProductsRowOf($portfolio)['message'])->toBe('OK');
+});
+
+test('a "Do not follow" bulk save sends no price to shopify and drops an old refusal, and so does unlinking', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-not-follow');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'crbask-05a', 'customer_price' => 10, 'platform_product_id' => 'gid://shopify/Product/7400', 'platform_status' => true, 'status' => true, 'data' => ['price_refusal' => 'old refusal']]);
+
+    ShopifyFake::fake([]);
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::run($portfolio->refresh(), ['pricing_type' => 'not_follow']);
+
+    $portfolio->refresh();
+    expect(ShopifyFake::$requests)->toBeEmpty()
+        ->and((float) $portfolio->customer_price)->toBe(10.0)
+        ->and($portfolio->settings['pricing']['type'])->toBe('not_follow')
+        ->and(myProductsRowOf($portfolio)['message'])->toBe('OK');
+
+    $portfolio->update(['data' => ['price_refusal' => 'old refusal']]);
+    \App\Actions\Retina\Dropshipping\Portfolio\UnlinkRetinaPortfolio::run($portfolio->refresh());
+
+    expect($portfolio->refresh()->data)->not->toHaveKey('price_refusal');
 });
 
 test('an order line never falls back by product id onto a portfolio linked to a sibling variant, and unlinking it switches its variant off', function () {

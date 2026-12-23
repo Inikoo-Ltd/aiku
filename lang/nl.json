@@ -10089,6 +10089,8 @@
     "The price of :count products is being sent to your Shopify in the background, about one per second.": "De prijs van :count producten wordt op de achtergrond naar je Shopify gestuurd, ongeveer één per seconde.",
     "The products are also deleted from your store.": "De producten worden ook uit je winkel verwijderd.",
     "The products stay in your Shopify store, but we stop stocking them there. Delete them in Shopify if you no longer want them.": "De producten blijven in je Shopify-winkel staan, maar we houden daar geen voorraad meer voor bij. Verwijder ze in Shopify als je ze niet meer wilt.",
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "De geselecteerde producten behouden hun :platform-prijs zoals die is. We werken ze niet bij, ook niet als de adviesprijs verandert.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": ":count producten worden op de achtergrond bijgewerkt, ongeveer één per seconde. Elke nieuwe prijs verschijnt in Mijn producten zodra die klaar is.",
     "The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.": "De geselecteerde producten behouden hun eBay-prijs zoals die is. We werken ze niet bij, ook niet als de adviesprijs verandert.",
     "Their eBay listings are ended.": "Hun eBay-advertenties worden beëindigd.",
     "They are removed in the background, about one per second. Refresh the page in a few minutes to see the list without them.": "Ze worden op de achtergrond verwijderd, ongeveer één per seconde. Ververs de pagina over een paar minuten om de lijst zonder deze producten te zien.",

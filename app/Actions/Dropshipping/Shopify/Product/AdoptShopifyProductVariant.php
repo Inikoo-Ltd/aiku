@@ -11,6 +11,7 @@ namespace App\Actions\Dropshipping\Shopify\Product;
 use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Actions\Dropshipping\Shopify\CheckShopifyChannel;
 use App\Actions\Dropshipping\WithPortfolioErrorResponse;
+use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\ShopifyUser;
@@ -113,6 +114,8 @@ class AdoptShopifyProductVariant
         if (!$linked) {
             return $this->fail($portfolio, $refusal);
         }
+
+        UpdateAndUploadRetinaPortfolioToCurrentChannel::recordPriceRefusal($portfolio, null);
 
         $portfolio->markShopifyVariantAdopted(true);
 

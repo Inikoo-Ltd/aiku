@@ -9269,6 +9269,8 @@
     "The price of :count products is being sent to your Shopify in the background, about one per second.": "Háttérben küldjük a Shopify-üzletébe :count termék árát, körülbelül másodpercenként egyet.",
     "The products are also deleted from your store.": "A termékek az üzletéből is törlődnek.",
     "The products stay in your Shopify store, but we stop stocking them there. Delete them in Shopify if you no longer want them.": "A termékek a Shopify-üzletében maradnak, de a készletüket ott már nem frissítjük. Ha már nem szeretné őket, törölje őket a Shopifyban.",
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "A kiválasztott termékek megtartják jelenlegi :platform-áraikat. Nem frissítjük őket, még az ajánlott fogyasztói ár változása esetén sem.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": ":count termék frissítése folyik a háttérben, másodpercenként körülbelül egy. Minden új ár megjelenik a Termékeim között, amint elkészült.",
     "The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.": "A kiválasztott termékek megtartják jelenlegi eBay-áraikat. Nem frissítjük őket, még az ajánlott fogyasztói ár változása esetén sem.",
     "Their eBay listings are ended.": "Az eBay-hirdetéseik lezárásra kerülnek.",
     "They are removed in the background, about one per second. Refresh the page in a few minutes to see the list without them.": "Háttérben távolítjuk el őket, körülbelül másodpercenként egyet. Néhány perc múlva frissítse az oldalt, hogy lássa a listát nélkülük.",

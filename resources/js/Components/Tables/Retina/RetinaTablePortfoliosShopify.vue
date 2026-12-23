@@ -911,7 +911,7 @@ onMounted(() => {
                 </FontAwesomeLayers>
             </div>
             <PlatformLogResponse
-                v-else-if="!item.platform_status && (item.message || item.message_hint)"
+                v-else-if="(item.message && item.message !== 'OK') || item.message_hint"
                 :message="item.message"
                 :hint="item.message_hint"
                 status="fail"

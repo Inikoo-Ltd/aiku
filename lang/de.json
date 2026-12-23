@@ -20709,6 +20709,8 @@
     "The selected inserts and their files that will be printed with this order": "Die ausgewählten Einleger und ihre Dateien, die mit diesem Auftrag gedruckt werden.",
     "The selected leave status is invalid.": "Der ausgewählte Urlaubsstatus ist ungültig.",
     "The selected leave type is invalid.": "Der gewählte Urlaubstyp ist ungültig.",
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "Die ausgewählten Produkte behalten ihren :platform-Preis. Wir werden ihn nicht aktualisieren, auch nicht bei Änderungen der UVP.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": ":count Produkte werden im Hintergrund aktualisiert, etwa eines pro Sekunde. Jeder neue Preis erscheint in Meine Produkte, sobald er fertig ist.",
     "The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.": "Die ausgewählten Produkte behalten ihren eBay-Preis. Wir werden ihn nicht aktualisieren, auch nicht bei Änderungen der UVP.",
     "The selected redirect webpage does not belong to this website": "Die ausgewählte Weiterleitungsseite gehört nicht zu dieser Website.",
     "The server answered in :seconds s": "Der Server hat in :seconds s geantwortet",
