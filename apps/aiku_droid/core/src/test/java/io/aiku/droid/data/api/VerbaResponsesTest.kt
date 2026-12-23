@@ -15,6 +15,16 @@ class VerbaResponsesTest {
     }
 
     @Test
+    fun `a conversation is read when its participants were last seen at a text date`() {
+        val conversation = VerbaJson.json.decodeFromString<VerbaConversation>(
+            """{"ulid":"01HX","participants":[{"id":2,"name":"Priya","last_seen_at":"2026-12-10 09:51:19+00","last_read_at":"2026-12-10T09:51:19.000000Z"},{"id":3,"name":"Tom","last_seen_at":null}]}""",
+        )
+
+        assertEquals(listOf(2L, 3L), conversation.participants.map { it.id })
+        assertEquals("2026-12-10T09:51:19.000000Z", conversation.participants.first().lastReadAt)
+    }
+
+    @Test
     fun `a message reads reactions and translations whether php sent an object or an empty list`() {
         val withBoth = VerbaJson.json.decodeFromString<VerbaMessage>(
             """{"id":5,"user_id":2,"user_name":"Priya","body":"Hola","reactions":{"👍":[2,3]},"translations":{"1":"Hello"},"created_at":"2026-12-04T10:08:00Z","unknown":1}""",
