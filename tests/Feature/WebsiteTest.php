@@ -4617,6 +4617,23 @@ describe('deployment crawling', function () {
         expect(strpos($flushBranch, "artisan('cloudflare:purge-host'"))->not->toBeFalse()
             ->and(strpos($flushBranch, "artisan('cloudflare:purge-host'"))->toBeLessThan(strpos($flushBranch, "artisan('crawl --deployment'"));
     });
+
+    test('deployment removes deleted classes after the old workers are gone and before anything starts from the anchor', function () {
+        preg_match('/\$deploySteps = \[(.*?)\];/s', file_get_contents(base_path('deploy/deploy.php')), $matches);
+        preg_match_all("/'([^']+)'/", $matches[1], $steps);
+
+        $anchorSteps = [
+            'deploy:sync-octane-anchor',
+            'artisan:octane:reload',
+            'deploy:prune-octane-anchor-app',
+            'deploy:restart-owl',
+            'deploy:restart-ssr-by-supervisorctl',
+            'deploy:flush-varnish',
+            'deploy:prune-octane-anchor',
+        ];
+
+        expect(array_values(array_intersect($steps[1], $anchorSteps)))->toBe($anchorSteps);
+    });
 });
 
 test('publish webpage records history and performance events', function (Webpage $webpage) {

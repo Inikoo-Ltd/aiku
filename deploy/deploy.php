@@ -163,6 +163,11 @@ task('deploy:sync-octane-anchor', function () {
     run("cd {{release_path}} && rsync -ahHqR --delay-updates vendor/autoload.php vendor/composer bootstrap/cache {{deploy_path}}/anchor/octane/");
 });
 
+desc('Remove deleted classes from the octane anchor before anything starts from it: a starting artisan loads every file in app/Actions');
+task('deploy:prune-octane-anchor-app', function () {
+    run("rsync -ahHq --delete {{release_path}}/app/ {{deploy_path}}/anchor/octane/app");
+});
+
 desc('Remove from the octane anchor what the release no longer has, once no old worker needs it');
 task('deploy:prune-octane-anchor', function () {
     run("rsync -ahHq --delete {{release_path}}/ {{deploy_path}}/anchor/octane");
@@ -304,12 +309,14 @@ task('deploy:save-ssr-checksums', function () {
 });
 
 
-desc('Flush varnish cache if ssr checksum if different as previous release');
+set('ssr_live_checksum_file', '{{deploy_path}}/.dep/SSR_LIVE_CHECKSUM');
+
+desc('Flush varnish cache if the ssr checksum differs from the last deploy that got this far');
 task(
     'deploy:flush-varnish',
     function () {
         $currentFile  = '{{release_path}}/SSR_CHECKSUM';
-        $previousFile = '{{previous_release}}/SSR_CHECKSUM';
+        $previousFile = '{{ssr_live_checksum_file}}';
 
         $current  = '';
         $previous = '';
@@ -357,13 +364,15 @@ task(
         } else {
             writeln('SSR checksum unchanged. Skipping Varnish cache flush.');
         }
+
+        run("cp $currentFile $previousFile || rm -f $previousFile");
     }
 );
 
 desc('Restart Inertia SSR by supervisorctl');
 task('deploy:restart-ssr-by-supervisorctl', function () {
     $currentFile  = '{{release_path}}/SSR_CHECKSUM';
-    $previousFile = '{{previous_release}}/SSR_CHECKSUM';
+    $previousFile = '{{ssr_live_checksum_file}}';
 
     $current  = '';
     $previous = '';
@@ -672,8 +681,9 @@ $deploySteps = [
     'deploy:prune-node-modules',
     'artisan:horizon:terminate',
     'deploy:sync-octane-anchor',
-    'deploy:restart-owl',
     'artisan:octane:reload',
+    'deploy:prune-octane-anchor-app',
+    'deploy:restart-owl',
     'deploy:restart-ssr-by-supervisorctl',
     'deploy:log-app-deployment',
     'deploy:refresh-vue',
