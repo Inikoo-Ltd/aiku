@@ -12,8 +12,11 @@ namespace Tests\Feature;
 use App\Actions\CRM\Customer\ImportCustomers;
 use App\Actions\CRM\Prospect\ImportShopProspects;
 use App\Imports\CRM\ProspectImport;
+use App\Imports\Dropshipping\CustomerSalesChannelPortfoliosImport;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\ImportBulkPortfolios;
+use App\Actions\Helpers\Upload\ImportUpload;
+use App\Actions\Helpers\Upload\StoreUpload;
 use App\Actions\HumanResources\Employee\ImportEmployees;
 use App\Actions\Production\Artefact\ImportArtefact;
 use App\Actions\Production\Production\StoreProduction;
@@ -462,4 +465,38 @@ test('fetching faire and wix products needs products edit of the shop, and the f
         ->where('pageHead.actions.0.route.name', 'grp.org.shops.show.catalogue.products.all_products.faire_products.index'));
 
     $this->shop->updateQuietly(['engine' => $engine]);
+});
+
+test('a queued import writes its row errors in the language of whoever uploaded the file', function () {
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+
+    $customerSalesChannel = StoreCustomerSalesChannel::make()->action(
+        createCustomer($this->shop),
+        $platform,
+        ['reference' => 'test_portfolio_import_language']
+    );
+
+    $file = csvUpload('portfolios.csv', [
+        ['Sku', 'Title'],
+        ['SKU-DOES-NOT-EXIST', 'Typo made by the client'],
+        ['', 'Code left empty by the client'],
+    ]);
+    $upload = StoreUpload::make()->fromFile($this->shop, $file, [
+        'model'       => 'Portfolio',
+        'customer_id' => $customerSalesChannel->customer_id,
+        'parent_type' => $customerSalesChannel->getMorphClass(),
+        'parent_id'   => $customerSalesChannel->id,
+    ]);
+
+    $path = Storage::disk('local')->putFileAs('tmp/uploads', $file, 'portfolio-import-language.csv');
+
+    app()->setLocale('fr');
+    $queuedJob = serialize(ImportUpload::makeJob($path, new CustomerSalesChannelPortfoliosImport($customerSalesChannel, $upload)));
+
+    app()->setLocale('en');
+    unserialize($queuedJob)->handle();
+
+    expect($upload->records()->where('status', UploadRecordStatusEnum::FAILED)->pluck('errors')->flatten()->all())
+        ->toEqualCanonicalizing(['SKU introuvable dans cette boutique.', 'La ligne ne contient pas de SKU valide.'])
+        ->and(app()->getLocale())->toBe('en');
 });

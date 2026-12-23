@@ -78,8 +78,8 @@ Stlačte tlačidlo <b>X</b> na riadku produktu (popis <b>Odstrániť produkt zo 
 ## Keď sa niečo pokazí
 
 - <b>Nemôžem nájsť produkt v okne Pridať produkty.</b> Skontrolujte, či hľadáte na správnej karte: <b>Produkt</b> hľadá názvy a kódy produktov, <b>Rodina</b> a <b>Oddelenie</b> hľadajú názvy skupín. Okno nezobrazuje produkty, ktoré už sú vo vašom zozname, produkty, ktoré nie sú na predaj, ani vyradené produkty.
-- <b>Pri nahrávaní mojej tabuľky sa preskočili riadky s "SKU not found in this shop".</b> Kód v stĺpci <b>sku</b> nie je jedným z našich kódov produktov na tejto webovej stránke. Skopírujte kód presne tak, ako sa zobrazuje pri produkte.
-- <b>Pri nahrávaní mojej tabuľky sa preskočili riadky s "Product is not for sale".</b> Tento produkt momentálne nepredávame. Vynechajte ho.
+- <b>Pri nahrávaní mojej tabuľky sa preskočili riadky s "SKU sa v tomto obchode nenašlo".</b> Kód v stĺpci <b>sku</b> nie je jedným z našich kódov produktov na tejto webovej stránke. Skopírujte kód presne tak, ako sa zobrazuje pri produkte.
+- <b>Pri nahrávaní mojej tabuľky sa preskočili riadky s "Produkt nie je na predaj".</b> Tento produkt momentálne nepredávame. Vynechajte ho.
 - <b>Produkt sa zobrazuje ako vyradený alebo nie je na predaj.</b> Nemôžete ho objednať. Odstráňte ho zo svojho vlastného webu a z <b>Moje produkty</b>.
 - <b>Produkt nie je na sklade.</b> Zostáva vo vašom zozname. Pomocou <b>Nie je na sklade</b> tieto produkty nájdete a na svojom webe ich skryjete, kým sa nevrátia.
 - <b>Odkaz na stiahnutie obrázkov už nefunguje.</b> Odkaz vyprší. Znova stlačte <b>Obrázky</b> a vytvorte nový.

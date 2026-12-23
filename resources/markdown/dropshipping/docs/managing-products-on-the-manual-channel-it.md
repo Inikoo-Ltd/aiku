@@ -78,8 +78,8 @@ Premi il pulsante <b>X</b> sulla riga del prodotto (tooltip <b>Remove product fr
 ## Quando qualcosa non funziona
 
 - <b>Non trovo un prodotto nella finestra Add products.</b> Controlla di cercare nella scheda giusta: <b>Product</b> cerca nomi e codici prodotto, <b>Family</b> e <b>Department</b> cercano nomi di gruppo. La finestra non mostra i prodotti già presenti nel tuo elenco, i prodotti non in vendita e i prodotti fuori produzione.
-- <b>Il caricamento del mio foglio di calcolo ha saltato righe con "SKU not found in this shop".</b> Il codice nella colonna <b>sku</b> non è uno dei nostri codici prodotto su questo sito. Copia il codice esattamente come mostrato sul prodotto.
-- <b>Il caricamento del mio foglio di calcolo ha saltato righe con "Product is not for sale".</b> Non vendiamo quel prodotto al momento. Lascialo fuori.
+- <b>Il caricamento del mio foglio di calcolo ha saltato righe con "SKU non trovato in questo negozio".</b> Il codice nella colonna <b>sku</b> non è uno dei nostri codici prodotto su questo sito. Copia il codice esattamente come mostrato sul prodotto.
+- <b>Il caricamento del mio foglio di calcolo ha saltato righe con "Il prodotto non è in vendita".</b> Non vendiamo quel prodotto al momento. Lascialo fuori.
 - <b>Un prodotto risulta fuori produzione o non in vendita.</b> Non puoi ordinarlo. Rimuovilo dal tuo sito web e da <b>My Products</b>.
 - <b>Un prodotto è esaurito.</b> Resta nel tuo elenco. Usa <b>Out of stock</b> per trovare questi prodotti e nasconderli sul tuo sito finché non tornano disponibili.
 - <b>Il link di download delle immagini non funziona più.</b> Il link scade. Premi di nuovo <b>Images</b> per crearne uno nuovo.

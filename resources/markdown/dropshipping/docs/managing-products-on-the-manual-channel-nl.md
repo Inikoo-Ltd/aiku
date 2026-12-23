@@ -78,8 +78,8 @@ Druk op de knop <b>X</b> op de rij van het product (tooltip <b>Remove product fr
 ## Als er iets misgaat
 
 - <b>Ik kan een product niet vinden in het venster Add products.</b> Controleer of u in het juiste tabblad zoekt: <b>Product</b> zoekt op productnamen en -codes, <b>Family</b> en <b>Department</b> zoeken op groepsnamen. Het venster toont geen producten die al in uw lijst staan, niet te koop zijn of stopgezet zijn.
-- <b>Mijn spreadsheetupload sloeg rijen over met "SKU not found in this shop".</b> De code in de kolom <b>sku</b> is geen van onze productcodes in deze website. Kopieer de code precies zoals op het product staat.
-- <b>Mijn spreadsheetupload sloeg rijen over met "Product is not for sale".</b> Wij verkopen dat product op dit moment niet. Laat het weg.
+- <b>Mijn spreadsheetupload sloeg rijen over met "SKU niet gevonden in deze winkel".</b> De code in de kolom <b>sku</b> is geen van onze productcodes in deze website. Kopieer de code precies zoals op het product staat.
+- <b>Mijn spreadsheetupload sloeg rijen over met "Het product is niet te koop".</b> Wij verkopen dat product op dit moment niet. Laat het weg.
 - <b>Een product toont als stopgezet of niet te koop.</b> U kunt het niet bestellen. Verwijder het van uw eigen website en uit <b>Mijn producten</b>.
 - <b>Een product is niet op voorraad.</b> Het blijft in uw lijst staan. Gebruik <b>Out of stock</b> om deze producten te vinden en verberg ze op uw website totdat ze er weer zijn.
 - <b>De downloadlink voor afbeeldingen werkt niet meer.</b> De link verloopt. Druk opnieuw op <b>Images</b> om een nieuwe te maken.

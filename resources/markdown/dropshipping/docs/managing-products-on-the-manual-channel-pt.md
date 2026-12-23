@@ -78,8 +78,8 @@ Clica no botão <b>X</b> na linha do produto (dica <b>Remove product from list</
 ## Quando algo corre mal
 
 - <b>Não encontro um produto na janela Add products.</b> Verifica se estás a procurar na aba certa: <b>Product</b> procura nomes e códigos de produto, <b>Family</b> e <b>Department</b> procuram nomes de grupo. A janela não mostra produtos que já estão na tua lista, produtos que não estão à venda nem produtos descontinuados.
-- <b>O carregamento da minha folha de cálculo ignorou linhas com "SKU not found in this shop".</b> O código na coluna <b>sku</b> não é um dos nossos códigos de produto neste site. Copia o código exatamente como aparece no produto.
-- <b>O carregamento da minha folha de cálculo ignorou linhas com "Product is not for sale".</b> Não vendemos esse produto neste momento. Deixa-o de fora.
+- <b>O carregamento da minha folha de cálculo ignorou linhas com "SKU não encontrado nesta loja".</b> O código na coluna <b>sku</b> não é um dos nossos códigos de produto neste site. Copia o código exatamente como aparece no produto.
+- <b>O carregamento da minha folha de cálculo ignorou linhas com "O produto não está à venda".</b> Não vendemos esse produto neste momento. Deixa-o de fora.
 - <b>Um produto aparece como descontinuado ou não à venda.</b> Não o podes encomendar. Remove-o do teu próprio site e de <b>My Products</b>.
 - <b>Um produto está sem stock.</b> Mantém-se na tua lista. Usa <b>Out of stock</b> para encontrares estes produtos e escondê-los no teu site até voltarem.
 - <b>A ligação de download das imagens já não funciona.</b> A ligação expira. Clica em <b>Images</b> outra vez para criares uma nova.
