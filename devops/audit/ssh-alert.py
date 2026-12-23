@@ -540,6 +540,21 @@ def self_test():
     assert header('box', shown).startswith('ℹ️ **SSH logins on box**')
     assert header('box', shown + elsewhere).startswith('🔐 **SSH alert on box**')
 
+    office = parse_config('allow SHA256:dev aiku 198.51.100.0/24\nallow SHA256:dev aiku seen/24')
+    learned, told = {}, {}
+
+    def team_alert(address, user='aiku', key='SHA256:dev'):
+        return alerts_for([('t12', f'Accepted publickey for {user} from {address} port 5 ssh2: ED25519 {key}')],
+                          office, learned, told, 0, dict)[0]
+
+    assert team_alert('198.51.100.7') == [] == team_alert('198.51.100.8'), 'the office is quiet when its address changes'
+    assert team_alert('203.0.113.1')[0].startswith('• t12 first login from this address'), 'a new network is reported'
+    assert team_alert('203.0.113.9') == [], 'a new network is reported once'
+    assert team_alert('192.0.2.1') != [], 'and so is the next one'
+    assert team_alert('198.51.100.7', key='SHA256:other')[0].startswith('🚨 '), 'an unknown key alerts from the office too'
+    assert team_alert('198.51.100.7', user='postgres')[0].startswith('🚨 '), 'a team key on another account'
+    assert team_alert('198.51.100.7', user='root') != [], 'root always alerts'
+
     midnight = datetime.datetime(2026, 1, 1, 20, 5, tzinfo=datetime.timezone.utc)
     assert stamp_of(midnight) == '02 Jan 04:05:00 MYT (20:05 UTC)'
 

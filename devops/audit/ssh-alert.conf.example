@@ -8,7 +8,7 @@
 #
 # <from> is one of
 #   any            quiet from every address (deploys, whose runners change address)
-#   info           reported from every address as information, not as an alert (colleagues)
+#   info           reported from every address as information, not as an alert; it wins over `seen`
 #   seen           reported the first time each address uses this key
 #   seen/24        reported the first time each /24 network does (IPv6: /64)
 #   <ip or cidr>   quiet from there, reported from anywhere else
@@ -24,4 +24,8 @@ label SHA256:REPLACE_PERSONAL_KEY  main engineer
 allow SHA256:REPLACE_DEPLOY_KEY    DEPLOY_USER   any
 allow SHA256:REPLACE_PERSONAL_KEY  *             seen/24
 allow SHA256:REPLACE_MACHINE_KEY   MACHINE_USER  192.0.2.10
-allow SHA256:REPLACE_TEAM_KEY      TEAM_USER     info
+
+# A colleague's key: quiet from the office's networks, reported once from each new network.
+# Use the office's /24, not its single address, which the provider changes. No `info` line here.
+allow SHA256:REPLACE_TEAM_KEY      TEAM_USER     198.51.100.0/24
+allow SHA256:REPLACE_TEAM_KEY      TEAM_USER     seen/24
