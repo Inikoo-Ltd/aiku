@@ -307,7 +307,7 @@ const fieldPt = { root: { class: "w-full" } }
                         :autoFormat="true"
                         :validCharactersOnly="true"
                         :styleClasses="['appointment-phone', errors.phone ? 'appointment-phone-invalid' : '']"
-                        :dropdownOptions="{ showFlags: true, showDialCodeInSelection: true, showDialCodeInList: true, showSearchBox: true }"
+                        :dropdownOptions="{ ariaLabel: ctrans('Country Code'), showFlags: true, showDialCodeInSelection: true, showDialCodeInList: true, showSearchBox: true }"
                         :inputOptions="{
                             id: 'appointment-phone',
                             type: 'tel',
