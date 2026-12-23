@@ -231,3 +231,17 @@ test("a typed date outside the minimum, maximum or disabled dates is refused", (
 	assert.equal(isAllowedDate(new Date(2026, 2, 1), mode({ view: "month" }), limits), true)
 	assert.equal(isAllowedDate(new Date(2026, 1, 1), mode({ view: "month" }), limits), false)
 })
+
+test("a day typed without a time takes the start time of an empty field and keeps the time already set", () => {
+	const withTime = mode({ showTime: true })
+	const typed = (text: string, base: Date | null, startTime?: { hours: number; minutes: number }) =>
+		formatPickerValue(parsePickerValue(text, withTime, "dd/mm/yy", base, undefined, startTime) as Date, withTime, "dd/mm/yy")
+	const endOfDay = { hours: 23, minutes: 59 }
+
+	assert.equal(typed("03/01/2027", null, endOfDay), "03/01/2027 23:59")
+	assert.equal(typed("03/01/2027", new Date(2027, 0, 4, 8, 30), endOfDay), "03/01/2027 08:30")
+	assert.equal(typed("03/01/2027 12:15", new Date(2027, 0, 4, 8, 30), endOfDay), "03/01/2027 12:15")
+	assert.equal(typed("03/01/2027", new Date(2027, 0, 4, 8, 30)), "03/01/2027 00:00")
+	assert.deepEqual(parseTypedModel("03/01/2027", withTime, "dd/mm/yy", {}, undefined, null, endOfDay), new Date(2027, 0, 3, 23, 59))
+	assert.deepEqual(parseTypedModel("03/01/2027", withTime, "dd/mm/yy", {}, undefined, new Date(2027, 0, 4, 8, 30), endOfDay), new Date(2027, 0, 3, 8, 30))
+})

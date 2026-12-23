@@ -19,6 +19,7 @@ export type DatePickerNames = {
 }
 
 export type MonthValue = { month: number; year: number }
+export type PickerStartTime = { hours: number; minutes: number }
 export type TimeValue = { hours: number; minutes: number; seconds: number }
 
 export type DatePickerModel = Date | (Date | null)[] | string | null | undefined
@@ -278,7 +279,7 @@ export const formatPickerValue = (date: Date, mode: DatePickerMode, dateFormat: 
 	return mode.showTime ? `${day} ${formatPickerTime(date, mode.hourFormat, mode.showSeconds)}` : day
 }
 
-export const parsePickerValue = (text: string, mode: DatePickerMode, dateFormat: string, base: Date | null = null, names?: DatePickerNames): Date | null => {
+export const parsePickerValue = (text: string, mode: DatePickerMode, dateFormat: string, base: Date | null = null, names?: DatePickerNames, startTime?: PickerStartTime): Date | null => {
 	const value = text.trim()
 	if (mode.timeOnly) {
 		return parsePickerTime(value, base, mode.hourFormat)
@@ -288,7 +289,11 @@ export const parsePickerValue = (text: string, mode: DatePickerMode, dateFormat:
 	}
 	const timeMatch = value.match(/\s+(\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AaPp][Mm])?)$/)
 	if (!timeMatch) {
-		return parsePickerDate(value, dateFormat, names)
+		const typedDay = parsePickerDate(value, dateFormat, names)
+		if (typedDay && startTime) {
+			typedDay.setHours(base?.getHours() ?? startTime.hours, base?.getMinutes() ?? startTime.minutes)
+		}
+		return typedDay
 	}
 	const day = parsePickerDate(value.slice(0, timeMatch.index), dateFormat, names)
 	return day ? parsePickerTime(timeMatch[1], day, mode.hourFormat) : null
@@ -472,13 +477,14 @@ export const parseTypedModel = (
 	limits: DateLimits = {},
 	names?: DatePickerNames,
 	base: Date | null = null,
+	startTime?: PickerStartTime,
 ): Date | (Date | null)[] | null | undefined => {
 	const value = text.trim()
 	if (!value) {
 		return null
 	}
 	const readOne = (part: string): Date | null => {
-		const date = parsePickerValue(part, mode, dateFormat, base, names)
+		const date = parsePickerValue(part, mode, dateFormat, base, names, startTime)
 		return date && isAllowedDate(date, mode, limits) ? settle(date, mode) : null
 	}
 	if (mode.selectionMode === "single") {
