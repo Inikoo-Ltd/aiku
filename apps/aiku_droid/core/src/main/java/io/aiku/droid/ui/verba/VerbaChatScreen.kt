@@ -347,7 +347,10 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         }
         when {
             isOpsClosed -> Unit
-            isDirectClosed -> Box(modifier = Modifier.padding(vertical = 12.dp)) { VerbaDirectClosedNotice(join = hub.settings?.join) }
+            isDirectClosed -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 12.dp)) {
+                VerbaDraftNotes(draft = draft, box = chat.box, onRetry = chat::retry)
+                VerbaDirectClosedNotice(join = hub.settings?.join)
+            }
             isAlertsFeed && draft.replyTo == null -> VerbaAlertsNote()
             else -> VerbaComposer(
                 state = state,
