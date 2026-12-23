@@ -73,6 +73,7 @@ interface Formulation {
     assignment: { value: string, label: string, color: string } | null
     artefact: ArtefactLink | null
     recipe: Recipe | null
+    recipe_changed: boolean
     in_finished_recipe: boolean | null
     kg_per_piece: number | null
     percentages: Percentages | null
@@ -697,9 +698,9 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                             <span class="text-xs font-normal text-gray-500">{{ ctrans("(recipe for this formulation)") }}</span>
                                         </h5>
                                         <div class="space-y-3 p-3">
-                                            <p v-if="formulation.type.value === 'finished_product' && selected.recipe_changed" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                            <p v-if="formulation.type.value === 'finished_product' ? selected.recipe_changed : formulation.recipe_changed" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                                                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />
-                                                {{ ctrans("The recipe has changed since trial run :number was approved. A new trial run needs to be made and approved.", { number: selected.final ?? "" }) }}
+                                                {{ ctrans("The recipe has changed since trial run :number was approved. A new trial run needs to be made and approved.", { number: formulation.approved ?? "" }) }}
                                             </p>
                                             <p v-for="blend in formulation.blends_made_on_sku" :key="blend.stage" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                                                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />

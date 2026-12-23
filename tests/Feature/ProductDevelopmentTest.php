@@ -4801,6 +4801,76 @@ test('the Compliance OK on every artwork counts as its final sign-off until some
         ->toContain('Compliance signed off automatically, from its OK on every artwork', 'Compliance has to sign off again: something changed after its OK');
 });
 
+test('HELP-5364 the automatic compliance sign-off is taken back while a recipe differs from its approved trial run, and comes back with it', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $people = ['designer' => newGuestUser($this), 'buyer' => newGuestUser($this), 'compliance' => newGuestUser($this), 'approver' => newGuestUser($this)];
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => collect($people)->map(fn ($user, $role) => ['user_id' => $user->id, 'role' => $role])->values()->all()]);
+    $item           = $productDevelopment->items()->firstOrFail();
+    $step           = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+    $material       = fn (string $code) => \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, ['type' => 'stock', 'code' => $code.$item->id, 'description' => $code, 'unit' => 'kilogram']);
+    $attach         = fn ($rawMaterial, $toStep = null) => \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($toStep ?? $step, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 0.1]);
+    $detach         = fn ($rawMaterial, $fromStep = null) => \App\Actions\Production\Artefact\DetachRawMaterialFromRecipeStep::make()->action($fromStep ?? $step, $rawMaterial);
+    $signOff        = \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make();
+    $signOffs       = fn () => $signOff::signOffs($productDevelopment->fresh());
+    $complianceTask = fn () => developmentTasks($productDevelopment)->first(fn ($task) => ($task->data['product_development_event'] ?? null) === CreateProductDevelopmentTask::SIGN_OFF_COMPLIANCE);
+    $dye            = $material('DYE');
+
+    $oil            = $material('OIL');
+    $blend          = $item->formulations()->firstOrFail();
+    $approveRun     = function (?\Closure $prepare = null) use ($item) {
+        $sample = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($item->fresh(), $this->user, []);
+        $prepare && $prepare();
+        \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+        \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+    };
+
+    $blend->update(['name' => 'EO blend', 'type' => 'base_blend']);
+    post(route('grp.models.product_development.item.formulation.store', ['productDevelopmentItem' => $item->id]), ['name' => 'Bath oil', 'type' => 'finished_product'])->assertSessionHasNoErrors();
+    $blendStep = fn () => \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $blend->fresh()->artefact_id)->firstOrFail();
+    $approveRun(fn () => $attach($oil, $blendStep()));
+    $attach($oil);
+    $approveRun();
+
+    $productDevelopment->checklistItems()->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value, 'completed_at' => now()->subHour()]);
+    $productDevelopment->fresh()->updateQuietly(['current_position' => ProductDevelopmentStageEnum::FINAL_APPROVAL->position()]);
+    foreach ($productDevelopment->designSections()->get() as $section) {
+        $artwork = uploadArtwork($section, $people['designer'], $item->id, null, false);
+        \App\Actions\Goods\ProductDevelopment\Design\GiveProductDevelopmentArtworkComplianceOk::make()->action($artwork->fresh(), $people['compliance']);
+        \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make()->action($artwork->fresh(), $people['approver'], ['operation' => 'approve']);
+    }
+    expect($signOffs()['compliance']['automatic'])->toBeTrue();
+
+    $attach($dye);
+    expect($signOffs()['compliance'])->toBeNull()
+        ->and($complianceTask()->status->isOpen())->toBeTrue();
+
+    $detach($dye);
+    expect($signOffs()['compliance']['automatic'])->toBeTrue()
+        ->and($complianceTask()->status->isOpen())->toBeFalse();
+
+    $attach($dye, $blendStep());
+    expect($signOffs()['compliance'])->toBeNull();
+    get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formulation.skus.0.recipe_changed', false)
+            ->where('formulation.skus.0.formulations.0.recipe_changed', true));
+    $detach($dye, $blendStep());
+    expect($signOffs()['compliance']['automatic'])->toBeTrue();
+
+    $oilLine = \App\Models\Production\RecipeStepRawMaterial::where('artefact_manufacture_task_id', $step->id)->where('raw_material_id', $oil->id);
+    (clone $oilLine)->update(['quantity_per_unit' => 0.2]);
+    expect($signOffs()['compliance'])->not->toBeNull();
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
+    expect($signOffs()['buyer'])->not->toBeNull()
+        ->and($signOffs()['compliance'])->toBeNull()
+        ->and(\App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds::isArtworkLocked($productDevelopment->fresh()))->toBeFalse();
+
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
+    $signOff->action($productDevelopment->fresh(), $people['compliance'], ['role' => 'compliance', 'operation' => 'withdraw']);
+    $attach($oil);
+    expect($signOffs()['compliance'])->toBeNull();
+});
+
 test('HELP-5377 a value is applied to all SKUs or the selected ones at once, one SKU is changed afterwards, and the activity log says so', function () {
     $productDevelopment = storeDevelopmentWithNewSkus($this, 3);
     $items              = $productDevelopment->items()->with('tradeUnit')->orderBy('id')->get();

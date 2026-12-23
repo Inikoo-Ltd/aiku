@@ -11,11 +11,14 @@ namespace App\Actions\Goods\ProductDevelopment;
 use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentArtworks;
 use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
+use App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentFormulation;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentMemberRoleEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum;
 use App\Models\Goods\ProductDevelopment;
 use App\Models\Goods\ProductDevelopmentArtwork;
+use App\Models\Goods\ProductDevelopmentFormulation;
+use App\Models\Goods\ProductDevelopmentItem;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -78,7 +81,8 @@ class SyncProductDevelopmentComplianceSignOff
             return null;
         }
 
-        if ($productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE && !ProductDevelopmentRecipes::isEverySampleApproved($productDevelopment)) {
+        if ($productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE
+            && (!ProductDevelopmentRecipes::isEverySampleApproved($productDevelopment) || $this->hasRecipeChanged($productDevelopment))) {
             return null;
         }
 
@@ -105,6 +109,20 @@ class SyncProductDevelopmentComplianceSignOff
             'as_owner'  => false,
             'automatic' => true,
         ];
+    }
+
+    /**
+     * Whether the recipe of any SKU, or of a blend made for it, is no longer the one of its approved trial run, as the
+     * Formulation tab warns.
+     */
+    private function hasRecipeChanged(ProductDevelopment $productDevelopment): bool
+    {
+        return $productDevelopment->items()->with(['artefact', 'formulations.artefact', 'samples'])->get()->contains(function (ProductDevelopmentItem $item) {
+            $final = ProductDevelopmentRecipes::finalOf($item->formulations, $item->samples);
+
+            return ($final && $item->artefact && !GetProductDevelopmentFormulation::sameIngredients($final->recipe['ingredients'] ?? [], ProductDevelopmentRecipes::recipe($item->artefact)['ingredients']))
+                || $item->formulations->contains(fn (ProductDevelopmentFormulation $formulation) => GetProductDevelopmentFormulation::hasBlendChanged($formulation, $item->samples));
+        });
     }
 
     /**

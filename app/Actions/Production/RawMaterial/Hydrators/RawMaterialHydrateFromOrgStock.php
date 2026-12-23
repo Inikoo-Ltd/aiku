@@ -9,6 +9,7 @@
 namespace App\Actions\Production\RawMaterial\Hydrators;
 
 use App\Actions\Goods\ProductDevelopment\Costing\SyncProductDevelopmentCosting;
+use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateCurrentSupplierSkuCost;
 use App\Enums\Inventory\OrgStock\OrgStockQuantityStatusEnum;
 use App\Enums\Production\RawMaterial\RawMaterialStockStatusEnum;
@@ -112,6 +113,7 @@ class RawMaterialHydrateFromOrgStock implements ShouldBeUnique
             ->where('artefact_id', $artefactId)
             ->each(fn (RawMaterial $intermediate) => static::dispatch($intermediate)->afterCommit());
         SyncProductDevelopmentCosting::dispatchForArtefact($artefactId);
+        SyncProductDevelopmentStages::dispatchForArtefact($artefactId);
     }
 
     public static function dispatchIntermediatesUsing(RawMaterial $rawMaterial): void

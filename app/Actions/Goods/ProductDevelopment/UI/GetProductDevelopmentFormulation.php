@@ -330,6 +330,7 @@ class GetProductDevelopmentFormulation
             'assignment'  => $latest?->jobOrder ? self::assignment($latest->jobOrder) : null,
             'artefact'    => $artefact ? $this->artefactRow($artefact) : null,
             'recipe'      => $artefact ? ProductDevelopmentRecipes::recipe($artefact) : null,
+            'recipe_changed' => self::hasBlendChanged($formulation, $samples),
             'in_finished_recipe' => $formulation->type->hasOwnArtefact() && $artefact ? isset($blendQuantities[$artefact->id]) : null,
             'kg_per_piece' => $formulation->type->hasOwnArtefact() && $artefact ? ($blendQuantities[$artefact->id] ?? null) : null,
             'percentages' => $this->percentages($formulation, $own, $approved),
@@ -507,6 +508,24 @@ class GetProductDevelopmentFormulation
             'color' => $status->color(),
             'icon'  => $status->icon(),
         ];
+    }
+
+    /**
+     * Whether the recipe of a blend or intermediate is no longer the one of its approved trial run. A run made on another
+     * artefact, e.g. on the SKU's before the stage was a blend, is recorded per piece and cannot be compared.
+     *
+     * @param \Illuminate\Support\Collection<int, ProductDevelopmentSample> $samples
+     */
+    public static function hasBlendChanged(ProductDevelopmentFormulation $formulation, $samples): bool
+    {
+        $artefact = $formulation->type->hasOwnArtefact() ? $formulation->artefact : null;
+        $approved = $samples
+            ->filter(fn (ProductDevelopmentSample $sample) => $sample->product_development_formulation_id === $formulation->id && $sample->status === ProductDevelopmentSampleStatusEnum::APPROVED)
+            ->sortByDesc('number')
+            ->first();
+
+        return $artefact && $artefact->state !== ArtefactStateEnum::CANCELLED && $approved?->artefact_id === $artefact->id
+            && !self::sameIngredients($approved->recipe['ingredients'] ?? [], ProductDevelopmentRecipes::recipe($artefact)['ingredients']);
     }
 
     /**
