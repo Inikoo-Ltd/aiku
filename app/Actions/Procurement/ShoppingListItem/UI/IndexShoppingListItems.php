@@ -99,7 +99,7 @@ class IndexShoppingListItems extends OrgAction
 
         return $paginator->through(function ($item) use ($reports) {
             $report               = $reports->get($item->cannot_make_submission_id);
-            $item->cannot_make = $report ? NotifyPurchasingOfSupplierCannotMake::summary($report) : null;
+            $item->cannot_make = $report ? NotifyPurchasingOfSupplierCannotMake::note($report) : null;
 
             return $item;
         });

@@ -282,15 +282,13 @@ class ShowSupplierSubmission extends OrgAction
                 'duplicates'   => $this->duplicates($supplierSubmission),
             ],
             'decide'      => [
+                'reply_to_agent' => $supplierSubmission->isCannotMakeReportOfAgent(),
                 'can'            => $this->canEdit && $supplierSubmission->state !== SupplierSubmissionStateEnum::DRAFT,
                 'is_final'       => $supplierSubmission->type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT && in_array($supplierSubmission->state, DecideSupplierSubmission::FINAL_STATES, true),
                 'can_override'   => DecideSupplierSubmission::canOverride($request->user()),
                 'route'          => ['name' => 'grp.models.supplier_submission.decide', 'parameters' => ['supplierSubmission' => $supplierSubmission->id]],
-                'states'         => collect(SupplierSubmissionStateEnum::labels())->except([SupplierSubmissionStateEnum::DRAFT->value, SupplierSubmissionStateEnum::RECEIVED->value])
-                    ->merge($supplierSubmission->type === SupplierSubmissionTypeEnum::CANNOT_MAKE ? [
-                        SupplierSubmissionStateEnum::ACCEPTED->value       => __('Noted, finding another supplier'),
-                        SupplierSubmissionStateEnum::NOT_PROCEEDING->value => __('Not right'),
-                    ] : [])
+                'states'         => collect($supplierSubmission->type === SupplierSubmissionTypeEnum::CANNOT_MAKE ? SupplierSubmissionStateEnum::cannotMakeLabels() : SupplierSubmissionStateEnum::labels())
+                    ->except([SupplierSubmissionStateEnum::DRAFT->value, SupplierSubmissionStateEnum::RECEIVED->value])
                     ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
                 'discontinue_url' => $supplierSubmission->type === SupplierSubmissionTypeEnum::CANNOT_MAKE && $supplierSubmission->supplier_product_id
                     ? route('grp.majordomo.redirect_supplier_product', [$supplierSubmission->supplier_product_id])

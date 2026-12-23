@@ -26,7 +26,6 @@ use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionDeliv
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionQuantityQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
-use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\Organisation;
@@ -55,12 +54,7 @@ class PurchaseOrderTransactionResource extends JsonResource
             'supplier_name'        => $supplierProduct?->supplier?->full_name,
             'supplier_slug'        => $transaction->orgSupplierProduct?->orgSupplier?->slug,
             'org_stock_id'         => $transaction->org_stock_id,
-            'cannot_make'          => ($cannotMakeReport = $supplierProduct?->openCannotMakeReport) ? [
-                'summary' => NotifyPurchasingOfSupplierCannotMake::summary($cannotMakeReport),
-                'url'     => $request->user() && DecideSupplierSubmission::canDecide($request->user(), $cannotMakeReport)
-                    ? route('grp.supply-chain.supplier_submissions.show', $cannotMakeReport->id)
-                    : null,
-            ] : null,
+            'cannot_make'          => ($cannotMakeReport = $supplierProduct?->openCannotMakeReport) ? NotifyPurchasingOfSupplierCannotMake::note($cannotMakeReport) : null,
             'org_stock_code'       => $orgStock?->code,
             'image_thumbnail'      => $imageOwner?->imageSources(160, 160),
             'image_preview'        => $imageOwner?->imageSources(480, 480),

@@ -130,6 +130,14 @@ class DecideSupplierSubmission extends OrgAction
         return $this->asAction || self::canDecide($request->user(), $this->supplierSubmission);
     }
 
+    /**
+     * Who may open a submission, and so its files.
+     */
+    public static function canView(User $user, SupplierSubmission $supplierSubmission): bool
+    {
+        return $user->authTo(['supply-chain.view', 'compliance.view']) || self::canDecide($user, $supplierSubmission);
+    }
+
     public static function canDecide(User $user, SupplierSubmission $supplierSubmission): bool
     {
         if ($user->authTo('supply-chain.edit')) {
@@ -180,10 +188,10 @@ class DecideSupplierSubmission extends OrgAction
     {
         $state = SupplierSubmissionStateEnum::tryFrom((string) $this->get('state'));
         if ($state === SupplierSubmissionStateEnum::MORE_INFORMATION_REQUESTED && !$this->get('feedback')) {
-            $validator->errors()->add('feedback', __('Tell the supplier what is missing'));
+            $validator->errors()->add('feedback', $this->supplierSubmission->isCannotMakeReportOfAgent() ? __('Tell the agent what is missing') : __('Tell the supplier what is missing'));
         }
         if ($state === SupplierSubmissionStateEnum::NOT_PROCEEDING && !$this->get('feedback')) {
-            $validator->errors()->add('feedback', __('Tell the supplier why'));
+            $validator->errors()->add('feedback', $this->supplierSubmission->isCannotMakeReportOfAgent() ? __('Tell the agent why') : __('Tell the supplier why'));
         }
         if ($state === SupplierSubmissionStateEnum::ACCEPTED && $this->supplierSubmission->type === SupplierSubmissionTypeEnum::REFERRAL && !$this->get('shop_id') && !$this->supplierSubmission->applied_at) {
             $validator->errors()->add('shop_id', __('Choose the shop the prospect goes to'));
@@ -205,7 +213,16 @@ class DecideSupplierSubmission extends OrgAction
         $this->supplierSubmission = $supplierSubmission;
         $this->initialisationFromGroup($supplierSubmission->group, $request);
 
-        return $this->handle($supplierSubmission, [...$this->validatedData, 'decided_by_user_id' => $request->user()->id]);
+        $previousState    = $supplierSubmission->state;
+        $previousFeedback = $supplierSubmission->feedback;
+        $decided          = $this->handle($supplierSubmission, [...$this->validatedData, 'decided_by_user_id' => $request->user()->id]);
+
+        $isAnswer = $decided->state !== $previousState && $decided->state !== SupplierSubmissionStateEnum::UNDER_REVIEW;
+        if ($isAnswer || $decided->feedback !== $previousFeedback) {
+            NotifyAgentOfCannotMakeAnswer::run($decided);
+        }
+
+        return $decided;
     }
 
     public function htmlResponse(): RedirectResponse

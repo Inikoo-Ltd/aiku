@@ -51,6 +51,7 @@ const props = defineProps<{
 		can: boolean
 		is_final?: boolean
 		can_override?: boolean
+		reply_to_agent?: boolean
 		route: RouteTarget
 		states: { value: string; label: string }[]
 		applies: boolean
@@ -240,9 +241,9 @@ const save = () => form.post(route(props.decide.route.name, props.decide.route.p
 						<Select v-model="form.state" :options="decide.states" optionLabel="label" optionValue="value" />
 					</label>
 					<label class="flex flex-col gap-1">
-						<span class="font-medium text-gray-700">{{ ctrans("Reply to the supplier") }}</span>
+						<span class="font-medium text-gray-700">{{ decide.reply_to_agent ? ctrans("Reply to the agent") : ctrans("Reply to the supplier") }}</span>
 						<Textarea v-model="form.feedback" rows="4" autoResize />
-						<span class="text-xs text-gray-400">{{ ctrans("The supplier reads this on its page.") }}</span>
+						<span class="text-xs text-gray-400">{{ decide.reply_to_agent ? ctrans("The agent reads this on the product page and whoever reported it is notified.") : ctrans("The supplier reads this on its page.") }}</span>
 					</label>
 					<label v-if="isOverriding" class="flex flex-col gap-1">
 						<span class="font-medium text-gray-700">{{ ctrans("Why you change the decision") }} <span class="text-red-500">*</span></span>

@@ -27,6 +27,7 @@ use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalOrderPlan;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Actions\SupplyChain\SupplierSubmission\EscalateOverdueSupplierPlanningNotes;
 use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierPlanningNote;
+use App\Actions\SupplyChain\SupplierSubmission\StoreSupplierPortalSubmission;
 use App\Actions\SupplyChain\SupplierSubmission\UI\ShowSupplierSubmission;
 use App\Actions\SysAdmin\Guest\StoreGuest;
 use App\Models\SysAdmin\Guest;
@@ -53,6 +54,8 @@ use App\Models\Procurement\SupplierOrderProposal;
 use App\Enums\Procurement\SupplierOrderProposal\SupplierOrderProposalStateEnum;
 use Inertia\Testing\AssertableInertia;
 use App\Notifications\SupplierProductAvailabilityChangedNotification;
+use App\Notifications\SupplierCannotMakeAnsweredNotification;
+use App\Actions\Procurement\OrgSupplierProducts\UI\GetOrgSupplierProductAgentPanel;
 
 use function Pest\Laravel\actingAs;
 
@@ -1688,4 +1691,70 @@ test('INI-644 agent staff report a product the supplier can no longer make, but 
         ->and($submission->fresh()->data['withdrawn_by_name'])->toBe($agentStaff->contact_name ?: $agentStaff->username)
         ->and($orgSupplierProduct->supplierProduct->fresh()->openCannotMakeReport)->toBeNull();
     $this->post(route('grp.models.org.org_supplier_product.cannot_make.withdraw', [$agentOrganisation->id, $orgSupplierProduct->id]))->assertNotFound();
+});
+
+test('INI-644 the agent gets the answer to its report, only who may see the report opens its files, and a draft order shows it', function () {
+    Notification::fake();
+    $orgAgent = OrgAgent::orderBy('id')->first()
+        ?? StoreOrgAgent::make()->action($this->organisation, StoreAgent::make()->action($this->group, Agent::factory()->definition()), []);
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $agentOrganisation                  = $orgAgent->agent->organisation;
+    $purchaseOrder                      = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    StorePurchaseOrderTransaction::make()->action($purchaseOrder, $orgSupplierProduct->supplierProduct->historicSupplierProduct, $this->orgStocks[0], PurchaseOrderTransaction::factory()->definition());
+
+    $buyer      = userWithOnlyPermissions($this->organisation, ["procurement.{$this->organisation->id}.edit", "procurement.{$this->organisation->id}.view"]);
+    $stranger   = userWithOnlyPermissions($this->organisation, ["accounting.{$this->organisation->id}.view"]);
+    $agentStaff = userWithOnlyPermissions($agentOrganisation, ["procurement.$agentOrganisation->id.edit", "procurement.$agentOrganisation->id.view"]);
+
+    $reportRoute = route('grp.models.org.org_supplier_product.cannot_make', [$agentOrganisation->id, $orgSupplierProduct->id]);
+    $this->post($reportRoute, ['cannot_make_reason' => 'tooling', 'files' => [UploadedFile::fake()->create('virus.exe', 10)]])->assertSessionHasErrors('files.0');
+    $this->post($reportRoute, ['cannot_make_reason' => 'tooling', 'files' => [UploadedFile::fake()->image('mould.jpg')]])->assertSessionHasNoErrors();
+    $report = $orgSupplierProduct->supplierProduct->fresh()->openCannotMakeReport;
+    $file   = $report->attachments()->sole();
+    $panel  = fn () => GetOrgSupplierProductAgentPanel::run($orgSupplierProduct->fresh(), $agentOrganisation, true)['cannot_make'];
+    expect($panel()['report']['files'])->toHaveCount(1);
+
+    actingAs($stranger);
+    $this->get(route('grp.media.download', $file->ulid))->assertNotFound();
+    actingAs($buyer);
+    $this->get(route('grp.media.download', $file->ulid))->assertOk();
+
+    $photo = SupplierSubmission::create([
+        'group_id'            => $report->group_id,
+        'supplier_id'         => $report->supplier_id,
+        'supplier_product_id' => $report->supplier_product_id,
+        'type'                => SupplierSubmissionTypeEnum::PHOTOS,
+        'state'               => SupplierSubmissionStateEnum::RECEIVED,
+        'data'                => [],
+    ]);
+    StoreSupplierPortalSubmission::make()->attachFiles($photo, SupplierSubmissionTypeEnum::PHOTOS, [UploadedFile::fake()->image('other.jpg', 33, 44)]);
+    $this->get(route('grp.media.download', $photo->attachments()->sole()->ulid))->assertNotFound();
+
+    $this->get(route('grp.org.procurement.purchase_orders.show', [$this->organisation->slug, $purchaseOrder->slug]))
+        ->assertInertia(fn ($page) => $page
+            ->where('items.data.0.cannot_make.url', route('grp.supply-chain.supplier_submissions.show', $report->id))
+            ->where('items.data.0.cannot_make.summary', fn ($summary) => str_contains($summary, 'can no longer make this')));
+
+    $decide = route('grp.models.supplier_submission.decide', $report->id);
+    $this->post($decide, ['state' => 'under_review'])->assertSessionHasNoErrors();
+    Notification::assertNothingSentTo($agentStaff);
+    $this->post($decide, ['state' => 'not_proceeding', 'feedback' => 'They sent us 200 last week'])->assertSessionHasNoErrors();
+    Notification::assertSentToTimes($agentStaff, SupplierCannotMakeAnsweredNotification::class, 1);
+    Notification::assertSentTo($agentStaff, SupplierCannotMakeAnsweredNotification::class, fn ($notification) => $notification->body === 'They sent us 200 last week' && str_contains($notification->title, 'Not right'));
+    expect($panel()['report'])->toBeNull()
+        ->and($panel()['answered'])->toMatchArray(['state' => 'Not right', 'reply' => 'They sent us 200 last week']);
+
+    actingAs($agentStaff);
+    $this->get(route('grp.org.agent.org_supplier_products.show', [$agentOrganisation->slug, $orgSupplierProduct->supplierProduct->slug]))->assertOk();
+    $this->post($reportRoute, ['cannot_make_reason' => 'line_stopped'])->assertSessionHasNoErrors();
+    expect($panel()['answered'])->toBeNull()
+        ->and($panel()['report']['reply'])->toBeNull();
+    $this->post(route('grp.models.org.org_supplier_product.cannot_make.withdraw', [$agentOrganisation->id, $orgSupplierProduct->id]))->assertRedirect();
+    expect($panel()['answered'])->toBeNull();
+
+    $withdrawn = SupplierSubmission::where('supplier_product_id', $report->supplier_product_id)->where('type', SupplierSubmissionTypeEnum::CANNOT_MAKE)->latest('id')->first();
+    actingAs($buyer);
+    $this->post(route('grp.models.supplier_submission.decide', $withdrawn->id), ['state' => 'not_proceeding', 'feedback' => 'Late reply'])->assertSessionHasNoErrors();
+    expect($withdrawn->fresh()->feedback)->toBe('Late reply');
+    Notification::assertSentToTimes($agentStaff, SupplierCannotMakeAnsweredNotification::class, 1);
 });

@@ -22,6 +22,7 @@ import NumberWithButtonSave from "../NumberWithButtonSave.vue"
 import LoadingIcon from "./LoadingIcon.vue"
 import ProductUnitLabel from "./Product/ProductUnitLabel.vue"
 import PurchaseOrderItemStockInfo from "@/Components/Procurement/PurchaseOrderItemStockInfo.vue"
+import SupplierCannotMakeNote from "@/Components/Procurement/SupplierCannotMakeNote.vue"
 import PurchaseOrderSuggestButton from "@/Components/Procurement/PurchaseOrderSuggestButton.vue"
 import { getOrderingLevels, unitsPerOrderingLevel, suggestionAtOrderingLevel, type OrderingLevel } from "@/Composables/useOrderingLevel"
 
@@ -540,6 +541,7 @@ watch(() => model.value, async (newValue) => {
 												<span v-tooltip="orgStock.name">{{ orgStock.code }} ({{ ctrans("SKOs") }})</span>
 												<span v-if="orgStock.units_per_sku"> ({{ ctrans("packed in") }} {{ orgStock.units_per_sku }}s)</span>
 											</div>
+											<SupplierCannotMakeNote v-if="slotProps.data.cannot_make" :report="slotProps.data.cannot_make" />
 											<PurchaseOrderItemStockInfo
 												v-if="typeModel === 'purchase_order'"
 												:item="slotProps.data"

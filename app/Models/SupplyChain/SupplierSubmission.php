@@ -47,6 +47,14 @@ class SupplierSubmission extends Model implements HasMedia
         ];
     }
 
+    /**
+     * A "can't make any more" report sent by agent staff, not by the supplier from its page.
+     */
+    public function isCannotMakeReportOfAgent(): bool
+    {
+        return $this->type === SupplierSubmissionTypeEnum::CANNOT_MAKE && isset($this->data['reported_by_user_id']);
+    }
+
     public function supplier(): BelongsTo
     {
         return $this->belongsTo(Supplier::class);

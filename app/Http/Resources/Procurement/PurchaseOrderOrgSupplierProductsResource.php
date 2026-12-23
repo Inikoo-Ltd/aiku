@@ -78,6 +78,7 @@ class PurchaseOrderOrgSupplierProductsResource extends JsonResource
             'slug'             => $this->slug,
             'code'             => $this->code,
             'name'             => $this->name,
+            'cannot_make'      => $this->cannot_make ?? null,
             'supplier_name'    => $this->supplier_name,
             'supplier_slug'    => $this->supplier_slug,
             'org_stock_id'     => $this->org_stock_id,

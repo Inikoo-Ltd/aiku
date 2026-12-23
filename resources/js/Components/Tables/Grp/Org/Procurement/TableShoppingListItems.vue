@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
+import SupplierCannotMakeNote from "@/Components/Procurement/SupplierCannotMakeNote.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
 
@@ -28,7 +29,7 @@ function resolve(item: { id: number }, accept: boolean) {
     <Table :resource="data" :name="tab" class="mt-5">
         <template #cell(supplier_product_code)="{ item }">
             <span class="whitespace-nowrap">{{ item.supplier_product_code }}</span>
-            <div v-if="item.cannot_make" class="text-xs text-red-700">{{ item.cannot_make }}</div>
+            <SupplierCannotMakeNote v-if="item.cannot_make" :report="item.cannot_make" />
         </template>
         <template #cell(quantity_units)="{ item }">
             {{ item.quantity_units }} u

@@ -294,7 +294,6 @@ class StoreSupplierPortalSubmission
                         }
                     }],
                 ...ReportSupplierProductCannotMake::reportRules(),
-                ...$files('pdf,jpg,jpeg,png', false),
             ],
         };
 

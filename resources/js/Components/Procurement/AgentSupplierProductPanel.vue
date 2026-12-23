@@ -17,6 +17,7 @@ import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "primevue/textarea"
+import FileUpload from "primevue/fileupload"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
@@ -29,6 +30,7 @@ import { routeType } from "@/types/route"
 library.add(faCheck, faCheckCircle, faCircle, faCopy, faExclamationTriangle, faAddressCard, faBoxOpen, faRulerCombined, faShippingFast, faCalculator, faSave, faInfoCircle, faTimes)
 
 type Source = "product" | "family" | "supplier" | null
+type CannotMakeReport = { summary: string; state: string; reply: string | null; files: string[] }
 type Dimensions = { l: number; w: number; h: number } | null
 
 const props = defineProps<{
@@ -64,7 +66,10 @@ const props = defineProps<{
             reason_options: Record<string, string>
         }
         cannot_make: {
-            report: { summary: string; state: string } | null
+            report: CannotMakeReport | null
+            answered: CannotMakeReport | null
+            max_files: number
+            max_file_mb: number
             reasons: Record<string, string>
             route: routeType | null
             withdraw_route?: routeType | null
@@ -270,13 +275,21 @@ const saveAvailability = () =>
 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
 
-const cannotMakeForm = useForm({ cannot_make_reason: null as string | null, note: "" })
+const cannotMakeForm = useForm({ cannot_make_reason: null as string | null, note: "", files: [] as File[] })
+const cannotMakeFilesKey = ref(0)
+const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 const reportCannotMake = () => {
     const reportRoute = props.panel.cannot_make.route
     if (!reportRoute) {
         return
     }
-    cannotMakeForm.post(route(reportRoute.name, reportRoute.parameters), { preserveScroll: true, onSuccess: () => cannotMakeForm.reset() })
+    cannotMakeForm.post(route(reportRoute.name, reportRoute.parameters), {
+        preserveScroll: true,
+        onSuccess: () => {
+            cannotMakeForm.reset()
+            cannotMakeFilesKey.value++
+        },
+    })
 }
 const withdrawing = ref(false)
 const withdrawCannotMake = () => {
@@ -654,24 +667,38 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                 </dl>
             </section>
 
-            <section v-if="panel.cannot_make.report || panel.cannot_make.route" id="agent-cannot-make" :class="card">
+            <section v-if="panel.cannot_make.report || panel.cannot_make.answered || panel.cannot_make.route" id="agent-cannot-make" :class="card">
                 <h3 :class="sectionTitle">{{ ctrans("Can't make any more") }}</h3>
                 <div v-if="panel.cannot_make.report" class="space-y-1 text-sm">
                     <p class="text-gray-800">{{ panel.cannot_make.report.summary }}</p>
+                    <p v-if="panel.cannot_make.report.files.length" class="break-words text-xs text-gray-500">{{ ctrans("Files") }}: {{ panel.cannot_make.report.files.join(", ") }}</p>
                     <p class="text-xs text-gray-500">{{ panel.cannot_make.report.state }}</p>
+                    <p v-if="panel.cannot_make.report.reply" class="whitespace-pre-line text-gray-800">{{ ctrans("Purchasing replied: :reply", { reply: panel.cannot_make.report.reply }) }}</p>
                     <div v-if="panel.cannot_make.withdraw_route" class="flex justify-end pt-1">
                         <Button type="tertiary" :label="ctrans('It can be made again')" :loading="withdrawing" @click="withdrawCannotMake" />
                     </div>
                 </div>
                 <div v-else class="space-y-2">
-                    <p class="text-xs text-gray-500">{{ ctrans("The supplier can no longer make this product? Tell purchasing why. Nothing changes on the product: purchasing decides what to do.") }}</p>
-                    <Select v-model="cannotMakeForm.cannot_make_reason" :options="toOptions(panel.cannot_make.reasons)" optionLabel="label" optionValue="value"
-                        :placeholder="ctrans('Reason')" class="w-full" :class="fieldFocusClass" />
-                    <Textarea v-model="cannotMakeForm.note" :placeholder="cannotMakeForm.cannot_make_reason === 'other' ? ctrans('Note (required)') : ctrans('Note')" rows="2" autoResize class="w-full !text-sm" :class="fieldFocusClass" />
-                    <p v-for="(error, field) in cannotMakeForm.errors" :key="field" class="text-xs text-red-600">{{ error }}</p>
-                    <div class="flex justify-end">
-                        <Button type="tertiary" :label="ctrans('Tell purchasing')" :loading="cannotMakeForm.processing" :disabled="!cannotMakeForm.cannot_make_reason" @click="reportCannotMake" />
+                    <div v-if="panel.cannot_make.answered" class="space-y-1 border-b border-gray-100 pb-2 text-sm">
+                        <p class="text-xs text-gray-500">{{ panel.cannot_make.answered.summary }}</p>
+                        <p class="font-medium text-gray-800">{{ panel.cannot_make.answered.state }}</p>
+                        <p v-if="panel.cannot_make.answered.reply" class="whitespace-pre-line text-gray-800">{{ ctrans("Purchasing replied: :reply", { reply: panel.cannot_make.answered.reply }) }}</p>
                     </div>
+                    <template v-if="panel.cannot_make.route">
+                        <p class="text-xs text-gray-500">{{ ctrans("The supplier can no longer make this product? Tell purchasing why. Nothing changes on the product: purchasing decides what to do.") }}</p>
+                        <Select v-model="cannotMakeForm.cannot_make_reason" :options="toOptions(panel.cannot_make.reasons)" optionLabel="label" optionValue="value"
+                            :placeholder="ctrans('Reason')" class="w-full" :class="fieldFocusClass" />
+                        <Textarea v-model="cannotMakeForm.note" :placeholder="cannotMakeForm.cannot_make_reason === 'other' ? ctrans('Note (required)') : ctrans('Note')" rows="2" autoResize class="w-full !text-sm" :class="fieldFocusClass" />
+                        <div class="space-y-1">
+                            <span class="block text-xs text-gray-500">{{ ctrans("Pictures and documents") }}</span>
+                            <FileUpload :key="cannotMakeFilesKey" mode="basic" :auto="false" customUpload multiple accept=".pdf,image/jpeg,image/png" :chooseLabel="ctrans('Choose files')" :pt="chooseFilePt" @select="(event: { files: File[] }) => (cannotMakeForm.files = event.files)" />
+                            <span class="block text-xs text-gray-400">{{ ctrans("Up to :count files, :mb MB each. JPG, PNG or PDF.", { count: String(panel.cannot_make.max_files), mb: String(panel.cannot_make.max_file_mb) }) }}</span>
+                        </div>
+                        <p v-for="(error, field) in cannotMakeForm.errors" :key="field" class="text-xs text-red-600">{{ error }}</p>
+                        <div class="flex justify-end">
+                            <Button type="tertiary" :label="ctrans('Tell purchasing')" :loading="cannotMakeForm.processing" :disabled="!cannotMakeForm.cannot_make_reason" @click="reportCannotMake" />
+                        </div>
+                    </template>
                 </div>
             </section>
         </div>
