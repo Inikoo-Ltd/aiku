@@ -69,7 +69,7 @@
         "@laravel/passkeys": "^0.2.0",
         "@livekit/track-processors": "^0.8.3",
         "@primevue/themes": "^4.0.4",
-        "@sentry/vue": "^7.120.2",
+        "@sentry/vue": "^11.28.0",
         "@tiptap/core": "^3.33.1",
         "@tiptap/extension-blockquote": "^3.33.1",
         "@tiptap/extension-bold": "^3.33.1",
