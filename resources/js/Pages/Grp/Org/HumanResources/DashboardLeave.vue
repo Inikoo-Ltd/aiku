@@ -19,7 +19,7 @@ import { isoToDate, dateToIso, fieldFocusClass, checkboxAccentClass } from "@/Co
 import Select from "primevue/select"
 import Dialog from "primevue/dialog"
 import { useConfirm } from "primevue/useconfirm"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import InputText from "primevue/inputtext"
 import IconField from "primevue/iconfield"
@@ -335,17 +335,10 @@ const parseDateKey = (value: string): Date => {
 	return new Date(year, (month || 1) - 1, day || 1)
 }
 
-const toDateKey = (date: Date): string => {
-	const year = date.getFullYear()
-	const month = String(date.getMonth() + 1).padStart(2, "0")
-	const day = String(date.getDate()).padStart(2, "0")
-	return `${year}-${month}-${day}`
-}
-
 const addDays = (dateKey: string, amount: number): string => {
 	const date = parseDateKey(dateKey)
 	date.setDate(date.getDate() + amount)
-	return toDateKey(date)
+	return dateToIso(date)
 }
 
 const diffDays = (from: string, to: string): number => {
@@ -1293,7 +1286,7 @@ const submitExport = () => {
 							showButtonBar
 							iconDisplay="input"
 							fluid
-							:class="fieldFocusClass" />
+ />
 					</div>
 					<div>
 						<label for="leave-export-to" class="block text-sm font-medium text-gray-700 mb-1">{{
@@ -1309,7 +1302,7 @@ const submitExport = () => {
 							showButtonBar
 							iconDisplay="input"
 							fluid
-							:class="fieldFocusClass" />
+ />
 					</div>
 				</div>
 

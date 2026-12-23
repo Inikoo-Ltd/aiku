@@ -13,7 +13,7 @@ import MultiSelect from "primevue/multiselect"
 import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
 import Textarea from "primevue/textarea"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from "primevue/fileupload"
 import Dialog from "primevue/dialog"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -550,7 +550,7 @@ const liveLinesOf = (level: Level) => props.data.live?.lines.filter((line) => li
 				</label>
 				<label class="space-y-1">
 					<span class="block text-xs text-gray-500">{{ ctrans("Effective from") }}</span>
-					<DatePicker v-model="form.effective_from" dateFormat="d M yy" showIcon iconDisplay="input" :class="fieldFocusClass" fluid />
+					<DatePicker v-model="form.effective_from" dateFormat="d M yy" showIcon iconDisplay="input" fluid />
 				</label>
 				<label class="space-y-1">
 					<span class="block text-xs text-gray-500">{{ ctrans("Carton length (cm)") }}</span>

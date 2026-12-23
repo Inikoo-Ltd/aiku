@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import { get } from 'lodash-es'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Checkbox from 'primevue/checkbox'

@@ -12,7 +12,7 @@ import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUserShield, faPlus, faTimes, faPaperPlane } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -161,7 +161,7 @@ const send = async () => {
 
                 <div class="space-y-1">
                     <span class="block text-gray-600">{{ ctrans("Sent between (UTC days)") }} <span class="text-red-500">*</span></span>
-                    <DatePicker v-model="form.period" :aria-label="ctrans('Sent between')" selection-mode="range" date-format="dd M yy" :manual-input="false" :max-date="new Date()" show-icon icon-display="input" :class="fieldFocusClass" fluid />
+                    <DatePicker v-model="form.period" :aria-label="ctrans('Sent between')" selection-mode="range" date-format="dd M yy" :manual-input="false" :max-date="new Date()" show-icon icon-display="input" fluid />
                     <p v-if="errors.period_from || errors.period_to" class="text-xs text-red-600">{{ (errors.period_from ?? errors.period_to)[0] }}</p>
                 </div>
 

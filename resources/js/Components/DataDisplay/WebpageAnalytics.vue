@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import Chart from "primevue/chart"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { router } from "@inertiajs/vue3"
 import { debounce } from "lodash-es"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -193,17 +194,12 @@ const reload = debounce(() => {
 	router.reload({ data: { startDate: range.value.startDate, endDate: range.value.endDate }, only: ["analytics"] })
 }, 400)
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const dateModel = (key: "startDate" | "endDate") =>
 	computed<Date | null>({
-		get: () => (range.value[key] ? fromIsoDate(range.value[key]) : null),
+		get: () => isoToDate(range.value[key]),
 		set: (value) => {
 			if (!value) return
-			range.value = { ...range.value, [key]: toLocalIsoDate(value) }
+			range.value = { ...range.value, [key]: dateToIso(value) as string }
 			reload()
 		},
 	})
@@ -215,8 +211,7 @@ const granularityOptions = [
 	{ label: ctrans("Weekly"), value: "week" },
 ]
 
-const datePickerPt = { pcInputText: { root: { class: "!w-40 !py-1.5 !text-sm" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] [&_input:hover]:!border-gray-400"
+const datePickerInputClass = "!w-40 !py-1.5 !text-sm"
 
 const formatTotal = (key: keyof typeof series) =>
 	key === "sales" ? locale.currencyFormat(props.data.currency, totals.value.sales) : totals.value[key].toLocaleString()
@@ -227,11 +222,11 @@ const formatTotal = (key: keyof typeof series) =>
 		<div class="flex flex-wrap items-center gap-3 text-sm">
 			<label class="flex items-center gap-2">
 				<span class="text-gray-500">{{ ctrans("From") }}</span>
-				<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
+				<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
 			</label>
 			<label class="flex items-center gap-2">
 				<span class="text-gray-500">{{ ctrans("To") }}</span>
-				<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+				<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
 			</label>
 			<SegmentedToggle v-model="granularity" :options="granularityOptions" :aria-label="ctrans('Granularity')" />
 			<div class="ml-auto flex items-center gap-4 text-xs text-gray-500" data-chart-event-legend>

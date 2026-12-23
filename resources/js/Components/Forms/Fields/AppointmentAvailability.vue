@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus, faTrashAlt, faCalendarPlus } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 
 type HoursRange = { from: string, to: string }
 type AvailabilityDate = { date: string, hours: HoursRange[] }
@@ -73,24 +74,19 @@ const setOpen = (hours: HoursRange[], isOpen: boolean) => {
     }
 }
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const isoDayOfWeek = (date: Date): number => date.getDay() === 0 ? 7 : date.getDay()
 
 const today = new Date()
 today.setHours(0, 0, 0, 0)
 
-const pickedDates = computed(() => availability.value.dates.map(date => fromIsoDate(date.date)))
+const pickedDates = computed(() => availability.value.dates.map(date => isoToDate(date.date) as Date))
 const datePickerValue = ref<Date | null>(null)
 
 const addDate = (date: Date | null) => {
     if (!date) {
         return
     }
-    const isoDate = toLocalIsoDate(date)
+    const isoDate = dateToIso(date) as string
     if (!availability.value.dates.some(existing => existing.date === isoDate)) {
         availability.value.dates.push({
             date: isoDate,
@@ -105,7 +101,7 @@ const removeDate = (index: number) => {
     availability.value.dates.splice(index, 1)
 }
 
-const dateLabel = (isoDate: string): string => fromIsoDate(isoDate).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+const dateLabel = (isoDate: string): string => (isoToDate(isoDate) as Date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const selectPt = { label: { class: "!py-1 !text-sm" } }
@@ -163,8 +159,7 @@ const selectPt = { label: { class: "!py-1 !text-sm" } }
                     :placeholder="ctrans('Pick a date')"
                     showIcon
                     iconDisplay="input"
-                    :class="fieldFocusClass"
-                    :pt="{ pcInputText: { root: { class: '!w-40 !py-1 !text-sm' } } }"
+                    inputClass="!w-40 !py-1 !text-sm"
                     :aria-label="ctrans('Pick a date')"
                     @update:modelValue="addDate" />
             </div>

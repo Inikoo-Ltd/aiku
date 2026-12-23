@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import FileUpload from "primevue/fileupload"
@@ -16,6 +16,7 @@ import Select from "primevue/select"
 import { InvoiceChargeType, invoiceChargeTypeOptions } from "@/Components/Procurement/invoiceChargeTypes"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -60,12 +61,11 @@ const chargeTypes = invoiceChargeTypeOptions()
 
 const isActual = computed(() => props.invoice?.source === "actual")
 
-const toIsoDate = (value: Date) => `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
 
 const reset = () => {
 	const fromActual = isActual.value && props.invoice
 	reference.value = fromActual ? props.invoice!.reference ?? "" : ""
-	date.value = fromActual ? new Date(props.invoice!.date) : null
+	date.value = fromActual ? isoToDate(props.invoice!.date) : null
 	goodsAmount.value = props.invoice ? props.invoice.goods : null
 	charges.value = (props.invoice?.charges_list ?? []).map(charge => ({ description: charge.description, type: charge.type ?? "other", amount: charge.amount }))
 	files.value = []
@@ -83,7 +83,7 @@ const save = () => {
 		route(props.route.name, props.route.parameters),
 		{
 			reference: reference.value,
-			date: date.value ? toIsoDate(date.value) : null,
+			date: dateToIso(date.value),
 			goods_amount: goodsAmount.value,
 			charges: charges.value,
 			...(files.value.length ? { attachments: files.value } : {}),
@@ -120,7 +120,7 @@ const save = () => {
 				</label>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Invoice date") }}</span>
-					<DatePicker v-model="date" dateFormat="dd/mm/yy" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+					<DatePicker v-model="date" dateFormat="dd/mm/yy" showIcon iconDisplay="input" class="mt-1 w-full" inputClass="!w-full" />
 					<span v-if="errors.date" class="text-xs text-red-600">{{ errors.date }}</span>
 				</label>
 				<label class="col-span-2 block text-sm">

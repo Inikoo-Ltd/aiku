@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, shallowRef, watch } from "vue"
-import { Popover, Select, IconField, InputIcon, InputText, DatePicker, Textarea, Checkbox, Dialog } from "primevue"
+import { Popover, Select, IconField, InputIcon, InputText, Textarea, Checkbox, Dialog } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"

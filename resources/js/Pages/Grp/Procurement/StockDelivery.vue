@@ -12,7 +12,7 @@ import { ctrans } from "@/Composables/useTrans"
 
 import ConfirmDialog from "primevue/confirmdialog"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"

@@ -8,11 +8,12 @@
 import { router, usePage } from '@inertiajs/vue3'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
+import { dateToIso, isoToDate } from '@/Composables/datePickerValue'
 import { countLabel, packCount, pieceWord, unitWord } from '@/Composables/packs'
 import Dialog from 'primevue/dialog'
 import Password from 'primevue/password'
 import InputText from 'primevue/inputtext'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'
 import { QrcodeStream } from 'vue-qrcode-reader'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -82,12 +83,6 @@ const rawMaterialBatches = ref<RawMaterialBatch[]>([])
 watch(() => props.session.id, () => {
     rawMaterialBatches.value = (props.session.raw_material_batches ?? []).map((batch) => ({ ...batch }))
 }, { immediate: true })
-const fromIsoDate = (iso: string | null): Date | null => {
-    if (!iso) return null
-    const [year, month, day] = iso.split('-').map(Number)
-    return new Date(year, month - 1, day)
-}
-const toIsoDate = (date: Date | null): string | null => date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` : null
 const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
 const managerError = computed(() => (page.props.errors as Record<string, string> | undefined)?.manager_code)
 
@@ -505,8 +500,8 @@ function closeSession(outcome: 'complete' | 'carry_over' | null = null, manager:
             <div v-for="batch in rawMaterialBatches" :key="batch.raw_material_id" class="mt-3 grid items-center gap-3 sm:grid-cols-[1fr_14rem_12rem]">
                 <div class="text-lg"><span class="whitespace-nowrap font-medium">{{ batch.code }}</span> <span class="text-gray-600">{{ batch.name }}</span></div>
                 <InputText v-model="batch.batch_code" :placeholder="ctrans('Batch code')" :aria-label="ctrans('Batch code of :code', { code: batch.code })" maxlength="64" class="text-lg" :class="fieldFocusClass" />
-                <DatePicker :modelValue="fromIsoDate(batch.expiry_date)" @update:modelValue="(value) => batch.expiry_date = toIsoDate(value as Date | null)"
-                    dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" showClear :placeholder="ctrans('Expiry date')" :aria-label="ctrans('Expiry date of :code', { code: batch.code })" :class="fieldFocusClass" />
+                <DatePicker :modelValue="isoToDate(batch.expiry_date)" @update:modelValue="(value) => batch.expiry_date = dateToIso(value as Date | null)"
+                    dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" showClear :placeholder="ctrans('Expiry date')" :aria-label="ctrans('Expiry date of :code', { code: batch.code })" />
             </div>
         </div>
 
@@ -554,7 +549,8 @@ function closeSession(outcome: 'complete' | 'carry_over' | null = null, manager:
                 <div v-if="cameraError" class="mb-2 text-sm text-gray-500">{{ ctrans('Camera not available') }}</div>
                 <Password v-model="managerPin" :feedback="false" toggleMask fluid
                     :inputProps="{ autocapitalize: 'characters', autocomplete: 'off' }"
-                    inputClass="text-center text-3xl tracking-widest" />
+                    inputClass="text-center text-3xl tracking-widest"
+                    />
                 <button type="submit" class="mt-3 w-full rounded-lg bg-[var(--app-accent)] py-4 text-xl font-semibold text-[var(--app-accent-text)] disabled:opacity-40"
                     :disabled="processing || !managerPin">
                     {{ ctrans('Verify PIN') }}

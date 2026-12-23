@@ -14,7 +14,7 @@ import { useFormatTime } from "@/Composables/useFormatTime";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import Modal from "@/Components/Utils/Modal.vue";
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue";
-import DatePicker from "primevue/datepicker";
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import axios from "axios";
 import { ctrans } from "@/Composables/useTrans";
 import { notify } from "@kyvg/vue3-notification";

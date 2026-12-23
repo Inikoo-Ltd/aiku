@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive } from "vue"
 import Modal from "@/Components/Utils/Modal.vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 
 const props = defineProps<{

@@ -3,7 +3,8 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import Select from "primevue/select"
@@ -57,12 +58,6 @@ const locale = useLocaleStore()
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] [&_textarea:focus]:!border-[var(--app-accent)]"
 const fullWidthPt = { pcInputText: { root: { class: "!w-full" } } }
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 interface FormState {
 	type: string
 	issuer: string
@@ -90,7 +85,7 @@ function blankForm(): FormState {
 		type: invoice?.type ?? "freight",
 		issuer: invoice?.issuer ?? "",
 		reference: invoice?.reference ?? "",
-		date: invoice ? fromIsoDate(invoice.date) : new Date(),
+		date: invoice ? isoToDate(invoice.date) : new Date(),
 		currency_id: invoice?.currency_id ?? props.orgCurrencyId,
 		exchange: invoice && invoice.currency_id !== props.orgCurrencyId ? invoice.exchange : null,
 		total_amount: invoice?.total_amount ?? null,
@@ -98,7 +93,7 @@ function blankForm(): FormState {
 		split_by_value: !invoice || invoice.allocations.length < 2,
 		amounts: Object.fromEntries((invoice?.allocations ?? []).map(row => [row.stock_delivery_id, row.amount])),
 		is_paid: Boolean(invoice?.paid_at),
-		paid_at: invoice?.paid_at ? fromIsoDate(invoice.paid_at) : null,
+		paid_at: invoice?.paid_at ? isoToDate(invoice.paid_at) : null,
 		notes: invoice?.notes ?? "",
 		files: [],
 	}
@@ -145,11 +140,11 @@ const save = () => {
 		type: f.type,
 		issuer: f.issuer.trim(),
 		reference: f.reference.trim() || null,
-		date: toIsoDate(f.date as Date),
+		date: dateToIso(f.date),
 		currency_id: f.currency_id,
 		exchange: isForeignCurrency.value ? f.exchange : null,
 		total_amount: f.total_amount,
-		paid_at: f.is_paid && f.paid_at ? toIsoDate(f.paid_at) : null,
+		paid_at: f.is_paid && f.paid_at ? dateToIso(f.paid_at) : null,
 		notes: f.notes.trim() || null,
 		allocations: f.stock_delivery_ids.map(id => ({
 			stock_delivery_id: id,
@@ -193,7 +188,7 @@ const save = () => {
 			</label>
 			<label class="block">
 				<span class="text-gray-600">{{ ctrans("Invoice date") }} <span class="text-red-500">*</span></span>
-				<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthPt" />
+				<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" fluid />
 			</label>
 			<label class="block">
 				<span class="text-gray-600">{{ ctrans("Currency") }}</span>
@@ -232,7 +227,7 @@ const save = () => {
 				<label for="service-invoice-paid" class="text-gray-600">{{ ctrans("Paid") }}</label>
 			</div>
 			<span v-if="form.is_paid" class="block text-gray-600">{{ ctrans("Paid on") }} <span class="text-red-500">*</span></span>
-			<DatePicker v-if="form.is_paid" v-model="form.paid_at" dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" class="w-full" :class="fieldFocusClass" :pt="fullWidthPt" :aria-label="ctrans('Paid on')" />
+			<DatePicker v-if="form.is_paid" v-model="form.paid_at" dateFormat="dd/mm/yy" :manualInput="false" showIcon iconDisplay="input" class="w-full" fluid :aria-label="ctrans('Paid on')" />
 
 			<label class="block sm:col-span-2">
 				<span class="text-gray-600">{{ ctrans("Notes") }}</span>

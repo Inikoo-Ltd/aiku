@@ -2,7 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import Dialog from 'primevue/dialog'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
 import ToggleSwitch from 'primevue/toggleswitch'
@@ -181,7 +181,6 @@ const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.start_date" class="mt-1 text-sm text-red-500">
                         {{ form.errors.start_date }}
@@ -202,7 +201,6 @@ const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.end_date" class="mt-1 text-sm text-red-500">
                         {{ form.errors.end_date }}

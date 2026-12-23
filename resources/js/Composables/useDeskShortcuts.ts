@@ -29,7 +29,7 @@ const OVERLAYS = [
     ".p-select-overlay",
     ".p-multiselect-overlay",
     ".p-autocomplete-overlay",
-    ".p-datepicker-panel:not(.p-datepicker-panel-inline)",
+    ".dp--menu-wrapper",
     "[role='menu']",
     "[role='listbox']",
 ].join(", ")

@@ -13,6 +13,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { get } from 'lodash-es'
 import PureDatePicker from '@/Components/Pure/PureDatePicker.vue'
 import { ctrans } from '@/Composables/useTrans'
+import { dateToIso } from '@/Composables/datePickerValue'
 import { computed, watch } from 'vue'
 library.add(faExclamationCircle, faCheckCircle, faSpinnerThird, faCopy)
 
@@ -62,12 +63,12 @@ watch(selectedState, (state) => {
 
         <div v-if="showEmploymentStartAt" class="space-y-1">
             <div class="text-gray-500">{{ ctrans('Employee start date:')}}</div>
-            <PureDatePicker v-model="form[fieldName].employment_start_at" placeholder="Enter employee start date" />
+            <PureDatePicker :modelValue="form[fieldName].employment_start_at" @update:modelValue="(value) => (form[fieldName].employment_start_at = dateToIso(value as Date | null))" :placeholder="ctrans('Enter employee start date')" dateFormat="d M yy" showIcon iconDisplay="input" fluid />
         </div>
 
         <div v-if="showEmploymentEndAt" class="space-y-1">
             <div class="text-gray-500">{{ ctrans('Employee end date:')}}</div>
-            <PureDatePicker v-model="form[fieldName].employment_end_at" placeholder="Enter employee date end" />
+            <PureDatePicker :modelValue="form[fieldName].employment_end_at" @update:modelValue="(value) => (form[fieldName].employment_end_at = dateToIso(value as Date | null))" :placeholder="ctrans('Enter employee end date')" dateFormat="d M yy" showIcon iconDisplay="input" fluid />
         </div>
     </div>
 

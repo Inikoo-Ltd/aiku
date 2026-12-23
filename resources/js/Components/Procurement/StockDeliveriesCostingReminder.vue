@@ -3,11 +3,12 @@ import { computed, ref } from "vue"
 import { router, usePage } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { routeType } from "@/types/route"
 
 interface Delivery {
@@ -32,8 +33,7 @@ const reminder = computed(() => usePage().props.costing_reminder as Reminder | n
 const reasons = ref<Record<number, string>>({})
 const remindOn = ref<Record<number, Date | null>>({})
 const tomorrow = computed(() => { const date = new Date(); date.setHours(0, 0, 0, 0); date.setDate(date.getDate() + 1); return date })
-const remindOnMax = computed(() => reminder.value ? new Date(`${reminder.value.remind_on_max}T00:00:00`) : undefined)
-const isoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+const remindOnMax = computed(() => isoToDate(reminder.value?.remind_on_max) ?? undefined)
 const errors = ref<Record<string, string>>({})
 const sending = ref(false)
 
@@ -63,7 +63,7 @@ const acknowledge = () => {
 	}
 	router.post(route(reminder.value.acknowledge_route.name, reminder.value.acknowledge_route.parameters), {
 		reasons: reasons.value,
-		remind_on: Object.fromEntries(Object.entries(remindOn.value).filter(([, date]) => date).map(([id, date]) => [id, isoDate(date as Date)])),
+		remind_on: Object.fromEntries(Object.entries(remindOn.value).filter(([, date]) => date).map(([id, date]) => [id, dateToIso(date)])),
 	}, {
 		preserveScroll: true,
 		preserveState: true,

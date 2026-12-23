@@ -5,7 +5,7 @@ import { debounce } from 'lodash-es'
 import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Pagination from '@/Components/Table/Pagination.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -165,7 +165,7 @@ const downloadUrl = (email: BulkEmail, attachment: BulkEmailAttachment) =>
 const sentAt = (email: BulkEmail) => useFormatTime(email.created_at, { formatTime: 'hm' })
 const sentAgo = (email: BulkEmail) => ctrans(':time ago', { time: useRangeFromNow(email.created_at) })
 
-const datePickerPt = { pcInputText: { root: { class: '!w-32 !py-1.5 !text-sm' } } }
+const datePickerInputClass = '!w-32 !py-1.5 !text-sm'
 const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700'
 </script>
 
@@ -216,9 +216,8 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
                     showIcon
                     iconDisplay="input"
                     showClear
-                    :class="fieldFocusClass"
-                    :pt="datePickerPt"
-                />
+                    :inputClass="datePickerInputClass"
+                    />
                 <span class="text-gray-400">–</span>
                 <DatePicker
                     v-model="toDate"
@@ -230,9 +229,8 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
                     showIcon
                     iconDisplay="input"
                     showClear
-                    :class="fieldFocusClass"
-                    :pt="datePickerPt"
-                />
+                    :inputClass="datePickerInputClass"
+                    />
             </div>
 
             <Button v-if="hasActiveFilters" type="tertiary" size="sm" :label="ctrans('Clear filters')" @click="clearFilters">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { reactive, watch } from 'vue'
 import { get } from 'lodash-es'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faChevronCircleDown, faChevronCircleUp, faPlus, faTrash } from '@far'
 import { ctrans } from '@/Composables/useTrans'
@@ -300,12 +300,14 @@ watch(() => weekTimes, () => {
 
               <div class="py-1 pr-2">
                 <DatePicker v-model="brk.in" timeOnly fluid :placeholder="ctrans('Break start')"
-                  inputClass="text-sm py-1" :showClear="true" />
+                  inputClass="text-sm py-1"
+                  :showClear="true" />
               </div>
 
               <div class="py-1 flex items-center gap-2">
                 <DatePicker v-model="brk.out" timeOnly fluid :placeholder="ctrans('Break end')"
-                  inputClass="text-sm py-1" :showClear="true" />
+                  inputClass="text-sm py-1"
+                  :showClear="true" />
 
                 <div @click="removeBreak(group[section.key], i)"
                   class="cursor-pointer text-gray-400 hover:text-red-600">
@@ -339,7 +341,8 @@ watch(() => weekTimes, () => {
 
                 <div class="py-1">
                   <DatePicker v-model="weekTimes[d].out" timeOnly fluid :placeholder="ctrans('End')"
-                    inputClass="text-sm py-1" :showClear="true" />
+                    inputClass="text-sm py-1"
+                    :showClear="true" />
                 </div>
 
               </div>
@@ -354,12 +357,14 @@ watch(() => weekTimes, () => {
 
                 <div class="py-1 pr-2">
                   <DatePicker v-model="brk.in" timeOnly fluid :placeholder="ctrans('Break start')"
-                    inputClass="text-sm py-1" :showClear="true" />
+                    inputClass="text-sm py-1"
+                    :showClear="true" />
                 </div>
 
                 <div class="py-1 flex items-center gap-2">
                   <DatePicker v-model="brk.out" timeOnly fluid :placeholder="ctrans('Break end')"
-                    inputClass="text-sm py-1" :showClear="true" />
+                    inputClass="text-sm py-1"
+                    :showClear="true" />
 
                   <div @click="removeBreak(weekTimes[d], i)"
                     class="cursor-pointer text-gray-400 hover:text-red-600">

@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -16,6 +16,7 @@ import { faCheck, faLifeRing, faPlus, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { dateToIso } from "@/Composables/datePickerValue"
 
 library.add(faCheck, faLifeRing, faPlus, faTimes)
 
@@ -40,7 +41,6 @@ const status = computed(() => {
 })
 
 const day = (iso: string | null) => (iso ? useFormatTime(iso, { formatTime: "dd MMM yyyy" }) : "-")
-const isoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const threeMonthsAfter = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 3, date.getDate())
 
 const isOpen = ref(false)
@@ -60,8 +60,8 @@ const open = () => {
 
 const save = () => {
     router.post(route("grp.devops.disaster_recovery_rehearsals.store"), {
-        rehearsed_on: isoDate(rehearsedOn.value),
-        next_due_on: isoDate(nextDueOn.value),
+        rehearsed_on: dateToIso(rehearsedOn.value),
+        next_due_on: dateToIso(nextDueOn.value),
         notes: notes.value || null,
     }, {
         preserveScroll: true,

@@ -2,7 +2,7 @@
 import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
@@ -210,7 +210,7 @@ watch(
 						showIcon
 						iconDisplay="input"
 						fluid
-						:class="fieldFocusClass" />
+ />
 					<p v-if="errors.start_date" class="mt-1 text-sm text-red-500">{{ errors.start_date }}</p>
 				</div>
 				<div>
@@ -227,7 +227,7 @@ watch(
 						iconDisplay="input"
 						showClear
 						fluid
-						:class="fieldFocusClass" />
+ />
 					<p v-if="errors.end_date" class="mt-1 text-sm text-red-500">{{ errors.end_date }}</p>
 				</div>
 			</div>

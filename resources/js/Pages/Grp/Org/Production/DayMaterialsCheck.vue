@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, reactive, ref } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "primevue/inputnumber"
 import Checkbox from "primevue/checkbox"
 import Select from "primevue/select"
@@ -21,6 +21,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -84,13 +85,11 @@ const changingItem = ref<RequestItem | null>(null)
 const locale = useLocaleStore()
 const todayIso = new Date().toLocaleDateString("sv-SE")
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const checkDate = computed<Date | null>({
-    get: () => new Date(`${props.date}T00:00:00`),
+    get: () => isoToDate(props.date),
     set: (value) => {
         if (!value) return
-        router.get(route(route().current() as string, { ...route().params, date: toIsoDate(value) }), {}, { preserveScroll: true })
+        router.get(route(route().current() as string, { ...route().params, date: dateToIso(value) }), {}, { preserveScroll: true })
     },
 })
 
@@ -148,7 +147,7 @@ const dayPlanRoute = computed(() => route("grp.org.productions.show.operations.d
     <PageHeading :data="pageHead" />
 
     <div class="mx-4 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700">
-        <DatePicker v-model="checkDate" dateFormat="D d M yy" :manualInput="false" showIcon iconDisplay="input" :pt="{ pcInputText: { root: { class: '!w-40 !py-1 !text-xs' } } }" :aria-label="ctrans('Day')" />
+        <DatePicker v-model="checkDate" dateFormat="D d M yy" :manualInput="false" showIcon iconDisplay="input" inputClass="!w-40 !py-1 !text-xs" :aria-label="ctrans('Day')" />
         <Link :href="dayPlanRoute" class="font-medium text-gray-700 hover:underline">
             <FontAwesomeIcon icon="fal fa-calendar-day" fixed-width aria-hidden="true" />
             {{ ctrans("Day plan") }}

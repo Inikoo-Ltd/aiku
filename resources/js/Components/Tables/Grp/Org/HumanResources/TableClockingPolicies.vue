@@ -9,7 +9,7 @@ import Tag from "@/Components/Tag.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Select from "primevue/select"
 import SelectButton from "primevue/selectbutton"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import Message from 'primevue/message';
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

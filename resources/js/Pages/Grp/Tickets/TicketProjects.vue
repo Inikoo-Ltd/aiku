@@ -7,9 +7,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Head, Link, useForm } from "@inertiajs/vue3"
-import { Dialog, Select, MultiSelect, InputText, Textarea, DatePicker } from "primevue"
+import { Dialog, Select, MultiSelect, InputText, Textarea } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -72,16 +74,12 @@ watch(view, (value) => {
 
 const projects = computed(() => (props.data?.data ?? []).map((project) => (props.closed_status ? { ...project, children: [] } : project)))
 
-const toIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const asDate = (value: string | null | undefined) => (value ? new Date(value.slice(0, 10) + "T00:00:00") : null)
-const fromDate = (value: Date | Date[] | (Date | null)[] | null | undefined) => (value instanceof Date ? toIso(value) : null)
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const isCreating = ref(false)
 const form = useForm({
     name: "",
     description: "",
-    start_date: toIso(new Date()),
+    start_date: dateToIso(new Date()) as string,
     target_date: "",
     owner_id: null as number | null,
     member_ids: [] as number[],
@@ -286,12 +284,12 @@ const timeLabel = (progress: Progress) => {
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Start") }} <span class="text-red-500">*</span></label>
-                    <DatePicker :model-value="asDate(form.start_date)" date-format="d M yy" :class="fieldFocusClass" class="w-full" @update:model-value="form.start_date = fromDate($event) ?? form.start_date" />
+                    <DatePicker :model-value="isoToDate(form.start_date)" date-format="d M yy" class="w-full" @update:model-value="form.start_date = dateToIso($event as Date) ?? form.start_date" />
                     <p v-if="form.errors.start_date" class="mt-1 text-xs text-red-600">{{ form.errors.start_date }}</p>
                 </div>
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Target") }}</label>
-                    <DatePicker :model-value="asDate(form.target_date)" date-format="d M yy" show-button-bar :class="fieldFocusClass" class="w-full" @update:model-value="form.target_date = fromDate($event) ?? ''" />
+                    <DatePicker :model-value="isoToDate(form.target_date)" date-format="d M yy" show-button-bar class="w-full" @update:model-value="form.target_date = dateToIso($event as Date) ?? ''" />
                     <p v-if="form.errors.target_date" class="mt-1 text-xs text-red-600">{{ form.errors.target_date }}</p>
                 </div>
             </div>

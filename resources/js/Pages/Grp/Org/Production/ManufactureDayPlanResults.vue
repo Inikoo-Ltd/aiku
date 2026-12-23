@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -15,6 +15,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { packCount, unitWord, type Countable } from "@/Composables/packs"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -75,12 +76,10 @@ const rows = computed(() => ({
 }))
 
 const hours = (minutes: number) => ctrans(":hours h", { hours: (minutes / 60).toFixed(2) })
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const planDate = computed<Date | null>({
-    get: () => new Date(`${props.date}T00:00:00`),
+    get: () => isoToDate(props.date),
     set: (value) => {
-        if (value) router.get(route(route().current() as string, { ...route().params, date: toIsoDate(value) }), {}, { preserveScroll: true })
+        if (value) router.get(route(route().current() as string, { ...route().params, date: dateToIso(value) }), {}, { preserveScroll: true })
     },
 })
 
@@ -130,7 +129,7 @@ const count = (line: Line, quantity: number) => packCount(quantity, line.unit ? 
         <PageHeading :data="pageHead" />
 
         <div class="mx-4 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded border border-gray-200 bg-white px-4 py-2 text-sm tabular-nums text-gray-700">
-            <DatePicker v-model="planDate" :maxDate="new Date(`${today}T00:00:00`)" dateFormat="D d M yy" :manualInput="false" showIcon iconDisplay="input" :pt="{ pcInputText: { root: { class: '!w-40 !py-1 !text-xs' } } }" :aria-label="ctrans('Day')" />
+            <DatePicker v-model="planDate" :maxDate="isoToDate(today) ?? undefined" dateFormat="D d M yy" :manualInput="false" showIcon iconDisplay="input" inputClass="!w-40 !py-1 !text-xs" :aria-label="ctrans('Day')" />
             <template v-if="totals">
                 <span v-if="date === today" class="text-amber-700">{{ ctrans("So far today") }}</span>
                 <span class="text-green-700">{{ ctrans(":done of :total done", { done: locale.number(totals.done), total: locale.number(totals.pieces) }) }}</span>

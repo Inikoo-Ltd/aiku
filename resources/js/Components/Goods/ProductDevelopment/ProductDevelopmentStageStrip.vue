@@ -9,7 +9,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Popover from "primevue/popover"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

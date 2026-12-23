@@ -8,7 +8,7 @@
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import draggable from "vuedraggable"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -19,6 +19,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import type { DayPlanArtisan, DayPlanEarnings, DayPlanExclusion, DayPlanStep } from "@/types/dayPlan"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -146,12 +147,10 @@ function loadClass(percentage: number) {
     return percentage < 70 ? "bg-amber-400" : "bg-green-500"
 }
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const planDate = computed<Date | null>({
-    get: () => new Date(`${props.date}T00:00:00`),
+    get: () => isoToDate(props.date),
     set: (value) => {
-        if (value) router.get(route(route().current() as string, { ...route().params, date: toIsoDate(value) }), {}, { preserveScroll: true })
+        if (value) router.get(route(route().current() as string, { ...route().params, date: dateToIso(value) }), {}, { preserveScroll: true })
     },
 })
 
@@ -236,7 +235,7 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
         <PageHeading :data="pageHead" />
 
         <div class="mx-4 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 rounded border border-gray-200 bg-white px-4 py-2 text-sm text-gray-700">
-            <DatePicker v-model="planDate" dateFormat="D d M yy" :manualInput="false" showIcon iconDisplay="input" :pt="{ pcInputText: { root: { class: '!w-40 !py-1 !text-xs' } } }" :aria-label="ctrans('Day')" />
+            <DatePicker v-model="planDate" dateFormat="D d M yy" :manualInput="false" showIcon iconDisplay="input" inputClass="!w-40 !py-1 !text-xs" :aria-label="ctrans('Day')" />
             <span v-if="plan?.is_approved" class="text-green-700">
                 <FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" />
                 {{ plan.approved_by ? ctrans("Approved by :name, :time", { name: plan.approved_by, time: useFormatTime(plan.approved_at as string, { formatTime: "hm" }) }) : ctrans("Approved") }}

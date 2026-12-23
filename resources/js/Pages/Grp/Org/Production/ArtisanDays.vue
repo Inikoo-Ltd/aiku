@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import InputNumber from "primevue/inputnumber"
@@ -19,6 +19,7 @@ import Table from "@/Components/Table/Table.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -120,16 +121,11 @@ const from = ref(props.period.from)
 const to = ref(props.period.to)
 const openOnly = ref(props.open_only)
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const dateModel = (target: typeof from) =>
     computed<Date | null>({
-        get: () => (target.value ? fromIsoDate(target.value) : null),
+        get: () => isoToDate(target.value),
         set: (value) => {
-            if (value) target.value = toLocalIsoDate(value)
+            if (value) target.value = dateToIso(value) as string
         },
     })
 const fromDate = dateModel(from)
@@ -258,7 +254,7 @@ function saveOvertime() {
 const toilDialog = ref(false)
 const toilRatio = ref<number | null>(props.toil.ratio)
 const toilEmployee = ref<number | null>(null)
-const toilDate = ref(toLocalIsoDate(new Date()))
+const toilDate = ref(dateToIso(new Date()) as string)
 const toilDateModel = dateModel(toilDate)
 const toilHours = ref<number | null>(null)
 const toilNote = ref("")
@@ -322,13 +318,13 @@ function saveResolve() {
 
 const editingTolerance = ref(false)
 const toleranceMinutes = ref<number | null>(props.tolerance_minutes)
-const toleranceFrom = ref(toLocalIsoDate(new Date()))
+const toleranceFrom = ref(dateToIso(new Date()) as string)
 const toleranceFromDate = dateModel(toleranceFrom)
 const toleranceErrors = ref<Record<string, string>>({})
 
 function openTolerance() {
     toleranceMinutes.value = props.tolerance_minutes
-    toleranceFrom.value = toLocalIsoDate(new Date())
+    toleranceFrom.value = dateToIso(new Date()) as string
     toleranceErrors.value = {}
     editingTolerance.value = true
 }
@@ -350,14 +346,14 @@ function saveTolerance() {
 const editingPaidTime = ref(false)
 const insideShiftOnly = ref(props.paid_time.inside_shift_only)
 const roundingMinutes = ref<number | null>(props.paid_time.rounding_minutes)
-const paidTimeFrom = ref(toLocalIsoDate(new Date()))
+const paidTimeFrom = ref(dateToIso(new Date()) as string)
 const paidTimeFromDate = dateModel(paidTimeFrom)
 const paidTimeErrors = ref<Record<string, string>>({})
 
 function openPaidTime() {
     insideShiftOnly.value = props.paid_time.inside_shift_only
     roundingMinutes.value = props.paid_time.rounding_minutes
-    paidTimeFrom.value = toLocalIsoDate(new Date())
+    paidTimeFrom.value = dateToIso(new Date()) as string
     paidTimeErrors.value = {}
     editingPaidTime.value = true
 }
@@ -385,11 +381,11 @@ function savePaidTime() {
         <div class="flex flex-wrap items-end gap-3 text-sm">
             <label class="flex flex-col gap-1">
                 <span class="text-xs text-gray-500">{{ ctrans('From') }}</span>
-                <DatePicker v-model="fromDate" :maxDate="toDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('From')" />
+                <DatePicker v-model="fromDate" :maxDate="toDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('From')" />
             </label>
             <label class="flex flex-col gap-1">
                 <span class="text-xs text-gray-500">{{ ctrans('To') }}</span>
-                <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('To')" />
+                <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('To')" />
             </label>
             <label class="flex items-center gap-2 pb-2">
                 <ToggleSwitch v-model="openOnly" :aria-label="ctrans('Only days to deal with')" />
@@ -558,7 +554,7 @@ function savePaidTime() {
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('From') }}</span>
-                    <DatePicker v-model="paidTimeFromDate" dateFormat="d M yy" :manualInput="false" :minDate="new Date(paid_time.open_from + 'T00:00:00')" showIcon iconDisplay="input" :invalid="!!paidTimeErrors.effective_from" :class="fieldFocusClass" />
+                    <DatePicker v-model="paidTimeFromDate" dateFormat="d M yy" :manualInput="false" :minDate="isoToDate(paid_time.open_from) ?? undefined" showIcon iconDisplay="input" :invalid="!!paidTimeErrors.effective_from" />
                 </label>
             </div>
             <div v-for="message in Object.values(paidTimeErrors)" :key="message" class="text-xs text-red-600">{{ message }}</div>
@@ -602,7 +598,7 @@ function savePaidTime() {
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('From') }}</span>
-                    <DatePicker v-model="toleranceFromDate" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :invalid="!!toleranceErrors.effective_from" :class="fieldFocusClass" />
+                    <DatePicker v-model="toleranceFromDate" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :invalid="!!toleranceErrors.effective_from" />
                 </label>
             </div>
             <div v-for="message in Object.values(toleranceErrors)" :key="message" class="text-xs text-red-600">{{ message }}</div>
@@ -645,7 +641,7 @@ function savePaidTime() {
             <template v-else>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('Day') }} <span class="text-red-500">*</span></span>
-                    <DatePicker v-model="overtimeDateModel" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :invalid="!!overtimeErrors.date" :class="fieldFocusClass" />
+                    <DatePicker v-model="overtimeDateModel" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :invalid="!!overtimeErrors.date" />
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('Artisans') }} <span class="text-red-500">*</span></span>
@@ -658,11 +654,11 @@ function savePaidTime() {
                 <div v-for="(slot, index) in plannedSlots" :key="index" class="flex flex-wrap items-end gap-2">
                     <label class="flex flex-col gap-1">
                         <span class="text-xs text-gray-500">{{ ctrans('Planned from') }} <span v-if="!overtimeDays.length && index === 0" class="text-red-500">*</span></span>
-                        <DatePicker v-model="slot.start" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.slots || !!overtimeErrors[`slots.${index}.start`]" :class="fieldFocusClass" class="w-28" />
+                        <DatePicker v-model="slot.start" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.slots || !!overtimeErrors[`slots.${index}.start`]" class="w-28" />
                     </label>
                     <label class="flex flex-col gap-1">
                         <span class="text-xs text-gray-500">{{ ctrans('Planned to') }} <span v-if="!overtimeDays.length && index === 0" class="text-red-500">*</span></span>
-                        <DatePicker v-model="slot.end" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.slots || !!overtimeErrors[`slots.${index}.end`]" :class="fieldFocusClass" class="w-28" />
+                        <DatePicker v-model="slot.end" timeOnly hourFormat="24" :stepMinute="15" showClear :invalid="!!overtimeErrors.slots || !!overtimeErrors[`slots.${index}.end`]" class="w-28" />
                     </label>
                     <SegmentedToggle v-if="overtimeDecision === 'approved' && overtimeCompensation === 'paid' && !mixesWeekendAndWeekday" v-model="slot.rate" :options="rateOptions" :aria-label="ctrans('Pay rate')" />
                     <button v-if="plannedSlots.length > 1" type="button" class="mb-2 rounded px-1 text-gray-400 hover:bg-gray-100 hover:text-red-600" v-tooltip="ctrans('Remove')" :aria-label="ctrans('Remove')" @click="plannedSlots.splice(index, 1)">
@@ -740,7 +736,7 @@ function savePaidTime() {
                     </label>
                     <label class="flex flex-col gap-1">
                         <span class="text-xs text-gray-500">{{ ctrans('Day') }} <span class="text-red-500">*</span></span>
-                        <DatePicker v-model="toilDateModel" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" />
+                        <DatePicker v-model="toilDateModel" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" />
                     </label>
                     <label class="flex flex-col gap-1">
                         <span class="text-xs text-gray-500">{{ ctrans('Hours') }} <span class="text-red-500">*</span></span>

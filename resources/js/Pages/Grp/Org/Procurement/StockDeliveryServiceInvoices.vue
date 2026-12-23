@@ -8,7 +8,7 @@ import InputText from "primevue/inputtext"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Paginator from "primevue/paginator"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -18,6 +18,7 @@ import AgentDepositsEmptyState from "@/Components/Procurement/AgentDepositsEmpty
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import type { ServiceInvoiceRow } from "@/Components/Procurement/StockDeliveryServiceInvoiceDialog.vue"
 import { capitalize } from "@/Composables/capitalize"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
@@ -42,20 +43,13 @@ const props = defineProps<{
 
 const locale = useLocaleStore()
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const datePickerPt = { pcInputText: { root: { class: "!w-32" } } }
-
-const fromIsoDate = (iso: string | null): Date | null => {
-	if (!iso) return null
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toIsoDate = (date: Date | null) => (date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : null)
+const datePickerInputClass = "!w-32"
 
 const search = ref(props.filters.search ?? "")
 const type = ref(props.filters.type)
 const paid = ref(props.filters.paid ?? "all")
-const from = ref(fromIsoDate(props.filters.from))
-const to = ref(fromIsoDate(props.filters.to))
+const from = ref(isoToDate(props.filters.from))
+const to = ref(isoToDate(props.filters.to))
 
 const typeOptions = computed(() => [{ label: ctrans("All types"), value: null }, ...props.types])
 const paidOptions = [
@@ -71,8 +65,8 @@ const query = (extra: Record<string, string | number> = {}) =>
 			search: search.value || null,
 			type: type.value,
 			paid: paid.value !== "all" ? paid.value : null,
-			from: toIsoDate(from.value),
-			to: toIsoDate(to.value),
+			from: dateToIso(from.value),
+			to: dateToIso(to.value),
 			...extra,
 		}).filter(([, value]) => value !== null && value !== "")
 	)
@@ -86,7 +80,7 @@ watch([type, paid, from, to], () => visit(query()))
 const onPage = (event: { page: number }) => visit(query({ page: event.page + 1 }))
 
 const togglePaid = (row: ServiceInvoiceRow) =>
-	router.patch(route(row.paid_route.name, row.paid_route.parameters), { paid_at: row.paid_at ? null : new Date().toISOString().slice(0, 10) }, {
+	router.patch(route(row.paid_route.name, row.paid_route.parameters), { paid_at: row.paid_at ? null : dateToIso(new Date()) }, {
 		preserveScroll: true,
 		onError: (errors) => notify({ title: ctrans("Something went wrong"), text: Object.values(errors)[0], type: "error" }),
 	})
@@ -108,8 +102,8 @@ const pageTotal = computed(() => props.data.data.reduce((sum, row) => sum + row.
 					</IconField>
 					<Select v-model="type" :options="typeOptions" optionLabel="label" optionValue="value" class="w-full sm:w-44" :class="fieldFocusClass" :aria-label="ctrans('Type')" />
 					<div class="flex items-center gap-2">
-						<DatePicker v-model="from" :maxDate="to ?? undefined" dateFormat="dd/mm/yy" :manualInput="false" showIcon showClear iconDisplay="input" :placeholder="ctrans('From')" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
-						<DatePicker v-model="to" :minDate="from ?? undefined" dateFormat="dd/mm/yy" :manualInput="false" showIcon showClear iconDisplay="input" :placeholder="ctrans('To')" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+						<DatePicker v-model="from" :maxDate="to ?? undefined" dateFormat="dd/mm/yy" :manualInput="false" showIcon showClear iconDisplay="input" :placeholder="ctrans('From')" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
+						<DatePicker v-model="to" :minDate="from ?? undefined" dateFormat="dd/mm/yy" :manualInput="false" showIcon showClear iconDisplay="input" :placeholder="ctrans('To')" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
 					</div>
 				</div>
 				<SegmentedToggle v-model="paid" :options="paidOptions" :aria-label="ctrans('Filter by paid')" />
