@@ -364,7 +364,7 @@ class IndexMasterFamilies extends OrgAction
                 AllowedSort::custom(
                     'last_offers',
                     new class () implements Sort {
-                        public function __invoke(Builder $query, bool $descending, string $property)
+                        public function __invoke(Builder $query, bool $descending, string $property): void
                         {
                             $direction = $descending ? 'desc' : 'asc';
                             $query->orderByRaw(

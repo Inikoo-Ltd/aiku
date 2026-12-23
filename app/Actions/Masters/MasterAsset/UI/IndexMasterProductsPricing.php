@@ -29,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\Enums\SortDirection;
 use Spatie\QueryBuilder\Sorts\Sort;
 
 /**
@@ -63,7 +64,7 @@ class IndexMasterProductsPricing extends OrgAction
                         ->orderBy('master_assets.code');
                 }
             }
-        )->defaultDirection('desc');
+        )->defaultDirection(SortDirection::Descending);
 
         $queryBuilder = QueryBuilder::for(MasterAsset::class)
             ->leftJoin('groups', 'master_assets.group_id', '=', 'groups.id')

@@ -97,7 +97,7 @@ class GetFamiliesUnderDepartmentPage extends IrisAction
                 {
                 }
 
-                public function __invoke(Builder $query, bool $descending, string $property)
+                public function __invoke(Builder $query, bool $descending, string $property): void
                 {
                     $direction = $descending ? 'DESC' : 'ASC';
                     $query->orderByRaw("CASE WHEN $this->parentColumn = ? THEN 0 ELSE 1 END", [$this->parentId])
