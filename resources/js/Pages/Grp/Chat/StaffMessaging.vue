@@ -867,7 +867,7 @@ const conversationRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: true,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid, isMuted: !!conversation.is_muted, hasMutedBell: !!conversation.is_muted },
     select: () => selectConversation(conversation.ulid),
 })
 const opsRow = (conversation: StaffConversation): CategoryRow => ({
@@ -877,7 +877,7 @@ const opsRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: false,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid, isMuted: !!conversation.is_muted, hasMutedBell: !!conversation.is_muted },
     select: () => selectConversation(conversation.ulid),
 })
 const categoryCandidateRows = computed<CategoryRow[]>(() => {
@@ -1304,6 +1304,7 @@ onUnmounted(() => {
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             no-star
                             @select="selectConversation(conversation.ulid)" />
                     </section>
@@ -1364,6 +1365,8 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             is-starred
                             has-menu
                             :drag-key="'dm-' + conversation.ulid"
@@ -1462,6 +1465,8 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             :is-starred="false"
                             has-menu
                             :drag-key="'dm-' + conversation.ulid"
@@ -1571,6 +1576,8 @@ onUnmounted(() => {
                             :unread="conversation.unread_count"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             no-star
                             has-menu
                             :drag-key="'dm-' + conversation.ulid"
@@ -1645,6 +1652,8 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
+                            :is-muted="conversation.is_muted"
+                            :has-muted-bell="conversation.is_muted"
                             @select="selectConversation(conversation.ulid)" />
                         <div class="mx-3 h-px shrink-0 bg-[var(--desk-border)]" />
                     </template>
@@ -1657,6 +1666,8 @@ onUnmounted(() => {
                         :unread="conversation.is_muted ? 0 : conversation.unread_count"
                         :mentions="store.badgeWithSlackOf(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
+                        :is-muted="conversation.is_muted"
+                        :has-muted-bell="conversation.is_muted"
                         @select="selectConversation(conversation.ulid)" />
                     <DeskSidebarRow
                         v-for="channel in compactChannels"
@@ -1711,6 +1722,8 @@ onUnmounted(() => {
                         :unread="conversation.unread_count"
                         :mentions="store.badgeWithSlackOf(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
+                        :is-muted="conversation.is_muted"
+                        :has-muted-bell="conversation.is_muted"
                         @select="selectConversation(conversation.ulid)" />
                     <DeskSidebarRow
                         v-for="conversation in compactConversations"
@@ -1725,6 +1738,8 @@ onUnmounted(() => {
                         :mentions="store.badgeWithSlackOf(conversation)"
                         :last-at="lastActivityOf(conversation) ? new Date(lastActivityOf(conversation)).toISOString() : null"
                         :is-active="selectedUlid === conversation.ulid"
+                        :is-muted="conversation.is_muted"
+                        :has-muted-bell="conversation.is_muted"
                         @select="selectConversation(conversation.ulid)" />
                 </div>
                 <button type="button" class="flex h-9 w-full shrink-0 items-center justify-center border-t border-[var(--desk-border)] hover:bg-[var(--desk-hover)]" :aria-label="ctrans('Keyboard shortcuts')" v-tooltip.right="ctrans('Keyboard shortcuts')" @click="isShortcutsOpen = true">

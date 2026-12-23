@@ -1500,6 +1500,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 await axios.post(route("grp.chat.staff.conversations.mute", ulid), { is_muted: isMuted })
                 if (conversation.slack_attached) window.dispatchEvent(new CustomEvent("verba:slack-desks-changed"))
                 if (conversation.slack_attached && this.slackDesksFetched) this.loadSlackDesks()
+                refreshVerbaCountsSoon()
             } catch {
                 conversation.is_muted = !isMuted
             }
