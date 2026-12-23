@@ -37,7 +37,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * zone, or the buyer pays shipping for a fulfilment request we then reject (PRE-113); one banned only by
  * postcode keeps its zone.
  * Each variant belongs to one profile, so the merchant's own locations do not ship these products.
- * A channel set to use the merchant's own shipping rates keeps the profile, with every rate off.
+ * A channel set to use the merchant's own shipping rates keeps the profile, with every rate off. From then on
+ * its rates are the merchant's: some put their own in our profile, so ours are not written over them (PRE-226).
  *
  * A store still on shipping profiles keeps the merchant's rates: the aiku- location joins the profiles the
  * previous aiku location was in, or the merchant's default profile, and nothing else is touched. The app
@@ -157,7 +158,8 @@ class SyncShopifyDeliveryProfile
 
         $toAssociate    = array_values(array_diff($variantIds, $profile['variantIds']));
         $toDissociate = array_values(array_diff($profile['variantIds'], $variantIds));
-        $ratesChanged   = Arr::get($shopifyUser->data, 'delivery_profile.rates_fingerprint') !== $ratesFingerprint;
+        $merchantRates  = $ownShippingRates && Arr::get($shopifyUser->data, 'delivery_profile.own_shipping_rates');
+        $ratesChanged   = !$merchantRates && Arr::get($shopifyUser->data, 'delivery_profile.rates_fingerprint') !== $ratesFingerprint;
         $renamed        = $profile['name'] !== self::profileName($customerSalesChannel);
 
         if ($dryRun) {

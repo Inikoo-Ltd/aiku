@@ -541,6 +541,12 @@ test('a channel using its own shipping rates gets our rates off, and switching i
         ->and($zone1Active())->toBe([false, false])
         ->and($shopifyUser->refresh()->data['delivery_profile']['own_shipping_rates'])->toBeTrue();
 
+    $shopifyUser->update(['data' => [...$shopifyUser->data, 'delivery_profile' => [...$shopifyUser->data['delivery_profile'], 'rates_fingerprint' => 'our prices before a change']]]);
+    ShopifyFake::fake(['getAppDeliveryProfile' => $profileWithZone1(true)]);
+    expect(SyncShopifyDeliveryProfile::run($channel))->toBe([true, 'added 0 and removed 0 variant(s)'])
+        ->and(ShopifyFake::calls('appDeliveryProfileUpdate'))->toBe([])
+        ->and($shopifyUser->refresh()->data['delivery_profile']['own_shipping_rates'])->toBeTrue();
+
     UpdateCustomerSalesChannel::make()->action($channel, ['own_shipping_rates' => false]);
     ShopifyFake::fake([
         'getAppDeliveryProfile'    => $profileWithZone1(false),
