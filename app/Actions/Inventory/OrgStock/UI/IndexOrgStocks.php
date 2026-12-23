@@ -130,6 +130,7 @@ class IndexOrgStocks extends OrgAction
         $this->bucket = 'all';
         $this->parent = $orgStockFamily;
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(OrgStocksTabsEnum::values());
+        abort_unless($orgStockFamily->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle(parent: $orgStockFamily, prefix: $this->tab);
     }

@@ -44,6 +44,7 @@ class ShowOrgStockFamily extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, OrgStockFamily $orgStockFamily, ActionRequest $request): OrgStockFamily
     {
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(OrgStockFamilyTabsEnum::values());
+        abort_unless($orgStockFamily->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStockFamily);
     }

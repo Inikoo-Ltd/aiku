@@ -948,6 +948,10 @@ test('inventory pages and exports only open records of the organisation of the w
             'org_stocks.all_org_stocks.show.delivery_notes'                    => $inStock,
             'org_stocks.all_org_stocks.show.batch_codes'                       => $inStock,
             'org_stocks.all_org_stocks.show.batch_codes.create'                => $inStock,
+            'org_stock_families.show'                                          => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.invoices'                                      => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.show.org_stocks.index'                         => ['orgStockFamily' => $orgStockFamily->slug],
+            'org_stock_families.show.org_stocks.export'                        => ['orgStockFamily' => $orgStockFamily->slug],
             'org_stock_families.show.org_stocks.show'                          => $inFamily,
             'org_stock_families.show.org_stocks.show.stock_history'            => $inFamily,
             'org_stock_families.show.org_stocks.show.stock_history.export'     => $inFamily,
@@ -965,4 +969,51 @@ test('inventory pages and exports only open records of the organisation of the w
 
     expect($statuses($this->organisation)->reject(fn (int $status) => $status === 200)->all())->toBe([])
         ->and($statuses($otherOrganisation)->reject(fn (int $status) => $status === 404)->all())->toBe([]);
+});
+
+test('a SKO is only changed through a warehouse of its own organisation', function () {
+    $warehouse         = createWarehouse();
+    $otherOrganisation = \App\Models\SysAdmin\Organisation::where('code', 'other')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+            ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+            'code' => 'other',
+            'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        ]);
+
+    $save = function (\App\Models\SysAdmin\Organisation $recordOrganisation) use ($warehouse) {
+        $stock     = StoreStock::make()->action($this->group, [...Stock::factory()->definition(), 'state' => StockStateEnum::ACTIVE]);
+        $tradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, \App\Models\Goods\TradeUnit::factory()->definition());
+        $orgStock  = StoreOrgStock::make()->action($recordOrganisation, $stock);
+        $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
+        $orgStock->update(['is_single_trade_unit' => true, 'minimum_stock' => null, 'barcode' => null]);
+
+        $skoBarcode  = 'SCOPE-'.$orgStock->id;
+        $unitBarcode = '50'.substr((string) hrtime(true), -11);
+
+        $statuses = collect([
+            'update'              => ['minimum_stock' => 7],
+            'ephemeral_note'      => ['note' => 'Fragile this week', 'expires_in_days' => 7],
+            'assign_sko_barcode'  => ['barcode' => $skoBarcode],
+            'update_unit_barcode' => ['unit_barcode' => $unitBarcode],
+        ])->map(fn (array $data, string $name) => patch(route('grp.org.warehouses.show.inventory.org_stocks.'.$name, [
+            $this->organisation->slug,
+            $warehouse->slug,
+            $orgStock->slug,
+        ]), $data)->assertSessionHasNoErrors()->getStatusCode())->unique()->values()->all();
+
+        $orgStock->refresh();
+
+        return [
+            'statuses' => $statuses,
+            'saved'    => [
+                (float) $orgStock->minimum_stock === 7.0,
+                $orgStock->ephemeral_note === 'Fragile this week',
+                $orgStock->barcode === $skoBarcode,
+                $tradeUnit->refresh()->barcode === $unitBarcode,
+            ],
+        ];
+    };
+
+    expect($save($this->organisation)['saved'])->toBe([true, true, true, true])
+        ->and($save($otherOrganisation))->toBe(['statuses' => [404], 'saved' => [false, false, false, false]]);
 });
