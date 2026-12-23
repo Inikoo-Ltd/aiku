@@ -284,6 +284,14 @@ class IndexStockDeliveries extends OrgAction
         return (bool) $this->getParentOrganisationAgent($this->parent);
     }
 
+    /**
+     * Whichever list it opens, an agent organisation sees the goods amount, never what the buyer pays locally.
+     */
+    private function isViewedByAgent(): bool
+    {
+        return $this->isAgentOwnOrganisation() || (isset($this->organisation) && $this->getOrganisationAgent($this->organisation));
+    }
+
     private function isAgentContext(): bool
     {
         return $this->parent instanceof OrgAgent
@@ -441,7 +449,7 @@ class IndexStockDeliveries extends OrgAction
                     'stock_deliveries.number_stock_delivery_items',
                     'stock_deliveries.cbm',
                     'stock_deliveries.gross_weight',
-                    'stock_deliveries.cost_total',
+                    $this->isViewedByAgent() ? 'stock_deliveries.cost_items as cost_total' : 'stock_deliveries.cost_total',
                     'stock_deliveries.grp_exchange',
                     'stock_deliveries.org_exchange',
                     'currencies.code as currency_code',

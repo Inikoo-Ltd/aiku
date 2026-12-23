@@ -55,13 +55,13 @@ enum PurchaseOrderAttachmentScopeEnum: string
     }
 
     /**
-     * The buyer's own documents: the agent of an order or a stock delivery never sees them (HELP-5309).
+     * The buyer's own documents, what it pays for freight, customs and local costs: the agent of an order or a stock delivery never sees them (HELP-5309).
      *
      * @return list<string>
      */
     public static function hiddenFromAgent(): array
     {
-        return [self::SHIPPING_QUOTE->value];
+        return [self::SHIPPING_QUOTE->value, self::SERVICE_INVOICE->value, self::DUTY_PAYMENT->value];
     }
 
     public static function labels(): array

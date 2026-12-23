@@ -203,6 +203,19 @@ class StockDelivery extends Model implements HasMedia, Auditable
 
     protected $guarded = [];
 
+    /**
+     * Agents may update a delivery, and an action that answers with the bare record must not tell them what the buyer pays locally.
+     */
+    protected $hidden = [
+        'cost_extra',
+        'cost_shipping',
+        'cost_duties',
+        'cost_tax',
+        'cost_total',
+        'cost_data',
+        'data',
+    ];
+
     public function getSlugOptions(): SlugOptions
     {
         return SlugOptions::create()

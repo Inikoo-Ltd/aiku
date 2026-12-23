@@ -77,7 +77,7 @@ class ShowAgentContainersBoard extends OrgAction
                     'items'           => (int) $stockDelivery->number_stock_delivery_items_except_cancelled,
                     'cbm'             => $stockDelivery->cbm !== null ? (float) $stockDelivery->cbm : null,
                     'gross_weight'    => $stockDelivery->gross_weight !== null ? (float) $stockDelivery->gross_weight : null,
-                    'amount'          => (float) $stockDelivery->cost_total,
+                    'amount'          => (float) $stockDelivery->cost_items,
                     'currency'        => $stockDelivery->currency?->code,
                     'days_in_state'   => (int) Carbon::parse($stockDelivery->{$sinceColumn} ?? $stockDelivery->date)->diffInDays(now()),
                     'route'           => [

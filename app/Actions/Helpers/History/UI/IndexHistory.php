@@ -14,6 +14,7 @@ use App\InertiaTable\InertiaTable;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -34,16 +35,20 @@ class IndexHistory
     /**
      * @param array<int, array{type: string, labels: array<int, string>, shops: array<int, int>|null}> $auditScope
      * @param list<string> $exceptAttachmentTypes
+     * @param list<string> $hiddenKeys values left out of every row and of the search; a row that held nothing else is left out too
      */
-    public function handle($model, $prefix = null, mixed $eventScopeFilter = null, mixed $excludeEventScopeFilter = null, mixed $userScopeFilter = null, array $auditScope = [], ?int $perPage = null, array $exceptAttachmentTypes = []): LengthAwarePaginator|array|bool
+    public function handle($model, $prefix = null, mixed $eventScopeFilter = null, mixed $excludeEventScopeFilter = null, mixed $userScopeFilter = null, array $auditScope = [], ?int $perPage = null, array $exceptAttachmentTypes = [], array $hiddenKeys = []): LengthAwarePaginator|array|bool
     {
         $this->model = class_basename($model);
 
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where(function ($query) use ($value) {
+        $hiddenKeysArray = '{'.implode(',', $hiddenKeys).'}';
+        $visibleValues   = fn (string $column) => "(case when jsonb_typeof($column::jsonb) = 'object' then $column::jsonb - ?::text[] else $column::jsonb end)";
+
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($hiddenKeysArray, $visibleValues) {
+            $query->where(function ($query) use ($value, $hiddenKeysArray, $visibleValues) {
                 $query->where('event', 'ILIKE', "%{$value}%")
-                    ->orWhereRaw('old_values::text ILIKE ?', ["%{$value}%"])
-                    ->orWhereRaw('new_values::text ILIKE ?', ["%{$value}%"])
+                    ->orWhereRaw($visibleValues('old_values').'::text ILIKE ?', [$hiddenKeysArray, "%{$value}%"])
+                    ->orWhereRaw($visibleValues('new_values').'::text ILIKE ?', [$hiddenKeysArray, "%{$value}%"])
                     ->orWhere(function ($query) use ($value) {
                         $query->where('user_type', 'User')
                             ->whereIn('user_id', DB::table('users')->select('id')->where('contact_name', 'ILIKE', "%{$value}%"));
@@ -61,6 +66,13 @@ class IndexHistory
 
         foreach ($exceptAttachmentTypes as $attachmentType) {
             $queryBuilder->whereRaw("old_values->>'type' is distinct from ? and new_values->>'type' is distinct from ?", [$attachmentType, $attachmentType]);
+        }
+
+        if ($hiddenKeys) {
+            $queryBuilder->whereRaw(
+                "not ((coalesce(jsonb_exists_any(old_values::jsonb, ?::text[]), false) or coalesce(jsonb_exists_any(new_values::jsonb, ?::text[]), false)) and coalesce({$visibleValues('old_values')}, '{}'::jsonb) in ('{}'::jsonb, '[]'::jsonb) and coalesce({$visibleValues('new_values')}, '{}'::jsonb) in ('{}'::jsonb, '[]'::jsonb))",
+                array_fill(0, 4, $hiddenKeysArray)
+            );
         }
 
         if ($auditScope) {
@@ -133,6 +145,13 @@ class IndexHistory
         if ($auditScope) {
             $paginator->getCollection()->each(function (Audit $audit) use ($recordLabels) {
                 $audit->record = $recordLabels[$audit->auditable_type.':'.$audit->auditable_id] ?? $audit->auditable_type;
+            });
+        }
+
+        if ($hiddenKeys) {
+            $paginator->getCollection()->each(function (Audit $audit) use ($hiddenKeys) {
+                $audit->old_values = Arr::except($audit->old_values ?? [], $hiddenKeys);
+                $audit->new_values = Arr::except($audit->new_values ?? [], $hiddenKeys);
             });
         }
 

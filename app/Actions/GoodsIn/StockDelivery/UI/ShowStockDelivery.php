@@ -128,6 +128,17 @@ class ShowStockDelivery extends OrgAction
     private bool $canAddPurchaseOrders = false;
     private bool $canRemovePurchaseOrders = false;
 
+    private const array HISTORY_EVENTS_HIDDEN_FROM_AGENT = [
+        'import_file_mark',
+        'costing_updated',
+        'costing_reopened',
+        'costing_late_reason',
+        'booked_in_without_costs',
+        'received_without_costs',
+    ];
+
+    private const array HISTORY_VALUES_HIDDEN_FROM_AGENT = ['cost_total', 'cost_extra', 'cost_shipping', 'cost_duties', 'cost_tax', 'is_costed', 'data.shipping_quote', 'data.shipping_note'];
+
     private const array BOOKING_IN_TABS = [
         StockDeliveryTabsEnum::PENDING_ITEMS,
         StockDeliveryTabsEnum::DONE_ITEMS,
@@ -345,25 +356,25 @@ class ShowStockDelivery extends OrgAction
                     fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::DONE_ITEMS->value, stateFilter: $this->doneItemStates()))
                     : Inertia::optional(fn () => StockDeliveryItemResource::collection(IndexStockDeliveryItems::run($stockDelivery, StockDeliveryTabsEnum::DONE_ITEMS->value, stateFilter: $this->doneItemStates()))),
 
-                StockDeliveryTabsEnum::CHECKLIST->value => $this->tab == StockDeliveryTabsEnum::CHECKLIST->value ?
+                StockDeliveryTabsEnum::CHECKLIST->value => $this->viewedByAgent ? null : ($this->tab == StockDeliveryTabsEnum::CHECKLIST->value ?
                     fn () => $this->getGoodsInChecklist($stockDelivery, $request)
-                    : Inertia::optional(fn () => $this->getGoodsInChecklist($stockDelivery, $request)),
+                    : Inertia::optional(fn () => $this->getGoodsInChecklist($stockDelivery, $request))),
 
-                StockDeliveryTabsEnum::PACKING_CHECKS->value => $this->tab == StockDeliveryTabsEnum::PACKING_CHECKS->value ?
+                StockDeliveryTabsEnum::PACKING_CHECKS->value => $this->viewedByAgent ? null : ($this->tab == StockDeliveryTabsEnum::PACKING_CHECKS->value ?
                     fn () => GetStockDeliveryPackingChecks::run($stockDelivery, $this->canBookIn)
-                    : Inertia::optional(fn () => GetStockDeliveryPackingChecks::run($stockDelivery, $this->canBookIn)),
+                    : Inertia::optional(fn () => GetStockDeliveryPackingChecks::run($stockDelivery, $this->canBookIn))),
 
                 StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value => $this->tab == StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value ?
                     fn () => $this->getUnderOverDeliveredItems($stockDelivery)
                     : Inertia::optional(fn () => $this->getUnderOverDeliveredItems($stockDelivery)),
 
-                StockDeliveryTabsEnum::TARIFF_CODES->value => $this->tab == StockDeliveryTabsEnum::TARIFF_CODES->value ?
+                StockDeliveryTabsEnum::TARIFF_CODES->value => $this->viewedByAgent ? null : ($this->tab == StockDeliveryTabsEnum::TARIFF_CODES->value ?
                     fn () => GetStockDeliveryTariffCodes::run($stockDelivery)
-                    : Inertia::optional(fn () => GetStockDeliveryTariffCodes::run($stockDelivery)),
+                    : Inertia::optional(fn () => GetStockDeliveryTariffCodes::run($stockDelivery))),
 
-                StockDeliveryTabsEnum::CUSTOMS->value => $this->tab == StockDeliveryTabsEnum::CUSTOMS->value ?
+                StockDeliveryTabsEnum::CUSTOMS->value => $this->viewedByAgent ? null : ($this->tab == StockDeliveryTabsEnum::CUSTOMS->value ?
                     fn () => GetStockDeliveryCustoms::run($stockDelivery)
-                    : Inertia::optional(fn () => GetStockDeliveryCustoms::run($stockDelivery)),
+                    : Inertia::optional(fn () => GetStockDeliveryCustoms::run($stockDelivery))),
 
                 StockDeliveryTabsEnum::IMPORT_FILE->value => $this->viewedByAgent ? null : ($this->tab == StockDeliveryTabsEnum::IMPORT_FILE->value ?
                     fn () => $this->getImportFile($stockDelivery, $request)
@@ -395,8 +406,8 @@ class ShowStockDelivery extends OrgAction
                 ],
 
                 StockDeliveryTabsEnum::HISTORY->value => $this->tab == StockDeliveryTabsEnum::HISTORY->value ?
-                    fn () => HistoryResource::collection(IndexHistory::run($stockDelivery, StockDeliveryTabsEnum::HISTORY->value, excludeEventScopeFilter: $this->viewedByAgent ? 'import_file_mark' : null, auditScope: $this->historyAuditScope($stockDelivery), exceptAttachmentTypes: $this->hiddenAttachmentScopes()))
-                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stockDelivery, StockDeliveryTabsEnum::HISTORY->value, excludeEventScopeFilter: $this->viewedByAgent ? 'import_file_mark' : null, auditScope: $this->historyAuditScope($stockDelivery), exceptAttachmentTypes: $this->hiddenAttachmentScopes()))),
+                    fn () => $this->getHistory($stockDelivery)
+                    : Inertia::optional(fn () => $this->getHistory($stockDelivery)),
             ]
         )->table(IndexStockDeliveryItems::make()->tableStructure($stockDelivery, prefix: StockDeliveryTabsEnum::ITEMS->value, withCosting: !$this->viewedByAgent, bookingIn: false, withFeedback: !$this->viewedByAgent))
             ->table(IndexStockDeliveryItems::make()->tableStructure($stockDelivery, prefix: StockDeliveryTabsEnum::PENDING_ITEMS->value, withCosting: false, withFeedback: !$this->viewedByAgent))
@@ -488,6 +499,18 @@ class ShowStockDelivery extends OrgAction
         }
 
         return [];
+    }
+
+    private function getHistory(StockDelivery $stockDelivery): AnonymousResourceCollection
+    {
+        return HistoryResource::collection(IndexHistory::run(
+            $stockDelivery,
+            StockDeliveryTabsEnum::HISTORY->value,
+            excludeEventScopeFilter: $this->viewedByAgent ? self::HISTORY_EVENTS_HIDDEN_FROM_AGENT : null,
+            auditScope: $this->historyAuditScope($stockDelivery),
+            exceptAttachmentTypes: $this->hiddenAttachmentScopes(),
+            hiddenKeys: $this->viewedByAgent ? self::HISTORY_VALUES_HIDDEN_FROM_AGENT : []
+        ));
     }
 
     /**
@@ -1498,8 +1521,8 @@ class ShowStockDelivery extends OrgAction
             'partner_needs_landed_costs' => $stockDelivery->needsPartnerLandedCosts(),
             'viewed_by_agent'            => $this->viewedByAgent,
             'can_edit'                   => $this->isCostingEditable($stockDelivery, $this->canEditPayments, $this->canUpdateCosting),
-            'reopened'                   => $this->getCostingReopened($stockDelivery),
-            'unbalanced'                 => $stockDelivery->state === StockDeliveryStateEnum::PLACED && !$stockDelivery->is_costed ? EvaluateStockDeliveryCosting::unbalancedHandSplits($stockDelivery) : [],
+            'reopened'                   => $this->viewedByAgent ? null : $this->getCostingReopened($stockDelivery),
+            'unbalanced'                 => !$this->viewedByAgent && $stockDelivery->state === StockDeliveryStateEnum::PLACED && !$stockDelivery->is_costed ? EvaluateStockDeliveryCosting::unbalancedHandSplits($stockDelivery) : [],
             'can_edit_payments'          => $this->canEditPayments,
             'currency'                   => $stockDelivery->currency?->code,
             'currency_id'                => $stockDelivery->currency_id,
@@ -1955,10 +1978,16 @@ class ShowStockDelivery extends OrgAction
 
     /**
      * Booking in sees the differences while it works; resolving them and the claims stay with procurement.
+     * An agent never gets the duty paid on the missing units.
      */
     private function getUnderOverDeliveredItems(StockDelivery $stockDelivery): AnonymousResourceCollection
     {
-        return StockDeliveryUnderOverDeliveredItemResource::collection(IndexStockDeliveryUnderOverDeliveredItems::run($stockDelivery, StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value))
+        $items = IndexStockDeliveryUnderOverDeliveredItems::run($stockDelivery, StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value);
+        if ($this->viewedByAgent) {
+            $items->getCollection()->each(fn (StockDeliveryItem $item) => $item->setRelation('customsLine', null));
+        }
+
+        return StockDeliveryUnderOverDeliveredItemResource::collection($items)
             ->additional(['read_only' => $this->goodsIn]);
     }
 
