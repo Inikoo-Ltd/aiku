@@ -54,36 +54,38 @@ export const useTabChange = (tabSlug: string, currentTab: Ref<string>, deferredP
                     router.reload({ only: deferredProps })
                 }
             },
-            onError: (e) => {
-                // console.log('eeerr', e)
-            }
         }
     )
+}
 
-    // Advantage: reload 1 props (faster, example load: 826 B)
-    // router.reload(
-    //     {
-    //         data: { tab: tabSlug },  // Sent to url parameter (?tab=showcase, ?tab=menu)
-    //         only: [tabSlug],  // Only reload the props with dynamic name tabSlug (i.e props.showcase, props.menu)
-    //         onSuccess: () => {
-    //             currentTab.value = tabSlug;
-    //         },
-    //         onError: (e) => {
-    //             // console.log('eeerr', e)
-    //         }
-    //     }
-    // )
+/**
+ * Follows the tab the server moves the page to. A full response brings only that tab's rows, so it is
+ * shown at once. A partial one, such as the pack that finishes a delivery note, keeps the rows of the
+ * old tab and leaves those of the new one missing or out of date, so they are fetched first.
+ * Inertia hands back the same tabs object when nothing in it changed, so rows that went missing are
+ * watched too: undoing a pack from the done tab answers with the todo tab the page was opened on.
+ */
+export const useServerTab = (props: Record<string, any>, currentTab: Ref<string>) => {
+    watch([() => props.tabs, () => props[currentTab.value] === undefined], () => {
+        const tabSlug = props.tabs?.current
 
-    // Advantage: clear query on change tab, backward-forward browser will open correct tab
-    // Disadvantage: reload 2 props (a little bit slower, example load: 993 B)
-    // router.visit(route(route().v().name, {...route().routeParams, tab: tabSlug}),
-    //     {
-    //         only: [tabSlug, 'tabs'],  // Only reload the props with dynamic name tabSlug (i.e props.showcase, props.menu)
-    //         onError: (e) => {
-    //             // console.log('eeerr', e)
-    //         }
-    //     }
-    // )
+        if (!tabSlug || tabSlug === currentTab.value) {
+            return
+        }
+
+        if (props[currentTab.value] === undefined) {
+            currentTab.value = tabSlug
+
+            return
+        }
+
+        router.reload({
+            only: [tabSlug],
+            onSuccess: () => {
+                currentTab.value = tabSlug
+            },
+        })
+    })
 }
 
 /**

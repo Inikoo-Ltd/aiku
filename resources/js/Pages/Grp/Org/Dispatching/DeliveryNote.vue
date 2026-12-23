@@ -39,7 +39,7 @@ import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue";
 import { Timeline as TSTimeline } from "@/types/Timeline";
 import { computed, provide, ref, watch, onMounted, onUnmounted, inject, defineAsyncComponent } from "vue";
 import type { Component } from "vue";
-import { useTabChange } from "@/Composables/tab-change";
+import { useServerTab, useTabChange } from "@/Composables/tab-change";
 import BoxStatsDeliveryNote from "@/Components/Warehouse/DeliveryNotes/BoxStatsDeliveryNote.vue";
 import MarginSummary from "@/Components/Margin/MarginSummary.vue";
 import TableDeliveryNoteItems from "@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteItems.vue";
@@ -221,6 +221,7 @@ const props = defineProps<{
 const layout = inject('layout', layoutStructure)
 const currentTab = ref(props.tabs?.current);
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab);
+useServerTab(props, currentTab);
 
 // A pick or pack reloads these as new objects even when nothing in them changed, and a new object
 // makes the items table redraw every row (INI-176), so the table keeps the old one until it differs.
@@ -682,14 +683,6 @@ onUnmounted(() => {
     stopSocketListener();
 })
 
-
-watch(
-	(item) => props.tabs,
-	(item: TSTabs) => {
-		if (item.current !== currentTab.value) currentTab.value = item.current;
-	},
-	{ immediate: true }
-);
 
 let socketChannel: any = null
 let socketChannelTwo: any = null
