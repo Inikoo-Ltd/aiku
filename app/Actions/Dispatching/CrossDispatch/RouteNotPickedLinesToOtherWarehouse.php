@@ -12,6 +12,7 @@ use App\Actions\CRM\Customer\Hydrators\CustomerHydrateBasket;
 use App\Actions\CRM\Customer\PayOrderWithCustomerBalance;
 use App\Actions\Dropshipping\CustomerClient\Hydrators\CustomerClientHydrateBasket;
 use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
+use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
 use App\Actions\Ordering\Order\UpdateOrderShippingEngineAsManual;
 use App\Actions\Ordering\PreOrder\SplitOrderPreOrders;
 use App\Enums\Accounting\Payment\PaymentTypeEnum;
@@ -201,6 +202,7 @@ class RouteNotPickedLinesToOtherWarehouse
 
         CalculateOrderTotalAmounts::run($splitOrder->refresh(), calculateDiscounts: false);
         $splitOrder->refresh();
+        $this->takeOffTaxRounding($splitOrder, round((float) $splitOrder->total_amount - $released, 2));
         if ((float) $splitOrder->total_amount <= 0 || (float) $splitOrder->total_amount > $released) {
             throw ResolveCrossDispatch::refusal([['reason' => CrossDispatchRefusalEnum::NOTHING_TO_DISPATCH->value]]);
         }
@@ -232,6 +234,29 @@ class RouteNotPickedLinesToOtherWarehouse
         return $splitOrder->refresh();
     }
 
+    /**
+     * HELP-5349. The credit is the difference of two totals whose tax was rounded apart, so the split order, taxed
+     * once, can come out a penny dearer than the credit that pays for it, and was then refused. The dearest line gives
+     * up that penny. Anything more than a penny per tax rate is not rounding and is still refused.
+     */
+    private function takeOffTaxRounding(Order $splitOrder, float $excess): void
+    {
+        if ($excess <= 0 || $excess > round($splitOrder->transactions()->where('model_type', 'Product')->distinct()->count('tax_category_id') * 0.01, 2)) {
+            return;
+        }
+
+        $line = $splitOrder->transactions()->where('model_type', 'Product')->orderByDesc('net_amount')->orderBy('id')->first();
+        $net  = round((float) $line->net_amount - $excess, 2);
+        $line->update([
+            'net_amount'           => $net,
+            'submitted_net_amount' => $net,
+            'org_net_amount'       => $net * (float) $line->org_exchange,
+            'grp_net_amount'       => $net * (float) $line->grp_exchange,
+        ]);
+        CalculateOrderTotalAmounts::run($splitOrder->refresh(), calculateDiscounts: false);
+        $splitOrder->refresh();
+    }
+
     public function recordShadow(Order $order): void
     {
         $record = $this->handle($order);
@@ -248,8 +273,9 @@ class RouteNotPickedLinesToOtherWarehouse
     /**
      * Product lines short on the home note, in SKOs, with the value and weight of what is missing. The missing
      * quantity is capped at what was required and not picked, since repeated not-picked pickings add up. Value at
-     * the product's price, before order discounts. Products made of several SKOs are left out: one missing part
-     * does not tell what share of the product's price and weight it carries.
+     * what the whole line was sold for, read back from its submitted amounts as the invoice does: from picked on,
+     * net_amount only holds what was picked, nothing for a missing line (HELP-5349). Products made of several SKOs
+     * are left out: one missing part does not tell what share of the product's price and weight it carries.
      *
      * @param  Collection<int, DeliveryNote>  $notes
      */
@@ -257,8 +283,7 @@ class RouteNotPickedLinesToOtherWarehouse
     {
         $missing = 'least(coalesce(delivery_note_items.quantity_not_picked, 0), greatest(delivery_note_items.quantity_required - coalesce(delivery_note_items.quantity_picked, 0), 0))';
 
-        // ponytail: product list price, not the discounted line price; good enough for the pilot report
-        return DB::table('delivery_note_items')
+        $lines = DB::table('delivery_note_items')
             ->join('transactions', 'transactions.id', 'delivery_note_items.transaction_id')
             ->join('products', 'products.id', 'transactions.model_id')
             ->join('org_stocks', 'org_stocks.id', 'delivery_note_items.org_stock_id')
@@ -286,15 +311,23 @@ class RouteNotPickedLinesToOtherWarehouse
                 'org_stocks.packed_in',
                 DB::raw("$missing as quantity"),
                 DB::raw("$missing / product_has_org_stocks.quantity as units"),
-                DB::raw("coalesce(transactions.net_amount, 0) * $missing / product_has_org_stocks.quantity / coalesce(nullif(transactions.quantity_ordered, 0), 1) as goods_amount"),
                 DB::raw("coalesce(transactions.estimated_weight, 0) * $missing / coalesce(nullif(delivery_note_items.quantity_required, 0), 1) as weight"),
-            ])
-            ->map(fn ($line) => tap($line, function ($line) {
-                $line->quantity     = (float) $line->quantity;
-                $line->units        = floor((float) $line->units) == round((float) $line->units, 6) ? (int) round((float) $line->units) : 0;
-                $line->goods_amount = (float) $line->goods_amount;
-                $line->weight       = (float) $line->weight;
-            }));
+            ]);
+        if ($lines->isEmpty()) {
+            return $lines;
+        }
+
+        $invoiceGenerator = GenerateInvoiceFromOrder::make();
+        $productLines     = $invoiceGenerator->loadTransactions($order, null)->where('model_type', 'Product')->where('is_follow_on', false);
+        $sold             = $invoiceGenerator->recalculateTransactionsTotals($productLines, null);
+
+        return $lines->map(fn ($line) => tap($line, function ($line) use ($sold) {
+            $soldLine           = $sold[$line->transaction_id] ?? null;
+            $line->goods_amount = (float) ($soldLine['quantity'] ?? 0) > 0 ? (float) $soldLine['net_amount'] * (float) $line->units / (float) $soldLine['quantity'] : 0.0;
+            $line->quantity     = (float) $line->quantity;
+            $line->units        = floor((float) $line->units) == round((float) $line->units, 6) ? (int) round((float) $line->units) : 0;
+            $line->weight       = (float) $line->weight;
+        }));
     }
 
     /**

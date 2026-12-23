@@ -25,7 +25,8 @@ use Illuminate\Support\Facades\DB;
  *
  * An order belongs, in full, to the campaign of the last Google ad click before it was submitted:
  * the click StampOrderGoogleAdsClick froze on the order, matched to its campaign through the click
- * log. That is how Google counts a conversion too. Orders without an ad click are not counted.
+ * log, or through what PruneTrafficSourceClicks kept on the order once the click is gone. That is how
+ * Google counts a conversion too. Orders without an ad click are not counted.
  *
  * The campaign Google reports for the click wins over the gad_campaignid of its URL, which for
  * Performance Max is an id Google does not know, and a campaign merged into another is read as it.
@@ -87,13 +88,16 @@ trait WithGoogleAdsProfit
             ->whereNotNull('click_id')
             ->whereRaw('COALESCE(google_campaign_ref, campaign_ref) IS NOT NULL')
             ->when($this->earliestClickAt($previous), fn (Builder $query, Carbon $earliest) => $query->where('created_at', '>=', $earliest))
-            ->select('click_id', DB::raw('COALESCE(google_campaign_ref, campaign_ref) as campaign_ref'))
-            ->distinct();
+            ->distinct('click_id')
+            ->select('click_id', 'google_campaign_ref', 'campaign_ref')
+            ->orderBy('click_id')
+            ->orderByRaw('google_campaign_ref NULLS LAST')
+            ->orderByDesc('id');
 
         $orders = DB::table('orders')
             ->leftJoinSub($clicks, 'ad_clicks', 'ad_clicks.click_id', '=', 'orders.google_ads_click_id')
             ->leftJoin('traffic_source_campaigns', function ($join) use ($shop) {
-                $join->on('traffic_source_campaigns.reference', '=', 'ad_clicks.campaign_ref')
+                $join->on('traffic_source_campaigns.reference', '=', DB::raw('COALESCE(ad_clicks.google_campaign_ref, orders.google_ads_campaign_ref, ad_clicks.campaign_ref)'))
                     ->whereIn('traffic_source_campaigns.traffic_source_id', $this->googleAdsTrafficSourceIds($shop));
             })
             ->leftJoin('traffic_source_campaigns as merged_campaigns', 'merged_campaigns.id', '=', 'traffic_source_campaigns.merged_into_id')

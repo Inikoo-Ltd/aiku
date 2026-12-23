@@ -49,7 +49,7 @@
         "vue": "^3.4.27"
     },
     "dependencies": {
-        "@checkout.com/checkout-web-components": "^1.11.0",
+        "@checkout.com/checkout-web-components": "^2.1.0",
         "@codemirror/lang-css": "^6.3.0",
         "@codemirror/lang-html": "^6.4.9",
         "@codemirror/lang-javascript": "^6.2.2",

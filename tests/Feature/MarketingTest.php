@@ -6139,6 +6139,40 @@ describe('google ads profit', function () {
             ->and((float) $orderA->profit)->toEqualWithDelta(googleAdsOrderProfit($this->springOrderA, 4), 0.01)
             ->and((bool) $orderA->is_estimated)->toBeTrue();
     });
+
+    it('keeps an order on its campaign once the click log has dropped its click', function () {
+        $clicks = DB::table('traffic_source_clicks')->where('shop_id', $this->shop->id)->where('type', 'google-ads');
+        (clone $clicks)->update(['created_at' => now()->subDays(91)]);
+
+        App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks::run();
+
+        $orders = IndexGoogleAdsCampaigns::make()->googleAdsOrders($this->shop)->pluck('traffic_source_campaign_id', 'order_id');
+
+        expect((clone $clicks)->count())->toBe(0)
+            ->and($orders[$this->springOrderA])->toBe($this->spring->id)
+            ->and($orders[$this->springOrderB])->toBe($this->spring->id)
+            ->and($orders[$this->brandOrder])->toBe($this->brand->id)
+            ->and($orders[$this->unmatched])->toBeNull()
+            ->and($orders)->toHaveCount(4);
+    });
+
+    it('keeps the campaign Google reported when a later visit through the same link only has the one in its URL', function () {
+        $clickId = DB::table('orders')->where('id', $this->springOrderA)->value('google_ads_click_id');
+        DB::table('traffic_source_clicks')->where('click_id', $clickId)->update([
+            'google_campaign_ref' => $this->brand->reference,
+            'created_at'          => now()->subDays(91),
+        ]);
+        recordGoogleAdsClick($this->shop, $clickId, $this->spring->reference);
+
+        $campaigns = fn () => IndexGoogleAdsCampaigns::make()->googleAdsOrders($this->shop)->where('order_id', $this->springOrderA)->pluck('traffic_source_campaign_id')->all();
+
+        App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks::run();
+        expect($campaigns())->toBe([$this->brand->id]);
+
+        App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks::run();
+        expect($campaigns())->toBe([$this->brand->id])
+            ->and(DB::table('traffic_source_clicks')->where('click_id', $clickId)->count())->toBe(1);
+    });
 });
 
 describe('merging Google Ads ghost campaigns', function () {
