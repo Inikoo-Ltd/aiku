@@ -4509,6 +4509,55 @@ test('HELP-5382 a costing is approved only once every line is confirmed, then it
         ->and(costingOf($productDevelopment)['blockers'])->toBe(['Recipe changed after its trial run was approved: all SKUs']);
 });
 
+test('HELP-5382 the wholesale price and the RRP are estimated while any cost behind them is, and confirmed once every line is', function () {
+    [$productDevelopment, , $storeRawMaterial, $boxUnit] = costedDevelopment($this);
+    $item   = $productDevelopment->items()->firstOrFail();
+    $box    = $productDevelopment->designSections()->firstOrFail();
+    $sku    = ['wholesale' => 2.5, 'rrp' => 6.25];
+    $update = fn (array $data) => patch(route('grp.models.product_development.costing.update', ['productDevelopment' => $productDevelopment->id]), ['item_ids' => [$item->id], ...$data])->assertSessionHasNoErrors();
+    $prices = function () use ($productDevelopment) {
+        $sku = costingOf($productDevelopment)['skus'][0];
+
+        return ['wholesale' => $sku['wholesale'], 'rrp' => $sku['rrp']['amount'], 'status' => $sku['total']['status']];
+    };
+
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group->fresh(), ['rrp_multiplier' => 2.5]);
+    $update(['margin' => 60]);
+    $update(['labour' => ['amount' => 0.2, 'is_estimate' => true]]);
+    expect($prices())->toBe(['wholesale' => 2.25, 'rrp' => 5.63, 'status' => 'estimated']);
+
+    $update(['estimate' => ['key' => 'section:'.$box->id, 'unit_cost' => 0.1]]);
+    expect($prices())->toBe([...$sku, 'status' => 'estimated']);
+
+    $boxMaterial = $storeRawMaterial('BXM'.Str::upper(Str::random(5)), 'unit', 0.1, $boxUnit->id);
+    $sample  = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($item->fresh(), $this->user, []);
+    \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+    \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+    $productDevelopment->components()->update(['status' => 'approved']);
+    uploadArtwork($box, $this->user, $item->id)->update(['status' => 'approved', 'packaging_sample_status' => 'approved', 'trade_unit_id' => $boxUnit->id]);
+    expect($prices())->toBe([...$sku, 'status' => 'estimated']);
+
+    $update(['labour' => ['amount' => 0.2]]);
+    expect($prices())->toBe([...$sku, 'status' => 'confirmed']);
+
+    $update(['rrp' => ['amount' => 6.95, 'note' => 'Same as the diffuser']]);
+    expect($prices())->toBe(['wholesale' => 2.5, 'rrp' => 6.95, 'status' => 'confirmed']);
+
+    $productDevelopment->components()->update(['status' => 'pending']);
+    expect($prices())->toBe(['wholesale' => 2.5, 'rrp' => 6.95, 'status' => 'estimated']);
+    $productDevelopment->components()->update(['status' => 'approved']);
+    expect($prices()['status'])->toBe('confirmed');
+
+    $boxLine = fn () => collect(costingOf($productDevelopment)['skus'][0]['lines'])->firstWhere('key', 'section:'.$box->id)['status'];
+    $boxMaterial->updateQuietly(['unit_cost' => 0]);
+    expect($boxLine())->toBe('temporary')
+        ->and($prices()['status'])->toBe('estimated');
+
+    $update(['estimate' => ['key' => 'section:'.$box->id, 'unit_cost' => null]]);
+    expect($boxLine())->toBe('missing')
+        ->and($prices())->toBe(['wholesale' => 2.25, 'rrp' => 6.95, 'status' => 'estimated']);
+});
+
 test('HELP-5382 the size of an in-house SKU is set where its formulation is, and its ingredients can follow it while pieces stay whole', function () {
     [$productDevelopment, $materials, $storeRawMaterial] = costedDevelopment($this);
     $item     = $productDevelopment->items()->with(['artefact', 'tradeUnit'])->firstOrFail();
