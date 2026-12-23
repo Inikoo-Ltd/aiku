@@ -21,8 +21,6 @@ use App\Models\Accounting\MitSavedCard;
 use App\Models\Accounting\PaymentAccountShop;
 use App\Models\Ordering\Order;
 use Checkout\CheckoutApiException;
-use Checkout\CheckoutSdk;
-use Checkout\Environment;
 use Checkout\Payments\Request\PaymentRequest;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -155,12 +153,7 @@ class PayOrderWithMitCard
      */
     public function requestMitPayment(?string $secretKey, PaymentRequest $request): array
     {
-        $api = CheckoutSdk::builder()->staticKeys()
-            ->environment(app()->environment('production') ? Environment::production() : Environment::sandbox())
-            ->secretKey($secretKey)
-            ->build();
-
-        return $api->getPaymentsClient()->requestPayment($request);
+        return $this->buildCheckoutApi(null, $secretKey)->getPaymentsClient()->requestPayment($request);
     }
 
     public string $commandSignature = 'test_pay';

@@ -3762,6 +3762,11 @@ describe('checkout.com payment session customer phone', function () {
         {
             return $this->setBillingInformation($request, $address);
         }
+
+        public function payment(\App\Models\Accounting\PaymentAccountShop $paymentAccountShop, string $paymentId): array
+        {
+            return $this->getCheckOutPayment($paymentAccountShop, $paymentId);
+        }
     };
 
     test('a missing billing address or rejected credentials degrade instead of crashing', function () use ($checkoutCom) {
@@ -3774,6 +3779,28 @@ describe('checkout.com payment session customer phone', function () {
 
         expect($checkoutCom()->getCheckoutApi('', ''))->toBeNull()
             ->and($checkoutCom()->getCheckoutApi('not-a-key', 'nope'))->toBeNull();
+    });
+
+    test('the checkout.com client reaches the shared address without a time limit and an unusable payment id returns an error', function () use ($checkoutCom) {
+        $keys     = ['pk_sbox_'.str_repeat('a', 27), 'sk_sbox_'.str_repeat('a', 27)];
+        $payments = $checkoutCom()->getCheckoutApi(...$keys)?->getPaymentsClient();
+        expect($payments)->not->toBeNull();
+
+        $apiClient            = (fn () => $this->apiClient)->call($payments);
+        [$address, $http]     = (fn () => [$this->baseUri, $this->client])->call($apiClient);
+        expect($address)->toBe('https://api.sandbox.checkout.com/')
+            ->and($http->getConfig('timeout'))->toBeNull()
+            ->and($http->getConfig('connect_timeout'))->toBeNull();
+
+        $paymentAccountShop = \Mockery::mock(\App\Models\Accounting\PaymentAccountShop::class);
+        $paymentAccountShop->shouldReceive('getCredentials')->andReturn($keys);
+        expect($checkoutCom()->payment($paymentAccountShop, ''))->toMatchArray(['error' => true, 'http_status_code' => null]);
+
+        $payment = new Payment(['reference' => 'pay_test 10/11']);
+        $payment->setRelation('paymentAccount', new PaymentAccount(['type' => PaymentAccountTypeEnum::CHECKOUT]));
+        $payment->setRelation('paymentAccountShop', $paymentAccountShop);
+        expect(fn () => \App\Actions\Accounting\Payment\RefundPaymentByApi::make()->refundAtCheckout($payment, 1, 'RF-1', 'key-1'))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, 'refused the refund');
     });
 
     $sessionRequestWithPhone = function (): \Checkout\Payments\Sessions\PaymentSessionsRequest {
