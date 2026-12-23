@@ -28,6 +28,10 @@ const props = defineProps<{
 
 const layout = inject('layout', layoutStructure)
 
+const emits = defineEmits<{
+    (e: 'refreshed'): void
+}>()
+
 const model = defineModel()
 
 const selectedEchopersonal = () => {
@@ -54,6 +58,7 @@ provide('selectedEchopersonal', selectedEchopersonal())
             :additionalDataToSend
             :propsRefreshAfterFinish
             :preview_template
+            @refreshed="emits('refreshed')"
         />
     </KeepAlive>
 

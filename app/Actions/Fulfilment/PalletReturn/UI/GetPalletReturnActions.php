@@ -119,6 +119,7 @@ class GetPalletReturnActions
         return [
             [
                 'type'    => 'button',
+                'key'     => 'upload',
                 'style'   => 'tertiary',
                 'icon'    => 'fal fa-upload',
                 'label'   => __('upload'),

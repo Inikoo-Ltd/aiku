@@ -269,6 +269,7 @@ watch(
 
 // Method: open modal Upload
 const isModalUploadOpen = ref(false)
+const numberUploads = ref(0)
 
 const isModalUploadFileOpen = ref(false)
 
@@ -328,8 +329,8 @@ const openModalAddPallet = ref(false)
 
         <!-- Button: Upload -->
         <template #button-upload="{ action }">
-            <Button v-if="currentTab === 'pallets' || currentTab === 'stored_items'" @click="() => isModalUploadOpen = true"
-                :style="action.style" :icon="action.icon" v-tooltip="action.tooltip"
+            <Button v-if="currentTab === 'goods' || currentTab === 'stored_items'" @click="() => isModalUploadOpen = true"
+                :style="action.style" :icon="action.icon" :label="action.label"
             />
             <div v-else></div>
         </template>
@@ -567,7 +568,7 @@ const openModalAddPallet = ref(false)
     <component
         :is="component"
         :data="props[currentTab]"
-        :key="timeline.state"
+        :key="`${timeline.state}-${numberUploads}`"
         :state="timeline.state"
         :tab="currentTab"
         :route_checkmark="currentTab == 'pallets' || currentTab == 'goods' ? routeStorePallet : route_check_stored_items"
@@ -593,6 +594,8 @@ const openModalAddPallet = ref(false)
         :upload_spreadsheet="upload_pallet.upload_spreadsheet"
         :preview_template="upload_pallet.preview_template"
         :additionalDataToSend="interest.pallets_storage ? ['stored_items'] : undefined"
+        :propsRefreshAfterFinish="['goods', 'stored_items', 'pageHead', 'tabs', 'box_stats', 'data', 'queryBuilderProps']"
+        @refreshed="numberUploads++"
     />
     
     <UploadAttachment

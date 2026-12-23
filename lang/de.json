@@ -1,4 +1,9 @@
 {
+    "The list of column file: reference, quantity": "Die Liste der Spalten in der Datei: reference, quantity",
+    "Adding SKOs to the Return": "SKOs werden zur Rückgabe hinzugefügt",
+    "SKO \":reference\" not found.": "SKO \":reference\" nicht gefunden.",
+    "Only :free of \":reference\" available.": "Nur :free von \":reference\" verfügbar.",
+    "This order was already submitted and can no longer be changed here.": "Diese Bestellung wurde bereits übermittelt und kann hier nicht mehr geändert werden.",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} Die Bestellung :orders wartet in Shopify: Fordern Sie dort die Auftragsabwicklung an, dann erreicht sie AW.|[2,*] Die Bestellungen :orders warten in Shopify: Fordern Sie dort die Auftragsabwicklung an, dann erreichen sie AW.",
     "Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.": "Ihr Shop konnte die Produktbilder nicht speichern, da der Upload-Ordner nicht beschreibbar ist. Bitten Sie Ihren Hosting-Anbieter, die Berechtigungen des WordPress-Upload-Ordners zu korrigieren, und laden Sie dieses Produkt dann erneut hoch.",
     "A product with this SKU already exists in your store. Match this item with the existing product instead of creating a new one.": "In Ihrem Shop gibt es bereits ein Produkt mit dieser SKU. Ordnen Sie diesen Artikel dem vorhandenen Produkt zu, anstatt ein neues zu erstellen.",

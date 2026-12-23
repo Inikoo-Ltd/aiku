@@ -690,9 +690,58 @@ test('show pallet return (pallet tab)', function () {
                     ->where('title', $this->palletReturn->reference)
                     ->etc()
             )
-            ->where('upload_pallet.upload_spreadsheet.required_fields', $this->palletReturn->type === \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'])
+            ->where('pageHead.actions.0.type', 'button')
+            ->where('pageHead.actions.0.key', 'upload')
+            ->where('upload_pallet.upload_spreadsheet.required_fields', ['reference'])
             ->has('tabs');
     });
+});
+
+test('a return with SKOs opens on its SKO page with the upload button and its window', function () {
+    $this->palletReturn->update(['type' => \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::STORED_ITEM]);
+    actingAs($this->webUser, 'retina');
+
+    $storedItemsRoute = route('retina.fulfilment.storage.pallet_returns.with-stored-items.show', [$this->palletReturn->slug]);
+    $this->get(route('retina.fulfilment.storage.pallet_returns.show', [$this->palletReturn->slug]))->assertRedirect($storedItemsRoute);
+    $response = $this->get($storedItemsRoute);
+
+    $this->palletReturn->update(['type' => \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::PALLET]);
+
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Storage/RetinaPalletReturn')
+        ->where('pageHead.actions.0.type', 'button')
+        ->where('pageHead.afterTitle.label', "(Customer's SKOs)")
+        ->where('pageHead.actions.0.key', 'upload')
+        ->where('upload_pallet.upload_spreadsheet.required_fields', ['reference', 'quantity'])
+        ->where('upload_pallet.upload_spreadsheet.route.upload.name', 'retina.models.pallet-return.pallet-return-item.upload'));
+});
+
+test('a file is refused once the return was submitted, also when it was submitted while the file waited', function () {
+    actingAs($this->webUser, 'retina');
+    \Illuminate\Support\Facades\Storage::fake('local');
+
+    $state = $this->palletReturn->state;
+    $file  = \Illuminate\Http\UploadedFile::fake()->createWithContent('pallets.csv', "reference\nany-pallet\n");
+    $upload = \App\Actions\Helpers\Upload\StoreUpload::make()->fromFile($this->palletReturn->organisation, $file, [
+        'model'       => 'PalletReturnItem',
+        'parent_type' => 'PalletReturn',
+        'parent_id'   => $this->palletReturn->id,
+        'customer_id' => $this->palletReturn->fulfilmentCustomer->customer_id,
+    ]);
+    $upload->update(['web_user_id' => $this->webUser->id]);
+    $import = new \App\Imports\Fulfilment\PalletReturnItemImport($this->palletReturn, $upload);
+    $record = $upload->records()->create(['values' => ['reference' => 'any-pallet'], 'row_number' => 2]);
+
+    \App\Models\Fulfilment\PalletReturn::whereKey($this->palletReturn->id)->update(['state' => \App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::SUBMITTED]);
+
+    $response = $this->postJson(route('retina.models.pallet-return.pallet-return-item.upload', [$this->palletReturn->id]), ['file' => $file]);
+    $import->storeModel(collect(['reference' => 'any-pallet']), $record);
+
+    \App\Models\Fulfilment\PalletReturn::whereKey($this->palletReturn->id)->update(['state' => $state]);
+
+    $message = 'This order was already submitted and can no longer be changed here.';
+    $response->assertStatus(422)->assertJsonPath('message', $message);
+    expect($record->refresh()->errors)->toBe([$message]);
 });
 
 test('show pallet return (stored item tab)', function () {

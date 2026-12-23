@@ -25,6 +25,8 @@ use App\Http\Resources\Fulfilment\PalletReturnResource;
 use App\Http\Resources\Fulfilment\PalletReturnsResource;
 use App\Http\Resources\Helpers\Attachment\AttachmentsResource;
 use App\Models\Fulfilment\PalletReturn;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -54,25 +56,20 @@ class ShowRetinaPalletReturn extends RetinaAction
         return $this->handle($palletReturn);
     }
 
-    public function htmlResponse(PalletReturn $palletReturn, ActionRequest $request): Response
+    public function htmlResponse(PalletReturn $palletReturn, ActionRequest $request): Response|RedirectResponse
     {
-        $navigation = RetinaPalletReturnTabsEnum::navigation($palletReturn);
-
-        if ($palletReturn->type == PalletReturnTypeEnum::PALLET) {
-            unset($navigation[RetinaPalletReturnTabsEnum::STORED_ITEMS->value]);
-        } else {
-            unset($navigation[RetinaPalletReturnTabsEnum::GOODS->value]);
-        }
-
         if ($palletReturn->type == PalletReturnTypeEnum::STORED_ITEM) {
-            $afterTitle = [
-                'label' => '('.__("Customer's SKOs").')'
-            ];
-        } else {
-            $afterTitle = [
-                'label' => '('.__('Whole goods').')'
-            ];
+            return Redirect::route('retina.fulfilment.storage.pallet_returns.with-stored-items.show', [
+                'palletReturn' => $palletReturn->slug
+            ]);
         }
+
+        $navigation = RetinaPalletReturnTabsEnum::navigation($palletReturn);
+        unset($navigation[RetinaPalletReturnTabsEnum::STORED_ITEMS->value]);
+
+        $afterTitle = [
+            'label' => '('.__('Whole goods').')'
+        ];
 
         $actions = GetRetinaPalletReturnActions::run($palletReturn);
 
@@ -152,16 +149,11 @@ class ShowRetinaPalletReturn extends RetinaAction
 
 
                 'upload_pallet' => [
-                    'title'               => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM
-                        ? [
-                            'label'       => __('Upload SKOs'),
-                            'information' => __('The list of column file: reference, quantity')
-                        ]
-                        : [
-                            'label'       => __('Upload storing pallet'),
-                            'information' => __('The list of column file: reference')
-                        ],
-                    'progressDescription' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? __('Adding SKOs to the Return') : __('Adding pallets to the Return'),
+                    'title'               => [
+                        'label'       => __('Upload storing pallet'),
+                        'information' => __('The list of column file: reference')
+                    ],
+                    'progressDescription' => __('Adding pallets to the Return'),
                     'preview_template'    => [
                         'unique_column' => [
                             'reference' => [
@@ -177,8 +169,8 @@ class ShowRetinaPalletReturn extends RetinaAction
                     ],
                     'upload_spreadsheet'  => [
                         'event'           => 'action-progress',
-                        'channel'         => 'retina.personal.'.$palletReturn->organisation_id,
-                        'required_fields' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'],
+                        'channel'         => 'retina.personal.'.$request->user()->id,
+                        'required_fields' => ['reference'],
                         'route'           => [
                             'upload'  => [
                                 'name'       => 'retina.models.pallet-return.pallet-return-item.upload',

@@ -1,4 +1,8 @@
 {
+    "The list of column file: reference, quantity": "文件列列表：reference, quantity",
+    "Adding SKOs to the Return": "正在将 SKO 添加到退回单",
+    "SKO \":reference\" not found.": "未找到 SKO \":reference\"。",
+    "Only :free of \":reference\" available.": "\":reference\" 仅有 :free 可用。",
     "Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.": "您的店铺无法保存产品图片，其 uploads 文件夹不可写。请让您的主机服务商修复 WordPress uploads 文件夹的权限，然后重新上传此产品。",
     "A product with this SKU already exists in your store. Match this item with the existing product instead of creating a new one.": "您的店铺中已存在使用此 SKU 的产品。请将此商品与现有产品匹配，而不是新建一个。",
     "The account connected to your store is not allowed to create products. Reconnect the channel using an account with write permissions.": "连接到您店铺的账户无权创建产品。请使用具有写入权限的账户重新连接渠道。",

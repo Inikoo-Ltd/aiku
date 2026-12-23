@@ -9,7 +9,6 @@
 namespace App\Actions\Fulfilment\PalletReturn\UI;
 
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
-use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
 use App\Models\Fulfilment\PalletReturn;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -81,23 +80,15 @@ class GetRetinaPalletReturnActions
 
     public function getPalletReturnInProcessActions(PalletReturn $palletReturn): array
     {
-        $actions = [];
-        $uploadButtons = [
+        $actions = [
             [
-                'type'    => 'button',
-                'style'   => 'tertiary',
-                'icon'    => 'fal fa-upload',
-                'label'   => __('upload'),
-                'tooltip' => __('Upload file')
+                'type'  => 'button',
+                'key'   => 'upload',
+                'style' => 'tertiary',
+                'icon'  => 'fal fa-upload',
+                'label' => __('Upload file'),
             ],
         ];
-        if ($palletReturn->type == PalletReturnTypeEnum::PALLET) {
-            $uploadButtons[] = [
-                'type' => 'button',
-                'key'  => 'modal-add-pallet',
-            ];
-        }
-        $actions[] = $uploadButtons;
 
         if ($palletReturn->pallets()->count() > 0) {
             $actions[] =

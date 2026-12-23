@@ -44,6 +44,10 @@ const props = defineProps<{
     propsRefreshAfterFinish?: string[]
 }>()
 
+const emits = defineEmits<{
+    (e: 'refreshed'): void
+}>()
+
 const model = defineModel()
 
 const normaliseHeader = (header: unknown) =>
@@ -232,6 +236,7 @@ watch(() => selectedEchopersonal?.recentlyUploaded?.find((upload: {id: number}) 
                 only: props.propsRefreshAfterFinish ?? ['pallets','goods'],
                 onSuccess: () => {
                     model.value = false
+                    emits('refreshed')
                 },
                 onError: () => {}
             })

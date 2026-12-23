@@ -79,7 +79,7 @@ class ShowRetinaStoredItemReturn extends RetinaAction
         $this->tab = PalletReturnTabsEnum::STORED_ITEMS->value;
 
         $afterTitle = [
-            'label' => '('.__("Dropshipping order").')'
+            'label' => '('.($palletReturn->customer_sales_channel_id ? __('Dropshipping order') : __("Customer's SKOs")).')'
         ];
 
         $actions = GetRetinaPalletReturnActions::run($palletReturn);
@@ -152,6 +152,41 @@ class ShowRetinaStoredItemReturn extends RetinaAction
                     'pallets_storage' => $palletReturn->fulfilmentCustomer->pallets_storage,
                     'items_storage'   => $palletReturn->fulfilmentCustomer->items_storage,
                     'dropshipping'    => $palletReturn->fulfilmentCustomer->dropshipping,
+                ],
+                'upload_pallet'    => [
+                    'title'               => [
+                        'label'       => __('Upload SKOs'),
+                        'information' => __('The list of column file: reference, quantity')
+                    ],
+                    'progressDescription' => __('Adding SKOs to the Return'),
+                    'preview_template'    => [
+                        'header' => ['reference', 'quantity'],
+                        'rows'   => [
+                            [
+                                'reference' => 'SKO1',
+                                'quantity'  => 10,
+                            ],
+                        ]
+                    ],
+                    'upload_spreadsheet'  => [
+                        'event'           => 'action-progress',
+                        'channel'         => 'retina.personal.'.$request->user()->id,
+                        'required_fields' => ['reference', 'quantity'],
+                        'route'           => [
+                            'upload'  => [
+                                'name'       => 'retina.models.pallet-return.pallet-return-item.upload',
+                                'parameters' => [
+                                    'palletReturn' => $palletReturn->id
+                                ]
+                            ],
+                            'history' => [
+                                'name'       => 'retina.fulfilment.storage.pallet_returns.uploads.history',
+                                'parameters' => [
+                                    'palletReturn' => $palletReturn->slug
+                                ]
+                            ],
+                        ],
+                    ],
                 ],
                 'attachmentRoutes' => [
                     'attachRoute' => [

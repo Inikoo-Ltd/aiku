@@ -11,6 +11,7 @@ namespace App\Imports\Fulfilment;
 use App\Actions\Fulfilment\Pallet\AttachPalletToReturnFromImport;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
 use App\Imports\WithImport;
 use App\Models\Fulfilment\PalletReturn;
@@ -39,6 +40,12 @@ class PalletReturnItemImport implements ToCollection, WithHeadingRow, SkipsOnFai
 
     public function storeModel($row, $uploadRecord): void
     {
+        if ($this->upload->web_user_id && $this->scope->refresh()->state !== PalletReturnStateEnum::IN_PROCESS) {
+            $this->setRecordAsFailed($uploadRecord, [__('This order was already submitted and can no longer be changed here.')]);
+
+            return;
+        }
+
         $fields  = array_keys($this->rules());
         $rowData = $row->only($fields)->toArray();
 
