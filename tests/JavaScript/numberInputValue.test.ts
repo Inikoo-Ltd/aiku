@@ -95,13 +95,24 @@ test("typing in a comma-decimal locale: the comma is the decimal sign, a point i
 	assert.deepEqual(type("12.5", euroDe), { text: "125", value: 125 })
 })
 
-test("where neither sign groups thousands, both work as the decimal sign", () => {
+test("where neither sign groups thousands, the other sign is the decimal until the locale's own sign is typed", () => {
 	const euroFr = { ...euroGb, locale: "fr-FR" }
-	assert.deepEqual(type("12.5", euroFr), { text: "12,5", value: 12.5 })
+	assert.deepEqual(type("12.5", euroFr), { text: "12.5", value: 12.5 })
 	assert.deepEqual(type("12,5", euroFr), { text: "12,5", value: 12.5 })
+	assert.deepEqual(type("1234.56", euroFr), { text: "1234.56", value: 1234.56 })
+	assert.deepEqual(type("1.234,56", euroFr), { text: "1234,56", value: 1234.56 })
+	assert.deepEqual(type("1.234", euroFr), { text: "1.234", value: 1234 })
+	assert.deepEqual(type("1.2345", euroFr), { text: "1.234", value: 1234 })
+	assert.deepEqual(type("1.234.567", euroFr), { text: "1234567", value: 1234567 })
+	assert.deepEqual(type("12.567", { ...unitCost, locale: "fr-FR" }), { text: "12.567", value: 12.567 })
+	assert.deepEqual(type("1.5", { ...quantity, locale: "fr-FR" }), { text: "15", value: 15 })
+	const zloty = { ...euroGb, currency: "PLN", locale: "pl-PL-u-nu-latn" }
+	assert.deepEqual(type("1.234,56", zloty), { text: "1234,56", value: 1234.56 })
+	assert.deepEqual(type("99.9", zloty), { text: "99.9", value: 99.9 })
 	const swiss = { ...euroGb, currency: "CHF", locale: "de-CH" }
 	assert.deepEqual(type("12.5", swiss), { text: "12.5", value: 12.5 })
-	assert.deepEqual(type("12,5", swiss), { text: "12.5", value: 12.5 })
+	assert.deepEqual(type("12,5", swiss), { text: "12,5", value: 12.5 })
+	assert.deepEqual(type("1,234.56", swiss), { text: "1234.56", value: 1234.56 })
 })
 
 test("a second decimal sign, letters and symbols are ignored", () => {

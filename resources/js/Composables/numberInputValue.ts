@@ -165,20 +165,28 @@ export const editableNumber = (value: unknown, options: NumberInputOptions): str
 
 const MINUS_SIGNS = /[-\u2212\u2012\u2013\uFE63\uFF0D]/
 
+const DIGITS_AFTER_A_THOUSANDS_SIGN = 3
+
+const isOtherDecimalSign = (char: string, symbols: LocaleSymbols): boolean => (char === "." || char === ",") && char !== symbols.decimal && char !== symbols.group
+
 export const normaliseTypedNumber = (text: string, caret: number, options: NumberInputOptions, allowMinus: boolean): { text: string; caret: number } => {
-	const { decimal, group } = localeSymbols(options.locale)
+	const symbols = localeSymbols(options.locale)
 	const maxDigits = typeableFractionDigits(options)
+	const otherSigns = [...text].filter((char) => isOtherDecimalSign(char, symbols)).length
+	const keepsOtherSign = maxDigits > 0 && otherSigns === 1 && !text.includes(symbols.decimal)
+	const digitsAfterOtherSign = Math.max(maxDigits, DIGITS_AFTER_A_THOUSANDS_SIGN)
 	let output = ""
 	let outputCaret = 0
 	let hasDecimal = false
 	let fractionLength = 0
+	let fractionLimit = maxDigits
 
 	for (let index = 0; index < text.length; index++) {
 		const char = text[index]
 		let kept = ""
 
 		if (/\d/.test(char)) {
-			if (!hasDecimal || fractionLength < maxDigits) {
+			if (!hasDecimal || fractionLength < fractionLimit) {
 				kept = char
 				fractionLength += hasDecimal ? 1 : 0
 			}
@@ -186,11 +194,15 @@ export const normaliseTypedNumber = (text: string, caret: number, options: Numbe
 			if (allowMinus && output === "") {
 				kept = "-"
 			}
-		} else if (char === decimal || ((char === "." || char === ",") && char !== group)) {
+		} else if (char === symbols.decimal) {
 			if (maxDigits > 0 && !hasDecimal) {
-				kept = decimal
+				kept = symbols.decimal
 				hasDecimal = true
 			}
+		} else if (isOtherDecimalSign(char, symbols) && keepsOtherSign) {
+			kept = char
+			hasDecimal = true
+			fractionLimit = digitsAfterOtherSign
 		}
 
 		output += kept
@@ -203,8 +215,16 @@ export const normaliseTypedNumber = (text: string, caret: number, options: Numbe
 }
 
 export const parseTypedNumber = (text: string, options: NumberInputOptions): number | null => {
-	const { decimal } = localeSymbols(options.locale)
-	const plain = text.replace(decimal, ".")
+	const symbols = localeSymbols(options.locale)
+	const maxDigits = typeableFractionDigits(options)
+	const otherSign = [...text].find((char) => isOtherDecimalSign(char, symbols))
+	let plain = text.replace(symbols.decimal, ".")
+
+	if (otherSign) {
+		const digitsAfter = text.length - text.indexOf(otherSign) - 1
+		const isThousandsSign = maxDigits < DIGITS_AFTER_A_THOUSANDS_SIGN && digitsAfter === DIGITS_AFTER_A_THOUSANDS_SIGN
+		plain = text.replace(otherSign, isThousandsSign ? "" : ".")
+	}
 
 	if (plain === "" || plain === "-" || plain === "." || plain === "-.") {
 		return null
@@ -212,7 +232,11 @@ export const parseTypedNumber = (text: string, options: NumberInputOptions): num
 
 	const number = Number(plain)
 
-	return Number.isFinite(number) ? number : null
+	if (!Number.isFinite(number)) {
+		return null
+	}
+
+	return otherSign ? roundNumber(number, maxDigits, options.roundingMode) : number
 }
 
 export const parsePastedNumber = (text: string, locale: string | undefined): number | null => {
