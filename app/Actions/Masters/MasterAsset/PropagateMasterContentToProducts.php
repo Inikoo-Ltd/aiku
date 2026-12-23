@@ -9,8 +9,10 @@ namespace App\Actions\Masters\MasterAsset;
 
 use App\Actions\Catalogue\Product\AskShopkeeperToReviewMasterText;
 use App\Actions\Catalogue\Product\UpdateProduct;
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
 use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Helpers\Language;
 use App\Models\Masters\MasterAsset;
@@ -57,7 +59,7 @@ class PropagateMasterContentToProducts
 
         foreach ($masterAsset->products()->with('shop.language')->get() as $product) {
             if ($product->shop->language_id == $english->id) {
-                $this->writeMasterText($masterAsset, $product, $changedFields);
+                $this->writeMasterText($masterAsset, $product, $changedFields, $englishTranslationFields ?? $changedFields);
 
                 continue;
             }
@@ -98,20 +100,31 @@ class PropagateMasterContentToProducts
     }
 
     /**
+     * A text restored from the history stays, and shows in the Master changed list instead.
+     *
      * @param array<int, string> $changedFields
+     * @param array<int, string> $changedEnglishFields
      */
-    private function writeMasterText(MasterAsset $masterAsset, Product $product, array $changedFields): void
+    private function writeMasterText(MasterAsset $masterAsset, Product $product, array $changedFields, array $changedEnglishFields): void
     {
         $dataToBeUpdated = [];
+        $restoredFields  = array_intersect($changedFields, CatalogueTextVersion::restoredFields($product));
 
-        foreach ($changedFields as $field) {
+        foreach (array_diff($changedFields, $restoredFields) as $field) {
             $dataToBeUpdated[$field] = $this->englishValue($masterAsset, $field);
         }
 
         $dataToBeUpdated = array_filter($dataToBeUpdated, fn ($value) => $value !== null);
 
         if ($dataToBeUpdated) {
-            UpdateProduct::make()->action($product, $dataToBeUpdated);
+            RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_MASTER, fn () => UpdateProduct::make()->action($product, $dataToBeUpdated));
+        }
+
+        $fieldsToCheck = array_intersect($restoredFields, $changedEnglishFields);
+        if ($fieldsToCheck) {
+            $data                      = $product->fresh()->data ?? [];
+            $data['needs_local_check'] = [...($data['needs_local_check'] ?? []), ...array_fill_keys($fieldsToCheck, true)];
+            $product->updateQuietly(['data' => $data]);
         }
     }
 

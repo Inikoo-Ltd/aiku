@@ -39655,6 +39655,8 @@
     "v:version signed on :date": "v:version，签署于 :date",
     "Terms & agreement": "条款与协议",
     "Master edit": "主数据编辑",
+    "AI translation": "AI 翻译",
+    "Original master text": "主数据原文",
     "AI translation of a master edit": "主数据编辑的 AI 翻译",
     "A user": "用户",
     "Restored by :name": "由 :name 恢复",

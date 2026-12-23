@@ -18,9 +18,9 @@ use Illuminate\Http\JsonResponse;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * Putting an older text back marks the field as reviewed, and SyncTextFromMaster leaves a
- * reviewed field alone, so the next master edit does not overwrite what was restored. The master
- * change then waits in the Master changed list instead.
+ * Putting an older text back counts as checked by hand: master edits leave a restored field alone
+ * (CatalogueTextVersion::restoredFields), although they do overwrite text somebody only typed.
+ * The master change then waits in the Master changed list instead.
  */
 class RestoreCatalogueTextVersion extends OrgAction
 {

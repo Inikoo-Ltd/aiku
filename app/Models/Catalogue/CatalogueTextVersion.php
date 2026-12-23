@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int $model_id
  * @property string $field
  * @property string|null $text
+ * @property string|null $master_text the English master text an AI translation was made from
  * @property string $source
  * @property int|null $user_id
  * @property string|null $review_reason
@@ -39,6 +40,9 @@ class CatalogueTextVersion extends Model
 
     public const string SOURCE_AI_TRANSLATION = 'ai_translation';
 
+    /** The AI wrote it outside a master edit: a new page, or the translate from master button. */
+    public const string SOURCE_MACHINE_TRANSLATION = 'machine_translation';
+
     public const string SOURCE_USER = 'user';
 
     public const string SOURCE_RESTORE = 'restore';
@@ -52,6 +56,24 @@ class CatalogueTextVersion extends Model
     protected function casts(): array
     {
         return ['checked_at' => 'datetime'];
+    }
+
+    /**
+     * The fields somebody restored from the history. Master edits leave them alone from then
+     * on, also when the person went on editing them.
+     *
+     * @return array<int, string>
+     */
+    public static function restoredFields(Product|ProductCategory $model): array
+    {
+        return self::where('model_type', $model->getMorphClass())
+            ->where('model_id', $model->id)
+            ->whereIn('source', [self::SOURCE_RESTORE, ...self::MASTER_SOURCES])
+            ->orderBy('id')
+            ->pluck('source', 'field')
+            ->filter(fn (string $source) => $source === self::SOURCE_RESTORE)
+            ->keys()
+            ->all();
     }
 
     public function model(): MorphTo

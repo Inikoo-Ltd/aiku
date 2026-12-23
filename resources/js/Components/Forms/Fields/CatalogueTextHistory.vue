@@ -12,6 +12,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 interface Version {
     id: number
     text: string | null
+    master_text: string | null
     source_label: string
     created_at: string
     is_current: boolean
@@ -78,6 +79,10 @@ const restore = async (version: Version) => {
                     <Button v-else type="tertiary" icon="fal fa-undo" :label="ctrans('Restore')" size="xs" :loading="restoringId === version.id" @click="restore(version)" />
                 </div>
                 <div class="whitespace-pre-wrap break-words text-gray-700" v-html="version.text || '—'" />
+                <div v-if="version.master_text" class="mt-2 border-t pt-2">
+                    <div class="mb-1 text-xs text-gray-500">{{ ctrans("Original master text") }}</div>
+                    <div class="whitespace-pre-wrap break-words text-gray-500" v-html="version.master_text" />
+                </div>
             </li>
         </ol>
     </Dialog>

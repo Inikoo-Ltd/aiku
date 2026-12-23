@@ -10,6 +10,8 @@ namespace App\Actions\Helpers\Translations;
 
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Helpers\Language;
@@ -53,11 +55,13 @@ class TranslateModel
             }
         }
 
-        if ($model instanceof ProductCategory) {
-            UpdateProductCategory::run($model, $modelData);
-        } else {
-            UpdateProduct::run($model, $modelData);
-        }
+        RecordCatalogueTextVersion::as(
+            CatalogueTextVersion::SOURCE_MACHINE_TRANSLATION,
+            fn () => $model instanceof ProductCategory
+                ? UpdateProductCategory::run($model, $modelData)
+                : UpdateProduct::run($model, $modelData),
+            Arr::only($translationData, SyncTextFromMaster::TEXT_FIELDS)
+        );
     }
 
 }

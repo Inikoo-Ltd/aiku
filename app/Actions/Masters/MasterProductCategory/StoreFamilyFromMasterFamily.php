@@ -20,6 +20,7 @@ use App\Actions\Web\Webpage\PublishWebpage;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
@@ -127,6 +128,7 @@ class StoreFamilyFromMasterFamily extends OrgAction
 
     public function updateFoundFamily(ProductCategory $family, array $modelData, bool $createWebpage): void
     {
+        $modelData = Arr::except($modelData, CatalogueTextVersion::restoredFields($family));
         $family = UpdateProductCategory::run($family, $modelData);
         CloneProductCategoryImagesFromMaster::run($family);
         $family->refresh();

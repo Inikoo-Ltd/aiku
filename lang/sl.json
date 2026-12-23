@@ -1426,6 +1426,8 @@
     "Low stock on :count product|Low stock on :count products": "Nizka zaloga za :count izdelek|Nizka zaloga za :count izdelka|Nizka zaloga za :count izdelke|Nizka zaloga za :count izdelkov",
     "products": "izdelki",
     "Master edit": "Sprememba mastra",
+    "AI translation": "AI prevod",
+    "Original master text": "Izvirno besedilo masterja",
     "AI translation of a master edit": "AI prevod spremembe mastra",
     "A user": "Uporabnik",
     "Restored by :name": "Obnovil(a) :name",

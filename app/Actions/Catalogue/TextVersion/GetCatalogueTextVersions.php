@@ -36,6 +36,7 @@ class GetCatalogueTextVersions extends OrgAction
             ->map(fn (CatalogueTextVersion $version) => [
                 'id'           => $version->id,
                 'text'         => $version->text,
+                'master_text'  => $version->master_text === $version->text ? null : $version->master_text,
                 'source'       => $version->source,
                 'source_label' => self::sourceLabel($version),
                 'created_at'   => $version->created_at,
@@ -49,6 +50,7 @@ class GetCatalogueTextVersions extends OrgAction
         return match ($version->source) {
             CatalogueTextVersion::SOURCE_MASTER         => __('Master edit'),
             CatalogueTextVersion::SOURCE_AI_TRANSLATION => __('AI translation of a master edit'),
+            CatalogueTextVersion::SOURCE_MACHINE_TRANSLATION => __('AI translation'),
             CatalogueTextVersion::SOURCE_USER           => $version->user?->contact_name ?? __('A user'),
             CatalogueTextVersion::SOURCE_RESTORE        => __('Restored by :name', ['name' => $version->user?->contact_name ?? __('a user')]),
             CatalogueTextVersion::SOURCE_EARLIER        => __('Text before versions were kept'),

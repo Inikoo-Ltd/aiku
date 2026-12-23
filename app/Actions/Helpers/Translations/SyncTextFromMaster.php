@@ -87,8 +87,14 @@ class SyncTextFromMaster
             return $translated;
         };
 
-        $modelData = [];
+        $modelData      = [];
+        $masterTexts    = [];
+        $restoredFields = CatalogueTextVersion::restoredFields($model);
         foreach (array_intersect($fields, self::TEXT_FIELDS) as $field) {
+            if (in_array($field, $restoredFields)) {
+                continue;
+            }
+
             $englishText = $fromEnglishTranslation ? $master->getTranslation($field.'_i8n', 'en', false) : self::englishText($master, $field);
 
             if ($model->{'is_'.$field.'_reviewed'} && $model->{$field} !== $englishText) {
@@ -106,7 +112,15 @@ class SyncTextFromMaster
             if ($translated !== null) {
                 $modelData[$field]                   = $translated;
                 $modelData['is_'.$field.'_reviewed'] = false;
+                $masterTexts[$field]                 = $englishText;
             }
+        }
+
+        /** Read again: somebody may have restored a text while the translations ran. */
+        foreach (array_intersect($fields, self::TEXT_FIELDS, CatalogueTextVersion::restoredFields($model)) as $field) {
+            unset($modelData[$field]);
+            $modelData['is_'.$field.'_reviewed'] = true;
+            $localCheck[$field]                  = true;
         }
 
         if ($model instanceof ProductCategory && in_array('category_comparison', $fields) && $master->category_comparison) {
@@ -135,7 +149,7 @@ class SyncTextFromMaster
 
         $this->saveValid($modelData, fn (array $data) => $model instanceof ProductCategory
             ? UpdateProductCategory::make()->action($model, $data)
-            : UpdateProduct::make()->action($model, $data));
+            : UpdateProduct::make()->action($model, $data), $masterTexts);
 
         if ($model->webpage) {
             $this->saveValid($webpageData, fn (array $data) => UpdateWebpage::make()->action($model->webpage, $data));
@@ -164,14 +178,15 @@ class SyncTextFromMaster
      * on every try and losing the fields that were fine.
      *
      * @param array<string, mixed> $data
+     * @param array<string, string> $masterTexts
      */
-    private function saveValid(array $data, callable $save): void
+    private function saveValid(array $data, callable $save, array $masterTexts = []): void
     {
         if (!$data) {
             return;
         }
 
-        $save = fn (array $data) => RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_MASTER, fn () => $save($data));
+        $save = fn (array $data) => RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_MASTER, fn () => $save($data), $masterTexts);
 
         try {
             $save($data);

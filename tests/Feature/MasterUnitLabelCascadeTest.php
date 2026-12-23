@@ -9,6 +9,9 @@
 use App\Actions\Catalogue\Product\AskShopkeeperToReviewMasterText;
 use App\Actions\Catalogue\Product\FillShopProductTranslations;
 use App\Actions\Catalogue\TextVersion\CheckCatalogueTextVersions;
+use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
+use App\Actions\Catalogue\TextVersion\GetCatalogueTextVersions;
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
 use App\Actions\Catalogue\TextVersion\RestoreCatalogueTextVersion;
 use App\Actions\Web\Website\UI\IndexMasterChangedPages;
 use App\Models\Catalogue\CatalogueTextVersion;
@@ -32,6 +35,10 @@ use App\Actions\Helpers\Translations\GetCatalogueTranslationBrief;
 use App\Actions\Helpers\Translations\MineTranslationTerms;
 use App\Actions\Helpers\Translations\Translate;
 use App\Actions\Helpers\Translations\TranslateFromMaster;
+use App\Actions\Helpers\Translations\TranslateModel;
+use App\Actions\Catalogue\Product\StoreProductFromMasterProduct;
+use App\Actions\Masters\MasterAsset\PropagateMasterContentToProducts;
+use App\Actions\Masters\MasterProductCategory\StoreFamilyFromMasterFamily;
 use App\Actions\Masters\MasterAsset\StoreMasterAsset;
 use App\Actions\Masters\MasterAsset\UpdateMasterAsset;
 use App\Actions\Masters\MasterProductCategory\StoreMasterDepartment;
@@ -1903,4 +1910,105 @@ test('a product flagged needs_local_check shows in the master changed list with 
 
     expect($this->product->refresh()->data['needs_local_check'])->toBe([])
         ->and(IndexMasterChangedPages::make()->handle($this->shop)->total())->toBe(0);
+});
+
+test('a text restored from the history stays through master edits, also after more typing on it, while a text only typed by hand takes the master edit and is kept in the history with the master text', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true, 'family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    $pages = [
+        [$this->product, fn (array $data) => UpdateMasterAsset::make()->action($this->masterAsset->refresh(), $data), fn (array $data) => UpdateProduct::make()->action($this->product->refresh(), $data)],
+        [$family, fn (array $data) => UpdateMasterProductCategory::make()->action($this->masterFamily->refresh(), $data), fn (array $data) => UpdateProductCategory::make()->action($family->refresh(), $data)],
+    ];
+
+    foreach ($pages as [$page, $editMaster, $typeInShop]) {
+        $versions = fn (string $field) => CatalogueTextVersion::where('model_type', $page->getMorphClass())->where('model_id', $page->id)->where('field', $field)->orderBy('id')->get();
+        $page->updateQuietly(['name' => 'starý názov', 'description' => 'starý popis', 'is_name_reviewed' => true, 'is_description_reviewed' => true]);
+
+        $editMaster(['name' => 'first name', 'description' => 'first description']);
+
+        expect($page->refresh()->name)->toBe('SK first name')
+            ->and($page->description)->toBe('SK first description')
+            ->and($versions('name')->last()->master_text)->toBe('first name')
+            ->and($versions('name')->firstWhere('source', 'earlier')->master_text)->toBeNull();
+
+        RestoreCatalogueTextVersion::make()->handle($page, $versions('name')->firstWhere('text', 'starý názov'));
+        RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_USER, fn () => $typeInShop(['description' => 'ručný popis', 'is_description_reviewed' => true]));
+        $editMaster(['name' => 'second name', 'description' => 'second description']);
+
+        expect($page->refresh()->name)->toBe('starý názov')
+            ->and($page->is_name_reviewed)->toBeTrue()
+            ->and($page->data['needs_local_check'])->toBe(['name' => true])
+            ->and($page->description)->toBe('SK second description')
+            ->and($versions('description')->pluck('text'))->toContain('ručný popis');
+
+        RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_USER, fn () => $typeInShop(['name' => 'upravený názov']));
+        $editMaster(['name' => 'third name']);
+
+        expect($page->refresh()->name)->toBe('upravený názov');
+    }
+
+    StoreFamilyFromMasterFamily::make()->updateFoundFamily($family->refresh(), ['name' => 'added again'], false);
+    StoreProductFromMasterProduct::make()->updateFoundProduct($this->product->refresh(), ['name' => 'added again'], false, false);
+
+    expect($family->refresh()->name)->toBe('upravený názov')
+        ->and($this->product->refresh()->name)->toBe('upravený názov');
+});
+
+test('a text restored while its master translation is still running stays', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $this->product->updateQuietly(['name' => 'strojový názov']);
+    $version = CatalogueTextVersion::create(['shop_id' => $this->shop->id, 'model_type' => 'Product', 'model_id' => $this->product->id, 'field' => 'name', 'text' => 'starý názov', 'source' => 'earlier']);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(function (?string $text) use ($version) {
+        RestoreCatalogueTextVersion::make()->handle($this->product->fresh(), $version);
+
+        return 'SK '.$text;
+    });
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'lavender soap']);
+
+    expect($this->product->refresh()->name)->toBe('starý názov')
+        ->and($this->product->is_name_reviewed)->toBeTrue();
+});
+
+test('a restored text also stays in a shop that speaks the master language, and what the master writes there shows as a master edit', function () {
+    $this->product->updateQuietly(['name' => 'old name']);
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'first name']);
+
+    $versions = CatalogueTextVersion::where('model_type', 'Product')->where('model_id', $this->product->id)->where('field', 'name')->orderBy('id')->get();
+    expect($versions->pluck('source')->all())->toBe(['earlier', 'master']);
+
+    RestoreCatalogueTextVersion::make()->handle($this->product->refresh(), $versions->first());
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'second name']);
+
+    expect($this->product->refresh()->name)->toBe('old name')
+        ->and($this->product->data['needs_local_check'])->toBe(['name' => true]);
+
+    CheckCatalogueTextVersions::make()->handle($this->shop, 'Product', $this->product->id);
+    PropagateMasterContentToProducts::run($this->masterAsset->refresh(), ['name'], []);
+
+    expect($this->product->refresh()->name)->toBe('old name')
+        ->and($this->product->data['needs_local_check'])->toBe([]);
+});
+
+test('the texts the AI translates for a new page show in the history as an AI translation with the master text', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    TranslateModel::run($this->product->refresh(), ['name' => 'lavender soap'], true);
+
+    $latest = GetCatalogueTextVersions::make()->handle($this->product->refresh(), 'name')[0];
+
+    expect($latest['source_label'])->toBe('AI translation')
+        ->and($latest['text'])->toBe('SK lavender soap')
+        ->and($latest['master_text'])->toBe('lavender soap')
+        ->and(IndexMasterChangedPages::make()->handle($this->shop)->getCollection()->where('model_type', 'Product')->pluck('model_id'))->not->toContain($this->product->id);
 });
