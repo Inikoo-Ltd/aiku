@@ -24330,6 +24330,7 @@
     "Unknown organisation :organisation": "Organizație necunoscută :organisation",
     "Mailshots are not linked to products in aiku": "Campaniile e-mail nu sunt asociate produselor din aiku",
     "Count converted after packing change": "Număr convertit după modificarea ambalării",
+    "Cost converted after packing change": "Cost convertit după modificarea ambalării",
     "Recount :code in :warehouse, its packing changed": "Renumărați :code în :warehouse, ambalarea sa s-a modificat",
     "The packing of :code changed, so the stock of these locations is still counted in the old packing. Please count them again:": "Ambalarea :code s-a modificat, deci stocul acestor locații este încă numărat în vechea ambalare. Vă rugăm să le renumărați:",
     "Consumables": "Consumabile",

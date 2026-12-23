@@ -15,6 +15,7 @@ use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateCurrentSupplierSkuCo
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydratePackedIn;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue;
 use App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement;
+use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost;
 use App\Actions\Traits\ModelHydrateSingleTradeUnits;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementReasonEnum;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
@@ -122,7 +123,10 @@ class SyncOrgStockTradeUnits
      * in boxes), converting makes each SKO worth N boxes: BLDB-04 in SK went from €8.33 to €916.66
      * a box on 27 Nov 2026 (HELP-5221). The other organisations holding the same trade unit tell
      * which reading is right: refuse the conversion when it leaves the unit cost over 3× away from
-     * theirs while keeping the counts would bring it in line.
+     * theirs while keeping the counts would bring it in line. A sold out SKO has no counts to go by, so its
+     * own supplier's price per unit, which does not depend on the packing, is asked first, and the closer of
+     * the two readings wins, since a change from 1 to 2 never gets 3× away: ACTC-05 in AW
+     * already had the price of a box of 6 when its packing went back from 1 to 6 on 18 Dec 2026 (HELP-5366).
      */
     public static function conversionMisvalues(OrgStock $orgStock, array $tradeUnitsData): bool
     {
@@ -135,6 +139,27 @@ class SyncOrgStockTradeUnits
         $newPackSize = (float) $tradeUnitsData[$tradeUnitId]['quantity'];
         $skuCost     = self::skuCostInGroupCurrency($orgStock);
 
+        if (!$skuCost) {
+            return false;
+        }
+
+        $isSoldOut = $orgStock->locationOrgStocks()->where('quantity', '!=', 0)->doesntExist();
+        $reference = $isSoldOut ? self::supplierUnitCostInGroupCurrency($orgStock) : null;
+        $reference ??= self::medianUnitCostElsewhere($orgStock, $tradeUnitId);
+
+        if (!$reference) {
+            return false;
+        }
+
+        $timesOff          = fn (float $unitCost) => max($unitCost / $reference, $reference / $unitCost);
+        $convertedTimesOff = $timesOff($skuCost / $oldPackSize);
+        $keptTimesOff      = $timesOff($skuCost / $newPackSize);
+
+        return $keptTimesOff <= 3 && $convertedTimesOff > ($isSoldOut ? $keptTimesOff : 3);
+    }
+
+    private static function medianUnitCostElsewhere(OrgStock $orgStock, int $tradeUnitId): ?float
+    {
         $otherUnitCosts = OrgStock::where('id', '!=', $orgStock->id)
             ->whereHas('tradeUnits', fn ($query) => $query->where('trade_units.id', $tradeUnitId))
             ->with(['tradeUnits', 'organisation.currency', 'organisation.group.currency'])
@@ -143,16 +168,15 @@ class SyncOrgStockTradeUnits
             ->map(fn (OrgStock $other) => ($cost = self::skuCostInGroupCurrency($other)) ? $cost / (float) $other->tradeUnits->first()->pivot->quantity : null)
             ->filter();
 
-        if (!$skuCost || $otherUnitCosts->isEmpty()) {
-            return false;
-        }
+        return $otherUnitCosts->isEmpty() ? null : (float) $otherUnitCosts->median();
+    }
 
-        $reference      = (float) $otherUnitCosts->median();
-        $isOff          = fn (float $unitCost) => $unitCost > $reference * 3 || $unitCost < $reference / 3;
-        $convertedUnit  = $skuCost / $oldPackSize;
-        $keptUnit       = $skuCost / $newPackSize;
+    private static function supplierUnitCostInGroupCurrency(OrgStock $orgStock): ?float
+    {
+        $unitCost = (float) OrgStockHydrateCurrentSupplierSkuCost::make()->getSupplierUnitCost($orgStock);
+        $rate     = $unitCost > 0 ? GetCurrencyExchange::make()->cachedOrStored($orgStock->organisation->currency, $orgStock->organisation->group->currency) : null;
 
-        return $isOff($convertedUnit) && !$isOff($keptUnit);
+        return $rate ? $unitCost * $rate : null;
     }
 
     private static function skuCostInGroupCurrency(OrgStock $orgStock): ?float
@@ -176,20 +200,25 @@ class SyncOrgStockTradeUnits
      * audited status until someone counts the shelf again. A conversion that would leave the SKO valued far
      * from the other organisations (conversionMisvalues) is refused when a person asked for it, and kept
      * instead of converted for system callers, so no caller can multiply the value per SKO (HELP-5221).
+     * A sold out SKO has nothing to count, yet its last purchase is still priced in the old packing: its cost
+     * converts whatever the strategy, unless it already prices the new pack (HELP-5366). A change made in
+     * several organisations at once passes $conversionMisvalues read before the first of them changed: halfway
+     * through, the ones already done hold a price and a packing that no longer belong together.
      */
-    public function handle(OrgStock $orgStock, array $tradeUnitsData, ?string $stockStrategy = null, ?int $userId = null): OrgStock
+    public function handle(OrgStock $orgStock, array $tradeUnitsData, ?string $stockStrategy = null, ?int $userId = null, ?bool $conversionMisvalues = null): OrgStock
     {
         $stockedLocations = $orgStock->locationOrgStocks()->where('quantity', '!=', 0)->with('location')->get();
 
         $packingChanges          = self::pivotChanges($orgStock, $tradeUnitsData);
-        $reMeansStockedLocations = $stockedLocations->isNotEmpty() && $packingChanges;
+        $isSoldOut               = $stockedLocations->isEmpty();
+        $reMeansStockedLocations = !$isSoldOut && $packingChanges;
 
-        $conversionRatio = $reMeansStockedLocations && $stockStrategy !== 'keep'
+        $conversionRatio = $packingChanges && ($isSoldOut || $stockStrategy !== 'keep')
             ? self::conversionRatio($orgStock, $tradeUnitsData)
             : null;
 
-        if ($conversionRatio && self::conversionMisvalues($orgStock, $tradeUnitsData)) {
-            if ($stockStrategy === 'convert') {
+        if ($conversionRatio && ($conversionMisvalues ?? self::conversionMisvalues($orgStock, $tradeUnitsData))) {
+            if ($stockStrategy === 'convert' && !$isSoldOut) {
                 throw ValidationException::withMessages([
                     'stock_strategy' => __(
                         'Converting would value each :code SKO at :times times its current value, far from what the other organisations pay for the same item: the counts already look like they are in the new packing. Keep the counts instead.',
@@ -204,6 +233,10 @@ class SyncOrgStockTradeUnits
             $orgStock->tradeUnits()->sync($tradeUnitsData);
 
             if (!$reMeansStockedLocations) {
+                if ($conversionRatio) {
+                    $this->convertLastPurchasePrice($orgStock, $conversionRatio, $userId);
+                }
+
                 return;
             }
 
@@ -244,6 +277,13 @@ class SyncOrgStockTradeUnits
         OrgStockHydratePackedIn::run($orgStock);
 
         if ($packingChanges) {
+            if ($conversionRatio) {
+                $orgStock->update([
+                    'sku_value'   => $orgStock->sku_value === null ? null : $orgStock->sku_value / $conversionRatio,
+                    'lpp_per_sku' => $orgStock->lpp_per_sku === null ? null : $orgStock->lpp_per_sku / $conversionRatio,
+                ]);
+                MasterAssetHydrateEffectiveCost::dispatchForOrgStock($orgStock);
+            }
             OrgStockHydrateCurrentSupplierSkuCost::dispatch($orgStock);
             OrgStockHydrateSkuValue::dispatch($orgStock);
         }
@@ -253,6 +293,45 @@ class SyncOrgStockTradeUnits
         }
 
         return $orgStock;
+    }
+
+    /**
+     * The last purchase price only follows a packing change through its movements, and an empty shelf has no
+     * count to convert: an empty conversion followed by a revaluation states the price of the new pack, which
+     * holds until the next purchase (purchaseCostPerSkuAt).
+     */
+    private function convertLastPurchasePrice(OrgStock $orgStock, float $conversionRatio, ?int $userId): void
+    {
+        $lastPurchase = $orgStock->orgStockMovements()
+            ->whereIn('type', [OrgStockMovementTypeEnum::PURCHASE, OrgStockMovementTypeEnum::PRODUCTION])
+            ->whereNotNull('location_id')
+            ->orderByDesc('date')
+            ->first();
+        $location          = $lastPurchase?->location()->withTrashed()->first();
+        $lastPurchasePrice = $location ? OrgStockHydrateSkuValue::make()->getLppPerSku($orgStock, now()) : 0;
+
+        if ($lastPurchasePrice <= 0) {
+            return;
+        }
+
+        $movementData = [
+            'quantity'   => 0,
+            'org_amount' => 0,
+            'user_id'    => $userId,
+            'date'       => now()->format('Y-m-d H:i:s.u'),
+        ];
+
+        StoreOrgStockMovement::make()->action($orgStock, $location, $movementData + [
+            'type'             => OrgStockMovementTypeEnum::AUDIT,
+            'reason'           => OrgStockMovementReasonEnum::UOM,
+            'audited_quantity' => 0,
+            'note'             => __('Count converted after packing change'),
+        ]);
+        StoreOrgStockMovement::make()->action($orgStock, $location, $movementData + [
+            'type'   => OrgStockMovementTypeEnum::ADJUSTMENT,
+            'reason' => OrgStockMovementReasonEnum::REVALUATION,
+            'note'   => __('Cost converted after packing change'),
+        ])->update(['cost_per_sku' => $lastPurchasePrice / $conversionRatio]);
     }
 
     /**

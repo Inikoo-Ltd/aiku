@@ -3270,6 +3270,7 @@
     "Could not update reaction.": "Nie można zaktualizować reakcji.",
     "Could not update warehouse packing": "Nie można zaktualizować pakowania magazynowego",
     "Count converted after packing change": "Liczba przeliczona po zmianie opakowania",
+    "Cost converted after packing change": "Koszt przeliczony po zmianie opakowania",
     "Count of boxes": "Liczba pudełek",
     "Count of oversizes": "Liczba nadwymiarów",
     "Count of pallets": "Liczba palet",

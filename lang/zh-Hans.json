@@ -6052,6 +6052,7 @@
     "Count batches": "清点批次",
     "Count batches in a location": "清点库位中的批次",
     "Count converted after packing change": "包装更改后已转换的数量",
+    "Cost converted after packing change": "包装更改后已转换的成本",
     "Count of boxes": "箱子数量",
     "Count of oversizes": "超大件数量",
     "Count of pallets": "托盘数量",

@@ -10456,6 +10456,7 @@
     "Unknown organisation :organisation": "Organisation inconnue :organisation",
     "Mailshots are not linked to products in aiku": "Les campagnes e-mail ne sont pas liées aux produits dans aiku",
     "Count converted after packing change": "Comptage converti après modification du conditionnement",
+    "Cost converted after packing change": "Coût converti après modification du conditionnement",
     "Recount :code in :warehouse, its packing changed": "Recomptez :code dans :warehouse, son conditionnement a changé",
     "The packing of :code changed, so the stock of these locations is still counted in the old packing. Please count them again:": "Le conditionnement de :code a changé, le stock de ces emplacements est donc encore compté dans l'ancien conditionnement. Veuillez les recompter :",
     "Consumables": "Consommables",

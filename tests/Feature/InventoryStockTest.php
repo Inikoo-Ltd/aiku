@@ -839,6 +839,84 @@ describe('packing change guard', function () {
         expect((float) $locationOrgStock->refresh()->quantity)->toBe(30.0);
     });
 
+    test('a sold out sko keeps its price per unit when its packing changes, HELP-5366', function (?float $purchaseCost, ?float $supplierUnitCost, int $from, int $to, float $expectedPerSku, int $expectedConversions) {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock  = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+        $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => $from]]);
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+
+        if ($purchaseCost) {
+            StoreOrgStockMovement::make()->action($orgStock, $location, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 10])
+                ->update(['cost_per_sku' => $purchaseCost, 'org_amount' => 10 * $purchaseCost, 'date' => now()->subDays(5)]);
+            StoreOrgStockMovement::make()->action($orgStock, $location, ['type' => OrgStockMovementTypeEnum::PICKED->value, 'quantity' => -10])
+                ->update(['date' => now()->subDays(4)]);
+        }
+        $orgStock->refresh()->unsetRelation('organisation');
+        $orgStock->updateQuietly(['packed_in' => $from, 'sku_value' => 12, 'lpp_per_sku' => 12]);
+
+        if ($supplierUnitCost) {
+            $supplierProduct = (new \App\Models\SupplyChain\SupplierProduct())->forceFill(['cost' => $supplierUnitCost, 'extra_costs' => 0, 'is_available' => true])->setRelation('currency', $this->organisation->currency);
+            $orgStock->setRelation('orgSupplierProducts', collect([
+                (new \App\Models\Procurement\OrgSupplierProduct())->forceFill(['is_available' => true])->setRelation('supplierProduct', $supplierProduct)->setRelation('pivot', (object) ['status' => true]),
+            ]));
+        }
+
+        if ($purchaseCost) {
+            $location->delete();
+        }
+
+        \App\Actions\Inventory\OrgStock\SyncOrgStockTradeUnits::run($orgStock, [$tradeUnit->id => ['quantity' => $to]], 'keep');
+        \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::run($orgStock->refresh());
+
+        expect((float) $orgStock->refresh()->sku_value)->toEqualWithDelta($expectedPerSku, 0.0001)
+            ->and((float) $orgStock->lpp_per_sku)->toEqualWithDelta($expectedPerSku, 0.0001)
+            ->and((float) $orgStock->locationOrgStocks()->sum('quantity'))->toBe(0.0)
+            ->and(OrgStockMovement::where('org_stock_id', $orgStock->id)->where('reason', 'uom')->count())->toBe($expectedConversions);
+
+        if ($purchaseCost) {
+            $location->restore();
+            StoreOrgStockMovement::make()->action($orgStock, $location, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 5])
+                ->update(['cost_per_sku' => 7.5, 'org_amount' => 37.5]);
+            \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::run($orgStock->refresh());
+
+            expect((float) $orgStock->refresh()->sku_value)->toEqualWithDelta(7.5, 0.0001);
+        }
+    })->with([
+        'box to single'                                      => [12, null, 6, 1, 2, 1],
+        'single to box'                                      => [12, 11, 1, 6, 72, 1],
+        'more than ten times bigger, with a supplier price'  => [12, 12, 1, 25, 300, 1],
+        'already priced as the new pack'                     => [12, 2, 1, 6, 12, 0],
+        'already priced as the new pack, only twice as big'   => [12, 6, 1, 2, 12, 0],
+        'never purchased, only the value brought over'       => [null, null, 6, 1, 2, 0],
+    ]);
+
+    test('a sold out sko converts its price although another organisation kept its counts in the same change, HELP-5366', function () {
+        $stock     = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
+        $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+        $stock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 6]]);
+
+        $stocked = StoreOrgStock::make()->action($this->organisation, $stock);
+        $soldOut = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $soldOut->updateQuietly(['stock_id' => $stock->id]);
+
+        foreach ([$stocked, $soldOut] as $orgStock) {
+            $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 6]]);
+            $orgStock->updateQuietly(['packed_in' => 6, 'sku_value' => 12]);
+        }
+        $locationOrgStock = StoreLocationOrgStock::make()->action($stocked, StoreLocation::make()->action(createWarehouse(), Location::factory()->definition()), []);
+        UpdateLocationOrgStock::make()->action($locationOrgStock, ['quantity' => 5]);
+        $stocked->updateQuietly(['sku_value' => 12]);
+
+        UpdateStock::make()->handle($stock->refresh(), ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]], 'stock_strategy' => 'keep']);
+
+        expect((float) $soldOut->refresh()->sku_value)->toEqualWithDelta(2, 0.0001)
+            ->and((float) $stocked->refresh()->sku_value)->toBe(12.0)
+            ->and((float) $locationOrgStock->refresh()->quantity)->toBe(5.0);
+    });
+
     test('group composition change asks the same question for every stocked warehouse and converts its counts', function () {
         $stock     = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
         $orgStock  = StoreOrgStock::make()->action($this->organisation, $stock);

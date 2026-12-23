@@ -2452,6 +2452,7 @@
     "Could not update reaction.": "Impossibile aggiornare la reazione.",
     "Could not update warehouse packing": "Impossibile aggiornare l’imballaggio di magazzino",
     "Count converted after packing change": "Quantità convertita dopo la modifica dell’imballaggio",
+    "Cost converted after packing change": "Costo convertito dopo la modifica dell’imballaggio",
     "Count of boxes": "Conteggio delle scatole",
     "Count of oversizes": "Conteggio dei fuori misura",
     "Count of pallets": "Conteggio dei pallet",
