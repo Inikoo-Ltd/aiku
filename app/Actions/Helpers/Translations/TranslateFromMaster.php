@@ -9,6 +9,7 @@
 namespace App\Actions\Helpers\Translations;
 
 use App\Actions\OrgAction;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use Illuminate\Http\RedirectResponse;
@@ -24,8 +25,11 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class TranslateFromMaster extends OrgAction
 {
+    /** @var array<int, string> the fields that kept their text because the translation could not be used */
+    private array $keptFields = [];
+
     /**
-     * @return array<int, string> the fields translated
+     * @return array<int, string> the fields sent to the translator, also those that kept their text
      */
     public function handle(Product|ProductCategory $model): array
     {
@@ -48,25 +52,48 @@ class TranslateFromMaster extends OrgAction
             $translationData[$field] = $english;
         }
 
+        $this->keptFields = [];
+
         if ($translationData) {
+            $before = $model->only(array_keys($translationData));
             TranslateModel::run($model, $translationData);
+            $after = $model->fresh();
+
+            $this->keptFields = array_values(array_filter(
+                array_keys($translationData),
+                fn (string $field) => data_get($after->data, "needs_local_check.$field") && $after->{$field} === $before[$field]
+            ));
         }
 
         return array_keys($translationData);
     }
 
     /**
+     * A queue job is recorded under the user who set it off, a master edit or the follow master
+     * switch, so its records never count as text that user wrote (HELP-5352). Histories fetched
+     * from Aurora do count: they name the person who typed the text there. The audit log leaves out
+     * the title and extra description, so the text versions are asked as well.
+     *
      * @return array<int, string>
      */
     public function fieldsSavedByPeople(Product|ProductCategory $model): array
     {
-        return array_values(array_filter(RecordTranslationReview::FIELDS, fn (string $field) => DB::table('audits')
+        $typedFields = CatalogueTextVersion::where('model_type', $model->getMorphClass())
+            ->where('model_id', $model->id)
+            ->where('source', CatalogueTextVersion::SOURCE_USER)
+            ->distinct()
+            ->pluck('field')
+            ->all();
+
+        return array_values(array_filter(RecordTranslationReview::FIELDS, fn (string $field) => in_array($field, $typedFields) || DB::table('audits')
             ->where('auditable_type', $model->getMorphClass())
             ->where('auditable_id', $model->id)
             ->whereNotNull('user_id')
             ->where('event', 'updated')
             ->whereJsonContainsKey('new_values->'.$field)
-            ->where(fn ($query) => $query->whereNull('url')->orWhere('url', 'not like', '%/translate-from-master'))
+            ->where(fn ($query) => $query->whereNull('url')->orWhere(fn ($query) => $query
+                ->where('url', 'not like', '%/translate-from-master')
+                ->where('url', 'not like', 'artisan horizon:work%')))
             ->exists()));
     }
 
@@ -96,6 +123,18 @@ class TranslateFromMaster extends OrgAction
 
     public function htmlResponse(array $translatedFields): RedirectResponse
     {
+        $translatedFields = array_diff($translatedFields, $this->keptFields);
+
+        if ($this->keptFields) {
+            return back()->with('notification', [
+                'status'      => 'warning',
+                'title'       => __('Needs a local check').': '.implode(', ', $this->keptFields),
+                'description' => $translatedFields
+                    ? __('Translated: :fields. Read them and rate the translations.', ['fields' => implode(', ', $translatedFields)])
+                    : '',
+            ]);
+        }
+
         return back()->with('notification', [
             'status'      => 'success',
             'title'       => __('Translated from master'),

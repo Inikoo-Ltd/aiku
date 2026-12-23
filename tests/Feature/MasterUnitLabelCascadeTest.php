@@ -703,6 +703,95 @@ test('a person saving a family text marks it reviewed and translate all leaves i
         ->and($family->is_description_title_reviewed)->toBeFalse();
 });
 
+test('a text a queue job wrote under the name of a user is translated again, while a text a person saved stays', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['name' => 'Soaps', 'description' => 'Soaps of Ancient Wisdom', 'description_title' => 'Our soaps', 'description_extra' => 'Made by hand']);
+    $family->updateQuietly([
+        'master_product_category_id'    => $this->masterFamily->id,
+        'name'                          => 'Mydlá z Aurory',
+        'is_name_reviewed'              => false,
+        'description'                   => 'Mydlá Ancient Wisdom',
+        'is_description_reviewed'       => false,
+        'description_title'             => 'Naše voňavé mydlá',
+        'is_description_title_reviewed' => false,
+        'description_extra'             => 'Ručná práca',
+        'is_description_extra_reviewed' => false,
+    ]);
+    $worker  = 'artisan horizon:work redis --name=default --supervisor=helio-FgvL:hydrators-slave-low-priority --backoff=0 --max-time=0 --max-jobs=0 --memory=1280 --queue=translate-model --sleep=3 --timeout=3600 --tries=10 --rest=0';
+    $records = [
+        [$worker, ['description' => 'Mydlá Ancient Wisdom']],
+        ['artisan fetch:histories es -N', ['name' => 'Mydlá z Aurory']],
+        [$worker, ['name' => 'Mydlá z Aurory']],
+    ];
+    DB::table('audits')->where('auditable_type', 'ProductCategory')->where('auditable_id', $family->id)->delete();
+    foreach ($records as [$url, $newValues]) {
+        DB::table('audits')->insert([
+            'group_id'       => $family->group_id,
+            'user_type'      => 'User',
+            'user_id'        => $this->adminGuest->getUser()->id,
+            'auditable_type' => 'ProductCategory',
+            'auditable_id'   => $family->id,
+            'event'          => 'updated',
+            'tags'           => '[]',
+            'old_values'     => '{}',
+            'new_values'     => json_encode($newValues),
+            'url'            => $url,
+            'created_at'     => now(),
+            'updated_at'     => now(),
+        ]);
+    }
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+    foreach (['description_title' => CatalogueTextVersion::SOURCE_USER, 'description_extra' => CatalogueTextVersion::SOURCE_AI_TRANSLATION] as $field => $source) {
+        CatalogueTextVersion::create([
+            'shop_id'    => $family->shop_id,
+            'model_type' => 'ProductCategory',
+            'model_id'   => $family->id,
+            'field'      => $field,
+            'text'       => $family->{$field},
+            'source'     => $source,
+        ]);
+    }
+    Translate::mock()->shouldReceive('handle')->twice()->andReturnUsing(fn (string $text) => 'SK '.$text);
+
+    expect(SyncShopTextsFromMaster::make()->outOfDateFields($family->refresh()))->toBe(['description', 'description_extra'])
+        ->and(TranslateFromMaster::run($family))->toBe(['description', 'description_extra'])
+        ->and($family->refresh()->description)->toBe('SK Soaps of Ancient Wisdom')
+        ->and($family->name)->toBe('Mydlá z Aurory')
+        ->and($family->description_title)->toBe('Naše voňavé mydlá')
+        ->and($family->description_extra)->toBe('SK Made by hand');
+
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+});
+
+test('translate from master names the texts that kept their wording because the translation failed', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $family  = $this->product->family;
+    $english = 'A lavender soap made by hand in small batches';
+    $this->masterFamily->updateQuietly(['name' => 'Soaps', 'description' => $english]);
+    $family->updateQuietly([
+        'master_product_category_id' => $this->masterFamily->id,
+        'is_name_reviewed'           => false,
+        'description'                => 'starý text',
+        'is_description_reviewed'    => false,
+    ]);
+    DB::table('audits')->where('auditable_type', 'ProductCategory')->where('auditable_id', $family->id)->delete();
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (string $text) => $text === $english ? $text : 'SK '.$text);
+
+    post(route('grp.models.product_category.translate_from_master', $family->id))
+        ->assertRedirect()
+        ->assertSessionHas('notification', fn (array $notification) => $notification['status'] === 'warning'
+            && $notification['title'] === 'Needs a local check: description'
+            && str_starts_with($notification['description'], 'Translated: name.'));
+
+    expect($family->refresh()->description)->toBe('starý text')
+        ->and($family->name)->toBe('SK Soaps');
+
+    $family->updateQuietly(['data' => Arr::except($family->data, 'needs_local_check')]);
+    CatalogueTextVersion::where('model_type', 'ProductCategory')->where('model_id', $family->id)->delete();
+});
+
 test('the layout tells the page editor which language each shop writes in, for the font pickers', function () {
     $this->shop->updateQuietly(['language_id' => Language::where('code', 'pl')->first()->id]);
 
@@ -2066,7 +2155,7 @@ test('the FAQ a master family sends to its shops is written for each shop, and a
         'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
     ]);
     $family = $this->product->family;
-    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']]]);
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']], 'data' => []]);
     $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where?', 'answer' => 'In the UK']]]);
 
     $briefs = [];
@@ -2096,7 +2185,7 @@ test('a master text whose translation fails is not saved over the shop text, and
         'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
     ]);
     $family = $this->product->family;
-    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']]]);
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']], 'data' => []]);
     $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where do you ship?', 'answer' => 'To every country']]]);
     $this->product->updateQuietly(['description' => 'alter Text', 'is_description_reviewed' => false]);
     $english = 'A lavender soap made by hand in small batches';
