@@ -22,7 +22,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * Writes the master texts of a page that is added to a shop, or translated again with the button, for
  * that shop: two shops of one language get their own wording (HELP-5351). A text the AI cannot adapt
  * keeps what the shop shows; while that is still the English master the shop gets a translation that
- * leaves the UK specifics in. Either way it is flagged in data.needs_local_check. The unit is a plain label, the same everywhere.
+ * leaves the UK specifics in. Either way it is flagged in data.needs_local_check.
+ * A translation that failed comes back in English and is not saved either: the page stays as it was, flagged.
+ * The unit is a plain label, the same everywhere.
  */
 class TranslateModel
 {
@@ -42,6 +44,11 @@ class TranslateModel
 
         $translate = function (string $field, string $text, ?string $shopText) use ($model, $master, $family, $english, $shopLanguage, $shopBrief, &$localCheck): ?string {
             $translated = Translate::run($text, $english, $shopLanguage, 'catalogue', brief: $shopBrief);
+            if (SyncTextFromMaster::cameBackInEnglish($text, $translated, $shopLanguage)) {
+                $localCheck[$field] = true;
+
+                return null;
+            }
             if (!str_contains($translated, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK)) {
                 return $translated;
             }
@@ -71,7 +78,7 @@ class TranslateModel
         }
         if (Arr::get($translationData, 'faq') && $model instanceof ProductCategory) {
             $faq           = json_encode($model->faq);
-            $translatedFaq = json_decode($translate('faq', $faq, $faq), true);
+            $translatedFaq = json_decode($translate('faq', $faq, $faq) ?? '', true);
             if (is_array($translatedFaq)) {
                 data_set($modelData, 'faq', $translatedFaq);
             }
@@ -87,7 +94,7 @@ class TranslateModel
             Arr::only($translationData, SyncTextFromMaster::TEXT_FIELDS)
         );
 
-        /** A failed translation hands the English back: that field keeps its earlier flag. */
+        /** A short text that comes back in English may be a failure too: that field keeps its earlier flag. */
         $translated = array_filter($modelData, fn (mixed $text, string $field) => $text != Arr::get($translationData, $field), ARRAY_FILTER_USE_BOTH);
         SyncTextFromMaster::flagLocalCheck($model, array_keys($translated), $localCheck);
     }

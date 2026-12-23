@@ -30,7 +30,8 @@ trait TranslateJsonbField
         $text            = json_encode($field);
         $brief           = GetCatalogueTranslationBrief::run($shopLanguage, null, $productCategory->shop);
         $translatedField = Translate::run($text, $english, $shopLanguage, 'catalogue', brief: $brief);
-        $needsLocalCheck = str_contains($translatedField, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK);
+        $needsLocalCheck = str_contains($translatedField, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK)
+            || SyncTextFromMaster::cameBackInEnglish($text, $translatedField, $shopLanguage);
         SyncTextFromMaster::flagLocalCheck($productCategory, $translatedField === $text ? [] : [$fieldName], $needsLocalCheck ? [$fieldName => true] : []);
 
         if ($needsLocalCheck) {

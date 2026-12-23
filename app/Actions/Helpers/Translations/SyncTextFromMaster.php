@@ -78,7 +78,7 @@ class SyncTextFromMaster
 
                 return null;
             }
-            if ($language->code !== 'en' && $translated === $text && mb_strlen($text) >= self::ECHO_MIN_LENGTH) {
+            if (self::cameBackInEnglish($text, $translated, $language)) {
                 $localCheck[$field] = true;
 
                 return null;
@@ -156,6 +156,14 @@ class SyncTextFromMaster
         }
 
         self::flagLocalCheck($model, $fields, $localCheck);
+    }
+
+    /**
+     * What a failed translation looks like: Translate hands the English source back.
+     */
+    public static function cameBackInEnglish(string $text, string $translated, Language $language): bool
+    {
+        return $language->code !== 'en' && $translated === $text && mb_strlen($text) >= self::ECHO_MIN_LENGTH;
     }
 
     /**

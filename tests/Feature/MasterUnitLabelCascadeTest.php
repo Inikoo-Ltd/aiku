@@ -2089,3 +2089,31 @@ test('the FAQ a master family sends to its shops is written for each shop, and a
     expect($family->refresh()->faq[0]['answer'])->toBe('In Deutschland')
         ->and($family->data['needs_local_check'])->toBe([]);
 });
+
+test('a master text whose translation fails is not saved over the shop text, and the page is flagged', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'alt', 'answer' => 'alt']]]);
+    $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where do you ship?', 'answer' => 'To every country']]]);
+    $this->product->updateQuietly(['description' => 'alter Text', 'is_description_reviewed' => false]);
+    $english = 'A lavender soap made by hand in small batches';
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+
+    TranslateModel::run($this->product->refresh(), ['description' => $english]);
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+
+    expect($this->product->refresh()->description)->toBe('alter Text')
+        ->and($this->product->data['needs_local_check'])->toBe(['description' => true])
+        ->and($family->refresh()->faq)->toEqual([['question' => 'alt', 'answer' => 'alt']])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true]);
+
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'en')->first()->id]);
+    $this->product->updateQuietly(['data' => []]);
+    TranslateModel::run($this->product->fresh(), ['description' => $english]);
+
+    expect($this->product->refresh()->description)->toBe($english)
+        ->and($this->product->data['needs_local_check'] ?? [])->toBe([]);
+});
