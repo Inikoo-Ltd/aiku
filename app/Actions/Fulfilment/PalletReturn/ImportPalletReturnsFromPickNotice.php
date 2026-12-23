@@ -10,6 +10,7 @@ namespace App\Actions\Fulfilment\PalletReturn;
 
 use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
+use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Exceptions\Fulfilment\PalletReturnStockShortException;
 use App\Models\Catalogue\Shop;
@@ -18,6 +19,7 @@ use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItem;
 use App\Models\Helpers\Address;
 use App\Models\Helpers\Country;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -99,10 +101,12 @@ class ImportPalletReturnsFromPickNotice
     }
 
     /**
-     * @param array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>} $order
+     * Files are the customer's own documents by scope; a shipping label needs its courier to be submitted.
+     *
+     * @param array{order: string, customer_reference: string, items: array<int, array{code: string, quantity: float}>, customer_courier?: string, files?: array<string, UploadedFile>} $order
      * @param array<string, StoredItem> $storedItems
      */
-    private function storeReturn(FulfilmentCustomer $fulfilmentCustomer, array $order, array $storedItems, ?string $gmailMessageId, string $source): PalletReturn
+    public function storeReturn(FulfilmentCustomer $fulfilmentCustomer, array $order, array $storedItems, ?string $gmailMessageId, string $source): PalletReturn
     {
         // HELP-5232. An address read from the email makes it a delivery, so the courier can be booked.
         $delivery = $order['delivery'] ?? null;
@@ -158,7 +162,12 @@ class ImportPalletReturnsFromPickNotice
         $palletReturn = UpdatePalletReturn::make()->action($palletReturn, array_filter([
             'customer_reference' => trim(implode(' ', array_filter([$order['customer_reference'], ...array_unique($referenceWords)]))),
             'customer_notes'     => $order['customer_notes'] ?? null,
+            'customer_courier'   => $order['customer_courier'] ?? null,
         ]));
+
+        foreach ($order['files'] ?? [] as $scope => $file) {
+            AttachPalletReturnAttachment::run($palletReturn, $file, PalletReturnAttachmentScopeEnum::from($scope));
+        }
 
         foreach ($services as $service) {
             StoreFulfilmentTransaction::make()->action($palletReturn, $service);
