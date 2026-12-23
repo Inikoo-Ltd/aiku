@@ -11,6 +11,8 @@ namespace App\Providers;
 
 use App\Actions\Api\Group\Offline\MobileOfflineHandlerRegistry;
 use App\Services\GeocoderService;
+use App\Spreadsheets\ValueBinder;
+use App\Spreadsheets\Xlsx;
 use App\Models\SysAdmin\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -34,6 +36,8 @@ use Lorisleiva\Actions\Facades\Actions;
 use Illuminate\Support\Facades\Event;
 use App\Events\BroadcastPurchaseOrderLastEdited;
 use OwenIt\Auditing\Events\Audited;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Laravel\Nightwatch\Records\QueuedJob;
 use Laravel\Nightwatch\Records\OutgoingRequest;
 
@@ -116,6 +120,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        IOFactory::registerReader('Xlsx', Xlsx::class);
+        Cell::setValueBinder(new ValueBinder());
+
         ini_set('pcre.backtrack_limit', '10000000');
         ini_set('pcre.recursion_limit', '10000000');
 

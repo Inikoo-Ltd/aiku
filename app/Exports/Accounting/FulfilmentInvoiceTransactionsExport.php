@@ -31,7 +31,7 @@ class FulfilmentInvoiceTransactionsExport implements FromQuery, WithMapping, Sho
     }
 
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|InvoiceTransaction|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return InvoiceTransaction::query()->where('invoice_id', $this->invoice->id);
     }

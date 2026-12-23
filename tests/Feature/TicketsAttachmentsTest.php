@@ -434,3 +434,45 @@ test('opening a ticket costs the same queries whether its thread has one comment
 
     expect($queriesToOpen())->toBe($queriesWithOneComment);
 });
+
+test('a workbook with a width on every column up to the last one is read only as wide as its data', function () {
+    $path        = sys_get_temp_dir().'/wide_'.uniqid().'.xlsx';
+    $spreadsheet = new PhpOffice\PhpSpreadsheet\Spreadsheet();
+    $spreadsheet->getActiveSheet()->fromArray([['Code', 'Cost'], ['TROUSER-01', 4177348.82]]);
+    (new PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet))->save($path);
+
+    $zip = new ZipArchive();
+    $zip->open($path);
+    $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+    expect(substr_count($sheet, '<sheetData>'))->toBe(1);
+    $zip->addFromString('xl/worksheets/sheet1.xml', str_replace('<sheetData>', '<cols><col min="2" max="16384" width="12" customWidth="1"/></cols><sheetData>', $sheet));
+    $zip->close();
+
+    expect(PhpOffice\PhpSpreadsheet\IOFactory::load($path)->getActiveSheet()->getHighestColumn())->toBe('B')
+        ->and(Maatwebsite\Excel\Facades\Excel::toCollection(null, $path)->first()->toArray())->toBe([['Code', 'Cost'], ['TROUSER-01', 4177348.82]])
+        ->and((fn () => $this->spreadsheetText(file_get_contents($path), 'xlsx'))->call(new TicketAttachmentTool()))->toBe("## Sheet: Worksheet\n1\tCode\tCost\n2\tTROUSER-01\t4177348.82");
+
+    unlink($path);
+});
+
+test('codes that look like powers of ten and words after an equals sign keep their characters in exports and CSV files', function () {
+    $export = new class () implements Maatwebsite\Excel\Concerns\FromArray, Maatwebsite\Excel\Concerns\ShouldAutoSize {
+        public function array(): array
+        {
+            return [['14E19', '=see email', '=5m', '=TBC,', '=1+1', '12.5']];
+        }
+    };
+    $path = sys_get_temp_dir().'/codes_'.uniqid();
+    file_put_contents("$path.xlsx", Maatwebsite\Excel\Facades\Excel::raw($export, Maatwebsite\Excel\Excel::XLSX));
+    file_put_contents("$path.csv", "14E19,=see email,=5m,\"=TBC,\",=1+1,12.5\n");
+
+    $expected = [['14E19', '=see email', '=5m', '=TBC,', '=1+1', 12.5]];
+
+    expect(PhpOffice\PhpSpreadsheet\IOFactory::load("$path.xlsx")->getActiveSheet()->toArray(null, false, false))->toBe($expected)
+        ->and(PhpOffice\PhpSpreadsheet\IOFactory::load("$path.xlsx")->getActiveSheet()->getCell('E1')->isFormula())->toBeTrue()
+        ->and(PhpOffice\PhpSpreadsheet\IOFactory::load("$path.csv")->getActiveSheet()->toArray(null, false, false))->toBe($expected)
+        ->and(Maatwebsite\Excel\Facades\Excel::toCollection(null, "$path.csv")->first()->toArray())->toBe($expected);
+
+    unlink("$path.xlsx");
+    unlink("$path.csv");
+});

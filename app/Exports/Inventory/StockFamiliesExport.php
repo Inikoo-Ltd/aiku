@@ -22,7 +22,7 @@ class StockFamiliesExport implements FromQuery, WithMapping, ShouldAutoSize, Wit
     {
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|StockFamily|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return StockFamily::query()->when(
             $this->organisationId,

@@ -8,9 +8,10 @@
 
 namespace App\Exports\Reports;
 
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class CostOfGoodsSoldWorkbook implements WithMultipleSheets
+class CostOfGoodsSoldWorkbook implements Export, WithMultipleSheets
 {
     public function __construct(
         protected int $organisationId,

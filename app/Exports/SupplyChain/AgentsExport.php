@@ -18,7 +18,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class AgentsExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Agent|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return Agent::query();
     }

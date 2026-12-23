@@ -11,6 +11,7 @@ namespace App\Exports\StoredItem;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
 use App\Models\Fulfilment\StoredItem;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -28,7 +29,7 @@ class PalletReturnPalletStoredItemExport implements FromQuery, WithHeadings, Sho
         $this->fulfilmentCustomer = $fulfilmentCustomer;
     }
 
-    public function query()
+    public function query(): Builder
     {
         return StoredItem::query()
             ->where('fulfilment_customer_id', $this->fulfilmentCustomer->id)

@@ -24,7 +24,7 @@ class OvertimeRequestsExport implements FromQuery, WithMapping, ShouldAutoSize, 
         $this->timezone = $timezone ?? 'UTC';
     }
 
-    public function query(): Relation|Builder|OvertimeRequest
+    public function query(): Relation|Builder
     {
         $query = OvertimeRequest::query()
             ->with(['employee', 'approver', 'recordedBy', 'overtimeType']);

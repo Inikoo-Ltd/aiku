@@ -22,7 +22,7 @@ class WorkplacesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHe
     {
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Workplace|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return Workplace::query()->where('organisation_id', $this->organisationId)->with('timezone');
     }

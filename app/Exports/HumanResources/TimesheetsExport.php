@@ -20,7 +20,7 @@ class TimesheetsExport implements FromQuery, WithMapping, ShouldAutoSize, WithHe
         $this->employee = $employee;
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Employee|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         $timesheets = Timesheet::query();
 

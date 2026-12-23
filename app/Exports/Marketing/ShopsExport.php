@@ -12,7 +12,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class ShopsExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Shop|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return Shop::query();
     }

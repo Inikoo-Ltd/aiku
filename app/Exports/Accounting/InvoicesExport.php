@@ -3,7 +3,6 @@
 namespace App\Exports\Accounting;
 
 use App\Models\Accounting\Invoice;
-use App\Models\Accounting\Payment;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Builder;
 use Maatwebsite\Excel\Concerns\FromQuery;
@@ -17,7 +16,7 @@ class InvoicesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHead
     {
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Payment|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return Invoice::query()->where('organisation_id', $this->organisationId)->with(['shop', 'customer', 'currency']);
     }

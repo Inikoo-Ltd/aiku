@@ -10,9 +10,10 @@ namespace App\Exports\Web;
 use App\Enums\Web\Webpage\WebpageSubTypeEnum;
 use App\Models\Web\Webpage;
 use App\Models\Web\Website;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class WebpagesExport implements WithMultipleSheets
+class WebpagesExport implements Export, WithMultipleSheets
 {
     public function __construct(protected Website $website)
     {

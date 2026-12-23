@@ -12,6 +12,7 @@ use App\Enums\Fulfilment\Pallet\PalletStateEnum;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\Pallet;
 use App\Models\Fulfilment\PalletStoredItem;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -29,7 +30,7 @@ class PalletReturnPalletExport implements FromQuery, WithHeadings, ShouldAutoSiz
         $this->fulfilmentCustomer = $fulfilmentCustomer;
     }
 
-    public function query()
+    public function query(): Builder
     {
         return Pallet::query()
             ->where('state', PalletStateEnum::STORING)

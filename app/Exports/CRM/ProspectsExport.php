@@ -21,7 +21,7 @@ class ProspectsExport implements FromQuery, WithMapping, ShouldAutoSize, WithHea
         $this->parent = $parent;
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Prospect|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         $key = $this->parent instanceof Shop ? 'shop_id' : 'organisation_id';
 

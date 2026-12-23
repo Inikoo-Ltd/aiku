@@ -4,9 +4,10 @@ namespace App\Exports\HumanResources;
 
 use App\Exports\HumanResources\Sheets\ClockingsByDateSheet;
 use App\Exports\HumanResources\Sheets\TimesheetsByDateSheet;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class TimesheetsByDateExport implements WithMultipleSheets
+class TimesheetsByDateExport implements Export, WithMultipleSheets
 {
     /**
      * @param  array<int, int>  $employeeIds

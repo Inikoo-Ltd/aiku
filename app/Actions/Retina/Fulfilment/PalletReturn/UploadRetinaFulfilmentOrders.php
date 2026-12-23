@@ -99,7 +99,7 @@ class UploadRetinaFulfilmentOrders extends RetinaAction
      */
     private function rows(UploadedFile $file): array
     {
-        $sheet  = Excel::toArray(null, $file)[0] ?? [];
+        $sheet  = Excel::toCollection(null, $file)->first()?->toArray() ?? [];
         $header = array_map(fn ($cell) => strtolower(trim((string) $cell)), array_shift($sheet) ?? []);
 
         $rows = [];

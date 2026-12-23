@@ -16,7 +16,7 @@ class EmployeesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHea
     {
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Employee|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return Employee::query()->where('organisation_id', $this->organisationId);
     }

@@ -10,6 +10,7 @@ namespace App\Exports\SupplyChain;
 
 use App\Enums\SupplyChain\SupplierProductUpload\PackagingComponentSheetColumnEnum;
 use App\Enums\SupplyChain\SupplierProductUpload\SupplierProductSheetColumnEnum;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use Maatwebsite\Excel\Concerns\WithTitle;
@@ -18,7 +19,7 @@ use Maatwebsite\Excel\Concerns\WithTitle;
  * The v7 template: Product data (v6 columns, then the GPSR / regulatory / EUDR ones), Packaging components
  * (PPWR / EPR) and the signed Supplier declarations.
  */
-class SupplierProductTemplateExport implements WithMultipleSheets
+class SupplierProductTemplateExport implements Export, WithMultipleSheets
 {
     public const array ORDER_COLUMNS = ['UK', 'SK', 'ES', 'Aroma'];
 

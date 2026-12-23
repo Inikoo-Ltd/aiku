@@ -22,7 +22,7 @@ class LeavesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadin
         $this->filters = $filters;
     }
 
-    public function query(): Relation|Builder|Leave
+    public function query(): Relation|Builder
     {
         $query = Leave::query()
             ->with(['employee', 'approver', 'leaveType']);
