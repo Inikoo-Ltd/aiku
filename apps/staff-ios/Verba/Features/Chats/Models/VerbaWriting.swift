@@ -221,6 +221,13 @@ extension Error {
         return fields["notify_everyone"] != nil
     }
 
+    var isForbidden: Bool {
+        switch self as? APIError {
+        case .rejected(_, statusCode: 403), .http(statusCode: 403): true
+        default: false
+        }
+    }
+
     var isMovedToSlack: Bool {
         guard let error = self as? APIError, case .validation(_, _, let fields) = error else { return false }
         return fields["slack"] != nil

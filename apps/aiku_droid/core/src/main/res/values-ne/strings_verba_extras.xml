@@ -262,5 +262,6 @@
     <string name="verba_desk_description_changed">विवरण परिवर्तन भयो</string>
     <string name="verba_ops_closed_title">V·Ops प्रयोग गर्न आफ्नो Slack Verba सँग जडान गर्नुहोस्</string>
     <string name="verba_ops_closed_body">जडान गर्ने बित्तिकै सन्देश र कार्य बटनहरू फेरि खुल्नेछन्। एक मिनेट लाग्छ।</string>
+    <string name="verba_direct_closed_body">प्रत्यक्ष सन्देश पठाउन आफ्नो Slack लाई Verba सँग कनेक्ट गर्नुहोस्। एक मिनेट लाग्छ।</string>
     <string name="verba_team_votes_refused">जित्यो, तर लागू गर्न सकिएन</string>
 </resources>

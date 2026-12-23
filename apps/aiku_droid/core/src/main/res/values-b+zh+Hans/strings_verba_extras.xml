@@ -256,5 +256,6 @@
     <string name="verba_desk_description_changed">描述已更改</string>
     <string name="verba_ops_closed_title">请将您的 Slack 连接到 Verba 以使用 V·Ops</string>
     <string name="verba_ops_closed_body">连接后，消息和任务按钮会立即恢复。只需一分钟。</string>
+    <string name="verba_direct_closed_body">要发送私信，请将您的 Slack 连接到 Verba。只需一分钟。</string>
     <string name="verba_team_votes_refused">已胜出，但无法应用</string>
 </resources>

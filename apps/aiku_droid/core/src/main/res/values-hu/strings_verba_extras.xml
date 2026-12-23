@@ -262,5 +262,6 @@
     <string name="verba_desk_description_changed">Leírás módosítva</string>
     <string name="verba_ops_closed_title">Csatlakoztassa a Slacket a Verbához a V·Ops használatához</string>
     <string name="verba_ops_closed_body">Az üzenetek és a feladatgombok újra megnyílnak, amint csatlakozik. Egy percet vesz igénybe.</string>
+    <string name="verba_direct_closed_body">Közvetlen üzenetek küldéséhez kapcsolja össze a Slacket a Verbával. Egy percet vesz igénybe.</string>
     <string name="verba_team_votes_refused">Nyert, de nem sikerült alkalmazni</string>
 </resources>

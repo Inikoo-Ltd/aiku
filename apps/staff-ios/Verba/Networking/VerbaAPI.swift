@@ -111,6 +111,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var purpose: String?
     var isOpen: Bool?
     var isAlertsFeed: Bool?
+    var isBotDirect: Bool?
     var contextType: String?
     var contextLabel: String?
     var contextUrl: String?
@@ -416,6 +417,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
 }
 
 struct VerbaAPIJoin: Decodable, Hashable, Sendable {
+    var dm: VerbaJSON?
     var ops: VerbaJSON?
     var deadlinePassed: Bool?
     var webUrl: String?

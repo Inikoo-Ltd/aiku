@@ -274,5 +274,6 @@
     <string name="verba_desk_description_changed">Popis zmenený</string>
     <string name="verba_ops_closed_title">Prepojte svoj Slack s Verbou, aby ste mohli používať V·Ops</string>
     <string name="verba_ops_closed_body">Správy a tlačidlá úloh sa znova otvoria, hneď ako sa pripojíte. Trvá to minútu.</string>
+    <string name="verba_direct_closed_body">Ak chcete posielať priame správy, prepojte svoj Slack s Verbou. Trvá to minútu.</string>
     <string name="verba_team_votes_refused">Vyhralo, ale nepodarilo sa použiť</string>
 </resources>

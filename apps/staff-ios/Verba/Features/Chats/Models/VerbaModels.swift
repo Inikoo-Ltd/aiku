@@ -164,6 +164,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var task: VerbaChatTask?
     var otherPersonID: Int?
     var isWorkChat = false
+    var isColleagueDirect = false
     var badge = 0
     var slackUnread = 0
     var lastMessageAt: Date?
@@ -177,7 +178,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         return ulid != nil || (kind == .slackDirect && !isNotes)
     }
 
-    var leaveNote: String {
+    @MainActor var leaveNote: String {
         if opensFromRecord {
             return L10n.text("You stop getting its messages. Open the chat from the record itself to come back.")
         }

@@ -70,6 +70,7 @@ data class VerbaConversation(
     @SerialName("can_invite") val canInvite: Boolean = false,
     @SerialName("can_leave") val canLeave: Boolean? = null,
     @SerialName("is_alerts_feed") val isAlertsFeed: Boolean = false,
+    @SerialName("is_bot_direct") val isBotDirect: Boolean? = null,
     @SerialName("pinned_count") val pinnedCount: Int? = null,
     val team: VerbaTeam? = null,
     @SerialName("slack_attached") val isSlackAttached: Boolean = false,

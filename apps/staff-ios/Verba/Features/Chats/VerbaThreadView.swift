@@ -22,7 +22,11 @@ struct VerbaThreadView: View {
                 VerbaOpsJoinNotice(join: join)
             } else if let parent = store.message(messageID, in: chatID) {
                 replyList(parent)
-                composer
+                if let join = store.directClosedUntilJoined(store.chat(chatID)) {
+                    VerbaDirectJoinNotice(join: join)
+                } else {
+                    composer
+                }
             } else {
                 Spacer()
                 Text("This thread is no longer available.")

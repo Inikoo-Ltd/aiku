@@ -161,7 +161,7 @@ struct VerbaChatView: View {
                 .padding(.bottom, 2)
                 .accessibilityAddTraits(.updatesFrequently)
         }
-        if let note = store.directSlackNote(of: chatID) {
+        if store.directClosedUntilJoined(chat) == nil, let note = store.directSlackNote(of: chatID) {
             Label(note, systemImage: "number")
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
@@ -187,6 +187,8 @@ struct VerbaChatView: View {
             .font(.system(size: 14))
             .foregroundStyle(VerbaColor.muted)
             .frame(maxWidth: .infinity, minHeight: 44)
+        } else if let join = store.directClosedUntilJoined(chat) {
+            VerbaDirectJoinNotice(join: join)
         } else {
             VerbaComposer(
                 placeholder: L10n.format("Message %@", composerName(chat)),

@@ -23,6 +23,39 @@ struct VerbaOpsJoin: Hashable, Sendable {
     }
 }
 
+struct VerbaDirectJoin: Hashable, Sendable {
+    let webURL: URL?
+
+    init?(_ join: VerbaAPIJoin?) {
+        guard let join, let dm = join.dm, dm != .null else { return nil }
+        webURL = join.webUrl.flatMap(URL.init(string:))
+    }
+}
+
+struct VerbaDirectJoinNotice: View {
+    let join: VerbaDirectJoin
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("To send direct messages, connect your Slack to Verba. It takes a minute.")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.text)
+                .fixedSize(horizontal: false, vertical: true)
+            if let webURL = join.webURL {
+                VerbaPrimaryButton(title: "Join on the web", systemImage: "arrow.up.right.square", isCompact: true) {
+                    openURL(webURL)
+                }
+                .accessibilityIdentifier("verba.direct.join")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+        .padding(12)
+    }
+}
+
 struct VerbaOpsJoinNotice: View {
     let join: VerbaOpsJoin
     @Environment(\.openURL) private var openURL

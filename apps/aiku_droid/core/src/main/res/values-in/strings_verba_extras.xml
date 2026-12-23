@@ -256,5 +256,6 @@
     <string name="verba_desk_description_changed">Deskripsi diubah</string>
     <string name="verba_ops_closed_title">Hubungkan Slack Anda ke Verba untuk memakai V·Ops</string>
     <string name="verba_ops_closed_body">Pesan dan tombol tugas terbuka lagi begitu Anda terhubung. Hanya butuh semenit.</string>
+    <string name="verba_direct_closed_body">Untuk mengirim pesan langsung, hubungkan Slack Anda ke Verba. Hanya butuh satu menit.</string>
     <string name="verba_team_votes_refused">Menang, tetapi tidak dapat diterapkan</string>
 </resources>

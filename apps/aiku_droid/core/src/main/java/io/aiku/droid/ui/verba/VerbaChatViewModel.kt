@@ -38,13 +38,16 @@ import io.aiku.droid.data.live.LiveEventNames
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
@@ -104,6 +107,8 @@ class VerbaChatViewModel(
     private val mutableState = MutableStateFlow(VerbaChatUiState())
     private val deletedIds = mutableSetOf<Long>()
     val state: StateFlow<VerbaChatUiState> = mutableState.asStateFlow()
+    private val refusals = Channel<Unit>(Channel.CONFLATED)
+    val writeRefusals: Flow<Unit> = refusals.receiveAsFlow()
     val records = VerbaRecordLoader(client, VerbaRecordSource.VERBA, viewModelScope)
     val scheduledBook = VerbaScheduledBook(client, viewModelScope)
     val box = drafts.box(VerbaPlaces.conversation(ulid))
@@ -238,7 +243,10 @@ class VerbaChatViewModel(
         if (mutableState.value.slack?.needsOpening == true) {
             when (val opened = client.openSlackDirect(ulid)) {
                 is GoodsOutResult.Loaded -> absorbSlack(opened.value, isOlderPage = false)
-                else -> return VerbaSendRoute.Blocked((changeOutcomeOf(opened) as? VerbaChangeOutcome.Refused)?.reason)
+                else -> {
+                    noteRefusal(opened)
+                    return VerbaSendRoute.Blocked((changeOutcomeOf(opened) as? VerbaChangeOutcome.Refused)?.reason)
+                }
             }
         }
         if (mutableState.value.slack?.let { it.sendsToSlack && !it.canSend } == true) {
@@ -378,7 +386,14 @@ class VerbaChatViewModel(
         if (result is GoodsOutResult.SessionExpired) {
             mutableState.update { it.copy(isSessionExpired = true) }
         }
+        noteRefusal(result)
         return VerbaDelivery.of(result)
+    }
+
+    private fun noteRefusal(result: GoodsOutResult<*>) {
+        if (result is GoodsOutResult.Forbidden) {
+            refusals.trySend(Unit)
+        }
     }
 
     fun react(message: VerbaMessage, emoji: String, myId: Long) {

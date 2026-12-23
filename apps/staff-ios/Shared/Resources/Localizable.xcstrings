@@ -498168,6 +498168,143 @@
         }
       }
     },
+    "To send direct messages, connect your Slack to Verba. It takes a minute.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "За да изпращате директни съобщения, свържете Slack с Verba. Отнема минута."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Chcete-li posílat přímé zprávy, propojte Slack s Verbou. Trvá to minutu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Um Direktnachrichten zu senden, verbinden Sie Ihr Slack mit Verba. Das dauert eine Minute."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para enviar mensajes directos, conecte su Slack a Verba. Tarda un minuto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pour envoyer des messages directs, connectez votre Slack à Verba. Cela prend une minute."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सीधे संदेश भेजने के लिए अपना Slack Verba से कनेक्ट करें। इसमें एक मिनट लगता है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Da biste slali izravne poruke, povežite svoj Slack s Verbom. Traje minutu."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Közvetlen üzenetek küldéséhez kapcsolja össze a Slacket a Verbával. Egy percet vesz igénybe."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Untuk mengirim pesan langsung, hubungkan Slack Anda ke Verba. Hanya butuh satu menit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Per inviare messaggi diretti, colleghi il Suo Slack a Verba. Ci vuole un minuto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ダイレクトメッセージを送るには、SlackをVerbaに接続してください。1分ほどで完了します。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lai sūtītu tiešās ziņas, pieslēdziet savu Slack pie Verba. Tas aizņem minūti."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "प्रत्यक्ष सन्देश पठाउन आफ्नो Slack लाई Verba सँग कनेक्ट गर्नुहोस्। एक मिनेट लाग्छ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verbind je Slack met Verba om directe berichten te sturen. Het duurt een minuutje."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aby wysyłać wiadomości bezpośrednie, połącz swojego Slacka z Verba. To zajmie minutę."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para enviar mensagens diretas, ligue o seu Slack ao Verba. Demora um minuto."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru a trimite mesaje directe, conectați-vă contul Slack la Verba. Durează un minut."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ak chcete posielať priame správy, prepojte svoj Slack s Verbou. Trvá to minútu."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anslut din Slack till Verba för att skicka direktmeddelanden. Det tar en minut."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Doğrudan mesaj göndermek için Slack'inizi Verba'ya bağlayın. Bir dakika sürer."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Щоб надсилати особисті повідомлення, підключіть свій Slack до Verba. Це займе хвилину."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要发送私信，请将您的 Slack 连接到 Verba。只需一分钟。"
+          }
+        }
+      }
+    },
     "Today": {
       "extractionState": "manual",
       "localizations": {

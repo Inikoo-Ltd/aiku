@@ -64,6 +64,7 @@ final class VerbaStore {
     private var slackIDByUserID: [Int: String]?
     var callsEnabled = true
     private(set) var opsJoin: VerbaOpsJoin?
+    private(set) var directJoin: VerbaDirectJoin?
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
     var wallpaperColours: [VerbaAPIWallpaperColour] = []
@@ -300,6 +301,7 @@ final class VerbaStore {
         slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
         opsJoin = VerbaOpsJoin(settings.join)
+        directJoin = VerbaDirectJoin(settings.join)
         wallpaperPatterns = settings.wallpaper?.patterns ?? wallpaperPatterns
         isWallpaperSeasonSeen = false
         wallpaperColours = settings.wallpaper?.colours ?? wallpaperColours
@@ -1487,6 +1489,10 @@ final class VerbaStore {
         return opsJoin
     }
 
+    func directClosedUntilJoined(_ chat: VerbaChat?) -> VerbaDirectJoin? {
+        chat?.isColleagueDirect == true ? directJoin : nil
+    }
+
     func section(of chat: VerbaChat) -> VerbaSection {
         switch chat.kind {
         case .ops: .ops
@@ -2588,6 +2594,9 @@ final class VerbaStore {
                 if error.isMovedToSlack, parentID == nil {
                     await reloadRoute(of: chatID)
                 }
+                if error.isForbidden {
+                    await refreshAfterChange()
+                }
             }
         }
     }
@@ -2817,6 +2826,9 @@ final class VerbaStore {
                 notifiesEveryone: outgoing.notifiesEveryone
             )
         } catch {
+            if error.isForbidden {
+                Task { await refreshAfterChange() }
+            }
             return error.asksEveryone ? .asksEveryone : .refused(error.shownReason(orElse: refusal))
         }
         scheduleAttempt = nil

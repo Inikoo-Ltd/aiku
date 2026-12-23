@@ -148,7 +148,6 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 
 | Difference | Where | Reason |
 | --- | --- | --- |
-| A direct message is refused with 403 because Slack is not connected yet, and the chat has no notice with a button to connect | Android, iOS. Android shows a "Join Verba" card only in the lists, not in the chat; iOS reads only `join.ops` and shows nothing for direct chats | Found 23 Dec 2026 (HELP-5367), which fixed Verba Desktop only |
 | A message from Aiku or a person's assistant has no "Assistant" or "Answer by …'s assistant" line | Verba Desktop. The label comes from `StaffMessageResource::assistant()` and only for the `aiku-assistant` account, never for the bot accounts `aiku` and `wayan` | None recorded |
 
 **Missing: the action is not offered.**

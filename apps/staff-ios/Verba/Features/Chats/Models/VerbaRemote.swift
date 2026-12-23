@@ -166,6 +166,7 @@ enum VerbaRemote {
         )
         chat.opensFromRecord = conversation.contextType.map { VerbaOpsJoin.recordsThatOpenTheirChat.contains($0) } ?? false
         chat.isWorkChat = conversation.contextType.map { VerbaOpsJoin.workContexts.contains($0) } ?? false
+        chat.isColleagueDirect = conversation.type == "dm" && conversation.isBotDirect == false
         chat.badge = conversation.badgeCount ?? (chat.countsEveryMessage ? chat.unread : chat.hasMention ? 1 : 0)
         chat.lastMessageAt = date(conversation.lastMessageAt)
         chat.isInList = conversation.team?.isArchived != true

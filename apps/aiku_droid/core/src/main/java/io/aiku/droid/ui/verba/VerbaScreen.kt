@@ -193,6 +193,9 @@ object VerbaJoinRules {
 
     fun isOpsClosed(contextType: String?, join: VerbaJoinState?): Boolean =
         contextType in closedContexts && join?.ops != null && join.isDeadlinePassed
+
+    fun isDirectClosed(conversation: VerbaConversation?, join: VerbaJoinState?): Boolean =
+        conversation?.isDirect == true && conversation.isBotDirect == false && join?.dm != null
 }
 
 @Composable
@@ -214,7 +217,12 @@ fun VerbaOpsClosedNotice(join: VerbaJoinState?) {
 }
 
 @Composable
-private fun VerbaJoinCard(title: String, body: String, webUrl: String?, extra: @Composable () -> Unit = {}) {
+fun VerbaDirectClosedNotice(join: VerbaJoinState?) {
+    VerbaJoinCard(title = null, body = stringResource(R.string.verba_direct_closed_body), webUrl = join?.webUrl)
+}
+
+@Composable
+private fun VerbaJoinCard(title: String?, body: String, webUrl: String?, extra: @Composable () -> Unit = {}) {
     val colors = LocalAikuColors.current
     val opener = rememberWebOpener()
     val shape = RoundedCornerShape(12.dp)
@@ -228,7 +236,7 @@ private fun VerbaJoinCard(title: String, body: String, webUrl: String?, extra: @
             .border(1.dp, colors.cautionBorder, shape)
             .padding(14.dp),
     ) {
-        Text(text = title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.text)
+        title?.let { Text(text = it, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.text) }
         Text(text = body, fontSize = 13.sp, color = colors.textSecondary)
         extra()
         webUrl?.let { url ->

@@ -4,7 +4,9 @@ import android.Manifest
 import android.content.pm.ServiceInfo
 import android.os.Build
 import com.twilio.audioswitch.AudioDevice
+import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaJoinState
+import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaMyPresence
 import io.aiku.droid.data.api.VerbaQuietHours
 import io.livekit.android.events.DisconnectReason
@@ -251,5 +253,19 @@ class VerbaCallRulesTest {
         assertFalse(VerbaJoinRules.isOpsClosed("DeliveryNote", overdue.copy(ops = null)))
         assertFalse(VerbaJoinRules.isOpsClosed(null, overdue))
         assertFalse(VerbaJoinRules.isOpsClosed("DeliveryNote", null))
+    }
+
+    @Test
+    fun `a chat with a colleague closes until Slack is connected and the chat with Aiku stays open`() {
+        val join = VerbaJson.json.decodeFromString<VerbaJoinState>("""{"dm":{"state":"join"},"ops":null,"web_url":"https://app.aiku.io/vx"}""")
+        val colleague = VerbaJson.json.decodeFromString<VerbaConversation>("""{"ulid":"01A","type":"dm","is_bot_direct":false}""")
+
+        assertTrue(VerbaJoinRules.isDirectClosed(colleague, join))
+        assertFalse(VerbaJoinRules.isDirectClosed(colleague, join.copy(dm = null)))
+        assertFalse(VerbaJoinRules.isDirectClosed(colleague, null))
+        assertFalse(VerbaJoinRules.isDirectClosed(colleague.copy(isBotDirect = true), join))
+        assertFalse(VerbaJoinRules.isDirectClosed(colleague.copy(isBotDirect = null), join))
+        assertFalse(VerbaJoinRules.isDirectClosed(colleague.copy(type = "group"), join))
+        assertFalse(VerbaJoinRules.isDirectClosed(null, join))
     }
 }
