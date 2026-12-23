@@ -9,19 +9,37 @@
 namespace App\Actions\CRM\Customer;
 
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateCustomers;
+use App\Actions\Chat\ChatSession\ArchiveChatMedia;
 use App\Actions\Comms\Email\SendAccountErasedEmail;
 use App\Actions\Comms\WhatsappSubscriber\SyncCustomerWhatsappSubscriber;
 use App\Actions\OrgAction;
 use App\Enums\Accounting\Invoice\InvoicePayStatusEnum;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
+use App\Enums\CRM\Livechat\ChatActorTypeEnum;
+use App\Enums\CRM\Livechat\ChatAiDraftStatusEnum;
+use App\Enums\CRM\Livechat\ChatEventTypeEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
+use App\Models\Chat\ChatAiDraft;
 use App\Models\Chat\ChatAuraQuestion;
+use App\Models\Chat\ChatEvent;
 use App\Models\Chat\ChatKnowledgeEntry;
 use App\Models\Chat\ChatMessage;
 use App\Models\Chat\ChatMessageTranslation;
+use App\Models\Chat\ChatPhoneCall;
+use App\Models\Chat\ChatReplyExample;
 use App\Models\Chat\ChatSession;
+use App\Models\Chat\ChatTurnReading;
+use App\Models\Chat\MetaChatCall;
+use App\Models\Chat\MetaChatEvent;
+use App\Models\Chat\MetaChatMessage;
+use App\Models\Chat\MetaChatMessageTranslation;
+use App\Models\Chat\MetaChatSession;
+use App\Models\Chat\MetaTrackingEvent;
 use App\Models\Tasks\StaffTask;
+use App\Models\Comms\ChatEmailRecipient;
 use App\Models\Comms\EmailAddress;
+use App\Models\Comms\EmailArchiveMessage;
+use App\Models\Comms\WhatsappRecipient;
 use App\Models\Comms\WhatsappSubscriber;
 use App\Models\CRM\Customer;
 use App\Models\CRM\CustomerCompanyDetailsLog;
@@ -32,15 +50,19 @@ use App\Actions\CRM\ShoppingAssistant\WipeShoppingAssistantConversations;
 use App\Models\CRM\WebUser;
 use App\Models\Helpers\Address;
 use App\Models\Helpers\Audit;
+use App\Models\Helpers\Media;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Lorisleiva\Actions\ActionRequest;
 use OwenIt\Auditing\Events\AuditCustom;
@@ -54,6 +76,12 @@ class AnonymiseCustomer extends OrgAction
     public const string AUDIT_EVENT = 'anonymised';
 
     public const string DELETED_CAUSE = 'anonymised';
+
+    private const string FORMER_CHAT_MESSAGE_CLASS = 'App\\Models\\CRM\\Livechat\\ChatMessage';
+
+    private const array KEPT_DRAFT_FACTS = ['mode', 'model', 'client', 'shadow', 'instant', 'cost', 'user_id', 'near_match', 'premonitions', 'source', 'topic'];
+
+    private const array EVENT_KEYS_ABOUT_CUSTOMER = ['name', 'email', 'phone', 'phone_number', 'message', 'subject', 'contact_name', 'customer_name', 'guest_identifier', 'ip_address', 'user_agent'];
 
     private Customer $customer;
 
@@ -74,13 +102,14 @@ class AnonymiseCustomer extends OrgAction
         SendAccountErasedEmail::run($customer);
 
         $webUserIds = $customer->webUsers()->withTrashed()->pluck('id');
+        $emails     = $customer->webUsers()->withTrashed()->pluck('email')->push($customer->email);
 
-        DB::transaction(fn () => Customer::withoutAuditing(function () use ($customer, $keepCompanyName, $webUserIds) {
+        DB::transaction(fn () => Customer::withoutAuditing(function () use ($customer, $keepCompanyName, $webUserIds, $emails) {
             $this->anonymiseAddresses($customer);
             $this->anonymiseCustomerRecord($customer, $keepCompanyName);
             $this->anonymiseCustomerClients($customer);
             $this->anonymiseWebUsers($customer);
-            $this->anonymiseChats($webUserIds->all());
+            $this->anonymiseChats($customer, $emails);
             $this->anonymiseShoppingAssistantConversations($customer);
             $this->anonymiseClaims($customer);
             $this->anonymiseDispatchedEmailRecipients($customer, $webUserIds->all());
@@ -92,6 +121,7 @@ class AnonymiseCustomer extends OrgAction
         }, globally: true));
 
         $customer->unsearchable();
+        $this->removeChatsFromSearch($customer);
         $this->writeErasureAudit($customer, $reason, $keepCompanyName);
 
         ShopHydrateCustomers::dispatch($customer->shop);
@@ -281,33 +311,190 @@ class AnonymiseCustomer extends OrgAction
         }
     }
 
-    private function anonymiseChats(array $webUserIds): void
+    /**
+     * Erases the chats alone. Run it for customers anonymised before this covered WhatsApp,
+     * chats in the trash, guest messages, formatted emails, files, AI drafts, the activity log,
+     * the mailbox history and the people emailed from a chat: handle() skips them.
+     */
+    public function eraseChats(Customer $customer): void
     {
-        if (!$webUserIds) {
-            return;
-        }
+        DB::transaction(fn () => $this->anonymiseChats($customer, collect()));
+        $this->removeChatsFromSearch($customer);
+    }
 
-        $sessionIds = ChatSession::whereIn('web_user_id', $webUserIds)->pluck('id');
-        if ($sessionIds->isEmpty()) {
-            return;
-        }
+    private function anonymiseChats(Customer $customer, Collection $emails): void
+    {
+        $this->anonymiseChatEmailRecipients($customer, $emails->concat($this->chatSessionsOf($customer)->pluck('metadata')->pluck('email')));
 
-        $messages = ChatMessage::withTrashed()
-            ->whereIn('chat_session_id', $sessionIds)
-            ->where('sender_type', ChatSenderTypeEnum::USER);
+        $messages = $this->chatMessagesWrittenBy($customer);
+        $this->deleteChatFiles([ChatMessage::class, self::FORMER_CHAT_MESSAGE_CLASS], (clone $messages)->pluck('id'));
+        ChatMessageTranslation::whereIn('chat_message_id', (clone $messages)->select('id'))->update(['translated_text' => self::ERASED]);
+        $messages->update([
+            'message_text'  => self::ERASED,
+            'original_text' => null,
+            'html_body'     => null,
+            'metadata'      => null,
+        ]);
 
-        ChatMessageTranslation::whereIn('chat_message_id', (clone $messages)->pluck('id'))
-            ->update(['translated_text' => self::ERASED]);
+        $sessionIds = $this->chatSessionsOf($customer)->pluck('id');
+        ChatSession::withTrashed()->whereIn('id', $sessionIds)->update(['metadata' => null, 'guest_identifier' => null, 'noise_note' => null, 'suggestion_hint' => null]);
+        $this->anonymiseChatAiRecords('chat_session_id', $sessionIds);
+        $this->anonymiseChatEvents(ChatEvent::whereIn('chat_session_id', $sessionIds));
+        ChatPhoneCall::where('customer_id', $customer->id)->orWhereIn('chat_session_id', $sessionIds)->update(['contact_name' => null]);
+        ChatReplyExample::where('source', 'chat')
+            ->whereIn('source_id', ChatMessage::withTrashed()->whereIn('chat_session_id', $sessionIds)->select('id'))
+            ->delete();
 
+        $this->anonymiseWhatsappChats($customer);
+        $this->anonymiseEmailArchive($customer);
+    }
+
+    /**
+     * People emailed from a chat have no link to the customer: they are matched by address, or,
+     * for a customer erased before this, by an email sent to them whose address was already erased.
+     */
+    private function anonymiseChatEmailRecipients(Customer $customer, Collection $emails): void
+    {
+        ChatEmailRecipient::where('shop_id', $customer->shop_id)
+            ->where(fn (Builder $query) => $query
+                ->whereIn(DB::raw('lower(email)'), $emails->filter()->map(fn (string $email) => mb_strtolower($email))->unique()->values())
+                ->orWhereHas('dispatchedEmails.emailAddress', fn (Builder $query) => $query->where('email', 'like', "anonymised-$customer->id-%@example.invalid")))
+            ->update(['name' => null, 'email' => DB::raw("'anonymised-$customer->id-' || id || '@example.invalid'")]);
+    }
+
+    private function anonymiseWhatsappChats(Customer $customer): void
+    {
+        $messages = $this->whatsappMessagesWrittenBy($customer);
+        $this->deleteChatFiles([MetaChatMessage::class], (clone $messages)->pluck('id'));
+        MetaChatMessageTranslation::whereIn('meta_chat_message_id', (clone $messages)->select('id'))->update(['translated_text' => self::ERASED]);
         $messages->update([
             'message_text'  => self::ERASED,
             'original_text' => null,
             'metadata'      => null,
         ]);
 
-        ChatSession::whereIn('id', $sessionIds)->update(['metadata' => null, 'guest_identifier' => null]);
+        $sessionIds = $this->whatsappSessionsOf($customer)->pluck('id');
+        MetaChatSession::withTrashed()->whereIn('id', $sessionIds)->update([
+            'phone_number'     => null,
+            'whatsapp_user_id' => null,
+            'metadata'         => null,
+            'guest_identifier' => null,
+            'noise_note'       => null,
+            'suggestion_hint'  => null,
+        ]);
+        MetaChatCall::whereIn('meta_chat_session_id', $sessionIds)->update(['phone_number' => null, 'metadata' => null]);
+        MetaTrackingEvent::whereIn('meta_chat_session_id', $sessionIds)->update(['data' => DB::raw("data - array['recipient_id', 'recipient_user_id']")]);
+        $this->anonymiseChatAiRecords('meta_chat_session_id', $sessionIds);
+        $this->anonymiseChatEvents(MetaChatEvent::whereIn('meta_chat_session_id', $sessionIds));
 
-        ChatAuraQuestion::whereIn('chat_session_id', $sessionIds)->update(['question' => self::ERASED, 'answer' => self::ERASED, 'tool_calls' => '[]']);
+        WhatsappRecipient::where(fn ($query) => $query->where('recipient_type', 'Customer')->where('recipient_id', $customer->id))
+            ->orWhere(fn ($query) => $query->where('recipient_type', 'MetaChatSession')->whereIn('recipient_id', $sessionIds))
+            ->update(['recipient_name' => null, 'phone' => self::ERASED, 'data' => null]);
+    }
+
+    /**
+     * What happened, when and by which agent stays, as do the notes staff wrote.
+     */
+    private function anonymiseChatEvents(Builder $events): void
+    {
+        $isObject = "jsonb_typeof(payload) = 'object'";
+
+        (clone $events)->whereRaw($isObject)->update(['payload' => DB::raw("payload - array['".implode("', '", self::EVENT_KEYS_ABOUT_CUSTOMER)."']")]);
+        (clone $events)->whereRaw($isObject)->where('actor_type', ChatActorTypeEnum::SYSTEM)
+            ->whereIn('event_type', [ChatEventTypeEnum::SPAM, ChatEventTypeEnum::NOT_SPAM, ChatEventTypeEnum::RUBBISH])
+            ->update(['payload' => DB::raw("payload - 'note'")]);
+        (clone $events)->whereRaw($isObject)->where('event_type', ChatEventTypeEnum::INTERNAL_NOTE)
+            ->update(['payload' => DB::raw("jsonb_set(payload, '{text}', '\"".self::ERASED."\"')")]);
+    }
+
+    /**
+     * The rows stay, emptied: ArchiveShopMailbox skips the Gmail ids it already holds, so a
+     * deleted email could be read from the mailbox again.
+     */
+    private function anonymiseEmailArchive(Customer $customer): void
+    {
+        $emails = EmailArchiveMessage::where('customer_id', $customer->id);
+
+        ChatReplyExample::where('source', 'email')
+            ->whereIn('source_id', EmailArchiveMessage::whereIn('gmail_thread_id', (clone $emails)->select('gmail_thread_id'))->select('id'))
+            ->delete();
+
+        $emails->update([
+            'from_address'        => null,
+            'to_addresses'        => null,
+            'counterpart_address' => null,
+            'subject'             => null,
+            'text'                => null,
+            'learned_at'          => DB::raw('coalesce(learned_at, now())'),
+        ]);
+    }
+
+    /**
+     * The archive copy goes first, as in RedactChatMessage: a file told to be destroyed must not
+     * survive there once its media row is gone.
+     *
+     * @param array<int, string> $messageClasses
+     */
+    private function deleteChatFiles(array $messageClasses, Collection $messageIds): void
+    {
+        $files = Media::whereIn('model_type', $messageClasses)->whereIn('model_id', $messageIds)->get();
+        if ($files->isEmpty()) {
+            return;
+        }
+
+        if (Schema::connection('archive')->hasTable(ArchiveChatMedia::ARCHIVE_TABLE)) {
+            DB::connection('archive')->table(ArchiveChatMedia::ARCHIVE_TABLE)->whereIn('media_id', $files->modelKeys())->delete();
+        }
+
+        $files->each(fn (Media $file) => $file->delete());
+    }
+
+    /**
+     * What the AI wrote, read or was asked about these chats goes. Statuses, scores, cost and the
+     * facts the adoption figures count by stay. A draft still waiting is settled, so staff are
+     * never offered an erased text to send.
+     */
+    private function anonymiseChatAiRecords(string $sessionColumn, Collection $sessionIds): void
+    {
+        ChatAuraQuestion::whereIn($sessionColumn, $sessionIds)->update(['question' => self::ERASED, 'answer' => self::ERASED, 'tool_calls' => '[]']);
+        ChatTurnReading::whereIn($sessionColumn, $sessionIds)->update(['customer_wrote' => null, 'suggested' => null, 'learned_at' => DB::raw('coalesce(learned_at, now())')]);
+
+        ChatAiDraft::whereIn($sessionColumn, $sessionIds)->where('status', ChatAiDraftStatusEnum::PENDING)->update(['status' => ChatAiDraftStatusEnum::SUPERSEDED]);
+        ChatAiDraft::whereIn($sessionColumn, $sessionIds)->update([
+            'text'               => self::ERASED,
+            'staff_translations' => null,
+            'facts'              => DB::raw("case when jsonb_typeof(facts) = 'object' then (select coalesce(jsonb_object_agg(key, value), '{}'::jsonb) from jsonb_each(facts) where key in ('".implode("', '", self::KEPT_DRAFT_FACTS)."')) else '{}'::jsonb end"),
+        ]);
+    }
+
+    private function removeChatsFromSearch(Customer $customer): void
+    {
+        $this->chatMessagesWrittenBy($customer)->unsearchable();
+        $this->whatsappMessagesWrittenBy($customer)->unsearchable();
+    }
+
+    private function chatSessionsOf(Customer $customer): Builder
+    {
+        return ChatSession::withTrashed()->whereIn('web_user_id', $customer->webUsers()->withTrashed()->select('id'));
+    }
+
+    private function whatsappSessionsOf(Customer $customer): Builder
+    {
+        return MetaChatSession::withTrashed()->where('customer_id', $customer->id);
+    }
+
+    private function chatMessagesWrittenBy(Customer $customer): Builder
+    {
+        return ChatMessage::withTrashed()
+            ->whereIn('chat_session_id', $this->chatSessionsOf($customer)->select('id'))
+            ->whereIn('sender_type', [ChatSenderTypeEnum::USER, ChatSenderTypeEnum::GUEST]);
+    }
+
+    private function whatsappMessagesWrittenBy(Customer $customer): Builder
+    {
+        return MetaChatMessage::withTrashed()
+            ->whereIn('meta_chat_session_id', $this->whatsappSessionsOf($customer)->select('id'))
+            ->whereIn('sender_type', [ChatSenderTypeEnum::USER, ChatSenderTypeEnum::GUEST]);
     }
 
     /**
