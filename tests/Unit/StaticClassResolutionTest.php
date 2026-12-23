@@ -49,7 +49,6 @@ const KNOWN_UNRESOLVED = [
     'Hash',
     'Http',
     'Log',
-    'Ollama',
     'Route',
     'Sentry',
     'Str',

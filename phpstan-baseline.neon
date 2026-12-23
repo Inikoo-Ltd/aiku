@@ -31,42 +31,6 @@ parameters:
 			path: app/Actions/Accounting/PaymentAccountShop/UpdatePaymentAccountShop.php
 
 		-
-			message: '#^Call to an undefined method App\\Actions\\Accounting\\PaymentGateway\\Paypal\\Orders\\AuthorizePaymentOrderPaypal\:\:headers\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Accounting/PaymentGateway/Paypal/Orders/AuthorizePaymentOrderPaypal.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Accounting\\PaymentGateway\\Paypal\\Orders\\AuthorizePaymentOrderPaypal\:\:url\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Accounting/PaymentGateway/Paypal/Orders/AuthorizePaymentOrderPaypal.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Accounting\\PaymentGateway\\Paypal\\Orders\\ConfirmOrderPaypal\:\:headers\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Accounting/PaymentGateway/Paypal/Orders/ConfirmOrderPaypal.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Accounting\\PaymentGateway\\Paypal\\Orders\\ConfirmOrderPaypal\:\:url\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Accounting/PaymentGateway/Paypal/Orders/ConfirmOrderPaypal.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Accounting\\PaymentGateway\\Paypal\\Orders\\ShowOrderPaypal\:\:headers\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Accounting/PaymentGateway/Paypal/Orders/ShowOrderPaypal.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Accounting\\PaymentGateway\\Paypal\\Orders\\ShowOrderPaypal\:\:url\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Accounting/PaymentGateway/Paypal/Orders/ShowOrderPaypal.php
-
-		-
 			message: '#^Anonymous function has an unused use \$exportLinks\.$#'
 			identifier: closure.unusedUse
 			count: 1

@@ -14,7 +14,6 @@ use App\Actions\Accounting\PaymentAccount\Types\UpdateCashPaymentAccount;
 use App\Actions\Accounting\PaymentAccount\Types\UpdateCheckoutPaymentAccount;
 use App\Actions\Accounting\PaymentAccount\Types\UpdateCodPaymentAccount;
 use App\Actions\Accounting\PaymentAccount\Types\UpdatePastpayPaymentAccount;
-use App\Actions\Accounting\PaymentAccount\Types\UpdatePaypalPaymentAccount;
 use App\Models\Accounting\PaymentAccount;
 
 trait HasPaymentAccountUpdateActions
@@ -24,7 +23,6 @@ trait HasPaymentAccountUpdateActions
         return match ($provider) {
             'cash' => UpdateCashPaymentAccount::make()->action($paymentAccount, $modelData),
             'checkout' => UpdateCheckoutPaymentAccount::make()->action($paymentAccount, $modelData),
-            'paypal' => UpdatePaypalPaymentAccount::make()->action($paymentAccount, $modelData),
             'bank' => UpdateBankPaymentAccount::make()->action($paymentAccount, $modelData),
             'cond' => UpdateCodPaymentAccount::make()->action($paymentAccount, $modelData),
             'pastpay' => UpdatePastpayPaymentAccount::make()->action($paymentAccount, $modelData),
