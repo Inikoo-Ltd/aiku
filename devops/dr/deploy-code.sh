@@ -41,7 +41,7 @@ ln -sfn "$base/shared/restart_varnish.sh" "$path/restart_varnish.sh"
 log "composer"
 as_aiku "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress"
 if [[ ! -x $base/shared/rr ]]; then
-  as_aiku "vendor/bin/rr get-binary --no-interaction --location=$base/shared"
+  as_aiku "vendor/bin/rr get-binary --no-interaction --filter=^2025.1 --location=$base/shared"
 fi
 ln -sfn "$base/shared/rr" "$path/rr"
 
