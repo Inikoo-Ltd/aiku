@@ -14,7 +14,7 @@ struct RootView: View {
     private let live = LiveUpdates.shared
     private let push = PikaPushCenter.shared
 
-    var body: some View {
+    private var accountAwareScreen: some View {
         Group {
             if case .required(let latestVersionName, let updateURL) = appVersions.update {
                 UpdateRequiredView(
@@ -76,75 +76,83 @@ struct RootView: View {
                 forgetSignedInWork()
             }
         }
-        .onChange(of: warehouseStore.hasSessionEnded) { _, hasEnded in
-            endExpiredSession(hasEnded)
-        }
-        .onChange(of: ShellInboxStore.shared.hasSessionEnded) { _, hasEnded in
-            endExpiredSession(hasEnded)
-        }
-        .onChange(of: authStore.userID, initial: true) { _, userID in
-            if let userID, userID > 0 {
-                ScreenCache.shared.signedIn(userID: userID)
+    }
+
+    private var warehouseAwareScreen: some View {
+        accountAwareScreen
+            .onChange(of: warehouseStore.hasSessionEnded) { _, hasEnded in
+                endExpiredSession(hasEnded)
             }
-        }
-        .onChange(of: warehouseStore.warehouses) { _, warehouses in
-            if !warehouses.isEmpty {
-                ScreenCache.shared.keepWarehouses(Set(warehouses.map(\.id)))
+            .onChange(of: ShellInboxStore.shared.hasSessionEnded) { _, hasEnded in
+                endExpiredSession(hasEnded)
             }
-        }
-        .onChange(of: warehouseStore.selected, initial: true) { _, _ in
-            applySelectedWarehouse()
-        }
-        .onChange(of: warehouseStore.selected?.organisation.id, initial: true) { _, organisationID in
-            theme.showOrganisation(organisationID)
-        }
-        .onChange(of: OfflineWork.shared.isOnline) { _, isOnline in
-            guard isOnline, authStore.isSignedIn, authStore.mobileProfile == nil else { return }
-            Task { await authStore.refreshProfile() }
-        }
-        .task(id: authStore.userID) {
-            guard let userID = authStore.userID, userID > 0 else { return }
-            LocationsStore.shared.beginRemoteLoad()
-            await warehouseStore.load(for: userID, apiClient: apiClient)
-            applySelectedWarehouse()
-        }
-        .onChange(of: resolvedModules, initial: true) { _, modules in
-            if let modules {
-                session.modules = modules
+            .onChange(of: authStore.userID, initial: true) { _, userID in
+                if let userID, userID > 0 {
+                    ScreenCache.shared.signedIn(userID: userID)
+                }
             }
-        }
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active {
-                live.setForeground(true)
-            } else if phase == .background {
-                live.setForeground(false)
+            .onChange(of: warehouseStore.warehouses) { _, warehouses in
+                if !warehouses.isEmpty {
+                    ScreenCache.shared.keepWarehouses(Set(warehouses.map(\.id)))
+                }
             }
-        }
-        .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
-            live.setSignedIn(isSignedIn)
-            Task { await push.setSignedIn(isSignedIn) }
-        }
-        .liveReload(on: personalChannel, events: LiveEventName.permissions) {
-            await refreshWarehousesIfSignedIn()
-        }
-        .liveReload(on: personalChannel, events: LiveEventName.badges) {
-            await refreshBadges()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .background {
-                OfflineBackgroundSync.scheduleIfWaiting()
+            .onChange(of: warehouseStore.selected, initial: true) { _, _ in
+                applySelectedWarehouse()
             }
-            guard phase == .active else { return }
-            OfflineWork.shared.syncNow(.foreground)
-            Task { await appVersions.check() }
-            Task {
-                await authStore.refreshProfile()
-                await sendPendingLanguage()
-                await refreshPermissionsIfSignedIn()
+            .onChange(of: warehouseStore.selected?.organisation.id, initial: true) { _, organisationID in
+                theme.showOrganisation(organisationID)
+            }
+            .onChange(of: OfflineWork.shared.isOnline) { _, isOnline in
+                guard isOnline, authStore.isSignedIn, authStore.mobileProfile == nil else { return }
+                Task { await authStore.refreshProfile() }
+            }
+            .task(id: authStore.userID) {
+                guard let userID = authStore.userID, userID > 0 else { return }
+                LocationsStore.shared.beginRemoteLoad()
+                await warehouseStore.load(for: userID, apiClient: apiClient)
+                applySelectedWarehouse()
+            }
+            .onChange(of: resolvedModules, initial: true) { _, modules in
+                if let modules {
+                    session.modules = modules
+                }
+            }
+    }
+
+    var body: some View {
+        warehouseAwareScreen
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                if phase == .active {
+                    live.setForeground(true)
+                } else if phase == .background {
+                    live.setForeground(false)
+                }
+            }
+            .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
+                live.setSignedIn(isSignedIn)
+                Task { await push.setSignedIn(isSignedIn) }
+            }
+            .liveReload(on: personalChannel, events: LiveEventName.permissions) {
                 await refreshWarehousesIfSignedIn()
+            }
+            .liveReload(on: personalChannel, events: LiveEventName.badges) {
                 await refreshBadges()
             }
-        }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    OfflineBackgroundSync.scheduleIfWaiting()
+                }
+                guard phase == .active else { return }
+                OfflineWork.shared.syncNow(.foreground)
+                Task { await appVersions.check() }
+                Task {
+                    await authStore.refreshProfile()
+                    await sendPendingLanguage()
+                    await refreshPermissionsIfSignedIn()
+                    await refreshWarehousesIfSignedIn()
+                    await refreshBadges()
+                }
+            }
     }
 
     @ViewBuilder
