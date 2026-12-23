@@ -533,6 +533,10 @@ watch(
 				</template>
 			</div>
 		</div>
+
+		<div v-if="fieldError('order') || fieldError('reviewable_id')" class="mt-3 text-sm text-red-500">
+			{{ fieldError("order") || fieldError("reviewable_id") }}
+		</div>
 	</div>
 </template>
 

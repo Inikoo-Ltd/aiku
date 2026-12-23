@@ -1450,6 +1450,11 @@ test('every tab of the dropshipping order review page brings its own page headin
         'tab'                  => $tab,
     ]));
 
+    $this->get($reviewUrl(null))->assertRedirect(route('retina.dropshipping.customer_sales_channels.orders.show', [$this->dropshippingChannel->slug, $order->slug]));
+
+    $this->dropshippingShop->update(['settings' => array_replace_recursive($this->dropshippingShop->settings, ['reviews' => ['enabled' => true]])]);
+    $order->update(['state' => OrderStateEnum::DISPATCHED, 'dispatched_at' => now()->subWeek()]);
+
     $this->get($reviewUrl(null))
         ->assertOk()
         ->assertInertia(

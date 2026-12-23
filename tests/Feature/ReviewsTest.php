@@ -11,6 +11,8 @@ use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\Helpers\Translations\DetectLanguage;
 use App\Actions\Helpers\Translations\Translate;
+use App\Actions\Ordering\Order\StoreOrder;
+use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\Reviews\ApproveReview;
 use App\Actions\Reviews\AutoPublishReviews;
 use App\Actions\Reviews\DeleteReview;
@@ -46,12 +48,15 @@ use App\Enums\Catalogue\Review\ReviewStateEnum;
 use App\Enums\Catalogue\Review\ReviewStatusEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
+use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Helpers\Language;
 use App\Models\Ordering\Order;
+use App\Models\Ordering\Transaction;
 use App\Models\Reviews\GroupReviewStat;
 use App\Models\Reviews\MasterAssetReviewStat;
 use App\Models\Reviews\MasterProductCategoryReviewStat;
@@ -926,3 +931,55 @@ test('repair:review_message_translations only counts without --apply, and with i
         ->and(DB::table('reviews')->where('id', $listed->id)->value('updated_at'))->toBe($updated)
         ->and(RepairReviewMessageTranslations::make()->reviewsToRepair()->whereKey($ids)->exists())->toBeFalse();
 });
+
+test('a customer reviews only a dispatched order, only what is in it, and only once', function (ShopTypeEnum $shopType) {
+    $shop = Shop::where('organisation_id', $this->organisation->id)->where('type', $shopType)->first()
+        ?? StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => $shopType]));
+    $shop = UpdateShop::make()->action($shop, ['state' => ShopStateEnum::OPEN]);
+    $shop->update(['settings' => array_replace_recursive($shop->settings, ['reviews' => ['enabled' => true, 'data' => ['hours_after_dispatched' => 24]]])]);
+
+    $customer    = createCustomer($shop);
+    [, $product] = createProduct($shop);
+    $family      = $shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first();
+
+    $productNotInOrder = $product->replicate()->fill(['code' => 'not-ordered-'.$shopType->value, 'slug' => 'not-ordered-'.$shopType->value]);
+    $productNotInOrder->saveQuietly();
+    $familyNotInOrder = ProductCategory::whereKeyNot($family->id)->first();
+    $product->updateQuietly(['family_id' => $family->id]);
+
+    $order = StoreOrder::make()->action($customer, ['reference' => 'to-review-'.$shopType->value]);
+    StoreTransaction::make()->action($order, $product->historicAsset, Transaction::factory()->definition());
+
+    $website = createWebsite($shop);
+    $website->update(['status' => true, 'state' => WebsiteStateEnum::LIVE]);
+    DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($website);
+    actingAs(createWebUser($customer), 'retina');
+
+    $save = fn (array $review) => $this->postJson(route('retina.models.review.store', ['order' => $order->id]), ['rating' => 5, ...$review]);
+
+    $save(['scope' => 'order'])->assertUnprocessable()->assertJsonPath('message', 'You cannot review this order yet.');
+    if ($shopType === ShopTypeEnum::B2B) {
+        get(route('retina.ecom.orders.review', [$order->slug]))->assertRedirect(route('retina.ecom.orders.show', [$order->slug]));
+    }
+
+    $order->updateQuietly(['state' => OrderStateEnum::DISPATCHED, 'dispatched_at' => now()->subHours(23)]);
+    $save(['scope' => 'order'])->assertUnprocessable()->assertJsonPath('message', 'You cannot review this order yet.');
+
+    $order->updateQuietly(['dispatched_at' => now()->subHours(25)]);
+    if ($shopType === ShopTypeEnum::B2B) {
+        Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+        get(route('retina.ecom.orders.review', [$order->slug]))->assertOk();
+    }
+    $save(['scope' => 'shop'])->assertUnprocessable()->assertJsonValidationErrors('scope');
+    $save(['scope' => 'product'])->assertUnprocessable()->assertJsonValidationErrors('reviewable_id');
+    $save(['scope' => 'product', 'reviewable_id' => $productNotInOrder->id])->assertUnprocessable()->assertJsonPath('message', 'This product is not in the order.');
+    $save(['scope' => 'family', 'reviewable_id' => $familyNotInOrder->id])->assertUnprocessable()->assertJsonPath('message', 'This family is not in the order.');
+    expect(Review::where('order_id', $order->id)->count())->toBe(0);
+
+    foreach ([['scope' => 'order'], ['scope' => 'product', 'reviewable_id' => $product->id], ['scope' => 'family', 'reviewable_id' => $family->id]] as $review) {
+        $save($review)->assertSuccessful();
+        $save($review)->assertUnprocessable()->assertJsonPath('message', 'You have already reviewed this.');
+    }
+
+    expect(Review::where('order_id', $order->id)->pluck('customer_id')->all())->toBe([$customer->id, $customer->id, $customer->id]);
+})->with(['ecom' => ShopTypeEnum::B2B, 'dropshipping' => ShopTypeEnum::DROPSHIPPING]);

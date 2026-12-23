@@ -33,6 +33,7 @@ use App\Models\Ordering\Transaction;
 use App\Models\Reviews\Review;
 use App\Http\Resources\Catalogue\ReviewMediaResource;
 use Illuminate\Support\Arr;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -57,8 +58,12 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
         return $this->handle($order);
     }
 
-    public function htmlResponse(Order $order, ActionRequest $request): Response
+    public function htmlResponse(Order $order, ActionRequest $request): Response|RedirectResponse
     {
+        if (!$order->canBeReviewed()) {
+            return redirect()->route('retina.dropshipping.customer_sales_channels.orders.show', [$order->customerSalesChannel->slug, $order->slug]);
+        }
+
         $this->tab = $this->tab ?: RetinaOrderReviewTabsEnum::OVERALL_REVIEW->value;
 
         $ratingLabels = [

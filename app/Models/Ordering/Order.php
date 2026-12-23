@@ -831,6 +831,15 @@ class Order extends Model implements HasMedia, Auditable
         return $this->hasOne(OrderReviewStat::class);
     }
 
+    public function canBeReviewed(): bool
+    {
+        $hoursAfterDispatched = (int) Arr::get($this->shop->settings, 'reviews.data.hours_after_dispatched', 24);
+
+        return Arr::get($this->shop->settings, 'reviews.enabled', false)
+            && $this->state === OrderStateEnum::DISPATCHED
+            && $this->dispatched_at?->lte(now()->subHours($hoursAfterDispatched));
+    }
+
     /**
      * The link in the review reminder is the customer's only key to review this order without
      * signing in, so the stars in the email can open the review page directly (HELP-4098).
