@@ -1430,3 +1430,39 @@ test('a retina customer cannot open the order pages of another customer', functi
 
     $this->get(route('retina.dropshipping.customer_sales_channels.orders.show', [$this->dropshippingChannel->slug, $ownOrder->slug]))->assertOk();
 });
+
+test('every tab of the dropshipping order review page brings its own page heading', function () {
+    $website = createWebsite($this->dropshippingShop);
+    if ($website->state != \App\Enums\Web\Website\WebsiteStateEnum::LIVE) {
+        \App\Actions\Web\Website\LaunchWebsite::make()->action($website);
+    }
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($website);
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+
+    $order = StoreOrder::make()->action($this->dropshippingCustomer, ['reference' => 'order-to-review-web']);
+    $order->update(['customer_sales_channel_id' => $this->dropshippingChannel->id]);
+
+    \Pest\Laravel\actingAs(createWebUser($this->dropshippingCustomer), 'retina');
+
+    $reviewUrl = fn (?string $tab) => route('retina.dropshipping.customer_sales_channels.orders.review', array_filter([
+        'customerSalesChannel' => $this->dropshippingChannel->slug,
+        'order'                => $order->slug,
+        'tab'                  => $tab,
+    ]));
+
+    $this->get($reviewUrl(null))
+        ->assertOk()
+        ->assertInertia(
+            fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('Dropshipping/RetinaDropshippingOrderReview')
+                ->where('overall_review.pageHead.title', 'Overall review')
+                ->reloadOnly('family_reviews', fn (\Inertia\Testing\AssertableInertia $reload) => $reload->where('family_reviews.pageHead.title', 'Family review'))
+                ->reloadOnly('product_reviews', fn (\Inertia\Testing\AssertableInertia $reload) => $reload->where('product_reviews.pageHead.title', 'Products review'))
+        );
+
+    $this->get($reviewUrl('family_reviews'))
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('family_reviews.pageHead.title', 'Family review'));
+
+    $this->get($reviewUrl('product_reviews'))
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('product_reviews.pageHead.title', 'Products review'));
+});
