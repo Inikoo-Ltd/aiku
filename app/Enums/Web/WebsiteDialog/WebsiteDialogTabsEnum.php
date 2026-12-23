@@ -12,6 +12,7 @@ enum WebsiteDialogTabsEnum: string
 
     case SHOWCASE = 'showcase';
     case SNAPSHOTS = 'snapshots';
+    case HISTORY = 'history';
 
     public function blueprint(): array
     {
@@ -26,6 +27,12 @@ enum WebsiteDialogTabsEnum: string
                 'icon'  => 'fal fa-layer-group',
                 'type'  => 'icon',
             ],
+            WebsiteDialogTabsEnum::HISTORY => [
+                'title' => __('History'),
+                'icon'  => 'fal fa-clock',
+                'type'  => 'icon',
+                'align' => 'right',
+            ],
         };
     }
 
@@ -33,7 +40,8 @@ enum WebsiteDialogTabsEnum: string
     {
         return [
             'showcase'  => __('Showcase'),
-            'snapshots' => __('Snapshots')
+            'snapshots' => __('Snapshots'),
+            'history'   => __('History'),
         ];
     }
 }

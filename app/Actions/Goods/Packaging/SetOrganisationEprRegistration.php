@@ -9,6 +9,7 @@
 namespace App\Actions\Goods\Packaging;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\Goods\Packaging\EprSchemeEnum;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetOrganisationEprRegistration extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function handle(Organisation $organisation, array $modelData): Organisation
     {
         $settings      = $organisation->settings ?? [];
@@ -39,7 +42,7 @@ class SetOrganisationEprRegistration extends OrgAction
             ];
         }
         $settings['epr_registrations'] = $registrations;
-        $organisation->update(['settings' => $settings]);
+        $this->updateSettings($organisation, $settings);
 
         return $organisation;
     }

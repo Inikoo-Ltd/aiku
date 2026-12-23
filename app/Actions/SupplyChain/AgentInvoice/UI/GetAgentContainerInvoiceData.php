@@ -62,7 +62,7 @@ class GetAgentContainerInvoiceData
             ],
             'delete_invoice'       => $this->deleteInvoice($organisation, $stockDelivery, $invoice),
             'charge_form'          => $this->chargeForm($organisation, $stockDelivery, $invoice),
-            'ledger_route'         => $organisation->agent ? [
+            'ledger_route'         => $organisation->agent && $user?->authTo("accounting.{$organisation->id}.view") ? [
                 'name'       => 'grp.org.agent.accounting.ledger.index',
                 'parameters' => ['organisation' => $organisation->slug, 'filter' => ['global' => $stockDelivery->reference]],
             ] : null,

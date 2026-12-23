@@ -10,7 +10,6 @@ namespace App\Actions\SupplyChain\AgentMonthlyInvoice;
 
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
 use App\Models\Helpers\Currency;
 use App\Models\Procurement\OrgAgent;
@@ -29,7 +28,17 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 class PdfAgentMonthlyInvoice extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+
+    /**
+     * The agent's own staff need its accounting; the organisation it bills opens the invoice from the agent's page in
+     * its procurement.
+     */
+    public function authorize(ActionRequest $request): bool
+    {
+        $module = $request->route('orgAgent') ? 'procurement' : 'accounting';
+
+        return $request->user()->authTo("$module.{$this->organisation->id}.view");
+    }
 
     /**
      * @param  array<string, mixed>  $data

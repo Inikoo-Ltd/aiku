@@ -20,6 +20,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
 use App\Models\Helpers\Audit;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\Enums\SortDirection;
 use Throwable;
 
 class IndexHistory
@@ -54,7 +56,6 @@ class IndexHistory
 
         $queryBuilder = QueryBuilder::for(Audit::on($this->auditReadConnection($model)));
 
-        $queryBuilder->orderBy('id', 'DESC');
         $queryBuilder->where('event', '!=', AuditEventEnum::CUSTOMER_NOTE->value);
 
         if ($auditScope) {
@@ -104,24 +105,51 @@ class IndexHistory
             $queryBuilder->where('auditable_id', $model->id);
         }
 
+        $recordLabels = $auditScope ? $this->recordLabels($auditScope) : [];
+        $dateSort     = AllowedSort::callback('datetime', fn ($query, bool $descending) => $query
+            ->orderBy('created_at', $descending ? 'desc' : 'asc')
+            ->orderBy('id', $descending ? 'desc' : 'asc'))->defaultDirection(SortDirection::DESCENDING);
+
         $paginator = $queryBuilder
-            ->defaultSort('audits.created_at')
-            ->allowedSorts(['ip_address','auditable_id', 'auditable_type', 'user_type', 'url','created_at'])
+            ->defaultSort($dateSort)
+            ->allowedSorts([
+                $dateSort,
+                AllowedSort::callback('user_name', fn ($query, bool $descending) => $this->sortByUserName($query, $descending)),
+                AllowedSort::callback('record', fn ($query, bool $descending) => $query->orderByRaw(
+                    "lower(?::jsonb ->> (auditable_type || ':' || auditable_id)) ".($descending ? 'desc' : 'asc'),
+                    [json_encode((object) $recordLabels)]
+                )),
+            ])
+            ->orderByDesc('id')
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, $perPage, tableName: request()->route()->getName())
             ->withQueryString();
 
         if ($auditScope) {
-            $this->attachRecordLabels($paginator, $auditScope);
+            $paginator->getCollection()->each(function (Audit $audit) use ($recordLabels) {
+                $audit->record = $recordLabels[$audit->auditable_type.':'.$audit->auditable_id] ?? $audit->auditable_type;
+            });
         }
 
         return $paginator;
     }
 
     /**
-     * @param array<int, array{type: string, labels: array<int, string>, shops: array<int, int>|null}> $auditScope
+     * The names are passed in rather than joined, because an archived history is read from a database that has no users.
      */
-    private function attachRecordLabels(LengthAwarePaginator $paginator, array $auditScope): void
+    private function sortByUserName($query, bool $descending): void
+    {
+        $query->orderByRaw(
+            "lower(case user_type when 'WebUser' then ? when 'User' then coalesce(?::jsonb ->> user_id::text, ?) else ? end) ".($descending ? 'desc' : 'asc'),
+            [__('Customer'), json_encode((object) DB::table('users')->pluck('contact_name', 'id')->all()), __('System'), __('System')]
+        );
+    }
+
+    /**
+     * @param array<int, array{type: string, labels: array<int, string>, shops: array<int, int>|null}> $auditScope
+     * @return array<string, string>
+     */
+    private function recordLabels(array $auditScope): array
     {
         $shopIds = [];
         foreach ($auditScope as $scope) {
@@ -141,9 +169,7 @@ class IndexHistory
             }
         }
 
-        $paginator->getCollection()->each(function (Audit $audit) use ($labels) {
-            $audit->record = $labels[$audit->auditable_type.':'.$audit->auditable_id] ?? $audit->auditable_type;
-        });
+        return $labels;
     }
 
     /**
@@ -227,7 +253,7 @@ class IndexHistory
 
             $table
                 ->column(key: 'values', label: '', canBeHidden: false)
-                ->defaultSort('ip_address');
+                ->defaultSort('-datetime');
         };
     }
 }

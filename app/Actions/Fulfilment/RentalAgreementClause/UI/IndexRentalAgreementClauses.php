@@ -60,13 +60,15 @@ class IndexRentalAgreementClauses extends OrgAction
                 'rental_agreement_clauses.percentage_off'
             ])
             ->leftJoin('assets', 'rental_agreement_clauses.asset_id', 'assets.id')
+            ->leftJoin('currencies', 'assets.currency_id', 'currencies.id')
             ->addSelect(
                 'assets.code as asset_code',
                 'assets.name as asset_name',
                 'assets.type as asset_type',
                 'assets.price as asset_price',
                 'assets.units as asset_units',
-                'assets.unit as asset_unit'
+                'assets.unit as asset_unit',
+                'currencies.code as currency_code'
             )
             ->allowedSorts(['id','asset_code','asset_type'])
             ->allowedFilters([$globalSearch])

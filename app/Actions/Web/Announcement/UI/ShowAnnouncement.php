@@ -9,10 +9,12 @@
 namespace App\Actions\Web\Announcement\UI;
 
 use App\Actions\Helpers\Snapshot\UI\IndexSnapshots;
+use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Actions\WithActionButtons;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Enums\Announcement\AnnouncementTabsEnum;
+use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Helpers\SnapshotResource;
 use App\Http\Resources\Web\AnnouncementResource;
 use App\Models\Catalogue\Shop;
@@ -59,6 +61,8 @@ class ShowAnnouncement extends OrgAction
                 'workshop_route' => $this->canEdit ? $workshopRoute : null
             ]
         );
+
+        $history = fn () => HistoryResource::collection(IndexHistory::run($announcement, AnnouncementTabsEnum::HISTORY->value));
 
         return Inertia::render(
             'Websites/Announcement',
@@ -124,13 +128,17 @@ class ShowAnnouncement extends OrgAction
                             prefix: AnnouncementTabsEnum::SNAPSHOTS->value
                         )
                     )),
+
+                AnnouncementTabsEnum::HISTORY->value => $this->tab == AnnouncementTabsEnum::HISTORY->value
+                    ? $history
+                    : Inertia::optional($history),
             ]
         )->table(
             IndexSnapshots::make()->tableStructure(
                 parent: $announcement,
                 prefix: AnnouncementTabsEnum::SNAPSHOTS->value
             )
-        );
+        )->table(IndexHistory::make()->tableStructure(AnnouncementTabsEnum::HISTORY->value));
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters, ?string $suffix = null): array

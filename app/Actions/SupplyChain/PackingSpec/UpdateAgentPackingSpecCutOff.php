@@ -10,6 +10,7 @@
 namespace App\Actions\SupplyChain\PackingSpec;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Models\SupplyChain\Agent;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,8 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class UpdateAgentPackingSpecCutOff extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function handle(Agent $agent, ?string $cutOff): Agent
     {
         $settings = $agent->settings ?? [];
@@ -30,7 +33,7 @@ class UpdateAgentPackingSpecCutOff extends OrgAction
         } else {
             Arr::forget($settings, GetPurchaseOrderPackingSpecGaps::CUT_OFF_SETTING);
         }
-        $agent->update(['settings' => $settings]);
+        $this->updateSettings($agent, $settings);
 
         return $agent;
     }

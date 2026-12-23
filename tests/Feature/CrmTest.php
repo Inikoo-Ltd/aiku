@@ -4957,4 +4957,13 @@ test('the google ads connect link carries a state only aiku can issue', function
     parse_str((string) parse_url($authUrl, PHP_URL_QUERY), $query);
 
     expect(\Illuminate\Support\Facades\Crypt::decryptString($query['state']))->toStartWith($this->shop->id.'|');
+
+    $userId = auth()->id();
+    auth()->forgetGuards();
+    $callback = \App\Actions\CRM\Customer\GoogleAds\CallbackShopGoogleAds::make();
+    $shop     = (fn () => $this->shopFromGoogleAdsState($query['state']))->call($callback);
+
+    expect($shop->id)->toBe($this->shop->id)
+        ->and($userId)->not->toBeNull()
+        ->and(auth()->id())->toBe($userId);
 });

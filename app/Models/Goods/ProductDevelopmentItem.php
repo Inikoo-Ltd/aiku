@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $brief the product-specific part of the brief (fragrance, colour, look)
  * @property array<int, string> $label_excluded the pack text left off the label; everything else filled in goes on it
  * @property int $position
+ * @property array<string, mixed> $costing labour, margin, RRP and temporary estimates entered on the Costing tab (HELP-5382)
  * @property int|null $copied_from_trade_unit_id the product this SKU started from (HELP-4782)
  * @property array<int, string>|null $copied_sections what was copied from it (ProductDevelopmentCopySectionEnum values)
  * @property-read ProductDevelopment|null $productDevelopment
@@ -42,6 +43,7 @@ class ProductDevelopmentItem extends Model
 
     protected $attributes = [
         'label_excluded' => '[]',
+        'costing'        => '{}',
     ];
 
     protected function casts(): array
@@ -49,6 +51,7 @@ class ProductDevelopmentItem extends Model
         return [
             'label_excluded'  => 'array',
             'copied_sections' => 'array',
+            'costing'         => 'array',
         ];
     }
 

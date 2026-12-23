@@ -39,6 +39,7 @@ import { startFreezeRecording } from "@/Composables/useInboxTimings";
 import { lazyPlainTextTooltips, startSharedTooltip } from "@/Composables/sharedTooltip";
 import { formatAppTitle } from "@/Composables/useAppTitle";
 
+Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 skipUnchangedTooltips(vTooltip);
 lazyPlainTextTooltips(vTooltip);
 

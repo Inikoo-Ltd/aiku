@@ -85,6 +85,11 @@ class RentalAgreement extends Model implements Auditable
         'pallets_limit',
     ];
 
+    public function hasPublishedPrices(): bool
+    {
+        return (bool) ($this->data['agreed_prices_published'] ?? false);
+    }
+
     public function getRouteKeyName(): string
     {
         return 'slug';

@@ -79,6 +79,9 @@ class UpdateGroupSettings extends OrgAction
         if (Arr::has($modelData, 'allow_vimeo_videos')) {
             data_set($modelData, 'settings.videos.allow_vimeo', (bool) Arr::pull($modelData, 'allow_vimeo_videos'));
         }
+        if (Arr::has($modelData, 'rrp_multiplier')) {
+            data_set($modelData, 'settings.product_development.rrp_multiplier', (float) Arr::pull($modelData, 'rrp_multiplier'));
+        }
         if (Arr::has($modelData, 'timezones')) {
             data_set($modelData, 'settings.timezones', array_values(Arr::pull($modelData, 'timezones') ?? []));
         }
@@ -151,6 +154,7 @@ class UpdateGroupSettings extends OrgAction
             'printnode_api_key' => ['sometimes', 'string', 'nullable'],
             'print_by_printnode' => ['sometimes', 'boolean', 'nullable'],
             'allow_vimeo_videos' => ['sometimes', 'boolean'],
+            'rrp_multiplier'     => ['sometimes', 'required', 'numeric', 'gt:0', 'max:100'],
             'timezones'          => ['sometimes', 'array'],
             'timezones.*'        => ['string', 'timezone'],
             'official_stock_valuation_method' => ['sometimes', Rule::in([

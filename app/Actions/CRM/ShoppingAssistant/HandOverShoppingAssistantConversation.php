@@ -10,7 +10,7 @@ namespace App\Actions\CRM\ShoppingAssistant;
 
 use App\Actions\Chat\ChatSession\SendChatMessage;
 use App\Actions\Chat\ChatSession\StoreChatSession;
-use App\Actions\Chat\Reports\IsWithinWorkingHours;
+use App\Actions\HumanResources\WorkSchedule\GetChatConfig;
 use App\Enums\CRM\Livechat\ChatChannelEnum;
 use App\Enums\CRM\Livechat\ChatMessageTypeEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
@@ -25,6 +25,7 @@ use App\Models\CRM\ShoppingAssistant\ShoppingAssistantConversation;
 use App\Models\CRM\ShoppingAssistant\ShoppingAssistantHandOver;
 use App\Models\CRM\ShoppingAssistant\ShoppingAssistantMessage;
 use App\Models\Web\Website;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
@@ -173,13 +174,17 @@ class HandOverShoppingAssistantConversation
      * the team replies. Once a reply since the hand-over has said when the team replies, in the same
      * words, only "I have added this" is said, even with an order card or a short line in between. Null when they have no such chat.
      */
-    public function addToOpenChat(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantMessage $customerMessage): ?string
+    public function addToOpenChat(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantMessage $customerMessage, bool $fromThisConversation = false): ?string
     {
         $open = $this->openChat($conversation, $customer);
         if (!$open) {
             return null;
         }
         [$handOver, $session] = $open;
+
+        if ($fromThisConversation && $handOver->shopping_assistant_conversation_id !== $conversation->id) {
+            return null;
+        }
 
         $text   = trim((string) $customerMessage->body);
         $images = $customerMessage->imagesAsUploads();
@@ -362,13 +367,21 @@ class HandOverShoppingAssistantConversation
         return $message;
     }
 
+    /**
+     * The weekday alone within the week, with its date when it is further away.
+     */
+    public static function openingDay(Carbon $opens, ?string $locale): string
+    {
+        return $opens->copy()->locale($locale ?? 'en')->isoFormat($opens->gt(now()->addDays(6)) ? 'dddd D MMMM' : 'dddd');
+    }
+
     private function whenTheyReply(ShoppingAssistantConversation $conversation, ShoppingAssistantHandOverRouteEnum $route, bool $inHours): string
     {
         $locale  = $conversation->language_code;
         $shop    = $conversation->shop;
-        $opening = $inHours ? null : IsWithinWorkingHours::make()->chatHours()->nextOpening($shop, now());
+        $opening = $inHours ? null : GetChatConfig::make()->nextOpening($shop);
         $replace = $opening ? [
-            'day'  => $opening['opens']->copy()->locale($locale)->isoFormat('dddd'),
+            'day'  => self::openingDay($opening['opens'], $locale),
             'time' => $shop->organisation->formatClockTime($opening['opens']),
         ] : [];
 

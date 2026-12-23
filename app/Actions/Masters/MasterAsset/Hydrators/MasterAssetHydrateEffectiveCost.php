@@ -9,6 +9,8 @@
 namespace App\Actions\Masters\MasterAsset\Hydrators;
 
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
+use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Inventory\OrgStock;
 use App\Models\Masters\MasterAsset;
@@ -18,24 +20,26 @@ use App\Models\Production\ManufacturePayBand;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
-use Illuminate\Support\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Computes master_assets.effective_cost: the cost of one outer in group currency, each trade unit
- * averaged across the organisations that stock it, weighted by their available stock
- * (sales are served where the stock is). Falls back to a simple average when nothing
- * is in stock anywhere. A trade unit made in-house counts only the organisations making it; on a master shop
- * its maker does not sell in, it counts only the organisations selling there, at what they paid (HELP-5366).
+ * Computes master_assets.effective_cost: the cost of one outer in group currency. One rule for every product
+ * (HELP-5366): each trade unit counts every organisation with a shop of the master shop, each at its own cost, weighted
+ * by its sales of the product to outside customers there over the last 12 months, so what a sister company buys to
+ * resell to us does not weigh. A product with few sales takes the organisations' shares of the whole master shop.
  * Per-org cost: stock value (FIFO) per SKO, or last purchase price, or current supplier cost,
- * / packed_in * trade unit quantity, org → group currency. A value above the price and over 3x the cheapest
- * organisation is left out; organisations over 3x apart are flagged. The per-org breakdown is kept in
- * data.effective_cost_breakdown for the Cost price hover on the pricing page (HELP-5221).
+ * / packed_in * trade unit quantity, org → group currency; of a product the organisation makes it is never under
+ * what its own recipe costs today. A value above the price and over 3x the cheapest organisation is left out;
+ * organisations over 3x apart are flagged. The per-org breakdown is kept in data.effective_cost_breakdown for the Cost price hover on the pricing page (HELP-5221).
  */
 class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
 {
     use AsAction;
+
+    /** Outside sales of a product in 12 months, group currency, from which they say who sells it */
+    public const float MINIMUM_OUTSIDE_SALES = 100;
 
     public string $jobQueue = 'low-priority';
 
@@ -52,6 +56,15 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
 
     /** @var array<int, array<int, int>> */
     private array $sellingOrganisationIds = [];
+
+    /** @var array<int, array<int, float>> outside sales by master asset and organisation */
+    private array $productSales = [];
+
+    /** @var array<int, array<int, float>> outside sales by master shop and organisation */
+    private array $masterShopSales = [];
+
+    /** @var array<string, bool> */
+    private array $made = [];
 
     public function getJobUniqueId(MasterAsset $masterAsset): string
     {
@@ -129,9 +142,8 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
     }
 
     /**
-     * One outer in group currency: each trade unit at the average unit cost of the organisations costing it,
-     * weighted by the units each has available (sales are served where the stock is), or a plain average when
-     * none has stock, times its quantity in the outer. Null when no trade unit has a cost.
+     * One outer in group currency: each trade unit at the average unit cost of the organisations selling it, weighted
+     * by their outside sales, times its quantity in the outer. Null when no trade unit has a cost.
      *
      * Each organisation's value is its stock value (FIFO), or its last purchase price, or the current supplier
      * cost when it has none (HELP-5221). Values that must be a units/packs mix-up are left out (see leaveOutOutliers);
@@ -148,17 +160,13 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
         $tradeUnits = [];
         $toGroup    = fn (int $organisationId) => $this->getOrgToGroupRate($organisationId);
         $priceInGroupCurrency = self::priceInGroupCurrency($masterAsset);
+        $sellingIds           = $this->sellingOrganisationIds((int) $masterAsset->master_shop_id);
+
+        $this->loadProductSales([$masterAsset->id]);
+        $productSales = $this->productSales[$masterAsset->id];
 
         foreach ($masterAsset->tradeUnits as $tradeUnit) {
-            $quantity    = (float) $tradeUnit->pivot->quantity;
-            $sellingIds  = $this->sellingOrganisationIds((int) $masterAsset->master_shop_id);
-            $orgStocks   = self::costingOrgStocks($tradeUnit->orgStocks, $toGroup, $sellingIds);
-            $makersOnly  = $orgStocks->every(fn (OrgStock $orgStock) => $orgStock->is_made_in_house)
-                && $orgStocks->count() < $tradeUnit->orgStocks->count();
-            $buyerMax    = $tradeUnit->orgStocks->reject(fn (OrgStock $orgStock) => $orgStock->is_made_in_house)
-                ->map(fn (OrgStock $orgStock) => self::skuCost($orgStock) / (float) ($orgStock->packed_in ?: 1) * (float) $toGroup($orgStock->organisation_id))
-                ->max();
-            $costingIds  = $orgStocks->pluck('id')->all();
+            $quantity = (float) $tradeUnit->pivot->quantity;
 
             $lines = [];
             foreach ($tradeUnit->orgStocks as $orgStock) {
@@ -178,29 +186,20 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
                     'fifo'            => $perOuter($orgStock->sku_value),
                     'lpp'             => $perOuter($orgStock->lpp_per_sku),
                     'supplier'        => $perOuter($orgStock->current_supplier_sku_cost),
+                    'sales'           => round($productSales[$orgStock->organisation_id] ?? 0, 2),
                     'unit_cost'       => null,
                     'cost'            => null,
                     'share'           => 0.0,
                     'excluded'        => null,
                 ];
 
-                if (!in_array($orgStock->id, $costingIds, true)) {
-                    $line['excluded'] = $orgStock->is_made_in_house && !in_array($orgStock->organisation_id, $sellingIds) ? 'maker' : 'buys_from_maker';
-                } elseif (!$rate || $skuCost <= 0) {
+                if (!$rate || $skuCost <= 0) {
                     $line['excluded'] = 'no_cost';
                 } else {
                     if ($repricedStockId !== null && $orgStock->stock_id === $repricedStockId) {
                         $skuCost *= $priceRatio;
                     }
-                    $unitCost = $skuCost / $packedIn * $rate;
-                    if ($makersOnly) {
-                        $floor    = ($this->productionUnitCost($orgStock->organisation_id, $tradeUnit->id) ?? 0) * $rate;
-                        $floored  = max($unitCost, $buyerMax ? min($floor, $buyerMax) : $floor);
-                        if ($floored > $unitCost) {
-                            $line['source'] = 'production';
-                        }
-                        $unitCost = $floored;
-                    }
+                    $unitCost          = $skuCost / $packedIn * $rate;
                     $line['unit_cost'] = $unitCost;
                     $line['cost']      = round($unitCost * $quantity, 4);
                 }
@@ -208,27 +207,34 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
                 $lines[] = $line;
             }
 
-            [$lines, $outlierFlag, $disagree] = self::leaveOutOutliers($lines, $priceInGroupCurrency);
-            $flagged = $flagged || $outlierFlag;
+            $possible = self::leaveOutOutliers($lines, $priceInGroupCurrency);
+            $lines    = self::keepSellers($possible, $sellingIds);
+            $counted  = array_filter($lines, fn (array $line) => $line['excluded'] === null);
+            $disagree = self::areFarApart(array_column($counted, 'unit_cost'));
+            $flagged  = $flagged || $disagree || in_array('above_price', array_column($lines, 'excluded'), true);
 
-            $counted = array_filter($lines, fn (array $line) => $line['excluded'] === null);
             if (!$counted) {
-                $tradeUnits[] = ['code' => $tradeUnit->code, 'quantity' => $quantity, 'weighted' => false, 'disagree' => $disagree, 'cost' => null, 'organisations' => $this->stripUnitCost($lines)];
+                $tradeUnits[] = ['code' => $tradeUnit->code, 'quantity' => $quantity, 'weight' => null, 'disagree' => $disagree, 'cost' => null, 'organisations' => $this->stripUnitCost($lines)];
                 continue;
             }
 
-            $weights  = array_sum(array_map(fn (array $line) => $line['available'], $counted));
-            $weighted = $weights > 0;
-            $unitCost = 0.0;
+            [$weight, $shares] = self::shares(array_map(fn (array $line) => $line['organisation_id'], $counted), $productSales, $this->masterShopSales((int) $masterAsset->master_shop_id));
+            $unitCost          = 0.0;
             foreach ($counted as $key => $line) {
-                $share                 = $weighted ? $line['available'] / $weights : 1 / count($counted);
-                $lines[$key]['share']  = round($share, 4);
-                $unitCost             += $line['unit_cost'] * $share;
+                $lines[$key]['share'] = round($shares[$key], 4);
+
+                $recipeCost = $this->recipeUnitCost($line, $tradeUnit->id, $possible, (float) $toGroup($line['organisation_id']));
+                if ($recipeCost > $line['unit_cost']) {
+                    $lines[$key]['source'] = 'production';
+                    $lines[$key]['cost']   = round($recipeCost * $quantity, 4);
+                }
+
+                $unitCost += max($line['unit_cost'], $recipeCost) * $shares[$key];
             }
 
             $costed       = true;
             $total       += $unitCost * $quantity;
-            $tradeUnits[] = ['code' => $tradeUnit->code, 'quantity' => $quantity, 'weighted' => $weighted, 'disagree' => $disagree, 'cost' => round($unitCost * $quantity, 4), 'organisations' => $this->stripUnitCost($lines)];
+            $tradeUnits[] = ['code' => $tradeUnit->code, 'quantity' => $quantity, 'weight' => $weight, 'disagree' => $disagree, 'cost' => round($unitCost * $quantity, 4), 'organisations' => $this->stripUnitCost($lines)];
         }
 
         if (!$tradeUnits) {
@@ -243,38 +249,54 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
     /**
      * Leaves out only organisation values that cannot be right: above the price of the whole outer and more than
      * 3x the cheapest organisation under it (no part of an outer can cost more than the outer sells for; BLDB-01:
-     * SK, ES and Aroma cost one box of 255 as one unit, £1,581 to £2,366 against a £43.70 price). Values that
+     * SK, ES and Aroma cost one box of 255 as one unit, £1,581 to £2,366 against a £43.70 price). Every organisation is
+     * compared, selling there or not, so a master shop with one seller still sees that its packing is wrong. Values that
      * merely disagree are kept and flagged: which organisation has the packing wrong is for staff to judge from
      * the breakdown (ACTC-13 on prod: two organisations about £2 an outer, two about £12; even supplier costs sit on
-     * different bases after a recount). Lines need unit_cost (per unit), cost (per outer) and excluded.
-     *
-     * @return array{0: array, 1: bool, 2: bool} the lines, whether to flag the cost, whether those kept are over 3x apart
+     * different bases after a recount). Lines need cost (per outer) and excluded.
      */
     public static function leaveOutOutliers(array $lines, float $price): array
     {
-        $flagged = $disagree = false;
-        $priced  = array_filter($lines, fn (array $line) => $line['excluded'] === null);
-        $under   = $price > 0 ? array_filter($priced, fn (array $line) => $line['cost'] <= $price) : [];
+        $priced = array_filter($lines, fn (array $line) => $line['excluded'] === null);
+        $under  = array_filter($priced, fn (array $line) => $line['cost'] <= $price);
 
-        if ($under && count($under) < count($priced)) {
-            $cheapest = min(array_map(fn (array $line) => $line['cost'], $under));
-            foreach ($priced as $key => $line) {
-                if ($line['cost'] > $price && $line['cost'] > $cheapest * 3) {
-                    $lines[$key]['excluded'] = 'above_price';
-                    $flagged                 = true;
-                    unset($priced[$key]);
-                }
+        if ($price <= 0 || !$under) {
+            return $lines;
+        }
+
+        $cheapest = min(array_column($under, 'cost'));
+        foreach ($priced as $key => $line) {
+            if ($line['cost'] > $price && $line['cost'] > $cheapest * 3) {
+                $lines[$key]['excluded'] = 'above_price';
             }
         }
 
-        if (count($priced) >= 2) {
-            $costs = array_map(fn (array $line) => $line['unit_cost'], $priced);
-            if (max($costs) > min($costs) * 3) {
-                $disagree = $flagged = true;
-            }
+        return $lines;
+    }
+
+    /**
+     * Counts the organisations selling the master shop, whoever makes or supplies the product; every organisation left
+     * when no seller has a cost that can be right.
+     *
+     * @param  array<int, int>  $sellingOrganisationIds
+     */
+    public static function keepSellers(array $lines, array $sellingOrganisationIds): array
+    {
+        $sells = fn (array $line) => in_array($line['organisation_id'], $sellingOrganisationIds);
+
+        if (!array_filter($lines, fn (array $line) => $line['excluded'] === null && $sells($line))) {
+            return $lines;
         }
 
-        return [$lines, $flagged, $disagree];
+        return array_map(fn (array $line) => $sells($line) ? $line : [...$line, 'excluded' => 'not_selling'], $lines);
+    }
+
+    /**
+     * @param  array<int, float>  $unitCosts
+     */
+    public static function areFarApart(array $unitCosts): bool
+    {
+        return count($unitCosts) >= 2 && max($unitCosts) > min($unitCosts) * 3;
     }
 
     /**
@@ -296,52 +318,127 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
     }
 
     /**
-     * A trade unit one of our organisations makes is costed by its makers only: the others buy it from them,
-     * so their purchase price is the maker's selling price, not a cost (INI-567). The flag is set by any artefact,
-     * so a maker counts only with a real purchase price that is plausible against what the others paid for it:
-     * at most their dearest price and at least a fifth of their cheapest. Otherwise every organisation counts.
+     * How much each line counts: by its organisation's sales of the product, or with too few of those by its sales of
+     * the whole master shop, or all the same with none. An organisation's lines (it may hold a trade unit as two SKOs)
+     * split its share.
      *
-     * On a master shop a maker does not sell in, the page shows the selling organisations' margin (HELP-5366):
-     * what they paid is their cost, so only the organisations selling there are looked at, as long as one of
-     * them has a cost. The rule above then runs among them.
-     *
-     * @param  Collection<int, OrgStock>  $orgStocks
-     * @param  callable(int): (float|null)|null  $toGroupRate
-     * @param  array<int, int>|null  $sellingOrganisationIds  organisations with a shop of the master shop, null to look at every organisation
-     * @return Collection<int, OrgStock>
+     * @param  array<int, int>  $organisationIds  organisation of each line counted
+     * @param  array<int, float>  $productSales  by organisation
+     * @param  array<int, float>  $masterShopSales  by organisation
+     * @return array{0: string, 1: array<int, float>} what they are weighted by, and the share of each line
      */
-    public static function costingOrgStocks(Collection $orgStocks, ?callable $toGroupRate = null, ?array $sellingOrganisationIds = null): Collection
+    public static function shares(array $organisationIds, array $productSales, array $masterShopSales): array
     {
-        $groupUnitCost = function (OrgStock $orgStock) use ($toGroupRate): float {
-            $rate = $toGroupRate ? (float) $toGroupRate($orgStock->organisation_id) : 1.0;
+        $linesOf = array_count_values($organisationIds);
 
-            return self::skuCost($orgStock) / (float) ($orgStock->packed_in ?: 1) * $rate;
-        };
+        $weighings = [
+            'product'     => [$productSales, self::MINIMUM_OUTSIDE_SALES],
+            'master_shop' => [$masterShopSales, 1],
+            'equal'       => [array_fill_keys($organisationIds, 1), 0],
+        ];
 
-        if ($sellingOrganisationIds !== null) {
-            $sells   = fn (OrgStock $orgStock) => in_array($orgStock->organisation_id, $sellingOrganisationIds);
-            $sellers = $orgStocks->filter($sells);
+        foreach ($weighings as $weight => [$sales, $minimum]) {
+            $weights = array_map(fn (int $organisationId) => max(0, $sales[$organisationId] ?? 0) / $linesOf[$organisationId], $organisationIds);
+            $total   = array_sum($weights);
 
-            if ($orgStocks->contains(fn (OrgStock $orgStock) => $orgStock->is_made_in_house && !$sells($orgStock))
-                && $sellers->contains(fn (OrgStock $orgStock) => $groupUnitCost($orgStock) > 0)) {
-                $orgStocks = $sellers;
+            if ($total >= $minimum) {
+                break;
             }
         }
 
-        $buyerCosts = $orgStocks->reject(fn (OrgStock $orgStock) => $orgStock->is_made_in_house)
-            ->map($groupUnitCost)
-            ->filter(fn (float $cost) => $cost > 0);
+        return [$weight, array_map(fn (float $value) => $value / $total, $weights)];
+    }
 
-        $makers = $orgStocks->filter(function (OrgStock $orgStock) use ($groupUnitCost, $buyerCosts) {
-            if (!$orgStock->is_made_in_house || (float) $orgStock->lpp_per_sku <= 0) {
-                return false;
-            }
-            $cost = $groupUnitCost($orgStock);
+    /**
+     * Sales to outside customers; those to sister companies are kept apart in the same records.
+     *
+     * @param  array<int, int>  $masterAssetIds
+     */
+    private function loadProductSales(array $masterAssetIds): void
+    {
+        $missing = array_diff($masterAssetIds, array_keys($this->productSales));
+        if (!$missing) {
+            return;
+        }
 
-            return $cost > 0 && ($buyerCosts->isEmpty() || ($cost <= $buyerCosts->max() && $cost >= $buyerCosts->min() * 0.2));
-        });
+        $this->productSales += array_fill_keys($missing, []);
 
-        return $makers->isNotEmpty() ? $makers : $orgStocks;
+        DB::table('assets')
+            ->join('asset_time_series as series', 'series.asset_id', '=', 'assets.id')
+            ->join('asset_time_series_records as records', 'records.asset_time_series_id', '=', 'series.id')
+            ->whereIn('assets.master_asset_id', $missing)
+            ->tap(fn (Builder $query) => self::lastTwelveMonths($query))
+            ->groupBy('assets.master_asset_id', 'assets.organisation_id')
+            ->selectRaw('assets.master_asset_id, assets.organisation_id, sum(records.sales_grp_currency_external) as sales')
+            ->get()
+            ->each(function (object $row) {
+                $this->productSales[$row->master_asset_id][$row->organisation_id] = (float) $row->sales;
+            });
+    }
+
+    /**
+     * @return array<int, float> by organisation
+     */
+    private function masterShopSales(int $masterShopId): array
+    {
+        return $this->masterShopSales[$masterShopId] ??= DB::table('shops')
+            ->join('shop_time_series as series', 'series.shop_id', '=', 'shops.id')
+            ->join('shop_time_series_records as records', 'records.shop_time_series_id', '=', 'series.id')
+            ->where('shops.master_shop_id', $masterShopId)
+            ->tap(fn (Builder $query) => self::lastTwelveMonths($query))
+            ->groupBy('shops.organisation_id')
+            ->selectRaw('shops.organisation_id, sum(records.sales_grp_currency_external) as sales')
+            ->pluck('sales', 'organisation_id')
+            ->map(fn ($sales) => (float) $sales)
+            ->all();
+    }
+
+    private static function lastTwelveMonths(Builder $query): void
+    {
+        $query->where('series.frequency', TimeSeriesFrequencyEnum::MONTHLY->value)
+            ->where('records.frequency', TimeSeriesFrequencyEnum::MONTHLY->singleLetter())
+            ->where('records.from', '>=', now()->startOfMonth()->subMonths(11));
+    }
+
+    /**
+     * What the organisation's own recipe costs per unit, group currency: a floor under the stock cost of what it makes,
+     * which may be an old estimate (INI-567), itself at most the dearest cost of the other organisations. 0 without a
+     * recipe, or when the organisation only buys the product: what it paid is its cost.
+     *
+     * @param  array  $lines  every organisation's, those with an impossible cost left out
+     */
+    private function recipeUnitCost(array $line, int $tradeUnitId, array $lines, float $rate): float
+    {
+        $recipeCost = ($this->productionUnitCost($line['organisation_id'], $tradeUnitId) ?? 0) * $rate;
+        if ($recipeCost <= $line['unit_cost'] || !$this->isMade($line['organisation_id'], $line['org_stock_id'], $tradeUnitId)) {
+            return 0;
+        }
+
+        $others = array_filter($lines, fn (array $other) => $other['excluded'] === null && $other['organisation_id'] !== $line['organisation_id']);
+
+        return $others ? min($recipeCost, max(array_column($others, 'unit_cost'))) : $recipeCost;
+    }
+
+    /**
+     * Made: it has had a production order, or no delivery of it was ever placed. A recipe alone says nothing, many of
+     * AW, SK and ES have never been run (HELP-5366).
+     */
+    private function isMade(int $organisationId, int $orgStockId, int $tradeUnitId): bool
+    {
+        return $this->made[$orgStockId.'-'.$tradeUnitId] ??= DB::table('job_order_items')
+            ->join('artefacts', 'artefacts.id', '=', 'job_order_items.artefact_id')
+            ->where('artefacts.organisation_id', $organisationId)
+            ->where('artefacts.trade_unit_id', $tradeUnitId)
+            ->whereNull('job_order_items.deleted_at')
+            ->exists()
+            || DB::table('stock_delivery_items')
+                ->join('stock_deliveries', 'stock_deliveries.id', '=', 'stock_delivery_items.stock_delivery_id')
+                ->where('stock_delivery_items.org_stock_id', $orgStockId)
+                ->whereNull('stock_delivery_items.deleted_at')
+                ->whereNull('stock_deliveries.deleted_at')
+                ->where('stock_deliveries.state', StockDeliveryStateEnum::PLACED->value)
+                ->whereIn('stock_deliveries.parent_type', ['OrgSupplier', 'OrgAgent', 'OrgPartner'])
+                ->doesntExist();
     }
 
     /**
@@ -456,6 +553,7 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
         $movers  = [];
         $query->with(['tradeUnits.orgStocks', 'group.currency'])->orderBy('id')
             ->chunkById(250, function ($masterAssets) use (&$count, &$changed, &$flagged, &$abovePrice, &$leftOut, &$disagree, &$movers, $dryRun, $command) {
+                $this->loadProductSales($masterAssets->modelKeys());
                 foreach ($masterAssets as $masterAsset) {
                     $count++;
                     if (!$dryRun) {

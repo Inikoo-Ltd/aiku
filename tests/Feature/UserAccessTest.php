@@ -164,12 +164,89 @@ describe('profile api tokens', function () {
         patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_verba_as_me' => false])->assertForbidden();
         expect($target->refresh()->can_use_mcp_verba_as_me)->toBeTrue();
     });
+
+    test('the user history records who switched what a person\'s AI assistant may do', function () {
+        $switches = collect(Illuminate\Support\Facades\Schema::getColumnListing('users'))
+            ->filter(fn (string $column) => str_starts_with($column, 'can_use_') || str_starts_with($column, 'mcp_'));
+        expect($switches->diff((new App\Models\SysAdmin\User())->getAuditInclude())->values()->all())->toBe([]);
+
+        $target = StoreGuest::make()->action(
+            $this->group,
+            array_merge(Guest::factory()->definition(), ['positions' => []])
+        )->getUser();
+        $target->update(['can_use_mcp' => true]);
+
+        App\Models\SysAdmin\User::enableAuditing();
+        actingAs($this->user);
+        $lastChange = fn () => $target->audits()->latest('id')->first();
+
+        patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp_goods' => true])->assertSessionHasNoErrors();
+        expect($lastChange()->old_values)->toBe(['can_use_mcp_goods' => false])
+            ->and($lastChange()->new_values)->toBe(['can_use_mcp_goods' => true])
+            ->and($lastChange()->user_id)->toBe($this->user->id);
+
+        $this->travel(5)->seconds();
+        patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp' => false])->assertSessionHasNoErrors();
+        expect($lastChange()->new_values)->toEqual(['can_use_mcp' => false, 'can_use_mcp_goods' => false]);
+    });
 });
 
 describe('permission caching', function () {
     beforeEach(function () {
         $this->permission = ShopPermissionsEnum::getPermissionName(ShopPermissionsEnum::ORDERS_VIEW->value, $this->shop);
         Cache::tags('auth-user:'.$this->user->id)->flush();
+    });
+
+    test('changing roles and permissions in one group applies at once and leaves the rows of another group alone', function () {
+        $target = StoreGuest::make()->action(
+            $this->group,
+            array_merge(Guest::factory()->definition(), ['positions' => []])
+        )->getUser();
+
+        $ordersView = $this->permission;
+        $webEdit    = ShopPermissionsEnum::getPermissionName(ShopPermissionsEnum::WEB_EDIT->value, $this->shop);
+
+        [$ordersRole, $webRole] = collect([$ordersView, $webEdit])->map(function (string $permission) {
+            $role = Role::create([
+                'name'       => 'other-group-test.'.$permission,
+                'guard_name' => 'web',
+                'scope_type' => 'Shop',
+                'scope_id'   => $this->shop->id,
+                'group_id'   => $this->group->id,
+            ]);
+            $role->givePermissionTo($permission);
+
+            return $role;
+        })->all();
+
+        $otherGroupId = $this->group->id + 999;
+        $permissionId = Permission::where('name', $ordersView)->value('id');
+        $holder       = ['model_type' => 'User', 'model_id' => $target->id];
+
+        $target->syncRoles([$ordersRole]);
+        $target->givePermissionTo($ordersView);
+        DB::table('model_has_roles')->insert([...$holder, 'role_id' => $ordersRole->id, 'group_id' => $otherGroupId]);
+        DB::table('model_has_permissions')->insert([...$holder, 'permission_id' => $permissionId, 'group_id' => $otherGroupId]);
+
+        expect($target->authTo($ordersView))->toBeTrue()
+            ->and($target->authTo($webEdit))->toBeFalse();
+
+        $target->syncRoles([$webRole]);
+
+        expect($target->authTo($ordersView))->toBeTrue('the direct permission is still there')
+            ->and($target->authTo($webEdit))->toBeTrue('a new role must apply at once');
+
+        $target->revokePermissionTo($ordersView);
+
+        $rolesByGroup = DB::table('model_has_roles')->where($holder)->pluck('role_id', 'group_id')->all();
+        $permissionsByGroup = DB::table('model_has_permissions')->where($holder)->where('permission_id', $permissionId)->pluck('group_id')->all();
+
+        expect($target->authTo($ordersView))->toBeFalse('neither the old role nor the rows of another group may grant it')
+            ->and($rolesByGroup)->toEqual([$this->group->id => $webRole->id, $otherGroupId => $ordersRole->id])
+            ->and($permissionsByGroup)->toBe([$otherGroupId]);
+
+        DB::table('model_has_roles')->where('group_id', $otherGroupId)->delete();
+        DB::table('model_has_permissions')->where('group_id', $otherGroupId)->delete();
     });
 
     test('a granted permission is allowed and cached', function () {

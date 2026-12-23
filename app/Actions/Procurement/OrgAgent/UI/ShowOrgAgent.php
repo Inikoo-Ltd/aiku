@@ -148,7 +148,7 @@ class ShowOrgAgent extends OrgAction
                 ],
                 'tabs'        => [
                     'current'    => $this->tab,
-                    'navigation' => OrgAgentTabsEnum::navigation()
+                    'navigation' => $this->seesMoney($orgAgent, $request) ? OrgAgentTabsEnum::navigation() : Arr::except(OrgAgentTabsEnum::navigation(), OrgAgentTabsEnum::MONEY->value)
                 ],
 
                 OrgAgentTabsEnum::SHOWCASE->value => $this->tab == OrgAgentTabsEnum::SHOWCASE->value ?
@@ -207,6 +207,14 @@ class ShowOrgAgent extends OrgAction
             ->table(IndexAttachments::make()->tableStructure(prefix: OrgAgentTabsEnum::ATTACHMENTS->value));
     }
 
+
+    /**
+     * The client sees its money with the agent; the agent's own staff need the accounting of their organisation.
+     */
+    private function seesMoney(OrgAgent $orgAgent, ActionRequest $request): bool
+    {
+        return $orgAgent->organisation_id === $this->organisation->id || $request->user()->authTo("accounting.{$this->organisation->id}.view");
+    }
 
     public function jsonResponse(OrgAgent $orgAgent): OrgAgentResource
     {
@@ -319,6 +327,8 @@ class ShowOrgAgent extends OrgAction
      */
     private function money(OrgAgent $orgAgent, ActionRequest $request): array
     {
+        abort_unless($this->seesMoney($orgAgent, $request), 403);
+
         $agent         = $orgAgent->agent;
         $agentCurrency = $agent->organisation->currency->code;
         $wallet        = collect(IndexAgentLedger::make()->wallets($agent))

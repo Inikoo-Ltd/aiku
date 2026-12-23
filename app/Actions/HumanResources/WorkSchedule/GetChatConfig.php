@@ -85,7 +85,7 @@ class GetChatConfig
         $holidayEndsAt = SendOutOfHoursReply::holidayEndsAt($shop);
         $isTodayWorkingDay = !$holidayEndsAt && ($todaySchedule?->is_working_day ?? false);
         $reason = $isTodayWorkingDay ? 'outside_working_hours' : 'non_working_day';
-        $nextOpening = $this->nextOpening($shop, $holidayEndsAt, $timezone);
+        $nextOpening = $this->nextOpening($shop);
 
         return [
             'reason' => $reason,
@@ -114,15 +114,16 @@ class GetChatConfig
      *
      * @return array{opens: Carbon, closes: Carbon}|null
      */
-    private function nextOpening(Shop $shop, ?Carbon $holidayEndsAt, string $timezone): ?array
+    public function nextOpening(Shop $shop): ?array
     {
-        $chatHours = IsWithinWorkingHours::make()->chatHours();
+        $chatHours     = IsWithinWorkingHours::make()->chatHours();
+        $holidayEndsAt = SendOutOfHoursReply::holidayEndsAt($shop);
 
         if (!$holidayEndsAt) {
             return $chatHours->nextOpening($shop, now());
         }
 
-        $endsAt = $holidayEndsAt->copy()->setTimezone($timezone);
+        $endsAt = $holidayEndsAt->copy()->setTimezone($shop->timezoneName());
 
         if (!$chatHours->handle($shop, $endsAt)) {
             return $chatHours->nextOpening($shop, $endsAt);

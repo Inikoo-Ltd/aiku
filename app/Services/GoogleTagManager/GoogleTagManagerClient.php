@@ -14,6 +14,7 @@ use Google\Service\TagManager;
 use Google\Service\TagManager\Container;
 use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Redis;
 use RuntimeException;
@@ -55,20 +56,32 @@ class GoogleTagManagerClient
         $client->setRedirectUri(route('google_tag_manager.callback'));
         $client->setAccessType('offline');
         $client->setPrompt('consent select_account');
-        $client->setState(Crypt::encryptString($group->id.'|'.now()->addMinutes(15)->timestamp));
+        $client->setState(Crypt::encryptString($group->id.'|'.now()->addMinutes(15)->timestamp.'|'.Auth::id()));
 
         return $client->createAuthUrl();
     }
 
+    /**
+     * Google comes back without our session, so the user who pressed Connect travels in the encrypted state
+     * and signs this one request: without it the history could not name who connected the account.
+     */
     public static function groupFromState(string $state): ?Group
     {
         try {
-            [$groupId, $expiresAt] = explode('|', Crypt::decryptString($state));
+            [$groupId, $expiresAt, $userId] = array_pad(explode('|', Crypt::decryptString($state)), 3, null);
         } catch (Throwable) {
             return null;
         }
 
-        return (int) $expiresAt >= now()->timestamp ? Group::find((int) $groupId) : null;
+        if ((int) $expiresAt < now()->timestamp) {
+            return null;
+        }
+
+        if ($userId) {
+            Auth::guard('web')->onceUsingId((int) $userId);
+        }
+
+        return Group::find((int) $groupId);
     }
 
     public static function storeRefreshToken(Group $group, string $authCode): void

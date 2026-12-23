@@ -8,6 +8,7 @@
 namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Chat\WithChatAgentAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\CRM\Livechat\ChatActorTypeEnum;
 use App\Enums\CRM\Livechat\ChatChannelEnum;
 use App\Enums\CRM\Livechat\ChatEventTypeEnum;
@@ -24,6 +25,7 @@ class UnmarkChatSessionAsSpam
 {
     use AsAction;
     use WithChatAgentAuthorisation;
+    use WithSettingsHistory;
 
     /**
      * Clear the spam flag so the session returns to its normal inbox tab.
@@ -79,7 +81,7 @@ class UnmarkChatSessionAsSpam
         $settings = $shop->settings ?? [];
         $blocked  = Arr::get($settings, 'gmail.blocked_senders') ?? [];
         Arr::set($settings, 'gmail.blocked_senders', array_values(array_diff($blocked, [strtolower($email)])));
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
     }
 
     /** @noinspection PhpUnusedParameterInspection */

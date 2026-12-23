@@ -4,12 +4,14 @@ namespace App\Actions\HumanResources\Overtime;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Enums\HumanResources\Overtime\OvertimeCategoryEnum;
 use App\Enums\HumanResources\Overtime\OvertimeCompensationTypeEnum;
 use App\Models\HumanResources\OvertimeType;
 use App\Models\SysAdmin\Organisation;
 use App\Rules\IUnique;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
@@ -17,6 +19,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateOvertimeType extends OrgAction
 {
     use WithHumanResourcesEditAuthorisation;
+    use WithSettingsHistory;
 
     private OvertimeType $overtimeType;
 
@@ -26,7 +29,11 @@ class UpdateOvertimeType extends OrgAction
             unset($modelData['code']);
         }
 
-        $overtimeType->update($modelData);
+        if (is_array($modelData['settings'] ?? null)) {
+            $this->updateSettings($overtimeType, $modelData['settings'], Arr::except($modelData, 'settings'));
+        } else {
+            $overtimeType->update($modelData);
+        }
 
         return $overtimeType->refresh();
     }

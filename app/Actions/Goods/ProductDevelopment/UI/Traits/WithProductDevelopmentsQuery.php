@@ -64,6 +64,7 @@ trait WithProductDevelopmentsQuery
                 'product_development_stats.number_required_missing_designer',
                 'product_development_stats.number_required_missing_webmaster',
                 'product_development_stats.number_required_missing_approver',
+                'product_development_stats.number_required_missing_costing',
                 'owners.contact_name as owner_name',
                 'suppliers.full_name as supplier_name',
                 'agents.name as agent_name',

@@ -15,6 +15,7 @@ use App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum;
 use App\Http\Resources\Catalogue\ProductsResource;
 use App\Http\Resources\Catalogue\RentalsResource;
 use App\Http\Resources\Catalogue\ServicesResource;
+use App\Http\Resources\Helpers\CurrencyResource;
 use App\Models\Fulfilment\Fulfilment;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\RentalAgreement;
@@ -149,6 +150,18 @@ class EditRentalAgreement extends OrgAction
                                         'value'       => $rentalAgreement->pallets_limit
                                     ],
                                     ...$stateOptions,
+                                    'agreed_prices_published' => [
+                                        'type'        => 'toggle',
+                                        'label'       => __('Show agreed prices to the customer'),
+                                        'information' => __('The customer sees these prices in their portal exactly as they are saved here.'),
+                                        'value'       => $rentalAgreement->hasPublishedPrices(),
+                                        'updateRoute' => [
+                                            'name'       => 'grp.models.rental-agreement.publish-prices',
+                                            'parameters' => [
+                                                'rentalAgreement' => $rentalAgreement->id,
+                                            ]
+                                        ],
+                                    ],
 
                                     'clauses'       => [
                                         'type'           => 'rental',
@@ -159,6 +172,7 @@ class EditRentalAgreement extends OrgAction
                                         'rentals'        => RentalsResource::collection($rentalAgreement->fulfilment->rentals),
                                         'services'       => ServicesResource::collection($rentalAgreement->fulfilment->shop->services),
                                         'physical_goods' => ProductsResource::collection($rentalAgreement->fulfilment->shop->products),
+                                        'currency'       => CurrencyResource::make($rentalAgreement->fulfilment->shop->currency)->resolve(),
                                         'value'          => $clauses
                                     ]
 

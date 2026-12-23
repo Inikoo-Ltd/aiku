@@ -4266,6 +4266,293 @@ test('HELP-5253 packaging can go on the step where it is used and stays out of t
     expect(collect($recipes::recipe($artefact->fresh())['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix]);
 });
 
+/**
+ * An in-house SKU that costs £1.00: oil £0.50, two bottles £0.20, a printed box £0.10 and one minute of labour £0.20.
+ */
+function costedDevelopment(object $test, int $numberSkus = 1): array
+{
+    [$productDevelopment, $production] = inHouseDevelopment($test, $numberSkus);
+    $suffix           = Str::upper(Str::random(5));
+    $storeRawMaterial = function (string $code, string $unit, float $unitCost, ?int $tradeUnitId = null) use ($production) {
+        $rawMaterial = \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, ['type' => 'stock', 'code' => $code, 'description' => $code, 'unit' => $unit, 'trade_unit_id' => $tradeUnitId]);
+        $rawMaterial->updateQuietly(['unit_cost' => $unitCost]);
+
+        return $rawMaterial;
+    };
+
+    $test->group->update(['currency_id' => $production->organisation->currency_id]);
+    $productDevelopment->designSections()->where('name', '!=', 'Box')->get()->each->delete();
+    $bottle    = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($test->group, ['code' => 'BTL-'.$suffix, 'name' => 'Bottle']);
+    $boxUnit   = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($test->group, ['code' => 'BOX-'.$suffix, 'name' => 'Printed box']);
+    $materials = [
+        'oil'    => $storeRawMaterial('OIL'.$suffix, 'kilogram', 5),
+        'bottle' => $storeRawMaterial('BTL'.$suffix, 'unit', 0.1, $bottle->id),
+    ];
+
+    foreach ($productDevelopment->items as $item) {
+        $making = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+        \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($making, ['raw_material_id' => $materials['oil']->id, 'quantity_per_unit' => 0.1]);
+        \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item->fresh(), ['trade_unit_id' => $bottle->id, 'quantity' => 1000, 'quantity_per_unit' => 2]);
+    }
+
+    return [$productDevelopment->fresh(), $materials, $storeRawMaterial, $boxUnit];
+}
+
+function costingOf(ProductDevelopment $productDevelopment, ?\App\Models\SysAdmin\User $viewer = null): array
+{
+    return \App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentCosting::run($productDevelopment->fresh(), $viewer ?? auth()->user());
+}
+
+test('HELP-5382 the cost of a SKU adds up its recipe, packaging, printed pieces and labour, each once, and gives the wholesale price and the RRP', function () {
+    [$productDevelopment, $materials, $storeRawMaterial] = costedDevelopment($this);
+    $item    = $productDevelopment->items()->with(['artefact', 'tradeUnit'])->firstOrFail();
+    $box     = $productDevelopment->designSections()->firstOrFail();
+    $update  = fn (array $data) => patch(route('grp.models.product_development.costing.update', ['productDevelopment' => $productDevelopment->id]), ['item_ids' => [$item->id], ...$data]);
+    $sku     = fn () => costingOf($productDevelopment)['skus'][0];
+    $line    = fn (string $key) => collect($sku()['lines'])->firstWhere('key', $key);
+    $history = fn () => collect(costingOf($productDevelopment)['history']);
+
+    expect($line('rm:'.$materials['oil']->id))->toMatchArray(['group' => 'ingredient', 'quantity' => 0.1, 'unit' => 'kilogram', 'unit_cost' => 5.0, 'cost' => 0.5, 'percent' => 100.0, 'status' => 'estimated', 'pending' => 'formulation_not_approved'])
+        ->and(collect($sku()['lines'])->firstWhere('group', 'primary'))->toMatchArray(['quantity' => 2.0, 'cost' => 0.2, 'status' => 'estimated', 'origin' => 'packaging'])
+        ->and($line('section:'.$box->id))->toMatchArray(['group' => 'printed', 'cost' => null, 'status' => 'missing', 'section' => 'Box'])
+        ->and($sku()['costs']['printed'])->toBe(['cost' => null, 'status' => 'missing'])
+        ->and($sku()['total'])->toBe(['cost' => 0.7, 'status' => 'estimated'])
+        ->and($sku()['wholesale'])->toBeNull();
+
+    $update(['labour' => ['minutes' => 1, 'hourly_rate' => 12]])->assertSessionHasNoErrors();
+    $first = $history()->first();
+    expect($sku()['labour'])->toMatchArray(['cost' => 0.2, 'status' => 'confirmed'])
+        ->and($first['sentence'])->toContain($item->tradeUnit->code)
+        ->and($first['changes'])->toHaveCount(1)
+        ->and($first['changes'][0]['label'])->toBe('Labour');
+
+    $update(['estimate' => ['key' => 'section:'.$box->id, 'unit_cost' => 0.1]])->assertSessionHasNoErrors();
+    $update(['margin' => 60])->assertSessionHasNoErrors();
+    expect($line('section:'.$box->id))->toMatchArray(['cost' => 0.1, 'status' => 'temporary'])
+        ->and($sku()['total']['cost'])->toEqual(1.0)
+        ->and($sku()['wholesale'])->toBe(2.5)
+        ->and($sku()['rrp'])->toBe(['amount' => 6.25, 'calculated' => 6.25, 'is_manual' => false, 'note' => null]);
+
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group->fresh(), ['rrp_multiplier' => 3]);
+    expect($sku()['rrp']['amount'])->toBe(7.5);
+    \App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($this->group->fresh(), ['rrp_multiplier' => 2.5]);
+
+    $update(['rrp' => ['amount' => 6.95]])->assertSessionHasErrors('rrp.note');
+    $update(['rrp' => ['amount' => 6.95, 'note' => 'Same as the diffuser']])->assertSessionHasNoErrors();
+    expect($sku()['rrp'])->toBe(['amount' => 6.95, 'calculated' => 6.25, 'is_manual' => true, 'note' => 'Same as the diffuser']);
+    $update(['rrp' => null])->assertSessionHasNoErrors();
+    expect($sku()['rrp']['is_manual'])->toBeFalse();
+
+    $update(['labour' => ['note' => 'Only a note']])->assertSessionHasErrors('labour.amount');
+    $update(['labour' => ['minutes' => 2]])->assertSessionHasErrors('labour.hourly_rate');
+    $update(['margin' => 100])->assertSessionHasErrors('margin');
+
+    $shrink = $storeRawMaterial('SHR'.Str::upper(Str::random(5)), 'unit', 0);
+    $making = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+    $packing = \App\Actions\Production\ManufactureTask\StoreManufactureTask::make()->action($item->artefact->production, ['code' => 'PACK-'.$item->artefact->production->code, 'name' => 'Packing', 'is_piece_rate' => false]);
+    \App\Actions\Production\Artefact\SetArtefactsRecipe::make()->action($item->artefact->production, ['artefacts' => [$item->artefact_id], 'steps' => [
+        ['manufacture_task_id' => $making->manufacture_task_id, 'position' => 1, 'units_per_artefact' => 1, 'raw_materials' => [['raw_material_id' => $materials['oil']->id, 'quantity_per_unit' => 0.1]]],
+        ['manufacture_task_id' => $packing->id, 'position' => 2, 'units_per_artefact' => 1, 'raw_materials' => [['raw_material_id' => $materials['bottle']->id, 'quantity_per_unit' => 3], ['raw_material_id' => $shrink->id, 'quantity_per_unit' => 1]]],
+    ]]);
+    $primary = collect($sku()['lines'])->where('group', 'primary')->keyBy('origin');
+    expect($primary)->toHaveCount(2)
+        ->and($primary['packaging'])->toMatchArray(['quantity' => 3.0, 'cost' => 0.3])
+        ->and($primary['recipe'])->toMatchArray(['key' => 'rm:'.$shrink->id, 'unit_cost' => null, 'cost' => null, 'status' => 'missing'])
+        ->and($sku()['costs']['primary'])->toBe(['cost' => 0.3, 'status' => 'missing'])
+        ->and($sku()['total']['cost'])->toEqual(1.1);
+
+    $organisation = $item->artefact->production->organisation;
+    $cap          = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'CAP-'.Str::upper(Str::random(5)), 'name' => 'Cap with two suppliers']);
+    $capStock     = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, [...\App\Models\Goods\Stock::factory()->definition(), 'state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]);
+    \App\Actions\Goods\Stock\SyncStockTradeUnits::run($capStock, [$cap->id => ['quantity' => 1]]);
+    $capOrgStock  = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $capStock);
+    $capOrgStock->tradeUnits()->sync([$cap->id => ['quantity' => 1]]);
+    $storeCapSupplier = fn () => \App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($this->group, [...\App\Models\SupplyChain\Supplier::factory()->definition(), 'currency_id' => $organisation->currency_id]);
+    $otherProduct     = \App\Actions\SupplyChain\SupplierProduct\StoreSupplierProduct::make()->action($storeCapSupplier(), [...\App\Models\SupplyChain\SupplierProduct::factory()->definition(), 'cost' => 7]);
+    $capStock->supplierProducts()->syncWithoutDetaching([$otherProduct->id => ['available' => true]]);
+    $capProduct = \App\Actions\Inventory\OrgStockHasOrgSupplierProduct\StoreSupplierProductForOrgStock::make()->action($capOrgStock, [
+        'org_supplier_id'  => \App\Models\Procurement\OrgSupplier::where('organisation_id', $organisation->id)->where('supplier_id', $storeCapSupplier()->id)->firstOrFail()->id,
+        'code'             => $cap->code,
+        'name'             => $cap->name,
+        'cost'             => 0.35,
+        'units_per_pack'   => 1,
+        'units_per_carton' => 100,
+    ])->supplierProduct;
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item->fresh(), ['trade_unit_id' => $cap->id, 'quantity' => 1000]);
+    expect($otherProduct->id)->toBeLessThan($capProduct->id)
+        ->and($line('tu:'.$cap->id)['unit_cost'])->toBe(0.35);
+    $item->components()->where('trade_unit_id', $cap->id)->delete();
+
+    $printedUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => $item->tradeUnit->code.'-Box', 'name' => 'Printed box made by hand']);
+    $stock       = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, [...\App\Models\Goods\Stock::factory()->definition(), 'state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]);
+    $orgStock    = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($item->artefact->production->organisation, $stock);
+    $orgStock->tradeUnits()->sync([$printedUnit->id => ['quantity' => 1]]);
+    $printedMaterial = $storeRawMaterial('PBX'.Str::upper(Str::random(5)), 'unit', 0.25);
+    $printedMaterial->updateQuietly(['org_stock_id' => $orgStock->id]);
+    \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action(\App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->orderBy('position')->firstOrFail(), ['raw_material_id' => $printedMaterial->id, 'quantity_per_unit' => 2]);
+    expect(collect($sku()['lines'])->where('group', 'printed')->values())->toHaveCount(1)
+        ->and($line('section:'.$box->id))->toMatchArray(['code' => $printedUnit->code, 'quantity' => 2.0, 'unit_cost' => 0.25, 'cost' => 0.5])
+        ->and($line('rm:'.$printedMaterial->id))->toBeNull()
+        ->and(collect($sku()['lines'])->where('group', 'ingredient')->pluck('key')->all())->toBe(['rm:'.$materials['oil']->id])
+        ->and($sku()['total']['cost'])->toEqual(1.5);
+});
+
+test('HELP-5382 a costing is approved only once every line is confirmed, then it is locked until something it was approved with changes', function () {
+    [$productDevelopment, $materials, $storeRawMaterial, $boxUnit] = costedDevelopment($this, 2);
+    $items   = $productDevelopment->items()->with('tradeUnit')->orderBy('id')->get();
+    $box     = $productDevelopment->designSections()->firstOrFail();
+    $costing = newGuestUser($this);
+    $sync    = \App\Actions\Goods\ProductDevelopment\Costing\SyncProductDevelopmentCosting::class;
+    $update  = fn (array $data) => patch(route('grp.models.product_development.costing.update', ['productDevelopment' => $productDevelopment->id]), ['item_ids' => $items->pluck('id')->all(), ...$data]);
+    $approve = fn (bool $approved = true) => patch(route('grp.models.product_development.costing.approval', ['productDevelopment' => $productDevelopment->id]), ['approved' => $approved]);
+    $changed = fn () => $productDevelopment->fresh()->audits()->where('event', 'costing_changed')->count();
+
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [
+        ['user_id' => $this->user->id, 'role' => ProductDevelopmentMemberRoleEnum::BUYER->value],
+        ['user_id' => $costing->id, 'role' => ProductDevelopmentMemberRoleEnum::COSTING->value],
+    ]]);
+    $update(['margin' => 60])->assertForbidden();
+    $approve()->assertForbidden();
+    expect(costingOf($productDevelopment, $this->user))->toMatchArray(['can_manage' => false, 'can_enter' => false])
+        ->and(costingOf($productDevelopment, $this->user)['skus'][0]['total']['cost'])->toEqual(0.7);
+
+    actingAs($costing);
+    get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'costing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('costing.can_enter', true)->has('costing.skus', 2)->where('costing.responsible', $costing->contact_name ?: $costing->username));
+    $changesBefore = $changed();
+    $update(['labour' => ['amount' => 0.2, 'is_estimate' => true]])->assertSessionHasNoErrors();
+    expect($changed())->toBe($changesBefore + 1)
+        ->and(collect(costingOf($productDevelopment)['history'])->first()['sentence'])->toBe('Cost of 2 SKUs changed');
+    $update(['estimate' => ['key' => 'section:'.$box->id, 'unit_cost' => 0.1]])->assertSessionHasNoErrors();
+
+    $approve()->assertSessionHasErrors('approved');
+    expect(costingOf($productDevelopment)['blockers'])->toBe([
+        'Formulation not approved yet: all SKUs',
+        'Primary packaging not confirmed, not approved in Packaging & Components yet: '.$productDevelopment->components()->first()->tradeUnit->code,
+        'Printed packaging not confirmed, artwork not approved yet: Box',
+        'No cost in Aiku yet: Box',
+        'Labour is still an estimate: all SKUs',
+        'Margin not entered yet: all SKUs',
+    ]);
+
+    $boxMaterial = $storeRawMaterial('BXM'.Str::upper(Str::random(5)), 'unit', 0.1, $boxUnit->id);
+    foreach ($items as $item) {
+        $sample = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($item->fresh(), $this->user, []);
+        \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+        \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+        uploadArtwork($box, $this->user, $item->id)->update(['status' => 'approved', 'packaging_sample_status' => 'changes_required', 'trade_unit_id' => $boxUnit->id]);
+    }
+    $productDevelopment->components()->update(['status' => 'approved']);
+    $update(['labour' => ['amount' => 0.2]])->assertSessionHasNoErrors();
+    $update(['margin' => 60])->assertSessionHasNoErrors();
+    expect(costingOf($productDevelopment)['blockers'])->toBe(['Printed packaging not confirmed, sample not approved yet: Box'])
+        ->and(collect(costingOf($productDevelopment)['skus'][0]['lines'])->firstWhere('group', 'printed'))->toMatchArray(['code' => $boxUnit->code, 'cost' => 0.1, 'status' => 'estimated']);
+
+    $productDevelopment->artworks()->update(['packaging_sample_status' => 'approved']);
+    expect(collect(costingOf($productDevelopment)['skus'])->pluck('total')->all())->toBe(array_fill(0, 2, ['cost' => 1.0, 'status' => 'confirmed']));
+    $approve()->assertSessionHasNoErrors();
+    expect(costingOf($productDevelopment))->toMatchArray(['can_enter' => false, 'blockers' => []])
+        ->and(costingOf($productDevelopment)['approval'])->toMatchArray(['is_out_of_date' => false, 'name' => $costing->contact_name ?: $costing->username]);
+    $update(['margin' => 50])->assertSessionHasErrors('item_ids');
+
+    $approve(false)->assertSessionHasNoErrors();
+    $update(['margin' => 50])->assertSessionHasNoErrors();
+    $approve()->assertSessionHasNoErrors();
+
+    $changesBefore = $changed();
+    $materials['oil']->updateQuietly(['unit_cost' => 5.05]);
+    $sync::run($productDevelopment->fresh());
+    expect($changed())->toBe($changesBefore)
+        ->and(costingOf($productDevelopment)['approval']['is_out_of_date'])->toBeFalse()
+        ->and(costingOf($productDevelopment)['skus'][0]['total']['cost'])->toEqual(1.0);
+
+    $snapshotOf = fn (float $first, float $second) => ['total' => $first + $second, 'labour' => null, 'margin' => null, 'rrp' => null, 'lines' => [
+        'rm:1' => ['code' => 'A', 'quantity' => 1, 'cost' => $first, 'status' => 'confirmed'],
+        'rm:2' => ['code' => 'B', 'quantity' => 1, 'cost' => $second, 'status' => 'confirmed'],
+    ]];
+    expect($sync::skuChanges($snapshotOf(1, 2), $snapshotOf(2, 1)))->toHaveCount(2)
+        ->and($sync::skuChanges($snapshotOf(1, 2), $snapshotOf(1.004, 2.004)))->toBe([])
+        ->and($sync::skuChanges($snapshotOf(1, 2), $snapshotOf(1.006, 2.006)))->toHaveCount(2);
+
+    $costing->notifications()->delete();
+    $materials['oil']->updateQuietly(['unit_cost' => 6]);
+    $sync::run($productDevelopment->fresh());
+    $payload = costingOf($productDevelopment);
+    expect($changed())->toBe($changesBefore + 1)
+        ->and($payload)->toMatchArray(['can_enter' => true])
+        ->and($payload['approval']['is_out_of_date'])->toBeTrue()
+        ->and($payload['approval']['changes'])->toHaveCount(1)
+        ->and($payload['approval']['changes'][0]['label'])->toContain($materials['oil']->code)
+        ->and($payload['skus'][0]['total']['cost'])->toEqual(1.1)
+        ->and($payload['skus'][0]['approved_total'])->toEqual(1.0)
+        ->and($costing->notifications()->count())->toBe(1);
+    $sync::run($productDevelopment->fresh());
+    expect($costing->notifications()->count())->toBe(1);
+    $approve()->assertSessionHasNoErrors();
+
+    $productDevelopment->updateQuietly(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum::ON_HOLD]);
+    $materials['bottle']->updateQuietly(['unit_cost' => 0.2]);
+    \App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity::record($productDevelopment->fresh(), 'files_uploaded', [], []);
+    expect(costingOf($productDevelopment)['approval']['is_out_of_date'])->toBeFalse();
+    \Illuminate\Support\Facades\Artisan::call(\App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::make()->commandSignature);
+    expect(costingOf($productDevelopment)['approval']['is_out_of_date'])->toBeTrue()
+        ->and($productDevelopment->fresh()->audits()->where('event', 'costing_out_of_date')->latest('id')->first()->new_values['by'])->toBeNull()
+        ->and($costing->notifications()->count())->toBe(2);
+    $materials['bottle']->updateQuietly(['unit_cost' => 0.1]);
+    $productDevelopment->updateQuietly(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum::ACTIVE]);
+    $approve()->assertSessionHasNoErrors();
+    expect(costingOf($productDevelopment)['approval']['is_out_of_date'])->toBeFalse();
+
+    \App\Models\Production\RecipeStepRawMaterial::where('raw_material_id', $materials['oil']->id)->update(['quantity_per_unit' => 0.2]);
+    $sync::run($productDevelopment->fresh());
+    expect(costingOf($productDevelopment)['approval']['is_out_of_date'])->toBeTrue()
+        ->and(costingOf($productDevelopment)['blockers'])->toBe(['Recipe changed after its trial run was approved: all SKUs']);
+});
+
+test('HELP-5382 the size of an in-house SKU is set where its formulation is, and its ingredients can follow it while pieces stay whole', function () {
+    [$productDevelopment, $materials, $storeRawMaterial] = costedDevelopment($this);
+    $item     = $productDevelopment->items()->with(['artefact', 'tradeUnit'])->firstOrFail();
+    $making   = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $item->artefact_id)->firstOrFail();
+    $tag      = $storeRawMaterial('TAG'.Str::upper(Str::random(5)), 'unit', 0.05);
+    $size     = fn (array $data) => patch(route('grp.models.product_development.item.size', ['productDevelopmentItem' => $item->id]), $data);
+    $quantity = fn (\App\Models\Production\RawMaterial $rawMaterial) => (float) \App\Models\Production\RecipeStepRawMaterial::where('artefact_manufacture_task_id', $making->id)->where('raw_material_id', $rawMaterial->id)->value('quantity_per_unit');
+    \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($making, ['raw_material_id' => $tag->id, 'quantity_per_unit' => 1]);
+
+    $size([])->assertSessionHasErrors('net_volume');
+    $size(['net_volume' => 100])->assertSessionHasNoErrors();
+    expect($item->tradeUnit->fresh()->net_volume)->toBe(100)
+        ->and($quantity($materials['oil']))->toBe(0.1);
+
+    $choices = \App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemSize::scalableIngredients($item->fresh());
+    expect(collect($choices)->pluck('is_whole', 'id')->all())->toBe([$materials['oil']->id => false, $tag->id => true]);
+    $size(['net_volume' => 120, 'scale_raw_material_ids' => [$materials['oil']->id]])->assertSessionHasNoErrors();
+    $size(['net_volume' => 120, 'scale_raw_material_ids' => [$materials['oil']->id]])->assertSessionHasNoErrors();
+    expect($item->tradeUnit->fresh()->net_volume)->toBe(120)
+        ->and($productDevelopment->audits()->where('event', 'sku_size_changed')->latest('id')->first()->new_values)->toMatchArray(['ingredients_factor' => 1.2, 'ingredients' => [$materials['oil']->code]])
+        ->and($quantity($materials['oil']))->toBe(0.12)
+        ->and($quantity($tag))->toBe(1.0)
+        ->and(costingOf($productDevelopment)['skus'][0]['size']['volume'])->toBe(120)
+        ->and(collect(costingOf($productDevelopment)['skus'][0]['lines'])->firstWhere('key', 'rm:'.$materials['oil']->id)['cost'])->toBe(0.6);
+    $size(['net_volume' => 1000, 'scale_raw_material_ids' => [$materials['oil']->id]])->assertSessionHasNoErrors();
+    expect($quantity($materials['oil']))->toBe(1.0);
+    $size(['net_volume' => 120, 'scale_raw_material_ids' => [$materials['oil']->id]])->assertSessionHasNoErrors();
+    expect($quantity($materials['oil']))->toBe(0.12);
+
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($item->fresh(), $this->user, []);
+    $size(['net_volume' => 150, 'scale_raw_material_ids' => [$materials['oil']->id]])->assertSessionHasErrors('scale_raw_material_ids');
+    $size(['net_volume' => 150])->assertSessionHasNoErrors();
+    expect($quantity($materials['oil']))->toBe(0.12);
+
+    actingAs(newGuestUser($this));
+    $size(['net_volume' => 200])->assertForbidden();
+
+    actingAs($this->user);
+    $sourced = storeDevelopmentWithNewSkus($this, 1);
+    get(route('grp.product_developments.show', [$sourced->slug, 'tab' => 'costing']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('costing', null)->where('tabs.navigation', fn ($tabs) => !collect($tabs)->has('costing')));
+    patch(route('grp.models.product_development.costing.update', ['productDevelopment' => $sourced->id]), ['item_ids' => $sourced->items()->pluck('id')->all(), 'margin' => 60])->assertSessionHasErrors('item_ids');
+});
+
 test('HELP-5355 the all components in date is the latest expected delivery on the buyer\'s list, with the item setting it, or incomplete while an item has no date', function () {
     $row = fn (string $code, float $available, array $orders, float $onOrder = 0) => [
         'code' => $code, 'name' => $code.' name', 'required' => 100, 'available' => $available, 'on_order' => $onOrder, 'purchase_orders' => $orders,
@@ -4403,4 +4690,175 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
     MoveProductDevelopmentToNextStage::make()->action($productDevelopment->fresh(), $this->user);
     expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position())
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment->fresh()))->toBeNull();
+});
+
+test('the Compliance OK on every artwork counts as its final sign-off until something changes, and withdrawing it keeps it by hand', function () {
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
+    $item                          = $productDevelopment->items()->firstOrFail();
+    $sections                      = $productDevelopment->designSections()->get();
+    $label                         = $sections->firstWhere('needs_compliance_text', true);
+    $review                        = \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make();
+    $signOff                       = \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make();
+    $compliance                    = fn () => \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::signOffs($productDevelopment->fresh())['compliance'];
+    $isLocked                      = fn () => \App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds::isArtworkLocked($productDevelopment->fresh());
+    $complianceTask                = fn () => developmentTasks($productDevelopment)->first(fn ($task) => ($task->data['product_development_event'] ?? null) === CreateProductDevelopmentTask::SIGN_OFF_COMPLIANCE);
+    $approve                       = function ($section) use ($people, $item, $review) {
+        $artwork = uploadArtwork($section, $people['designer'], $item->id, null, false);
+        \App\Actions\Goods\ProductDevelopment\Design\GiveProductDevelopmentArtworkComplianceOk::make()->action($artwork->fresh(), $people['compliance']);
+        $review->action($artwork->fresh(), $people['approver'], ['operation' => 'approve']);
+    };
+
+    $productDevelopment->checklistItems()->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value, 'completed_at' => now()->subHour()]);
+    $productDevelopment->updateQuietly(['current_position' => ProductDevelopmentStageEnum::FINAL_APPROVAL->position()]);
+
+    $sections->each($approve);
+    expect($compliance()['user_id'])->toBe($people['compliance']->id)
+        ->and($compliance()['automatic'])->toBeTrue()
+        ->and($isLocked())->toBeFalse()
+        ->and($complianceTask()?->status->isOpen() ?? false)->toBeFalse();
+
+    $textItem = $productDevelopment->checklistItems()->where('role', 'compliance')->where('product_development_item_id', $item->id)->firstOrFail();
+    $textItem->update(['completed_at' => now()->addMinute()]);
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($compliance())->toBeNull()
+        ->and($complianceTask()->status->isOpen())->toBeTrue();
+    $textItem->update(['completed_at' => now()->subHour()]);
+
+    $item->tradeUnit->update(['name' => 'Renamed after the OK']);
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($compliance())->toBeNull();
+
+    $approve($label);
+    expect($compliance()['automatic'])->toBeTrue();
+
+    $changedBeforeApproval = uploadArtwork($label, $people['designer'], $item->id, null, false);
+    \App\Actions\Goods\ProductDevelopment\Design\GiveProductDevelopmentArtworkComplianceOk::make()->action($changedBeforeApproval->fresh(), $people['compliance']);
+    $item->tradeUnit->update(['net_weight' => 432]);
+    $review->action($changedBeforeApproval->fresh(), $people['approver'], ['operation' => 'approve']);
+    expect($compliance())->toBeNull();
+
+    $productDevelopment->fresh()->updateQuietly(['data' => [...$productDevelopment->fresh()->data, 'sign_off' => ['buyer' => ['user_id' => $people['buyer']->id, 'name' => 'Buyer', 'at' => now()->subMinute()->toIso8601String()]]]]);
+    $approve($label);
+    expect($compliance())->toBeNull()
+        ->and($isLocked())->toBeFalse();
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
+    expect($compliance()['automatic'])->toBeTrue();
+
+    $signOff->action($productDevelopment->fresh(), $people['compliance'], ['role' => 'compliance', 'operation' => 'withdraw']);
+    expect($complianceTask()->status->isOpen())->toBeTrue();
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($compliance())->toBeNull();
+
+    $productDevelopment->fresh()->updateQuietly(['data' => \Illuminate\Support\Arr::except($productDevelopment->fresh()->data, 'compliance_signs_by_hand')]);
+    $signOff->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
+    expect($compliance()['automatic'])->toBeTrue()
+        ->and($isLocked())->toBeTrue()
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))
+        ->toContain('Compliance signed off automatically, from its OK on every artwork', 'Compliance has to sign off again: something changed after its OK');
+});
+
+test('HELP-5377 a value is applied to all SKUs or the selected ones at once, one SKU is changed afterwards, and the activity log says so', function () {
+    $productDevelopment = storeDevelopmentWithNewSkus($this, 3);
+    $items              = $productDevelopment->items()->with('tradeUnit')->orderBy('id')->get();
+    $row                = fn (int $index, string $key) => $productDevelopment->checklistItems()->where('product_development_item_id', $items[$index]->id)->where('key', $key)->firstOrFail();
+    $code               = fn (int $index) => $items[$index]->tradeUnit->code;
+    $activity           = fn () => collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()));
+    $update             = route('grp.models.product_development.checklist_items.update', ['productDevelopment' => $productDevelopment->id]);
+
+    patch($update, ['changes' => [
+        ...array_map(fn (int $index) => ['id' => $row($index, 'trade_unit.gpsr_manufacturer')->id, 'operation' => 'save', 'value' => 'Ancient Wisdom Marketing Ltd'], [0, 1, 2]),
+        ...array_map(fn (int $index) => ['id' => $row($index, 'trade_unit.net_weight')->id, 'operation' => 'save', 'value' => 250], [0, 2]),
+    ]])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($items->map(fn ($item) => $item->tradeUnit->fresh()->gpsr_manufacturer)->all())->toBe(array_fill(0, 3, 'Ancient Wisdom Marketing Ltd'))
+        ->and($items->map(fn ($item) => $item->tradeUnit->fresh()->net_weight)->all())->toBe([250, null, 250])
+        ->and($row(1, 'trade_unit.net_weight')->state)->toBe(ProductDevelopmentChecklistItemStateEnum::MISSING)
+        ->and($row(2, 'trade_unit.net_weight')->completed_by_id)->toBe($this->user->id);
+
+    $setWeight = $activity()->first(fn (array $entry) => str_starts_with($entry['sentence'], 'Set Net weight on 2 SKUs'));
+    expect($setWeight)->not->toBeNull()
+        ->and(array_column($setWeight['changes'], 'label'))->toBe([$code(0), $code(2)])
+        ->and($activity()->pluck('sentence')->filter(fn (string $sentence) => str_contains($sentence, 'on 3 SKUs')))->toHaveCount(1);
+
+    UpdateProductDevelopmentChecklistItem::make()->action($row(2, 'trade_unit.net_weight'), $this->user, ['operation' => 'save', 'value' => 300]);
+    $changed = $activity()->first(fn (array $entry) => $entry['sentence'] === 'Set Net weight of '.$code(2));
+    expect($items->map(fn ($item) => $item->tradeUnit->fresh()->net_weight)->all())->toBe([250, null, 300])
+        ->and($changed['changes'][0]['old'])->toContain('250')
+        ->and($changed['changes'][0]['new'])->toContain('300');
+});
+
+test('HELP-5377 units per carton go to the supplier product of the selected SKUs only', function () {
+    $productDevelopment = developmentWithSupplier($this);
+    $item               = $productDevelopment->items->first();
+    LinkProductDevelopmentSupplierProduct::make()->action($item, $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
+    $rows = fn (string $key) => $productDevelopment->checklistItems()->where('product_development_item_id', $item->id)->where('key', $key)->firstOrFail();
+
+    App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems::make()->action($productDevelopment->fresh(), $this->user, ['changes' => [
+        ['id' => $rows('supplier_product.units_per_carton')->id, 'operation' => 'save', 'value' => 48],
+        ['id' => $rows('trade_unit.net_weight')->id, 'operation' => 'save', 'value' => 90],
+    ]]);
+
+    expect($item->fresh()->supplierProduct->units_per_carton)->toBe(48)
+        ->and($item->fresh()->tradeUnit->net_weight)->toBe(90)
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence'))->toContain('Set Units per carton of '.$item->tradeUnit->code);
+
+    App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems::make()->action($productDevelopment->fresh(), $this->user, ['changes' => [
+        ['id' => $rows('supplier_product.cost')->id, 'operation' => 'save', 'value' => 7.77],
+    ]]);
+    $sentences = fn ($viewer) => collect(GetProductDevelopmentActivity::run($productDevelopment->fresh(), viewer: $viewer))->pluck('sentence')->implode(' / ');
+    $designer  = newGuestUser($this);
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [['user_id' => $designer->id, 'role' => 'designer']]]);
+    expect((float) $item->fresh()->supplierProduct->cost)->toBe(7.77)
+        ->and($sentences(null))->toContain('Supplier cost')
+        ->and($sentences($designer->fresh()))->toContain('Units per carton')->not->toContain('Supplier cost');
+});
+
+test('HELP-5377 a field is marked not applicable for several SKUs with one reason, and a bulk save is all or nothing', function () {
+    $productDevelopment = storeDevelopmentWithNewSkus($this, 3);
+    $items              = $productDevelopment->items()->with('tradeUnit')->orderBy('id')->get();
+    $rows               = fn (string $key) => $productDevelopment->checklistItems()->whereNotNull('product_development_item_id')->where('key', $key)->orderBy('product_development_item_id')->get();
+    $update             = route('grp.models.product_development.checklist_items.update', ['productDevelopment' => $productDevelopment->id]);
+
+    patch($update, ['changes' => $rows('trade_unit.un_number')->map(fn ($row) => ['id' => $row->id, 'operation' => 'not_applicable', 'na_reason' => 'Not dangerous goods'])->all()])->assertSessionHasNoErrors();
+
+    expect($rows('trade_unit.un_number')->pluck('na_reason')->all())->toBe(array_fill(0, 3, 'Not dangerous goods'))
+        ->and($rows('trade_unit.un_number')->every(fn ($row) => $row->state === ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE))->toBeTrue()
+        ->and(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence')->filter(fn (string $sentence) => str_contains($sentence, 'not applicable on 3 SKUs')))->toHaveCount(1);
+
+    $weights = $rows('trade_unit.net_weight');
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100],
+        ['id' => $weights[1]->id, 'operation' => 'save', 'value' => 'heavy'],
+    ]])->assertSessionHasErrors('changes.1.value');
+    expect(session('errors')->first('changes.1.value'))->toStartWith($items[1]->tradeUnit->code.' · Net weight: ')
+        ->and($items[0]->tradeUnit->fresh()->net_weight)->toBeNull();
+
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 12.5],
+    ]])->assertSessionHasErrors('changes.0.value');
+    expect($items[0]->tradeUnit->fresh()->net_weight)->toBeNull();
+
+    $materials = $rows('trade_unit.materials');
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100],
+        ['id' => $materials[1]->id, 'operation' => 'save', 'value' => [['material' => 'Soy wax', 'percentage' => 150]]],
+    ]])->assertSessionHasErrors('changes.1.value');
+    expect($items[0]->tradeUnit->fresh()->net_weight)->toBeNull()
+        ->and($weights[0]->fresh()->state)->toBe(ProductDevelopmentChecklistItemStateEnum::MISSING);
+
+    UpdateProductDevelopmentChecklistItem::make()->action($materials[1]->fresh(), $this->user, ['operation' => 'save', 'value' => [['material' => 'Soy wax', 'percentage' => 100]]]);
+    expect(collect(GetProductDevelopmentActivity::run($productDevelopment->fresh()))->pluck('sentence')->filter(fn (string $sentence) => str_contains($sentence, 'Materials') && str_contains($sentence, $items[1]->tradeUnit->code)))->toHaveCount(1);
+
+    $other = storeDevelopmentWithNewSkus($this, 1);
+    patch($update, ['changes' => [['id' => $other->checklistItems()->where('key', 'trade_unit.net_weight')->value('id'), 'operation' => 'save', 'value' => 100]]])->assertSessionHasErrors('changes.0.id');
+
+    $agent = newAgentUser($this);
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [['user_id' => $agent->id, 'role' => 'agent']]]);
+    actingAs($agent);
+    patch($update, ['changes' => [
+        ['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100],
+        ['id' => $rows('trade_unit.gpsr_manufacturer')->first()->id, 'operation' => 'save', 'value' => 'Not theirs to fill in'],
+    ]])->assertForbidden();
+    patch($update, ['changes' => [['id' => $weights[0]->id, 'operation' => 'save', 'value' => 100]]])->assertRedirect();
+    expect($items[0]->tradeUnit->fresh()->net_weight)->toBe(100);
 });

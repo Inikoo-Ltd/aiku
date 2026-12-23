@@ -35,7 +35,11 @@ use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentArtworkPric
 use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier;
 use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionPrices;
 use App\Actions\Goods\ProductDevelopment\Design\StoreProductDevelopmentDesignSectionPurchaseOrder;
+use App\Actions\Goods\ProductDevelopment\Costing\ApproveProductDevelopmentCosting;
+use App\Actions\Goods\ProductDevelopment\Costing\UpdateProductDevelopmentCosting;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItem;
+use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemSize;
+use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItems;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemOnLabel;
 use App\Actions\Goods\ProductDevelopment\SetProductDevelopmentComplianceTemplate;
 use App\Actions\Goods\ProductDevelopment\LinkProductDevelopmentSupplierProduct;
@@ -277,6 +281,7 @@ use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItem;
 use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItemPacking;
 use App\Actions\Dispatching\DeliveryNoteItem\UpdateDeliveryNoteItemUnpack;
 use App\Actions\Dispatching\Printer\PrintShipmentLabel;
+use App\Actions\Dispatching\Shipment\CorrectShipmentTracking;
 use App\Actions\Dispatching\Shipment\DeleteShipment;
 use App\Actions\Dispatching\Shipment\DetachShipmentFromPalletReturn;
 use App\Actions\Dispatching\Shipment\UI\CreateShipmentInPalletReturnInFulfilment;
@@ -395,6 +400,7 @@ use App\Actions\Fulfilment\RecurringBill\UpdateRecurringBilling;
 use App\Actions\Fulfilment\RecurringBillTransaction\DeleteRecurringBillTransaction;
 use App\Actions\Fulfilment\RecurringBillTransaction\StoreRecurringBillTransaction;
 use App\Actions\Fulfilment\RecurringBillTransaction\UpdateRecurringBillTransaction;
+use App\Actions\Fulfilment\RentalAgreement\PublishRentalAgreementPrices;
 use App\Actions\Fulfilment\RentalAgreement\UpdateRentalAgreement;
 use App\Actions\Fulfilment\Space\StopSpaceRental;
 use App\Actions\Fulfilment\Space\StoreSpace;
@@ -1674,6 +1680,7 @@ Route::name('printing.')->prefix('printing/{shipment:id}')->group(function () {
 
 Route::prefix('rental-agreement/{rentalAgreement:id}')->group(function () {
     Route::patch('', UpdateRentalAgreement::class)->name('rental-agreement.update');
+    Route::patch('publish-prices', PublishRentalAgreementPrices::class)->name('rental-agreement.publish-prices');
 });
 
 Route::post('static-website-snapshot/{snapshot:id}/restore', App\Actions\Web\StaticWebsite\RestoreStaticWebsiteSnapshot::class)->name('static_website_snapshot.restore');
@@ -2569,6 +2576,7 @@ Route::post('website/{website:id}/break-cache', BreakWebsiteCache::class)->name(
 Route::post('website/{website:id}/redirect', StoreRedirectFromWebsite::class)->name('website.redirect.store')->withoutScopedBindings();
 
 Route::delete('/shipment/{shipment:id}', DeleteShipment::class)->name('shipment.delete');
+Route::patch('/shipment/{shipment:id}/tracking', CorrectShipmentTracking::class)->name('shipment.tracking.correct');
 Route::patch('snapshot/{snapshot:id}/update', UpdateSnapshot::class)->name('snapshot.update');
 
 Route::post('master-product-category/{masterProductCategory:id}/trade-units-for-creation', GetTradeUnitDataForMasterProductCreation::class)->name('master_product_category.product_creation_data')->withoutScopedBindings();
@@ -2602,6 +2610,9 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/files', UploadProductDevelopmentFiles::class)->name('files.upload')->withoutScopedBindings();
     Route::delete('brief-file/{productDevelopmentFile:id}', RemoveProductDevelopmentBriefFile::class)->name('brief_file.remove')->withoutScopedBindings();
     Route::patch('item/{productDevelopmentItem:id}/brief', UpdateProductDevelopmentItemBrief::class)->name('item.brief')->withoutScopedBindings();
+    Route::patch('item/{productDevelopmentItem:id}/size', UpdateProductDevelopmentItemSize::class)->name('item.size')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/costing', UpdateProductDevelopmentCosting::class)->name('costing.update')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/costing-approval', ApproveProductDevelopmentCosting::class)->name('costing.approval')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/sample', StoreProductDevelopmentSample::class)->name('item.sample.store')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/formulation', StoreProductDevelopmentFormulation::class)->name('item.formulation.store')->withoutScopedBindings();
     Route::patch('formulation/{productDevelopmentFormulation:id}', UpdateProductDevelopmentFormulation::class)->name('formulation.update')->withoutScopedBindings();
@@ -2625,6 +2636,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/comments', StoreProductDevelopmentComment::class)->name('comments.store')->withoutScopedBindings();
     Route::patch('stage/{productDevelopmentStage:id}/due-date', UpdateProductDevelopmentStageDueDate::class)->name('stage.due_date')->withoutScopedBindings();
     Route::post('checklist-item/{productDevelopmentChecklistItem:id}/factory-photo', UploadProductDevelopmentFactoryPhoto::class)->name('checklist_item.factory_photo')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/checklist-items', UpdateProductDevelopmentChecklistItems::class)->name('checklist_items.update')->withoutScopedBindings();
     Route::patch('checklist-item/{productDevelopmentChecklistItem:id}', UpdateProductDevelopmentChecklistItem::class)->name('checklist_item.update')->withoutScopedBindings();
     Route::patch('item/{productDevelopmentItem:id}/on-label', UpdateProductDevelopmentItemOnLabel::class)->name('item.on_label')->withoutScopedBindings();
     Route::patch('{productDevelopment:id}/compliance-template', SetProductDevelopmentComplianceTemplate::class)->name('compliance_template')->withoutScopedBindings();

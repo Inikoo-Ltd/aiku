@@ -650,6 +650,146 @@ describe('packing change guard', function () {
             ->and((float) $orgStock->value_in_locations)->toBe(35.0);
     });
 
+    test('the last purchase price follows a revaluation booked after a packing conversion, HELP-5380', function () {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+
+        $purchase    = OrgStockMovementTypeEnum::PURCHASE->value;
+        $audit       = OrgStockMovementTypeEnum::AUDIT->value;
+        $adjustment  = OrgStockMovementTypeEnum::ADJUSTMENT->value;
+        $uom         = OrgStockMovementReasonEnum::UOM;
+        $recount     = OrgStockMovementReasonEnum::RECOUNT;
+        $revaluation = OrgStockMovementReasonEnum::REVALUATION;
+
+        $steps = [
+            'purchase'                          => [20, ['type' => $purchase, 'quantity' => 120], ['cost_per_sku' => 2.5, 'org_amount' => 300], 120, 2.5],
+            'revaluation without a conversion'  => [18, ['type' => $adjustment, 'reason' => $revaluation, 'quantity' => 0], ['cost_per_sku' => 3], 120, 2.5],
+            'wrong conversion'                  => [15, ['type' => $audit, 'reason' => $uom, 'quantity' => -110, 'audited_quantity' => 10], [], 10, 30.0],
+            'recount back'                      => [14, ['type' => $audit, 'reason' => $recount, 'quantity' => 110, 'audited_quantity' => 120], [], 120, 30.0],
+            'revaluation after the conversion'  => [10, ['type' => $adjustment, 'reason' => $revaluation, 'quantity' => 0], ['cost_per_sku' => 2.8], 120, 2.8],
+            'conversion after the revaluation'  => [5, ['type' => $audit, 'reason' => $uom, 'quantity' => -60, 'audited_quantity' => 60], [], 60, 5.6],
+            'purchase after it all'             => [2, ['type' => $purchase, 'quantity' => 10], ['cost_per_sku' => 5, 'org_amount' => 50], 70, 5.0],
+        ];
+
+        $movements = [];
+        foreach ($steps as $step => [$daysAgo, $data, $fix]) {
+            $movements[$step] = StoreOrgStockMovement::make()->action($orgStock, $location, $data);
+            $movements[$step]->update(array_merge(['org_amount' => 0], $fix, ['date' => now()->subDays($daysAgo)]));
+        }
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+
+        foreach ($steps as $step => [$daysAgo, , , $quantity, $expectedPerSku]) {
+            $this->travelTo(now()->subDays($daysAgo), function () use ($orgStock, $movements, $step, $quantity, $expectedPerSku) {
+                \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+                expect(\App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make()->getLppPerSku($orgStock, now()))->toEqualWithDelta($expectedPerSku, 0.0001, $step)
+                    ->and((float) $orgStock->refresh()->lpp_per_sku)->toEqualWithDelta($expectedPerSku, 0.0001, $step)
+                    ->and((float) $movements[$step]->refresh()->running_lpp_value)->toEqualWithDelta($quantity * $expectedPerSku, 0.01, $step);
+            });
+        }
+    });
+
+    test('a conversion that reaches its last location after a revaluation is counted once, HELP-5380', function () {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $first  = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        $second = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $first, []);
+        StoreLocationOrgStock::make()->action($orgStock, $second, []);
+
+        $purchase    = ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 120];
+        $conversion  = ['type' => OrgStockMovementTypeEnum::AUDIT->value, 'reason' => OrgStockMovementReasonEnum::UOM, 'quantity' => -110, 'audited_quantity' => 10];
+        $revaluation = ['type' => OrgStockMovementTypeEnum::ADJUSTMENT->value, 'reason' => OrgStockMovementReasonEnum::REVALUATION, 'quantity' => 0];
+
+        foreach ([
+            [$first, $purchase, ['cost_per_sku' => 2.5, 'org_amount' => 300], 9],
+            [$second, $purchase, ['cost_per_sku' => 2.5, 'org_amount' => 300], 8],
+            [$first, $conversion, ['org_amount' => 0], 7],
+            [$first, $revaluation, ['org_amount' => 0, 'cost_per_sku' => 31], 5],
+            [$second, $conversion, ['org_amount' => 0], 3],
+        ] as [$location, $data, $fix, $daysAgo]) {
+            $lastMovement = StoreOrgStockMovement::make()->action($orgStock, $location, $data);
+            $lastMovement->update($fix + ['date' => now()->subDays($daysAgo)]);
+        }
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+        $calculator = \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make();
+        expect($calculator->getLppPerSku($orgStock, now()))->toEqualWithDelta(31.0, 0.0001)
+            ->and($calculator->getValuationPerSku($orgStock, now())['fifo'])->toEqualWithDelta(31.0, 0.0001)
+            ->and((float) $orgStock->refresh()->lpp_per_sku)->toEqualWithDelta(31.0, 0.0001)
+            ->and((float) $lastMovement->refresh()->running_lpp_value)->toEqualWithDelta(20 * 31.0, 0.01);
+    });
+
+    test('stock put back on an empty shelf is priced as of its own time, not the end of its day', function (array $laterThatDay, float $quantity, float $expectedPerSku) {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+
+        $yesterday = now()->subDay();
+        foreach ([
+            [['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 36], ['cost_per_sku' => 4.04, 'org_amount' => 145.44], now()->subDays(5)],
+            [['type' => OrgStockMovementTypeEnum::PICKED->value, 'quantity' => -36], ['org_amount' => -145.44], $yesterday->copy()->setTime(10, 39)],
+            [['type' => OrgStockMovementTypeEnum::CANCEL_PICKED->value, 'quantity' => 36], ['org_amount' => 145.44], $yesterday->copy()->setTime(10, 40)],
+            [...$laterThatDay, $yesterday->copy()->setTime(10, 41)],
+        ] as [$data, $fix, $date]) {
+            $lastMovement = StoreOrgStockMovement::make()->action($orgStock, $location, $data);
+            $lastMovement->update($fix + ['date' => $date]);
+        }
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+        expect(\App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::make()->getValuationPerSku($orgStock, now())['fifo'])->toEqualWithDelta($expectedPerSku, 0.000001)
+            ->and((float) $orgStock->refresh()->sku_value)->toEqualWithDelta($expectedPerSku, 0.000001)
+            ->and((float) $lastMovement->refresh()->running_fifo_value)->toEqualWithDelta($quantity * $expectedPerSku, 0.01);
+    })->with([
+        'a packing conversion a minute later' => [[['type' => OrgStockMovementTypeEnum::AUDIT->value, 'reason' => OrgStockMovementReasonEnum::UOM, 'quantity' => 3132, 'audited_quantity' => 3168], ['org_amount' => 0]], 3168, 145.44 / 3168],
+        'a purchase a minute later'           => [[['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 36], ['cost_per_sku' => 6.04, 'org_amount' => 217.44]], 72, 5.04],
+    ]);
+
+    test('stock moved to another location keeps its cost', function (int $moved) {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $orgStock->refresh()->unsetRelation('organisation');
+        $warehouse = createWarehouse();
+        $shelf     = StoreLocationOrgStock::make()->action($orgStock, StoreLocation::make()->action($warehouse, Location::factory()->definition()), []);
+        $elsewhere = StoreLocationOrgStock::make()->action($orgStock, StoreLocation::make()->action($warehouse, Location::factory()->definition()), []);
+        OrgStockMovement::where('org_stock_id', $orgStock->id)->update(['date' => now()->subDays(6)]);
+
+        foreach ([[1, 5], [2, 4]] as [$cost, $daysAgo]) {
+            StoreOrgStockMovement::make()->action($orgStock, $shelf->location, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 10])
+                ->update(['cost_per_sku' => $cost, 'org_amount' => 10 * $cost, 'date' => now()->subDays($daysAgo)]);
+        }
+
+        \App\Actions\Inventory\LocationOrgStock\MoveOrgStockToOtherLocation::make()->action($shelf->refresh(), $elsewhere->refresh(), ['quantity' => $moved]);
+        $arrival = OrgStockMovement::where('org_stock_id', $orgStock->id)->where('type', OrgStockMovementTypeEnum::LOCATION_TRANSFER)->where('quantity', '>', 0)->sole();
+
+        expect((float) $arrival->running_fifo_value)->toEqualWithDelta(30, 0.01);
+
+        \App\Actions\Inventory\OrgStockMovement\CalculateOrgStockMovementRunningValues::run($orgStock->id);
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockCurrentStockHistories::run($orgStock->id);
+
+        expect((float) $arrival->refresh()->running_fifo_value)->toEqualWithDelta(30, 0.01)
+            ->and((float) $orgStock->refresh()->sku_value)->toEqualWithDelta(1.5, 0.000001);
+
+        $dayTheOldPurchaseRanOut = (object) ['date' => now()->toDateString(), 'previous_fifo_per_sku' => 1.5, 'quantity_in_locations' => 10, 'previous_quantity' => 20, 'quantity_two_days_before' => 20];
+        \App\Actions\Inventory\OrgStock\UI\IndexOrgStockFifoChanges::make()->addReasons(collect([$dayTheOldPurchaseRanOut]), $orgStock);
+        expect($dayTheOldPurchaseRanOut->reasons)->toBe([['key' => 'older_purchase_ran_out']]);
+    })->with(['all of it' => 20, 'part of it' => 12]);
+
     test('staff who edit the organisation accounting revalue an sko from its page, others are refused, HELP-5221', function () {
         $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
 
@@ -697,6 +837,84 @@ describe('packing change guard', function () {
         \App\Actions\Inventory\OrgStock\SyncOrgStockTradeUnits::run($orgStock->refresh(), [$tradeUnit->id => ['quantity' => 2]], 'keep');
 
         expect((float) $locationOrgStock->refresh()->quantity)->toBe(30.0);
+    });
+
+    test('a sold out sko keeps its price per unit when its packing changes, HELP-5366', function (?float $purchaseCost, ?float $supplierUnitCost, int $from, int $to, float $expectedPerSku, int $expectedConversions) {
+        $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
+
+        $orgStock  = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+        $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => $from]]);
+        $location = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        StoreLocationOrgStock::make()->action($orgStock, $location, []);
+
+        if ($purchaseCost) {
+            StoreOrgStockMovement::make()->action($orgStock, $location, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 10])
+                ->update(['cost_per_sku' => $purchaseCost, 'org_amount' => 10 * $purchaseCost, 'date' => now()->subDays(5)]);
+            StoreOrgStockMovement::make()->action($orgStock, $location, ['type' => OrgStockMovementTypeEnum::PICKED->value, 'quantity' => -10])
+                ->update(['date' => now()->subDays(4)]);
+        }
+        $orgStock->refresh()->unsetRelation('organisation');
+        $orgStock->updateQuietly(['packed_in' => $from, 'sku_value' => 12, 'lpp_per_sku' => 12]);
+
+        if ($supplierUnitCost) {
+            $supplierProduct = (new \App\Models\SupplyChain\SupplierProduct())->forceFill(['cost' => $supplierUnitCost, 'extra_costs' => 0, 'is_available' => true])->setRelation('currency', $this->organisation->currency);
+            $orgStock->setRelation('orgSupplierProducts', collect([
+                (new \App\Models\Procurement\OrgSupplierProduct())->forceFill(['is_available' => true])->setRelation('supplierProduct', $supplierProduct)->setRelation('pivot', (object) ['status' => true]),
+            ]));
+        }
+
+        if ($purchaseCost) {
+            $location->delete();
+        }
+
+        \App\Actions\Inventory\OrgStock\SyncOrgStockTradeUnits::run($orgStock, [$tradeUnit->id => ['quantity' => $to]], 'keep');
+        \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::run($orgStock->refresh());
+
+        expect((float) $orgStock->refresh()->sku_value)->toEqualWithDelta($expectedPerSku, 0.0001)
+            ->and((float) $orgStock->lpp_per_sku)->toEqualWithDelta($expectedPerSku, 0.0001)
+            ->and((float) $orgStock->locationOrgStocks()->sum('quantity'))->toBe(0.0)
+            ->and(OrgStockMovement::where('org_stock_id', $orgStock->id)->where('reason', 'uom')->count())->toBe($expectedConversions);
+
+        if ($purchaseCost) {
+            $location->restore();
+            StoreOrgStockMovement::make()->action($orgStock, $location, ['type' => OrgStockMovementTypeEnum::PURCHASE->value, 'quantity' => 5])
+                ->update(['cost_per_sku' => 7.5, 'org_amount' => 37.5]);
+            \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue::run($orgStock->refresh());
+
+            expect((float) $orgStock->refresh()->sku_value)->toEqualWithDelta(7.5, 0.0001);
+        }
+    })->with([
+        'box to single'                                      => [12, null, 6, 1, 2, 1],
+        'single to box'                                      => [12, 11, 1, 6, 72, 1],
+        'more than ten times bigger, with a supplier price'  => [12, 12, 1, 25, 300, 1],
+        'already priced as the new pack'                     => [12, 2, 1, 6, 12, 0],
+        'already priced as the new pack, only twice as big'   => [12, 6, 1, 2, 12, 0],
+        'never purchased, only the value brought over'       => [null, null, 6, 1, 2, 0],
+    ]);
+
+    test('a sold out sko converts its price although another organisation kept its counts in the same change, HELP-5366', function () {
+        $stock     = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
+        $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+        $stock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 6]]);
+
+        $stocked = StoreOrgStock::make()->action($this->organisation, $stock);
+        $soldOut = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $soldOut->updateQuietly(['stock_id' => $stock->id]);
+
+        foreach ([$stocked, $soldOut] as $orgStock) {
+            $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 6]]);
+            $orgStock->updateQuietly(['packed_in' => 6, 'sku_value' => 12]);
+        }
+        $locationOrgStock = StoreLocationOrgStock::make()->action($stocked, StoreLocation::make()->action(createWarehouse(), Location::factory()->definition()), []);
+        UpdateLocationOrgStock::make()->action($locationOrgStock, ['quantity' => 5]);
+        $stocked->updateQuietly(['sku_value' => 12]);
+
+        UpdateStock::make()->handle($stock->refresh(), ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]], 'stock_strategy' => 'keep']);
+
+        expect((float) $soldOut->refresh()->sku_value)->toEqualWithDelta(2, 0.0001)
+            ->and((float) $stocked->refresh()->sku_value)->toBe(12.0)
+            ->and((float) $locationOrgStock->refresh()->quantity)->toBe(5.0);
     });
 
     test('group composition change asks the same question for every stocked warehouse and converts its counts', function () {

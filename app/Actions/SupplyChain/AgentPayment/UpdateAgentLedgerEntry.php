@@ -137,7 +137,7 @@ class UpdateAgentLedgerEntry extends OrgAction
 
         return $agentOrganisationId !== null
             && !$this->agentPayment->isRecordedByClient()
-            && $request->user()->authTo("procurement.$agentOrganisationId.edit");
+            && $request->user()->authTo("accounting.$agentOrganisationId.edit");
     }
 
     public function asController(AgentPayment $agentPayment, ActionRequest $request): AgentPayment

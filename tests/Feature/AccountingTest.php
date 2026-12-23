@@ -2208,8 +2208,45 @@ test('export isdoc invoice', function () {
     $invoice->update([
         'uuid' => Str::uuid(),
     ]);
-    $result = ISDocInvoice::run($invoice);
-    expect($result)->toStartWith('<?xml');
+    $customer = $invoice->customer;
+    $customer->updateQuietly(['contact_name' => 'Jana Kontaktna']);
+    $customer->taxNumber ?? $customer->taxNumber()->create(['number' => '2021965990', 'country_code' => 'SK']);
+
+    DB::listen(fn () => gc_collect_cycles());
+    $result = ISDocInvoice::run($invoice->fresh());
+
+    $document = new DOMDocument();
+    $document->loadXML($result);
+    $xpath = new DOMXPath($document);
+    $xpath->registerNamespace('i', 'http://isdoc.cz/namespace/2013');
+    $children   = fn (string $path) => array_map(fn (DOMNode $node) => $node->localName, iterator_to_array($xpath->query($path.'/*')));
+    $lineTotals = array_map(fn (DOMNode $node) => (float) $node->textContent, iterator_to_array($xpath->query('/i:Invoice/i:InvoiceLines/i:InvoiceLine/i:LineExtensionAmountTaxInclusive')));
+
+    expect($result)->toStartWith('<?xml')
+        ->and($children('/i:Invoice/i:AccountingCustomerParty/i:Party'))->toBe(['PartyIdentification', 'PartyName', 'PostalAddress', 'PartyTaxScheme', 'Contact'])
+        ->and($children('/i:Invoice/i:LegalMonetaryTotal'))->toBe([
+            'TaxExclusiveAmount',
+            'TaxInclusiveAmount',
+            'AlreadyClaimedTaxExclusiveAmount',
+            'AlreadyClaimedTaxInclusiveAmount',
+            'DifferenceTaxExclusiveAmount',
+            'DifferenceTaxInclusiveAmount',
+            'PaidDepositsAmount',
+            'PayableAmount',
+        ])
+        ->and($children('/i:Invoice/i:TaxTotal'))->toContain('TaxAmount')
+        ->and(round((float) $xpath->evaluate('string(/i:Invoice/i:LegalMonetaryTotal/i:TaxInclusiveAmount)'), 4))->toBe(round(array_sum($lineTotals), 4))
+        ->and((float) $xpath->evaluate('string(/i:Invoice/i:LegalMonetaryTotal/i:TaxExclusiveAmount)'))->toBe((float) $invoice->net_amount)
+        ->and((float) $xpath->evaluate('string(/i:Invoice/i:TaxTotal/i:TaxAmount)'))->toBe((float) $invoice->tax_amount);
+
+    $number = new ReflectionMethod(ISDocInvoice::class, 'number');
+
+    expect((string) $number->invoke(new ISDocInvoice(), '18.60'))->toBe('18.60')
+        ->and((string) $number->invoke(new ISDocInvoice(), -3.72))->toBe('-3.72')
+        ->and(fn () => $number->invoke(new ISDocInvoice(), null))->toThrow(UnexpectedValueException::class)
+        ->and(fn () => $number->invoke(new ISDocInvoice(), ''))->toThrow(UnexpectedValueException::class)
+        ->and(fn () => $number->invoke(new ISDocInvoice(), 0.00005))->toThrow(UnexpectedValueException::class)
+        ->and(fn () => $number->invoke(new ISDocInvoice(), '+5.00'))->toThrow(UnexpectedValueException::class);
 });
 
 test('export omega invoice', function () {

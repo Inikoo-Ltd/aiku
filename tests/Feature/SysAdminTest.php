@@ -311,6 +311,33 @@ test('set organisation google key', function (Organisation $organisation) {
     ])->assertSuccessful();
 })->depends('create organisation by command');
 
+test('connecting Google Drive keeps every other setting of the organisation', function (Organisation $organisation) {
+    $organisation = $organisation->fresh();
+    $others       = ['ui' => ['name' => 'Kept name'], 'orders' => ['hold_until_shipping_paid' => true]];
+    $organisation->update(['settings' => $others]);
+
+    $this->artisan('org:set-google-key', [
+        'organisation'               => $organisation->slug,
+        'google_cloud_client_id'     => 'client-id',
+        'google_cloud_client_secret' => 'client-secret',
+        'google_drive_folder_key'    => 'folder-key'
+    ])->assertSuccessful();
+
+    $organisation = $organisation->fresh();
+    $callback     = App\Actions\Helpers\GoogleDrive\CallbackClientGoogleDrive::make();
+    (fn () => $this->storeGoogleDriveToken($organisation, ['access_token' => 'new-token', 'refresh_token' => 'refresh']))->call($callback);
+
+    expect($organisation->fresh()->settings)->toEqual([
+        ...$others,
+        'google' => [
+            'id'     => 'client-id',
+            'secret' => 'client-secret',
+            'drive'  => ['folder' => 'folder-key'],
+            'token'  => ['access_token' => 'new-token', 'refresh_token' => 'refresh'],
+        ],
+    ]);
+})->depends('create organisation by command');
+
 test('update organisation logo', function (Organisation $organisation) {
     Storage::fake('public');
 

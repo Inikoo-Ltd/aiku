@@ -12,11 +12,11 @@ import { faCopy } from "@fal"
 import { faTrash as farTrash } from "@far"
 import { faSpinnerThird } from "@fad"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { ref, inject } from "vue"
+import { ref } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Popover from "@/Components/Popover.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { layoutStructure } from "@/Composables/useLayoutStructure"
+import { useLocaleStore } from "@/Stores/locale"
 import EmptyState from "@/Components/Utils/EmptyState.vue"
 import { get } from 'lodash-es'
 import { Switch } from '@headlessui/vue'
@@ -39,12 +39,16 @@ const props = defineProps<{
         physical_goods: {}
         rentals: {}
         services: {}
+        currency: {
+            code: string
+            symbol: string
+        }
     }
 }>()
 
 const bulkData = ref([])
 const bulkDiscInput = ref(0)
-const currency = (inject('layout', layoutStructure))?.group?.currency
+const locale = useLocaleStore()
 
 
 const onSelectAllRows = (input) => {
@@ -106,7 +110,7 @@ const showAll = () => {
         <div v-if="blueprint.checkbox" class="flex items-center gap-x-3">
             <div @click="() => showEdited()"
                 class="text-base leading-none font-medium cursor-pointer select-none"
-                :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'text-gray-400' : 'text-indigo-500'"
+                :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'text-gray-400' : 'text-[var(--app-accent)]'"
             >
                 Modified
             </div>
@@ -115,12 +119,12 @@ const showAll = () => {
                 :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? '' : ''"
                 class="pr-1 relative inline-flex h-5 aspect-[2/1] shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors bg-white ring-1 ring-slate-300 duration-200 shadow ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-opacity-75"
             >
-                <span aria-hidden="true" :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'translate-x-5 bg-indigo-500' : 'translate-x-0 bg-slate-300'"
+                <span aria-hidden="true" :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'translate-x-5 bg-[var(--app-accent)]' : 'translate-x-0 bg-slate-300'"
                     class="pointer-events-none inline-block h-full w-1/2 transform rounded-full  shadow-lg ring-0 transition duration-200 ease-in-out" />
             </Switch>
             <div @click="() => showAll()"
                 class="text-base leading-none font-medium cursor-pointer select-none"
-                :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'text-indigo-500' : ' text-gray-400'"
+                :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'text-[var(--app-accent)]' : ' text-gray-400'"
             >
                 Show All
             </div>
@@ -164,7 +168,7 @@ const showAll = () => {
                         <tr>
                             <th  v-if="blueprint.checkbox" scope="col" class="px-3 py-4  pr-3 text-left text-sm font-semibold flex justify-center">
                                 <input type="checkbox"
-                                    class="h-6 w-6 rounded cursor-pointer border-gray-300 hover:border-indigo-500 text-indigo-600 focus:ring-gray-600"
+                                    class="h-6 w-6 rounded cursor-pointer border-gray-300 hover:border-[var(--app-accent)] text-[var(--app-accent)] focus:ring-gray-600"
                                     :checked="form[fieldName][blueprint.key].length && (bulkData.length == form[fieldName][blueprint.key].length)"
                                     @change="onSelectAllRows" />
                             </th>
@@ -177,11 +181,11 @@ const showAll = () => {
 
                     <tbody class="divide-y divide-gray-200 bg-white">
                         <tr v-for="(itemData, index) in form[fieldName][blueprint.key]" :key="itemData.email"
-                        :class="[itemData.agreed_price == initalForm[fieldName][blueprint.key][index]['agreed_price'] ? 'bg-white' : 'bg-indigo-100']">                      
+                        :class="[itemData.agreed_price == initalForm[fieldName][blueprint.key][index]['agreed_price'] ? 'bg-white' : 'bg-[var(--app-accent-soft)]']">                      
                             <!-- Column: Selector -->
                             <td  v-if="blueprint.checkbox" class="whitespace-nowrap px-3 py-4 text-sm  text-center w-20">
                                 <input type="checkbox" :id="itemData.id" :value="itemData.id" v-model="bulkData"
-                                    class="h-6 w-6 rounded cursor-pointer border-gray-300 hover:border-indigo-500 text-indigo-600 focus:ring-gray-600" />
+                                    class="h-6 w-6 rounded cursor-pointer border-gray-300 hover:border-[var(--app-accent)] text-[var(--app-accent)] focus:ring-gray-600" />
                             </td>
                             <td v-for="column in props.blueprint.column" :key="column.key"
                                 :class="`whitespace-nowrap px-3 py-4 text-sm ${column.class}`">
@@ -191,7 +195,7 @@ const showAll = () => {
                                 </div>
 
                                 <div v-if="column.type == 'price'">
-                                    {{ `${currency?.symbol} ${itemData[column.key]}` }}
+                                    {{ locale.currencyFormat(fieldData?.currency.code, itemData[column.key]) }}
                                 </div>
 
                                 <div v-else-if="column.type == 'name'">
@@ -207,7 +211,7 @@ const showAll = () => {
                                         @input="(value) => column?.propsOptions?.onChange(value, column, itemData)">
                                         <template #prefix>
                                             <div class="flex justify-center items-center pl-2">
-                                                {{ `${currency?.symbol}` }}
+                                                {{ fieldData?.currency.symbol }}
                                             </div>
                                         </template>
                                     </PureInputNumber>

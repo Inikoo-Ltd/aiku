@@ -25,6 +25,8 @@ import { ctrans } from "@/Composables/useTrans";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 
+Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
+
 const MyPreset = definePreset(Aura, {
   semantic: {
     primary: {

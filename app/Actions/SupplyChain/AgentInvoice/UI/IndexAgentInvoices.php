@@ -12,7 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\AgentInvoice\StoreAgentInvoice;
 use App\Actions\SupplyChain\AgentPayment\UI\ShowAgentAccountingDashboard;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\AgentInvoice;
@@ -29,7 +29,7 @@ use Lorisleiva\Actions\ActionRequest;
 class IndexAgentInvoices extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingAuthorisation;
 
     public const array FILTERS = ['balance_due', 'paid', 'at_agent'];
 

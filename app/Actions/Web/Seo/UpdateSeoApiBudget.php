@@ -9,6 +9,7 @@ namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\SysAdmin\Group;
 use App\Services\SeoApi\SeoApiBudget;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateSeoApiBudget extends OrgAction
 {
     use WithShopPpcPermissions;
+    use WithSettingsHistory;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -34,7 +36,7 @@ class UpdateSeoApiBudget extends OrgAction
     {
         $settings = $group->settings ?? [];
         data_set($settings, SeoApiBudget::SETTING, round($budget, 2));
-        $group->update(['settings' => $settings]);
+        $this->updateSettings($group, $settings);
 
         return $group;
     }

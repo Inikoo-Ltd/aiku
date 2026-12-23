@@ -15,6 +15,7 @@ use App\Models\Helpers\SerialReference;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
+use App\Models\Traits\HasHistory;
 use App\Models\Traits\InShop;
 use App\Models\Web\Website;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use OwenIt\Auditing\Contracts\Auditable;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 
@@ -64,11 +66,12 @@ use Spatie\Sluggable\SlugOptions;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Fulfilment withoutTrashed()
  * @mixin \Eloquent
  */
-class Fulfilment extends Model
+class Fulfilment extends Model implements Auditable
 {
     use SoftDeletes;
     use HasSlug;
     use InShop;
+    use HasHistory;
 
     protected $casts = [
         'data'     => 'array',
@@ -81,6 +84,11 @@ class Fulfilment extends Model
     ];
 
     protected $guarded = [];
+
+    /**
+     * Nothing is audited by itself: only changes to the settings are recorded, by the action that saves them.
+     */
+    protected array $auditEvents = [];
 
     public function getRouteKeyName(): string
     {

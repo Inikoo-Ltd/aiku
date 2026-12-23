@@ -93,7 +93,10 @@ class DeleteAgentPayment extends OrgAction
 
         $agentOrganisationId = $agentPayment->agent?->organisation_id;
 
-        return $agentOrganisationId !== null && $user->authTo("procurement.$agentOrganisationId.edit");
+        $isOrderOrContainerCost = !$agentPayment->type->isMoneyIn() && ($agentPayment->purchase_order_id || $agentPayment->stock_delivery_id);
+
+        return $agentOrganisationId !== null
+            && $user->authTo(["accounting.$agentOrganisationId.edit", ...($isOrderOrContainerCost ? ["procurement.$agentOrganisationId.edit"] : [])]);
     }
 
     public function asController(AgentPayment $agentPayment, ActionRequest $request): AgentPayment

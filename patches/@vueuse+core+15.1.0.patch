@@ -1,0 +1,23 @@
+diff --git a/node_modules/@vueuse/core/dist/index.js b/node_modules/@vueuse/core/dist/index.js
+index 9d422ce..686c46b 100644
+--- a/node_modules/@vueuse/core/dist/index.js
++++ b/node_modules/@vueuse/core/dist/index.js
+@@ -255,17 +255,8 @@ function onClickOutside(target, handler, options = {}) {
+ 		}
+ 		handler(event);
+ 	};
+-	let isProcessingClick = false;
+ 	const cleanup = [
+-		useEventListener(window, "click", (event) => {
+-			if (!isProcessingClick) {
+-				isProcessingClick = true;
+-				setTimeout(() => {
+-					isProcessingClick = false;
+-				}, 0);
+-				listener(event);
+-			}
+-		}, {
++		useEventListener(window, "click", listener, {
+ 			passive: true,
+ 			capture
+ 		}),

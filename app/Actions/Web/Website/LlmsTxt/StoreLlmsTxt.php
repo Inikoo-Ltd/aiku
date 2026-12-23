@@ -56,16 +56,14 @@ class StoreLlmsTxt extends OrgAction
             'uploaded_at'     => now(),
         ]);
 
-        $website->update([
-            'settings' => array_merge($website->settings ?? [], [
-                'llms_txt' => [
-                    'filename'     => $filename,
-                    'uploaded_at'  => now()->toISOString(),
-                    'file_size'    => $fileSize,
-                    'use_fallback' => $modelData['use_fallback'] ?? true,
-                ]
-            ])
-        ]);
+        $this->updateSettings($website, array_merge($website->settings ?? [], [
+            'llms_txt' => [
+                'filename'     => $filename,
+                'uploaded_at'  => now()->toISOString(),
+                'file_size'    => $fileSize,
+                'use_fallback' => $modelData['use_fallback'] ?? true,
+            ]
+        ]));
 
         return $llmsTxt;
     }

@@ -266,7 +266,7 @@ class EditMasterProduct extends OrgAction
                 'value'       => $majorCurrencies
                     ->map(fn (string $currencyCode) => ($costs[$currencyCode] ?? null) !== null ? Number::currency($costs[$currencyCode], $currencyCode, 'en') : '-')
                     ->join(' · ') ?: '-',
-                'information' => __('What one outer costs us. For each organisation that stocks it: its last purchase price per SKO, divided by the units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by how many outers each one has available, so the organisations holding the stock set the cost. With no stock anywhere it is a plain average.'),
+                'information' => __('What one outer costs us. Every organisation selling it counts at its own cost: its stock value (FIFO, with freight and duty), or its last purchase price, or the current supplier cost. They are averaged by their sales of the product to outside customers in the last 12 months, or by all their sales when it sells little. A cost above the price and over 3 times the cheapest organisation is left out as a packing mix-up.'),
             ];
         }
 

@@ -25,7 +25,7 @@ trait WithPreferredShipperResolver
     private const int BOX_WEIGHT_ALLOWANCE = 500;
 
     /**
-     * @return array{locked_shipper_id: int|null, preferred_shipper_id: int|null, locked_by: string|null, locked_scope: string|null, preferred_shipper: array|null, unconfirmed_shipping_order: string|null, shipments_locked: bool, tracking_channel: string|null, can_override_lock: bool}
+     * @return array{locked_shipper_id: int|null, preferred_shipper_id: int|null, locked_by: string|null, locked_scope: string|null, preferred_shipper: array|null, unconfirmed_shipping_order: string|null, shipments_locked: bool, can_correct_tracking: bool, can_tracking_follow: bool, tracking_channel: string|null, can_override_lock: bool}
      */
     public function getShipperDirective(DeliveryNote $deliveryNote): array
     {
@@ -33,6 +33,8 @@ trait WithPreferredShipperResolver
             ...$this->getShipperChoiceDirective($deliveryNote),
             'unconfirmed_shipping_order' => $this->findOrderWithUnconfirmedShipping($deliveryNote)?->reference,
             'shipments_locked'           => $deliveryNote->areShipmentsLocked(),
+            'can_correct_tracking'       => $deliveryNote->canCorrectTracking(),
+            'can_tracking_follow'        => $deliveryNote->canTrackingFollow(),
             'tracking_channel'           => $this->trackingChannel($deliveryNote),
             'can_override_lock'          => request()->user() instanceof User && $deliveryNote->canOverrideShipperRuleBy(request()->user()),
         ];

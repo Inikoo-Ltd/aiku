@@ -11784,3 +11784,125 @@ test('customer services change the box of an order already in the warehouse, to 
         ->and($order->refresh()->packaging_id)->toBe($fixture['large']->id)
         ->and($boxLines())->toBe([$fixture['large']->org_stock_id]);
 });
+
+function dispatchedNoteWithTracking($ctx, string $tracking): DeliveryNote
+{
+    [$deliveryNote] = finalisedDeliveryNote($ctx);
+    $deliveryNote->shipments->first()->update(['tracking' => $tracking, 'trackings' => [$tracking]]);
+
+    return \App\Actions\Dispatching\DeliveryNote\UpdateState\DispatchDeliveryNote::make()->action($deliveryNote->refresh());
+}
+
+test('staff cannot type a filler as the tracking number of a manual shipper, HELP-5383', function (string $filler) {
+    $deliveryNote = deliveryNoteForShipping($this);
+    $shipper      = StoreShipper::make()->action($this->organisation, ['code' => 'FT'.Str::random(4), 'name' => 'Pallets', 'trade_as' => 'pallets']);
+    request()->setUserResolver(fn () => $this->adminGuest->getUser());
+
+    try {
+        expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => $filler]))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, 'enter the real tracking number')
+            ->and($deliveryNote->shipments()->count())->toBe(0);
+    } finally {
+        request()->setUserResolver(fn () => null);
+    }
+})->with(['0', '00', '1', 'n/a', '.', '111111', 'jjjj', 'DHL', '0000 0000', '1234', '123456', 'None', '']);
+
+test('staff can say the number follows or describe our own transport, HELP-5383', function (string $tracking) {
+    $deliveryNote = deliveryNoteForShipping($this);
+    $shipper      = StoreShipper::make()->action($this->organisation, ['code' => 'FO'.Str::random(4), 'name' => 'Pallets', 'trade_as' => 'pallets']);
+    request()->setUserResolver(fn () => $this->adminGuest->getUser());
+
+    try {
+        expect(StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => $tracking])->tracking)->toBe($tracking);
+    } finally {
+        request()->setUserResolver(fn () => null);
+    }
+})->with(['Number to follow', 'SK Trailer', '1550 3948 5504 20Z']);
+
+test('the carrier and tracking of a dispatched note are corrected in place and emailed to the customer once, HELP-5383', function () {
+    $deliveryNote = dispatchedNoteWithTracking($this, '1');
+    $shipment     = $deliveryNote->shipments->first();
+    $shipment->update(['cost' => 12.5]);
+    $carrier      = StoreShipper::make()->action($this->organisation, ['code' => 'RC'.Str::random(4), 'name' => 'Real Carrier', 'trade_as' => 'Real']);
+    $order        = $deliveryNote->orders->first();
+    $correct      = fn (array $data) => $this->patchJson(route('grp.models.shipment.tracking.correct', $shipment->id), $data);
+
+    actingAs($this->adminGuest->getUser());
+    Queue::fake();
+
+    $correct(['shipper_id' => $carrier->id, 'tracking' => '0'])->assertUnprocessable()->assertJsonValidationErrors('tracking_number');
+    \App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer::assertNotPushed();
+
+    $correct(['shipper_id' => $carrier->id, 'tracking' => ' NL-778812 '])->assertSuccessful();
+    $correct(['shipper_id' => $carrier->id, 'tracking' => 'NL-778812'])->assertSuccessful();
+
+    $shipment->refresh();
+    expect($shipment->tracking)->toBe('NL-778812')
+        ->and($shipment->trackings)->toBe(['NL-778812'])
+        ->and($shipment->shipper_id)->toBe($carrier->id)
+        ->and($shipment->trade_as)->toBe('Real')
+        ->and((float) $shipment->cost)->toBe(12.5)
+        ->and($deliveryNote->refresh()->tracking_number)->toBe('NL-778812')
+        ->and($deliveryNote->state)->toBe(DeliveryNoteStateEnum::DISPATCHED)
+        ->and($order->refresh()->tracking_number)->toBe('NL-778812');
+
+    $audit = $deliveryNote->audits()->where('event', 'tracking_corrected')->sole();
+    expect($audit->old_values['tracking'])->toBe('1')
+        ->and($audit->new_values)->toMatchArray(['shipper' => 'Real Carrier', 'tracking' => 'NL-778812']);
+
+    \App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer::assertPushed(1);
+    \App\Actions\Comms\Email\SendDispatchedOrderEmailToSubscribers::assertNotPushed();
+});
+
+test('a number to follow is shown to the customer in their language and without a tracking link, HELP-5383', function () {
+    $shipment = dispatchedNoteWithTracking($this, \App\Models\Dispatching\Shipment::NUMBER_TO_FOLLOW)->shipments->first();
+    $shipment->shipper->update(['tracking_url' => 'https://carrier.example.com']);
+    $locale = app()->getLocale();
+    app()->setLocale('de');
+
+    try {
+        expect(\App\Http\Resources\Dispatching\RetinaShipmentsResource::make($shipment->load('shipper'))->resolve())
+            ->toMatchArray(['tracking' => 'Nummer folgt', 'trackings' => ['Nummer folgt'], 'shipper_url' => null]);
+    } finally {
+        app()->setLocale($locale);
+    }
+});
+
+test('correcting a replacement emails the replacement notice, HELP-5383', function () {
+    $deliveryNote = dispatchedNoteWithTracking($this, '1');
+    $deliveryNote->updateQuietly(['type' => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum::REPLACEMENT]);
+    $shipment = $deliveryNote->shipments->first();
+
+    actingAs($this->adminGuest->getUser());
+    Queue::fake();
+    $this->patchJson(route('grp.models.shipment.tracking.correct', $shipment->id), ['shipper_id' => $shipment->shipper_id, 'tracking' => 'NL-778813'])->assertSuccessful();
+
+    \App\Actions\Comms\Email\SendDispatchedReplacementOrderEmailToCustomer::assertPushed(1);
+    \App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer::assertNotPushed();
+});
+
+test('tracking is not corrected before dispatch, on a carrier label, or by someone who cannot ship the note, HELP-5383', function () {
+    $deliveryNote = dispatchedNoteWithTracking($this, 'TRK9001');
+    $shipment     = $deliveryNote->shipments->first();
+    $user         = $this->adminGuest->getUser();
+    $correct      = fn () => $this->patchJson(route('grp.models.shipment.tracking.correct', $shipment->id), ['shipper_id' => $shipment->shipper_id, 'tracking' => 'TRK9002']);
+
+    actingAs($user);
+    Queue::fake();
+
+    $deliveryNote->updateQuietly(['state' => DeliveryNoteStateEnum::FINALISED]);
+    $correct()->assertUnprocessable();
+    $deliveryNote->updateQuietly(['state' => DeliveryNoteStateEnum::DISPATCHED]);
+
+    $shipment->update(['combined_label_url' => 'https://example.com/label.pdf']);
+    $correct()->assertUnprocessable();
+    $shipment->update(['combined_label_url' => null]);
+
+    $originalRoles = $user->roles->pluck('name')->toArray();
+    actingAsUserWithRoles($user, []);
+    $correct()->assertForbidden();
+    actingAsUserWithRoles($user, $originalRoles);
+
+    expect($shipment->refresh()->tracking)->toBe('TRK9001');
+    \App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer::assertNotPushed();
+});

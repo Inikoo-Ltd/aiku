@@ -14,6 +14,7 @@ import StaticWebsiteShowcase from "@/Components/Showcases/Org/StaticWebsiteShowc
 import TableStaticWebpages from "@/Components/Tables/Grp/Org/Web/TableStaticWebpages.vue"
 import TableStaticWebsiteComponents from "@/Components/Tables/Grp/Org/Web/TableStaticWebsiteComponents.vue"
 import TableStaticWebsiteSnapshots from "@/Components/Tables/Grp/Org/Web/TableStaticWebsiteSnapshots.vue"
+import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import { useCurrentTab, useTabChange } from "@/Composables/tab-change"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
@@ -38,6 +39,7 @@ const props = defineProps<{
     webpages?: object
     components?: object
     snapshots?: object
+    history?: object
 }>()
 
 const currentTab = useCurrentTab(props.tabs.current)
@@ -47,6 +49,7 @@ const tabComponent = computed(() => ({
     webpages: TableStaticWebpages,
     components: TableStaticWebsiteComponents,
     snapshots: TableStaticWebsiteSnapshots,
+    history: TableHistories,
 }[currentTab.value]))
 </script>
 

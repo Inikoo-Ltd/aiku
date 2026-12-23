@@ -9,6 +9,7 @@
 namespace App\Actions\Chat;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -22,6 +23,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateGroupChatCarrierDomains extends OrgAction
 {
     use WithChatAgentAuthorisation;
+    use WithSettingsHistory;
 
     public function authorize(ActionRequest $request): bool
     {
@@ -80,7 +82,7 @@ class UpdateGroupChatCarrierDomains extends OrgAction
     {
         $settings = $group->settings ?? [];
         data_set($settings, 'chat.carrier_domains', self::parse((string) ($modelData['domains'] ?? ''))['domains']);
-        $group->update(['settings' => $settings]);
+        $this->updateSettings($group, $settings);
 
         return $group;
     }

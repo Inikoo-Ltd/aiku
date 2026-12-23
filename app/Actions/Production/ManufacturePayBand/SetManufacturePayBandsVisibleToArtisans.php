@@ -10,6 +10,7 @@ namespace App\Actions\Production\ManufacturePayBand;
 
 use App\Actions\OrgAction;
 use App\Actions\Production\Production\UI\ShowArtisansDashboard;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -22,13 +23,13 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetManufacturePayBandsVisibleToArtisans extends OrgAction
 {
+    use WithSettingsHistory;
+
     public function handle(Production $production, array $modelData): Production
     {
-        $production->update([
-            'settings' => array_merge($production->settings ?? [], [
-                'show_pay_bands_to_artisans' => (bool) $modelData['show_pay_bands_to_artisans'],
-            ]),
-        ]);
+        $this->updateSettings($production, array_merge($production->settings ?? [], [
+            'show_pay_bands_to_artisans' => (bool) $modelData['show_pay_bands_to_artisans'],
+        ]));
 
         return $production;
     }

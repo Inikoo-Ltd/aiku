@@ -79,6 +79,7 @@ class UploadProductDevelopmentArtwork extends OrgAction
                 'reviewed_at'            => null,
                 'compliance_ok_by_id'    => null,
                 'compliance_ok_at'       => null,
+                'approved_label_hash'    => null,
             ])->save();
             ProductDevelopmentArtworks::recordVersion($artwork);
 

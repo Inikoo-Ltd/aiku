@@ -400,6 +400,10 @@ enum RolesEnum: string
                 OrganisationPermissionsEnum::PROCUREMENT,
                 OrganisationPermissionsEnum::SUPERVISOR_PROCUREMENT,
                 OrganisationPermissionsEnum::HUMAN_RESOURCES,
+                OrganisationPermissionsEnum::ACCOUNTING,
+                OrganisationPermissionsEnum::ACCOUNTING_VIEW,
+                OrganisationPermissionsEnum::ACCOUNTING_EDIT,
+                OrganisationPermissionsEnum::SUPERVISOR_ACCOUNTING,
             ],
             RolesEnum::AGENT_CLERK => [
                 OrganisationPermissionsEnum::AGENT,

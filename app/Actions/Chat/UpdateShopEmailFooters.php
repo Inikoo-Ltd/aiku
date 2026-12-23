@@ -8,6 +8,7 @@
 namespace App\Actions\Chat;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateShopEmailFooters extends OrgAction
 {
     use WithChatAgentAuthorisation;
+    use WithSettingsHistory;
 
     public const string DEFAULT_KEY = 'default';
 
@@ -53,7 +55,7 @@ class UpdateShopEmailFooters extends OrgAction
             data_set($settings, 'chat.email_footers', $footers);
         }
 
-        $shop->update(['settings' => $settings]);
+        $this->updateSettings($shop, $settings);
 
         return $shop;
     }

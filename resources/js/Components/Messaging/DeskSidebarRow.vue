@@ -9,7 +9,7 @@ import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { Link, router } from "@inertiajs/vue3"
 import { computed, onBeforeUnmount } from "vue"
-import { useNow } from "@vueuse/core"
+import { useIntervalFn, useNow } from "@vueuse/core"
 import { formatChatAge } from "@/Composables/chatTime"
 import type { VisitOptions } from "@inertiajs/core"
 import { ctrans } from "@/Composables/useTrans"
@@ -72,7 +72,7 @@ const onContextMenu = (event: MouseEvent) => {
 const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
 const isPerson = computed(() => !props.team && !props.iconOnly && (!!props.userId || !!props.avatar || !!props.groupSize || props.icon === undefined || props.icon === "fab fa-slack"))
-const now = useNow({ interval: 60_000 })
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) })
 const railAge = computed(() => {
     now.value
     const timestamp = Date.parse(props.lastAt ?? "")

@@ -11,12 +11,13 @@ namespace App\Actions\SupplyChain\DepositRequest\UI;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\DepositRequest\GetAgentMoneyRequestLines;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingEditAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\Agent;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -29,14 +30,9 @@ use Lorisleiva\Actions\ActionRequest;
 class CreateAgentMoneyRequest extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingEditAuthorisation;
 
     private Agent $agent;
-
-    public function authorize(ActionRequest $request): bool
-    {
-        return $request->user()->authTo("procurement.{$this->organisation->id}.edit");
-    }
 
     public function asController(Organisation $organisation, ActionRequest $request): Response
     {
@@ -46,10 +42,17 @@ class CreateAgentMoneyRequest extends OrgAction
         $this->agent = $agent;
 
         $clients = Organisation::whereIn('id', OrgAgent::where('agent_id', $agent->id)->select('organisation_id'))->orderBy('code')->get(['id', 'slug', 'code', 'name']);
-        $client  = $clients->firstWhere('slug', $request->string('client')->value()) ?? $clients->first();
+        $requestedPurchaseOrderIds = collect(Arr::wrap($request->input('purchase_orders')))->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $requestedPurchaseOrders   = $requestedPurchaseOrderIds
+            ? PurchaseOrder::where('agent_id', $agent->id)->whereIn('organisation_id', $clients->pluck('id'))->whereIn('id', $requestedPurchaseOrderIds)->get(['id', 'organisation_id', 'reference'])
+            : collect();
+
+        $client = $clients->firstWhere('slug', $request->string('client')->value())
+            ?? $clients->firstWhere('id', $requestedPurchaseOrders->first()?->organisation_id)
+            ?? $clients->first();
         abort_unless($client, 404);
-        $purchaseOrder = PurchaseOrder::where('organisation_id', $client->id)->where('agent_id', $agent->id)->find($request->integer('purchase_order'));
-        $due           = GetAgentMoneyRequestLines::run($agent, $client, $purchaseOrder?->id);
+        $purchaseOrders = $requestedPurchaseOrders->where('organisation_id', $client->id)->sortBy('reference')->values();
+        $due            = GetAgentMoneyRequestLines::run($agent, $client, $purchaseOrders->pluck('id')->all());
         $withOrderRoutes = fn (array $order) => [
             ...$order,
             'route'          => ['name' => 'grp.org.agent.purchase_orders.show', 'parameters' => ['organisation' => $organisation->slug, 'purchaseOrder' => $order['purchase_order_slug']]],
@@ -86,7 +89,7 @@ class CreateAgentMoneyRequest extends OrgAction
                 ],
                 'clients'     => $clients->map(fn (Organisation $organisation) => ['slug' => $organisation->slug, 'label' => $organisation->code.' · '.$organisation->name])->values()->all(),
                 'client'      => ['id' => $client->id, 'slug' => $client->slug, 'code' => $client->code],
-                'purchase_order' => $purchaseOrder?->reference,
+                'purchase_orders' => $purchaseOrders->pluck('reference')->all(),
                 'due'         => $due,
                 'store_route' => ['name' => 'grp.models.agent.money_request.store', 'parameters' => ['agent' => $agent->id]],
                 'expense_store_route' => ['name' => 'grp.models.agent.money_request_expense.store', 'parameters' => ['agent' => $agent->id]],

@@ -37,7 +37,7 @@ class NotifyAgentMonthlyInvoiceIssued
             $amount = $invoice->currency->code.' '.number_format((float) $invoice->amount, 2);
 
             foreach ($recipients as ['user' => $user]) {
-                $route = $user->authTo("procurement.{$invoice->agent->organisation_id}.view")
+                $route = $user->authTo("accounting.{$invoice->agent->organisation_id}.view")
                     ? ['name' => 'grp.org.agent.accounting.commission.index', 'parameters' => ['organisation' => $invoice->agent->organisation->slug]]
                     : ['name' => 'grp.org.procurement.org_agents.show', 'parameters' => ['organisation' => $invoice->organisation->slug, 'orgAgent' => $orgAgent->slug, 'tab' => 'money']];
 

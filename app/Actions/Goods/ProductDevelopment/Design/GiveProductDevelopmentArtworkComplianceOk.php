@@ -49,6 +49,7 @@ class GiveProductDevelopmentArtworkComplianceOk extends OrgAction
         $artwork->update([
             'compliance_ok_by_id' => $user->id,
             'compliance_ok_at'    => now(),
+            'approved_label_hash' => $artwork->section->needs_compliance_text ? ProductDevelopmentArtworks::labelHash($artwork->productDevelopment, $artwork->item) : null,
         ]);
 
         RecordProductDevelopmentActivity::record($artwork->productDevelopment, RecordProductDevelopmentActivity::ARTWORK_COMPLIANCE_OK, [], [

@@ -13,7 +13,7 @@ use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\AgentMonthlyInvoice\CalculateAgentCommission;
 use App\Actions\SupplyChain\AgentMonthlyInvoice\MarkAgentMonthlyInvoicePaid;
 use App\Actions\SupplyChain\AgentPayment\UI\ShowAgentAccountingDashboard;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
 use App\InertiaTable\InertiaTable;
 use App\Models\Procurement\OrgAgent;
@@ -37,7 +37,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class ShowAgentCommissionInvoice extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingAuthorisation;
 
     private Agent $agent;
 
@@ -65,7 +65,7 @@ class ShowAgentCommissionInvoice extends OrgAction
             engine: fn ($query, $elements) => $query->whereIn('agent_monthly_invoices.type', $elements),
             prefix: $prefix,
         );
-        $inAgent = $user->authTo("procurement.{$agent->organisation_id}.view");
+        $inAgent = $user->authTo("accounting.{$agent->organisation_id}.view");
         $pdfUrl  = fn (AgentMonthlyInvoice $invoice) => $inAgent || !$client
             ? route('grp.org.agent.accounting.monthly_invoices.pdf', [$agent->organisation->slug, $invoice->id])
             : route('grp.org.procurement.org_agents.show.monthly_invoices.pdf', [$client->organisation->slug, $client->slug, $invoice->id]);
@@ -165,7 +165,7 @@ class ShowAgentCommissionInvoice extends OrgAction
         return [
             'amount'        => $data['converted']['commission'] ?? null,
             'currency_code' => $data['currency_code'],
-            'store_route'   => $request->user()->authTo("procurement.{$agent->organisation_id}.edit") ? ['name' => 'grp.models.agent.commission_invoice.store', 'parameters' => [$agent->id]] : null,
+            'store_route'   => $request->user()->authTo("accounting.{$agent->organisation_id}.edit") ? ['name' => 'grp.models.agent.commission_invoice.store', 'parameters' => [$agent->id]] : null,
         ];
     }
 }

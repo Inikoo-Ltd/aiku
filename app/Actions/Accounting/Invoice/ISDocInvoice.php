@@ -21,6 +21,7 @@ use App\Models\Accounting\Invoice;
 use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
 use Symfony\Component\HttpFoundation\Response;
+use UnexpectedValueException;
 use Adawolfa\ISDOC\Schema\Invoice\Country;
 use Adawolfa\ISDOC\Schema\Invoice\Delivery;
 use Adawolfa\ISDOC\Schema\Invoice\InvoiceLine;
@@ -29,10 +30,13 @@ use Adawolfa\ISDOC\Schema\Invoice\Party;
 use Adawolfa\ISDOC\Schema\Invoice\PartyIdentification;
 use Adawolfa\ISDOC\Schema\Invoice\PartyName;
 use Adawolfa\ISDOC\Schema\Invoice\PartyTaxScheme;
+use Adawolfa\ISDOC\Schema\Invoice\PartyTaxSchemes;
 use Adawolfa\ISDOC\Schema\Invoice\PostalAddress;
 use Adawolfa\ISDOC\Schema\Invoice\Quantity;
 use Adawolfa\ISDOC\Schema\Invoice\TaxCategory;
 use Adawolfa\ISDOC\Schema\Invoice\TaxSubTotal;
+use Adawolfa\ISDOC\Schema\Invoice\VATCalculationMethod;
+use BcMath\Number;
 use Illuminate\Support\Str;
 use App\Actions\Traits\Authorisations\WithAccountingModuleAuthorisation;
 
@@ -61,7 +65,7 @@ class ISDocInvoice extends OrgAction
 
         $isDocInvoice = new InvoiceISDoc(
             $invoice->reference,
-            $invoice->uuid ?? Str::uuid(),
+            (string) ($invoice->uuid ?? Str::uuid()),
             $invoice->date,
             $invoice->tax_amount > 0,
             $invoice->currency->code,
@@ -84,17 +88,15 @@ class ISDocInvoice extends OrgAction
             taxNumber: $customer->taxNumber
         );
 
-        $isDocInvoice->setAccountingCustomerParty(
-            new AccountingCustomerParty(
-                $customerParty
-            )
-        );
+        $isDocInvoice->accountingCustomerParty = new AccountingCustomerParty($customerParty);
 
 
         $isDocInvoice->taxPointDate = $invoice->tax_liability_at;
 
         $transactions = $invoice->invoiceTransactions()->with(['taxCategory', 'historicAsset', 'transaction:id,agreed_unit_price'])->get();
 
+        $zero               = new Number('0');
+        $taxInclusiveAmount = $zero;
 
         foreach ($transactions as $transaction) {
             $trTaxCategory = $transaction->taxCategory;
@@ -105,43 +107,43 @@ class ISDocInvoice extends OrgAction
             $amountAfterTax        = $transaction->net_amount + $taxAmount;
             $unitPriceAfterTax     = $unitPrice + $taxAmountPerUnitPrice;
 
-            $isDocInvoice->invoiceLines->add(
-                (new InvoiceLine(
-                    $transaction->id,
-                    $transaction->net_amount,
-                    $amountAfterTax,
-                    $taxAmount,
-                    $unitPrice,
-                    $unitPriceAfterTax,
-                    new ClassifiedTaxCategory(
-                        $trTaxCategory->rate * 100,
-                        ClassifiedTaxCategory::VAT_CALCULATION_METHOD_FROM_THE_BOTTOM,
-                    )
-                ))
-                    ->setInvoicedQuantity(
-                        (new Quantity())->setContent(
-                            $transaction->quantity
-                        )->setUnitCode(
-                            $transaction->historicAsset?->unit
-                        )
-                    )
-                    ->setItem(
-                        (new Item())->setDescription($transaction->data['name'] ?? $transaction->historicAsset?->name)
-                    )
+            $quantity           = new Quantity();
+            $quantity->content  = $transaction->quantity;
+            $quantity->unitCode = $transaction->historicAsset?->unit;
+
+            $item              = new Item();
+            $item->description = $transaction->data['name'] ?? $transaction->historicAsset?->name;
+
+            $invoiceLine = new InvoiceLine(
+                (string) $transaction->id,
+                $this->number($transaction->net_amount),
+                $this->number($amountAfterTax),
+                $this->number($taxAmount),
+                $this->number($unitPrice),
+                $this->number($unitPriceAfterTax),
+                new ClassifiedTaxCategory(
+                    $this->number($trTaxCategory->rate * 100),
+                    VATCalculationMethod::FromTheBottom,
+                )
             );
+            $invoiceLine->invoicedQuantity = $quantity;
+            $invoiceLine->item             = $item;
+
+            $isDocInvoice->invoiceLines->add($invoiceLine);
+            $taxInclusiveAmount = $taxInclusiveAmount->add($this->number($amountAfterTax));
 
             $isDocInvoice->taxTotal->add(
                 new TaxSubTotal(
-                    $transaction->net_amount,
-                    $taxAmount,
-                    $amountAfterTax,
-                    '0',
-                    '0',
-                    '0',
-                    '0',
-                    '0',
-                    '0',
-                    new TaxCategory((string)($trTaxCategory->rate * 100)),
+                    $this->number($transaction->net_amount),
+                    $this->number($taxAmount),
+                    $this->number($amountAfterTax),
+                    $zero,
+                    $zero,
+                    $zero,
+                    $zero,
+                    $zero,
+                    $zero,
+                    new TaxCategory($this->number($trTaxCategory->rate * 100)),
                 )
             );
         }
@@ -149,28 +151,18 @@ class ISDocInvoice extends OrgAction
         $deliveryAddress = $invoice->deliveryAddress;
 
         if ($deliveryAddress) {
-            $isDocInvoice->setDelivery(
-                new Delivery(
-                    $this->createParty(
-                        id: $deliveryAddress->id,
-                        name: $customer->company_name ?? $customer->contact_name,
-                        address: $deliveryAddress
-                    )
+            $isDocInvoice->delivery = new Delivery(
+                $this->createParty(
+                    id: $deliveryAddress->id,
+                    name: $customer->company_name ?? $customer->contact_name,
+                    address: $deliveryAddress
                 )
             );
         }
 
-
-        // set tax total
-        $isDocInvoice->legalMonetaryTotal
-            ->setTaxExclusiveAmount(
-                $invoice->net_amount
-            );
-
-        $isDocInvoice->taxTotal->setTaxAmount(
-            $invoice->tax_amount
-        );
-
+        $isDocInvoice->legalMonetaryTotal->taxExclusiveAmount = $this->number($invoice->net_amount);
+        $isDocInvoice->legalMonetaryTotal->taxInclusiveAmount = $taxInclusiveAmount;
+        $isDocInvoice->taxTotal->taxAmount                    = $this->number($invoice->tax_amount);
 
         return $manager->writer->xml($isDocInvoice);
     }
@@ -213,22 +205,32 @@ class ISDocInvoice extends OrgAction
             )
         );
 
-        if ($contactName || $phone || $email) {
-            $party->setContact(
-                (new Contact())->setName($contactName)
-                    ->setTelephone($phone)
-                    ->setElectronicMail($email)
-            );
+        if ($taxNumber) {
+            $taxSchemes = new PartyTaxSchemes();
+            $taxSchemes->add(new PartyTaxScheme($taxNumber->number, $taxNumber->getType($address->country)->value));
+            $party->partyTaxSchemes = $taxSchemes;
         }
 
-        if ($taxNumber) {
-            $party->setPartyTaxScheme(
-                new PartyTaxScheme($taxNumber->number, $taxNumber->getType($address->country)->value)
-            );
+        if ($contactName || $phone || $email) {
+            $contact                 = new Contact();
+            $contact->name           = $contactName;
+            $contact->telephone      = $phone;
+            $contact->electronicMail = $email;
+            $party->contact          = $contact;
         }
 
         return $party;
     }
 
+    private function number(mixed $value): Number
+    {
+        $value = (string) $value;
+
+        if (!preg_match('~^-?(\d*\.\d+|\d+)$~', $value)) {
+            throw new UnexpectedValueException("ISDOC amount is not a decimal number: '$value'");
+        }
+
+        return new Number($value);
+    }
 
 }

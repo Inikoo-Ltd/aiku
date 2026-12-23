@@ -6030,6 +6030,21 @@ describe('changing info websites through the assistant', function () {
         ]);
     });
 
+    test('connecting Instagram to an info website is recorded with who did it, never the token', function () {
+        Pest\Laravel\actingAs($this->user);
+        App\Actions\Web\StaticWebsite\UpdateStaticWebsite::make()->handle($this->staticWebsite, [
+            'instagram_account_id'   => '1784',
+            'instagram_access_token' => 'instagram-token-value',
+        ]);
+
+        $audits = $this->staticWebsite->audits()->get();
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($this->user->id)
+            ->and($audits[0]->new_values)->toHaveKeys(['settings.instagram.account_id', 'settings.instagram.access_token'])
+            ->and($audits->toJson())->not->toContain('instagram-token-value')
+            ->and($audits->toJson())->not->toContain($this->staticWebsite->settings['instagram']['access_token']);
+    });
+
     afterEach(function () {
         $this->user->removeRole(App\Enums\SysAdmin\Authorisation\RolesEnum::GROUP_ADMIN->value);
     });
@@ -6542,6 +6557,123 @@ describe('product packaging tool', function () {
 
         $this->orgStock->tradeUnits()->syncWithoutDetaching([App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition())->id => ['quantity' => 1]]);
         $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 1]]]])->assertOk()->assertSee('one trade unit');
+    });
+
+    test('shows, sets, clears and reverts the battery type of trade units and keeps their other compliance', function () {
+        $call = fn (array $items, array $extra = ['request_text' => 'set the batteries']) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\TradeUnitBatteryTypeTool::class, ['items' => $items, ...$extra]);
+        $other      = App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition());
+        $compliance = fn () => $this->tradeUnit->refresh()->compliance;
+        $this->tradeUnit->update(['compliance' => ['non_packaging_materials' => ['paper' => 2]]]);
+        $code = $this->tradeUnit->code;
+
+        $call([['trade_unit' => $code, 'battery_type' => 'plutonium']])->assertHasErrors();
+        $call([['trade_unit' => $code, 'battery_type' => 'li'], ['trade_unit' => 'NOPE-1', 'battery_type' => 'li']])->assertHasErrors(['Unknown trade unit codes: NOPE-1']);
+        $call([['trade_unit' => $code, 'battery_type' => 'li'], ['trade_unit' => strtolower($code).' ', 'battery_type' => 'pb']])->assertHasErrors(['Sent more than once']);
+        $call([['trade_unit' => $code, 'battery_type' => 'li']], [])->assertHasErrors(['request_text is required']);
+        expect($compliance())->toEqual(['non_packaging_materials' => ['paper' => 2]]);
+
+        $call([['trade_unit' => strtolower($code), 'battery_type' => 'li_ion'], ['trade_unit' => $other->code, 'battery_type' => 'almn']])->assertOk()->assertSee('"result":"saved"');
+        expect($compliance())->toEqual(['non_packaging_materials' => ['paper' => 2], 'batteries' => ['type' => 'li_ion']])
+            ->and($other->refresh()->compliance['batteries']['type'])->toBe('almn');
+
+        foreach ([[], ['battery_type' => null], ['battery_type' => ''], ['battery_type' => '  ']] as $notSent) {
+            $call([['trade_unit' => $code, ...$notSent]])->assertOk()->assertSee('"battery_type":"li_ion"')->assertDontSee('"result"');
+        }
+        $call(['first' => ['trade_unit' => $code]], [])->assertOk()->assertSee('"battery_type":"li_ion"');
+        expect($compliance()['batteries'])->toEqual(['type' => 'li_ion']);
+        $call([['trade_unit' => $code, 'battery_type' => 'li_ion']])->assertOk()->assertSee('"result":"unchanged"');
+
+        $call([['trade_unit' => $code, 'battery_type' => 'none']])->assertOk()->assertSee('"result":"saved"');
+        expect($compliance())->toEqual(['non_packaging_materials' => ['paper' => 2]]);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE)->latest('id')->first();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertOk()->assertSee('reverted_at');
+        expect($compliance())->toEqual(['non_packaging_materials' => ['paper' => 2], 'batteries' => ['type' => 'li_ion']]);
+    });
+
+    test('only an enrolled user with goods or compliance edit permission can set battery types', function () {
+        $editor = App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $call   = fn () => AikuServer::actingAs($editor->refresh())->tool(App\Mcp\Tools\TradeUnitBatteryTypeTool::class, [
+            'items'        => [['trade_unit' => $this->tradeUnit->code, 'battery_type' => 'li']],
+            'request_text' => 'set the battery',
+        ]);
+
+        $call()->assertHasErrors(['not enabled for this user']);
+
+        $editor->update(['can_use_mcp_goods' => true]);
+        $call()->assertHasErrors(['need goods or compliance edit permission']);
+
+        setPermissionsTeamId($this->group->id);
+        $editor->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate('compliance.edit'));
+        Illuminate\Support\Facades\Cache::flush();
+        $call()->assertOk()->assertSee('"result":"saved"');
+
+        AikuServer::actingAs($editor)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => App\Models\SysAdmin\McpChange::where('user_id', $editor->id)->latest('id')->value('id'),
+            'request_text' => 'undo that',
+        ])->assertOk()->assertSee('reverted_at');
+    });
+
+    test('undoing a trade unit change needs the permission that making it needs', function () {
+        $type        = App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::class;
+        $grossWeight = $this->tradeUnit->refresh()->gross_weight;
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\TradeUnitPropertiesTool::class, [
+            'code'         => $this->tradeUnit->code,
+            'changes'      => ['gross_weight' => 777],
+            'request_text' => 'set it to 777g',
+        ])->assertOk();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\TradeUnitBatteryTypeTool::class, [
+            'items'        => [['trade_unit' => $this->tradeUnit->code, 'battery_type' => 'li']],
+            'request_text' => 'set the battery',
+        ])->assertOk();
+        $change     = fn (string $type) => App\Models\SysAdmin\McpChange::where('type', $type)->latest('id')->firstOrFail();
+        $properties = $change('trade_unit_properties');
+        $battery    = $change('trade_unit_battery_type');
+
+        $staff = function (?string $permission) {
+            $user = App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->group, array_merge(App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+            $user->update(['can_use_mcp_goods' => true]);
+            if ($permission) {
+                setPermissionsTeamId($this->group->id);
+                $user->givePermissionTo(Spatie\Permission\Models\Permission::findOrCreate($permission));
+            }
+
+            return $user->refresh();
+        };
+        $nobody           = $staff(null);
+        $complianceEditor = $staff('compliance.edit');
+        $goodsEditor      = $staff('goods.edit');
+        Illuminate\Support\Facades\Cache::flush();
+
+        foreach ([$type::TRADE_UNIT_BATTERY_TYPE, $type::PRODUCT_PACKAGING, $type::TRADE_UNIT_NON_PACKAGING] as $complianceType) {
+            $complianceChange = $battery->replicate()->fill(['type' => $complianceType]);
+            expect($complianceChange->canBeRevertedBy($nobody))->toBeFalse()
+                ->and($complianceChange->canBeRevertedBy($complianceEditor))->toBeTrue()
+                ->and($complianceChange->canBeRevertedBy($goodsEditor))->toBeTrue();
+        }
+        expect($properties->canBeRevertedBy($nobody))->toBeFalse()
+            ->and($properties->canBeRevertedBy($complianceEditor))->toBeFalse()
+            ->and($properties->canBeRevertedBy($goodsEditor))->toBeTrue();
+
+        $undo = function (App\Models\SysAdmin\User $user, App\Models\SysAdmin\McpChange $mcpChange) {
+            setPermissionsTeamId(null);
+            Illuminate\Support\Facades\Cache::flush();
+
+            return AikuServer::actingAs($user->fresh())->tool(App\Mcp\Tools\AiChangesTool::class, ['revert_id' => $mcpChange->id, 'request_text' => 'undo that']);
+        };
+        $undo($nobody, $battery)->assertHasErrors(['this user cannot revert it']);
+        $undo($nobody, $properties)->assertHasErrors(['this user cannot revert it']);
+        $undo($complianceEditor, $properties)->assertHasErrors(['this user cannot revert it']);
+        expect((int) $this->tradeUnit->refresh()->gross_weight)->toBe(777)
+            ->and($this->tradeUnit->compliance['batteries']['type'])->toBe('li');
+
+        $undo($complianceEditor, $battery)->assertOk()->assertSee('reverted_at');
+        $undo($goodsEditor, $properties)->assertOk()->assertSee('reverted_at');
+        expect($this->tradeUnit->refresh()->gross_weight)->toBe($grossWeight)
+            ->and($this->tradeUnit->compliance['batteries']['type'] ?? null)->toBeNull();
     });
 });
 

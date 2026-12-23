@@ -4,46 +4,49 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fb5d3c7260ece63268adf74dc02eff6a",
+    "content-hash": "ba145f736e022a2aa5c21f24b638a63b",
     "packages": [
         {
             "name": "adawolfa/isdoc",
-            "version": "1.6.2",
+            "version": "2.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/adawolfa/isdoc.git",
-                "reference": "408d8514f57cbb5802ddc8ce31da8883e4df6b8e"
+                "reference": "66fc56a418235bb744210da2695e4b9d48a2f2b7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/adawolfa/isdoc/zipball/408d8514f57cbb5802ddc8ce31da8883e4df6b8e",
-                "reference": "408d8514f57cbb5802ddc8ce31da8883e4df6b8e",
+                "url": "https://api.github.com/repos/adawolfa/isdoc/zipball/66fc56a418235bb744210da2695e4b9d48a2f2b7",
+                "reference": "66fc56a418235bb744210da2695e4b9d48a2f2b7",
                 "shasum": ""
             },
             "require": {
                 "ext-bcmath": "*",
-                "ext-simplexml": "*",
+                "ext-dom": "*",
+                "ext-libxml": "*",
                 "ext-zip": "*",
-                "nette/utils": "^3.2|^4.0",
-                "php": ">=8.3",
-                "symfony/deprecation-contracts": "^2.5|^3.0",
-                "symfony/serializer": "^6.0|^7.0|^8.0"
+                "php": ">=8.4"
             },
             "require-dev": {
+                "brianium/paratest": "^7.20",
                 "goetas-webservices/xsd-reader": "^0.3|^0.4",
-                "nette/php-generator": "^3.6|^4.0",
-                "phpstan/phpstan": "^1.12|^2.0",
-                "phpunit/phpunit": "^10.0|^11.0|^12.0",
+                "phpstan/extension-installer": "^1.4",
+                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^10.0|^11.0|^12.0|^13.0",
+                "slevomat/coding-standard": "^8.0",
                 "smalot/pdfparser": "^2.12",
+                "squizlabs/php_codesniffer": "^4.0",
                 "symfony/console": "^6.0|^7.0|^8.0"
             },
             "suggest": {
+                "ext-mbstring": "Reading supplements (attachments) from ISDOCX files, whose names are matched case-insensitively",
                 "smalot/pdfparser": "Support for reading PDF with embedded ISDOC"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.6.x-dev"
+                    "dev-master": "2.0.x-dev"
                 }
             },
             "autoload": {
@@ -65,10 +68,10 @@
             "description": "ISDOC parser and generator.",
             "support": {
                 "issues": "https://github.com/adawolfa/isdoc/issues",
-                "source": "https://github.com/adawolfa/isdoc/tree/1.6.2"
+                "source": "https://github.com/adawolfa/isdoc/tree/2.0.2"
             },
-            "time": "2026-06-07T02:10:26+00:00",
-            "published-time": "2026-06-07T02:22:32+00:00"
+            "time": "2026-12-20T19:20:36+00:00",
+            "published-time": "2026-12-20T20:41:59+00:00"
         },
         {
             "name": "adbario/php-dot-notation",
@@ -13239,31 +13242,35 @@
         },
         {
             "name": "spatie/laravel-permission",
-            "version": "6.25.0",
+            "version": "8.6.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-permission.git",
-                "reference": "d7d4cb0d58616722f1afc90e0484e4825155b9b3"
+                "reference": "53ee37cde6d0d47be2ea6f8554ba5f2c50fd6ab6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-permission/zipball/d7d4cb0d58616722f1afc90e0484e4825155b9b3",
-                "reference": "d7d4cb0d58616722f1afc90e0484e4825155b9b3",
+                "url": "https://api.github.com/repos/spatie/laravel-permission/zipball/53ee37cde6d0d47be2ea6f8554ba5f2c50fd6ab6",
+                "reference": "53ee37cde6d0d47be2ea6f8554ba5f2c50fd6ab6",
                 "shasum": ""
             },
             "require": {
-                "illuminate/auth": "^8.12|^9.0|^10.0|^11.0|^12.0|^13.0",
-                "illuminate/container": "^8.12|^9.0|^10.0|^11.0|^12.0|^13.0",
-                "illuminate/contracts": "^8.12|^9.0|^10.0|^11.0|^12.0|^13.0",
-                "illuminate/database": "^8.12|^9.0|^10.0|^11.0|^12.0|^13.0",
-                "php": "^8.0"
+                "illuminate/auth": "^12.0|^13.0",
+                "illuminate/container": "^12.0|^13.0",
+                "illuminate/contracts": "^12.0|^13.0",
+                "illuminate/database": "^12.0|^13.0",
+                "php": "^8.3",
+                "spatie/laravel-package-tools": "^1.0"
             },
             "require-dev": {
-                "laravel/passport": "^11.0|^12.0|^13.0",
+                "larastan/larastan": "^3.9",
+                "laravel/octane": "^2.0",
+                "laravel/passport": "^13.0",
                 "laravel/pint": "^1.0",
-                "orchestra/testbench": "^6.23|^7.0|^8.0|^9.0|^10.0|^11.0",
-                "pestphp/pest": "^2.0|^3.0|^4.0",
-                "pestphp/pest-plugin-laravel": "^2.0|^3.0|^4.0"
+                "orchestra/testbench": "^10.0|^11.0",
+                "pestphp/pest": "^4.7.8|^5.3.3",
+                "pestphp/pest-plugin-laravel": "^4.1|^5.0.1",
+                "phpstan/phpstan": "^2.1"
             },
             "type": "library",
             "extra": {
@@ -13273,8 +13280,8 @@
                     ]
                 },
                 "branch-alias": {
-                    "dev-main": "6.x-dev",
-                    "dev-master": "6.x-dev"
+                    "dev-main": "8.x-dev",
+                    "dev-master": "8.x-dev"
                 }
             },
             "autoload": {
@@ -13297,7 +13304,7 @@
                     "role": "Developer"
                 }
             ],
-            "description": "Permission handling for Laravel 8.0 and up",
+            "description": "Permission handling for Laravel 12 and up",
             "homepage": "https://github.com/spatie/laravel-permission",
             "keywords": [
                 "acl",
@@ -13311,7 +13318,7 @@
             ],
             "support": {
                 "issues": "https://github.com/spatie/laravel-permission/issues",
-                "source": "https://github.com/spatie/laravel-permission/tree/6.25.0"
+                "source": "https://github.com/spatie/laravel-permission/tree/8.6.5"
             },
             "funding": [
                 {
@@ -13319,7 +13326,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-17T22:46:46+00:00"
+            "time": "2026-12-16T14:59:50+00:00",
+            "published-time": "2026-12-16T15:00:35+00:00"
         },
         {
             "name": "spatie/laravel-query-builder",

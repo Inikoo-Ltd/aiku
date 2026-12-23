@@ -22,7 +22,7 @@ const { stop } = useIntersectionObserver(
 			stop()
 		}
 	},
-	{ rootMargin: "400px 0px" }
+	{ rootMargin: "400px 0px", threshold: 0.1 }
 )
 </script>
 

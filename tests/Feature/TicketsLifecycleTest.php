@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Author: Raul Perusquia <raul@inikoo.com>
+ * Author: Raul Perusquia
  * Created: Thu, 03 Sep 2026 10:00:00 Malaysia Time, Kuala Lumpur, Malaysia
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
@@ -821,7 +821,11 @@ test('an engineer writes an incident post-mortem on a ticket and customers canno
 });
 
 test('a deployment closes a pending deploy ticket whose fix commit was rewritten by a rebase once a commit naming it is deployed', function () {
-    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
+    Http::fakeSequence('api.github.com/*')
+        ->push(['status' => 'ahead'])
+        ->push(['status' => 'ahead'])
+        ->push(['message' => 'rate limit'], 403)
+        ->push(['message' => 'Not Found'], 404);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Rebased fix']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
 
@@ -832,6 +836,12 @@ test('a deployment closes a pending deploy ticket whose fix commit was rewritten
     expect($ticket->fresh()->status)->toBe(TicketStatusEnum::PENDING_DEPLOY);
 
     $ticket->update(['data' => array_merge($ticket->fresh()->data, ['commits' => [['hash' => '5f525f2033']]])]);
+
+    foreach (['pushed after the deployment', 'GitHub cannot answer'] as $reason) {
+        CloseTicketsAfterDeployment::run('5f525f2033');
+        expect($ticket->fresh()->status)->toBe(TicketStatusEnum::PENDING_DEPLOY, $reason)
+            ->and($ticket->comments()->where('body', 'Live now')->exists())->toBeFalse();
+    }
 
     CloseTicketsAfterDeployment::run('5f525f2033');
 

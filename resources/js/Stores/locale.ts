@@ -79,15 +79,15 @@ export const useLocaleStore = defineStore("locale", () => {
 		return formatter.format(num);
 	};
 
-	const currencyFormatUnitCost = (currencyCode: string | null | undefined, amount: number | string | null | undefined): string => {
+	const currencyFormatUnitCost = (currencyCode: string | null | undefined, amount: number | string | null | undefined, digits?: number): string => {
 		const num = typeof amount === "string" ? parseFloat(amount) : (amount ?? 0)
 		const wholeNumberPractice = !!currencyCode && WHOLE_NUMBER_PRACTICE_CURRENCIES.includes(currencyCode.toUpperCase()) && Number.isInteger(num)
 
 		return new Intl.NumberFormat(currencyCode ? localeForCurrency(currencyCode) : locale_iso.value || language.value.code, {
 			style: currencyCode ? "currency" : "decimal",
 			currency: currencyCode || undefined,
-			minimumFractionDigits: wholeNumberPractice ? 0 : 2,
-			maximumFractionDigits: 4,
+			minimumFractionDigits: digits ?? (wholeNumberPractice ? 0 : 2),
+			maximumFractionDigits: digits ?? 4,
 			currencyDisplay: "narrowSymbol",
 		}).format(num)
 	}

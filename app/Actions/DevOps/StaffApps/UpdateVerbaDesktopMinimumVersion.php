@@ -10,6 +10,7 @@
 namespace App\Actions\DevOps\StaffApps;
 
 use App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases;
+use App\Actions\Traits\WithSettingsHistory;
 use App\Events\VerbaDesktopMinimumVersionChanged;
 use App\Models\SysAdmin\Group;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class UpdateVerbaDesktopMinimumVersion
 {
     use AsAction;
+    use WithSettingsHistory;
 
     public const string SETTING = 'staff_apps.verba_desktop.minimum_version';
 
@@ -36,7 +38,7 @@ class UpdateVerbaDesktopMinimumVersion
 
         $settings = $group->settings ?? [];
         data_set($settings, self::SETTING, $version);
-        $group->update(['settings' => $settings]);
+        $this->updateSettings($group, $settings);
 
         VerbaDesktopMinimumVersionChanged::dispatch($group, $version);
 

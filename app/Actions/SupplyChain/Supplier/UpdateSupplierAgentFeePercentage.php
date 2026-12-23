@@ -46,7 +46,7 @@ class UpdateSupplierAgentFeePercentage extends OrgAction
     {
         $agentOrganisationId = $this->supplier->agent?->organisation_id;
 
-        return $agentOrganisationId !== null && $request->user()->authTo("procurement.$agentOrganisationId.edit");
+        return $agentOrganisationId !== null && $request->user()->authTo(["procurement.$agentOrganisationId.edit", "accounting.$agentOrganisationId.edit"]);
     }
 
     public function asController(Supplier $supplier, ActionRequest $request): Supplier

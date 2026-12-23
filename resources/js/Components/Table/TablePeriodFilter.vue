@@ -13,7 +13,7 @@ const DatePickerTrigger = () => h('div', { class: 'flex h-6 items-center px-1 te
     h(FontAwesomeIcon, { icon: 'fal fa-calendar-alt', class: 'cursor-pointer', fixedWidth: true, 'aria-hidden': 'true' })
 ])
 
-const loadDatePicker = () => import('@vuepic/vue-datepicker')
+const loadDatePicker = () => import('@vuepic/vue-datepicker').then(({ VueDatePicker }) => VueDatePicker)
 const VueDatePicker = defineAsyncComponent({ loader: loadDatePicker, loadingComponent: DatePickerTrigger, delay: 0 })
 
 interface Period {
@@ -46,6 +46,8 @@ const onClickPeriodType = (period: Period) => {
         if(period.type === 'year') {
             datePickerValue.value = new Date().getFullYear()  // 2024
 
+        } else if(period.type === 'month') {
+            datePickerValue.value = { month: new Date().getMonth(), year: new Date().getFullYear() }
         } else {
             datePickerValue.value = new Date()
         }
@@ -174,8 +176,10 @@ onMounted(() => {
                 @update:modelValue="(value: string | string[] | number) => onSelectDate(value)"
                 v-bind="{ [`${selectedPeriodType}-picker`]: true }"
                 auto-apply
-                :enableTimePicker="false"
-                menu-class-name="dp-app-accent"
+                :time-config="{ enableTimePicker: false }"
+                week-start="1"
+                :ui="{ menu: 'dp-app-accent' }"
+                @menu-mounted="(menu: HTMLElement) => menu.focus({ preventScroll: true })"
             >
                 <template #trigger>
                     <DatePickerTrigger />
@@ -186,7 +190,7 @@ onMounted(() => {
 </template>
 
 <style>
-.dp__menu.dp-app-accent {
+.dp--menu.dp-app-accent {
     --dp-primary-color: var(--app-accent);
     --dp-primary-text-color: var(--app-accent-text);
 }

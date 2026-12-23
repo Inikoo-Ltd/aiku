@@ -31,7 +31,7 @@ use Lorisleiva\Actions\ActionRequest;
  * The last step of an in-house development's formulation (HELP-5248): once its trial runs are approved, the SKU's
  * recipe gets what Packaging & Components lists on its Packing step, so the artefact holds everything that goes into
  * the product. The trial formulations never carry packaging. Sent again after the packaging changes, the Packing
- * step follows the list: new components go on at one per piece, those taken off the list come off the step, and the
+ * step follows the list: new components go on at their quantity per piece, those taken off the list come off the step, and the
  * quantities of the others stay as Production set them. A component Production moved to the step where it is used
  * (a bottle filled on Making) stays there (HELP-5253). Only for a new experiment, never a branch of a launched
  * product.
@@ -70,8 +70,9 @@ class SendProductDevelopmentPackagingToRecipe extends OrgAction
             if ($toAdd->isNotEmpty()) {
                 $packingStep ??= self::addPackingStep($artefact);
             }
-            foreach ($toAdd as $rawMaterial) {
-                AttachRawMaterialToRecipeStep::make()->action($packingStep, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 1]);
+            $quantities = $item->components()->pluck('quantity_per_unit', 'trade_unit_id');
+            foreach ($toAdd as $tradeUnitId => $rawMaterial) {
+                AttachRawMaterialToRecipeStep::make()->action($packingStep, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => (float) $quantities[$tradeUnitId]]);
             }
 
             RecordProductDevelopmentActivity::record($item->productDevelopment, RecordProductDevelopmentActivity::PACKAGING_SENT_TO_RECIPE, [], [

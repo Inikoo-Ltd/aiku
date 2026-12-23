@@ -71,11 +71,13 @@ class IndexOrgStockFifoChanges extends OrgAction
             $row->date_key      = substr((string)$row->date, 0, 10);
             $row->currency_code = $orgStock->organisation->currency->code;
             $row->reasons       = $reasonsByDate[$row->date_key] ?? [];
+            $stockDropped       = $row->quantity_in_locations < $row->previous_quantity || $row->previous_quantity < $row->quantity_two_days_before;
             if (empty($row->reasons) && $row->previous_fifo_per_sku === null) {
                 $row->reasons = [['key' => 'first_value']];
+            } elseif ($stockDropped && in_array($row->reasons, [[], [['key' => 'locations']]])) {
+                $row->reasons = [['key' => 'older_purchase_ran_out']];
             } elseif (empty($row->reasons)) {
-                $stockDropped = $row->quantity_in_locations < $row->previous_quantity || $row->previous_quantity < $row->quantity_two_days_before;
-                $row->reasons = [['key' => $stockDropped ? 'older_purchase_ran_out' : 'no_movement']];
+                $row->reasons = [['key' => 'no_movement']];
             }
 
             return $row;

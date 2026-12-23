@@ -20,6 +20,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property mixed $asset_units
  * @property mixed $asset_unit
  * @property mixed $percentage_off
+ * @property string $currency_code
  */
 class RentalAgreementClausesResource extends JsonResource
 {
@@ -38,11 +39,12 @@ class RentalAgreementClausesResource extends JsonResource
             'asset_unit'     => $this->asset_unit,
             'percentage_off' => $this->percentage_off,
             'agreed_price'   => $this->calculateAgreedPrice($this->asset_price, $this->percentage_off),
+            'currency_code'  => $this->currency_code,
         ];
     }
     private function calculateAgreedPrice($price, $percentageOff)
     {
 
-        return $price * $percentageOff / 100;
+        return $price * (1 - $percentageOff / 100);
     }
 }

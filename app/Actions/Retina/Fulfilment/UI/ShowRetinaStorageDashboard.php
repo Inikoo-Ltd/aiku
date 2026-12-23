@@ -32,22 +32,6 @@ class ShowRetinaStorageDashboard extends RetinaAction
     public function htmlResponse(FulfilmentCustomer $fulfilmentCustomer): Response
     {
 
-
-
-        $clauses = null;
-        foreach ($fulfilmentCustomer->rentalAgreementClauses as $clause) {
-            $price                                  = $clause->asset->price;
-            $percentageOff                          = $clause->percentage_off;
-            $discount                               = $percentageOff / 100;
-            $clauses[] = [
-                'name'           => $clause->asset->name,
-                'asset_id'       => $clause->asset_id,
-                'type'           => $clause->asset->type->value,
-                'agreed_price'   => $price - $price * $discount,
-                'price'          => $price,
-                'percentage_off' => $percentageOff
-            ];
-        }
         $routeActions = [];
 
         if ($fulfilmentCustomer->pallets_storage) {
@@ -86,7 +70,6 @@ class ShowRetinaStorageDashboard extends RetinaAction
             'currency'     => CurrencyResource::make($fulfilmentCustomer->fulfilment->shop->currency),
             'storageData'  => $this->getDashboardData($fulfilmentCustomer),
             'rental_agreement' => RetinaRentalAgreementResource::make($fulfilmentCustomer->rentalAgreement),
-            'discounts'    => $clauses
         ]);
     }
 

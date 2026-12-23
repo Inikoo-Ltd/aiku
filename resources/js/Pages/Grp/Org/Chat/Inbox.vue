@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, reactive, computed, watchEffect, inject, provide, onMounted, onUnmounted, watch, nextTick, defineAsyncComponent } from "vue"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
-import { useDebounceFn, useEventListener, useLocalStorage, useNow, watchDebounced } from "@vueuse/core"
+import { useDebounceFn, useEventListener, useIntervalFn, useLocalStorage, useNow, watchDebounced } from "@vueuse/core"
 import axios, { type AxiosResponse } from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { chatAutoTranslate, loadChatTranslation, saveChatTranslation } from "@/Composables/useChatTranslation"
@@ -2908,7 +2908,7 @@ const onRowContextMenu = (c: Contact, event: MouseEvent) => {
 }
 
 provide("chatInboxRow", reactive({
-    minuteClock: useNow({ interval: 60_000 }),
+    minuteClock: useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) }),
     isAssigning, isSpamming, errorPerContact, openMenuUlid, previewContact, filesHoverCard,
     mailTab, trashView, onlyClosed, isEmailMailbox, isMailLayout, isReadOnly, selectedShopId, selectedItemStyle,
     onRowClick, startLongPress, moveLongPress, cancelLongPress, onRowContextMenu, toggleHighlight, toggleRowMenu,

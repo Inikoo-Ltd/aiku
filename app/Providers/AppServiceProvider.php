@@ -369,6 +369,8 @@ class AppServiceProvider extends ServiceProvider
                 // Human Resources
                 'AttendanceAdjustment'             => 'App\Models\HumanResources\AttendanceAdjustment',
                 'JobPosition'                      => 'App\Models\HumanResources\JobPosition',
+                'LeaveType'                        => 'App\Models\HumanResources\LeaveType',
+                'OvertimeType'                     => 'App\Models\HumanResources\OvertimeType',
                 'Employee'                         => 'App\Models\HumanResources\Employee',
                 'Workplace'                        => 'App\Models\HumanResources\Workplace',
                 'Clocking'                         => 'App\Models\HumanResources\Clocking',

@@ -79,7 +79,32 @@ const getChangedKeys = (oldValues: any, newValues: any): string[] => {
   return getKeys(oldValues, newValues).filter(key => oldValues[key] !== newValues[key]);
 };
 
+const fieldLabels: Record<string, string> = {
+  can_use_verba_ai: ctrans("Can ask Aiku in Verba without an AI assistant of their own"),
+  can_use_mcp: ctrans("Can connect AI assistant"),
+  can_use_mcp_sql: ctrans("Super intelligence"),
+  can_use_mcp_discontinue: ctrans("Can discontinue SKOs"),
+  can_use_mcp_goods: ctrans("Can edit trade units"),
+  can_use_mcp_prices: ctrans("Can change master prices"),
+  can_use_mcp_web: ctrans("Can change product families"),
+  can_use_mcp_webpages: ctrans("Can edit webpages"),
+  can_use_mcp_redirects: ctrans("Can change redirects"),
+  can_use_mcp_mailshots: ctrans("Can write newsletters and marketing emails"),
+  can_use_mcp_procurement: ctrans("Can add to the manufacturing hub shopping list"),
+  can_use_mcp_place_orders: ctrans("Can place orders to the manufacturing hub, partners and suppliers"),
+  can_use_mcp_costing: ctrans("Can save stock delivery costs"),
+  can_use_mcp_locations: ctrans("Can put SKOs on locations"),
+  can_use_mcp_production: ctrans("Can set up artefacts, raw materials and recipes"),
+  can_use_mcp_customer_service: ctrans("Can serve customers"),
+  can_use_mcp_settings: ctrans("Can change who gets Ask CRM and Ask warehouse questions"),
+  can_use_mcp_verba_as_me: ctrans("Can message colleagues in Verba as them"),
+};
+
 const formatKey = (key: string): string => {
+  if (fieldLabels[key]) {
+    return fieldLabels[key];
+  }
+
   return key
     .split('.')
     .map(segment => segment
@@ -104,7 +129,9 @@ const formatValue = (value: any, key?: string) => {
   }
 
   if (Array.isArray(value)) {
-    return value.join(', ');
+    return value.map(item => item && typeof item === 'object'
+      ? Object.entries(item).map(([itemKey, itemValue]) => `${formatKey(itemKey)}: ${itemValue ?? ''}`).join(' ')
+      : item).join(', ');
   }
 
   if (value === null || value === undefined || value === '') {

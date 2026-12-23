@@ -8,7 +8,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import { notify } from "@kyvg/vue3-notification"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -24,18 +23,22 @@ const props = defineProps<{
         open: boolean
         locked_at: string | null
         route: routeType
-        rows: { role: string, label: string, icon: string, color: string, signed_by: string | null, signed_at: string | null, as_owner: boolean, nobody_holds: boolean, can_sign: boolean }[]
+        rows: { role: string, label: string, icon: string, color: string, signed_by: string | null, signed_at: string | null, as_owner: boolean, automatic: boolean, nobody_holds: boolean, can_sign: boolean }[]
     }
 }>()
 
 const busy = ref<string | null>(null)
+const error = ref("")
 
 function send(role: string, operation: "sign" | "withdraw") {
     router.patch(route(props.data.route.name, props.data.route.parameters), { role, operation }, {
         preserveScroll: true,
-        onStart: () => busy.value = role,
+        onStart: () => {
+            busy.value = role
+            error.value = ""
+        },
         onFinish: () => busy.value = null,
-        onError: (errors) => notify({ title: ctrans("Not signed off"), text: Object.values(errors).join(" "), type: "error" }),
+        onError: (errors) => error.value = Object.values(errors).join(" "),
     })
 }
 
@@ -60,7 +63,8 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                         {{ row.label }}
                     </div>
                     <div class="text-xs text-gray-500">
-                        <template v-if="row.signed_by">{{ ctrans("Signed off by :user, :date", { user: row.signed_by, date: formatWhen(row.signed_at) }) }}<template v-if="row.as_owner"> · {{ ctrans("as owner") }}</template></template>
+                        <template v-if="row.automatic">{{ ctrans("Signed off from the artwork OK by :user, :date", { user: row.signed_by ?? "", date: formatWhen(row.signed_at) }) }}</template>
+                        <template v-else-if="row.signed_by">{{ ctrans("Signed off by :user, :date", { user: row.signed_by, date: formatWhen(row.signed_at) }) }}<template v-if="row.as_owner"> · {{ ctrans("as owner") }}</template></template>
                         <template v-else-if="row.nobody_holds">{{ ctrans("Nobody has this role: the owner signs it off") }}</template>
                         <template v-else>{{ ctrans("Waiting for sign-off") }}</template>
                     </div>
@@ -71,6 +75,7 @@ const formatWhen = (date: string | null) => date ? useFormatTime(date, { formatT
                 </template>
             </li>
         </ul>
+        <p v-if="error" class="px-4 pb-3 text-xs text-red-500">{{ error }}</p>
         <p v-if="data.open" class="border-t border-gray-100 px-4 py-2 text-xs text-gray-500">{{ ctrans("Once the buyer and compliance have both signed off, the artwork is locked and the development can go to the supplier.") }}</p>
     </section>
 </template>

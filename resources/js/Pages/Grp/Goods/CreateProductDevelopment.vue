@@ -117,6 +117,7 @@ const onComponentPicked = (row: ComponentRow, option: { code?: string, name?: st
 
 const newSku = (): SkuRow => ({ mode: "new", code: "", name: "", trade_unit_id: null, brief: "", images: [], copying: false, copy_from_trade_unit_id: null, copy_sections: props.options.copy_sections.map((section) => section.value) })
 
+const roleOptions = computed(() => props.options.roles.filter((role) => role.value !== "costing" || form.kind === "recipe"))
 const copySections = computed(() => props.options.copy_sections.filter((section) => section.kinds.includes(form.kind)))
 
 function stopCopying(sku: SkuRow) {
@@ -662,7 +663,7 @@ function submit() {
                             <div v-for="(member, index) in members" :key="index" class="space-y-1.5">
                             <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
                                     <div class="grid min-w-0 gap-2 sm:grid-cols-[11rem_minmax(0,1fr)]">
-                                        <ProductDevelopmentRoleSelect v-model="member.role" :options="options.roles as any" :placeholder="ctrans('Role')" @update:modelValue="onRoleChange(member)" />
+                                        <ProductDevelopmentRoleSelect v-model="member.role" :options="roleOptions as any" :placeholder="ctrans('Role')" @update:modelValue="onRoleChange(member)" />
                                         <ProductDevelopmentUserSelect v-model="member.user_id" :options="peopleFor(member.role) as any" :disabled="!peopleFor(member.role).length" :placeholder="personPlaceholder(member.role)" />
                                     </div>
                                     <Button type="tertiary" :tooltip="ctrans('Remove')" class="h-10 w-10 justify-center" @click="members.splice(index, 1)">

@@ -357,9 +357,9 @@ test('a product the seller makes is costed at its own cost on its master and at 
     $buyerStock->updateQuietly($buyerBefore);
 
     expect($makerMasterCost)->toBe(round(5 * $toGroup($this->organisation), 4))
-        ->and($makerMasterExcluded)->toEqual([$makerStock->id => null, $buyerStock->id => 'buys_from_maker'])
+        ->and($makerMasterExcluded)->toEqual([$makerStock->id => null, $buyerStock->id => 'not_selling'])
         ->and($buyerMasterCost)->toBe(round(9 * $toGroup($this->buyer->refresh()), 4))
-        ->and($buyerMasterExcluded)->toEqual([$makerStock->id => 'maker', $buyerStock->id => null]);
+        ->and($buyerMasterExcluded)->toEqual([$makerStock->id => 'not_selling', $buyerStock->id => null]);
 });
 
 test('the Aromatics master product showcase splits the effective cost by the recipe materials of the seller\'s artefact', function () {
@@ -421,6 +421,55 @@ test('the Aromatics master product showcase splits the effective cost by the rec
         ->and($materialCost['materials'][0]['share'])->toBe(30.0)
         ->and($materialCost['materials'][1]['share'])->toBe(20.0)
         ->and($materialCost['materials'][0]['next_delivery'])->toBeNull();
+
+    $stock      = createStocks($this->group)[0];
+    $costFields = ['sku_value', 'lpp_per_sku', 'current_supplier_sku_cost', 'packed_in'];
+    $ownStock   = createOrgStocks($this->organisation, [$stock])[0];
+    $otherStock = createOrgStocks($this->buyer, [$stock])[0];
+    $before     = [$ownStock->only($costFields), $otherStock->only($costFields)];
+    $tradeUnit->orgStocks()->sync([$ownStock->id => ['quantity' => 1], $otherStock->id => ['quantity' => 1]]);
+    $toGroup    = fn (Organisation $organisation) => \App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange::run($organisation->currency, $this->group->currency);
+    $hydrated   = function (float $ownCost, float $otherCost) use ($ownStock, $otherStock) {
+        $ownStock->updateQuietly(['sku_value' => $ownCost, 'lpp_per_sku' => null, 'current_supplier_sku_cost' => null, 'packed_in' => 1]);
+        $otherStock->updateQuietly(['sku_value' => $otherCost, 'lpp_per_sku' => null, 'current_supplier_sku_cost' => null, 'packed_in' => 1]);
+        \App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost::run($this->masterAsset->refresh());
+
+        return (float) $this->masterAsset->refresh()->effective_cost;
+    };
+    $ids      = ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id];
+    $purchase = function (\Illuminate\Support\Carbon $date) use ($ids, $ownStock) {
+        $token      = uniqid();
+        $deliveryId = \Illuminate\Support\Facades\DB::table('stock_deliveries')->insertGetId([...$ids, 'slug' => 'ec-'.$token, 'parent_type' => 'OrgSupplier', 'parent_id' => 1, 'parent_code' => 'SUP', 'parent_name' => 'Supplier', 'reference' => 'EC'.$token, 'date' => $date, 'currency_id' => $this->shop->currency_id, 'cost_data' => '{}', 'data' => '{}', 'state' => 'placed']);
+        \Illuminate\Support\Facades\DB::table('stock_delivery_items')->insert([...$ids, 'stock_delivery_id' => $deliveryId, 'org_stock_id' => $ownStock->id, 'data' => '{}', 'unit_quantity' => 5]);
+
+        return $deliveryId;
+    };
+
+    \Illuminate\Support\Facades\DB::table('stock_delivery_items')->where('org_stock_id', $ownStock->id)->delete();
+    $raisedToRecipe    = $hydrated(0.5, 9);
+    $organisationLines = data_get($this->masterAsset->data, 'effective_cost_breakdown.trade_units.0.organisations');
+    $cappedByTheOther  = $hydrated(0.5, 1);
+    $dearerThanRecipe  = $hydrated(3, 9);
+    $deliveryId        = $purchase(now()->subYears(3));
+    $onlyBought        = $hydrated(0.5, 9);
+    $jobOrderId        = \Illuminate\Support\Facades\DB::table('job_orders')->insertGetId([...$ids, 'production_id' => $production->id, 'data' => '{}']);
+    \Illuminate\Support\Facades\DB::table('job_order_items')->insert([...$ids, 'job_order_id' => $jobOrderId, 'artefact_id' => $artefact->id, 'quantity' => 1, 'data' => '{}']);
+    $boughtAndMade     = $hydrated(0.5, 9);
+
+    \Illuminate\Support\Facades\DB::table('job_order_items')->where('job_order_id', $jobOrderId)->delete();
+    \Illuminate\Support\Facades\DB::table('job_orders')->where('id', $jobOrderId)->delete();
+    \Illuminate\Support\Facades\DB::table('stock_delivery_items')->where('stock_delivery_id', $deliveryId)->delete();
+    \Illuminate\Support\Facades\DB::table('stock_deliveries')->where('id', $deliveryId)->delete();
+    $ownStock->updateQuietly($before[0]);
+    $otherStock->updateQuietly($before[1]);
+    $this->masterAsset->updateQuietly(['effective_cost' => 5]);
+
+    expect($raisedToRecipe)->toBe(round(2.5 * $toGroup($this->organisation), 4))
+        ->and(collect($organisationLines)->firstWhere('org_stock_id', $ownStock->id)['source'])->toBe('production')
+        ->and($cappedByTheOther)->toBe(round(2 * min(1.25 * $toGroup($this->organisation), $toGroup($this->buyer->refresh())), 4))
+        ->and($dearerThanRecipe)->toBe(round(6 * $toGroup($this->organisation), 4))
+        ->and($boughtAndMade)->toBe($raisedToRecipe)
+        ->and($onlyBought)->toBe(round(1 * $toGroup($this->organisation), 4));
 
     $artefactLink = GetMasterAssetMaterialCost::artefactIconLink($this->masterAsset);
     expect($artefactLink['route']['name'])->toBe('grp.org.productions.show.crafts.artefacts.show')

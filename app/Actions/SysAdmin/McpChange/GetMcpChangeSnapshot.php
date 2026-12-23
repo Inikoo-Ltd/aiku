@@ -110,6 +110,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::ORG_STOCK_FLAGS => $this->orgStockFlags($target),
             McpChangeTypeEnum::PRODUCT_PACKAGING => $this->productPackaging($target),
             McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING => $this->tradeUnitNonPackaging($target),
+            McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE => $this->tradeUnitBatteryType($target),
             McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->staffChatLists($target),
             McpChangeTypeEnum::MAILSHOT_CONTENT => $this->mailshotContent($target),
             McpChangeTypeEnum::WEBPAGE_CONTENT => isset($target['model_has_web_block_ids'])
@@ -486,6 +487,12 @@ class GetMcpChangeSnapshot
         if ($type === McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING) {
             return collect($snapshot['trade_units'])
                 ->map(fn (array $tradeUnit) => $tradeUnit['code'].': '.(collect($tradeUnit['non_packaging_materials'])->map(fn ($grams, string $material) => $material.' '.$grams.' g')->implode(', ') ?: 'none'))
+                ->implode('; ');
+        }
+
+        if ($type === McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE) {
+            return collect($snapshot['trade_units'])
+                ->map(fn (array $tradeUnit) => $tradeUnit['code'].': '.($tradeUnit['battery_type'] ?? 'none'))
                 ->implode('; ');
         }
 
@@ -1035,6 +1042,20 @@ class GetMcpChangeSnapshot
                     'code'                    => $tradeUnit->code,
                     'non_packaging_materials' => collect(Arr::get($tradeUnit->compliance ?? [], 'non_packaging_materials', []))
                         ->map(fn ($grams) => (float) $grams)->sortKeys()->all(),
+                ]])
+                ->all(),
+        ];
+    }
+
+    private function tradeUnitBatteryType(array $target): array
+    {
+        return [
+            'trade_units' => TradeUnit::whereIn('id', $target['trade_unit_ids'])
+                ->orderBy('id')
+                ->get(['id', 'code', 'compliance'])
+                ->mapWithKeys(fn (TradeUnit $tradeUnit) => [$tradeUnit->id => [
+                    'code'         => $tradeUnit->code,
+                    'battery_type' => Arr::get($tradeUnit->compliance ?? [], 'batteries.type'),
                 ]])
                 ->all(),
         ];

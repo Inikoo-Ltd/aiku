@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted, inject, computed, nextTick, defineAsyncComponent } from "vue"
-import { useElementSize, useNow } from "@vueuse/core"
+import { useElementSize, useIntervalFn, useNow } from "@vueuse/core"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { chatSendErrorText } from "@/Composables/chatSendError"
@@ -274,7 +274,7 @@ const reopenChat = () =>
 const canSendNonTemplate = ref<boolean | undefined>(undefined)
 const templateOnly = computed(() => canSendNonTemplate.value === false)
 
-const now = useNow({ interval: 250 })
+const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 250) })
 const windowClosesAt = ref<number | null>(null)
 
 const setWindowSecondsLeft = (seconds: number | undefined) => {

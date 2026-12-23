@@ -1752,6 +1752,7 @@ test('a question about a product\'s SDS or CPNP gets its public documents as lin
 
     $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::SEARCH, ['web_user_id' => $webUser->id]);
     $documents    = GetShoppingAssistantTools::make()->execute($conversation, 'product_documents', ['query' => $code]);
+    $onlySheet    = GetShoppingAssistantTools::make()->execute($conversation, 'product_documents', ['query' => $code, 'with_details' => false]);
 
     Http::fake(['*chat/completions' => Http::sequence()
         ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('product_documents', ['query' => $code])]], 'tool_calls'))
@@ -1765,6 +1766,9 @@ test('a question about a product\'s SDS or CPNP gets its public documents as lin
 
     expect($documents['error'])->toBeNull()
         ->and($documents['content']['documents'])->toBe(['SDS'])
+        ->and($onlySheet)->not->toHaveKey('fact')
+        ->and($onlySheet['documents'])->toBe($documents['documents'])
+        ->and($onlySheet['content']['note'])->toContain('never say they are below')->not->toContain('stays under the offer')
         ->and($documents['content']['exact_code_match'])->toBeTrue()
         ->and(json_encode($documents['content']))->not->toContain('4433221')->not->toContain('77491')
         ->and(collect($documents['documents'])->pluck('media')->all())->toBe([$sds->ulid])
@@ -1789,7 +1793,9 @@ test('a code typed for a discontinued product names it apart without an id and s
     $discontinued->update(['code' => 'Zd'.$suffix.'-03', 'name' => 'Pure '.ucfirst($word).' Oil 250g', 'state' => ProductStateEnum::DISCONTINUED, 'is_for_sale' => false, 'available_quantity' => 0]);
     $exclusive->update(['code' => 'Zx'.$suffix.'-01', 'state' => ProductStateEnum::DISCONTINUED, 'is_for_sale' => false]);
     DB::table('product_has_exclusive_customers')->insert(['product_id' => $exclusive->id, 'customer_id' => shoppingAssistantCustomer($this->shop)->id, 'created_at' => now(), 'updated_at' => now()]);
-    DB::table('products')->where('id', $alternative->id)->update(['is_in_website' => true]);
+    $ending = shoppingAssistantProduct($this->product);
+    $ending->update(['name' => 'Last '.ucfirst($word).' Oil 50ml', 'state' => ProductStateEnum::DISCONTINUING, 'available_quantity' => 5]);
+    DB::table('products')->whereIn('id', [$alternative->id, $ending->id])->update(['is_in_website' => true]);
 
     $vector = fn (string $text) => array_replace(array_fill(0, 1024, 0.0), [str_contains(mb_strtolower($text), $word) ? 0 : 1 => 1.0]);
     Http::fake([
@@ -1805,7 +1811,7 @@ test('a code typed for a discontinued product names it apart without an id and s
     expect($result['error'])->toBeNull()
         ->and($result['content']['discontinued'])->toBe([['name' => $discontinued->name, 'family' => $discontinued->family->name]])
         ->and($result['content']['note'])->toContain('discontinued')
-        ->and(collect($result['products'])->pluck('id')->all())->toContain($alternative->id)->not->toContain($discontinued->id)
+        ->and(collect($result['products'])->pluck('id')->all())->toContain($alternative->id)->toContain($ending->id)->not->toContain($discontinued->id)
         ->and($result['names'])->toContain($discontinued->name)
         ->and($other['content'])->not->toHaveKey('discontinued')
         ->and(AskShoppingAssistant::make()->onlyGivenNumbers('The '.$discontinued->name.' has been discontinued.', 'ZD'.$suffix.'-03', $discontinued->name))->toBeTrue();
@@ -4073,6 +4079,7 @@ test('Merlin finds the order a customer asks about without a number, says it wai
 
     expect($guessed['fact'])->toStartWith($unpaid->reference)
         ->and($guessed['content']['other_open_orders'])->toStartWith('2 more')
+        ->and($guessed['content'])->not->toHaveKey('just_sent')
         ->and($waiting['content']['state'])->toContain('not paid yet')
         ->and($waiting['content'])->not->toHaveKey('priority')
         ->and($waiting['content']['payment'])->toContain('No refused payment is recorded')
@@ -4403,9 +4410,9 @@ test('a shop answer about the customer\'s order keeps Merlin\'s words above the 
 test('Merlin lists codes, barcodes, prices, RRP and stock of shown products as lines written by the system, and only of products shown or found', function () {
     $customer = shoppingAssistantCustomer($this->shop);
     $listed   = shoppingAssistantProduct($this->product);
-    $listed->update(['rrp' => 24.5, 'barcode' => '5056368302749', 'available_quantity' => 14]);
+    $listed->update(['rrp' => 24.5, 'barcode' => '5056368302749', 'available_quantity' => 14, 'units' => 12]);
     $empty    = shoppingAssistantProduct($this->product);
-    $empty->update(['available_quantity' => 0, 'rrp' => null]);
+    $empty->update(['available_quantity' => 0, 'rrp' => null, 'units' => 1, 'barcode' => null]);
     $hidden   = shoppingAssistantProduct($this->product);
     $message  = shoppingAssistantShown($customer, [$listed->id, $empty->id]);
     $conversation = $message->conversation;
@@ -4417,10 +4424,11 @@ test('Merlin lists codes, barcodes, prices, RRP and stock of shown products as l
 
     expect($result['error'])->toBeNull()
         ->and($result['fact'])->toBe(
-            $listed->code.' · '.$listed->name.' · '.$money(10).' · RRP '.$money(24.5).' · Barcode 5056368302749 · 14 in stock'."\n"
+            $listed->code.' · 12 × '.$listed->name.' · '.$money(10).' · RRP '.$money(24.5).' · Barcode 5056368302749 · 14 in stock'."\n"
             .$empty->code.' · '.$empty->name.' · '.$money(10).' · Out of stock'
         )
         ->and(json_encode($result['content']))->not->toContain('5056368302749')
+        ->and($result['content']['no_barcode_on_record'])->toBe([$empty->name])
         ->and($result['fact'])->not->toContain($hidden->code)
         ->and($nothing['error'])->toContain('No product shown');
 
@@ -5132,6 +5140,41 @@ test('a premium or replacement delivery note only waits for the older premium an
     Carbon::setTestNow();
 });
 
+test('no dispatch estimate falls inside a company closure, the pace comes from the week before it, and waiting through it is not overdue', function () {
+    $warehouse = createWarehouse();
+    $timezone  = $warehouse->organisation->timezone?->name ?? 'UTC';
+    $closure   = $warehouse->organisation->holidays()->create([
+        'group_id' => $warehouse->group_id,
+        'type'     => \App\Enums\HumanResources\Holiday\HolidayTypeEnum::COMPANY->value,
+        'year'     => 2026,
+        'label'    => 'Winter closure',
+        'from'     => '2026-12-24',
+        'to'       => '2027-01-01',
+    ]);
+    $outlook  = GetOrderDispatchOutlook::make();
+    $at       = fn (string $when) => Carbon::parse($when, $timezone);
+    $call     = fn (Closure $callback) => $callback->call($outlook);
+    $closures = $call(fn () => $this->closures($warehouse->organisation_id, $at('2026-12-22 10:00')));
+    $day      = fn (string $now, int $days) => $call(fn () => $this->workingDaysFrom($at($now), $days, $timezone, $closures))->toDateString();
+
+    expect($day('2026-12-22 15:00', 0))->toBe('2026-12-22')
+        ->and($day('2026-12-22 15:00', 1))->toBe('2026-12-23')
+        ->and($day('2026-12-22 15:00', 2))->toBe('2027-01-04')
+        ->and($day('2026-12-23 09:00', 0))->toBe('2026-12-23')
+        ->and($day('2026-12-23 11:30', 0))->toBe('2027-01-04')
+        ->and($day('2026-12-29 10:00', 1))->toBe('2027-01-05')
+        ->and($call(fn () => $this->closedDaysBetween($at('2026-12-22 10:00'), $at('2027-01-04 10:00'), $timezone, $closures)))->toBe(9);
+
+    $paceAsOf = fn (string $now) => $call(fn () => $this->paceAsOf($at($now), $timezone, $closures))?->setTimezone($timezone)->toDateString();
+
+    expect($paceAsOf('2026-12-22 10:00'))->toBeNull()
+        ->and($paceAsOf('2026-12-30 10:00'))->toBe('2026-12-24')
+        ->and($paceAsOf('2027-01-04 09:00'))->toBe('2026-12-24')
+        ->and($paceAsOf('2027-01-11 09:00'))->toBeNull();
+
+    $closure->delete();
+});
+
 test('coming soon lists, by family name only, the new ranges whose stock is on an open order (submitted counts), never one made for a customer or one with nothing on its way', function () {
     $department = $this->shop->productCategories()->where('type', \App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::DEPARTMENT)->first();
     $family     = fn (string $name) => \App\Actions\Catalogue\ProductCategory\StoreProductCategory::make()->action($department, array_merge(\App\Models\Catalogue\ProductCategory::factory()->definition(), ['type' => \App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::FAMILY->value, 'name' => $name]));
@@ -5229,7 +5272,7 @@ test('stock on order with no product yet is found by meaning and teased with a f
         ->and(App\Actions\CRM\ShoppingAssistant\GetOnOrderNotListed::teasesIn($this->shop->fresh()))->toBeBool();
 });
 
-function shoppingAssistantNotSureTurn(object $test, string $reply, float $partialConfidence, array $handOverSentences = []): array
+function shoppingAssistantNotSureTurn(object $test, string $reply, float $partialConfidence, array $handOverSentences = [], array $sources = []): array
 {
     $jev = \App\Actions\Helpers\AI\AskJev::mock();
     $jev->shouldReceive('noul')->andReturnUsing(fn (mixed $state, string $instructions) => str_contains($instructions, 'partial answer') ? $partialConfidence : 0.1);
@@ -5245,7 +5288,7 @@ function shoppingAssistantNotSureTurn(object $test, string $reply, float $partia
         '*embeddings'       => shoppingAssistantEmbeddingsFake(),
         '*chat/completions' => Http::sequence()
             ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('shop_information', ['question' => 'Last order date for Christmas?'])]], 'tool_calls'))
-            ->push(shoppingAssistantPresent(['reply' => $reply, 'answer_kind' => 'offer_person', 'offer_reason' => 'not_sure'])),
+            ->push(shoppingAssistantPresent(['reply' => $reply, 'answer_kind' => 'offer_person', 'offer_reason' => 'not_sure', 'sources' => $sources])),
     ]);
 
     return AskShoppingAssistant::run($conversation, 'Last order date for Christmas?');
@@ -5322,7 +5365,7 @@ test('an order answer Jev finds more likely right than wrong is kept', function 
         ->and($turn['message']->flags)->toContain('partial_answer');
 });
 
-test('a not sure answer at the order bar is still refused', function () {
+test('a not sure answer at the order bar is still refused when it cites no text', function () {
     $notSure = shoppingAssistantNotSureTurn($this, 'Our delivery texts do not give a last order date for Christmas. Dispatch takes a few working days.', 0.6);
 
     expect($notSure['message']->flags)->toContain('partial_answer_refused');
@@ -5502,8 +5545,147 @@ test('on a fulfilment shop Merlin answers only fulfilment customers, with their 
         ->and($account['content']['agreed_prices'])->toBeFalse()
         ->and($account['content']['note'])->toContain('no agreed prices')->not->toContain('agreed prices are listed');
 
+    $service   = App\Actions\Billables\Service\StoreService::make()->action($fulfilment->shop, [
+        'code'  => 'HELP5372-'.Illuminate\Support\Str::random(6),
+        'name'  => 'Goods in per pallet',
+        'price' => 2.75,
+        'unit'  => 'pallet',
+        'state' => App\Enums\Billables\Service\ServiceStateEnum::ACTIVE,
+    ]);
+    $agreement = App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement::make()->action($mine, [
+        'state'         => App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum::ACTIVE,
+        'billing_cycle' => App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum::MONTHLY,
+        'pallets_limit' => null,
+    ]);
+    App\Actions\Fulfilment\RentalAgreementClause\StoreRentalAgreementClause::run($agreement, [
+        'asset_id'       => $service->asset_id,
+        'percentage_off' => 20,
+        'state'          => App\Enums\Fulfilment\RentalAgreementClause\RentalAgreementCauseStateEnum::ACTIVE,
+    ]);
+
+    $hidden = $tools->execute($conversation->fresh(), 'fulfilment_account', []);
+    App\Actions\Fulfilment\RentalAgreement\PublishRentalAgreementPrices::run($agreement, true);
+    $published = $tools->execute($conversation->fresh(), 'fulfilment_account', []);
+
+    expect($hidden['fact'])->not->toContain('Goods in per pallet')
+        ->and($hidden['content']['agreed_prices'])->toBeFalse()
+        ->and($hidden['content']['note'])->toContain('never say they have none')->not->toContain('no agreed prices')
+        ->and($published['fact'])->toContain('Goods in per pallet')
+        ->and($published['content']['agreed_prices'])->toBeTrue();
+
     Http::assertSent(fn (Request $request) => str_contains($request['messages'][0]['content'], 'fulfilment warehouse') && !str_contains($request['messages'][0]['content'], 'range advisor'));
 
     $wholesaleConversation = StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND);
     expect($tools->execute($wholesaleConversation, 'fulfilment_stock', [])['error'])->toContain('only available on a fulfilment shop');
+});
+
+test('a not sure answer that cites the shop text it read is kept when Jev finds it more likely right than wrong', function () {
+    shoppingAssistantClearKnowledge($this->shop);
+    $entry = shoppingAssistantKnowledge($this->shop);
+    $draft = 'Our delivery texts do not give a last order date for Christmas. Dispatch takes a few working days.';
+    $kept  = shoppingAssistantNotSureTurn($this, $draft, 0.6, [], [$entry->id]);
+
+    expect($kept['message']->flags)->toContain('partial_answer')
+        ->and($kept['message']->body)->toStartWith($draft)
+        ->and($kept['message']->refresh()->hand_over_offer->value)->toBe('not_sure');
+});
+
+test('a reply citing no text is kept only when it claims nothing its tools did not show', function (string $kind, ?float $proven, bool $kept) {
+    shoppingAssistantClearKnowledge($this->shop);
+    $jev = \App\Actions\Helpers\AI\AskJev::mock();
+    $jev->shouldReceive('noul')->andReturnUsing(fn (mixed $state, string $instructions) => str_contains($instructions, 'free of unproven claims') ? $proven : 0.1);
+    $jev->shouldReceive('handle')->andReturn([]);
+    $jev->shouldReceive('choice')->andReturn(null);
+    Http::fake([
+        '*embeddings'       => shoppingAssistantEmbeddingsFake(),
+        '*chat/completions' => Http::sequence()
+            ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('shop_information', ['question' => 'live stock'])]], 'tool_calls'))
+            ->push(shoppingAssistantPresent(['reply' => 'Which range would you like stock levels for?', 'answer_kind' => $kind])),
+    ]);
+
+    $turn = AskShoppingAssistant::run(StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND), 'Can you tell me about live stock please');
+
+    expect(str_contains($turn['reply'], 'Which range would you like'))->toBe($kept)
+        ->and($turn['message']->flags)->toContain($kept ? 'uncited_answer_checked' : 'shop_answer_without_source')
+        ->and($turn['message']->refresh()->hand_over_offer?->value)->toBe($kept ? null : 'not_sure');
+})->with([
+    'a question back, proven'    => ['question', 0.97, true],
+    'a shop answer, proven'      => ['shop_answer', 0.97, true],
+    'a question back, in doubt'  => ['question', 0.7, false],
+    'a question back, no verdict' => ['question', null, false],
+]);
+
+test('a shop answer given without any tool is never taken as proven', function () {
+    $jev = \App\Actions\Helpers\AI\AskJev::mock();
+    $jev->shouldReceive('noul')->andReturnUsing(fn (mixed $state, string $instructions) => str_contains($instructions, 'free of unproven claims') ? 0.99 : 0.1);
+    $jev->shouldReceive('handle')->andReturn([]);
+    $jev->shouldReceive('choice')->andReturn(null);
+    Http::fake(['*chat/completions' => Http::sequence()->push(shoppingAssistantPresent(['reply' => 'Yes, we deliver to Jersey.', 'answer_kind' => 'shop_answer']))]);
+
+    $turn = AskShoppingAssistant::run(StartShoppingAssistantConversation::run(shoppingAssistantCustomer($this->shop), ShoppingAssistantEntryPointEnum::COMMAND), 'Do you deliver to Jersey, please?');
+
+    expect($turn['reply'])->not->toContain('we deliver to Jersey')
+        ->and($turn['message']->flags)->toContain('shop_answer_without_source');
+});
+
+test('product details write a weight after the name and leave a name that already has its count', function (string $unit, float $units, string $name, string $written) {
+    $customer = shoppingAssistantCustomer($this->shop);
+    $product  = shoppingAssistantProduct($this->product);
+    $product->update(['unit' => $unit, 'units' => $units, 'name' => $name]);
+    $conversation = shoppingAssistantShown($customer, [$product->id])->conversation;
+
+    $result = GetShoppingAssistantTools::make()->execute($conversation, 'product_details', ['product_ids' => [$product->id]]);
+
+    expect($result['fact'])->toStartWith($product->code.' · '.$written.' · ');
+})->with([
+    'pieces'            => ['piece', 12, 'Soap', '12 × Soap'],
+    'kilos'             => ['Kg', 17.5, 'Charcoal Powder', 'Charcoal Powder · 17.5 Kg'],
+    'litres'            => ['Litre', 5, 'Hand Wash', 'Hand Wash · 5 Litre'],
+    'count in the name' => ['Piece', 3, '3x Bath Salts', '3x Bath Salts'],
+    'other number'      => ['Piece', 3, '30x Labels', '3 × 30x Labels'],
+    'part of a piece'   => ['Piece', 2.5, 'Lotion', 'Lotion'],
+]);
+
+test('a product being discontinued is found and shown while it has stock left, marked as last stock, and never once it is sold out', function () {
+    $customer = shoppingAssistantCustomer($this->shop);
+    $ending   = shoppingAssistantProduct($this->product);
+    $soldOut  = shoppingAssistantProduct($this->product);
+    $suffix   = Str::lower(Str::random(5));
+    $ending->update(['code' => 'Le'.$suffix.'-01', 'state' => ProductStateEnum::DISCONTINUING, 'available_quantity' => 22]);
+    $soldOut->update(['code' => 'Lo'.$suffix.'-02', 'state' => ProductStateEnum::DISCONTINUING, 'available_quantity' => 0]);
+    \App\Actions\Catalogue\Search\SearchCatalogueByMeaning::mock()->shouldReceive('handle')->andReturn(collect());
+    $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $tools        = GetShoppingAssistantTools::make();
+
+    $found = $tools->execute($conversation, 'search_products', ['query' => $ending->code]);
+    $gone  = $tools->execute($conversation, 'search_products', ['query' => $soldOut->code]);
+
+    Http::fake(['*chat/completions' => Http::sequence()
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('search_products', ['query' => $ending->code])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'We still have it, but it will not be restocked once it sells out.', 'answer_kind' => 'products', 'must_haves' => [$ending->id]]))]);
+    $turn = AskShoppingAssistant::run($conversation, $ending->code);
+
+    expect($found['content']['products'][0]['id'])->toBe($ending->id)
+        ->and($found['content']['products'][0]['last_stock'])->toBeTrue()
+        ->and($found['content']['last_stock_note'])->toContain('will not be restocked')
+        ->and(collect($gone['products'])->pluck('id')->all())->not->toContain($soldOut->id)
+        ->and($gone['content'])->not->toHaveKey('out_of_stock')
+        ->and($turn['groups']['must_haves']->pluck('id')->all())->toBe([$ending->id])
+        ->and($turn['message']->flags ?? [])->not->toContain('product_code')->not->toContain('dropped_unavailable_product');
+});
+
+test('asked about an order without a number while others wait, Merlin also learns which orders were just dispatched', function () {
+    $customer     = shoppingAssistantCustomer($this->shop);
+    $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $newOrder     = fn (array $data) => tap(\App\Actions\Ordering\Order\StoreOrder::make()->action($customer, ['reference' => 'CZ-'.Str::upper(Str::random(8)), 'date' => date('Y-m-d'), 'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()), 'billing_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition())]))->update($data);
+    $unpaid       = $newOrder(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED, 'pay_status' => \App\Enums\Ordering\Order\OrderPayStatusEnum::UNPAID, 'submitted_at' => now()->subDays(5)]);
+    $sent         = $newOrder(['state' => \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, 'submitted_at' => now()->subDays(2), 'dispatched_at' => now()->subHours(3)]);
+    $longGone     = $newOrder(['state' => \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, 'submitted_at' => now()->subDays(30), 'dispatched_at' => now()->subDays(20)]);
+
+    $guessed = GetShoppingAssistantTools::make()->execute($conversation, 'order_status', []);
+    $named   = GetShoppingAssistantTools::make()->execute($conversation, 'order_status', ['reference' => $unpaid->reference]);
+
+    expect($guessed['fact'])->toStartWith($unpaid->reference)
+        ->and($guessed['content']['just_sent'])->toContain($sent->reference)->not->toContain($longGone->reference)
+        ->and($named['content'])->not->toHaveKey('just_sent');
 });

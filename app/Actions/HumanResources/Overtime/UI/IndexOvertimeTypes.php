@@ -2,12 +2,15 @@
 
 namespace App\Actions\HumanResources\Overtime\UI;
 
+use App\Actions\Helpers\History\UI\IndexHistory;
+use App\Actions\HumanResources\IndexOrganisationTypeHistory;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\UI\HumanResources\ShowHumanResourcesDashboard;
 use App\Enums\HumanResources\Overtime\OvertimeCategoryEnum;
 use App\Enums\HumanResources\Overtime\OvertimeCompensationTypeEnum;
 use App\InertiaTable\InertiaTable;
+use App\Http\Resources\History\HistoryResource;
 use App\Models\HumanResources\OvertimeType;
 use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
@@ -109,6 +112,7 @@ class IndexOvertimeTypes extends OrgAction
                     'subNavigation' => $this->getOvertimeSubNavigation($request),
                 ],
                 'data'                  => $overtimeTypes,
+                'history' => HistoryResource::collection(IndexOrganisationTypeHistory::run($this->organisation, OvertimeType::class, 'history')),
                 'categoryOptions'       => collect(OvertimeCategoryEnum::labels())
                     ->map(fn ($label, $value) => [
                         'value' => $value,
@@ -122,7 +126,8 @@ class IndexOvertimeTypes extends OrgAction
                     ])
                     ->values(),
             ]
-        )->table($this->tableStructure());
+        )->table($this->tableStructure())
+            ->table(IndexHistory::make()->tableStructure(prefix: 'history', withRecordColumn: true));
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): LengthAwarePaginator

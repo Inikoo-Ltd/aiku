@@ -4,7 +4,7 @@ import { router } from '@inertiajs/vue3'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faChevronDown, faCheckSquare, faSquare, faCalendarAlt } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import VueDatePicker from '@vuepic/vue-datepicker'
+import { VueDatePicker } from '@vuepic/vue-datepicker'
 import '@vuepic/vue-datepicker/dist/main.css'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { ctrans } from '@/Composables/useTrans'
@@ -274,12 +274,13 @@ const toggle = (event) => {
                 <div class="flex justify-end w-full sm:w-[520px] max-sm:[--dp-cell-size:28px] max-sm:[--dp-cell-padding:3px] max-sm:[--dp-font-size:0.8125rem] max-sm:[--dp-row-margin:1px_0] max-sm:[--dp-month-year-row-height:28px] max-sm:[--dp-button-height:28px] max-sm:[--dp-menu-padding:4px_6px]">
                     <VueDatePicker
                         v-model="dateFilterValue"
-                        range
+                        :range="{ partialRange: false }"
                         :multi-calendars="screenType !== 'mobile'"
                         class="max-sm:w-full"
                         inline
                         auto-apply
-                        :enableTimePicker="false"
+                        :time-config="{ enableTimePicker: false }"
+                        week-start="1"
                         @update:model-value="selectedInterval = null"
                     />
                 </div>

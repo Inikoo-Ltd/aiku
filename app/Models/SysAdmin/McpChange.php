@@ -154,6 +154,14 @@ class McpChange extends Model
             return $organisation && $user->authTo(WarehousePermissionsEnum::getStockEditPermissionNames($organisation));
         }
 
+        if ($this->type === McpChangeTypeEnum::TRADE_UNIT_PROPERTIES) {
+            return $user->authTo('goods.edit');
+        }
+
+        if (in_array($this->type, [McpChangeTypeEnum::PRODUCT_PACKAGING, McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING, McpChangeTypeEnum::TRADE_UNIT_BATTERY_TYPE])) {
+            return $user->authTo(['goods.edit', 'compliance.edit']);
+        }
+
         return true;
     }
 }

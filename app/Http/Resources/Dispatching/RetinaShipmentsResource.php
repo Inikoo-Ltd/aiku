@@ -46,13 +46,15 @@ class RetinaShipmentsResource extends JsonResource
             }
         }
 
+        $numberFollows = $shipment->tracking === Shipment::NUMBER_TO_FOLLOW;
+
         return [
             'id'                      => $shipment->id,
             'name'                    => $shipment->shipper->trade_as ?? $shipment->shipper->name,
-            'shipper_url'             => $shipment->shipper->tracking_url,
+            'shipper_url'             => $numberFollows ? null : $shipment->shipper->tracking_url,
             'reference'               => $shipment->reference,
-            'tracking'                => $shipment->tracking,
-            'trackings'               => $shipment->trackings,
+            'tracking'                => $numberFollows ? __('Number to follow') : $shipment->tracking,
+            'trackings'               => $numberFollows ? [__('Number to follow')] : $shipment->trackings,
             'formatted_tracking_urls' => $formattedTrackingURls,
             'delivered_at'            => $shipment->delivered_at,
         ];

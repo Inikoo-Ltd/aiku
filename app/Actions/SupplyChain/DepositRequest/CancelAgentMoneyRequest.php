@@ -48,7 +48,7 @@ class CancelAgentMoneyRequest extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $request->user()->authTo("procurement.{$this->depositRequest->agent->organisation_id}.edit");
+        return $request->user()->authTo("accounting.{$this->depositRequest->agent->organisation_id}.edit");
     }
 
     /**
