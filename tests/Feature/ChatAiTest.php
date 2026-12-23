@@ -2435,3 +2435,60 @@ test('a customer turn that is only an order reference is answered in the languag
         ->and(\App\Actions\Chat\ChatSession\DraftChatReply::replyLanguage($session, $reference, 'YD 1637 5703 2GB https://track.example/AWP-33944')->code)->toBe('pt')
         ->and(\App\Actions\Chat\ChatSession\DraftChatReply::replyLanguage($session, $reference, 'Thanks, AWP33944')->code)->toBe('en');
 });
+
+test('the chat photo check asks Claude once with the photo, saves its verdict, and leaves the photo unmarked when the answer cannot be read', function () {
+    config(['services.openrouter.api_key' => 'test-key', 'askbot-laravel.ai_provider' => 'openai']);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastRealtimeChat::class]);
+
+    $session = noiseTestEmailSession($this->shop, 'ai.photo.'.Str::lower(Str::random(8)).'@example.com', 'Photo', 'See the photo');
+    $photo   = function () use ($session) {
+        $message = ChatMessage::create(['chat_session_id' => $session->id, 'message_type' => ChatMessageTypeEnum::IMAGE, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'photo']);
+        $file    = \Illuminate\Http\UploadedFile::fake()->image('photo-'.$message->id.'.png', 20 + $message->id % 50, 20);
+        $media   = \App\Actions\Helpers\Media\StoreMediaFromFile::run($message, ['path' => $file->getPathName(), 'originalName' => $file->getClientOriginalName(), 'extension' => 'png', 'checksum' => md5_file($file->getPathName())], 'chat_images', 'image');
+        $message->update(['media_id' => $media->id]);
+
+        return $message->refresh();
+    };
+    $answer = fn (?string $content) => \Illuminate\Support\Facades\Http::response(['id' => 'gen-1', 'choices' => [['index' => 0, 'message' => ['role' => 'assistant', 'content' => $content]]]]);
+
+    \Illuminate\Support\Facades\Http::fake(['openrouter.ai/api/v1/chat/completions' => \Illuminate\Support\Facades\Http::sequence()
+        ->pushResponse($answer('{"is_ai_generated": false, "confidence": 88, "reasoning": "Ordinary phone photo"}'))
+        ->pushResponse($answer("```json\n{\"is_ai_generated\": true, \"confidence\": 91, \"reasoning\": \"Warped text\"}\n```"))
+        ->pushResponse($answer('{"is_ai_generated": false, "confidence": 55, "reasoning": "Too blurred"}'))
+        ->pushResponse($answer('I cannot say'))
+        ->pushResponse($answer(null))
+        ->push(['error' => ['message' => 'Insufficient credits', 'code' => 402]], 402)
+        ->pushResponse($answer('Blue ceramic mug')),
+    ]);
+
+    $check = \App\Actions\Chat\ChatSession\VerifyChatImageMessage::make();
+    $real  = $check->handle($photo());
+
+    expect($real->is_ai_generated)->toBeFalse()
+        ->and($real->is_validated)->toBeTrue()
+        ->and($real->metadata['ai_verification']['confidence'])->toBe(88)
+        ->and($check->handle($photo())->is_ai_generated)->toBeTrue()
+        ->and($check->handle($photo())->is_ai_generated)->toBeTrue();
+
+    foreach ([\Illuminate\Validation\ValidationException::class, \Illuminate\Validation\ValidationException::class, \App\Exceptions\AICreditException::class] as $failure) {
+        $message = $photo();
+        expect(fn () => $check->handle($message))->toThrow($failure)
+            ->and($message->refresh()->is_ai_generated)->toBeNull()
+            ->and($message->is_validated)->toBeNull()
+            ->and($message->metadata['ai_verification'] ?? null)->toBeNull();
+    }
+
+    $upload = \Illuminate\Http\UploadedFile::fake()->image('mug.png', 20, 20);
+    $this->actingAs($this->user)->post(route('grp.ask-bot.vision.index'), ['image' => $upload, 'prompt' => 'alt'])->assertOk()->assertExactJson(['content' => 'Blue ceramic mug']);
+
+    $sent = \Illuminate\Support\Facades\Http::recorded()->map(fn (array $pair) => $pair[0]->data())->values();
+    expect($sent)->toHaveCount(7)
+        ->and($sent[0]['model'])->toBe('anthropic/claude-opus-5.5')
+        ->and(array_column($sent[0]['messages'], 'role'))->toBe(['system', 'user'])
+        ->and($sent[0]['messages'][0]['content'])->toStartWith('You are an image forensics assistant.')
+        ->and(array_column($sent[0]['messages'][1]['content'], 'type'))->toBe(['text', 'image_url'])
+        ->and($sent[0]['messages'][1]['content'][1]['image_url']['url'])->toContain('rs::1600:0::')
+        ->and($sent[0]['response_format']['json_schema']['strict'])->toBeTrue()
+        ->and($sent[6]['model'])->toBe('anthropic/claude-haiku-5.5')
+        ->and($sent[6]['messages'][1]['content'][1])->toBe(['type' => 'image_url', 'image_url' => ['url' => 'data:image/png;base64,'.base64_encode($upload->getContent())]]);
+});

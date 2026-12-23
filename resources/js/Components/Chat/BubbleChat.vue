@@ -841,6 +841,7 @@ const translateMessage = async () => {
 
 // feature verify image
 const isVerifyingImage = ref(false)
+const verifyImageError = ref<string | null>(null)
 
 // The verify route resolves a website ChatMessage, so a WhatsApp id would land on an
 // unrelated row. Opting out here rather than relying on the resource omitting the flag,
@@ -979,6 +980,7 @@ const verifyImage = async () => {
     if (!props.message.id || isVerifyingImage.value) return
 
     isVerifyingImage.value = true
+    verifyImageError.value = null
 
     try {
         const { data } = await axios.post(
@@ -993,8 +995,9 @@ const verifyImage = async () => {
                 ai_verification: data.data.ai_verification ?? null,
             }
         }
-    } catch (e) {
+    } catch (e: any) {
         console.error("Verify image failed", e)
+        verifyImageError.value = (e?.response?.status === 422 && e.response.data?.message) || ctrans("That did not work. Try again.")
     } finally {
         isVerifyingImage.value = false
     }
@@ -1356,6 +1359,7 @@ watch(selectedLanguage, async (val) => {
                     <FontAwesomeIcon v-else :icon="faShieldCheck" class="text-[10px]" fixed-width />
                     {{ isVerifyingImage ? ctrans("Verifying…") : ctrans("Verify image") }}
                 </button>
+                <span v-if="verifyImageError" class="text-[10px] text-red-600">{{ verifyImageError }}</span>
             </div>
 
             <!-- The customer is told that something was withdrawn, and why, rather than

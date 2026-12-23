@@ -17,7 +17,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use LLPhant\OpenAIConfig;
 use OpenAI;
 use OpenAI\Client;
 use Psr\Http\Message\ResponseInterface;
@@ -78,16 +77,6 @@ trait WithAIGateway
             ->withHttpHeader('X-Title', 'Aiku')
             ->withHttpClient(new GuzzleClient(['handler' => $handler]))
             ->make();
-    }
-
-    public function aiLLPhantConfig(string $model, ?string $openAiApiKey = null): OpenAIConfig
-    {
-        return new OpenAIConfig(
-            apiKey: $this->aiApiKey($openAiApiKey),
-            url: $this->aiBaseUrl(),
-            model: $this->aiModel($model),
-            client: $this->aiClient($openAiApiKey),
-        );
     }
 
     public function aiUsageMiddleware(): callable

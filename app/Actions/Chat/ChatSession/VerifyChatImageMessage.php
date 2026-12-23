@@ -13,7 +13,7 @@ use Lorisleiva\Actions\ActionRequest;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\Helpers\AI\Traits\WithAICreditErrorHandler;
 use App\Actions\Helpers\AI\Traits\WithAIGateway;
-use App\Actions\Helpers\AI\Traits\WithPromptAI;
+use App\Actions\Helpers\Images\GetPictureSources;
 use App\Events\BroadcastRealtimeChat;
 use App\Http\Resources\CRM\Livechat\ChatMessageResource;
 use App\Models\Chat\ChatAgent;
@@ -21,20 +21,19 @@ use App\Models\Chat\ChatMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
-use LLPhant\Chat\OpenAIChat;
-use LLPhant\Chat\Vision\ImageSource;
-use LLPhant\Chat\Vision\VisionMessage;
 use Lorisleiva\Actions\Concerns\AsAction;
-use Throwable;
 
 class VerifyChatImageMessage
 {
     use AsAction;
     use WithChatAgentAuthorisation;
-    use WithPromptAI;
     use WithAICreditErrorHandler;
     use WithAIGateway;
 
+
+    public const string MODEL = 'anthropic/claude-opus-5.5';
+
+    public const int TIMEOUT_SECONDS = 60;
 
     private const int NOT_AI_GENERATED_CONFIDENCE_THRESHOLD = 70;
 
@@ -50,7 +49,7 @@ class VerifyChatImageMessage
         }
 
         $verification = $this->askIsImageAiGenerated(
-            base64_encode(file_get_contents($chatMessage->attachment->getPath()))
+            GetPictureSources::run($chatMessage->attachment->getImage()->resize(1600, 0))['original']
         );
 
         $isAiGenerated = $verification['is_ai_generated']
@@ -78,12 +77,12 @@ class VerifyChatImageMessage
 
     /**
      * @return array{is_ai_generated: bool, confidence: int, reasoning: string}
+     *
+     * @throws \Illuminate\Validation\ValidationException
      */
-    protected function askIsImageAiGenerated(string $base64Image): array
+    protected function askIsImageAiGenerated(string $imageUrl): array
     {
-        $chat = new OpenAIChat($this->aiLLPhantConfig('gpt-5'));
-
-        $chat->setSystemMessage(
+        $instructions =
             'You are an image forensics assistant. Analyse the given image and judge whether AI tooling ' .
             'played any meaningful part in producing it, as opposed to being an unedited real photograph ' .
             'or an untouched screenshot. Flag it as AI-generated (is_ai_generated: true) for ANY of these: ' .
@@ -102,35 +101,44 @@ class VerifyChatImageMessage
             '"not AI-generated" when the evidence is inconclusive. ' .
             'Respond with strict JSON only, no markdown fences, in this exact shape: ' .
             '{"is_ai_generated": true|false, "confidence": 0-100, "reasoning": "one concise sentence ' .
-            'naming which part (if any) looks AI-made"}.'
-        );
+            'naming which part (if any) looks AI-made"}.';
 
-        $messages = [
-            VisionMessage::fromImages(
-                [new ImageSource($base64Image)],
-                'Did AI tooling play any part in producing this image (fully generated, or a real photo/' .
-                'screenshot composited with AI-made elements)? Respond with the JSON object described in ' .
-                'your instructions.'
-            ),
-        ];
+        $response = $this->aiRequest()
+            ->timeout(self::TIMEOUT_SECONDS)
+            ->post('chat/completions', [
+                'model'           => $this->aiModel(self::MODEL),
+                'messages'        => [
+                    ['role' => 'system', 'content' => $instructions],
+                    ['role' => 'user', 'content' => [
+                        [
+                            'type' => 'text',
+                            'text' => 'Did AI tooling play any part in producing this image (fully generated, or a real photo/' .
+                                'screenshot composited with AI-made elements)? Respond with the JSON object described in ' .
+                                'your instructions.',
+                        ],
+                        ['type' => 'image_url', 'image_url' => ['url' => $imageUrl]],
+                    ]],
+                ],
+                'response_format' => ['type' => 'json_schema', 'json_schema' => ['name' => 'chat_image_check', 'strict' => true, 'schema' => [
+                    'type'                 => 'object',
+                    'properties'           => [
+                        'is_ai_generated' => ['type' => 'boolean'],
+                        'confidence'      => ['type' => 'integer'],
+                        'reasoning'       => ['type' => 'string'],
+                    ],
+                    'required'             => ['is_ai_generated', 'confidence', 'reasoning'],
+                    'additionalProperties' => false,
+                ]]],
+            ]);
 
-        try {
-            $response = trim((string) $chat->generateChat($messages));
-        } catch (Throwable $e) {
-            $this->rethrowAICreditThrowable($e);
+        $this->guardAICreditResponse($response);
+        $response->throw();
 
-            throw $e;
-        }
-
-        $response = trim((string) preg_replace('/^```(?:json)?|```$/m', '', $response));
-        $decoded = json_decode($response, true);
+        $answer  = trim((string) $response->json('choices.0.message.content'));
+        $decoded = json_decode(trim((string) preg_replace('/^```(?:json)?|```$/m', '', $answer)), true);
 
         if (!is_array($decoded) || !array_key_exists('is_ai_generated', $decoded)) {
-            return [
-                'is_ai_generated' => false,
-                'confidence' => 0,
-                'reasoning' => 'Model response could not be parsed.',
-            ];
+            throw ValidationException::withMessages(['message' => __('That did not work. Try again.')]);
         }
 
         return [
