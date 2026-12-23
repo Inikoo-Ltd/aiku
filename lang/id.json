@@ -1,4 +1,5 @@
 {
+    "Money requests": "Permintaan dana",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} Pesanan :orders sedang menunggu di Shopify: ajukan permintaan fulfillment di sana dan pesanan akan sampai ke AW.|[2,*] Pesanan :orders sedang menunggu di Shopify: ajukan permintaan fulfillment di sana dan semuanya akan sampai ke AW.",
     "{1} :platform order :orders was not imported: the listing that sold is not linked to a product in My Products.|[2,*] :platform orders :orders were not imported: the listings that sold are not linked to products in My Products.": "{1} Pesanan :platform :orders tidak diimpor: listing yang terjual tidak terhubung ke produk di Produk Saya.|[2,*] Pesanan :platform :orders tidak diimpor: listing yang terjual tidak terhubung ke produk di Produk Saya.",
     "and :count more": "dan :count lainnya",

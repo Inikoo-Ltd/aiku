@@ -149,6 +149,7 @@ use App\Actions\SupplyChain\AgentPayment\StoreAgentLedgerEntry;
 use App\Actions\SupplyChain\AgentInvoice\UI\GetAgentContainerInvoiceData;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
 use App\Actions\SupplyChain\AgentPayment\ImportAgentLedgerExcel;
+use App\Actions\SupplyChain\AgentPayment\ImportIndoAgentLedgerCsv;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\Supplier;
@@ -1711,6 +1712,73 @@ test('an agent\'s Excel balance sheet comes into the ledger as opening lines plu
         ->and($ledgerLines())->toHaveCount(16);
 
     actingAs($this->adminGuest->getUser());
+});
+
+test('a sheet row is flagged as already recorded by hand on the row nearest in date, and one line by hand answers for one row only', function () {
+    $agent  = createFreshOrgAgent($this)->agent;
+    $byHand = fn (string $date, int $amount) => StoreAgentLedgerEntry::make()->action($agent, ['organisation_id' => $this->organisation->id, 'date' => $date, 'type' => 'other_expense', 'amount' => $amount]);
+
+    $salary       = $byHand('2026-11-20', 4800000);
+    $firstRent    = $byHand('2026-10-20', 700000);
+    $secondRent   = $byHand('2026-11-20', 700000);
+    $paidLine     = $byHand('2026-12-18', 90000);
+    $unpaidLine   = $byHand('2026-12-18', 65000);
+
+    $csv = function (array $rows): string {
+        $path   = tempnam(sys_get_temp_dir(), 'indo');
+        $handle = fopen($path, 'w');
+        foreach ($rows as $row) {
+            fputcsv($handle, $row, escape: '');
+        }
+        fclose($handle);
+
+        return $path;
+    };
+    $expense = fn (string $date, string $description, int $amount, bool $paid = true) => ['', $date, '', 'BONDHAN', $description, $amount, $paid ? $amount : '', '', $paid ? $date : '', 'A'];
+
+    $detail = $csv([
+        ...array_fill(0, 5, ['-']),
+        ['Ref No.', 'Date', '', 'Name', 'Detail'],
+        ['-'],
+        $expense('20/10/26', 'OCTOBER SALARY', 4800000),
+        $expense('20/11/26', 'NOVEMBER SALARY', 4800000),
+        $expense('05/11/26', 'RENT BETWEEN THE TWO', 700000),
+        $expense('21/10/26', 'OCTOBER RENT', 700000),
+        $expense('20/11/26', 'NOVEMBER RENT', 700000),
+        $expense('18/12/26', 'NOT PAID YET', 90000, false),
+        $expense('17/12/26', 'PAID', 90000),
+        $expense('18/12/26', 'NOT PAID YET BUT RECORDED', 65000, false),
+    ]);
+    $fund = $csv([...array_fill(0, 4, ['-']), ['Ref No.', 'Transfer', '', '', 'Total received Rp']]);
+
+    $this->travelTo(Carbon::parse('2026-12-23'));
+    $result = ImportIndoAgentLedgerCsv::make()->handle($agent, $this->organisation, $detail, $fund, Carbon::parse('2026-07-01'));
+    $this->travelBack();
+
+    $lines = collect($result['lines']);
+
+    expect($lines)->toHaveCount(8)
+        ->and($lines->last()['date'])->toBeNull()
+        ->and($lines->mapWithKeys(fn (array $line) => [$line['data']['description'] => $line['data']['same_as_line'] ?? null])->all())->toBe([
+            'OCTOBER SALARY'       => null,
+            'NOVEMBER SALARY'      => $salary->id,
+            'RENT BETWEEN THE TWO' => null,
+            'OCTOBER RENT'         => $firstRent->id,
+            'NOVEMBER RENT'        => $secondRent->id,
+            'NOT PAID YET'         => null,
+            'PAID'                 => $paidLine->id,
+            'NOT PAID YET BUT RECORDED' => $unpaidLine->id,
+        ])
+        ->and($lines->pluck('review_reason')->all())->toBe([
+            null,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            null,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            ImportIndoAgentLedgerCsv::NOT_PAID_YET,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+            ImportIndoAgentLedgerCsv::MAYBE_RECORDED_BY_HAND,
+        ]);
 });
 
 test('an agent invoices a container from its lines, its charges are the ledger lines of the container with its agent fee, it takes off what was paid in advance and can not dispatch it without the invoice', function () {

@@ -52,6 +52,8 @@ class ImportIndoAgentLedgerCsv
 
     public const string MAYBE_RECORDED_BY_HAND = 'Maybe already in the ledger: line #:line';
 
+    private const int RECORDED_BY_HAND_DAYS = 31;
+
     private const int DETAIL_FIRST_ROW = 8;
 
     private const int FUND_FIRST_ROW = 6;
@@ -472,7 +474,8 @@ class ImportIndoAgentLedgerCsv
 
     /**
      * A line the agent already wrote by hand (same money, same direction, within a month) comes in flagged, so the
-     * agent removes one of the two instead of paying it twice. Each hand-written line answers for one imported line.
+     * agent removes one of the two instead of paying it twice. Each hand-written line answers for one imported line, the
+     * one nearest in date: the same salary or fee comes back every month. Lines without a date are matched last.
      *
      * @param  list<array<string, mixed>>  $lines
      * @return list<array<string, mixed>>
@@ -485,20 +488,34 @@ class ImportIndoAgentLedgerCsv
             ->where(fn ($query) => $query->whereNull('data->source')->orWhere('data->source', '!=', ImportAgentLedgerExcel::SOURCE))
             ->get(['id', 'type', 'date', 'amount']);
 
+        $pairs = [];
         foreach ($lines as $key => $line) {
             if ($line['data']['opening'] ?? false) {
                 continue;
             }
 
-            $match = $byHand->first(fn (AgentPayment $entry) => abs((float) $entry->amount - $line['amount']) < 0.01
-                && $entry->type->isMoneyIn() === $line['type']->isMoneyIn()
-                && (!$line['date'] || !$entry->date || $entry->date->diffInDays(Carbon::parse($line['date']), true) <= 31));
+            foreach ($byHand as $entry) {
+                if (abs((float) $entry->amount - $line['amount']) >= 0.01 || $entry->type->isMoneyIn() !== $line['type']->isMoneyIn()) {
+                    continue;
+                }
 
-            if ($match) {
-                $byHand = $byHand->reject(fn (AgentPayment $entry) => $entry->id === $match->id);
-                $lines[$key]['review_reason']       = self::MAYBE_RECORDED_BY_HAND;
-                $lines[$key]['data']['same_as_line'] = $match->id;
+                $daysApart = $line['date'] && $entry->date ? (int) $entry->date->diffInDays(Carbon::parse($line['date']), true) : null;
+                if ($daysApart === null || $daysApart <= self::RECORDED_BY_HAND_DAYS) {
+                    $pairs[] = ['days_apart' => $daysApart ?? PHP_INT_MAX, 'line' => $key, 'entry' => $entry->id];
+                }
             }
+        }
+        usort($pairs, fn (array $a, array $b) => [$a['days_apart'], $a['line'], $a['entry']] <=> [$b['days_apart'], $b['line'], $b['entry']]);
+
+        $matched = [];
+        foreach ($pairs as $pair) {
+            if (isset($matched[$pair['line']]) || in_array($pair['entry'], $matched, true)) {
+                continue;
+            }
+
+            $matched[$pair['line']]                      = $pair['entry'];
+            $lines[$pair['line']]['review_reason']       = self::MAYBE_RECORDED_BY_HAND;
+            $lines[$pair['line']]['data']['same_as_line'] = $pair['entry'];
         }
 
         return $lines;
