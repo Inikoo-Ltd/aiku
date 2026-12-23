@@ -1821,6 +1821,40 @@ test('the stock push heals a stale variant id by sku, applies threshold and cap,
     expect($fresh->refresh()->stock_last_fail_updated_at)->not->toBeNull();
 });
 
+test('a stock push that outlives the access of the store renews it and goes on sending stock', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'long-stock-push-'.Str::lower(Str::random(6)));
+    $channel     = $shopifyUser->customerSalesChannel;
+    $shopifyUser->forceFill([
+        'password'                                 => 'fake-first-token',
+        'shopify_offline_refresh_token'            => \Illuminate\Support\Facades\Crypt::encryptString('fake-refresh-token'),
+        'shopify_offline_access_token_expires_at'  => now()->addSeconds(75),
+        'shopify_offline_refresh_token_expires_at' => now()->addDays(90),
+    ])->save();
+    $this->product->update(['available_quantity' => 25]);
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/7490', 'platform_product_variant_id' => 'gid://shopify/ProductVariant/8490', 'platform_status' => true]);
+
+    ShopifyFake::fake([
+        'getProductsVariants'    => function () {
+            $this->travel(80)->seconds();
+
+            return ShopifyFake::graphql(['nodes' => [shopifyProductNode('gid://shopify/Product/7490', 'gid://shopify/ProductVariant/8490', $this->product->code)]]);
+        },
+        'POST access_token'      => ['access_token' => 'fake-second-token', 'expires_in' => 3600, 'refresh_token' => 'fake-next-refresh-token', 'refresh_token_expires_in' => 7776000],
+        'inventorySetQuantities' => fn (array $variables, \Illuminate\Http\Client\Request $request) => $request->hasHeader('X-Shopify-Access-Token', 'fake-second-token')
+            ? ShopifyFake::graphql(['inventorySetQuantities' => ['userErrors' => []]])
+            : Http::response(['errors' => '[API] Invalid API key or access token'], 401),
+    ]);
+
+    BulkUpdateShopifyPortfolio::run($channel->id);
+
+    expect(ShopifyFake::calls('POST access_token'))->toHaveCount(1)
+        ->and(ShopifyFake::calls('inventorySetQuantities'))->toHaveCount(1)
+        ->and($portfolio->refresh()->stock_last_updated_at)->not->toBeNull()
+        ->and($portfolio->stock_last_fail_updated_at)->toBeNull();
+});
+
 test('the stock push stores each product log with its outcome in one insert, stamps only the products shopify took and fails every product of a chunk shopify refuses', function () {
     Queue::fake();
     $shopifyUser = shopifyProductChannel($this, 'product-stock-rows');
