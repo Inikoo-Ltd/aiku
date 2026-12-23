@@ -22,7 +22,6 @@ use App\Actions\Fulfilment\StoredItem\UI\IndexStoredItemsInWarehouse;
 use App\Actions\Fulfilment\StoredItem\UI\ShowStoredItem;
 use App\Actions\Fulfilment\StoredItemAudit\UI\CreateStoredItemAuditFromPalletInWarehouse;
 use App\Actions\Fulfilment\StoredItemAudit\UI\ShowStoredItemAuditForPallet;
-use App\Actions\Goods\Stock\UI\CreateStock;
 use App\Actions\Goods\StockFamily\ExportStockFamilies;
 use App\Actions\Goods\StockFamily\UI\CreateStockFamily;
 use App\Actions\Goods\StockFamily\UI\EditStockFamily;
@@ -271,18 +270,18 @@ Route::prefix('families')->as('org_stock_families.')->group(function () {
             Route::prefix('stocks')->as('org_stocks.')->group(function () {
                 Route::get('/', [IndexOrgStocks::class, 'inStockFamily'])->name('index');
                 Route::get('/export', [ExportOrgStocks::class, 'inStockFamily'])->name('export');
-                Route::get('/create', [CreateStock::class, 'inStockFamily'])->name('create');
 
                 Route::prefix('{orgStock}')->group(function () {
                     Route::get('', [ShowOrgStock::class, 'inStockFamily'])->name('show');
+                    Route::get('/edit', [EditOrgStock::class, 'inStockFamily'])->name('edit');
                     Route::get('/stock-history', [ShowOrgStockStockHistory::class, 'inStockFamily'])->name('show.stock_history');
                     Route::get('/stock-history/export', [ExportOrgStockFifoChanges::class, 'inStockFamily'])->name('show.stock_history.export');
                     Route::get('/procurement', [ShowOrgStockProcurement::class, 'inStockFamily'])->name('show.procurement');
                     Route::get('/labels', [ShowOrgStockLabels::class, 'inStockFamily'])->name('show.labels');
                     Route::get('/products', [ShowOrgStockProducts::class, 'inStockFamily'])->name('show.products');
                     Route::get('/delivery_notes', [IndexDeliveryNotesInOrgStock::class, 'inStockFamily'])->name('show.delivery_notes');
-                    Route::get('/batch-codes', [IndexBatchCodes::class, 'inOrgStock'])->name('show.batch_codes');
-                    Route::get('/batch-codes/create', [CreateBatchCode::class, 'inOrgStock'])->name('show.batch_codes.create');
+                    Route::get('/batch-codes', [IndexBatchCodes::class, 'inStockFamily'])->name('show.batch_codes');
+                    Route::get('/batch-codes/create', [CreateBatchCode::class, 'inStockFamily'])->name('show.batch_codes.create');
                 });
             });
         });

@@ -17,6 +17,7 @@ use App\Http\Resources\Dispatching\BatchCodeResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Dispatching\BatchCode;
 use App\Models\Inventory\OrgStock;
+use App\Models\Inventory\OrgStockFamily;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
@@ -50,6 +51,11 @@ class IndexBatchCodes extends OrgAction
         $this->orgStock = $orgStock;
 
         return $this->handle($organisation, $orgStock);
+    }
+
+    public function inStockFamily(Organisation $organisation, Warehouse $warehouse, OrgStockFamily $orgStockFamily, OrgStock $orgStock, ActionRequest $request): LengthAwarePaginator
+    {
+        return $this->inOrgStock($organisation, $warehouse, $orgStock, $request);
     }
 
     public function handle(Organisation $organisation, ?OrgStock $orgStock = null, ?string $prefix = null): LengthAwarePaginator
@@ -320,7 +326,7 @@ class IndexBatchCodes extends OrgAction
 
     public function getOrgStockBreadcrumbs(OrgStock $orgStock, ActionRequest $request): array
     {
-        $routeName = preg_replace('/\.batch_codes$/', '', $request->route()->getName());
+        $routeName = preg_replace('/\.batch_codes(\.create)?$/', '', $request->route()->getName());
 
         return ShowOrgStock::make()->getBreadcrumbs(
             $orgStock,

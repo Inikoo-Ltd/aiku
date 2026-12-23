@@ -953,12 +953,15 @@ test('inventory pages and exports only open records of the organisation of the w
             'org_stock_families.show.org_stocks.index'                         => ['orgStockFamily' => $orgStockFamily->slug],
             'org_stock_families.show.org_stocks.export'                        => ['orgStockFamily' => $orgStockFamily->slug],
             'org_stock_families.show.org_stocks.show'                          => $inFamily,
+            'org_stock_families.show.org_stocks.edit'                          => $inFamily,
             'org_stock_families.show.org_stocks.show.stock_history'            => $inFamily,
             'org_stock_families.show.org_stocks.show.stock_history.export'     => $inFamily,
             'org_stock_families.show.org_stocks.show.procurement'              => $inFamily,
             'org_stock_families.show.org_stocks.show.labels'                   => $inFamily,
             'org_stock_families.show.org_stocks.show.products'                 => $inFamily,
             'org_stock_families.show.org_stocks.show.delivery_notes'           => $inFamily,
+            'org_stock_families.show.org_stocks.show.batch_codes'              => $inFamily,
+            'org_stock_families.show.org_stocks.show.batch_codes.create'       => $inFamily,
         ])->map(fn (array $record, string $name) => get(route('grp.org.warehouses.show.inventory.'.$name, [
             'organisation' => $this->organisation->slug,
             'warehouse'    => $warehouse->slug,
@@ -1016,4 +1019,62 @@ test('a SKO is only changed through a warehouse of its own organisation', functi
 
     expect($save($this->organisation)['saved'])->toBe([true, true, true, true])
         ->and($save($otherOrganisation))->toBe(['statuses' => [404], 'saved' => [false, false, false, false]]);
+});
+
+test('the batch codes and the edit page of a SKO opened from its family stay on the family path', function () {
+    $warehouse   = createWarehouse();
+    $stockFamily = \App\Actions\Goods\StockFamily\StoreStockFamily::make()->action($this->group, \App\Models\Goods\StockFamily::factory()->definition());
+    $stock       = StoreStock::make()->action($stockFamily, [...Stock::factory()->definition(), 'state' => StockStateEnum::ACTIVE]);
+
+    $orgStockFamily = \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($this->organisation, $stockFamily, []);
+    $orgStock       = StoreOrgStock::make()->action($this->organisation, $stock);
+    $orgStock->update(['org_stock_family_id' => $orgStockFamily->id]);
+
+    $batchCode = \App\Actions\Dispatching\BatchCode\StoreBatchCode::make()->action($warehouse, [
+        'code'         => 'FAMILYPATH'.$orgStock->id,
+        'org_stock_id' => $orgStock->id,
+    ]);
+
+    $skoRoute   = 'grp.org.warehouses.show.inventory.org_stock_families.show.org_stocks.show';
+    $parameters = [
+        'organisation'   => $this->organisation->slug,
+        'warehouse'      => $warehouse->slug,
+        'orgStockFamily' => $orgStockFamily->slug,
+        'orgStock'       => $orgStock->slug,
+    ];
+    $crumbLabels = fn (array $breadcrumbs) => collect($breadcrumbs)->pluck('modelWithIndex.model.label')->filter()->values()->all();
+    $skoCrumb    = fn (array $breadcrumbs) => collect($breadcrumbs)->firstWhere('modelWithIndex.model.label', $orgStock->code)['modelWithIndex']['model']['route'];
+
+    $index = get(route($skoRoute.'.batch_codes', $parameters))->assertOk()->viewData('page')['props'];
+    expect(collect($index['data']['data'])->pluck('id')->all())->toBe([$batchCode->id])
+        ->and($crumbLabels($index['breadcrumbs']))->toBe([$orgStockFamily->code, $orgStock->code])
+        ->and($skoCrumb($index['breadcrumbs']))->toBe(['name' => $skoRoute, 'parameters' => $parameters])
+        ->and($index['pageHead']['actions'][0]['route'])->toBe(['name' => $skoRoute.'.batch_codes.create', 'parameters' => $parameters]);
+
+    $create = get(route($skoRoute.'.batch_codes.create', $parameters))->assertOk()->viewData('page')['props'];
+    expect($crumbLabels($create['breadcrumbs']))->toBe([$orgStockFamily->code, $orgStock->code])
+        ->and($skoCrumb($create['breadcrumbs']))->toBe(['name' => $skoRoute, 'parameters' => $parameters])
+        ->and($create['pageHead']['actions'][0]['route'])->toBe(['name' => $skoRoute.'.batch_codes', 'parameters' => $parameters])
+        ->and($create['formData']['route']['body']['org_stock_id'])->toBe($orgStock->id);
+
+    \Pest\Laravel\post(route($create['formData']['route']['name'], $create['formData']['route']['parameters']), [
+        'code' => 'FAMILYPATHNEW'.$orgStock->id,
+        ...$create['formData']['route']['body'],
+    ])->assertRedirect(route($skoRoute.'.batch_codes', $parameters));
+
+    $editRoute  = preg_replace('/\.show$/', '.edit', $skoRoute);
+    $sko        = get(route($skoRoute, $parameters))->assertOk()->viewData('page')['props'];
+    $editButton = collect($sko['pageHead']['actions'])->firstWhere('label', 'Edit SKO');
+    expect($editButton['route'])->toBe(['name' => $editRoute, 'parameters' => $parameters]);
+
+    $edit        = get(route($editButton['route']['name'], $editButton['route']['parameters']))->assertOk()->viewData('page')['props'];
+    $exitRoute   = $edit['pageHead']['actions'][0]['route'];
+    $updateRoute = $edit['formData']['args']['updateRoute'];
+    expect($crumbLabels($edit['breadcrumbs']))->toBe([$orgStockFamily->code, $orgStock->code])
+        ->and($skoCrumb($edit['breadcrumbs']))->toBe(['name' => $skoRoute, 'parameters' => $parameters])
+        ->and(route($exitRoute['name'], $exitRoute['parameters']))->toBe(route($skoRoute, $parameters))
+        ->and($updateRoute['parameters'])->not->toHaveKey('orgStockFamily');
+
+    patch(route($updateRoute['name'], $updateRoute['parameters']), ['minimum_stock' => 7])->assertSessionHasNoErrors();
+    expect((float) $orgStock->refresh()->minimum_stock)->toBe(7.0);
 });

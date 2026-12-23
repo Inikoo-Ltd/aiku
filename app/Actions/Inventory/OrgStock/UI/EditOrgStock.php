@@ -17,8 +17,10 @@ use App\Enums\UI\Procurement\OrgStockTabsEnum;
 use App\Http\Resources\Inventory\OrgStockResource;
 use App\Models\Goods\StockFamily;
 use App\Models\Inventory\OrgStock;
+use App\Models\Inventory\OrgStockFamily;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -43,6 +45,11 @@ class EditOrgStock extends OrgAction
         abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
+    }
+
+    public function inStockFamily(Organisation $organisation, Warehouse $warehouse, OrgStockFamily $orgStockFamily, OrgStock $orgStock, ActionRequest $request): OrgStock
+    {
+        return $this->asController($organisation, $warehouse, $orgStock, $request);
     }
 
     public function htmlResponse(OrgStock $orgStock, ActionRequest $request): Response
@@ -90,7 +97,7 @@ class EditOrgStock extends OrgAction
                     'args'      => [
                         'updateRoute' => [
                             'name'       => 'grp.org.warehouses.show.inventory.org_stocks.update',
-                            'parameters' => $request->route()->originalParameters(),
+                            'parameters' => Arr::except($request->route()->originalParameters(), ['orgStockFamily']),
                         ],
                     ]
                 ]
@@ -214,6 +221,8 @@ class EditOrgStock extends OrgAction
         };
 
         return match ($routeName) {
+            'grp.org.warehouses.show.inventory.org_stock_families.show.org_stocks.edit' =>
+                ShowOrgStock::make()->getBreadcrumbs($orgStock, preg_replace('/\.edit$/', '.show', $routeName), $routeParameters, $suffix),
             'grp.org.warehouses.show.inventory.org_stocks.all_org_stocks.edit',
             'grp.org.warehouses.show.inventory.org_stocks.current_org_stocks.edit',
             'grp.org.warehouses.show.inventory.org_stocks.active_org_stocks.edit',

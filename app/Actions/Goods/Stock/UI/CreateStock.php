@@ -110,10 +110,6 @@ class CreateStock extends OrgAction
                                 'stockFamily' => $parent->id
                             ]
                         ],
-                        default => [
-                            'name'      => 'grp.models.stock.store',
-                            'arguments' => []
-                        ]
                     }
                 ],
 

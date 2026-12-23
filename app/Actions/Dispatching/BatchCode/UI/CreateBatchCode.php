@@ -11,6 +11,7 @@ namespace App\Actions\Dispatching\BatchCode\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Inventory\WithInventoryAuthorisation;
 use App\Models\Inventory\OrgStock;
+use App\Models\Inventory\OrgStockFamily;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Contracts\Routing\UrlRoutable;
@@ -38,6 +39,11 @@ class CreateBatchCode extends OrgAction
         abort_unless($this->canEdit, 403);
 
         return $this->handle($request, $orgStock);
+    }
+
+    public function inStockFamily(Organisation $organisation, Warehouse $warehouse, OrgStockFamily $orgStockFamily, OrgStock $orgStock, ActionRequest $request): Response
+    {
+        return $this->inOrgStock($organisation, $warehouse, $orgStock, $request);
     }
 
     public function handle(ActionRequest $request, ?OrgStock $orgStock): Response
