@@ -54,7 +54,7 @@
     "laravel/passport": "^13.0",
     "laravel/pennant": "^1.13",
     "laravel/sanctum": "^4",
-    "laravel/scout": "^10.0",
+    "laravel/scout": "^11.0",
     "laravel/slack-notification-channel": "^3.6",
     "laravel/tinker": "^3.0",
     "league/flysystem-aws-s3-v3": "^3.0",
