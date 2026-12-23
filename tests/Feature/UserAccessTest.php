@@ -197,6 +197,58 @@ describe('permission caching', function () {
         Cache::tags('auth-user:'.$this->user->id)->flush();
     });
 
+    test('changing roles and permissions in one group applies at once and leaves the rows of another group alone', function () {
+        $target = StoreGuest::make()->action(
+            $this->group,
+            array_merge(Guest::factory()->definition(), ['positions' => []])
+        )->getUser();
+
+        $ordersView = $this->permission;
+        $webEdit    = ShopPermissionsEnum::getPermissionName(ShopPermissionsEnum::WEB_EDIT->value, $this->shop);
+
+        [$ordersRole, $webRole] = collect([$ordersView, $webEdit])->map(function (string $permission) {
+            $role = Role::create([
+                'name'       => 'other-group-test.'.$permission,
+                'guard_name' => 'web',
+                'scope_type' => 'Shop',
+                'scope_id'   => $this->shop->id,
+                'group_id'   => $this->group->id,
+            ]);
+            $role->givePermissionTo($permission);
+
+            return $role;
+        })->all();
+
+        $otherGroupId = $this->group->id + 999;
+        $permissionId = Permission::where('name', $ordersView)->value('id');
+        $holder       = ['model_type' => 'User', 'model_id' => $target->id];
+
+        $target->syncRoles([$ordersRole]);
+        $target->givePermissionTo($ordersView);
+        DB::table('model_has_roles')->insert([...$holder, 'role_id' => $ordersRole->id, 'group_id' => $otherGroupId]);
+        DB::table('model_has_permissions')->insert([...$holder, 'permission_id' => $permissionId, 'group_id' => $otherGroupId]);
+
+        expect($target->authTo($ordersView))->toBeTrue()
+            ->and($target->authTo($webEdit))->toBeFalse();
+
+        $target->syncRoles([$webRole]);
+
+        expect($target->authTo($ordersView))->toBeTrue('the direct permission is still there')
+            ->and($target->authTo($webEdit))->toBeTrue('a new role must apply at once');
+
+        $target->revokePermissionTo($ordersView);
+
+        $rolesByGroup = DB::table('model_has_roles')->where($holder)->pluck('role_id', 'group_id')->all();
+        $permissionsByGroup = DB::table('model_has_permissions')->where($holder)->where('permission_id', $permissionId)->pluck('group_id')->all();
+
+        expect($target->authTo($ordersView))->toBeFalse('neither the old role nor the rows of another group may grant it')
+            ->and($rolesByGroup)->toEqual([$this->group->id => $webRole->id, $otherGroupId => $ordersRole->id])
+            ->and($permissionsByGroup)->toBe([$otherGroupId]);
+
+        DB::table('model_has_roles')->where('group_id', $otherGroupId)->delete();
+        DB::table('model_has_permissions')->where('group_id', $otherGroupId)->delete();
+    });
+
     test('a granted permission is allowed and cached', function () {
         expect($this->user->authTo($this->permission))->toBeTrue()
             ->and(Cache::tags('auth-user:'.$this->user->id)->get('can:'.$this->permission))->toBeTrue();
