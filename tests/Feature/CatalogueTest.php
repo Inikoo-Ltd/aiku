@@ -295,6 +295,175 @@ test('a changed secret is recorded without its value, and not at all when no mem
     expect($shop->audits()->where('id', '>', $audit->id)->get()->filter(fn ($row) => array_key_exists($key, $row->new_values)))->toBeEmpty();
 })->depends('create shop');
 
+test('sales channels and addresses of a shop are recorded with who, old and new, and not when nothing changed', function (Shop $shop) {
+    $this->travel(60)->minutes();
+    $userId  = $this->adminGuest->getUser()->id;
+    $channel = App\Models\Ordering\SalesChannel::where('group_id', $shop->group_id)->firstOrFail();
+    $shop->salesChannels()->detach($channel->id);
+    $before = $shop->salesChannels()->pluck('name')->sort()->values()->all();
+    $after  = collect([...$before, $channel->name])->sort()->values()->all();
+
+    $save = function (array $modelData) use ($shop) {
+        $this->travel(5)->seconds();
+        $lastId = (int) $shop->audits()->max('id');
+        UpdateShop::make()->action($shop->fresh(), $modelData);
+
+        return $shop->audits()->where('id', '>', $lastId)->get();
+    };
+
+    $audits = $save(["sales_channel_$channel->id" => true]);
+    expect($audits)->toHaveCount(1)
+        ->and($audits[0]->user_id)->toBe($userId)
+        ->and($audits[0]->old_values)->toBe(['sales_channels' => $before])
+        ->and($audits[0]->new_values)->toBe(['sales_channels' => $after])
+        ->and($save(["sales_channel_$channel->id" => true]))->toBeEmpty()
+        ->and($save(["sales_channel_$channel->id" => false])[0]->new_values)->toBe(['sales_channels' => $before]);
+
+    [$uk, $spain] = [Country::where('code', 'GB')->first(), Country::where('code', 'ES')->first()];
+    $address      = ['address_line_1' => '1 Old Road', 'address_line_2' => null, 'locality' => 'Sheffield', 'postal_code' => 'S1 1AA', 'administrative_area' => null, 'country_id' => $uk->id];
+
+    foreach (['address', 'collection_address'] as $field) {
+        $save([$field => $address]);
+        $audits = $save([$field => [...$address, 'address_line_1' => '2 New Road', 'country_id' => $spain->id]]);
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($userId)
+            ->and($audits[0]->old_values)->toEqual(["$field.address_line_1" => '1 Old Road', "$field.country" => $uk->name])
+            ->and($audits[0]->new_values)->toEqual(["$field.address_line_1" => '2 New Road', "$field.country" => $spain->name])
+            ->and($save([$field => [...$address, 'address_line_1' => '2 New Road', 'address_line_2' => '', 'country_id' => $spain->id]]))->toBeEmpty();
+    }
+})->depends('create shop');
+
+test('the first collection address of a shop is recorded and the rest of the same save is kept', function (Shop $shop) {
+    $this->travel(120)->minutes();
+    $shop = $shop->fresh();
+    $shop->updateQuietly(['collection_address_id' => null]);
+    UpdateShop::make()->action($shop->fresh(), [
+        'collection_address' => ['address_line_1' => '3 Dock', 'locality' => 'Sheffield', 'postal_code' => 'S1 1AA', 'country_id' => Country::where('code', 'GB')->first()->id],
+        'short_name'         => 'Kept',
+    ]);
+
+    expect($shop->fresh()->short_name)->toBe('Kept')
+        ->and($shop->audits()->latest('id')->first()->user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and($shop->audits()->latest('id')->first()->old_values)->toHaveKey('collection_address.address_line_1', null)
+        ->and($shop->audits()->latest('id')->first()->new_values)->toHaveKey('collection_address.address_line_1', '3 Dock');
+})->depends('create shop');
+
+test('address, working hours, banned countries and logo of an organisation are recorded, and not when nothing changed', function () {
+    Illuminate\Support\Facades\Storage::fake('public');
+    $this->travel(180)->minutes();
+    $organisation = $this->organisation;
+    $save         = function (array $modelData) use ($organisation) {
+        $this->travel(5)->seconds();
+        $lastId = (int) $organisation->audits()->max('id');
+        App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($organisation->fresh(), $modelData);
+
+        return $organisation->audits()->where('id', '>', $lastId)->get();
+    };
+
+    if (!$organisation->workSchedules()->exists()) {
+        $organisation->workSchedules()->create(['name' => 'Default', 'type' => 'default', 'is_active' => true]);
+    }
+
+    $address = ['address_line_1' => '1 Old Road', 'locality' => 'Sheffield', 'postal_code' => 'S1 1AA', 'country_id' => Country::where('code', 'GB')->first()->id];
+    $hours   = fn (string $end) => ['working_hours' => ['data' => [1 => ['s' => '08:00', 'e' => $end, 'b' => [['s' => '12:00', 'e' => '12:30', 'n' => 'Lunch']]]]]];
+    $banned  = fn (bool $billing) => ['banned_countries' => ['banned_list' => ['FR' => ['billing' => $billing, 'delivery' => true, 'postcode' => null]]]];
+
+    foreach ([
+        'address.address_line_1'      => [['address' => $address], ['address' => [...$address, 'address_line_1' => '2 New Road']], '1 Old Road', '2 New Road'],
+        'working_hours.Monday'        => [$hours('16:00'), $hours('17:00'), '08:00 - 16:00, Lunch 12:00 - 12:30 (unpaid)', '08:00 - 17:00, Lunch 12:00 - 12:30 (unpaid)'],
+        'banned_countries.FR.billing' => [$banned(false), $banned(true), false, true],
+    ] as $key => [$first, $second, $old, $new]) {
+        $save($first);
+        $audits = $save($second);
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($this->adminGuest->getUser()->id)
+            ->and($audits[0]->old_values)->toBe([$key => $old])
+            ->and($audits[0]->new_values)->toBe([$key => $new])
+            ->and($save($second))->toBeEmpty();
+    }
+
+    $logo = Illuminate\Http\UploadedFile::fake()->image('new-logo.jpg', 21, 21);
+    $previousLogo = $organisation->fresh()->image;
+    $audit        = $save(['logo' => $logo])[0];
+    expect($audit->old_values)->toBe(['logo' => $previousLogo ? "$previousLogo->name (#$previousLogo->id)" : null])
+        ->and($audit->new_values['logo'])->toStartWith('new-logo.jpg (#')
+        ->and($save(['logo' => $logo]))->toBeEmpty();
+});
+
+test('preferred shipping rules and a changed email key are recorded once on the organisation, the key without its value', function () {
+    $this->travel(210)->minutes();
+    $organisation = $this->organisation;
+    $save         = function (array $modelData) use ($organisation) {
+        $this->travel(5)->seconds();
+        $lastId = (int) App\Models\Helpers\Audit::max('id');
+        App\Actions\SysAdmin\Organisation\UpdateOrganisation::make()->action($organisation->fresh(), $modelData);
+
+        return App\Models\Helpers\Audit::where('id', '>', $lastId)->whereIn('auditable_type', ['Organisation', 'PreferredShipping'])->get();
+    };
+
+    $shipper = App\Actions\Dispatching\Shipper\StoreShipper::make()->action($organisation, ['code' => 'ini782', 'name' => 'Test carrier', 'trade_as' => 'ini782']);
+    $kept    = $organisation->preferredShippings()->get()->map(fn ($rule) => $rule->only(['id', 'shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']))->all();
+    $rule    = ['shipper_id' => $shipper->id, 'country_id' => Country::where('code', 'FR')->first()->id, 'important' => false, 'trade_scope' => 'b2b'];
+
+    $added = $save(['preferred_shipping' => [...$kept, $rule]]);
+    $id    = $organisation->preferredShippings()->where('shipper_id', $shipper->id)->value('id');
+    expect($added)->toHaveCount(1)
+        ->and($added[0]->auditable_type)->toBe('Organisation')
+        ->and($added[0]->user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and($added[0]->new_values)->toHaveKey("preferred_shipping.rule_$id.shipper", 'Test carrier');
+
+    $changed = $save(['preferred_shipping' => [...$kept, ['id' => $id, ...$rule, 'trade_scope' => 'b2c']]]);
+    expect($changed)->toHaveCount(1)
+        ->and($changed[0]->old_values)->toBe(["preferred_shipping.rule_$id.trade_scope" => 'b2b'])
+        ->and($changed[0]->new_values)->toBe(["preferred_shipping.rule_$id.trade_scope" => 'b2c'])
+        ->and($save(['preferred_shipping' => [...$kept, ['id' => $id, ...$rule, 'trade_scope' => 'b2c']]]))->toBeEmpty()
+        ->and($save(['preferred_shipping' => $kept])[0]->old_values)->toHaveKey("preferred_shipping.rule_$id.shipper", 'Test carrier');
+
+    $key = $save(['access_key' => 'plain-key-value']);
+    expect($key)->toHaveCount(1)
+        ->and($key[0]->new_values)->toHaveKey('settings.email.provider.failover.access_key')
+        ->and($key->toJson())->not->toContain('plain-key-value');
+});
+
+test('an address changed through UpdateAddress alone leaves no history', function (Shop $shop) {
+    $lastId = (int) App\Models\Helpers\Audit::max('id');
+    App\Actions\Helpers\Address\UpdateAddress::run($shop->fresh()->address, ['address_line_1' => 'Changed elsewhere']);
+
+    expect(App\Models\Helpers\Audit::where('id', '>', $lastId)->count())->toBe(0);
+})->depends('create shop');
+
+test('the images of a shop, group and website and the sender email of a shop are recorded once', function (Shop $shop) {
+    Illuminate\Support\Facades\Storage::fake('public');
+    App\Actions\Helpers\AwsEmail\GetEmailSesVerificationState::shouldRun()->andReturn(App\Enums\Comms\SenderEmail\SenderEmailStateEnum::PENDING);
+    $this->travel(240)->minutes();
+
+    $image   = fn (string $name, int $size) => Illuminate\Http\UploadedFile::fake()->image($name, $size, $size);
+    $website = createWebsite($shop->fresh());
+
+    foreach ([
+        [$shop, 'image', $image('shop.jpg', 31), fn (array $data) => UpdateShop::make()->action($shop->fresh(), $data)],
+        [$shop->group, 'logo', $image('group.jpg', 32), fn (array $data) => App\Actions\SysAdmin\Group\UpdateGroupSettings::make()->action($shop->group->fresh(), $data)],
+        [$website, 'image', $image('website.jpg', 33), fn (array $data) => App\Actions\Web\Website\UpdateWebsite::make()->action($website->fresh(), $data)],
+        [$website, 'favicon', $image('favicon.jpg', 34), fn (array $data) => App\Actions\Web\Website\UpdateWebsite::make()->action($website->fresh(), $data)],
+        [$shop, 'sender_email', 'sender@example.com', fn (array $data) => App\Actions\Helpers\AwsEmail\SendIdentityEmailVerification::make()->handle($shop->fresh(), $data)],
+    ] as [$model, $field, $value, $save]) {
+        $this->travel(5)->seconds();
+        $key      = $model instanceof Website && $field === 'image' ? 'logo' : $field;
+        $previous = $field === 'sender_email' ? $shop->fresh()->senderEmail?->email_address : $model->fresh()->{$model instanceof Website ? $key : 'image'};
+        $previous = $previous instanceof App\Models\Helpers\Media ? "$previous->name (#$previous->id)" : $previous;
+        $lastId   = (int) $model->audits()->max('id');
+        $save([$field => $value]);
+        $this->travel(5)->seconds();
+        $save([$field => $value]);
+
+        $audits = $model->audits()->where('id', '>', $lastId)->get();
+        expect($audits)->toHaveCount(1)
+            ->and($audits[0]->user_id)->toBe($this->adminGuest->getUser()->id)
+            ->and($audits[0]->old_values)->toBe([$key => $previous])
+            ->and($audits[0]->new_values[$key])->toStartWith(is_string($value) ? $value : $value->getClientOriginalName().' (#');
+    }
+})->depends('create shop');
+
 test('seed shop permissions from command', function () {
     $this->artisan('shop:seed-permissions')->assertExitCode(0);
 })->depends('create shop by command');

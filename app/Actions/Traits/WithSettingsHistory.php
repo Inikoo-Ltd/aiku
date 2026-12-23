@@ -9,8 +9,11 @@
 namespace App\Actions\Traits;
 
 use App\Audits\Redactors\PasswordRedactor;
+use App\Models\Helpers\Address;
+use App\Models\Helpers\Media;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use OwenIt\Auditing\Contracts\Auditable;
 use OwenIt\Auditing\Events\AuditCustom;
@@ -116,6 +119,30 @@ trait WithSettingsHistory
         $model->isCustomEvent  = false;
         $model->auditCustomOld = [];
         $model->auditCustomNew = [];
+    }
+
+    /**
+     * An address is a record of its own without history, so the settings page that changes one records it on its owner.
+     * The country is read from its id, because the code is not always kept up to date with it.
+     *
+     * @return array<string, string|null>
+     */
+    protected function addressLeaves(string $label, ?Address $address): array
+    {
+        if (!$address) {
+            return [];
+        }
+
+        $fields = [...Arr::except($address->getFields(), ['country_code', 'country_id']), 'country' => $address->getCountryName()];
+
+        return Arr::mapWithKeys($fields, fn (?string $value, string $field) => ["$label.$field" => filled($value) ? $value : null]);
+    }
+
+    protected function recordImageChange(Model $model, string $label, ?Media $previousImage, ?Media $image): void
+    {
+        $describe = fn (?Media $media) => $media ? "$media->name (#$media->id)" : null;
+
+        $this->recordJsonChanges($model, [$label => $describe($previousImage)], [$label => $describe($image)]);
     }
 
     private function isJsonObject(mixed $value): bool

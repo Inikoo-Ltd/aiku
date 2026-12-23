@@ -37,11 +37,13 @@ class UpdateGroupSettings extends OrgAction
                 'originalName' => $image->getClientOriginalName(),
                 'extension'    => $image->getClientOriginalExtension(),
             ];
-            $group = SaveModelImage::run(
+            $previousLogo = $group->image;
+            $group        = SaveModelImage::run(
                 model: $group,
                 imageData: $imageData,
                 scope: 'logo'
             );
+            $this->recordImageChange($group, 'logo', $previousLogo, $group->image);
         }
         Cache::forget('bound-group-'.$group->id);
 

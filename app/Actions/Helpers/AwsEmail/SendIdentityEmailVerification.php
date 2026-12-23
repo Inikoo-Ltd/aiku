@@ -42,7 +42,9 @@ class SendIdentityEmailVerification extends OrgAction
                 'email_address' => $senderEmailAddress
             ]);
 
+            $previousSenderEmail = $shop->senderEmail?->email_address;
             $this->update($shop, ['sender_email_id' => $senderEmail->id]);
+            $this->recordJsonChanges($shop, ['sender_email' => $previousSenderEmail], ['sender_email' => $senderEmail->email_address]);
         } else {
             $senderEmail = $shop->senderEmail;
         }

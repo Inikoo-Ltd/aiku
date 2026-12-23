@@ -186,7 +186,9 @@ class UpdateShop extends OrgAction
         if (Arr::exists($modelData, 'address')) {
             $addressData = Arr::get($modelData, 'address');
             Arr::forget($modelData, 'address');
-            $shop = $this->updateModelAddress($shop, $addressData);
+            $previousAddress = $this->addressLeaves('address', $shop->address);
+            $shop            = $this->updateModelAddress($shop, $addressData);
+            $this->recordJsonChanges($shop, $previousAddress, $this->addressLeaves('address', $shop->address()->first()));
         }
 
         if (Arr::has($modelData, 'image')) {
@@ -197,11 +199,13 @@ class UpdateShop extends OrgAction
                 'originalName' => $image->getClientOriginalName(),
                 'extension'    => $image->getClientOriginalExtension(),
             ];
-            $shop      = SaveModelImage::run(
+            $previousImage = $shop->image;
+            $shop          = SaveModelImage::run(
                 model: $shop,
                 imageData: $imageData,
                 scope: 'avatar'
             );
+            $this->recordImageChange($shop, 'image', $previousImage, $shop->image);
         }
 
         foreach (['signature', 'logo'] as $letterImage) {
@@ -817,18 +821,24 @@ class UpdateShop extends OrgAction
             }
         }
         if ($hasChannelUpdates) {
+            $previousChannels = $this->salesChannelNames($shop);
             $shop->salesChannels()->sync(array_values($currentChannelIds));
+            $this->recordJsonChanges($shop, ['sales_channels' => $previousChannels], ['sales_channels' => $this->salesChannelNames($shop)]);
         }
 
         if (Arr::exists($modelData, 'collection_address')) {
             $collectionAddressData = Arr::get($modelData, 'collection_address');
             Arr::forget($modelData, 'collection_address');
 
+            $previousCollectionAddress = $this->addressLeaves('collection_address', $shop->collectionAddress);
+
             if ($shop->collection_address_id) {
                 UpdateAddress::run($shop->collectionAddress, $collectionAddressData);
             } else {
-                return $this->addAddressToModelFromArray(model: $shop, addressData: $collectionAddressData, updateLocation: false, updateAddressField: 'collection_address_id');
+                $shop = $this->addAddressToModelFromArray(model: $shop, addressData: $collectionAddressData, updateLocation: false, updateAddressField: 'collection_address_id');
             }
+
+            $this->recordJsonChanges($shop, $previousCollectionAddress, $this->addressLeaves('collection_address', $shop->collectionAddress()->first()));
         }
 
         if (Arr::exists($modelData, 'required_approval')) {
@@ -1104,6 +1114,14 @@ class UpdateShop extends OrgAction
         PurgeIrisDocsFromVarnish::forShop($shop);
 
         return $shop;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function salesChannelNames(Shop $shop): array
+    {
+        return $shop->salesChannels()->pluck('name')->sort()->values()->all();
     }
 
     protected function saveLetterOfAuthorisationImage(Shop $shop, string $letterImage, UploadedFile $file): void
