@@ -62,6 +62,7 @@ use App\Actions\CRM\Customer\PruneCustomerWebActivities;
 use App\Actions\CRM\Customer\PruneRetinaApiRequests;
 use App\Actions\CRM\Prospect\Mailshots\RunProspectMailshotScheduled;
 use App\Actions\CRM\Prospect\Mailshots\RunProspectMailshotSecondWave;
+use App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks;
 use App\Actions\CRM\WebUserPasswordReset\PurgeWebUserPasswordReset;
 use App\Actions\DevOps\MonitorAICredit;
 use App\Actions\DevOps\MonitorDatabaseReplicas;
@@ -198,9 +199,7 @@ class Kernel extends ConsoleKernel
            so a shop on both paths lands on one row carrying the later, better number. */
         $schedule->command('traffic-source:fetch-google-ads-costs --days=3')->dailyAt('05:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
         $schedule->command('traffic-source:check-google-ads-click-capture')->dailyAt('07:00')->timezone('UTC')->onOneServer()->withoutOverlapping();
-        /* Click rows carry IPs, kept only as long as fraud prevention justifies - the attribution
-           window, 90 days. */
-        $schedule->call(fn () => \Illuminate\Support\Facades\DB::table('traffic_source_clicks')->where('created_at', '<', now()->subDays(90))->delete())
+        $schedule->call(fn () => PruneTrafficSourceClicks::run())
             ->name('prune-traffic-source-clicks')->dailyAt('04:30')->timezone('UTC')->onOneServer();
         $schedule->command('procurement:reprice_partner_purchase_orders')->dailyAt('01:00')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('procurement:send_stuck_purchase_orders_summary')->weeklyOn(1, '07:00')->timezone('Europe/London')->onOneServer();

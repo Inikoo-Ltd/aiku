@@ -157,6 +157,7 @@ use App\Audits\Transformer\RelationTransformer;
  * @property string|null $google_ads_click_id_type
  * @property \Illuminate\Support\Carbon|null $google_ads_clicked_at
  * @property bool|null $google_ads_ad_user_data_consent
+ * @property string|null $google_ads_campaign_ref
  * @property int|null $master_shop_id
  * @property OrderPayDetailedStatusEnum|null $pay_detailed_status
  * @property bool $is_premium_dispatch
