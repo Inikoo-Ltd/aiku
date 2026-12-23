@@ -121,9 +121,9 @@ function proposeDismiss(line: OrgLine) {
             <ProcurementOverviewPill v-for="card in stats" :key="card.label" :card="card" />
         </div>
 
-        <div v-if="editable && Object.keys(selected).length" class="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-[--app-accent] px-4 py-2 text-[--app-accent-text]">
+        <div v-if="editable && Object.keys(selected).length" class="sticky top-0 z-10 flex items-center justify-between rounded-lg bg-[var(--app-accent)] px-4 py-2 text-[var(--app-accent-text)]">
             <span>{{ ctransChoice(":count line selected|:count lines selected", Object.keys(selected).length) }}</span>
-            <button type="button" class="rounded bg-white px-3 py-1 text-[--app-accent] hover:bg-[--app-accent-soft]" @click="submitCherryPick">
+            <button type="button" class="rounded bg-white px-3 py-1 text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]" @click="submitCherryPick">
                 {{ ctrans("Create purchase orders") }}
             </button>
         </div>
@@ -157,7 +157,7 @@ function proposeDismiss(line: OrgLine) {
                         </div>
                         <div v-if="product.minimum_carton_order" class="w-40">
                             <div class="h-2 rounded bg-gray-200">
-                                <div class="h-2 rounded" :class="(product.moq_progress ?? 0) >= 100 ? 'bg-green-500' : 'bg-[--app-accent]'" :style="{ width: Math.min(product.moq_progress ?? 0, 100) + '%' }" />
+                                <div class="h-2 rounded" :class="(product.moq_progress ?? 0) >= 100 ? 'bg-green-500' : 'bg-[var(--app-accent)]'" :style="{ width: Math.min(product.moq_progress ?? 0, 100) + '%' }" />
                             </div>
                             <div class="text-xs text-gray-500">MOQ {{ product.moq_progress }}% ({{ product.minimum_carton_order }} ctn)</div>
                         </div>

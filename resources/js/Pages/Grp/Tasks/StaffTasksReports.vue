@@ -217,7 +217,7 @@ const shareKey = computed(() => (tab.value === "people" ? "done" : "created"))
 
 const clearedFilter = (row?: { id: number }) => ({ closed_since: props.stats.from, created_before: props.stats.from, ...(row ? { assignee: row.id } : {}) })
 
-const linkClass = "text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline"
+const linkClass = "text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline"
 const pillLinkClass = "inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 shadow-sm tabular-nums"
 </script>
 
@@ -251,7 +251,7 @@ const pillLinkClass = "inline-flex items-center gap-1.5 rounded-lg border border
                         showClear
                         class="w-52 normal-case tracking-normal"
                     :pt="{ label: { class: '!text-xs' }, option: { class: '!text-xs' }, emptyMessage: { class: '!text-xs' }, pcFilter: { root: { class: '!text-xs !py-1' } } }"
-                        :class="stats.person && '!border-[--app-accent] !bg-[--app-accent-soft]'"
+                        :class="stats.person && '!border-[var(--app-accent)] !bg-[var(--app-accent-soft)]'"
                         @update:modelValue="(value) => filterByPerson(value ?? '')" />
                 </label>
             </div>
@@ -263,7 +263,7 @@ const pillLinkClass = "inline-flex items-center gap-1.5 rounded-lg border border
                     <FontAwesomeIcon icon="fal fa-ban" class="text-red-500" fixed-width aria-hidden="true" />{{ stats.totals.cancelled }}
                 </Link>
                 <Link v-tooltip="ctrans('Median time to done')" :href="listUrl({ created_since: stats.from }, 'done')" :class="pillLinkClass">
-                    <FontAwesomeIcon icon="fal fa-stopwatch" class="text-[--app-accent-strong]" fixed-width aria-hidden="true" />{{ hours(stats.totals.median_hours) }}
+                    <FontAwesomeIcon icon="fal fa-stopwatch" class="text-[var(--app-accent-strong)]" fixed-width aria-hidden="true" />{{ hours(stats.totals.median_hours) }}
                 </Link>
             </div>
 
@@ -303,14 +303,14 @@ const pillLinkClass = "inline-flex items-center gap-1.5 rounded-lg border border
                                         class="group cursor-pointer outline-none"
                                         @click="openStatus(row.status)"
                                         @keydown.enter="openStatus(row.status)">
-                                        <td class="rounded-l-md py-1 pl-2 pr-5 transition duration-200 group-hover:bg-[--app-accent-soft] group-focus-visible:bg-[--app-accent-soft]">
-                                            <span class="flex items-center gap-2 transition duration-200 group-hover:text-[--app-accent-strong] group-focus-visible:text-[--app-accent-strong]">
+                                        <td class="rounded-l-md py-1 pl-2 pr-5 transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-focus-visible:bg-[var(--app-accent-soft)]">
+                                            <span class="flex items-center gap-2 transition duration-200 group-hover:text-[var(--app-accent-strong)] group-focus-visible:text-[var(--app-accent-strong)]">
                                                 <span class="h-3 w-3 shrink-0 rounded-sm transition duration-200 group-hover:scale-110" :style="{ backgroundColor: STATUS_COLORS[row.status] ?? '#9ca3af' }" />
                                                 {{ row.label }}
                                             </span>
                                         </td>
-                                        <td class="py-1 pr-5 text-right font-medium transition duration-200 group-hover:bg-[--app-accent-soft] group-hover:text-[--app-accent-strong] group-focus-visible:bg-[--app-accent-soft] group-focus-visible:text-[--app-accent-strong]">{{ row.total }}</td>
-                                        <td class="rounded-r-md py-1 pr-2 text-right text-gray-500 transition duration-200 group-hover:bg-[--app-accent-soft] group-hover:text-[--app-accent-strong] group-focus-visible:bg-[--app-accent-soft] group-focus-visible:text-[--app-accent-strong]">{{ totalTasks ? ((row.total / totalTasks) * 100).toFixed(1) : 0 }}%</td>
+                                        <td class="py-1 pr-5 text-right font-medium transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-hover:text-[var(--app-accent-strong)] group-focus-visible:bg-[var(--app-accent-soft)] group-focus-visible:text-[var(--app-accent-strong)]">{{ row.total }}</td>
+                                        <td class="rounded-r-md py-1 pr-2 text-right text-gray-500 transition duration-200 group-hover:bg-[var(--app-accent-soft)] group-hover:text-[var(--app-accent-strong)] group-focus-visible:bg-[var(--app-accent-soft)] group-focus-visible:text-[var(--app-accent-strong)]">{{ totalTasks ? ((row.total / totalTasks) * 100).toFixed(1) : 0 }}%</td>
                                     </tr>
                                     <tr v-if="!totalTasks">
                                         <td class="py-1 pl-2 text-gray-400">{{ ctrans("No tasks in this period") }}</td>
@@ -334,7 +334,7 @@ const pillLinkClass = "inline-flex items-center gap-1.5 rounded-lg border border
                             :key="option.key"
                             type="button"
                             class="rounded-full border px-2.5 py-px text-xs"
-                            :class="tab === option.key ? 'border-[--app-accent] bg-[--app-accent-soft] text-[--app-accent-strong]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
+                            :class="tab === option.key ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-200 text-gray-500 hover:bg-gray-50'"
                             @click="tab = option.key; sortState = { key: '', direction: -1 }">
                             {{ option.label }}
                         </button>
@@ -345,7 +345,7 @@ const pillLinkClass = "inline-flex items-center gap-1.5 rounded-lg border border
                             :key="option.key"
                             type="button"
                             class="px-2.5 py-px transition duration-200"
-                            :class="role === option.key ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'text-gray-500 hover:bg-gray-50'"
+                            :class="role === option.key ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-500 hover:bg-gray-50'"
                             @click="role = option.key">
                             {{ option.label }}
                         </button>

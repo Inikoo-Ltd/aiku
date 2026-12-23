@@ -1,0 +1,13 @@
+diff --git a/node_modules/vue-tel-input/dist/vue-tel-input.js b/node_modules/vue-tel-input/dist/vue-tel-input.js
+index 08dc0ce..0eb9ee5 100644
+--- a/node_modules/vue-tel-input/dist/vue-tel-input.js
++++ b/node_modules/vue-tel-input/dist/vue-tel-input.js
+@@ -1652,7 +1652,7 @@ function T(a) {
+ }
+ let w = null, L = null;
+ async function Ve() {
+-  return w || L || (L = import("./index-z9l8C72U.js").then((a) => (w = a.parsePhoneNumberFromString, w)), L);
++  return w || L || (L = Promise.resolve(w = N), L);
+ }
+ function ee(a, i, d = !1) {
+   return d ? w ? i ? w(a, i) : w(a) : i ? N(a, i) : N(a) : i ? N(a, i) : N(a);

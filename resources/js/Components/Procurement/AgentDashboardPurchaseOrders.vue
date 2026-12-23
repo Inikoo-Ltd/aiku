@@ -145,7 +145,7 @@ const tiles = computed(() => [
 const toneClasses: Record<string, string> = {
 	red: "bg-red-50 text-red-600",
 	amber: "bg-amber-50 text-amber-600",
-	neutral: "bg-[--app-accent-soft] text-[--app-accent]",
+	neutral: "bg-[var(--app-accent-soft)] text-[var(--app-accent)]",
 }
 </script>
 
@@ -266,7 +266,7 @@ const toneClasses: Record<string, string> = {
 								<span class="shrink-0 tabular-nums text-gray-700">{{ money(organisation.open_value) }}</span>
 							</div>
 							<div class="mt-0.5 h-1.5 w-full rounded-full bg-gray-100">
-								<div class="h-1.5 rounded-full bg-[--app-accent]" :style="{ width: `${Math.max(2, (organisation.open_value / largestOrganisationValue) * 100)}%` }" />
+								<div class="h-1.5 rounded-full bg-[var(--app-accent)]" :style="{ width: `${Math.max(2, (organisation.open_value / largestOrganisationValue) * 100)}%` }" />
 							</div>
 						</li>
 					</ul>

@@ -49,7 +49,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
 <template>
     <Link
         :href="route('grp.product_developments.show', { productDevelopment: card.slug })"
-        class="block space-y-2 rounded-md border border-gray-200 bg-white p-3 text-sm shadow-sm transition-colors hover:border-[--app-accent-muted]"
+        class="block space-y-2 rounded-md border border-gray-200 bg-white p-3 text-sm shadow-sm transition-colors hover:border-[var(--app-accent-muted)]"
     >
         <div class="flex items-start justify-between gap-2">
             <span class="line-clamp-2 font-medium text-gray-900">{{ card.name }}</span>

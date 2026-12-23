@@ -107,11 +107,11 @@ const isWide = (inputType: string) => ["textarea", "pictograms", "label_marks", 
                                 <button
                                     type="button"
                                     class="flex w-full items-center gap-3 border-l-2 px-4 py-2.5 text-left transition-colors"
-                                    :class="selectedKey === rowKey(row) ? 'border-[--app-accent] bg-[--app-accent-soft]' : 'border-transparent hover:bg-gray-50'"
+                                    :class="selectedKey === rowKey(row) ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-transparent hover:bg-gray-50'"
                                     :aria-current="selectedKey === rowKey(row) ? 'true' : undefined"
                                     @click="selectedKey = rowKey(row)"
                                 >
-                                    <FontAwesomeIcon :icon="kindIcon[row.kind]" class="shrink-0 text-[--app-accent]" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon :icon="kindIcon[row.kind]" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                                     <span class="min-w-0 flex-1">
                                         <span class="block truncate text-sm text-gray-900">{{ row.label }}</span>
                                         <span class="block truncate text-xs text-gray-500">{{ [row.role_label, row.detail].filter(Boolean).join(" · ") }}</span>
@@ -142,7 +142,7 @@ const isWide = (inputType: string) => ["textarea", "pictograms", "label_marks", 
                     <p v-else class="px-6 py-5 text-sm text-gray-600">{{ ctrans("This is done on the development page.") }}</p>
 
                     <footer class="flex justify-end border-t border-gray-100 px-6 py-3">
-                        <Link :href="route(selected.route.name, selected.route.parameters)" class="inline-flex items-center gap-1.5 text-sm font-medium text-[--app-accent] hover:text-[--app-accent-strong]">
+                        <Link :href="route(selected.route.name, selected.route.parameters)" class="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]">
                             {{ ctrans("Open :code", { code: selected.development.code }) }}
                             <FontAwesomeIcon icon="fal fa-arrow-right" fixed-width aria-hidden="true" />
                         </Link>

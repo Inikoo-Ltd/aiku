@@ -26,7 +26,7 @@ const todayPercent = computed(() => (todayTotal.value ? Math.round((props.badges
     <div class="w-full text-sm">
         <div class="mb-2 flex items-center justify-between">
             <span class="font-semibold">{{ ctrans("My tasks") }}</span>
-            <Link :href="tasksRoute('index')" class="text-xs text-[--app-accent-strong] hover:underline" @click="close()">{{ ctrans("Open") }}</Link>
+            <Link :href="tasksRoute('index')" class="text-xs text-[var(--app-accent-strong)] hover:underline" @click="close()">{{ ctrans("Open") }}</Link>
         </div>
 
         <div class="mb-2 rounded-md bg-cyan-50 px-2 py-1.5" v-tooltip="ctrans('Tasks you finished today, out of today’s done plus still open')">

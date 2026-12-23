@@ -86,7 +86,7 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bord
             <Link :href="route(action.route.name, action.route.parameters)">
                 <Button type="tertiary" :label="action.label">
                     <template #icon>
-                        <FontAwesomeIcon icon="fal fa-arrow-left" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-arrow-left" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
             </Link>
@@ -129,12 +129,12 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bord
                             :href="downloadUrl(attachment)"
                             :download="attachment.name"
                             :class="chipClass"
-                            class="hover:border-[--app-accent-muted] hover:bg-[--app-accent-soft] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--app-accent]"
+                            class="hover:border-[var(--app-accent-muted)] hover:bg-[var(--app-accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
                         >
                             <FontAwesomeIcon icon="fal fa-file-alt" class="shrink-0 text-gray-500" fixed-width aria-hidden="true" />
                             <span class="truncate font-medium text-gray-900">{{ attachment.name }}</span>
                             <span v-if="attachment.size" class="shrink-0 tabular-nums text-gray-500">{{ formatFileSize(attachment.size) }}</span>
-                            <FontAwesomeIcon icon="fal fa-download" class="shrink-0 text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-download" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             <span class="sr-only">{{ ctrans('Download') }}</span>
                         </a>
                         <span v-else :class="chipClass" class="bg-gray-50">
@@ -168,7 +168,7 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bord
                         size="small"
                         :placeholder="ctrans('Search by name or job title')"
                         :aria-label="ctrans('Search recipients')"
-                        class="focus:!border-[--app-accent]"
+                        class="focus:!border-[var(--app-accent)]"
                     />
                 </IconField>
 

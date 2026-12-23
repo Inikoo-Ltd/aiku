@@ -65,7 +65,7 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const fateOptions = (fates: Record<string, string>) => Object.entries(fates).map(([value, label]) => ({ value, label }))
 const formatNumber = (value: number | null | undefined, digits = 1) => (value === null || value === undefined ? "—" : locale.number(Math.round(Number(value) * 10 ** digits) / 10 ** digits))
 
@@ -149,7 +149,7 @@ const createChecks = () => {
 			{{ ctrans("No packing checks for this delivery.") }}
 			<div v-if="data.create_route" class="mt-3">
 				<Button type="tertiary" :label="ctrans('Look for packing specs again')" @click="createChecks">
-					<template #icon><FontAwesomeIcon :icon="faPlus" class="text-[--app-accent]" fixed-width aria-hidden="true" /></template>
+					<template #icon><FontAwesomeIcon :icon="faPlus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
 				</Button>
 			</div>
 		</div>

@@ -306,7 +306,7 @@ const faqParts = [
                 <StructuredDataList :source="structuredDataSource" :customJson="data.structured_data" />
 
                 <div v-for="(item, index) in form.structured_data" :key="`structured-data-${index}`"
-                    class="flex flex-col gap-2 rounded-md border border-[--app-accent-muted] bg-[--app-accent-soft] p-3">
+                    class="flex flex-col gap-2 rounded-md border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-sm font-semibold text-gray-800">{{ ctrans("New structured data :number", { number: index + 1 }) }}</span>
                         <div class="flex flex-wrap gap-2">

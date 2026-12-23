@@ -345,7 +345,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 							:key="tile.key"
 							v-bind="listProps('attention.' + tile.key, attention[tile.key])"
 							class="flex flex-col rounded-lg p-3 ring-1"
-							:class="[toneClass[tileTone(tile.key, attention[tile.key])], hasList(attention[tile.key]) ? 'cursor-pointer transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]' : '']"
+							:class="[toneClass[tileTone(tile.key, attention[tile.key])], hasList(attention[tile.key]) ? 'cursor-pointer transition hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : '']"
 						>
 						<div class="flex items-start justify-between gap-x-1 text-xs font-medium leading-tight">
 							<span>{{ tile.label }}</span>
@@ -377,7 +377,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 								:key="stage.key"
 								v-bind="listProps('pipeline.' + stage.key, pipeline[stage.key])"
 								class="rounded-md bg-gray-50 p-2"
-								:class="hasList(pipeline[stage.key]) ? 'cursor-pointer transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]' : ''"
+								:class="hasList(pipeline[stage.key]) ? 'cursor-pointer transition hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
 							>
 							<div class="flex items-center gap-x-1 text-xs font-medium text-gray-500">
 								{{ stage.label }}
@@ -496,7 +496,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 								:key="bucket.key"
 								v-bind="listProps('age.' + bucket.key, bucket.tile)"
 								class="flex items-center gap-x-2 rounded text-xs"
-								:class="hasList(bucket.tile) ? 'cursor-pointer hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]' : ''"
+								:class="hasList(bucket.tile) ? 'cursor-pointer hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
 							>
 							<span class="w-20 text-gray-500">{{ bucket.label }}</span>
 							<div class="h-2 flex-1 rounded-full bg-gray-100">
@@ -598,7 +598,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 									<template v-else>{{ delivery.eta ? new Date(delivery.eta).toLocaleDateString() : "—" }}</template>
 								</td>
 								<td class="py-1.5 pr-3">
-									<Link :href="route(delivery.route.name, delivery.route.parameters)" class="text-gray-800 hover:text-[--app-accent] hover:underline">{{ delivery.supplier }}</Link>
+									<Link :href="route(delivery.route.name, delivery.route.parameters)" class="text-gray-800 hover:text-[var(--app-accent)] hover:underline">{{ delivery.supplier }}</Link>
 									<span class="ml-1 text-xs text-gray-400">{{ delivery.reference }}</span>
 								</td>
 								<td v-if="!isSingleWarehouse" class="py-1.5 pr-3 text-gray-500">{{ delivery.warehouse }}</td>
@@ -666,7 +666,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 							<tbody class="divide-y divide-gray-100">
 								<tr v-for="orgStock in data.stock.out_of_stock" :key="orgStock.warehouse + orgStock.code">
 									<td class="py-1.5 pr-3">
-										<Link :href="route(orgStock.route.name, orgStock.route.parameters)" class="font-medium text-gray-800 hover:text-[--app-accent] hover:underline">{{ orgStock.code }}</Link>
+										<Link :href="route(orgStock.route.name, orgStock.route.parameters)" class="font-medium text-gray-800 hover:text-[var(--app-accent)] hover:underline">{{ orgStock.code }}</Link>
 										<span class="ml-1 text-xs text-gray-400">{{ orgStock.name }}</span>
 									</td>
 									<td class="py-1.5 pr-3 text-right tabular-nums">{{ orgStock.delivery_notes }}</td>
@@ -717,7 +717,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 							:key="reason.reason"
 							v-bind="listProps('returns.reason.' + reason.reason, reason)"
 							class="flex justify-between gap-x-2 rounded"
-							:class="hasList(reason) ? 'cursor-pointer hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]' : ''"
+							:class="hasList(reason) ? 'cursor-pointer hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : ''"
 						>
 							<span class="truncate text-gray-700">{{ reason.reason }}</span>
 							<span class="tabular-nums text-gray-500">{{ reason.count }}</span>
@@ -751,7 +751,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 						<tbody class="divide-y divide-gray-100 tabular-nums">
 							<tr v-for="row in [...data.sales.rows, ...(data.sales.total ? [data.sales.total] : [])]" :key="row.name" :class="row === data.sales.total ? 'font-semibold' : ''">
 								<td class="py-1.5 pr-3">
-									<Link v-if="row.route" :href="route(row.route.name, row.route.parameters)" class="text-gray-800 hover:text-[--app-accent] hover:underline">{{ row.name }}</Link>
+									<Link v-if="row.route" :href="route(row.route.name, row.route.parameters)" class="text-gray-800 hover:text-[var(--app-accent)] hover:underline">{{ row.name }}</Link>
 									<span v-else>{{ row.name }} <span class="text-xs font-normal text-gray-400">({{ row.currency_code }})</span></span>
 								</td>
 								<td class="py-1.5 pr-3 text-right" :class="row.is_busy ? 'text-red-600' : ''" v-tooltip="row.is_busy ? ctrans('Over 25% above the average of the last four same weekdays (:average)', { average: row.weekday_average }) : null">
@@ -781,7 +781,7 @@ const linkClass = (tile?: Tile): string => (hasList(tile) ? "cursor-pointer hove
 					v-for="row in chooserRows"
 					:key="row.warehouse"
 					:href="route(row.route!.name, row.route!.parameters)"
-					class="flex justify-between gap-x-4 rounded px-2 py-1 text-gray-800 hover:bg-[--app-accent-soft]"
+					class="flex justify-between gap-x-4 rounded px-2 py-1 text-gray-800 hover:bg-[var(--app-accent-soft)]"
 					@click="chooser?.hide()"
 				>
 					<span>{{ row.warehouse }}</span>

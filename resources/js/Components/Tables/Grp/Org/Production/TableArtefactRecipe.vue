@@ -462,7 +462,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
 
         <article v-for="row in data.recipe" :key="row.step_id" class="xoverflow-hidden rounded-lg border border-gray-200 bg-white">
             <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-100 px-4 py-3">
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[--app-accent-soft] text-xs font-semibold text-[--app-accent-strong]">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-xs font-semibold text-[var(--app-accent-strong)]">
                     {{ row.position }}
                 </span>
                 <div class="mr-auto min-w-0">

@@ -155,7 +155,7 @@ const fillFromPackingSpecs = async () => {
 
 const deleteLine = (id: number) => router.delete(route("grp.models.epr_manual_line.delete", { organisation: props.organisationId, eprManualLine: id }), { preserveScroll: true })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const selectPt = { label: { class: "!py-1 !text-xs" } }
 
 const change = computed(() => (props.data?.previous_kg ? Math.round(((props.data.kg - props.data.previous_kg) / props.data.previous_kg) * 1000) / 10 : null))

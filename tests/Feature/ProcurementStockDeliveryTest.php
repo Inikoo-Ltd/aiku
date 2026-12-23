@@ -4673,7 +4673,7 @@ test('the search bar on an agent organisation dashboard finds its suppliers by a
     $filters = [];
     $engine  = Mockery::mock(Engine::class);
     $engine->shouldReceive('search')->andReturnUsing(function (ScoutBuilder $builder) use (&$filters) {
-        $filters[class_basename($builder->model)] = $builder->wheres;
+        $filters[class_basename($builder->model)] = array_column($builder->wheres, 'value', 'field');
 
         return ['hits' => []];
     });

@@ -213,7 +213,7 @@ const remove = async (reply: SavedReply) => {
                         <div v-for="group in groups" :key="group.key" class="mb-1">
                             <div class="px-1 pb-0.5 pt-1 text-[11px] font-semibold uppercase tracking-wide text-gray-400">{{ group.label }}</div>
                             <div v-for="reply in group.replies" :key="reply.id"
-                                class="group/reply flex items-start gap-1 rounded-md hover:bg-[--app-accent-soft]">
+                                class="group/reply flex items-start gap-1 rounded-md hover:bg-[var(--app-accent-soft)]">
                                 <button type="button" class="min-w-0 flex-1 px-2 py-1.5 text-left" @click="pick(reply)">
                                     <div class="truncate text-sm font-medium text-gray-700">{{ reply.title }}</div>
                                     <div class="line-clamp-2 whitespace-pre-line text-xs text-gray-500">{{ reply.body }}</div>
@@ -255,7 +255,7 @@ const remove = async (reply: SavedReply) => {
                         </div>
                     </div>
                     <button v-else type="button" :disabled="!textToSave" @click="openSaveForm"
-                        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-[--app-accent] hover:bg-[--app-accent-soft] disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
+                        class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] disabled:cursor-not-allowed disabled:text-gray-400 disabled:hover:bg-transparent"
                         v-tooltip="textToSave ? undefined : ctrans('Write the reply in the box first')">
                         <FontAwesomeIcon :icon="faSave" fixed-width aria-hidden="true" />
                         {{ ctrans("Save current text as a reply") }}

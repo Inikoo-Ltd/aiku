@@ -42,7 +42,7 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const datePickerInputClass = "!w-32"
 
 const search = ref(props.filters.search ?? "")

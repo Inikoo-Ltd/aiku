@@ -141,7 +141,7 @@ const percent = (value: number) => Math.round(value * 100) + "%"
         </div>
 
         <template v-else-if="data.customer && data.orders">
-            <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[--app-accent] p-5 text-[--app-accent-text]" aria-label="Customer">
+            <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[var(--app-accent)] p-5 text-[var(--app-accent-text)]" aria-label="Customer">
                 <div class="flex items-center gap-4">
                     <span class="flex h-12 w-12 items-center justify-center rounded-lg bg-white/20" aria-hidden="true">
                         <FontAwesomeIcon icon="fal fa-user" class="text-xl" />
@@ -157,7 +157,7 @@ const percent = (value: number) => Math.round(value * 100) + "%"
                 <div class="flex flex-wrap gap-2 text-xs">
                     <span v-if="data.customer.acquisition" class="rounded-full bg-white/20 px-3 py-1.5">{{ ctrans("First touch") }} {{ date(data.customer.acquisition.date) }}</span>
                     <span class="rounded-full bg-white/20 px-3 py-1.5">{{ ctrans("Registered") }} {{ date(data.customer.registered_at) }}</span>
-                    <span class="rounded-full bg-white px-3 py-1.5 font-medium text-[--app-accent-deep]">
+                    <span class="rounded-full bg-white px-3 py-1.5 font-medium text-[var(--app-accent-deep)]">
                         {{ locale.number(data.customer.orders) }} {{ ctrans("orders") }} · {{ money(data.customer.orders_value) }}
                     </span>
                 </div>
@@ -165,7 +165,7 @@ const percent = (value: number) => Math.round(value * 100) + "%"
 
             <section v-for="order in data.orders" :key="order.reference"
                      class="rounded-xl bg-white p-5"
-                     :class="order.is_selected ? 'ring-2 ring-[--app-accent]' : 'ring-1 ring-gray-200'">
+                     :class="order.is_selected ? 'ring-2 ring-[var(--app-accent)]' : 'ring-1 ring-gray-200'">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-wrap items-center gap-2">
                         <Link :href="route(order.route.name, order.route.parameters)" class="whitespace-nowrap text-sm font-semibold text-gray-900 hover:underline">{{ order.reference }}</Link>
@@ -192,7 +192,7 @@ const percent = (value: number) => Math.round(value * 100) + "%"
                             <span v-for="model in otherModels" :key="model.key" class="text-xs text-gray-500 tabular-nums">{{ model.label }} {{ share(touch.shares[model.key]) }}</span>
                             <span class="text-sm font-medium text-gray-800">{{ touch.name }}</span>
                             <span class="text-xs text-gray-500">{{ date(touch.date) }}</span>
-                            <span v-if="touch.is_acquisition" class="rounded-full bg-[--app-accent-soft] px-2 py-0.5 text-xs font-medium text-[--app-accent-deep]">{{ ctrans("Acquisition") }}</span>
+                            <span v-if="touch.is_acquisition" class="rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-accent-deep)]">{{ ctrans("Acquisition") }}</span>
                             <span v-for="role in touchRoles(touch)" :key="role" v-tooltip="roleModels(role)" class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">{{ roleLabels[role] }}</span>
                         </div>
                     </div>

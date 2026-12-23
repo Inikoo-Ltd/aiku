@@ -272,7 +272,7 @@ const dateModel = (target: typeof from) =>
     })
 const fromDate = dateModel(from)
 const toDate = dateModel(to)
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const stepOptions = computed(() => [{ id: null, name: ctrans('All steps') }, ...props.manufacture_tasks])
 const reasonOptions = computed(() => Object.entries(props.under_target_reasons).map(([value, label]) => ({ value, label })))
 const manufactureTaskId = ref<number | null>(props.manufacture_task_id)

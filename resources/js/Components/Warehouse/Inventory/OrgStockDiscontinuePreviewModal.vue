@@ -127,7 +127,7 @@ const followState = "follow"
 
 const organisationStateOptions = computed(() => [{ value: followState, label: ctrans("Follow") }, ...stateOptions.value])
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const effectiveDate = computed<Date | null>({
     get: () => isoToDate(form.value.effective_at),
@@ -467,7 +467,7 @@ watch(isFullscreen, setAllExpanded)
                 <button
                     v-tooltip="isFullscreen ? ctrans('Exit full screen') : ctrans('Full screen with all details')"
                     type="button"
-                    class="flex shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-[--app-accent] hover:text-[--app-accent] focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                    class="flex shrink-0 items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm font-medium text-gray-600 transition-colors hover:border-[var(--app-accent)] hover:text-[var(--app-accent)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     :aria-pressed="isFullscreen"
                     @click="isFullscreen = !isFullscreen"
                 >
@@ -506,7 +506,7 @@ watch(isFullscreen, setAllExpanded)
                                 <template v-if="Object.keys(preview.organisations).length">
                                     <button
                                         type="button"
-                                        class="mt-1.5 flex items-center gap-1 text-xs text-gray-500 transition-colors hover:text-[--app-accent]"
+                                        class="mt-1.5 flex items-center gap-1 text-xs text-gray-500 transition-colors hover:text-[var(--app-accent)]"
                                         :aria-expanded="isExpanded(preview, 'organisations')"
                                         @click="toggleExpanded(preview, 'organisations')"
                                     >
@@ -540,7 +540,7 @@ watch(isFullscreen, setAllExpanded)
                                         class="group flex items-center gap-1.5 whitespace-nowrap text-left"
                                         :class="[
                                             !isFullscreen && 'w-full',
-                                            detailCell(preview, column.key).items.length && 'rounded transition-colors hover:text-[--app-accent]',
+                                            detailCell(preview, column.key).items.length && 'rounded transition-colors hover:text-[var(--app-accent)]',
                                         ]"
                                         :aria-expanded="detailCell(preview, column.key).items.length ? (isPopoverColumn(column.key) ? isReferencePopoverOpenFor(preview, column.key) : isExpanded(preview, column.key)) : undefined"
                                         :aria-label="detailCell(preview, column.key).items.length ? ctrans('Show :column', { column: column.label }) : undefined"
@@ -549,7 +549,7 @@ watch(isFullscreen, setAllExpanded)
                                         <span
                                             v-if="!isFullscreen"
                                             class="mr-auto truncate text-xs font-semibold text-gray-700"
-                                            :class="detailCell(preview, column.key).items.length && 'transition-colors group-hover:text-[--app-accent]'"
+                                            :class="detailCell(preview, column.key).items.length && 'transition-colors group-hover:text-[var(--app-accent)]'"
                                             :title="column.title"
                                             >{{ column.label }}</span
                                         >
@@ -601,7 +601,7 @@ watch(isFullscreen, setAllExpanded)
                                                 :href="item.href"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                class="min-w-0 truncate text-[--app-accent] hover:underline"
+                                                class="min-w-0 truncate text-[var(--app-accent)] hover:underline"
                                                 >{{ item.label }}</a
                                             >
                                             <span v-else-if="!item.logo" v-tooltip="item.tooltip ?? item.label" class="min-w-0 truncate">{{ item.label }}</span>
@@ -692,7 +692,7 @@ watch(isFullscreen, setAllExpanded)
                         <span v-if="form.state === 'active'" class="text-gray-400">{{ ctrans("(optional)") }}</span>
                         <span v-else v-tooltip="ctrans('This is required')" class="cursor-help font-semibold text-red-600" :aria-label="ctrans('This is required')">*</span>
                     </span>
-                    <Textarea v-model="form.reason" :rows="2" autoResize fluid :placeholder="ctrans('Why this SKO changes state')" class="!text-sm focus:!border-[--app-accent]" />
+                    <Textarea v-model="form.reason" :rows="2" autoResize fluid :placeholder="ctrans('Why this SKO changes state')" class="!text-sm focus:!border-[var(--app-accent)]" />
                 </div>
                 <div v-if="showReactivation" class="md:col-span-3 text-sm">
                     <span class="block text-gray-500 mb-1">{{ ctrans("Products") }}</span>

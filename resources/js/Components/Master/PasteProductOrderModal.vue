@@ -189,7 +189,7 @@ const apply = async () => {
                 rows="10"
                 spellcheck="false"
                 :placeholder="ctrans('Paste the list here')"
-                class="mt-3 w-full rounded-md border-gray-300 font-mono text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
+                class="mt-3 w-full rounded-md border-gray-300 font-mono text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 
             <div v-if="parsedCodes.length" class="mt-3 space-y-2 text-sm">
                 <div class="rounded-md border border-gray-200">
@@ -206,7 +206,7 @@ const apply = async () => {
                         <li v-if="preview.unlisted.length" class="flex items-center gap-2 px-3 py-1.5 text-gray-600">
                             <FontAwesomeIcon icon="fal fa-info-circle" fixed-width class="shrink-0 text-gray-400" aria-hidden="true" />
                             <span class="min-w-0 flex-1">{{ ctrans(":count rows on this tab are not in your list", { count: String(preview.unlisted.length) }) }}</span>
-                            <select v-model="unlistedMode" class="shrink-0 rounded-md border-gray-300 py-0.5 pl-2 pr-7 text-xs focus:border-[--app-accent] focus:ring-[--app-accent]">
+                            <select v-model="unlistedMode" class="shrink-0 rounded-md border-gray-300 py-0.5 pl-2 pr-7 text-xs focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]">
                                 <option value="after">{{ ctrans("Keep them, after the pasted ones") }}</option>
                                 <option value="before">{{ ctrans("Keep them, before the pasted ones") }}</option>
                                 <option value="drop">{{ ctrans("Only keep the pasted ones") }}</option>

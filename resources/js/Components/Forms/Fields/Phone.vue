@@ -11,8 +11,9 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { VueTelInput } from 'vue-tel-input'
 import 'vue-tel-input/vue-tel-input.css'
-import { ref, watch, onBeforeMount  } from 'vue'
+import { computed, ref, watch, onBeforeMount  } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
+import { cleanPhoneInput, cleanStoredPhone, hidesStoredDigits } from '@/Composables/usePhoneInput'
 library.add(faExclamationCircle, faCheckCircle)
 defineOptions({ inheritAttrs: false })
 
@@ -23,18 +24,25 @@ if (props.options !== undefined && props.options.defaultCountry) {
     defaultCountry = props.options.defaultCountry
 }
 
-const phone = ref(props.form[props.fieldName] || '')
+const storedPhone = props.form[props.fieldName] || ''
+const phone = ref(cleanStoredPhone(storedPhone))
 const phoneError = ref('')
 const isInitialInvalid = ref(false)
+const isShownAsStored = ref(!!phone.value && (!phone.value.startsWith('+') || hidesStoredDigits(storedPhone, phone.value)))
+const canPrefillDialCode = computed(() => !phone.value || phone.value.startsWith('+'))
 
 onBeforeMount(() => {
-    if (phone.value && !phone.value.startsWith('+')) {
+    if (isShownAsStored.value || (storedPhone && !phone.value.startsWith('+'))) {
         phoneError.value = ctrans('Invalid phone number format')
         isInitialInvalid.value = true
     }
 })
 
 const onValidate = (data: any) => {
+    if (isShownAsStored.value) {
+        return
+    }
+
     const raw = phone.value?.trim()
 
     if (isInitialInvalid.value) {
@@ -64,6 +72,18 @@ const onValidate = (data: any) => {
     phoneError.value = data?.valid ? '' : ctrans('Invalid phone number format')
 }
 
+const onPhoneInput = (value: string, phoneObject: { valid?: boolean, formatted?: string }) => {
+    if (!isInitialInvalid.value || isShownAsStored.value || !phoneObject?.valid) {
+        return
+    }
+
+    isInitialInvalid.value = false
+    phoneError.value = ''
+    if (!value.startsWith('+') && phoneObject.formatted) {
+        phone.value = phoneObject.formatted
+    }
+}
+
 watch(phone, (val) => {
     props.form[props.fieldName] = val
 })
@@ -72,23 +92,24 @@ watch(phone, (val) => {
 <template>
     <div class="relative rounded-md">
     
-        <div class="relative">
+        <div class="relative" @input.capture="cleanPhoneInput" @focusin="isShownAsStored = false">
             <VueTelInput
                 v-if="form && fieldName"
                 v-model="phone"
                 @validate="onValidate"
+                @on-input="onPhoneInput"
                 :defaultCountry="defaultCountry"
                 :styleClasses="[
                     form.errors[fieldName] ? 'errorShake' : '',
                     'ring-1 ring-gray-300 focus-within:shadow-none focus-within:ring-2 focus-within:ring-gray-500 rounded-md'
                 ]"
                 :inputOptions="{
-                    showDialCode: true,
+                    showDialCode: canPrefillDialCode,
                     placeholder: fieldData.placeholder || ctrans('Enter a phone number'),
                     styleClasses: 'placeholder:text-gray-400 rounded-r-lg qwezxc focus:border-none focus:ring-0'
                 }"
                 mode="international"
-                :autoFormat="true"
+                :autoFormat="!isShownAsStored"
                 :validCharactersOnly="true"
             />
             <p

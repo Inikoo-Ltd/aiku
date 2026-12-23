@@ -67,7 +67,7 @@ const rows = computed(() => [
             </div>
 
             <div class="flex items-start gap-3 border-b border-gray-100 px-5 py-3 text-sm">
-                <FontAwesomeIcon icon="fal fa-cog" fixed-width class="mt-0.5 shrink-0 text-[--app-accent-strong]" aria-hidden="true" />
+                <FontAwesomeIcon icon="fal fa-cog" fixed-width class="mt-0.5 shrink-0 text-[var(--app-accent-strong)]" aria-hidden="true" />
                 <div>
                     <div class="text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans("When it is applied") }}</div>
                     <div class="mt-0.5 text-gray-800">
@@ -88,7 +88,7 @@ const rows = computed(() => [
         <div class="flex flex-col gap-4">
             <div class="rounded-md border border-gray-200 bg-white">
                 <div class="flex items-center gap-2 border-b border-gray-100 px-5 py-3">
-                    <FontAwesomeIcon icon="fal fa-eye" fixed-width class="text-[--app-accent-strong]" aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-eye" fixed-width class="text-[var(--app-accent-strong)]" aria-hidden="true" />
                     <span class="text-sm font-semibold text-gray-800">{{ ctrans("Customer view") }}</span>
                     <span v-tooltip="ctrans('This is what customers see when this charge appears in their basket. The toggle only works here as a preview.')" class="text-gray-400">
                         <FontAwesomeIcon icon="fal fa-info-circle" fixed-width aria-hidden="true" />

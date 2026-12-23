@@ -380,12 +380,12 @@ const organisationPositionCounts = ref({})
 
             <div v-for="(organisation) in props.fieldData.organisation_list.data"
                  class="border-l-[3px] pl-2 flex flex-col mb-1 gap-y-1"
-                 :class="selectedOrganisation?.slug == organisation.slug ? 'border-[--app-accent]' : 'border-gray-300'"
+                 :class="selectedOrganisation?.slug == organisation.slug ? 'border-[var(--app-accent)]' : 'border-gray-300'"
             >
                 <div
                     @click="selectedOrganisation?.slug == organisation.slug ? selectedOrganisation = null : selectedOrganisation = organisation"
                     class="rounded cursor-pointer py-1 px-2 flex justify-between items-center"
-                    :class="organisation.slug === selectedOrganisation?.slug ? 'bg-[--app-accent-soft] text-[--app-accent]' : 'hover:bg-gray-200/70 '"
+                    :class="organisation.slug === selectedOrganisation?.slug ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]' : 'hover:bg-gray-200/70 '"
                 >
                     <div class="flex items-center gap-x-1.5">
                         <FontAwesomeIcon v-if="organisation.type_icon" v-tooltip="organisation.type_icon.tooltip" :icon="organisation.type_icon.icon" class="opacity-60" fixed-width aria-hidden="true" />

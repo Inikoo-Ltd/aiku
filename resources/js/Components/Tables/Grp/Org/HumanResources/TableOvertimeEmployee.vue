@@ -33,7 +33,7 @@ const emit = defineEmits<{
 const isEditMode = ref(false)
 const editingOvertimeId = ref<number | null>(null)
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const getOvertimeError = (key: string): string | undefined => {
 	return (overtimeForm.errors as Record<string, string | undefined>)[key]
@@ -390,7 +390,7 @@ const submitOvertimeRequest = () => {
 						fluid
 						:invalid="!!overtimeForm.errors.reason"
 						:placeholder="ctrans('Why did you work overtime?')"
-						class="focus:!border-[--app-accent]" />
+						class="focus:!border-[var(--app-accent)]" />
 					<p v-if="overtimeForm.errors.reason" class="mt-1 text-sm text-red-500">
 						{{ overtimeForm.errors.reason }}
 					</p>

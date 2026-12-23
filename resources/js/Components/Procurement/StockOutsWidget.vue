@@ -327,8 +327,8 @@ const arrivalsTooltip = (arrivals) =>
 					type="button"
 					:aria-pressed="(stockOuts.source ?? 'all') === source"
 					:disabled="loadingSource !== null"
-					class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]"
-					:class="(stockOuts.source ?? 'all') === source ? 'border-[--app-accent] bg-[--app-accent] text-[--app-accent-text] shadow-sm' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'"
+					class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
+					:class="(stockOuts.source ?? 'all') === source ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm' : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'"
 					@click="selectSource(source === 'all' ? null : source)">
 					<LoadingIcon v-if="loadingSource === source" />
 					{{ sourceOption.label }}
@@ -343,7 +343,7 @@ const arrivalsTooltip = (arrivals) =>
 				type="button"
 				:aria-pressed="selectedSlugs.has(organisation.slug)"
 				v-tooltip="organisation.name + ' · ' + ctrans('double click to show only this one')"
-				class="inline-flex items-center gap-2 rounded-full border px-3 py-1 tabular-nums transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]"
+				class="inline-flex items-center gap-2 rounded-full border px-3 py-1 tabular-nums transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
 				:class="selectedSlugs.has(organisation.slug) ? 'border-gray-300 bg-white text-gray-800 shadow-sm' : 'border-dashed border-gray-300 bg-transparent text-gray-400'"
 				@click="toggleOrganisation(organisation.slug)"
 				@dblclick="selectOnly(organisation.slug)">
@@ -354,7 +354,7 @@ const arrivalsTooltip = (arrivals) =>
 			<button
 				v-if="selectedSlugs.size < organisations.length"
 				type="button"
-				class="rounded-full px-2 py-1 text-xs text-[--app-accent-strong] hover:underline"
+				class="rounded-full px-2 py-1 text-xs text-[var(--app-accent-strong)] hover:underline"
 				@click="selectAll">
 				{{ ctrans("Show all") }}
 			</button>
@@ -416,7 +416,7 @@ const arrivalsTooltip = (arrivals) =>
 							type="button"
 							:aria-pressed="metric === option.key"
 							class="rounded-full px-3 py-1 transition"
-							:class="metric === option.key ? 'bg-[--app-accent] text-[--app-accent-text] shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
+							:class="metric === option.key ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'"
 							@click="metric = option.key">
 							{{ ctrans(option.label) }}
 						</button>
@@ -451,22 +451,22 @@ const arrivalsTooltip = (arrivals) =>
 							</thead>
 							<tbody>
 								<tr v-for="level in visibleLevels" :key="level.bucket" class="group border-b border-gray-100 last:border-b-0">
-									<td class="whitespace-nowrap rounded-l-md py-1 pl-1.5 pr-2 leading-snug" :class="{ 'group-hover:bg-[--app-accent-soft]': level.route }">
+									<td class="whitespace-nowrap rounded-l-md py-1 pl-1.5 pr-2 leading-snug" :class="{ 'group-hover:bg-[var(--app-accent-soft)]': level.route }">
 										<component
 											:is="level.route ? Link : 'span'"
 											v-tooltip="level.description"
 											:href="level.route ? route(level.route.name, level.route.parameters) : undefined"
 											class="flex items-center gap-1.5"
-											:class="{ 'group-hover:text-[--app-accent-strong]': level.route }">
+											:class="{ 'group-hover:text-[var(--app-accent-strong)]': level.route }">
 											<span class="h-3 w-3 shrink-0 rounded-sm" :style="{ backgroundColor: toneColor[level.tone] ?? '#9ca3af' }" />
 											{{ level.label }}
 										</component>
 									</td>
-									<td class="whitespace-nowrap py-1 pr-2 text-right" :class="{ 'group-hover:bg-[--app-accent-soft]': level.route }">
+									<td class="whitespace-nowrap py-1 pr-2 text-right" :class="{ 'group-hover:bg-[var(--app-accent-soft)]': level.route }">
 										<span class="font-medium">{{ locale.number(level.count) }}</span>
 										<span class="ml-1.5 inline-block w-11 text-xs text-gray-400">{{ share(level.count) }}</span>
 									</td>
-									<td class="whitespace-nowrap border-l border-gray-200 py-1 pl-3 pr-2 text-right text-[12px] tabular-nums" :class="{ 'group-hover:bg-[--app-accent-soft]': level.route }">
+									<td class="whitespace-nowrap border-l border-gray-200 py-1 pl-3 pr-2 text-right text-[12px] tabular-nums" :class="{ 'group-hover:bg-[var(--app-accent-soft)]': level.route }">
 										<span v-if="level.in_transit || level.late" class="inline-flex items-center justify-end">
 											<span v-tooltip="ctrans('SKOs waiting only on purchase orders or deliveries past their expected arrival')" class="inline-flex w-10 items-center justify-end gap-0.5 text-red-600">
 												<template v-if="level.late"><FontAwesomeIcon icon="fal fa-exclamation-triangle" class="text-[10px]" aria-hidden="true" />{{ locale.number(level.late) }}<span class="sr-only"> {{ ctrans("late") }}</span></template>
@@ -483,7 +483,7 @@ const arrivalsTooltip = (arrivals) =>
 									</td>
 									<td
 										class="whitespace-nowrap rounded-r-md border-l border-gray-200 py-1 pl-3 pr-1.5 text-right"
-										:class="[{ 'group-hover:bg-[--app-accent-soft]': level.route }, isOrderDue(level) ? 'text-amber-700' : 'text-gray-400']">
+										:class="[{ 'group-hover:bg-[var(--app-accent-soft)]': level.route }, isOrderDue(level) ? 'text-amber-700' : 'text-gray-400']">
 										<span :class="{ 'font-medium': isOrderDue(level) }">{{ locale.number(notOrdered(level)) }}</span>
 										<span class="ml-1.5 inline-block w-11 text-xs opacity-70">{{ share(notOrdered(level)) }}</span>
 									</td>
@@ -498,7 +498,7 @@ const arrivalsTooltip = (arrivals) =>
 								v-tooltip="cardTooltip(card)"
 								:href="card.route ? route(card.route.name, card.route.parameters) : undefined"
 								class="tabular-nums"
-								:class="{ 'hover:text-[--app-accent-strong] hover:underline': card.route }">
+								:class="{ 'hover:text-[var(--app-accent-strong)] hover:underline': card.route }">
 								{{ card.label }} <span class="font-medium text-gray-600">{{ locale.number(card.value ?? 0) }}</span>
 							</component>
 						</div>

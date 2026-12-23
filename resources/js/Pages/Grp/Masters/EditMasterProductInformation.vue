@@ -252,7 +252,7 @@ const save = () => {
                     <Link :href="route(images_route.name, images_route.parameters)" class="mt-2 block">
                         <Button type="tertiary" size="xs" :label="product.image ? ctrans('Change image') : ctrans('Upload image')">
                             <template #icon>
-                                <FontAwesomeIcon :icon="faImage" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon :icon="faImage" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             </template>
                         </Button>
                     </Link>

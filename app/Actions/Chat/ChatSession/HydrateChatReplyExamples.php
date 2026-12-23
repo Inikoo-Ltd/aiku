@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\ChatSession;
 
+use App\Actions\CRM\Customer\AnonymiseCustomer;
 use App\Actions\Helpers\AI\EmbedTexts;
 use App\Models\Chat\ChatReplyExample;
 use Illuminate\Console\Command;
@@ -78,10 +79,11 @@ class HydrateChatReplyExamples
                 order by c.id desc limit 1
             ) c on true
             where a.sender_type = 'agent' and a.deleted_at is null and length(a.message_text) between 2 and 3000
+              and c.message_text <> ?
               and a.created_at < c.created_at + make_interval(days => ?)
               and not exists (select 1 from chat_messages p where p.chat_session_id = a.chat_session_id and p.sender_type = 'agent' and p.id > c.id and p.id < a.id)
             on conflict (source, source_id) do nothing
-            SQL, [self::QUOTE_START.'.*$', self::QUOTE_START.'.*$', self::ANSWERED_WITHIN_DAYS]);
+            SQL, [self::QUOTE_START.'.*$', self::QUOTE_START.'.*$', AnonymiseCustomer::ERASED, self::ANSWERED_WITHIN_DAYS]);
     }
 
     private function embed(?int $limit): int

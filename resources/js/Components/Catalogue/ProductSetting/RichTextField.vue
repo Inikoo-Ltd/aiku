@@ -26,7 +26,7 @@ const toggle = computed(() => [
     <div
         class="min-h-20 rounded-md bg-white px-3 py-2 text-sm ring-1 focus-within:ring-2"
         :class="[
-            isError ? 'ring-red-400 focus-within:ring-red-500' : 'ring-gray-300 focus-within:ring-[--app-accent]',
+            isError ? 'ring-red-400 focus-within:ring-red-500' : 'ring-gray-300 focus-within:ring-[var(--app-accent)]',
             disabled ? 'bg-gray-100 text-gray-500' : '',
         ]"
     >

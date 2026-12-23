@@ -13,14 +13,11 @@ namespace App\Actions\Helpers\AI;
 use App\Actions\Helpers\AI\Traits\WithAICreditErrorHandler;
 use App\Actions\Helpers\AI\Traits\WithAIGateway;
 use App\Actions\Helpers\AI\Traits\WithPromptAI;
-use LLPhant\Chat\OpenAIChat;
-use LLPhant\Chat\Vision\ImageSource;
-use LLPhant\Chat\Vision\VisionMessage;
+use Illuminate\Http\JsonResponse;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\AsController;
 use Lorisleiva\Actions\Concerns\WithAttributes;
-use Throwable;
 
 class AskBotVision
 {
@@ -31,53 +28,52 @@ class AskBotVision
     use WithAICreditErrorHandler;
     use WithAIGateway;
 
-    public function handle(string $urlOrBase64Image, string $prompt)
+    public const string MODEL = 'anthropic/claude-haiku-5.5';
+
+    public const int TIMEOUT_SECONDS = 45;
+
+    public function handle(string $imageUrl, string $prompt): ?JsonResponse
     {
-        if (config('askbot-laravel.ai_provider') == 'openai') {
-            $chat = new OpenAIChat($this->aiLLPhantConfig('gpt-4o-mini'));
-
-            $messages = [
-                VisionMessage::fromImages([
-                    new ImageSource($urlOrBase64Image)
-                ], $prompt == 'alt' ? $this->promptAltImageWithLLPhant()['user'] : null)
-            ];
-
-            if ($prompt == 'alt') {
-                $chat->setSystemMessage($this->promptAltImageWithLLPhant()['system']);
-            }
-
-
-            try {
-                $response = $chat->generateChat($messages);
-            } catch (Throwable $e) {
-                $this->rethrowAICreditThrowable($e);
-
-                throw $e;
-            }
-
-            return response()->json([
-                'content' => $response,
-            ]);
+        if (config('askbot-laravel.ai_provider') != 'openai') {
+            return null;
         }
 
-        return null;
+        $altPrompt = $this->promptAltImage();
+        $isAlt     = $prompt == 'alt';
+        $question  = [
+            ['type' => 'text', 'text' => $isAlt ? $altPrompt['user'] : 'Describe the image; Output must contain no other URL than the input image url'],
+            ['type' => 'image_url', 'image_url' => ['url' => $imageUrl]],
+        ];
 
+        $response = $this->aiRequest()
+            ->timeout(self::TIMEOUT_SECONDS)
+            ->post('chat/completions', [
+                'model'    => $this->aiModel(self::MODEL),
+                'messages' => [
+                    ...($isAlt ? [['role' => 'system', 'content' => $altPrompt['system']]] : []),
+                    ['role' => 'user', 'content' => $question],
+                ],
+            ]);
+
+        $this->guardAICreditResponse($response);
+        $response->throw();
+
+        return response()->json([
+            'content' => (string) $response->json('choices.0.message.content'),
+        ]);
     }
 
-    public function asController(ActionRequest $request)
+    public function asController(ActionRequest $request): ?JsonResponse
     {
         $this->fillFromRequest($request);
         $modelData = $this->validateAttributes();
 
-        $image = $modelData['image'] ?? null;
-        $urlOrBase64Image = '';
-        if ($image && $image->isValid()) {
-            $urlOrBase64Image = base64_encode(file_get_contents($image->getRealPath()));
-        } else {
-            $urlOrBase64Image = $request->input('url');
-        }
+        $image    = $modelData['image'] ?? null;
+        $imageUrl = $image && $image->isValid()
+            ? 'data:'.$image->getMimeType().';base64,'.base64_encode(file_get_contents($image->getRealPath()))
+            : $request->input('url');
 
-        return $this->handle($urlOrBase64Image, $modelData['prompt']);
+        return $this->handle($imageUrl, $modelData['prompt']);
     }
 
     public function rules(): array
@@ -93,9 +89,7 @@ class AskBotVision
 
     public function asCommand($command): void
     {
-        $urlOrBase64Image = $command->argument('url');
-
-        dd($this->handle($urlOrBase64Image, 'alt'));
+        dd($this->handle($command->argument('url'), 'alt'));
 
     }
 }

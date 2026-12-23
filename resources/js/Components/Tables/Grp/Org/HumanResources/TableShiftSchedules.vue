@@ -133,7 +133,7 @@ const pillClass = "inline-flex items-center rounded-full px-2 py-0.5 text-xs fon
 					<Link :href="route('grp.org.hr.shift_schedules.edit', [route().params.organisation, item.id])">
 						<Button type="tertiary" size="xs" :label="ctrans('Edit')">
 							<template #icon>
-								<FontAwesomeIcon icon="fal fa-pencil" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon icon="fal fa-pencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
 					</Link>

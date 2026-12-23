@@ -83,7 +83,7 @@ watch(() => [props.sampleId, props.count], load, { immediate: true })
                         </div>
                     </div>
                     <div v-if="thread.route" class="ml-8">
-                        <button v-if="replyingTo !== item.id" type="button" class="text-xs text-gray-500 hover:text-[--app-accent]" @click="replyingTo = item.id">{{ ctrans("Reply") }}</button>
+                        <button v-if="replyingTo !== item.id" type="button" class="text-xs text-gray-500 hover:text-[var(--app-accent)]" @click="replyingTo = item.id">{{ ctrans("Reply") }}</button>
                         <ProductDevelopmentCommentComposer v-else :route="thread.route" :mentionables="thread.mentionables" :parentId="item.id" :only="['formulation']" :placeholder="ctrans('Write a reply')" :rows="2" @posted="replyingTo = null" />
                     </div>
                 </li>

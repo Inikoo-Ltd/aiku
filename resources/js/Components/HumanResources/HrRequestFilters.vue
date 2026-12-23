@@ -61,7 +61,7 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 				<span class="font-semibold tabular-nums text-gray-900">{{ total }}</span>
 				<span>{{ countLabel }}</span>
 			</template>
-			<LoadingIcon v-if="loading" class="text-[--app-accent]" />
+			<LoadingIcon v-if="loading" class="text-[var(--app-accent)]" />
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2">
@@ -75,7 +75,7 @@ const stickyTopClass = computed(() => (layout.hasTopBanner ? "top-[61px] lg:top-
 					fluid
 					:placeholder="searchPlaceholder ?? ctrans('Search')"
 					:aria-label="searchPlaceholder ?? ctrans('Search')"
-					class="focus:!border-[--app-accent]" />
+					class="focus:!border-[var(--app-accent)]" />
 			</IconField>
 
 			<SegmentedToggle v-model="status" :options="statusOptions" :ariaLabel="ctrans('Status')" />

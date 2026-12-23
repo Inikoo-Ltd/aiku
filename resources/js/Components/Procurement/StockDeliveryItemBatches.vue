@@ -46,7 +46,7 @@ const isSaving = ref(false)
 const rows = ref<{ code: string; expiry: Date | null; quantity: number | null; placed: number }[]>([])
 const errorMessage = ref<string | null>(null)
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const total = computed(() => rows.value.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0))
 const remaining = computed(() => Math.round((props.checkedSkos - total.value) * 10000) / 10000)
@@ -137,7 +137,7 @@ function formatDate(iso: string | null) {
 			v-for="(batch, index) in batches"
 			:key="index"
 			type="button"
-			class="flex items-center gap-x-1.5 text-gray-600 hover:text-[--app-accent] disabled:cursor-default disabled:hover:text-gray-600"
+			class="flex items-center gap-x-1.5 text-gray-600 hover:text-[var(--app-accent)] disabled:cursor-default disabled:hover:text-gray-600"
 			:disabled="!route"
 			@click="open">
 			<FontAwesomeIcon icon="fal fa-barcode-read" fixed-width aria-hidden="true" />

@@ -86,7 +86,7 @@ const raise = async () => {
                     rows="8"
                     autofocus
                     :placeholder="ctrans('Update the Christmas banner | Marketing | 30/10/2026')"
-                    class="w-full px-3 py-2 text-sm font-mono border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[--app-accent]" />
+                    class="w-full px-3 py-2 text-sm font-mono border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--app-accent)]" />
 
                 <ul v-if="errors.length" class="text-xs text-red-600 space-y-0.5">
                     <li v-for="error in errors" :key="error">{{ error }}</li>
@@ -117,8 +117,8 @@ const raise = async () => {
 
                 <div class="flex justify-end gap-x-2 pt-2">
                     <button type="button" class="px-3 py-2 text-sm text-gray-600 hover:text-gray-900" @click="emit('close')">{{ ctrans('Cancel') }}</button>
-                    <button v-if="!rows" type="button" :disabled="busy || !list.trim()" class="px-4 py-2 text-sm rounded-md bg-[--app-accent] text-[--app-accent-text] hover:bg-[--app-accent-strong] disabled:opacity-40" @click="check">{{ ctrans('Check list') }}</button>
-                    <button v-else type="button" :disabled="busy || hasErrors || !rows.length" class="px-4 py-2 text-sm rounded-md bg-[--app-accent] text-[--app-accent-text] hover:bg-[--app-accent-strong] disabled:opacity-40" @click="raise">{{ ctrans('Raise :count tasks', { count: rows.length }) }}</button>
+                    <button v-if="!rows" type="button" :disabled="busy || !list.trim()" class="px-4 py-2 text-sm rounded-md bg-[var(--app-accent)] text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)] disabled:opacity-40" @click="check">{{ ctrans('Check list') }}</button>
+                    <button v-else type="button" :disabled="busy || hasErrors || !rows.length" class="px-4 py-2 text-sm rounded-md bg-[var(--app-accent)] text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)] disabled:opacity-40" @click="raise">{{ ctrans('Raise :count tasks', { count: rows.length }) }}</button>
                 </div>
             </div>
         </div>

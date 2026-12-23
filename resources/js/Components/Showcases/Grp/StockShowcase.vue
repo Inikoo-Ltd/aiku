@@ -476,15 +476,15 @@ const saveBarcode = (value: string | null) => {
             <div class="border-t pt-2 text-gray-700">
                 <div v-for="orgStock in data.org_stocks.items" :key="orgStock.id"
                     class="flex items-center gap-3 rounded px-2 py-2 hover:bg-gray-50"
-                    :class="{ 'group transition-colors hover:!bg-[--app-accent-soft]': compact }">
+                    :class="{ 'group transition-colors hover:!bg-[var(--app-accent-soft)]': compact }">
                     <span v-tooltip="orgStock.organisation_name"
                         class="w-12 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">
                         {{ orgStock.organisation_code }}
                     </span>
-                    <Link :href="route(orgStock.route.name, orgStock.route.parameters)" class="secondaryLink min-w-0 truncate" :class="{ 'transition-colors group-hover:text-[--app-accent]': compact }">
+                    <Link :href="route(orgStock.route.name, orgStock.route.parameters)" class="secondaryLink min-w-0 truncate" :class="{ 'transition-colors group-hover:text-[var(--app-accent)]': compact }">
                         {{ orgStock.code }}
                     </Link>
-                    <span class="ml-auto border-l text-right font-semibold tabular-nums" :class="compact ? 'w-20 shrink-0 pl-3 transition-colors group-hover:text-[--app-accent]' : 'pl-4'">
+                    <span class="ml-auto border-l text-right font-semibold tabular-nums" :class="compact ? 'w-20 shrink-0 pl-3 transition-colors group-hover:text-[var(--app-accent)]' : 'pl-4'">
                         {{ locale.number(orgStock.quantity_in_locations ?? 0) }}
                     </span>
                 </div>
@@ -536,7 +536,7 @@ const saveBarcode = (value: string | null) => {
                         <button
                             v-else-if="canEditBarcode(barcode)"
                             type="button"
-                            class="flex h-14 max-w-full px-2 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 text-left text-sm text-gray-400 transition hover:border-[--app-accent] hover:text-[--app-accent]"
+                            class="flex h-14 max-w-full px-2 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 text-left text-sm text-gray-400 transition hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]"
                             @click="openBarcodeModal(barcode)">
                             <Icon :data="{ icon: 'fal fa-plus' }" />
                             {{ ctrans("Add barcode (type or scan it)") }}
@@ -549,7 +549,7 @@ const saveBarcode = (value: string | null) => {
                                 v-if="barcode.number && canEditBarcode(barcode)"
                                 type="button"
                                 v-tooltip="ctrans('Edit barcode')"
-                                class="text-gray-300 transition hover:text-[--app-accent]"
+                                class="text-gray-300 transition hover:text-[var(--app-accent)]"
                                 @click="openBarcodeModal(barcode)">
                                 <Icon :data="{ icon: 'fal fa-edit' }" />
                             </button>

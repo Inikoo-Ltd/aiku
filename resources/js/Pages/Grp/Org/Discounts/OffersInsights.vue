@@ -282,12 +282,12 @@ const offerRoute = (offer: { slug: string }, extraParams?: {}) => {
             class="w-56"
             @change="applyFilters" />
 
-        <LoadingIcon v-if="isLoadingFilter" class="text-[--app-accent-strong]" />
+        <LoadingIcon v-if="isLoadingFilter" class="text-[var(--app-accent-strong)]" />
     </div>
 
     <div class="relative px-6 pb-6 flex flex-col gap-y-4">
         <div v-if="isLoadingOnTable" class="absolute inset-0 bg-white/50 flex items-center justify-center z-20 rounded">
-            <LoadingIcon class="text-[--app-accent-strong] text-3xl" />
+            <LoadingIcon class="text-[var(--app-accent-strong)] text-3xl" />
         </div>
 
         <!-- Section: KPI -->
@@ -356,7 +356,7 @@ const offerRoute = (offer: { slug: string }, extraParams?: {}) => {
                                 class="group flex h-full min-w-0 flex-1 cursor-pointer items-end rounded-t hover:bg-gray-50">
                                 <div
                                     class="w-full rounded-t opacity-80 transition group-hover:opacity-100"
-                                    :class="activeMetric === 'redemptions' ? 'bg-[--app-accent]' : 'bg-emerald-500'"
+                                    :class="activeMetric === 'redemptions' ? 'bg-[var(--app-accent)]' : 'bg-emerald-500'"
                                     :style="{ height: bar.height }" />
                             </div>
                         </div>

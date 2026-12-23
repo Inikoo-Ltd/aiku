@@ -241,7 +241,7 @@ const submit = async () => {
 	}
 }
 
-const toggleAccentClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[--app-accent]"
+const toggleAccentClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 const rowGridClass = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[2.75rem_6.5rem_minmax(0,1fr)_6.5rem]"
 </script>
 
@@ -275,7 +275,7 @@ const rowGridClass = "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-
 					:disabled="!canCopyMonday"
 					@click="copyMondayToWorkingDays">
 					<template #icon>
-						<FontAwesomeIcon icon="fal fa-copy" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon icon="fal fa-copy" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 			</div>

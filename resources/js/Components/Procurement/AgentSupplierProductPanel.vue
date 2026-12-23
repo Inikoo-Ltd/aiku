@@ -80,7 +80,7 @@ const props = defineProps<{
 
 const locale = inject("locale", aikuLocaleStructure)
 const canEdit = computed(() => !!props.panel.update_route)
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const money = (value: number | null) => (value === null ? "-" : locale.currencyFormat(props.panel.currency, value))
 const number = (value: number | null, digits = 0) => (value === null ? "-" : locale.number(Number(value.toFixed(digits))))
@@ -106,7 +106,7 @@ const jumpTo = (anchor: string, focusFieldId?: string) => {
     highlightTimeout = setTimeout(() => (highlightedSection.value = null), 2500)
 }
 
-const highlightClass = (anchor: string) => (highlightedSection.value === anchor ? "ring-2 ring-[--app-accent] ring-offset-2" : "")
+const highlightClass = (anchor: string) => (highlightedSection.value === anchor ? "ring-2 ring-[var(--app-accent)] ring-offset-2" : "")
 
 const savingSection = ref<string | null>(null)
 
@@ -563,7 +563,7 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                         <dd class="text-base font-semibold tabular-nums text-gray-800">{{ number(cartons) }}</dd>
                     </div>
                 </dl>
-                <button v-else type="button" class="text-sm italic text-[--app-accent] underline decoration-dotted underline-offset-2 hover:text-[--app-accent-strong]"
+                <button v-else type="button" class="text-sm italic text-[var(--app-accent)] underline decoration-dotted underline-offset-2 hover:text-[var(--app-accent-strong)]"
                     @click="jumpTo('measurements', 'agent-carton-cbm')">
                     {{ ctrans("Needs the CBM") }}
                 </button>

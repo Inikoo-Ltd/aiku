@@ -64,7 +64,7 @@ const syncGridHeaderScroll = (event: Event) => {
 	}
 }
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const showModal = ref(false)
 const selectedAdjustment = ref<any>(null)
@@ -217,7 +217,7 @@ const getStatusColor = (status: string): string => {
 				</Button>
 				<span
 					v-if="activeFilterCount"
-					class="pointer-events-none absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[--app-accent] px-1 text-[10px] font-semibold leading-none tabular-nums text-[--app-accent-text]">
+					class="pointer-events-none absolute -right-1.5 -top-1.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-[var(--app-accent)] px-1 text-[10px] font-semibold leading-none tabular-nums text-[var(--app-accent-text)]">
 					{{ activeFilterCount }}
 				</span>
 			</div>

@@ -406,7 +406,7 @@ const disableBeforeToday = (date: Date) => {
             <span v-html="box_stats.fulfilment_customer?.address?.value?.formatted_address" />
             <div
               @click="() => (isDeliveryAddressManagementModal = true)"
-              class="whitespace-nowrap select-none text-gray-500 hover:text-[--app-accent] underline cursor-pointer">
+              class="whitespace-nowrap select-none text-gray-500 hover:text-[var(--app-accent)] underline cursor-pointer">
               <span>{{ctrans('Edit')}}</span>
             </div>
           </div>
@@ -447,7 +447,7 @@ const disableBeforeToday = (date: Date) => {
             <a
               :href="route(box_stats.customer_shipping.shipping_label.download_route.name, box_stats.customer_shipping.shipping_label.download_route.parameters)"
               target="_blank"
-              class="underline hover:text-[--app-accent]">
+              class="underline hover:text-[var(--app-accent)]">
               {{ box_stats.customer_shipping.shipping_label.name }}
             </a>
           </template>

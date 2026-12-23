@@ -32,7 +32,7 @@ const setField = (index: number, key: keyof Holiday, value: string | null) =>
     update(holidays.value.map((holiday, rowIndex) => (rowIndex === index ? { ...holiday, [key]: value } : holiday)))
 
 const error = computed(() => Object.entries(props.form.errors ?? {}).filter(([key]) => key.startsWith(props.fieldName)).map(([, message]) => message).join(" "))
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 </script>
 
 <template>

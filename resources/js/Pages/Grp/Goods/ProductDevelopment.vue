@@ -88,7 +88,7 @@ const currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 const JUMP_WAIT_MS = 8000
-const JUMP_HIGHLIGHT = ["rounded-md", "ring-2", "ring-[--app-accent]", "ring-offset-4"]
+const JUMP_HIGHLIGHT = ["rounded-md", "ring-2", "ring-[var(--app-accent)]", "ring-offset-4"]
 
 /**
  * From "Waiting on": opens the tab the field lives on, waits for it to load, then brings the field into

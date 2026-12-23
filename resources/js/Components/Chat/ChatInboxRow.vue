@@ -96,7 +96,7 @@ const closingWindowTooltip = () => ctrans("WhatsApp allows a free reply only for
                 </span>
                 <span v-if="c.unread && !ctx.onlyClosed"
                     :data-tooltip="ctrans(':count unread messages', { count: String(c.unread) })"
-                    class="shrink-0 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[--app-accent] px-1.5 text-[11px] font-semibold tabular-nums text-[--app-accent-text]">
+                    class="shrink-0 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[var(--app-accent)] px-1.5 text-[11px] font-semibold tabular-nums text-[var(--app-accent-text)]">
                     {{ c.unread }}
                 </span>
             </span>
@@ -179,7 +179,7 @@ const closingWindowTooltip = () => ctrans("WhatsApp allows a free reply only for
             <span :data-tooltip="c.agent?.name ? ctrans('Owner: :name', { name: c.agent.name }) : ctrans('Unassigned')"
                 class="shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold"
                 :class="c.agent?.name
-                    ? 'bg-[--app-accent-soft] text-[--app-accent-deep]'
+                    ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]'
                     : 'border border-dashed border-gray-400 text-gray-500'">
                 {{ c.agent?.name ? ctx.ownerInitials(c.agent.name) : "–" }}
             </span>

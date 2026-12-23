@@ -343,7 +343,7 @@ const toggle = (agent: AgentCard, section: string) => {
 										'grp.org.procurement.org_agents.show.shopping.dashboard'
 									)
 								"
-								class="flex items-center gap-2 border-t border-[--app-accent-muted] bg-[--app-accent-soft] px-3 py-2 font-semibold text-[--app-accent-strong] transition-colors hover:bg-[--app-accent-muted]">
+								class="flex items-center gap-2 border-t border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-3 py-2 font-semibold text-[var(--app-accent-strong)] transition-colors hover:bg-[var(--app-accent-muted)]">
 								<FontAwesomeIcon icon="fal fa-shopping-basket" fixed-width />
 								{{ ctrans("Review and reorder") }}
 								<FontAwesomeIcon icon="fal fa-arrow-right" fixed-width class="ml-auto" />

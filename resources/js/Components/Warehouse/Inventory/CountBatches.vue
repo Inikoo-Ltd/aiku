@@ -51,7 +51,7 @@ const locationOrgStockId = ref<number | null>(null)
 const counted = ref<{ batch_code_id: number | null; code: string; expiry: Date | null; quantity: number | null }[]>([])
 const withoutBatch = ref<number | null>(0)
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const location = computed(() => props.batchCount.locations.find((candidate) => candidate.location_org_stock_id === locationOrgStockId.value) ?? null)
 const total = computed(() => counted.value.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0) + (Number(withoutBatch.value) || 0))

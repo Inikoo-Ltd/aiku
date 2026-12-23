@@ -35,7 +35,7 @@ trait WithPromptAI
         ];
     }
 
-    public function promptAltImageWithLLPhant(): array
+    public function promptAltImage(): array
     {
         return [
             'system' => 'You are an AI specializing in accessibility and SEO-focused alt text generation. ' .
@@ -49,21 +49,6 @@ trait WithPromptAI
                 'Avoid generic phrases like "image of" or "picture showing". ' .
                 'Use natural keywords when relevant. ' .
                 'Example: "Gray tabby cat sleeping on a windowsill".'
-        ];
-    }
-
-
-    public function promptLessResponse(string $question): array
-    {
-        return [
-            ['role' => 'system', 'content' => <<<EOD
-                You are a Chatbot Helpdesk Agent. Provide concise and accurate responses to user queries.
-
-                RESPONSE:
-                Provide a direct, concise, and accurate answer. Avoid being verbose and get straight to the point, but ensure the response feels human.
-                EOD
-            ],
-            ['role' => 'user', 'content' => $question]
         ];
     }
 

@@ -95,7 +95,7 @@ function remove(photo: ProductDevelopmentPhoto) {
 <template>
     <div>
         <div class="flex flex-wrap gap-2">
-            <div v-for="photo in photos" :key="photo.id" class="group relative overflow-hidden rounded-md border bg-gray-50" :class="[tileSize(), photo.id === selectedId ? 'border-[--app-accent] ring-2 ring-[--app-accent]' : 'border-gray-200']">
+            <div v-for="photo in photos" :key="photo.id" class="group relative overflow-hidden rounded-md border bg-gray-50" :class="[tileSize(), photo.id === selectedId ? 'border-[var(--app-accent)] ring-2 ring-[var(--app-accent)]' : 'border-gray-200']">
                 <button type="button" class="h-full w-full" :aria-label="ctrans('View :name', { name: photo.name ?? ctrans('photo') })" @click="open(photo)">
                     <img v-if="photo.preview_url" :src="photo.preview_url" :alt="photo.name ?? ''" class="h-full w-full object-cover" loading="lazy" />
                 </button>
@@ -114,7 +114,7 @@ function remove(photo: ProductDevelopmentPhoto) {
             <button
                 v-if="uploadRoute"
                 type="button"
-                class="flex flex-col items-center justify-center gap-1 rounded-md border border-dashed border-gray-300 text-[11px] text-gray-500 transition-colors hover:border-[--app-accent] hover:text-[--app-accent]"
+                class="flex flex-col items-center justify-center gap-1 rounded-md border border-dashed border-gray-300 text-[11px] text-gray-500 transition-colors hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]"
                 :class="tileSize()"
                 :disabled="uploading"
                 :aria-label="ctrans('Add photos')"

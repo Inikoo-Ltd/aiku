@@ -249,19 +249,19 @@ function elapsedSince(startedAt: string) {
                     {{ ctrans('Job orders') }}:
                     <template v-for="(jobOrder, index) in order.job_orders" :key="jobOrder.slug">
                         <span v-if="index">, </span>
-                        <Link :href="jobOrderHref(jobOrder.slug)" class="text-[--app-accent-strong] hover:underline">{{ jobOrder.reference }}</Link>
+                        <Link :href="jobOrderHref(jobOrder.slug)" class="text-[var(--app-accent-strong)] hover:underline">{{ jobOrder.reference }}</Link>
                     </template>
                 </div>
 
                 <div class="mt-3 flex items-center justify-between gap-3">
-                    <button v-if="order.items.length" type="button" class="text-sm text-[--app-accent-strong] hover:underline"
+                    <button v-if="order.items.length" type="button" class="text-sm text-[var(--app-accent-strong)] hover:underline"
                         @click="openPartnerOrder = openPartnerOrder == order.org_partner_id ? null : order.org_partner_id">
                         {{ locale.number(order.items.length) }} {{ ctrans('items') }}
                     </button>
                     <button
                         v-if="partner_orders.can_create"
                         type="button"
-                        class="ml-auto rounded bg-[--app-accent] text-[--app-accent-text] text-sm font-semibold px-4 py-2 transition duration-200 hover:bg-[--app-accent-strong] disabled:opacity-40 disabled:hover:bg-[--app-accent]"
+                        class="ml-auto rounded bg-[var(--app-accent)] text-[var(--app-accent-text)] text-sm font-semibold px-4 py-2 transition duration-200 hover:bg-[var(--app-accent-strong)] disabled:opacity-40 disabled:hover:bg-[var(--app-accent)]"
                         :disabled="processing || order.ready.quantity <= 0"
                         @click="createPartnerOrder(order)"
                     >
@@ -302,7 +302,7 @@ function elapsedSince(startedAt: string) {
                 </h2>
                 <Link
                     :href="route(command_control.floor_route.name, command_control.floor_route.parameters)"
-                    class="rounded bg-[--app-accent] text-[--app-accent-text] text-sm px-3 py-1.5 transition duration-200 hover:bg-[--app-accent-strong]"
+                    class="rounded bg-[var(--app-accent)] text-[var(--app-accent-text)] text-sm px-3 py-1.5 transition duration-200 hover:bg-[var(--app-accent-strong)]"
                 >
                     {{ ctrans('Open manufacture floor') }}
                 </Link>
@@ -328,7 +328,7 @@ function elapsedSince(startedAt: string) {
                     </div>
                 </div>
                 <div class="text-right shrink-0">
-                    <div class="font-mono tabular-nums text-[--app-accent-strong]">{{ elapsedSince(session.started_at) }}</div>
+                    <div class="font-mono tabular-nums text-[var(--app-accent-strong)]">{{ elapsedSince(session.started_at) }}</div>
                     <div v-if="session.quantity_required" class="text-xs text-gray-500 tabular-nums">{{ session.quantity_made }} / {{ session.quantity_required }}</div>
                 </div>
             </div>
@@ -371,7 +371,7 @@ function elapsedSince(startedAt: string) {
                     <div class="font-medium truncate">{{ task.task_name }}</div>
                     <div class="text-sm text-gray-600 truncate">
                         {{ task.artefact_code }} — {{ task.artefact_name }}
-                        · {{ ctrans('Job order') }} <Link :href="jobOrderHref(task.job_order_slug)" class="text-[--app-accent-strong] hover:underline">{{ task.job_order_reference }}</Link>
+                        · {{ ctrans('Job order') }} <Link :href="jobOrderHref(task.job_order_slug)" class="text-[var(--app-accent-strong)] hover:underline">{{ task.job_order_reference }}</Link>
                     </div>
                     <div class="text-xs text-gray-500 mt-0.5 tabular-nums">
                         {{ progressLabel(task.quantity_made, task.quantity_required, task) }}
@@ -384,7 +384,7 @@ function elapsedSince(startedAt: string) {
                 <button
                     v-else-if="!command_control.open_session"
                     type="button"
-                    class="shrink-0 rounded bg-[--app-accent] text-[--app-accent-text] text-sm font-semibold px-4 py-2 transition duration-200 hover:bg-[--app-accent-strong] disabled:opacity-40 disabled:hover:bg-[--app-accent]"
+                    class="shrink-0 rounded bg-[var(--app-accent)] text-[var(--app-accent-text)] text-sm font-semibold px-4 py-2 transition duration-200 hover:bg-[var(--app-accent-strong)] disabled:opacity-40 disabled:hover:bg-[var(--app-accent)]"
                     :disabled="processing"
                     @click="startTask(task)"
                 >

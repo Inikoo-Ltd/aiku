@@ -125,7 +125,7 @@ defineExpose({ isSaving })
             </span>
             <template v-if="canEdit">
                 <span class="h-5 w-px bg-gray-200" aria-hidden="true" />
-                <button type="button" class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[--app-accent-strong] transition duration-200 hover:bg-gray-100 active:!bg-gray-200" @click="startAdding">
+                <button type="button" class="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[var(--app-accent-strong)] transition duration-200 hover:bg-gray-100 active:!bg-gray-200" @click="startAdding">
                     <FontAwesomeIcon icon="fal fa-plus" fixed-width />
                     {{ ctrans("Add sub task") }}
                 </button>

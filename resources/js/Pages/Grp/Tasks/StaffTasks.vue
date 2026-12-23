@@ -193,7 +193,7 @@ onMounted(async () => {
                     <FontAwesomeIcon icon="fal fa-list" fixed-width aria-hidden="true" />
                     {{ ctrans('From a list') }}
                 </button>
-                <button class="flex items-center gap-x-1.5 px-3 py-1.5 text-sm rounded-md bg-[--app-accent] text-[--app-accent-text] hover:bg-[--app-accent-strong]" @click="dialogOpen = true">
+                <button class="flex items-center gap-x-1.5 px-3 py-1.5 text-sm rounded-md bg-[var(--app-accent)] text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)]" @click="dialogOpen = true">
                     <FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
                     {{ ctrans('New task') }}
                 </button>
@@ -208,7 +208,7 @@ onMounted(async () => {
                 v-for="option in views"
                 :key="option.key"
                 class="flex items-center gap-x-1.5 px-3 py-1.5 text-sm rounded-full border"
-                :class="view === option.key ? 'bg-[--app-accent] text-[--app-accent-text] border-[--app-accent]' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
+                :class="view === option.key ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] border-[var(--app-accent)]' : 'border-gray-300 text-gray-700 hover:bg-gray-50'"
                 @click="view = option.key">
                 {{ option.label }}
                 <span
@@ -226,7 +226,7 @@ onMounted(async () => {
                 <span class="rounded-full bg-amber-100 px-1.5 text-xs tabular-nums">{{ layout.leave_covers.length }}</span>
             </Link>
             <label class="ml-auto flex items-center gap-x-1.5 text-xs text-gray-500">
-                <input v-model="showClosed" type="checkbox" class="rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]" />
+                <input v-model="showClosed" type="checkbox" class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
                 {{ ctrans('Show closed') }}
             </label>
         </div>
@@ -271,7 +271,7 @@ onMounted(async () => {
                         <span v-if="task.priority_icon" v-tooltip="ctrans(':priority priority', { priority: task.priority_label })" class="inline-flex cursor-default text-xs">
                             <Icon :data="task.priority_icon" />
                         </span>
-                        <a v-if="task.model_label" class="text-xxs text-[--app-accent]">{{ task.model_label }}</a>
+                        <a v-if="task.model_label" class="text-xxs text-[var(--app-accent)]">{{ task.model_label }}</a>
                     </div>
                     <div class="text-sm text-gray-900">{{ task.subject }}</div>
                     <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
@@ -308,14 +308,14 @@ onMounted(async () => {
                         :canClaim="!task.assignee"
                         @updated="(updated) => replaceTask(updated)" />
                     <span v-if="isWorkingOn(task) || (!task.assignee && task.status === 'todo')" class="mx-0.5 h-4 w-px bg-gray-200" aria-hidden="true" />
-                    <button v-tooltip="ctrans('Open thread')" class="p-1.5 text-gray-400 hover:text-[--app-accent]" @click="openThread(task)">
+                    <button v-tooltip="ctrans('Open thread')" class="p-1.5 text-gray-400 hover:text-[var(--app-accent)]" @click="openThread(task)">
                         <FontAwesomeIcon icon="fal fa-comments" fixed-width aria-hidden="true" />
                     </button>
                     <button
                         v-if="task.requester?.id !== myId && task.assignee?.id !== myId"
                         v-tooltip="task.is_subscribed ? ctrans('Stop notifications') : ctrans('Notify me about this task')"
                         class="p-1.5"
-                        :class="task.is_subscribed ? 'text-[--app-accent]' : 'text-gray-400 hover:text-[--app-accent]'"
+                        :class="task.is_subscribed ? 'text-[var(--app-accent)]' : 'text-gray-400 hover:text-[var(--app-accent)]'"
                         @click="toggleSubscription(task)">
                         <FontAwesomeIcon :icon="task.is_subscribed ? 'fal fa-bell' : 'fal fa-bell-slash'" fixed-width aria-hidden="true" />
                     </button>

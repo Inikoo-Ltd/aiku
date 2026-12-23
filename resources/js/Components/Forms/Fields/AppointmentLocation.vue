@@ -24,7 +24,7 @@ const useShopAddress = () => {
     props.form[props.fieldName] = defaultLocation.value
 }
 
-const fieldFocusClass = "focus:!border-[--app-accent]"
+const fieldFocusClass = "focus:!border-[var(--app-accent)]"
 </script>
 
 <template>

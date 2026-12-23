@@ -206,7 +206,7 @@ const closeRegexTest = () => {
             <input
                 v-model="isFollowOrganisationBannedList"
                 type="checkbox"
-                class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[--theme-color-0] text-[--theme-color-0] focus:ring-[--theme-color-0]"
+                class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[var(--theme-color-0)] text-[var(--theme-color-0)] focus:ring-[var(--theme-color-0)]"
             />
             <span class="text-sm font-medium text-gray-700">
                 {{ ctrans("Follow Banned Countries from Organisation") }}
@@ -273,7 +273,7 @@ const closeRegexTest = () => {
                                 v-tooltip="ctrans('Test the regex against a postcode')"
                                 type="button"
                                 :disabled="!data.postcode || isDisabled"
-                                class="flex-none p-2 text-[--theme-color-0] hover:bg-gray-50 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                                class="flex-none p-2 text-[var(--theme-color-0)] hover:bg-gray-50 rounded-md transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                                 @click="openRegexTest(data)"
                             >
                                 <FontAwesomeIcon :icon="faVial" fixed-width aria-hidden="true" />
@@ -296,7 +296,7 @@ const closeRegexTest = () => {
                                     v-model="data.billing"
                                     type="checkbox"
                                     :disabled="data.read_only || isDisabled"
-                                    class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[--theme-color-0] text-[--theme-color-0] focus:ring-[--theme-color-0]"
+                                    class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[var(--theme-color-0)] text-[var(--theme-color-0)] focus:ring-[var(--theme-color-0)]"
                                     @change="onFlagChange(data, 'billing')"
                                 />
                                 <span class="whitespace-nowrap">{{ ctrans("Billing") }} <InformationIcon :information="ctrans('If checked, billing address that matched the postcode will be banned')" /></span>
@@ -306,7 +306,7 @@ const closeRegexTest = () => {
                                     v-model="data.delivery"
                                     type="checkbox"
                                     :disabled="data.read_only || isDisabled"
-                                    class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[--theme-color-0] text-[--theme-color-0] focus:ring-[--theme-color-0]"
+                                    class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[var(--theme-color-0)] text-[var(--theme-color-0)] focus:ring-[var(--theme-color-0)]"
                                     @change="onFlagChange(data, 'delivery')"
                                 />
                                 <span class="whitespace-nowrap">{{ ctrans("Delivery") }} <InformationIcon :information="ctrans('If active, delivery address that matched the postcode will be banned')" /></span>
@@ -317,7 +317,7 @@ const closeRegexTest = () => {
                                     v-model="data.ip_block"
                                     type="checkbox"
                                     :disabled="data.read_only || isDisabled"
-                                    class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[--theme-color-0] text-[--theme-color-0] focus:ring-[--theme-color-0]"
+                                    class="h-5 w-5 rounded cursor-pointer border-gray-300 hover:border-[var(--theme-color-0)] text-[var(--theme-color-0)] focus:ring-[var(--theme-color-0)]"
                                     @change="onFlagChange(data, 'ip_block')"
                                 />
                                 <span class="whitespace-nowrap">{{ ctrans("IP Block") }} <InformationIcon :information="ctrans('If active, IP location that matched the postcode will be banned')" /></span>
@@ -350,7 +350,7 @@ const closeRegexTest = () => {
             <button
                 type="button"
                 :disabled="isDisabled"
-                class="mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-[--theme-color-0] border border-dashed border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+                class="mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-[var(--theme-color-0)] border border-dashed border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
                 @click="addRow"
             >
                 <FontAwesomeIcon :icon="faPlus" fixed-width aria-hidden="true" />

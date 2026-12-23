@@ -126,15 +126,15 @@ const chartOptions = {
 
     <div class="p-4 space-y-6">
         <Link v-if="shopTarget" :href="shopTarget.url"
-            class="flex items-center gap-4 rounded-lg border border-[--app-accent] bg-[--app-accent-soft] px-4 py-3 transition-colors hover:brightness-95">
-            <FontAwesomeIcon icon="fal fa-bullseye-arrow" class="text-xl text-[--app-accent]" fixed-width aria-hidden="true" />
+            class="flex items-center gap-4 rounded-lg border border-[var(--app-accent)] bg-[var(--app-accent-soft)] px-4 py-3 transition-colors hover:brightness-95">
+            <FontAwesomeIcon icon="fal fa-bullseye-arrow" class="text-xl text-[var(--app-accent)]" fixed-width aria-hidden="true" />
             <div class="min-w-0 flex-1 space-y-1.5">
                 <div class="font-semibold text-gray-800">{{ ctrans("See :shop sales target", { shop: shopTarget.shop_name }) }}</div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
                     <span class="font-medium text-gray-700">{{ shopTarget.month.label }}</span>
                     <template v-if="shopTarget.month.target">
                         <span class="h-2 w-32 overflow-hidden rounded-full bg-white">
-                            <span class="block h-full rounded-full bg-[--app-accent]" :style="{ width: targetProgress + '%' }" />
+                            <span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: targetProgress + '%' }" />
                         </span>
                         <span class="text-gray-700">{{ targetMoney(shopTarget.month.sales_so_far) }} {{ ctrans("of") }} {{ targetMoney(shopTarget.month.target) }} ({{ Math.round(targetProgress) }}%)</span>
                         <span :class="expectedOfTarget! >= 100 ? 'text-green-600' : 'text-red-600'">
@@ -146,7 +146,7 @@ const chartOptions = {
                 </div>
                 <div class="text-xs text-gray-500">{{ ctrans("This category is the shop's own sales: everything the shop sells that no other invoice category takes") }}</div>
             </div>
-            <FontAwesomeIcon icon="fal fa-arrow-right" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+            <FontAwesomeIcon icon="fal fa-arrow-right" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
         </Link>
 
         <div class="grid gap-4 md:grid-cols-2">

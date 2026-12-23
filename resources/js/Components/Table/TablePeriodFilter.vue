@@ -9,7 +9,7 @@ import { faChevronDown, faCheckSquare, faSquare, faCalendarAlt } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 library.add(faChevronDown, faCheckSquare, faSquare, faCalendarAlt)
 
-const DatePickerTrigger = () => h('div', { class: 'flex h-6 items-center px-1 text-sm bg-[--app-accent] text-[--app-accent-text] hover:bg-[--app-accent-strong] rounded w-fit' }, [
+const DatePickerTrigger = () => h('div', { class: 'flex h-6 items-center px-1 text-sm bg-[var(--app-accent)] text-[var(--app-accent-text)] hover:bg-[var(--app-accent-strong)] rounded w-fit' }, [
     h(FontAwesomeIcon, { icon: 'fal fa-calendar-alt', class: 'cursor-pointer', fixedWidth: true, 'aria-hidden': 'true' })
 ])
 
@@ -166,7 +166,7 @@ onMounted(() => {
             :key="'datePickerPeriod' + idxPeriod"
             @click="() => onClickPeriodType(period)"
             class="h-8 px-3 cursor-pointer flex items-center gap-x-2 bg-white first:rounded-l-md last:rounded-r-md"
-            :class="[selectedPeriodType === period.type ? 'text-[--app-accent] font-medium' : 'hover:bg-gray-50']"
+            :class="[selectedPeriodType === period.type ? 'text-[var(--app-accent)] font-medium' : 'hover:bg-gray-50']"
         >
             {{ period.label }}
 

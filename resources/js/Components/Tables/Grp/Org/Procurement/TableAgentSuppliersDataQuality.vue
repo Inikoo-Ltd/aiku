@@ -221,7 +221,7 @@ const saveContacts = async () => {
                 <label v-for="field in contactFields" :key="field.key" class="block text-sm">
                     <span class="text-gray-600">{{ field.label }}</span>
                     <InputText v-model="contactsForm[field.key]" class="mt-1 !w-full !py-1.5 !text-sm"
-                        :class="'[&.p-focus]:!border-[--app-accent] focus:!border-[--app-accent]'" />
+                        :class="'[&.p-focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]'" />
                 </label>
                 <div class="flex justify-end pt-2">
                     <Button type="tertiary" :label="ctrans('Save')" :loading="isSaving" @click="saveContacts">

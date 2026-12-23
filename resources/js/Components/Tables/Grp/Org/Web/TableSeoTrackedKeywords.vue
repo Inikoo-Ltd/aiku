@@ -286,7 +286,7 @@ const labelOf = (options: { value: string, label: string }[], value: string) => 
                 <button
                     v-if="trackedKeyword.countries.length > 1"
                     type="button"
-                    class="flex items-center gap-1.5 text-left text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                    class="flex items-center gap-1.5 text-left text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     :aria-expanded="!!expandedKeywords[trackedKeyword.id]"
                     v-tooltip="expandedKeywords[trackedKeyword.id] ? ctrans('Hide the countries') : trackedKeyword.countries.map((country) => countryName(country.country_code)).join(', ')"
                     @click="toggleCountries(trackedKeyword)">

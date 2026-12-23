@@ -65,10 +65,10 @@ const open = async (mailshot: MarketingMailshot) => {
                 </div>
                 <button v-for="mailshot in mailshots" :key="mailshot.id" type="button"
                     class="w-full text-left px-3 py-2 border-b border-gray-100 transition-colors"
-                    :class="selected?.id === mailshot.id ? 'bg-[--app-accent-soft]' : 'hover:bg-gray-50'"
+                    :class="selected?.id === mailshot.id ? 'bg-[var(--app-accent-soft)]' : 'hover:bg-gray-50'"
                     @click="open(mailshot)">
                     <div class="flex items-center gap-2">
-                        <span v-if="!readIds.includes(mailshot.id)" class="h-2 w-2 shrink-0 rounded-full bg-[--app-accent]" />
+                        <span v-if="!readIds.includes(mailshot.id)" class="h-2 w-2 shrink-0 rounded-full bg-[var(--app-accent)]" />
                         <span class="flex-1 truncate text-sm"
                             :class="readIds.includes(mailshot.id) ? 'text-gray-600' : 'font-semibold text-gray-800'">
                             {{ mailshot.subject }}

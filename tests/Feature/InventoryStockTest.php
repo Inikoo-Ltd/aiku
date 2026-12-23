@@ -839,7 +839,7 @@ describe('packing change guard', function () {
         expect((float) $locationOrgStock->refresh()->quantity)->toBe(30.0);
     });
 
-    test('a sold out sko keeps its price per unit when its packing changes, HELP-5366', function (?float $purchaseCost, ?float $supplierUnitCost, int $from, int $to, float $expectedPerSku, int $expectedConversions) {
+    test('a sold out sko keeps its price per unit when its packing changes, HELP-5366', function (?float $purchaseCost, ?float $supplierUnitCost, int $from, int $to, float $expectedPerSku, int $expectedConversions, array $masterPrices = []) {
         $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
 
         $orgStock  = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
@@ -862,6 +862,16 @@ describe('packing change guard', function () {
             $orgStock->setRelation('orgSupplierProducts', collect([
                 (new \App\Models\Procurement\OrgSupplierProduct())->forceFill(['is_available' => true])->setRelation('supplierProduct', $supplierProduct)->setRelation('pivot', (object) ['status' => true]),
             ]));
+        }
+
+        if ($masterPrices) {
+            $masterShop   = \App\Actions\Masters\MasterShop\StoreMasterShop::make()->action($this->group, ['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::B2B, 'code' => 'MSH-'.uniqid(), 'name' => 'Packing prices']);
+            $masterFamily = \App\Actions\Masters\MasterProductCategory\StoreMasterProductCategory::make()->action($masterShop, ['type' => \App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum::DEPARTMENT, 'code' => 'D-'.uniqid(), 'name' => 'Packing prices']);
+            foreach ($masterPrices as [$price, $units, $quantity]) {
+                $masterAsset = \App\Actions\Masters\MasterAsset\StoreMasterAsset::make()->action($masterFamily, ['code' => 'P-'.uniqid(), 'name' => 'Packing price', 'is_main' => true, 'type' => \App\Enums\Masters\MasterAsset\MasterAssetTypeEnum::PRODUCT, 'price' => $price, 'stocks' => []]);
+                $masterAsset->updateQuietly(['units' => $units]);
+                $masterAsset->tradeUnits()->sync([$tradeUnit->id => ['quantity' => $quantity]]);
+            }
         }
 
         if ($purchaseCost) {
@@ -891,6 +901,11 @@ describe('packing change guard', function () {
         'already priced as the new pack'                     => [12, 2, 1, 6, 12, 0],
         'already priced as the new pack, only twice as big'   => [12, 6, 1, 2, 12, 0],
         'never purchased, only the value brought over'       => [null, null, 6, 1, 2, 0],
+        'sold as a set, the supplier prices one glass'       => [12, 2, 6, 1, 12, 0, [[40, 1, 1]]],
+        'sold by the box, no supplier price'                 => [12, null, 1, 6, 12, 0, [[36, 6, 6]]],
+        'a master with a box price and quantity 1'           => [12, null, 6, 1, 2, 1, [[40, 1, 1], [48, 6, 6]]],
+        'an impossible selling price leaves it to supplier'  => [12, 2, 1, 6, 12, 0, [[0.01, 1, 1]]],
+        'the only master says a box is made of one unit'     => [12, 2, 6, 1, 2, 1, [[40, 6, 1]]],
     ]);
 
     test('a sold out sko converts its price although another organisation kept its counts in the same change, HELP-5366', function () {

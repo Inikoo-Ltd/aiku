@@ -79,7 +79,7 @@ const toggleCompare = (event: Event) =>
 	reload({ compare: (event.target as HTMLInputElement).checked ? 1 : 0 })
 
 const chipClass = (active: boolean) =>
-	active ? "bg-[--app-accent] text-[--app-accent-text] shadow-sm" : "text-gray-600 hover:bg-gray-100"
+	active ? "bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm" : "text-gray-600 hover:bg-gray-100"
 </script>
 
 <template>
@@ -92,7 +92,7 @@ const chipClass = (active: boolean) =>
 					:key="interval"
 					type="button"
 					:aria-pressed="interval === selected"
-					class="rounded-md px-3 py-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent] focus-visible:ring-offset-1"
+					class="rounded-md px-3 py-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1"
 					:class="chipClass(interval === selected)"
 					@click="select(interval as string)">
 					{{ optionLabel }}
@@ -102,7 +102,7 @@ const chipClass = (active: boolean) =>
 					type="button"
 					:aria-pressed="isCustom"
 					:aria-expanded="editingCustom"
-					class="rounded-md px-3 py-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent] focus-visible:ring-offset-1"
+					class="rounded-md px-3 py-1 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1"
 					:class="chipClass(isCustom)"
 					@click="openCustom">
 					{{ customLabel }}
@@ -113,7 +113,7 @@ const chipClass = (active: boolean) =>
 				<input
 					type="checkbox"
 					:checked="compare"
-					class="rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]"
+					class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]"
 					@change="toggleCompare" />
 				{{ ctrans("Compare with the period before") }}
 				<span v-if="compare && comparisonLabel" class="text-gray-500">({{ comparisonLabel }})</span>
@@ -128,7 +128,7 @@ const chipClass = (active: boolean) =>
 					v-model="from"
 					type="date"
 					:max="to"
-					class="mt-1 rounded-md border-gray-300 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
+					class="mt-1 rounded-md border-gray-300 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 			</div>
 			<div>
 				<label for="period-to" class="block text-xs text-gray-500">{{ ctrans("To") }}</label>
@@ -137,12 +137,12 @@ const chipClass = (active: boolean) =>
 					v-model="to"
 					type="date"
 					:min="from"
-					class="mt-1 rounded-md border-gray-300 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
+					class="mt-1 rounded-md border-gray-300 text-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 			</div>
 			<button
 				type="submit"
 				:disabled="customError !== null"
-				class="rounded-md bg-[--app-accent] px-3 py-2 text-sm text-[--app-accent-text] transition hover:bg-[--app-accent-strong] focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent] focus-visible:ring-offset-1 disabled:opacity-40">
+				class="rounded-md bg-[var(--app-accent)] px-3 py-2 text-sm text-[var(--app-accent-text)] transition hover:bg-[var(--app-accent-strong)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] focus-visible:ring-offset-1 disabled:opacity-40">
 				{{ ctrans("Show these dates") }}
 			</button>
 			<span v-if="customError" class="pb-2 text-xs text-[#a15c00]">{{ customError }}</span>

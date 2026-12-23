@@ -114,7 +114,7 @@ const removeRow = (row: DestinationRow) => rows.splice(rows.indexOf(row), 1)
 
         <button
             type="button"
-            class="mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-[--theme-color-0] border border-dashed border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
+            class="mt-3 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-[var(--theme-color-0)] border border-dashed border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
             @click="addRow"
         >
             <FontAwesomeIcon :icon="faPlus" fixed-width aria-hidden="true" />

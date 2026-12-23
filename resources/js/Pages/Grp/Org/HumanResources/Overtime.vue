@@ -246,7 +246,7 @@ const exportForm = useForm({
     format: 'xlsx',
 })
 
-const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
+const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
 
 const recordedTimeOptions = computed(() => [
     { label: ctrans('Same as requested'), value: 'same' },
@@ -743,7 +743,7 @@ const submitRequest = () => {
                     autoResize
                     fluid
                     :invalid="!!form.errors.reason"
-                    class="focus:!border-[--app-accent]"
+                    class="focus:!border-[var(--app-accent)]"
                 />
                 <p v-if="form.errors.reason" class="mt-1 text-sm text-red-500">{{ form.errors.reason }}</p>
             </div>

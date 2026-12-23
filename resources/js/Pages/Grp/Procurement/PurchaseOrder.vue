@@ -2340,11 +2340,11 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 			<button
 				type="button"
-				class="flex items-start gap-3 rounded-lg border border-gray-200 p-4 text-left hover:border-[--app-accent] hover:bg-[--app-accent-soft] disabled:cursor-not-allowed disabled:opacity-50"
+				class="flex items-start gap-3 rounded-lg border border-gray-200 p-4 text-left hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-50"
 				:disabled="delivery_items.length === 0 || newStockDeliveryLoading"
 				@click="createStockDelivery(delivery_items.map(item => item.id))"
 			>
-				<FontAwesomeIcon icon="fal fa-box" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+				<FontAwesomeIcon icon="fal fa-box" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 				<span class="flex flex-col gap-1">
 					<span class="font-medium text-gray-800">{{ ctrans("All items") }}</span>
 					<span class="text-sm text-gray-500">{{ ctrans("Include every item in this purchase order") }}</span>
@@ -2353,11 +2353,11 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 			<button
 				type="button"
-				class="flex items-start gap-3 rounded-lg border border-gray-200 p-4 text-left hover:border-[--app-accent] hover:bg-[--app-accent-soft] disabled:cursor-not-allowed disabled:opacity-50"
+				class="flex items-start gap-3 rounded-lg border border-gray-200 p-4 text-left hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] disabled:cursor-not-allowed disabled:opacity-50"
 				:disabled="delivery_items.length === 0 || newStockDeliveryLoading"
 				@click="openDeliveryItemsModal"
 			>
-				<FontAwesomeIcon icon="fal fa-clipboard-list" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+				<FontAwesomeIcon icon="fal fa-clipboard-list" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 				<span class="flex flex-col gap-1">
 					<span class="font-medium text-gray-800">{{ ctrans("Only selected items") }}</span>
 					<span class="text-sm text-gray-500">{{ ctrans("Choose the items to include in this delivery") }}</span>

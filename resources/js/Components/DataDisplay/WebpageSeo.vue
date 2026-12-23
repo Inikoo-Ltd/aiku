@@ -133,7 +133,7 @@ const robotFlags = computed(() => [
 					<dd v-if="seo.hreflang?.length" class="mt-1 space-y-1">
 						<div v-for="alternate in seo.hreflang" :key="alternate.hreflang" class="flex gap-2 text-sm">
 							<span class="w-20 shrink-0 font-mono text-xs leading-5 text-gray-500">{{ alternate.hreflang }}</span>
-							<a :href="alternate.href" target="_blank" rel="noopener" class="break-all text-[--app-accent] hover:underline">{{ alternate.href }}</a>
+							<a :href="alternate.href" target="_blank" rel="noopener" class="break-all text-[var(--app-accent)] hover:underline">{{ alternate.href }}</a>
 						</div>
 					</dd>
 					<dd v-else class="text-sm italic text-gray-400">

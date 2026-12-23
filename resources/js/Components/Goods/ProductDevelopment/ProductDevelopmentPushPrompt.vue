@@ -57,9 +57,9 @@ async function turnOn() {
 </script>
 
 <template>
-    <section v-if="visible || (needsHomeScreen && !dismissed)" class="rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] px-4 py-3 text-sm">
+    <section v-if="visible || (needsHomeScreen && !dismissed)" class="rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-3 text-sm">
         <div class="flex items-start gap-3">
-            <FontAwesomeIcon :icon="justEnabled ? 'fal fa-check-circle' : 'fal fa-bell-on'" class="mt-0.5 shrink-0 text-[--app-accent-strong]" fixed-width aria-hidden="true" />
+            <FontAwesomeIcon :icon="justEnabled ? 'fal fa-check-circle' : 'fal fa-bell-on'" class="mt-0.5 shrink-0 text-[var(--app-accent-strong)]" fixed-width aria-hidden="true" />
             <div class="min-w-0 flex-1 space-y-2">
                 <template v-if="justEnabled">
                     <p class="font-medium text-gray-900">{{ ctrans("Notifications are on for this device") }}</p>
@@ -79,7 +79,7 @@ async function turnOn() {
                     <p v-if="failed" class="text-xs text-red-600">{{ ctrans("Could not turn on notifications on this device") }}</p>
                     <div class="flex flex-wrap items-center gap-2">
                         <Button type="primary" size="xs" icon="fal fa-bell-on" :label="ctrans('Turn on')" :loading="busy" @click="turnOn" />
-                        <Link :href="route(push.profile_route.name, push.profile_route.parameters)" class="text-xs text-[--app-accent-strong] hover:underline">{{ ctrans("Choose what to get") }}</Link>
+                        <Link :href="route(push.profile_route.name, push.profile_route.parameters)" class="text-xs text-[var(--app-accent-strong)] hover:underline">{{ ctrans("Choose what to get") }}</Link>
                     </div>
                 </template>
             </div>

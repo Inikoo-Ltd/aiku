@@ -129,7 +129,7 @@ const deleteRouteFor = (clocking: ClockingRow) => ({
                 <li v-for="open in data.open_previous_days" :key="open.employee_id + open.started_at">
                     <button
                         type="button"
-                        class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                        class="rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                         v-tooltip="ctrans('Press to add the clock-out on that day')"
                         @click="emit('add-clocking', open.employee_id, timeIn(open.started_at, tz, 'yyyy-MM-dd'))"
                     >

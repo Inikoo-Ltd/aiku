@@ -195,7 +195,7 @@ const decide = async (task: { id: number; reference: string }, decision: "accept
                 type="button"
                 :aria-pressed="onlyMine"
                 class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition duration-200 active:!bg-gray-200"
-                :class="onlyMine ? 'border-[--app-accent] bg-[--app-accent] text-[--app-accent-text]' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"
+                :class="onlyMine ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"
                 @click="onlyMine = !onlyMine">
                 <FontAwesomeIcon v-if="onlyMine" icon="fal fa-check" fixed-width aria-hidden="true" />
                 {{ ctrans("Only tasks I'm on") }}

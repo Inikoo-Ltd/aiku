@@ -148,7 +148,7 @@ const reschedule = () => {
     send("reschedule", { date: toIsoDate(rescheduleDate.value), time: rescheduleTime.value }, () => (isRescheduleOpen.value = false))
 }
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 </script>
 
 <template>
@@ -219,8 +219,8 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
                             v-for="time in timesForDate" :key="time" type="button"
                             class="rounded-md border px-2 py-2 text-sm font-medium transition"
                             :class="time === rescheduleTime
-                                ? 'border-[--app-accent] bg-[--app-accent] text-[--app-accent-text]'
-                                : 'border-gray-300 text-gray-700 hover:border-[--app-accent] hover:text-[--app-accent]'"
+                                ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)]'
+                                : 'border-gray-300 text-gray-700 hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]'"
                             :aria-pressed="time === rescheduleTime"
                             @click="rescheduleTime = time">
                             {{ time }}

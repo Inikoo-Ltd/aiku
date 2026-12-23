@@ -69,7 +69,7 @@ const endsAt = computed<{ time: string; nextDay: boolean } | null>(() => {
 	}
 })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const durationPt = { pcInputText: { root: { class: "!w-full !min-w-0" } } }
 </script>
 

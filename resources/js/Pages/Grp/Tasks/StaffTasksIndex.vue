@@ -190,7 +190,7 @@ const readOnlyCellClass = "inline-flex items-center gap-1 p-2"
                     <span v-else-if="item.department_label" class="flex h-7 w-7 items-center justify-center rounded-full bg-gray-100 text-gray-500"><FontAwesomeIcon icon="fal fa-building" fixed-width /></span>
                     <span v-else class="flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-gray-300 text-gray-400"><FontAwesomeIcon icon="fal fa-user" fixed-width /></span>
                     <span class="w-full truncate text-[10px] leading-tight" :class="item.assignee_name || item.department_label ? 'text-gray-600' : 'text-gray-400'">{{ item.assignee_short || item.department_label || ctrans("Unassigned") }}</span>
-                    <span v-if="item.collaborators.length" class="text-[10px] leading-tight text-[--app-accent-strong]" :title="item.collaborators.map((person) => person.name).join(', ')">
+                    <span v-if="item.collaborators.length" class="text-[10px] leading-tight text-[var(--app-accent-strong)]" :title="item.collaborators.map((person) => person.name).join(', ')">
                         <FontAwesomeIcon icon="fal fa-users" class="mr-0.5" fixed-width />{{ item.collaborators.length }}
                     </span>
                 </div>

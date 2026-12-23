@@ -242,7 +242,7 @@ const needLabel = (need: string) => ({
 
 const needClass = (need: string) => ({
 	required: "bg-red-50 text-red-700",
-	recommended: "bg-[--app-accent-soft] text-[--app-accent-deep]",
+	recommended: "bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]",
 	optional: "bg-gray-100 text-gray-600",
 	cartons: "bg-green-50 text-green-700",
 })[need]
@@ -255,7 +255,7 @@ const needClass = (need: string) => ({
 			<div v-for="purchaseOrder in result.purchase_orders" :key="purchaseOrder.organisation" class="rounded border border-gray-200 px-3 py-2">
 				<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span class="font-semibold text-gray-800">{{ purchaseOrder.organisation }}</span>
-					<a v-if="purchaseOrder.url" :href="purchaseOrder.url" class="whitespace-nowrap font-medium text-[--app-accent] hover:underline">{{ purchaseOrder.reference }}</a>
+					<a v-if="purchaseOrder.url" :href="purchaseOrder.url" class="whitespace-nowrap font-medium text-[var(--app-accent)] hover:underline">{{ purchaseOrder.reference }}</a>
 					<span class="text-gray-600">{{ ctrans(":count lines", { count: purchaseOrder.lines }) }}</span>
 				</div>
 				<ul v-if="purchaseOrder.errors.length" class="mt-1 list-disc pl-5 text-xs text-red-600">
@@ -290,7 +290,7 @@ const needClass = (need: string) => ({
 			<button
 				v-if="plan && !plan.errors.length && !isLoading"
 				type="button"
-				class="text-xs font-medium text-[--app-accent] hover:underline"
+				class="text-xs font-medium text-[var(--app-accent)] hover:underline"
 				@click="isGuideOpen = !isGuideOpen"
 			>
 				{{ isGuideOpen ? ctrans("Hide which columns are read") : ctrans("Which columns are read?") }}

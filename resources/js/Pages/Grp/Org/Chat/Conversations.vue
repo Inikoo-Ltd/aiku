@@ -125,7 +125,7 @@ function triggerExport(): void {
                         :key="fmt.value"
                         class="flex-1 rounded-lg border px-3 py-2.5 text-left transition-colors"
                         :class="exportFormat === fmt.value
-                            ? 'border-[--app-accent-muted] bg-[--app-accent-soft] ring-1 ring-[--app-accent-muted]'
+                            ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)]'
                             : 'border-gray-200 hover:bg-gray-50'"
                         @click="exportFormat = fmt.value"
                     >

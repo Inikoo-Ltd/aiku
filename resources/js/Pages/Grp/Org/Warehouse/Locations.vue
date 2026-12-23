@@ -115,7 +115,7 @@ const onExport = () => {
                 </div>
 
                 <transition name="headlessui2">
-                    <MenuItems class="w-64 z-10 absolute right-0 p-2 mt-2 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-[--app-accent-muted] focus:outline-none" >
+                    <MenuItems class="w-64 z-10 absolute right-0 p-2 mt-2 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-[var(--app-accent-muted)] focus:outline-none" >
                         <div class="mb-2 space-y-1">
                             <div @click="() => selectedColumnExport.length === props.export.columns.length ? selectedColumnExport = [] : selectedColumnExport = props.export.columns.map(column => column.value)"
                                 class="flex items-center justify-end gap-x-1.5 whitespace-nowrap px-3 py-1 cursor-pointer select-none border-b border-gray-300"
@@ -127,7 +127,7 @@ const onExport = () => {
 
                             <div v-for="column in props.export.columns" @click="onClickColumnExport(column.value)"
                                 class="flex items-center justify-between rounded whitespace-nowrap px-3 py-1 cursor-pointer"
-                                :class="selectedColumnExport.includes(column.value) ? 'bg-[--app-accent-soft]' : 'hover:bg-gray-200'"
+                                :class="selectedColumnExport.includes(column.value) ? 'bg-[var(--app-accent-soft)]' : 'hover:bg-gray-200'"
                             >
                                 {{ column.label }}
                                 <FontAwesomeIcon v-if="selectedColumnExport.includes(column.value)" icon='fas fa-check-square' class='' fixed-width aria-hidden='true' />
