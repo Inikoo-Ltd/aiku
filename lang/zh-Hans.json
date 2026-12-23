@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "你将不再收到它的消息。没有人能重新添加你。",
+    "This chat stays in your list. Mute it instead.": "此聊天会保留在你的列表中。请改为将其静音。",
+    "Could not archive the chat. Try again.": "无法归档聊天。请重试。",
+    "You stop getting its messages.": "你将不再收到其消息。",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "你将不再收到其消息。要返回，请从该记录中打开聊天。",
+    "Leave this chat": "退出此聊天",
     "Messages in this chat now go to Slack. Send it again.": "此聊天的消息现在发送到 Slack。请重新发送。",
     "Muted by the host": "已被主持人静音",
     "Let speak": "允许发言",

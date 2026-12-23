@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Спираш да получаваш съобщенията му. Никой не може да те добави отново.",
+    "This chat stays in your list. Mute it instead.": "Този чат остава в списъка ти. Вместо това го заглуши.",
+    "Could not archive the chat. Try again.": "Чатът не можа да бъде архивиран. Опитай отново.",
+    "You stop getting its messages.": "Спирате да получавате съобщенията му.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Спирате да получавате съобщенията му. За да се върнете, отворете чата от самия запис.",
+    "Leave this chat": "Напусни този чат",
     "Messages in this chat now go to Slack. Send it again.": "Съобщенията в този чат вече отиват в Slack. Изпратете го отново.",
     "Muted by the host": "Заглушен от домакина",
     "Let speak": "Позволи да говори",

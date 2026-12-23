@@ -1178,8 +1178,10 @@ test('forwarding a conversation to a colleague opens one staff thread and option
 
     // The second colleague joins the thread that already exists instead of getting a bare new one,
     // and asking for no mail sends none.
+    \App\Actions\Chat\Staff\LeaveStaffOpenChannel::run($conversation, $management);
+    expect($conversation->isActiveParticipant($management))->toBeFalse();
     $again = \App\Actions\Chat\ChatSession\ForwardChatSessionToColleague::make()->handle($session, $agent, [
-        'user_ids'   => [$warehouse->id],
+        'user_ids'   => [$warehouse->id, $management->id],
         'also_email' => false,
     ]);
 
@@ -1190,7 +1192,8 @@ test('forwarding a conversation to a colleague opens one staff thread and option
     \Illuminate\Support\Facades\Notification::assertNotSentTo($warehouse, \App\Notifications\ForwardedChatSessionNotification::class);
 
     $event = $session->chatEvents()->where('event_type', 'forward')->latest('id')->first();
-    expect($event->payload['recipient_user_ids'])->toBe([$warehouse->id])
+    expect($conversation->isActiveParticipant($management))->toBeTrue()
+        ->and(collect($event->payload['recipient_user_ids'])->sort()->values()->all())->toBe([$management->id, $warehouse->id])
         ->and($event->payload['also_emailed'])->toBeFalse();
 
     $clerk = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);

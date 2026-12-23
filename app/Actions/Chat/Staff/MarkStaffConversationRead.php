@@ -21,13 +21,14 @@ class MarkStaffConversationRead
     public function handle(StaffConversation $conversation, User $user): void
     {
         $readAt     = now();
-        $lastReadAt = $conversation->participants()->whereKey($user->id)->first()?->pivot->last_read_at;
+        $mine       = $conversation->participants()->whereKey($user->id)->first()?->pivot;
+        $lastReadAt = $mine?->last_read_at;
         $hadUnread  = $conversation->messages()->notWrittenBy($user->id)->whereRaw('created_at > coalesce(?::timestamptz, ?)', [$lastReadAt, '1970-01-01'])->exists();
 
         $conversation->participants()->updateExistingPivot($user->id, [
             'last_read_at'      => $readAt->format(StaffConversation::PRECISE_DATE_FORMAT),
             'last_delivered_at' => $readAt->format(StaffConversation::PRECISE_DATE_FORMAT),
-            'archived_at'       => null,
+            ...($mine?->left_at ? [] : ['archived_at' => null]),
         ]);
 
         StaffConversationRead::dispatch($conversation, $user, $readAt->toIso8601ZuluString('microsecond'), $hadUnread);

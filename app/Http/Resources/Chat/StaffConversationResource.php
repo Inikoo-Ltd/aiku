@@ -315,6 +315,7 @@ class StaffConversationResource extends JsonResource
             'can_attach_slack' => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed() && $viewer->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value),
             'can_invite'      => $isInDesk && ($isCreator || $this->members_can_invite !== false),
             'can_manage'      => $isInDesk && $isCreator,
+            'can_leave'       => $viewer && $myPivot && !$myLeftAt && $this->resource->mayBeLeftBy($viewer),
             'creator_id'      => $isAikuDesk ? $this->created_by_user_id : null,
             'members_can_invite' => $isAikuDesk ? $this->members_can_invite !== false : null,
             'image'           => $isAikuDesk && $this->image_id ? $this->resource->imageSources(96, 96) : null,

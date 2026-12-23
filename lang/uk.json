@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Ви більше не отримуватимете його повідомлень. Ніхто не зможе додати вас знову.",
+    "This chat stays in your list. Mute it instead.": "Цей чат залишається у вашому списку. Натомість вимкніть його звук.",
+    "Could not archive the chat. Try again.": "Не вдалося архівувати чат. Спробуйте ще раз.",
+    "You stop getting its messages.": "Ви більше не отримуватимете його повідомлень.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Ви більше не отримуватимете його повідомлень. Щоб повернутися, відкрийте чат із самого запису.",
+    "Leave this chat": "Вийти з цього чату",
     "Messages in this chat now go to Slack. Send it again.": "Повідомлення в цьому чаті тепер ідуть у Slack. Надішліть його ще раз.",
     "Muted by the host": "Вимкнено організатором",
     "Let speak": "Дозволити говорити",

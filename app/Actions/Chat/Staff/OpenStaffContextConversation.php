@@ -46,6 +46,7 @@ class OpenStaffContextConversation
                 ]);
             }
             $conversation->participants()->syncWithoutDetaching($userIds);
+            $conversation->addParticipants([$user->id]);
             $conversation->watchFor([$user->id]);
 
             return $conversation;

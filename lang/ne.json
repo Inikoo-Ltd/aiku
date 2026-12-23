@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुन्छ। कसैले तपाईंलाई फेरि थप्न सक्दैन।",
+    "This chat stays in your list. Mute it instead.": "यो च्याट तपाईंको सूचीमा रहन्छ। बरु यसलाई म्युट गर्नुहोस्।",
+    "Could not archive the chat. Try again.": "च्याट सङ्ग्रह गर्न सकिएन। फेरि प्रयास गर्नुहोस्।",
+    "You stop getting its messages.": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ।",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ। फर्कन, त्यही रेकर्डबाट च्याट खोल्नुहोस्।",
+    "Leave this chat": "यो च्याट छोड्नुहोस्",
     "Messages in this chat now go to Slack. Send it again.": "यो च्याटका सन्देशहरू अब Slack मा जान्छन्। फेरि पठाउनुहोस्।",
     "Muted by the host": "होस्टले म्युट गर्नुभयो",
     "Let speak": "बोल्न दिनुहोस्",

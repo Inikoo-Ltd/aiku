@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Přestanete dostávat jeho zprávy. Nikdo vás nemůže přidat zpět.",
+    "This chat stays in your list. Mute it instead.": "Tento chat zůstává ve vašem seznamu. Místo toho ho ztlumte.",
+    "Could not archive the chat. Try again.": "Chat se nepodařilo archivovat. Zkuste to znovu.",
+    "You stop getting its messages.": "Přestanete dostávat jeho zprávy.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Přestanete dostávat jeho zprávy. Vrátíte se otevřením chatu přímo ze záznamu.",
+    "Leave this chat": "Opustit tento chat",
     "Messages in this chat now go to Slack. Send it again.": "Zprávy v tomto chatu teď jdou do Slacku. Pošlete ji znovu.",
     "Muted by the host": "Ztlumeno hostitelem",
     "Let speak": "Povolit mluvit",

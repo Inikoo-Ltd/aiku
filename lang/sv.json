@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Du får inte längre dess meddelanden. Ingen kan lägga till dig igen.",
+    "This chat stays in your list. Mute it instead.": "Den här chatten ligger kvar i din lista. Stäng av ljudet i stället.",
+    "Could not archive the chat. Try again.": "Chatten kunde inte arkiveras. Försök igen.",
+    "You stop getting its messages.": "Du får inte längre dess meddelanden.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Du får inte längre dess meddelanden. Öppna chatten från själva posten för att komma tillbaka.",
+    "Leave this chat": "Lämna den här chatten",
     "Messages in this chat now go to Slack. Send it again.": "Meddelanden i den här chatten går nu till Slack. Skicka det igen.",
     "Muted by the host": "Avstängd av värden",
     "Let speak": "Låt tala",

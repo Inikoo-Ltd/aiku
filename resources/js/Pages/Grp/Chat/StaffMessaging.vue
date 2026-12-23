@@ -14,6 +14,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faSirenOn } from "@fal"
 import Dialog from "primevue/dialog"
+import LeaveChatDialog from "@/Components/Messaging/LeaveChatDialog.vue"
 import InputText from "primevue/inputtext"
 import { faChevronLeft } from "@far"
 import { faStar as faStarSolid } from "@fas"
@@ -48,7 +49,7 @@ import { isVerbaPhoneSearchOpen } from "@/Composables/useVerbaPhone"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SlackPrivateConsentDialog from "@/Components/Forms/Fields/SlackPrivateConsentDialog.vue"
-import { useStaffMessaging, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
+import { canArchiveConversation, useStaffMessaging, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import { markSlackMessageUnread, SLACK_UNREAD_EVENT, type SlackUnreadDetail } from "@/Components/Messaging/Slack/slackUnread"
 import { useLayoutStore } from "@/Stores/layout"
 import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDeskShortcuts"
@@ -59,12 +60,13 @@ import TieredMenu from "primevue/tieredmenu"
 import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
 import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
 import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory, isChatStarred, moveChatCategory, moveChatToCategory, myChatCategories, renameChatCategory, startChatLists, toggleChatStar, type ChatCategory, type ChatCategorySection } from "@/Composables/useChatCategories"
-import { faBellSlash, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
+import { faBellSlash, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faSignOut, faStar } from "@fal"
 import type { Image as ImageProxy } from "@/types/Image"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash)
+library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash)
 
 interface SlackChannelListItem {
+    is_notes?: boolean
     is_muted?: boolean
     other_user_id?: number | null
     avatar?: ImageProxy | null
@@ -77,6 +79,7 @@ interface SlackChannelListItem {
     workspace?: string | null
     in_list?: boolean
     is_closed?: boolean
+    is_hidden?: boolean
     last_message_at: string | null
     unread_count?: number
     unread_mentions?: number
@@ -253,7 +256,12 @@ const markAllDesksRead = () => {
     if (hasSlackUnread.value) markAllSlackChannelsRead()
 }
 
+const showDirectAgain = (event: SlackLiveEvent) => {
+    const channel = event.kind === "new" ? knownDirectChannels.value.find((candidate) => candidate.id === event.channel_id) : null
+    if (channel?.is_hidden) Object.assign(channel, { is_hidden: false, is_closed: false })
+}
 const onSlackLive = (event: SlackLiveEvent) => {
+    showDirectAgain(event)
     const state = slackUnread.value[event.channel_id]
     const message = event.message
     if (!message) {
@@ -300,8 +308,10 @@ const onSlackChannelRead = (channelId: number, ts: string | null) => {
     store.setSlackDeskUnread(channelId, state.count)
 }
 
+const hideDirect = (channel: SlackChannelListItem) => Object.assign(channel, { is_hidden: true, is_closed: true })
 const onSlackReadElsewhere = (event: Event) => {
-    const { channel_ids: channelIds, ts } = (event as CustomEvent<{ channel_ids: number[] | null; ts: string | null }>).detail
+    const { channel_ids: channelIds, ts, is_archived: isArchived } = (event as CustomEvent<{ channel_ids: number[] | null; ts: string | null; is_archived?: boolean }>).detail
+    if (isArchived) knownDirectChannels.value.filter((channel) => channelIds?.includes(channel.id)).forEach(hideDirect)
     const directIds = new Set(knownDirectChannels.value.map((channel) => channel.id))
     ;(channelIds ?? Object.keys(slackUnread.value).map(Number).filter((channelId) => !directIds.has(channelId))).forEach((channelId) => onSlackChannelRead(channelId, ts))
 }
@@ -414,7 +424,7 @@ const unreadOfConversation = (conversation: DirectRow) => (conversation.unread_c
 const lastActivityOf = (conversation: DirectRow) => Math.max(Date.parse(conversation.last_message_at ?? "") || 0, Date.parse(slackDirectOf(conversation)?.last_message_at ?? "") || 0)
 const peopleWithAikuChat = computed(() => new Set(messagingConversations.value.map(otherUserIdOf).filter((id): id is number => !!id)))
 const keptSlackDirectUserIds = ref<number[]>([])
-const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.is_closed || isSelectedChannel(channel.id)).filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id) || keptSlackDirectUserIds.value.includes(channel.other_user_id)))
+const separateDirectChannels = computed(() => knownDirectChannels.value.filter((channel) => !channel.is_closed || unreadOf(channel.id) > 0 || isSelectedChannel(channel.id)).filter((channel) => !channel.other_user_id || !peopleWithAikuChat.value.has(channel.other_user_id) || keptSlackDirectUserIds.value.includes(channel.other_user_id)))
 const directChatWith = (userId: number) => [...messagingConversations.value, ...(selectedConversation.value ? [selectedConversation.value] : [])].find((conversation) => otherUserIdOf(conversation) === userId) ?? null
 const isDirectChatOpenWith = (userId: number | null | undefined) => !!userId && !!selectedConversation.value && otherUserIdOf(selectedConversation.value) === userId
 const directChannelUnread = (channel: SlackChannelListItem) => unreadOf(channel.id) + (channel.other_user_id && keptSlackDirectUserIds.value.includes(channel.other_user_id) ? directChatWith(channel.other_user_id)?.unread_count ?? 0 : 0)
@@ -847,7 +857,7 @@ const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id),
     canStar: false,
     nav: null,
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), slackWorkspace: channel.slack_workspace ?? null, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: directChannelUnread(channel), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), slackWorkspace: channel.slack_workspace ?? null, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: channel.is_muted ? 0 : directChannelUnread(channel), isMuted: channel.is_muted, hasMutedBell: channel.is_muted, isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
     select: () => openDirect(channel),
 })
 const conversationRow = (conversation: StaffConversation): CategoryRow => ({
@@ -971,7 +981,43 @@ watch(() => props.desk_muted, (mutedDesks) => {
 }, { immediate: true })
 const deskChannelOfRowKey = (key: string) => {
     const channelId = slackChannelIdOfRowKey(key)
-    return channelId ? [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].find((channel) => channel.id === channelId) ?? null : null
+    return channelId ? [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value, ...knownDirectChannels.value].find((channel) => channel.id === channelId) ?? null : null
+}
+const archiveRow = async (key: string) => {
+    slackReadError.value = null
+    const conversation = conversationOfRowKey(key)
+    const direct = conversation ? slackDirectOf(conversation) : knownDirectChannels.value.find((channel) => channel.id === slackChannelIdOfRowKey(key)) ?? null
+    if (conversation) {
+        if (conversation.ulid === selectedUlid.value) closeConversation()
+        if (!(await store.closeConversation(conversation.ulid))) return
+    } else if (direct) {
+        try {
+            await axios.post(route("grp.chat.staff.slack.archive", { slackChannel: direct.id }))
+        } catch {
+            slackReadError.value = ctrans("Could not save the setting. Try again.")
+            return
+        }
+    }
+    if (direct) {
+        onSlackChannelRead(direct.id, null)
+        hideDirect(direct)
+        if (isSelectedChannel(direct.id)) router.visit(route("grp.chat.staff.index"))
+    }
+}
+const leavingConversation = ref<StaffConversation | null>(null)
+const isLeaveOpen = ref(false)
+const askLeave = (conversation: StaffConversation) => {
+    leavingConversation.value = conversation
+    isLeaveOpen.value = true
+}
+const onLeft = (ulid: string) => {
+    if (ulid === selectedUlid.value) closeConversation()
+}
+const canArchiveRow = (key: string) => {
+    const conversation = conversationOfRowKey(key)
+    if (conversation) return canArchiveConversation(conversation)
+    const channelId = slackChannelIdOfRowKey(key) ?? 0
+    return isDirectChannel(channelId) && !deskChannelOfRowKey(key)?.is_notes
 }
 const toggleChannelMute = async (channel: SlackChannelListItem) => {
     slackReadError.value = null
@@ -996,11 +1042,13 @@ const rowMenuModel = computed(() => {
     if (!key) return []
     const currentId = categoryIdByKey.value.get(key) ?? null
     const deskChannel = deskChannelOfRowKey(key)
+    const conversation = conversationOfRowKey(key)
     return [
         rowUnread(key) > 0
             ? { key: "read", label: ctrans("Mark as read"), icon: "fal fa-check", command: () => markRowRead(key) }
             : { key: "unread", label: ctrans("Mark as unread"), icon: "fal fa-envelope", command: () => markRowUnread(key) },
-        ...(deskChannel && store.canMuteDesk(deskChannel.id, !!deskChannel.is_muted) ? [{ key: "mute", label: deskChannel.is_muted ? ctrans("Unmute") : ctrans("Mute"), icon: deskChannel.is_muted ? "fal fa-bell" : "fal fa-bell-slash", command: () => toggleChannelMute(deskChannel) }] : []),
+        ...(deskChannel && !deskChannel.is_notes && store.canMuteDesk(deskChannel.id, !!deskChannel.is_muted) ? [{ key: "mute", label: deskChannel.is_muted ? ctrans("Unmute") : ctrans("Mute"), icon: deskChannel.is_muted ? "fal fa-bell" : "fal fa-bell-slash", command: () => toggleChannelMute(deskChannel) }] : []),
+        ...(conversation ? [{ key: "mute", label: conversation.is_muted ? ctrans("Unmute") : ctrans("Mute"), icon: conversation.is_muted ? "fal fa-bell" : "fal fa-bell-slash", command: () => store.toggleMute(conversation.ulid) }] : []),
         ...(rowMenuCanStar.value ? [{ key: "star", label: isStarred(key) ? ctrans("Remove from Starred") : ctrans("Add to Starred"), icon: isStarred(key) ? "fas fa-star" : "fal fa-star", command: () => toggleStar(key) }] : []),
         {
             key: "move",
@@ -1013,6 +1061,8 @@ const rowMenuModel = computed(() => {
                 ...(currentId ? [{ key: "remove", label: ctrans("Remove from category"), icon: "fal fa-folder-minus", command: () => moveChatToCategory(key, null) }] : []),
             ],
         },
+        ...(canArchiveRow(key) ? [{ key: "archive", label: ctrans("Archive"), icon: "fal fa-archive", command: () => archiveRow(key) }] : []),
+        ...(conversation?.can_leave && !conversation.my_left_at ? [{ key: "leave", label: conversation.name && !conversation.context_type ? ctrans("Leave this V·Desk") : ctrans("Leave this chat"), icon: "fal fa-sign-out", command: () => askLeave(conversation) }] : []),
     ]
 })
 const openRowMenu = (key: string, canStar: boolean, event: MouseEvent) => {
@@ -1375,7 +1425,9 @@ onUnmounted(() => {
                             :slack-workspace="channel.slack_workspace ?? null"
                             icon="fab fa-slack"
                             :unread="directChannelUnread(channel)"
-                            :mentions="directChannelUnread(channel)"
+                            :mentions="channel.is_muted ? 0 : directChannelUnread(channel)"
+                            :is-muted="channel.is_muted"
+                            :has-muted-bell="channel.is_muted"
                             :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)"
                             :is-starred="false"
                             has-menu
@@ -1633,7 +1685,9 @@ onUnmounted(() => {
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
                         :last-at="channel.last_message_at"
-                        :mentions="directChannelUnread(channel)"
+                        :mentions="channel.is_muted ? 0 : directChannelUnread(channel)"
+                        :is-muted="channel.is_muted"
+                        :has-muted-bell="channel.is_muted"
                         :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)" />
                     <DeskSidebarRow
                         v-for="channel in compactPrivateChannels"
@@ -1775,6 +1829,7 @@ onUnmounted(() => {
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
         <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" @conversation="openNewConversation" />
         <NewChatCategoryDialog v-model:visible="isNewCategoryOpen" :section-label="categorySectionLabel" :create="createCategory" />
+        <LeaveChatDialog v-if="leavingConversation" v-model:visible="isLeaveOpen" :conversation="leavingConversation" :name="conversationTitle(leavingConversation)" @left="onLeft" />
         <TieredMenu ref="rowMenu" :model="rowMenuModel" popup>
             <template #item="{ item, props: itemProps, hasSubmenu }">
                 <a v-bind="itemProps.action" class="flex items-center gap-x-2 text-sm">

@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Przestajesz otrzymywać wiadomości z tego czatu. Nikt nie może dodać Cię ponownie.",
+    "This chat stays in your list. Mute it instead.": "Ten czat pozostaje na Twojej liście. Zamiast tego go wycisz.",
+    "Could not archive the chat. Try again.": "Nie udało się zarchiwizować czatu. Spróbuj ponownie.",
+    "You stop getting its messages.": "Przestaniesz otrzymywać wiadomości z tego czatu.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Przestaniesz otrzymywać wiadomości z tego czatu. Aby wrócić, otwórz czat z samego rekordu.",
+    "Leave this chat": "Opuść ten czat",
     "Messages in this chat now go to Slack. Send it again.": "Wiadomości z tego czatu trafiają teraz do Slacka. Wyślij ją ponownie.",
     "Muted by the host": "Wyciszony przez gospodarza",
     "Let speak": "Pozwól mówić",

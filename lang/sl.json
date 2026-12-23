@@ -1,4 +1,11 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Njegovih sporočil ne boste več prejemali. Nihče vas ne more znova dodati.",
+    "This chat stays in your list. Mute it instead.": "Ta klepet ostane na vašem seznamu. Namesto tega ga utišajte.",
+    "Could not archive the chat. Try again.": "Klepeta ni bilo mogoče arhivirati. Poskusite znova.",
+    "You stop getting its messages.": "Njegovih sporočil ne boste več prejemali.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Njegovih sporočil ne boste več prejemali. Za vrnitev odprite klepet iz samega zapisa.",
+    "Leave this chat": "Zapusti ta klepet",
+    "Leave": "Zapusti",
     "Messages in this chat now go to Slack. Send it again.": "Sporočila v tem klepetu zdaj gredo v Slack. Pošljite ga znova.",
     "Muted by the host": "Utišal gostitelj",
     "Let speak": "Dovoli govor",

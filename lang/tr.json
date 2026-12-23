@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez.",
+    "This chat stays in your list. Mute it instead.": "Bu sohbet listenizde kalır. Bunun yerine sessize alın.",
+    "Could not archive the chat. Try again.": "Sohbet arşivlenemedi. Tekrar deneyin.",
+    "You stop getting its messages.": "Mesajlarını artık almazsınız.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Mesajlarını artık almazsınız. Geri dönmek için sohbeti kaydın kendisinden açın.",
+    "Leave this chat": "Bu sohbetten ayrıl",
     "Messages in this chat now go to Slack. Send it again.": "Bu sohbetteki mesajlar artık Slack'e gidiyor. Tekrar gönderin.",
     "Muted by the host": "Toplantı sahibi sesini kapattı",
     "Let speak": "Konuşmaya izin ver",

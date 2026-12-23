@@ -947,6 +947,61 @@ test('a message in a Slack direct chat is pushed like a Verba one, who wrote and
     expect($count())->toBe(2);
 });
 
+test('a Slack direct chat is archived for one person until a newer message, together with the Verba chat of the same person, and its mute stops the push and the number (verba-platforms.md L21)', function () {
+    Notification::fake();
+    Event::fake([\App\Events\SlackDirectMessageChanged::class, \App\Events\BroadcastSlackNotice::class, \App\Events\BroadcastSlackChannelRead::class]);
+    Config::set('services.slack.team_id', 'T1');
+    optInPrivately($this);
+    $dm      = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    $write   = fn (string $ts, $sentAt) => SlackMessage::create(['slack_channel_id' => $dm->id, 'ts' => $ts, 'slack_user_id' => "UWRITE{$this->s}", 'user_id' => $this->writer->id, 'sent_at' => $sentAt, 'text' => 'Hello', 'data' => ['x' => 1]]);
+    $row     = fn (User $user) => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($user->fresh(), direct: true))->firstWhere('id', $dm->id);
+    $archive = fn (User $user) => actingAs($user)->postJson(route('grp.chat.staff.slack.archive', $dm));
+    $muted   = fn () => App\Actions\Chat\Staff\StaffUnreadNumber::mutedChannelIds($this->reader->fresh());
+    $told    = fn () => Event::dispatched(\App\Events\BroadcastSlackNotice::class)->count();
+    $write('1900000000.000100', now()->subMinute());
+    $this->reader->updateQuietly(['settings' => [...($this->reader->settings ?? []), 'desk_muted' => []]]);
+
+    $archive($this->reader)->assertOk();
+    expect($row($this->reader))->toMatchArray(['is_hidden' => true, 'is_closed' => true, 'unread_count' => 0])
+        ->and($row($this->writer)['is_hidden'])->toBeFalse()
+        ->and($this->reader->fresh()->settings)->toHaveKey('desk_muted');
+    $archive($this->stranger ?? User::whereKeyNot([$this->reader->id, $this->writer->id])->firstOrFail())->assertForbidden();
+
+    $write('1900000000.000200', now()->addMinute());
+    expect($row($this->reader))->toMatchArray(['is_hidden' => false, 'is_closed' => false, 'unread_count' => 1]);
+
+    $this->reader->updateQuietly(['settings' => [...$this->reader->fresh()->settings, 'desk_muted' => [$dm->id]]]);
+    App\Actions\Chat\Staff\PushSlackDirectMessage::make()->handle($write('1900000000.000300', now()->addMinute())->id);
+    expect($told())->toBe(0)->and($row($this->reader)['is_muted'])->toBeTrue()
+        ->and($muted())->toBe([$dm->id])
+        ->and(App\Actions\Chat\Staff\StaffUnreadNumber::of($this->reader->fresh()))->toBe(0);
+
+    $chat = App\Actions\Chat\Staff\StoreStaffConversation::run($this->reader, ['user_ids' => [$this->writer->id]]);
+    $mute = fn (bool $isMuted) => actingAs($this->reader->fresh())->postJson(route('grp.chat.staff.conversations.mute', $chat->ulid), ['is_muted' => $isMuted])->assertOk();
+    expect($muted())->toBe([$dm->id])
+        ->and($chat->participants()->find($this->reader->id)->pivot->muted_at)->not->toBeNull()
+        ->and($chat->participants()->find($this->writer->id)->pivot->muted_at)->toBeNull();
+    $mute(false);
+    expect($muted())->toBe([])->and($row($this->reader)['is_muted'])->toBeFalse();
+    App\Actions\Chat\Staff\PushSlackDirectMessage::make()->handle($write('1900000000.000400', now()->addMinute())->id);
+    expect($told())->toBe(1);
+    $mute(true);
+    $this->travel(5)->minutes();
+    actingAs($this->reader->fresh())->postJson(route('grp.chat.staff.conversations.archive', $chat->ulid))->assertOk();
+    expect($row($this->reader)['is_hidden'])->toBeTrue();
+    Event::assertDispatched(\App\Events\BroadcastSlackChannelRead::class, fn ($event) => $event->channelIds === [$dm->id] && $event->broadcastWith()['is_archived'] === true);
+
+    $this->travel(1)->minutes();
+    App\Actions\Chat\Staff\PushSlackDirectMessage::make()->handle($write('1900000000.000500', now()->addMinute())->id);
+    expect($told())->toBe(1)->and($row($this->reader))->toMatchArray(['is_hidden' => false, 'is_muted' => true]);
+    actingAs($this->reader->fresh())->patchJson(route('grp.models.profile.update'), ['desk_muted' => []]);
+    expect($muted())->toBe([])->and($row($this->reader)['is_muted'])->toBeFalse()
+        ->and($chat->participants()->find($this->reader->id)->pivot->muted_at)->toBeNull();
+
+    $notes = slackDirectForSend($this, 'im', ["UREAD{$this->s}"]);
+    actingAs($this->reader->fresh())->postJson(route('grp.chat.staff.slack.archive', $notes))->assertForbidden();
+});
+
 test('a reply in a thread of a Slack chat is told and never counted: to the other person one to one, in a group to those in that thread or mentioned, also when they have read the chat (verba-platforms.md L1)', function () {
     Notification::fake();
     Event::fake([\App\Events\SlackDirectMessageChanged::class, \App\Events\BroadcastSlackNotice::class]);

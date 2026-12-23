@@ -23,10 +23,14 @@ class LeaveStaffOpenChannel
 {
     use AsAction;
 
+    /**
+     * Leaving also takes the chat out of the person's own list; messages sent after that do not bring it back.
+     */
     public function handle(StaffConversation $conversation, User $user): void
     {
         $conversation->removeParticipants([$user->id]);
         StaffConversationEvent::record($conversation, 'left', $user);
+        $conversation->participants()->updateExistingPivot($user->id, ['archived_at' => now()]);
         StaffConversationMembersChanged::dispatch($conversation, $user);
     }
 
@@ -34,7 +38,7 @@ class LeaveStaffOpenChannel
     {
         $conversation = $request->route('staffConversation');
 
-        return ($conversation->is_open || $conversation->isAikuDesk()) && $conversation->isVerbration() && !$conversation->isTeam() && $conversation->isActiveParticipant($request->user());
+        return $conversation->mayBeLeftBy($request->user()) && $conversation->isActiveParticipant($request->user());
     }
 
     /**

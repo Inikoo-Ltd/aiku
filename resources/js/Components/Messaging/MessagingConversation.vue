@@ -83,6 +83,7 @@ import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.
 import { formatBytes } from "@/Composables/useUploadLimits"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
 import { nameFor, nameWithOriginal, nicknameOf, saveNickname } from "@/Composables/useStaffNicknames"
+import LeaveChatDialog from "@/Components/Messaging/LeaveChatDialog.vue"
 import ForwardMessageDialog from "@/Components/Messaging/ForwardMessageDialog.vue"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { useMessageKey } from "@/Components/Messaging/messageKeys"
@@ -182,24 +183,9 @@ const memberGroups = computed(() => {
     return groups
 })
 const isDeskWithHistory = computed(() => props.conversation.type === "group" && !!props.conversation.name && !props.conversation.team && !props.conversation.context_type && !props.conversation.is_alerts_feed)
-const canLeave = computed(() => (!!props.conversation.is_open || props.conversation.members_can_invite != null) && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
+const canLeave = computed(() => !!props.conversation.can_leave && !props.conversation.my_left_at)
+const isNamedDeskHere = computed(() => !!props.conversation.name && !props.conversation.context_type)
 const isLeaveOpen = ref(false)
-const isLeaving = ref(false)
-const leaveError = ref<string | null>(null)
-const leave = async () => {
-    isLeaving.value = true
-    leaveError.value = null
-    try {
-        await axios.post(route("grp.chat.staff.conversations.leave", { staffConversation: props.conversation.ulid }))
-        isLeaveOpen.value = false
-        props.conversation.my_left_at = new Date().toISOString()
-        store.fetchConversations()
-    } catch {
-        leaveError.value = ctrans("Could not leave. Try again.")
-    } finally {
-        isLeaving.value = false
-    }
-}
 const slackGroups = computed(() => slackMessagesBetween(messages.value, slack.messages.value.filter((message) => Date.parse(message.sent_at) >= horizon.value)))
 const isMini = computed(() => showsSlack.value && !isDesk.value)
 const openSlackThreadTs = ref<string | null>(null)
@@ -393,9 +379,9 @@ const endChat = async () => {
     } catch {
         // The archive call checks the task again on the server.
     }
-    store.closeConversation(props.conversation.ulid)
+    const isEnded = await store.closeConversation(props.conversation.ulid)
     isEndingChat.value = false
-    if (props.embedded) {
+    if (isEnded && props.embedded) {
         notify({ title: ctrans("Chat ended"), text: ctrans("It is cleared from your chats and stays here on the task."), type: "success" })
     }
 }
@@ -1570,11 +1556,11 @@ const onReactionPick = (emoji: string) => {
             <button
                 v-if="canLeave && !embedded"
                 type="button"
-                v-tooltip="ctrans('Leave this V·Desk')"
-                :aria-label="ctrans('Leave this V·Desk')"
+                v-tooltip="isNamedDeskHere ? ctrans('Leave this V·Desk') : ctrans('Leave this chat')"
+                :aria-label="isNamedDeskHere ? ctrans('Leave this V·Desk') : ctrans('Leave this chat')"
                 class="p-2"
                 :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
-                @click="isLeaveOpen = true; leaveError = null">
+                @click="isLeaveOpen = true">
                 <FontAwesomeIcon icon="fal fa-sign-out" fixed-width aria-hidden="true" />
             </button>
             <StaffPinsButton
@@ -2429,16 +2415,7 @@ const onReactionPick = (emoji: string) => {
             </div>
         </template>
     </Dialog>
-    <Dialog :visible="isLeaveOpen" modal :header="ctrans('Leave :name?', { name: conversation.name ?? '' })" :style="{ width: '26rem', maxWidth: 'calc(100vw - 2rem)' }" :draggable="false" @update:visible="(value) => (isLeaveOpen = value)">
-        <p class="text-sm text-gray-600">{{ conversation.is_open ? ctrans("You keep the messages up to now. You can join again from the V·Desks tab.") : ctrans("You keep the messages up to now. To come back, someone in it has to invite you again.") }}</p>
-        <p v-if="leaveError" class="mt-2 text-xs text-red-600" role="alert">{{ leaveError }}</p>
-        <template #footer>
-            <div class="flex w-full gap-2">
-                <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="isLeaveOpen = false" />
-                <Button type="tertiary" full :label="ctrans('Leave V·Desk')" :loading="isLeaving" @click="leave" />
-            </div>
-        </template>
-    </Dialog>
+    <LeaveChatDialog v-model:visible="isLeaveOpen" :conversation="conversation" :name="displayName" @left="emit('close')" />
     <Dialog v-model:visible="isNicknameOpen" modal :header="ctrans('Set nickname')" :style="{ width: '24rem' }" :breakpoints="{ '640px': '92vw' }">
             <form class="space-y-2 text-sm" @submit.prevent="storeNickname()">
                 <label class="block text-xs text-gray-600" for="dm-nickname">{{ ctrans("What you call :name. Only you see it.", { name: nicknamePerson?.name ?? "" }) }}</label>

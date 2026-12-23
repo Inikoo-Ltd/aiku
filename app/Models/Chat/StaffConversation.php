@@ -120,7 +120,7 @@ class StaffConversation extends Model implements HasMedia
             ->where('staff_conversation_id', $this->id)
             ->whereIn('user_id', $userIds)
             ->whereNotNull('left_at')
-            ->update(['left_at' => null]);
+            ->update(['left_at' => null, 'archived_at' => null]);
     }
 
     /**
@@ -328,6 +328,22 @@ class StaffConversation extends Model implements HasMedia
     public function scopeLiveTeams(Builder $query): Builder
     {
         return $query->teams()->whereNull('team_archived_at');
+    }
+
+    /**
+     * Any group can be left: a V·Desk kept in Verba, a group without a name and a V·Ops chat. Not a direct chat, the Alerts
+     * feed or a V·Team, whose people follow their jobs (they mute it), nor a closed V·Desk connected to Slack, which is left
+     * in Slack. Someone who asked for, does or helps with a task stays in its chat while it is theirs.
+     */
+    public function mayBeLeftBy(User $user): bool
+    {
+        if ($this->type !== 'group' || $this->isTeam() || $this->isAlertsFeed() || ($this->slack_channel_id !== null && !$this->is_open)) {
+            return false;
+        }
+
+        $task = $this->context_type === 'StaffTask' ? $this->context : null;
+
+        return !$task || !in_array($user->id, [$task->requester_id, $task->assignee_id, ...$task->collaborators->pluck('id')->all()], true);
     }
 
     /**

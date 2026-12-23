@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou.",
+    "This chat stays in your list. Mute it instead.": "Această conversație rămâne în lista ta. Dezactivează-i sunetul în schimb.",
+    "Could not archive the chat. Try again.": "Conversația nu a putut fi arhivată. Încearcă din nou.",
+    "You stop getting its messages.": "Nu mai primești mesajele lui.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Nu mai primești mesajele lui. Ca să revii, deschide chatul chiar din înregistrare.",
+    "Leave this chat": "Părăsește acest chat",
     "Messages in this chat now go to Slack. Send it again.": "Mesajele din acest chat merg acum în Slack. Trimite-l din nou.",
     "Muted by the host": "Pus pe mut de gazdă",
     "Let speak": "Lasă să vorbească",

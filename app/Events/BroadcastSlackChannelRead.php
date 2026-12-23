@@ -24,7 +24,7 @@ class BroadcastSlackChannelRead implements ShouldBroadcastNow, ShouldRescue, Sho
     /**
      * @param array<int, int>|null $channelIds null when every channel was read at once
      */
-    public function __construct(public int $userId, public ?array $channelIds, public ?string $ts = null)
+    public function __construct(public int $userId, public ?array $channelIds, public ?string $ts = null, public bool $isArchived = false)
     {
     }
 
@@ -39,10 +39,10 @@ class BroadcastSlackChannelRead implements ShouldBroadcastNow, ShouldRescue, Sho
     }
 
     /**
-     * @return array{channel_ids: array<int, int>|null, ts: string|null}
+     * @return array{channel_ids: array<int, int>|null, ts: string|null, is_archived: bool}
      */
     public function broadcastWith(): array
     {
-        return ['channel_ids' => $this->channelIds, 'ts' => $this->ts];
+        return ['channel_ids' => $this->channelIds, 'ts' => $this->ts, 'is_archived' => $this->isArchived];
     }
 }

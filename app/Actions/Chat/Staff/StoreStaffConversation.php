@@ -70,6 +70,9 @@ class StoreStaffConversation
                     'created_by_user_id' => $creator->id,
                 ]);
                 $conversation->participants()->attach($userIds);
+                if ($isDm) {
+                    StaffUnreadNumber::carryMuteTo($conversation);
+                }
                 if ($conversation->isVerbration()) {
                     StaffConversationEvent::record($conversation, 'created', $creator);
                 }

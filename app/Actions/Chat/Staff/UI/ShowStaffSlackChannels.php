@@ -21,6 +21,7 @@ use App\Actions\Chat\Staff\Slack\MarkSlackChannelRead;
 use App\Actions\Chat\Staff\Slack\ResolveSlackEmoji;
 use App\Actions\OrgAction;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
+use App\Actions\Chat\Staff\Slack\ArchiveSlackDirect;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
@@ -270,10 +271,14 @@ class ShowStaffSlackChannels extends OrgAction
         $avatars      = $direct ? self::directAvatars($channels->modelKeys(), $user) : [];
         $directPlaces = $direct ? $channels->pluck('slack_team_id')->unique()->mapWithKeys(fn (?string $teamId) => [$teamId ?? '' => SlackWorkspace::forTeam($teamId)?->displayName()])->all() : [];
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
-        $mutedIds     = $direct ? [] : array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($user));
+        $mutedIds     = array_flip($direct ? \App\Actions\Chat\Staff\StaffUnreadNumber::mutedChannelIds($user) : \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($user));
+        $hiddenIds    = $direct ? $channels->filter(fn (SlackChannel $channel) => ArchiveSlackDirect::isHidden($user, $channel->id, $channel->last_message_at))->keyBy('id')->all() : [];
         $countedIds   = $public ? array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::countedPublicDeskIds($user)) : [];
         $countsHere   = fn (SlackChannel $channel): bool => $direct || (!$channel->is_archived && !isset($mutedIds[$channel->id]) && (!$public || isset($countedIds[$channel->id])));
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
+        $workspace    = $public ? \App\Actions\Chat\Staff\Slack\SlackWorkspace::main() : null;
+        $writesOwn    = $workspace && SlackWriteAccess::allows($user) && !SlackWriteAccess::reasonUnavailable($user, $workspace);
+        $joinedIds    = $writesOwn ? array_flip(SlackChannelMember::whereIn('slack_channel_id', $channels->modelKeys())->whereIn('slack_user_id', SlackChannel::linkedSlackIds($user))->pluck('slack_channel_id')->all()) : [];
 
         return collect($channels->map(fn (SlackChannel $channel) => ['channel' => $channel, 'last_message_at' => $channel->last_message_at, 'name' => $channel->name])->all())
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
@@ -289,13 +294,15 @@ class ShowStaffSlackChannels extends OrgAction
                 'avatar'          => $avatars[$channel->id] ?? null,
                 'slack_workspace' => $direct ? $directPlaces[$channel->slack_team_id ?? ''] ?? null : null,
                 'is_notes'        => isset($notesIds[$channel->id]),
-                'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id])),
+                'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id]) || isset($hiddenIds[$channel->id])),
+                'is_hidden'       => isset($hiddenIds[$channel->id]),
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
                 'unread_mentions' => $countsHere($channel) ? $reads[$channel->id]['mentions'] ?? 0 : 0,
                 'counts_mentions' => $countsHere($channel),
                 'is_muted'        => isset($mutedIds[$channel->id]),
+                'can_leave'       => isset($joinedIds[$channel->id]) && !$channel->is_archived,
                 'last_read_ts'    => $reads[$channel->id]['last_read_ts'] ?? null,
             ])
             ->values()
@@ -331,11 +338,11 @@ class ShowStaffSlackChannels extends OrgAction
     public function listProps(Group $group, User $user, bool $deferred = false): array
     {
         $starred = Arr::get($user->settings, 'desk_starred') ?? [];
-        $muted   = \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIdsOf($user);
+        $muted   = fn (): array => \App\Actions\Chat\Staff\StaffUnreadNumber::mutedChannelIds($user);
         $categories = \App\Actions\UI\Profile\UpdateProfile::chatCategoriesOf($user);
 
         if (!$user->status) {
-            return ['slack_channels' => [], 'slack_private_channels' => [], 'slack_listed_channels' => [], 'slack_direct_channels' => [], 'slack_live_channel' => null, 'slack_live_team_channels' => [], 'desk_starred' => $starred, 'desk_muted' => $muted, 'chat_categories' => $categories, 'slack_private_opt_in' => null, 'is_verba_admin' => false];
+            return ['slack_channels' => [], 'slack_private_channels' => [], 'slack_listed_channels' => [], 'slack_direct_channels' => [], 'slack_live_channel' => null, 'slack_live_team_channels' => [], 'desk_starred' => $starred, 'desk_muted' => \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIdsOf($user), 'chat_categories' => $categories, 'slack_private_opt_in' => null, 'is_verba_admin' => false];
         }
 
         $aikuId      = fn (): ?int => VerbaQuestion::routeFor($user) ? GetAikuAssistant::run($group->id)->id : null;
@@ -352,8 +359,8 @@ class ShowStaffSlackChannels extends OrgAction
         $isAdmin     = $user->authTo(GroupPermissionsEnum::VERBA_ADMIN->value);
 
         return $deferred
-            ? ['slack_private_opt_in' => Inertia::defer(fn () => $this->privateOptIn($user), 'slack'), 'slack_channels' => Inertia::defer($channels, 'slack'), 'slack_private_channels' => Inertia::defer($private, 'slack'), 'slack_listed_channels' => Inertia::defer($listed, 'slack'), 'slack_direct_channels' => Inertia::defer($direct, 'slack'), 'slack_live_channel' => Inertia::defer($liveChannel, 'slack'), 'slack_live_team_channels' => Inertia::defer($teamLive, 'slack'), 'desk_starred' => $starred, 'desk_muted' => $muted, 'chat_categories' => $categories, 'aiku_user_id' => Inertia::defer($aikuId, 'slack'), 'is_verba_admin' => $isAdmin]
-            : ['slack_private_opt_in' => $this->privateOptIn($user), 'slack_channels' => $channels, 'slack_private_channels' => $private, 'slack_listed_channels' => $listed, 'slack_direct_channels' => $direct, 'slack_live_channel' => $liveChannel, 'slack_live_team_channels' => $teamLive, 'desk_starred' => $starred, 'desk_muted' => $muted, 'chat_categories' => $categories, 'aiku_user_id' => $aikuId, 'is_verba_admin' => $isAdmin];
+            ? ['slack_private_opt_in' => Inertia::defer(fn () => $this->privateOptIn($user), 'slack'), 'slack_channels' => Inertia::defer($channels, 'slack'), 'slack_private_channels' => Inertia::defer($private, 'slack'), 'slack_listed_channels' => Inertia::defer($listed, 'slack'), 'slack_direct_channels' => Inertia::defer($direct, 'slack'), 'slack_live_channel' => Inertia::defer($liveChannel, 'slack'), 'slack_live_team_channels' => Inertia::defer($teamLive, 'slack'), 'desk_starred' => $starred, 'desk_muted' => Inertia::defer($muted, 'slack'), 'chat_categories' => $categories, 'aiku_user_id' => Inertia::defer($aikuId, 'slack'), 'is_verba_admin' => $isAdmin]
+            : ['slack_private_opt_in' => $this->privateOptIn($user), 'slack_channels' => $channels, 'slack_private_channels' => $private, 'slack_listed_channels' => $listed, 'slack_direct_channels' => $direct, 'slack_live_channel' => $liveChannel, 'slack_live_team_channels' => $teamLive, 'desk_starred' => $starred, 'desk_muted' => $muted(), 'chat_categories' => $categories, 'aiku_user_id' => $aikuId, 'is_verba_admin' => $isAdmin];
     }
 
     /**

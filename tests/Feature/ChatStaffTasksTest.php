@@ -225,6 +225,10 @@ test('someone taken off a task keeps the chat history up to then, cannot write, 
     \App\Actions\Tasks\UpdateStaffTask::run($task->refresh(), $this->user, ['assignee_id' => $nextAssignee->id]);
     expect($conversation->isActiveParticipant($nextAssignee))->toBeTrue()
         ->and($conversation->isActiveParticipant($assignee))->toBeFalse();
+
+    $task->refresh()->update(['assignee_id' => null, 'status' => 'todo']);
+    \App\Actions\Tasks\UpdateStaffTask::run($task->refresh(), $assignee, ['status' => 'in_progress']);
+    expect($task->refresh()->assignee_id)->toBe($assignee->id)->and($conversation->isActiveParticipant($assignee))->toBeTrue();
 });
 
 test('the person who raised a task edits its subject, description and files, the worker cannot, and the history says so', function () {

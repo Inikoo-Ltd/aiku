@@ -1,4 +1,11 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Tu vairs nesaņemsi tā ziņas. Neviens nevar tevi pievienot atpakaļ.",
+    "This chat stays in your list. Mute it instead.": "Šī saruna paliek tavā sarakstā. Tā vietā izslēdz tās skaņu.",
+    "Could not archive the chat. Try again.": "Sarunu neizdevās arhivēt. Mēģini vēlreiz.",
+    "You stop getting its messages.": "Jūs vairs nesaņemsiet tās ziņojumus.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Jūs vairs nesaņemsiet tās ziņojumus. Lai atgrieztos, atveriet tērzēšanu no paša ieraksta.",
+    "Leave this chat": "Pamest šo tērzēšanu",
+    "Leave": "Pamest",
     "Messages in this chat now go to Slack. Send it again.": "Šīs tērzēšanas ziņojumi tagad nonāk Slack. Nosūtiet to vēlreiz.",
     "Muted by the host": "Vadītājs izslēdza mikrofonu",
     "Let speak": "Ļaut runāt",
