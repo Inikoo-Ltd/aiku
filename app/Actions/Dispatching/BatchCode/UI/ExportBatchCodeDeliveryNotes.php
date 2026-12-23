@@ -35,6 +35,7 @@ class ExportBatchCodeDeliveryNotes extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, BatchCode $batchCode, ActionRequest $request): BinaryFileResponse
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($batchCode->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($batchCode, $request->all());
     }

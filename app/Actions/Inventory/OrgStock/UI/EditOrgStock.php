@@ -40,6 +40,7 @@ class EditOrgStock extends OrgAction
     {
         $this->parent = $organisation;
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(OrgStockTabsEnum::values());
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
     }

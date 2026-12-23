@@ -34,6 +34,7 @@ class CreateBatchCode extends OrgAction
     public function inOrgStock(Organisation $organisation, Warehouse $warehouse, OrgStock $orgStock, ActionRequest $request): Response
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
         abort_unless($this->canEdit, 403);
 
         return $this->handle($request, $orgStock);

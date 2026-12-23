@@ -30,6 +30,7 @@ class ShowOrganisationStockHistory extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, OrganisationStockHistory $organisationStockHistory, ActionRequest $request): OrganisationStockHistory
     {
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(OrganisationStockHistoryTabsEnum::values());
+        abort_unless($organisationStockHistory->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($organisationStockHistory);
     }
