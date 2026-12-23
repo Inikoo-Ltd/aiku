@@ -1645,8 +1645,13 @@ test('the buyer gets the shipping quote of an order and its delivery, the agent 
     expect($ulids($orderPage))->toContain($photo->ulid)->not->toContain($quote->ulid)
         ->and($ulids($deliveryPage)->all())->toBe([$packingList->ulid])
         ->and($deliveryPage['tabs']['navigation']['attachments']['number'])->toBe(1)
-        ->and(\App\Actions\GoodsIn\StockDelivery\UI\IndexStockDeliveryAttachmentsJson::make()->handle($stockDelivery, \App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum::hiddenFromAgent())->pluck('media_id')->all())->toBe([$packingList->id])
+        ->and($deliveryJson()->all())->toBe([$packingList->id])
         ->and(collect($orderPage['attachmentScopes'])->pluck('code'))->toContain('Sample photo')->not->toContain('Shipping quote');
+    $stockDelivery->updateQuietly(['agent_id' => null]);
+    $this->getJson(route('grp.json.stock_delivery.attachments', $stockDelivery->id))->assertForbidden();
+    \App\Models\SupplyChain\Supplier::findOrFail($stockDelivery->supplier_id)->updateQuietly(['agent_id' => $purchaseOrder->agent_id]);
+    expect($deliveryJson()->all())->toBe([$packingList->id]);
+    $stockDelivery->updateQuietly(['agent_id' => $purchaseOrder->agent_id]);
     foreach (['grp.media.download', 'grp.media.show'] as $route) {
         $this->get(route($route, $photo->ulid))->assertOk();
         $this->get(route($route, $packingList->ulid))->assertOk();

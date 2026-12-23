@@ -12,6 +12,9 @@ namespace App\Actions\GoodsIn\StockDelivery\UI;
 use App\Actions\OrgAction;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Models\GoodsIn\StockDelivery;
+use App\Models\SupplyChain\Agent;
+use App\Models\SupplyChain\Supplier;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
@@ -67,14 +70,15 @@ class IndexStockDeliveryAttachmentsJson extends OrgAction
             return true;
         }
 
-        $agentOrganisationId = $this->stockDelivery->parent_type === 'OrgAgent' ? $this->stockDelivery->agent?->organisation_id : null;
+        $agentId             = $this->stockDelivery->agent_id ?? Supplier::where('id', $this->stockDelivery->supplier_id)->value('agent_id');
+        $agentOrganisationId = Agent::where('id', $agentId)->value('organisation_id');
 
         return $agentOrganisationId !== null && $request->user()->authTo("procurement.$agentOrganisationId.view");
     }
 
     public function jsonResponse(Collection $attachments): array
     {
-        return ['data' => $attachments->values()->all()];
+        return ['data' => $attachments->map(fn (array $attachment) => Arr::except($attachment, 'is_applied'))->values()->all()];
     }
 
     public function asController(StockDelivery $stockDelivery, ActionRequest $request): Collection

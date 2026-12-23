@@ -39,6 +39,7 @@ class KeepAgentStaffInTheirOrganisation
         'grp.json.suppliers.relationship_contact_options',
         'grp.json.purchase_order.reference_availability',
         'grp.json.purchase_order.open_agent_containers',
+        'grp.json.stock_delivery.attachments',
         'grp.json.crm_return_badge',
         'grp.json.crm_waiting_badge',
         'grp.json.dispatching_waiting_badge',
