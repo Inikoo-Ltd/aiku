@@ -1388,6 +1388,15 @@ function shopifyFulfilmentServiceNode(string $id, string $name, string $location
     ];
 }
 
+function shopifyStaleStockNode(int $id, bool $alsoAtLiveLocation, int $committed = 0): array
+{
+    return [
+        'id'         => 'gid://shopify/InventoryLevel/'.$id,
+        'quantities' => [['quantity' => $committed]],
+        'item'       => ['inventoryLevel' => $alsoAtLiveLocation ? ['id' => 'gid://shopify/InventoryLevel/9'.$id] : null],
+    ];
+}
+
 function aikuCallbackFor(ShopifyUser $shopifyUser): string
 {
     return 'https://'.config('app.domain').'/webhooks/shopify/'.$shopifyUser->id;
@@ -1599,7 +1608,7 @@ test('the stale location sweep removes an abandoned aiku fulfilment service with
             shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/501', 'aiku-'.$this->shop->slug.' (current)', 'gid://shopify/Location/1001', callbackUrl: aikuCallbackFor($shopifyUser)),
             shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/499', 'aiku-'.$this->shop->slug.' (abandoned)', 'gid://shopify/Location/999'),
         ]),
-        'staleLocationOrders'      => ShopifyFake::graphql(['orders' => ['edges' => [], 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]]),
+        'staleLocationOrders'      => ShopifyFake::graphql(['fulfillmentOrders' => ['nodes' => [], 'pageInfo' => ['hasNextPage' => false]]]),
         'fulfillmentServiceDelete' => fn (array $variables) => ShopifyFake::graphql(['fulfillmentServiceDelete' => ['deletedId' => $variables['id'], 'userErrors' => []]]),
     ]);
 
@@ -1611,7 +1620,8 @@ test('the stale location sweep removes an abandoned aiku fulfilment service with
         ->and($report[0]['action'])->toBe('deleted')
         ->and(ShopifyFake::calls('fulfillmentServiceDelete'))->toHaveCount(1)
         ->and(ShopifyFake::calls('fulfillmentServiceDelete')[0]['variables']['id'])->toBe('gid://shopify/FulfillmentService/499')
-        ->and(ShopifyFake::calls('fulfillmentServiceDelete')[0]['variables']['inventoryAction'])->toBe('DELETE');
+        ->and(ShopifyFake::calls('fulfillmentServiceDelete')[0]['variables']['inventoryAction'])->toBe('DELETE')
+        ->and(ShopifyFake::calls('staleLocationOrders')[0]['variables']['query'])->toBe('assigned_location_id:999');
 });
 
 test('the stale location sweep re-points a live service whose callback holds a retired login instead of deleting it', function () {
@@ -1644,11 +1654,9 @@ test('the stale location sweep skips an abandoned aiku fulfilment service that s
             shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/501', 'aiku-'.$this->shop->slug.' (current)', 'gid://shopify/Location/1001', callbackUrl: aikuCallbackFor($shopifyUser)),
             shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/498', 'aiku-'.$this->shop->slug.' (stuck)', 'gid://shopify/Location/998'),
         ]),
-        'staleLocationOrders' => ShopifyFake::graphql(['orders' => [
-            'edges'    => [['node' => ['fulfillmentOrders' => ['edges' => [
-                ['node' => ['status' => 'OPEN', 'assignedLocation' => ['location' => ['id' => 'gid://shopify/Location/998']]]],
-            ]]]]],
-            'pageInfo' => ['hasNextPage' => false, 'endCursor' => null],
+        'staleLocationOrders' => ShopifyFake::graphql(['fulfillmentOrders' => [
+            'nodes'    => [['status' => 'OPEN', 'assignedLocation' => ['location' => ['id' => 'gid://shopify/Location/998']]]],
+            'pageInfo' => ['hasNextPage' => false],
         ]]),
     ]);
 
@@ -1669,7 +1677,11 @@ test('the stale location sweep is a dry run by default, deletes nothing, and ref
             shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/501', 'aiku-'.$this->shop->slug.' (current)', 'gid://shopify/Location/1001', callbackUrl: 'https://'.config('app.domain').'/webhooks/shopify/999999'),
             shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/497', 'aiku-'.$this->shop->slug.' (abandoned)', 'gid://shopify/Location/997'),
         ]),
-        'staleLocationOrders' => ShopifyFake::graphql(['orders' => ['edges' => [], 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]]),
+        'staleLocationOrders' => ShopifyFake::graphql(['fulfillmentOrders' => ['nodes' => [], 'pageInfo' => ['hasNextPage' => false]]]),
+        'staleLocationStock'  => ShopifyFake::graphql(['location' => ['inventoryLevels' => [
+            'nodes'    => [shopifyStaleStockNode(1, false), shopifyStaleStockNode(2, true)],
+            'pageInfo' => ['hasNextPage' => false, 'endCursor' => null],
+        ]]]),
     ]);
 
     [$ok, $message, $report] = RemoveStaleShopifyFulfilmentLocations::run($channel);
@@ -1678,6 +1690,7 @@ test('the stale location sweep is a dry run by default, deletes nothing, and ref
         ->and($report[0]['id'])->toBe('gid://shopify/FulfillmentService/501')
         ->and($report[1]['action'])->toBe('would delete')
         ->and($report[1]['id'])->toBe('gid://shopify/FulfillmentService/497')
+        ->and($report[1]['reason'])->toContain('1 product(s) stocked only here')->toContain('1 product(s) also at the live location')
         ->and(ShopifyFake::calls('fulfillmentServiceDelete'))->toBe([])
         ->and(ShopifyFake::calls('fulfillmentServiceUpdate'))->toBe([]);
 
@@ -1685,6 +1698,90 @@ test('the stale location sweep is a dry run by default, deletes nothing, and ref
     [$ok, $message] = RemoveStaleShopifyFulfilmentLocations::run($channel->refresh(), false);
     expect($ok)->toBeFalse()->and($message)->toContain('no fulfilment service of its own');
 });
+
+test('the stale location sweep leaves alone the service another live login still uses on the same store', function () {
+    $shopifyUser = shopifyOrderChannel($this, 'sweep-sibling');
+    $sibling     = shopifyOrderChannel($this, 'sweep-sibling-second');
+    $sibling->update(['shopify_fulfilment_service_id' => 'gid://shopify/FulfillmentService/496']);
+
+    ShopifyFake::fake([
+        'shop' => shopifyShopReply([
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/501', 'aiku-'.$this->shop->slug.' (current)', 'gid://shopify/Location/1001', callbackUrl: aikuCallbackFor($shopifyUser)),
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/496', 'aiku-'.$this->shop->slug.' (sibling)', 'gid://shopify/Location/996', callbackUrl: aikuCallbackFor($sibling)),
+        ]),
+    ]);
+
+    [$ok, $message, $report] = RemoveStaleShopifyFulfilmentLocations::run($shopifyUser->customerSalesChannel, false);
+
+    expect($ok)->toBeTrue()
+        ->and($report[0]['action'])->toBe('skipped')
+        ->and($report[0]['reason'])->toContain('Another live login')
+        ->and(ShopifyFake::calls('fulfillmentServiceDelete'))->toBe([]);
+});
+
+test('the stale location sweep deletes nothing when the service of the live login is not on the store', function () {
+    $shopifyUser = shopifyOrderChannel($this, 'sweep-lost-current');
+
+    ShopifyFake::fake([
+        'shop' => shopifyShopReply([
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/495', 'aiku-'.$this->shop->slug.' (other)', 'gid://shopify/Location/995'),
+        ]),
+    ]);
+
+    [$ok, $message, $report] = RemoveStaleShopifyFulfilmentLocations::run($shopifyUser->customerSalesChannel, false);
+
+    expect($ok)->toBeFalse()
+        ->and($message)->toContain('not on this store')
+        ->and($report)->toBe([])
+        ->and(ShopifyFake::calls('fulfillmentServiceDelete'))->toBe([]);
+});
+
+test('the stale location sweep skips a location with an order on hold, and a store with more open orders than it can read', function (array $orders, bool $hasNextPage, string $reason) {
+    $shopifyUser = shopifyOrderChannel($this, 'sweep-unsure-'.($hasNextPage ? 'pages' : 'hold'));
+
+    ShopifyFake::fake([
+        'shop'                => shopifyShopReply([
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/501', 'aiku-'.$this->shop->slug.' (current)', 'gid://shopify/Location/1001', callbackUrl: aikuCallbackFor($shopifyUser)),
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/494', 'aiku-'.$this->shop->slug.' (stuck)', 'gid://shopify/Location/994'),
+        ]),
+        'staleLocationOrders' => ShopifyFake::graphql(['fulfillmentOrders' => ['nodes' => $orders, 'pageInfo' => ['hasNextPage' => $hasNextPage]]]),
+    ]);
+
+    [$ok, $message, $report] = RemoveStaleShopifyFulfilmentLocations::run($shopifyUser->customerSalesChannel, false);
+
+    expect($report[0]['action'])->toBe('skipped')
+        ->and($report[0]['reason'])->toContain($reason)
+        ->and(ShopifyFake::calls('fulfillmentServiceDelete'))->toBe([]);
+})->with([
+    'order on hold'    => [[['status' => 'ON_HOLD', 'assignedLocation' => ['location' => ['id' => 'gid://shopify/Location/994']]]], false, '1 order'],
+    'more to read'     => [[], true, 'Could not check'],
+]);
+
+test('the stale location sweep takes products off a location Shopify refuses to delete, only those the live location also stocks', function (array $nodes, array $takenOff, string $action) {
+    $shopifyUser = shopifyOrderChannel($this, 'sweep-earlier-install-'.count($nodes));
+
+    ShopifyFake::fake([
+        'shop'                     => shopifyShopReply([
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/501', 'aiku-'.$this->shop->slug.' (current)', 'gid://shopify/Location/1001', callbackUrl: aikuCallbackFor($shopifyUser)),
+            shopifyFulfilmentServiceNode('gid://shopify/FulfillmentService/493', 'aiku-'.$this->shop->slug.' (earlier install)', 'gid://shopify/Location/993'),
+        ]),
+        'staleLocationOrders'      => ShopifyFake::graphql(['fulfillmentOrders' => ['nodes' => [], 'pageInfo' => ['hasNextPage' => false]]]),
+        'fulfillmentServiceDelete' => ShopifyFake::graphql(['fulfillmentServiceDelete' => ['deletedId' => null, 'userErrors' => [['field' => ['id'], 'message' => 'Fulfillment service could not be found.']]]]),
+        'staleLocationStock'       => ShopifyFake::graphql(['location' => ['inventoryLevels' => ['nodes' => $nodes, 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]]]),
+        'staleLocationTakeOff'     => fn (array $variables) => ShopifyFake::graphql(collect(array_values($variables))->mapWithKeys(fn ($id, $index) => ["product$index" => ['userErrors' => []]])->all()),
+    ]);
+
+    [$ok, $message, $report] = RemoveStaleShopifyFulfilmentLocations::run($shopifyUser->customerSalesChannel, false);
+
+    expect($ok)->toBeTrue()
+        ->and($report[0]['action'])->toBe($action)
+        ->and($report[0]['reason'])->toContain(count($takenOff).' product(s) taken off')
+        ->and(ShopifyFake::calls('staleLocationStock')[0]['variables'])->toMatchArray(['id' => 'gid://shopify/Location/993', 'liveLocationId' => 'gid://shopify/Location/1001'])
+        ->and(array_values(ShopifyFake::calls('staleLocationTakeOff')[0]['variables']))->toBe($takenOff);
+})->with([
+    'some only there or promised to an order' => [fn () => [shopifyStaleStockNode(1, true), shopifyStaleStockNode(2, false), shopifyStaleStockNode(3, true, 1)], ['gid://shopify/InventoryLevel/1'], 'partly emptied'],
+    'all at the live location too'            => [fn () => [shopifyStaleStockNode(1, true), shopifyStaleStockNode(2, true)], ['gid://shopify/InventoryLevel/1', 'gid://shopify/InventoryLevel/2'], 'emptied'],
+]);
 
 test('installing the app registers the uninstall webhook, reads the store and creates the fulfilment service', function () {
     Queue::fake();

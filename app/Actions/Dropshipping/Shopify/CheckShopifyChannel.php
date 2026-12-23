@@ -163,7 +163,7 @@ class CheckShopifyChannel
         }
     }
 
-    private function openChannelsHoldingAToken(): Builder
+    public function openChannelsHoldingAToken(): Builder
     {
         $shopifyPlatform = Platform::where('type', PlatformTypeEnum::SHOPIFY)->firstOrFail();
 
