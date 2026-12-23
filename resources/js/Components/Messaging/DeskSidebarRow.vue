@@ -17,6 +17,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBellSlash, faEllipsisH, faPencil, faStar } from "@fal"
 import { faStar as faStarSolid } from "@fas"
 import { CHAT_DRAG_TYPE } from "@/Composables/useChatCategories"
+import { loudUnread } from "@/Components/Messaging/chatBadge"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import type { Image as ImageProxy } from "@/types/Image"
@@ -70,6 +71,7 @@ const onContextMenu = (event: MouseEvent) => {
 }
 
 const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
+const railUnread = computed(() => loudUnread(props.unread, props.isMuted))
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
 const isPerson = computed(() => !props.team && !props.iconOnly && (!!props.userId || !!props.avatar || !!props.groupSize || props.icon === undefined || props.icon === "fab fa-slack"))
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) })
@@ -125,7 +127,7 @@ const onClick = (event: MouseEvent) => {
         @mouseleave="stopPrefetch">
         <span
             class="relative flex shrink-0 items-center justify-center"
-            :class="[isPerson ? 'h-7 w-7 rounded-full' : 'h-9 w-9 rounded-md', isActive ? 'ring-2 ring-[var(--desk-strong)]' : 'group-hover/rail:ring-2 group-hover/rail:ring-[var(--desk-chip-strong)]']">
+            :class="[isPerson ? 'h-7 w-7 rounded-full' : 'h-9 w-9 rounded-md', isMuted && 'opacity-70', isActive ? 'ring-2 ring-[var(--desk-strong)]' : 'group-hover/rail:ring-2 group-hover/rail:ring-[var(--desk-chip-strong)]']">
             <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :region="team.region" :size="30" />
             <span v-else-if="groupSize" class="flex h-full w-full items-center justify-center rounded-full bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
             <span v-else-if="icon === undefined || avatar" class="h-full w-full overflow-hidden rounded-full bg-[var(--desk-chip-strong)]">
@@ -135,18 +137,21 @@ const onClick = (event: MouseEvent) => {
             <span v-else-if="iconOnly" class="flex h-full w-full items-center justify-center rounded-md text-[15px]" :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : 'hover:bg-[var(--desk-hover)]'">
                 <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
             </span>
-            <span v-else class="flex h-full w-full items-center justify-center bg-[var(--desk-chip)] font-bold text-[var(--desk-strong)]" :class="[isPerson ? 'rounded-full text-[10px]' : 'rounded-md text-xs', isMuted && 'opacity-70']">{{ initials() }}</span>
+            <span v-else class="flex h-full w-full items-center justify-center bg-[var(--desk-chip)] font-bold text-[var(--desk-strong)]" :class="isPerson ? 'rounded-full text-[10px]' : 'rounded-md text-xs'">{{ initials() }}</span>
             <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
             <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-0.5 -left-0.5 flex h-3 w-3 items-center justify-center rounded-sm bg-white text-[8px] text-[#4A154B] ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
                 <FontAwesomeIcon icon="fab fa-slack" fixed-width aria-hidden="true" />
             </span>
+            <span v-if="hasMutedBell" class="absolute -left-1 -top-1 z-[1] flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--desk-sidebar)] text-[8px] text-[var(--desk-text)]" :aria-label="ctrans('Muted')">
+                <FontAwesomeIcon icon="fal fa-bell-slash" fixed-width aria-hidden="true" />
+            </span>
             <span
-                v-if="hasDot() && !isActive && !railAge"
+                v-if="hasDot() && !hasMutedBell && !isActive && !railAge"
                 class="absolute -top-0.5 right-0 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
                 :aria-label="ctrans(':count unread', { count: unreadText() })" />
         </span>
-        <span v-if="railAge" class="whitespace-nowrap text-[9px] leading-none tabular-nums" :class="(unread ?? 0) > 0 ? 'font-bold text-[var(--desk-badge)]' : 'text-[var(--desk-text)] opacity-60'">
-            <template v-if="(unread ?? 0) > 0">{{ unreadText() }} · </template>{{ railAge }}
+        <span v-if="railAge" class="whitespace-nowrap text-[9px] leading-none tabular-nums" :class="railUnread > 0 ? 'font-bold text-[var(--desk-badge)]' : 'text-[var(--desk-text)] opacity-60'">
+            <template v-if="railUnread > 0">{{ unreadText() }} · </template>{{ railAge }}
         </span>
     </component>
     <div v-else class="verba-row group/row relative mx-2 my-[4px]" :draggable="dragKey ? 'true' : undefined" @dragstart="onDragStart" @contextmenu="onContextMenu">

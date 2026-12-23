@@ -15,6 +15,7 @@ import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront, showVerbaPopup } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
+import { applyMute, badgeOf, countsEveryMessage, isWorkThread } from "@/Components/Messaging/chatBadge"
 import { slackCatchUps, slackPlace } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
 
@@ -297,8 +298,6 @@ const readStoredWindows = (usesTabs: boolean): WindowState[] => {
     }
 }
 
-export const isWorkThread = (conversation: StaffConversation) => !!conversation.context_type
-
 export const canArchiveConversation = (conversation: StaffConversation | null | undefined) => !conversation?.task?.is_open && !conversation?.team && !conversation?.is_alerts_feed
 
 export const isHiddenChat = (conversation: StaffConversation) => isWorkThread(conversation) && !conversation.is_watching
@@ -326,14 +325,7 @@ const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | u
     return !isWorkThread(conversation) && (conversation.type === "dm" ? wants.direct : wants.group)
 }
 
-/** A chat with people: every message in it counts in the unread number, elsewhere only the ones that mention you (verba-platforms.md, L17). */
-export const countsEveryMessage = (conversation: StaffConversation) =>
-    !isWorkThread(conversation) && !conversation.is_alerts_feed && !conversation.team && !(conversation.type === "group" && !!conversation.name?.trim())
-
-export const badgeOf = (conversation: StaffConversation) => {
-    if (conversation.is_muted || conversation.my_left_at || !conversation.unread_count) return 0
-    return conversation.badge_count ?? (countsEveryMessage(conversation) ? conversation.unread_count : Number(!!conversation.has_mention))
-}
+export { badgeOf, countsEveryMessage, isWorkThread }
 
 /** The pop-ups follow the same choices as the pushes (L10). */
 const popsUp = (message: StaffMessage, conversation: StaffConversation) => !conversation.is_muted && (hasPushChoices() ? isPushedToMe(message, conversation) || !!message.assistant && isAlerting(conversation) : isAlerting(conversation))
@@ -1495,14 +1487,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const conversation = this.conversationByUlid(ulid)
             if (!conversation) return
             const isMuted = !conversation.is_muted
-            conversation.is_muted = isMuted
+            applyMute(conversation, isMuted)
             try {
                 await axios.post(route("grp.chat.staff.conversations.mute", ulid), { is_muted: isMuted })
                 if (conversation.slack_attached) window.dispatchEvent(new CustomEvent("verba:slack-desks-changed"))
                 if (conversation.slack_attached && this.slackDesksFetched) this.loadSlackDesks()
                 refreshVerbaCountsSoon()
             } catch {
-                conversation.is_muted = !isMuted
+                applyMute(conversation, !isMuted)
             }
         },
 
