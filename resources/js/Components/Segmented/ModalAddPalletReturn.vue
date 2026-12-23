@@ -263,14 +263,14 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 	box-shadow: none !important;
 }
 
-.custom-input-number :deep(.p-inputnumber) {
-	--p-inputnumber-button-width: 35px;
+.custom-input-number :deep(.app-input-number) {
+	--app-input-number-button-width: 35px;
 	height: 35px;
 }
 
 .custom-button {
-	width: var(--p-inputnumber-button-width, 35px);
-	height: var(--p-inputnumber-button-width, 35px);
+	width: var(--app-input-number-button-width, 35px);
+	height: var(--app-input-number-button-width, 35px);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -280,8 +280,8 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 }
 
 /* InputNumber customization */
-.custom-input-number :deep(.p-inputnumber) {
-	--p-inputnumber-button-width: 35px; /* Standardize width for all buttons */
+.custom-input-number :deep(.app-input-number) {
+	--app-input-number-button-width: 35px; /* Standardize width for all buttons */
 	height: 35px; /* Align button height */
 }
 

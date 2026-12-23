@@ -10,7 +10,7 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import DatePicker from "primevue/datepicker"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import FileUpload from "primevue/fileupload"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -108,7 +108,7 @@ const save = () => {
 				</label>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
-					<InputNumber v-model="expense.amount" v-bind="amountInputOptions" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<InputNumber v-model="expense.amount" v-bind="amountInputOptions" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 				</label>
 			</div>
 			<label class="block text-sm">

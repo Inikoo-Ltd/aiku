@@ -19,7 +19,7 @@ import Column from 'primevue/column'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { debounce, get, set } from 'lodash-es'
 import { notify } from '@kyvg/vue3-notification'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import CreateStoredItems from '@/Components/CreateStoredItems.vue'
 import StoredItemsProperty from '@/Components/StoredItemsProperty.vue'
@@ -299,7 +299,7 @@ const isModalOpened = ref(false)
                                             <div class="text-center tabular-nums border border-transparent hover:border-dashed hover:border-gray-300 group-focus:border-dashed group-focus:border-gray-300">
                                                 <InputNumber
                                                     :modelValue="data.stored_item_audit_delta_id ? data.audited_quantity : (data.new_quantity ?? data.quantity) ||   edit_block(data.audit_type, data.is_edit, !!get(isStoredItemEdited, [`id${data.stored_item_audit_delta_id?.toString()}`], false)) =='edit'  "
-                                                    @update:modelValue="(e) => (
+                                                    @change="(e) => (
                                                         set(data, `${data.stored_item_audit_delta_id ? 'audited_quantity' : 'new_quantity'}`, e),
                                                         data.stored_item_audit_delta_id
                                                             ? debounceChangeQuantity(data.stored_item_audit_delta_id, e)
@@ -405,7 +405,8 @@ const isModalOpened = ref(false)
 </template>
 
 <style scoped>
-:deep(.p-inputtext) {
+:deep(.p-inputtext),
+:deep(.app-input-number-input) {
     padding: 0.5rem;
     font-size: 0.875rem;
     border: 1px solid transparent;
@@ -415,11 +416,13 @@ const isModalOpened = ref(false)
     text-align: center;
 }
 
-:deep(.p-inputtext:enabled:hover) {
+:deep(.p-inputtext:enabled:hover),
+:deep(.app-input-number-input:enabled:hover) {
     border: 1px solid transparent;
 }
 
-:deep(.p-inputtext:enabled:focus) {
+:deep(.p-inputtext:enabled:focus),
+:deep(.app-input-number-input:enabled:focus) {
     border: 1px solid transparent;
     border-bottom: 1px solid rgb(192, 192, 192);
 }

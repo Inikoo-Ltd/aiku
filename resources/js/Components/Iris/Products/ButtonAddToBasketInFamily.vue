@@ -2,7 +2,7 @@
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
-import { InputNumber } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { router } from '@inertiajs/vue3'
 import { ref, watch, computed } from 'vue'
 import { debounce, get, set } from 'lodash-es'
@@ -178,7 +178,7 @@ const compIsValueDirty = computed(() => {
 </template>
 
 <style lang="scss" scoped>
-:deep(.p-inputnumber-button) {
+:deep(.app-input-number-button) {
     width: 1.5rem !important;
 }
 </style>

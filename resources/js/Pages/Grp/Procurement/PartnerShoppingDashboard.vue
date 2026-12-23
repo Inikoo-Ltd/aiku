@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import { ref, computed } from "vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import RescueOrderButton from "@/Components/Procurements/RescueOrderButton.vue"
@@ -374,9 +374,7 @@ const openAutoFill = (bucket: CoverBucket, rank: string | null = null) => {
                         :min="1"
                         :max="365"
                         :suffix="' ' + ctrans('days')"
-                        :aria-label="ctrans('Estimated lead time in days')"
-                        :pt="{ pcInputText: { root: { class: '!w-24 !py-1 text-sm' } } }"
-                    />
+                        :aria-label="ctrans('Estimated lead time in days')" inputClass="!w-24 !py-1 text-sm" />
                     <Button type="tertiary" size="xs" :label="ctrans('Save')" :loading="isSavingLeadTime" :disabled="!leadTimeEstimate || leadTimeEstimate === leadTime.days" @click="saveLeadTimeEstimate">
                         <template #icon>
                             <FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" />

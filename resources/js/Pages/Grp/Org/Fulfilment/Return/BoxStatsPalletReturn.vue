@@ -35,7 +35,7 @@ import Textarea from "primevue/textarea"
 import jsPDF from 'jspdf'
 import html2canvas from 'html2canvas'
 
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import Fieldset from "primevue/fieldset"
 import { retinaUseDaysLeftFromToday, useFormatTime } from "@/Composables/useFormatTime"

@@ -10,7 +10,7 @@ import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "primevue/dialog"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from "primevue/checkbox"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -942,7 +942,7 @@ function saveMaster(masterProduct: MasterProduct): Promise<boolean> {
                         <div v-if="adjustingId === request.id" class="flex flex-wrap items-end gap-2">
                             <label class="space-y-1">
                                 <span class="block text-xs text-gray-500">{{ ctrans("Your price per unit") }} <span class="text-red-500">*</span></span>
-                                <InputNumber v-model="adjustedCosts[request.id]" @input="(event: InputNumberInputEvent) => (adjustedCosts[request.id] = typeof event.value === 'number' ? event.value : null)" :min="0" v-bind="locale.unitCostInputOptions(request.currency)" :class="fieldFocusClass" size="small" />
+                                <InputNumber v-model="adjustedCosts[request.id]" :min="0" v-bind="locale.unitCostInputOptions(request.currency)" :class="fieldFocusClass" size="small" />
                             </label>
                             <Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="adjustingId = null">
                                 <template #icon>

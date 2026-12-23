@@ -26,7 +26,7 @@ export function expiryFromMonths(months: number | null | undefined, from: Date =
 <script setup lang="ts">
 import { ref, watch } from "vue"
 import DatePicker from "primevue/datepicker"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -82,7 +82,6 @@ const isoToDate = (iso?: string | null): Date | null => {
 const formatted = (iso: string) => isoToDate(iso)?.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" }) ?? ""
 
 const fieldPt = { root: { class: "w-full min-w-0" }, pcInputText: { root: { class: "!w-full !min-w-0 !py-0.5 !text-xs" } } }
-const numberPt = { root: { class: "w-full min-w-0" }, pcInputText: { root: { class: "!w-full !min-w-0 !py-0.5 !text-xs" } } }
 const selectPt = { root: { class: "w-full min-w-0 !text-xs" }, label: { class: "!py-0.5 !text-xs" } }
 </script>
 
@@ -104,7 +103,7 @@ const selectPt = { root: { class: "w-full min-w-0 !text-xs" }, label: { class: "
             :pt="fieldPt"
             @update:modelValue="date => expiryDate = date ? toIsoDate(date as Date) : ''" />
         <template v-else-if="mode === 'months'">
-            <InputNumber v-model="months" @input="event => months = typeof event.value === 'number' ? event.value : null" :min="1" :max="240" :useGrouping="false" :suffix="' ' + ctrans('months')" :placeholder="ctrans('e.g. 24')" :required="required" :aria-label="ctrans('Months until it expires')" :pt="numberPt" />
+            <InputNumber v-model="months" @input="event => months = typeof event.value === 'number' ? event.value : null" :min="1" :max="240" :useGrouping="false" :suffix="' ' + ctrans('months')" :placeholder="ctrans('e.g. 24')" :required="required" :aria-label="ctrans('Months until it expires')" class="w-full min-w-0" inputClass="!w-full !min-w-0 !py-0.5 !text-xs" />
             <span v-if="expiryDate" class="text-[11px] text-gray-400">{{ ctrans("Expires :date", { date: formatted(expiryDate) }) }}</span>
         </template>
         <Select

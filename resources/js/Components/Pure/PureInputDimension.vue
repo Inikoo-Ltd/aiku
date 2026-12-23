@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
-import NumberInput from "primevue/inputnumber"
+import NumberInput from "@/Components/Pure/InputNumber.vue"
 import Dropdown from "primevue/dropdown"
 
 const props = defineProps<{

@@ -21,7 +21,7 @@ import FormCreateMasterProduct from "@/Components/FormCreateMasterProduct.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { notify } from '@kyvg/vue3-notification'
 import Dialog from "primevue/dialog"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import { router } from "@inertiajs/vue3"

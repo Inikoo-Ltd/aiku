@@ -5,7 +5,7 @@ import Select from "primevue/select"
 import {router} from '@inertiajs/vue3'
 import {ctrans} from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import {InputNumber} from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import {notify} from "@kyvg/vue3-notification"
 import { inject } from "vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"

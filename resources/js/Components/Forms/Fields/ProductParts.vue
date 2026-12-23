@@ -5,7 +5,8 @@ import { faInfoCircle } from '@fal'
 import { faFacebook, faLinkedin, faGoogle, faTwitter } from '@fortawesome/free-brands-svg-icons'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { ctrans } from '@/Composables/useTrans'
-import { Fieldset, InputNumber } from 'primevue'
+import { Fieldset } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'
 import { routeType } from '@/types/route'
 

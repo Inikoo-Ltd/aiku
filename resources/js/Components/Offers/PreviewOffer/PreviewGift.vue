@@ -8,7 +8,7 @@ import { faGift } from '@fal'
 import { faCheckCircle, faArrowRight } from '@fas'
 import { computed, inject, ref, watch, watchEffect } from 'vue'
 import { OfferProduct, OfferResource, OfferSimulation } from '@/types/Catalogue/Offers'
-import { InputNumber } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { ctrans } from '@/Composables/useTrans'
 
 library.add(faGift, faCheckCircle, faArrowRight)

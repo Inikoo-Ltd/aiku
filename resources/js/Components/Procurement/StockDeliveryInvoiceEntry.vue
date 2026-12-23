@@ -9,7 +9,7 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import DatePicker from "primevue/datepicker"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import FileUpload from "primevue/fileupload"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Select from "primevue/select"
@@ -125,7 +125,7 @@ const save = () => {
 				</label>
 				<label class="col-span-2 block text-sm">
 					<span class="text-gray-600">{{ ctrans("Goods") }} ({{ currencyCode }})</span>
-					<InputNumber v-model="goodsAmount" mode="currency" :currency="currencyCode" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+					<InputNumber v-model="goodsAmount" mode="currency" :currency="currencyCode" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 					<span v-if="errors.goods_amount" class="text-xs text-red-600">{{ errors.goods_amount }}</span>
 				</label>
 			</div>
@@ -135,7 +135,7 @@ const save = () => {
 				<div v-for="(charge, index) in charges" :key="index" class="mb-2 flex items-center gap-2">
 					<InputText v-model="charge.description" :placeholder="ctrans('Description')" size="small" class="flex-1" :class="fieldFocusClass" />
 					<Select v-model="charge.type" :options="chargeTypes" optionLabel="label" optionValue="value" class="w-56" :aria-label="ctrans('Charge type')" />
-					<InputNumber v-model="charge.amount" mode="currency" :currency="currencyCode" :min="0" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-32 !text-right' } } }" :aria-label="ctrans('Amount')" />
+					<InputNumber v-model="charge.amount" mode="currency" :currency="currencyCode" :min="0" size="small" :class="fieldFocusClass" :aria-label="ctrans('Amount')" inputClass="!w-32 !text-right" />
 					<Button type="negative" size="xs" icon="fal fa-trash-alt" :aria-label="ctrans('Remove')" @click="charges.splice(index, 1)" />
 				</div>
 				<Button type="tertiary" size="xs" icon="fal fa-plus" :label="ctrans('Add charge')" @click="charges.push({ description: '', type: 'other', amount: null })" />

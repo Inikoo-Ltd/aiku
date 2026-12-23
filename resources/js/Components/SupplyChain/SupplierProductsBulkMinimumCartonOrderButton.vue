@@ -9,7 +9,7 @@
 import { computed, ref } from "vue"
 import axios from "axios"
 import Dialog from "primevue/dialog"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBoxes, faTimes, faArrowRight, faCheck } from "@fal"

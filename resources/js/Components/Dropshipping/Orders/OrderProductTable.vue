@@ -21,7 +21,8 @@ import { faBadgePercent, faFragile, faExclamationTriangle } from "@fas"
 import { faBan, faPercentage } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Discount from "@/Components/Utils/Label/Discount.vue"
-import { InputNumber, InputText } from "primevue"
+import { InputText } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 
 const quantityInputWidth = (value: number | string | null | undefined, hasSuffix = false) =>
     `calc(${Math.max(String(value ?? '').replace(/\.\d+$/, '').length, 3) + (hasSuffix ? 4 : 1)}ch + 1.5rem)`
@@ -595,7 +596,7 @@ const isOffersData = (offersData: any): boolean => {
                             :model-value="isCutView(proxyItem) ? (
                                 (item.quantity_ordered_fractional[0] * item.quantity_ordered_fractional[1][1]) + item.quantity_ordered_fractional[1][0]
                             ) : item.quantity_ordered" 
-                            @update:modelValue="(e: number) => debounceUpdateQuantity(item.updateRoute, item.id, e, isCutView(proxyItem))"
+                            @change="(e: number) => debounceUpdateQuantity(item.updateRoute, item.id, e, isCutView(proxyItem))"
                             :disabled="loadingsaveModify"
                             inputId="horizontal-buttons" 
                             showButtons 

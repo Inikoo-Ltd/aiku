@@ -12,7 +12,7 @@ import { notify } from "@kyvg/vue3-notification"
 import Dialog from "primevue/dialog"
 import DatePicker from "primevue/datepicker"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import FileUpload from "primevue/fileupload"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -220,7 +220,7 @@ const confirmDeletePayment = (row: Payment) =>
 			<div class="space-y-3">
 				<div class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
-					<InputNumber v-model="payment.amount" mode="currency" :currency="currency" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+					<InputNumber v-model="payment.amount" mode="currency" :currency="currency" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 					<span v-if="orgMoney(payment.amount)" class="mt-1 block text-xs tabular-nums text-gray-400">{{ orgMoney(payment.amount) }}</span>
 				</div>
 				<label class="block text-sm">

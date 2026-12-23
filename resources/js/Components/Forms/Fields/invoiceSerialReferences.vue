@@ -1,7 +1,7 @@
 <script setup lang="ts">
 
 import ToggleSwitch from "primevue/toggleswitch"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import { get } from "lodash-es"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

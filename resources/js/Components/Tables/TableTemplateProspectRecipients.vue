@@ -27,7 +27,7 @@ import { reactive, computed, watch, ref, onMounted, nextTick } from "vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { InputNumber } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
@@ -280,7 +280,8 @@ watch(
 }
 
 :deep(.p-calendar-input),
-:deep(.p-inputtext) {
+:deep(.p-inputtext),
+:deep(.app-input-number-input) {
     width: 100% !important;
 }
 </style>

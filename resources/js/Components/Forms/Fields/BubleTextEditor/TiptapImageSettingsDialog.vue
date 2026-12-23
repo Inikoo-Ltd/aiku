@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faAlignLeft, faAlignCenter, faAlignRight } from "@far"
 import { faCheck, faTimes } from "@fal"

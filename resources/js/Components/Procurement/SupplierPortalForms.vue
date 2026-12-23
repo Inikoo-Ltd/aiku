@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { useForm, usePage } from "@inertiajs/vue3"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import Select from "primevue/select"
 import DatePicker from "primevue/datepicker"

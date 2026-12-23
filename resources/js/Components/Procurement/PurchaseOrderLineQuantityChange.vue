@@ -15,7 +15,7 @@ import { computed, ref, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faTimes, faBoxes, faExclamationTriangle } from "@fal"
@@ -313,7 +313,7 @@ function answer(answerValue: "accepted" | "rejected") {
 				<p class="text-gray-600">{{ ctrans("Ordered now: :quantity", { quantity: quantity(item.quantity_ordered, dialogLevel) }) }}</p>
 				<label class="block space-y-1">
 					<span class="text-xs text-gray-500">{{ ctrans("Quantity to order") }} ({{ quantityLabelOf(dialogLevel) }}) <span class="text-red-500">*</span></span>
-					<InputNumber v-model="form.quantity" @input="(event: InputNumberInputEvent) => (form.quantity = typeof event.value === 'number' ? event.value : null)" :min="0" :maxFractionDigits="3" :class="fieldFocusClass" fluid @keydown.enter="ask" />
+					<InputNumber v-model="form.quantity" :min="0" :maxFractionDigits="3" :class="fieldFocusClass" fluid @keydown.enter="ask" />
 				</label>
 				<div class="rounded border border-gray-200 text-xs">
 					<table class="w-full tabular-nums">

@@ -16,7 +16,8 @@ import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
 import PrimePopover from "primevue/popover"
-import { Checkbox, InputNumber, InputGroup, InputGroupAddon, Popover as PopoverPrimevue, Select, InputText, Column, DataTable, Dialog } from 'primevue';
+import { Checkbox, InputGroup, InputGroupAddon, Popover as PopoverPrimevue, Select, InputText, Column, DataTable, Dialog } from 'primevue';
+import InputNumber from "@/Components/Pure/InputNumber.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import StaffChatContextButtons from "@/Components/Messaging/StaffChatContextButtons.vue"
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
@@ -2838,7 +2839,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                         </span>
                                         <InputNumber
                                             :modelValue="get(fieldSummary, ['data', 'shipping_tbc_amount'], null)"
-                                            @update:modelValue="(v) => updateShippingTbcAmount(v, get(fieldSummary, ['data', 'shipping_tbc_amount'], null))"
+                                            @change="(v) => updateShippingTbcAmount(v, get(fieldSummary, ['data', 'shipping_tbc_amount'], null))"
                                             inputId="currency-input" mode="currency" :currency="currency.code"
                                             locale="en-GB"
                                             :minFractionDigits="0" :maxFractionDigits="2"

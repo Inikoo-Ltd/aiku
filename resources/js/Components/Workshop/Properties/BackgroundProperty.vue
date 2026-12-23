@@ -17,7 +17,7 @@ import { faImage as fasImage } from '@fas'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { routeType } from '@/types/route'
 import { ImageData } from '@/types/Image'
-import InputNumber from 'primevue/inputnumber';
+import InputNumber from "@/Components/Pure/InputNumber.vue";
 import { faPlus } from '@far'
 
 

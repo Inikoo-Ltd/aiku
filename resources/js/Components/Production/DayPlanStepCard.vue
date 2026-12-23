@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
@@ -136,9 +136,8 @@ function saveHours() {
                 :max="100"
                 :maxFractionDigits="1"
                 :suffix="` ${ctrans('h')}`"
-                :pt="{ pcInputText: { root: { class: '!w-20 !py-0.5 !text-xs !text-right' } } }"
-                :aria-label="ctrans('Hours')"
-                @input="(event: InputNumberInputEvent) => (typedHours = typeof event.value === 'number' ? event.value : null)" />
+                inputClass="!w-20 !py-0.5 !text-xs !text-right"
+                :aria-label="ctrans('Hours')" />
             <Button type="tertiary" size="xxs" :label="ctrans('Save')" :disabled="processing" @click="saveHours">
                 <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
             </Button>

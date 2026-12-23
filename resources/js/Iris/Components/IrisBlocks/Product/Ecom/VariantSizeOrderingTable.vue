@@ -3,7 +3,7 @@ import { computed, inject, ref, watch } from "vue"
 import axios from "axios"
 import { set } from "lodash-es"
 import { createReusableTemplate } from "@vueuse/core"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck } from "@fal"
@@ -672,7 +672,7 @@ const onSave = async () => {
     padding-right: 0;
 }
 
-.sizes-quantity :deep(.p-inputnumber-button) {
+.sizes-quantity :deep(.app-input-number-button) {
     width: 1.75rem;
 }
 </style>

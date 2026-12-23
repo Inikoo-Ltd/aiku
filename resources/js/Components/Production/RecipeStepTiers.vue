@@ -10,7 +10,7 @@ import { computed, ref } from 'vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faTimes, faCheck, faPencil, faUndo } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Dialog from 'primevue/dialog'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'

@@ -9,7 +9,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { reactive, ref } from "vue"
 import { debounce, get, set } from "lodash-es"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { notify } from "@kyvg/vue3-notification"
 import CreateStoredItems from "@/Components/CreateStoredItems.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -342,7 +342,7 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
 
                                                         <InputNumber
                                                             :modelValue="data.stored_item_audit_delta_id ? data.audited_quantity : data.quantity ||   edit_block(data.audit_type, data.is_edit, !!get(isStoredItemEdited, [(item.rowIndex+1)?.toString(), `id${data.stored_item_audit_delta_id?.toString()}`], false)) =='edit'  "
-                                                            @update:modelValue="(e) => (
+                                                            @change="(e) => (
                                                                 set(data, `${data.stored_item_audit_delta_id ? 'audited_quantity' : 'quantity'}`, e),
                                                                 data.stored_item_audit_delta_id
                                                                     ? debounceChangeQuantity(item.rowIndex, data.stored_item_audit_delta_id, e)

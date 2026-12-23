@@ -8,7 +8,7 @@
 import { Head, Link, router, usePoll } from "@inertiajs/vue3"
 import { computed } from "vue"
 import DatePicker from "primevue/datepicker"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -155,9 +155,9 @@ function setPosition(item: PlanItem, position: number | null) {
                 :min="1"
                 :max="999"
                 :useGrouping="false"
-                :pt="{ pcInputText: { root: { class: '!w-12 !py-0.5 !text-xs !text-right' } } }"
+                inputClass="!w-12 !py-0.5 !text-xs !text-right"
                 :aria-label="ctrans('Order')"
-                @update:modelValue="(position: number | null) => setPosition(item, position)" />
+                @change="(position: number | null) => setPosition(item, position)" />
             <span v-else class="tabular-nums">{{ item.plan_position ?? "-" }}</span>
         </template>
 

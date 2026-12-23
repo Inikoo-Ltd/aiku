@@ -12,7 +12,7 @@ import CountWarningDialog from "@/Components/Warehouse/Inventory/CountWarningDia
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "primevue/datepicker"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -149,7 +149,7 @@ async function save(isCountWarningConfirmed = false) {
 					<div v-for="(row, index) in counted" :key="index" class="grid grid-cols-[1fr_9rem_6rem_2rem] gap-2 items-center">
 						<InputText v-model="row.code" size="small" :disabled="!!row.batch_code_id" :class="fieldFocusClass" :aria-label="ctrans('Batch code')" />
 						<DatePicker v-model="row.expiry" dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" :disabled="!!row.batch_code_id" showIcon iconDisplay="input" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !py-1 !text-xs' } } }" :aria-label="ctrans('Best-before')" />
-						<InputNumber v-model="row.quantity" :min="0" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !text-right' } } }" :aria-label="ctrans('SKOs')" />
+						<InputNumber v-model="row.quantity" :min="0" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :aria-label="ctrans('SKOs')" inputClass="!w-full !text-right" />
 						<button v-if="!row.batch_code_id" type="button" class="text-gray-400 hover:text-red-500" :aria-label="ctrans('Remove')" @click="counted.splice(index, 1)">
 							<FontAwesomeIcon icon="fal fa-trash-alt" fixed-width aria-hidden="true" />
 						</button>
@@ -157,7 +157,7 @@ async function save(isCountWarningConfirmed = false) {
 					</div>
 					<div class="grid grid-cols-[1fr_9rem_6rem_2rem] gap-2 items-center">
 						<span class="text-sm text-gray-600 col-span-2">{{ ctrans("No batch") }}</span>
-						<InputNumber v-model="withoutBatch" :min="0" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !text-right' } } }" :aria-label="ctrans('No batch')" />
+						<InputNumber v-model="withoutBatch" :min="0" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :aria-label="ctrans('No batch')" inputClass="!w-full !text-right" />
 						<span></span>
 					</div>
 				</div>

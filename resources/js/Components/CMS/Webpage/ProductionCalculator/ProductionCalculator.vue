@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from "vue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
-import type { InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
 import RadioButton from "primevue/radiobutton"
@@ -290,15 +290,15 @@ const fieldPt = { root: { class: "w-full" } }
 
                 <div>
                     <label for="production-designs" class="mb-1 block text-sm font-semibold">{{ ctrans("Number of designs") }}</label>
-                    <InputNumber inputId="production-designs" v-model="input.designs" :min="1" :max="100" showButtons :pt="fieldPt"
-                        @input="(event: InputNumberInputEvent) => setNumber('designs', event)" />
+                    <InputNumber inputId="production-designs" v-model="input.designs" :min="1" :max="100" showButtons
+                        @input="(event: InputNumberInputEvent) => setNumber('designs', event)" class="w-full" />
                     <p class="mt-1 text-xs text-slate-500">{{ ctrans("One design is one fragrance, colour and shape.") }}</p>
                 </div>
 
                 <div>
                     <label for="production-pieces" class="mb-1 block text-sm font-semibold">{{ ctrans("Pieces per design") }}</label>
-                    <InputNumber inputId="production-pieces" v-model="input.pieces" :min="1" :max="1000000" :pt="fieldPt"
-                        @input="(event: InputNumberInputEvent) => setNumber('pieces', event)" />
+                    <InputNumber inputId="production-pieces" v-model="input.pieces" :min="1" :max="1000000"
+                        @input="(event: InputNumberInputEvent) => setNumber('pieces', event)" class="w-full" />
                     <div class="mt-2 flex flex-wrap gap-2">
                         <button v-for="preset in piecePresets" :key="preset" type="button"
                             :class="[input.pieces === preset ? 'border-[var(--theme-color-0)] bg-[color-mix(in_srgb,var(--theme-color-0)_12%,white)]' : 'border-slate-300', 'rounded-full border px-3 py-1 text-xs font-semibold']"

@@ -10,7 +10,8 @@ import { router } from "@inertiajs/vue3"
 import { notify } from "@kyvg/vue3-notification"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { Fieldset, InputNumber } from "primevue"
+import { Fieldset } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { set, values } from 'lodash-es'
 
 const props = defineProps<{

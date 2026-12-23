@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { debounce, get, set } from 'lodash-es'
-import { InputNumber } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { router } from '@inertiajs/vue3'
 import { routeType } from '@/types/route'
 import { notify } from '@kyvg/vue3-notification'

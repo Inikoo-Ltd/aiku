@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
@@ -397,7 +397,7 @@ function answer(answerValue: "accepted" | "rejected" | "adjusted") {
 				</p>
 				<label class="block space-y-1">
 					<span class="text-xs text-gray-500">{{ dialog === "ask" && !appliesAtOnce ? ctrans("Price the supplier asks") : ctrans("Price for this line") }} ({{ costLabel }}<template v-if="item.net_currency">, {{ item.net_currency }}</template>) <span v-if="dialog !== 'accept'" class="text-red-500">*</span></span>
-					<InputNumber v-model="form.price" @input="(event: InputNumberInputEvent) => (form.price = typeof event.value === 'number' ? event.value : null)" :min="0" v-bind="locale.unitCostInputOptions(item.net_currency)" :class="fieldFocusClass" fluid />
+					<InputNumber v-model="form.price" :min="0" v-bind="locale.unitCostInputOptions(item.net_currency)" :class="fieldFocusClass" fluid />
 				</label>
 				<label v-if="dialog === 'ask' && appliesAtOnce && item.can_update_supplier_cost" class="flex cursor-pointer select-none items-center gap-2 text-xs text-gray-600">
 					<Checkbox v-model="alsoUpdateSupplierCost" binary size="small" />

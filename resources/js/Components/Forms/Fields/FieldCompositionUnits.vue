@@ -9,7 +9,7 @@
  * when somebody says the implied ones are wrong.
  */
 import { ref } from "vue"
-import { InputNumber } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faRobot, faSave as falSave } from "@fal"
