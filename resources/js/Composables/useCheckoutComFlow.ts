@@ -16,6 +16,7 @@ export function useCheckoutCom(checkoutComData: CheckoutComFlow, otherOptions?: 
   isChangeLabelToSaved?: boolean
 }) {
   const isLoading = ref(false)
+  const hasFormFailed = ref(false)
 
   const selectedTranslation = {...CheckoutTranslations}
   if (otherOptions?.isChangeLabelToSaved) {
@@ -58,6 +59,7 @@ export function useCheckoutCom(checkoutComData: CheckoutComFlow, otherOptions?: 
       flowComponent.mount(`#${containerId}`)
     } catch (error) {
       console.error("Error initializing Checkout.com:", error)
+      hasFormFailed.value = true
     } finally {
       isLoading.value = false
     }
@@ -65,6 +67,7 @@ export function useCheckoutCom(checkoutComData: CheckoutComFlow, otherOptions?: 
 
   return {
     isLoading,
+    hasFormFailed,
     initializeCheckout
   }
 }

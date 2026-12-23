@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CheckoutComSandboxTestCard from "@/Components/Retina/CheckoutComSandboxTestCard.vue"
+import CheckoutComFormError from "@/Components/Retina/CheckoutComFormError.vue"
 import { onMounted } from "vue"
 import { useCheckoutCom } from "@/Composables/useCheckoutComFlow"
 import { faCheckCircle } from "@fas"
@@ -25,7 +26,7 @@ interface PagePropsWithFlash extends InertiaPageProps {
 }
 
 const page = usePage<PagePropsWithFlash>()
-const { isLoading, initializeCheckout } = useCheckoutCom(props.checkout_com_data, {
+const { isLoading, hasFormFailed, initializeCheckout } = useCheckoutCom(props.checkout_com_data, {
     isChangeLabelToSaved: true
 })
 onMounted(() => {
@@ -43,6 +44,7 @@ onMounted(() => {
 
         <div class="mx-auto mt-6 relative w-full max-w-xl min-h-[200px]">
             <CheckoutComSandboxTestCard :environment="props.checkout_com_data?.environment" />
+            <CheckoutComFormError v-if="hasFormFailed" />
             <div id="flow-container" class="w-full" />
             <div v-show="isLoading" class="pointer-events-none absolute top-0 h-full w-full z-10">
                 <div class="w-full min-h-[200px] h-full skeleton">

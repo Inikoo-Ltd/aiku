@@ -8521,6 +8521,7 @@
     "Recipient": "Címzett",
     "Sort code": "Sort code",
     "Payment still processing": "A fizetés feldolgozása még folyamatban van",
+    "The card form could not load. Check your internet connection, or turn off your ad blocker for this page, and try again.": "A kártyaűrlapot nem sikerült betölteni. Ellenőrizze az internetkapcsolatát, vagy kapcsolja ki a hirdetésblokkolót ezen az oldalon, és próbálja újra.",
     "Your order will be submitted automatically once the payment is confirmed.": "Rendelését a fizetés megerősítése után automatikusan leadjuk.",
     "Pastpay fee": "Pastpay díj",
     "Pastpay payment selected.": "A Pastpay fizetés kiválasztva.",

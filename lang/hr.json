@@ -8531,6 +8531,7 @@
     "Recipient": "Primatelj",
     "Sort code": "Sort code",
     "Payment still processing": "Plaćanje se još obrađuje",
+    "The card form could not load. Check your internet connection, or turn off your ad blocker for this page, and try again.": "Obrazac za karticu nije se mogao učitati. Provjerite internetsku vezu ili isključite blokator oglasa za ovu stranicu i pokušajte ponovno.",
     "Your order will be submitted automatically once the payment is confirmed.": "Vaša će narudžba biti automatski predana čim se plaćanje potvrdi.",
     "Pastpay payment selected.": "Odabrano plaćanje: Pastpay.",
     "You will be redirected to Pastpay to complete your payment.": "Preusmjerit ćemo vas na Pastpay kako biste dovršili plaćanje.",

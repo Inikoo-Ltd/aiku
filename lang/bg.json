@@ -8959,6 +8959,7 @@
     "Recipient": "Получател",
     "Sort code": "Sort code (банков код)",
     "Payment still processing": "Плащането все още се обработва",
+    "The card form could not load. Check your internet connection, or turn off your ad blocker for this page, and try again.": "Формулярът за карта не можа да се зареди. Проверете интернет връзката си или изключете блокера на реклами за тази страница и опитайте отново.",
     "Your order will be submitted automatically once the payment is confirmed.": "Поръчката ви ще бъде подадена автоматично, след като плащането бъде потвърдено.",
     "Follow on from a previous order": "Допълва предишна поръчка",
     "Follow on": "Допълнение",

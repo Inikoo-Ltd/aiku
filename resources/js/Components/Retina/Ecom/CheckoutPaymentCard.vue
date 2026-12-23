@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CheckoutComSandboxTestCard from "@/Components/Retina/CheckoutComSandboxTestCard.vue"
+import CheckoutComFormError from "@/Components/Retina/CheckoutComFormError.vue"
 import { onMounted, onUnmounted, ref, inject, watch } from "vue"
 import { isCardPaymentInFlight } from "@/Composables/useCheckoutComFlow"
 import { loadCheckoutWebComponents } from '@checkout.com/checkout-web-components';
@@ -50,6 +51,7 @@ const layout = inject('layout', retinaLayoutStructure)
 const currencyCode = props.currency_code || layout.iris?.currency?.code
 
 const isLoading = ref(true)
+const hasFormFailed = ref(false)
 const isLoadingAfterSuccess = ref(false)
 const MAX_RETRIES = 24;
 const retryCount = ref(0);
@@ -126,36 +128,42 @@ onMounted(async () => {
         return
     }
 
-    const checkout = await loadCheckoutWebComponents({
-        paymentSession: props.data?.data,
-        publicKey: props.data.public_key,
-        environment: props.data.environment,
-        locale: layout?.iris?.website_i18n?.current_language?.code,
-        onReady: () => {
-        },
-    
-        onPaymentCompleted: (_component, paymentResponse) => {
-            paymentResponseId.value = paymentResponse.id
-            hitWebhookAfterSuccess(paymentResponse.id)
-        },
-    
-        onChange: (component) => {
-        },
-        onError: (component, error) => {
-            console.error("onError error:", error)
-            console.error("onError component:", component)
-        },
-        appearance: {
-            colorAction: 'rgb(15, 22, 38)',
-        },
-        translations: CheckoutTranslations
-    })
-    
-    const flowComponent = checkout.create('flow');
-    flowComponent.mount('#flow-container');
-    setTimeout(() => {
+    try {
+        const checkout = await loadCheckoutWebComponents({
+            paymentSession: props.data?.data,
+            publicKey: props.data.public_key,
+            environment: props.data.environment,
+            locale: layout?.iris?.website_i18n?.current_language?.code,
+            onReady: () => {
+            },
+
+            onPaymentCompleted: (_component, paymentResponse) => {
+                paymentResponseId.value = paymentResponse.id
+                hitWebhookAfterSuccess(paymentResponse.id)
+            },
+
+            onChange: (component) => {
+            },
+            onError: (component, error) => {
+                console.error("onError error:", error)
+                console.error("onError component:", component)
+            },
+            appearance: {
+                colorAction: 'rgb(15, 22, 38)',
+            },
+            translations: CheckoutTranslations
+        })
+
+        const flowComponent = checkout.create('flow');
+        flowComponent.mount('#flow-container');
+        setTimeout(() => {
+            isLoading.value = false
+        }, 2000)
+    } catch (error) {
+        console.error("Checkout.com card form failed to load:", error)
         isLoading.value = false
-    }, 2000)
+        hasFormFailed.value = true
+    }
 })
 
 const isRecentlyCopied = ref(false)
@@ -187,6 +195,7 @@ const onClickCopy = (textToCopy: string) => {
                     {{ ctrans("Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.") }}
                 </div>
                 <CheckoutComSandboxTestCard :environment="props.data?.environment" />
+                <CheckoutComFormError v-if="hasFormFailed" />
                 <div xv-show="!isLoading" id="flow-container" class="xabsolute w-full xborder-b border-gray-300" />
                 <div v-show="isLoading" class="pointer-events-none absolute top-0 h-full w-full z-10">
                     <div class="w-full min-h-[200px] h-full xmd:h-[511px] skeleton" xclass="isLoading ? 'skeleton' : ''">

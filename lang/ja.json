@@ -151,6 +151,7 @@
     "Talking": "発言中",
     "The message was not sent. Try again.": "メッセージを送信できませんでした。もう一度お試しください。",
     "Try again": "再試行",
+    "The card form could not load. Check your internet connection, or turn off your ad blocker for this page, and try again.": "カード入力フォームを読み込めませんでした。インターネット接続を確認するか、このページの広告ブロッカーをオフにして、もう一度お試しください。",
     "Turn camera off": "カメラをオフ",
     "Unmute": "ミュート解除",
     "Unpin :name": ":nameのピン留めを解除",
