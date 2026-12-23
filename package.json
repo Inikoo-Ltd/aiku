@@ -143,7 +143,6 @@
         "pusher-js": "^8.4.0-rc2",
         "qrcode.vue": "^3.4.1",
         "qs": "^6.11.1",
-        "splitpanes": "^3.1.5",
         "string-to-color": "^2.2.2",
         "swiper": "^14.1.0",
         "ulid": "^3.0.2",
