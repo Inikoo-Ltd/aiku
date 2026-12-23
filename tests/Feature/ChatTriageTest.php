@@ -649,6 +649,73 @@ test('an email out of hours is answered only when a person wrote it, once a day 
     outOfHoursTestCleanUp($schedule, [$person, $sameAddress, $outOfOffice, $newsletter, $generated, $noReply]);
 });
 
+test('a customer who got the ordinary closed reply before the holiday still gets the holiday reply, once (HELP-5386)', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    fakeActionJobs(\App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects::class, TranslateChatMessage::class, \App\Actions\Comms\Mailbox\SendChatMessageByGmail::class);
+    config(['askbot-laravel.openai_api_key' => 'test-key']);
+    \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([])]);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-23 19:00', 'Europe/London'));
+
+    $reply    = \App\Actions\Chat\ChatSession\SendOutOfHoursReply::make();
+    $answered = fn (ChatSession $session) => $reply->handle($session, $session->messages()->where('sender_type', ChatSenderTypeEnum::GUEST)->latest('id')->first());
+    $replies  = fn (ChatSession $session) => $session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->oldest('id')->pluck('message_text')->all();
+    $write    = function (string $address, string $text) {
+        $session = noiseTestEmailSession($this->shop->fresh(), $address, 'Soap', $text);
+        $session->update(['noise_verdict' => \App\Enums\CRM\Livechat\ChatNoiseVerdictEnum::GENUINE->value]);
+
+        return $session;
+    };
+
+    $address  = 'holiday.person.'.Str::lower(Str::random(8)).'@example.com';
+    $other    = 'holiday.other.'.Str::lower(Str::random(8)).'@example.com';
+    $thread   = $write($address, 'Soap in?');
+    $previous = $write($other, 'Wax in?');
+
+    expect($answered($thread))->toBeTrue()
+        ->and($answered($previous))->toBeTrue();
+
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-24 11:30', 'Europe/London'));
+    $settings = $this->shop->fresh()->settings ?? [];
+    data_set($settings, $reply::HOLIDAY_SETTING, [
+        'message' => 'Closed for the holidays.',
+        'from'    => now()->subMinutes(30)->toISOString(),
+        'until'   => now()->addDays(10)->toISOString(),
+    ]);
+    $this->shop->update(['settings' => $settings]);
+
+    $newThread = $write($other, 'Oil in?');
+    $website   = ChatSession::create([
+        'ulid'                    => (string) Str::ulid(),
+        'status'                  => ChatSessionStatusEnum::WAITING,
+        'channel'                 => ChatChannelEnum::WEBSITE,
+        'shop_id'                 => $this->shop->id,
+        'last_visitor_message_at' => now(),
+        'metadata'                => [$reply::SENT_KEY => now()->subHours(16)->toISOString()],
+    ]);
+
+    expect($reply->handle($website))->toBeTrue()
+        ->and($replies($website))->toBe(['Closed for the holidays.'])
+        ->and($reply->handle($website->fresh()))->toBeFalse();
+
+    expect($answered($thread->fresh()))->toBeTrue()
+        ->and($replies($thread))->toHaveCount(2)
+        ->and($replies($thread)[1])->toBe('Closed for the holidays.')
+        ->and($answered($newThread))->toBeTrue()
+        ->and($replies($newThread))->toBe(['Closed for the holidays.']);
+
+    $sameDay = $write($other, 'And wicks?');
+    expect($answered($sameDay))->toBeFalse();
+
+    \Illuminate\Support\Carbon::setTestNow(now()->addDays(2));
+    expect($answered($thread->fresh()))->toBeFalse()
+        ->and($replies($thread))->toHaveCount(2);
+
+    data_forget($settings, $reply::HOLIDAY_SETTING);
+    $this->shop->update(['settings' => $settings]);
+    outOfHoursTestCleanUp($schedule, [$thread, $previous, $newThread, $website, $sameDay]);
+});
+
 test('website chat out of hours is answered in the conversation, but not after the offline form', function () {
     config(['chat.out_of_hours_reply' => true]);
     fakeActionJobs(\App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects::class, TranslateChatMessage::class);

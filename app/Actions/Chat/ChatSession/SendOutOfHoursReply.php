@@ -40,7 +40,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  *
  * Once per wait: nothing more is sent until an agent has answered, so a customer who writes
  * five messages overnight gets one reply, and one who comes back next week gets another. Email
- * is once per conversation: a thread already told we were closed is never told again. An
+ * is once per conversation: a thread already told we were closed is never told again. A holiday
+ * reply starts afresh: what was sent before its period began does not count. An
  * agent who answered within the hour is taken to be still there, past closing or not. The
  * same fixed words every time, sent as the system, never written by a model. Unique per
  * conversation, so a burst of messages cannot race into several replies.
@@ -102,6 +103,7 @@ class SendOutOfHoursReply implements ShouldBeUnique
 
         $byEmail    = $chatSession instanceof ChatSession && $chatSession->channel === ChatChannelEnum::EMAIL;
         $replied    = $byEmail ? data_get($chatSession->metadata, self::SENT_KEY) !== null : $this->alreadyThisWait($chatSession, self::SENT_KEY);
+        $replied    = $replied && !$this->repliedBeforeHoliday($chatSession);
         $claimAsked = $this->alreadyThisWait($chatSession, self::CLAIM_KEY);
 
         if ($replied && $claimAsked) {
@@ -256,10 +258,14 @@ class SendOutOfHoursReply implements ShouldBeUnique
 
     /**
      * The one automatic email an address may get today, whichever conversation takes it first.
+     * A holiday reply is counted apart, so the ordinary closed reply of the evening before does
+     * not use it up.
      */
     public static function takeTodaysEmailTo(ChatSession $chatSession): bool
     {
-        return Cache::add('chat-out-of-hours-email:'.sha1(strtolower(trim((string) data_get($chatSession->metadata, 'email_from')))), true, now()->addDay());
+        $kind = self::holidayEndsAt($chatSession->shop) ? 'chat-holiday-email:' : 'chat-out-of-hours-email:';
+
+        return Cache::add($kind.sha1(strtolower(trim((string) data_get($chatSession->metadata, 'email_from')))), true, now()->addDay());
     }
 
     /**
@@ -316,6 +322,16 @@ class SendOutOfHoursReply implements ShouldBeUnique
         }
 
         return !$this->lastAgentMessageAt($chatSession)?->gt(Carbon::parse($at));
+    }
+
+    private function repliedBeforeHoliday(ChatSession|MetaChatSession $chatSession): bool
+    {
+        $shop      = $chatSession->shop;
+        $repliedAt = data_get($chatSession->metadata, self::SENT_KEY);
+
+        return $repliedAt
+            && self::holidayEndsAt($shop)
+            && Carbon::parse($repliedAt)->lt(Carbon::parse(data_get($shop->settings, self::HOLIDAY_SETTING.'.from')));
     }
 
     /**
