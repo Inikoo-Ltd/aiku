@@ -58,9 +58,10 @@ trait WithAIGateway
         return 'openai/'.$model;
     }
 
-    public function aiRequest(?string $openAiApiKey = null): PendingRequest
+    public function aiRequest(?string $openAiApiKey = null, ?PendingRequest $request = null): PendingRequest
     {
-        return Http::baseUrl($this->aiBaseUrl())
+        return ($request ?? Http::createPendingRequest())
+            ->baseUrl($this->aiBaseUrl())
             ->withToken((string) $this->aiApiKey($openAiApiKey))
             ->withHeaders(['X-Title' => 'Aiku'])
             ->withMiddleware($this->aiUsageMiddleware());

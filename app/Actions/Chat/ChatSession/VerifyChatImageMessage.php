@@ -18,10 +18,16 @@ use App\Events\BroadcastRealtimeChat;
 use App\Http\Resources\CRM\Livechat\ChatMessageResource;
 use App\Models\Chat\ChatAgent;
 use App\Models\Chat\ChatMessage;
+use App\Models\Helpers\Media;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 class VerifyChatImageMessage
 {
@@ -34,6 +40,10 @@ class VerifyChatImageMessage
     public const string MODEL = 'anthropic/claude-opus-5.5';
 
     public const int TIMEOUT_SECONDS = 60;
+
+    public const int CONCURRENT_CHECKS = 10;
+
+    public const int SMALLEST_PHOTO_SIDE = 400;
 
     private const int NOT_AI_GENERATED_CONFIDENCE_THRESHOLD = 70;
 
@@ -48,9 +58,16 @@ class VerifyChatImageMessage
             ]);
         }
 
-        $verification = $this->askIsImageAiGenerated(
-            GetPictureSources::run($chatMessage->attachment->getImage()->resize(1600, 0))['original']
-        );
+        $photos       = $this->photosToVerify($chatMessage);
+        $verification = collect($this->askWhichImagesAreAiGenerated(
+            $photos->map(fn (Media $photo) => GetPictureSources::run($photo->getImage()->resize(1600, 0))['original'])->all()
+        ))
+            ->map(fn (array $answer, int $index) => $photos->count() === 1 ? $answer : [
+                ...$answer,
+                'reasoning' => ($photos[$index]->name ?: $photos[$index]->file_name).': '.$answer['reasoning'],
+            ])
+            ->sortBy(fn (array $answer) => $answer['is_ai_generated'] ? -$answer['confidence'] : $answer['confidence'])
+            ->first();
 
         $isAiGenerated = $verification['is_ai_generated']
             || $verification['confidence'] < self::NOT_AI_GENERATED_CONFIDENCE_THRESHOLD;
@@ -63,6 +80,7 @@ class VerifyChatImageMessage
                     'model_verdict' => $verification['is_ai_generated'],
                     'confidence' => $verification['confidence'],
                     'reasoning' => $verification['reasoning'],
+                    'photos_checked' => $photos->count(),
                     'verified_at' => now()->toIso8601String(),
                 ],
             ]),
@@ -76,11 +94,28 @@ class VerifyChatImageMessage
     }
 
     /**
-     * @return array{is_ai_generated: bool, confidence: int, reasoning: string}
+     * @return Collection<int, Media>
+     */
+    private function photosToVerify(ChatMessage $chatMessage): Collection
+    {
+        $photos = $chatMessage->attachedFiles()
+            ->filter(fn (Media $file) => str_starts_with((string) $file->mime_type, 'image/')
+                && $file->mime_type !== 'image/svg+xml'
+                && ($file->width === null || min($file->width, $file->height) >= self::SMALLEST_PHOTO_SIDE))
+            ->unique(fn (Media $file) => $file->checksum ?: $file->id)
+            ->values();
+
+        return $photos->isEmpty() ? collect([$chatMessage->attachment]) : $photos;
+    }
+
+    /**
+     * @param array<int, string> $imageUrls
+     *
+     * @return array<int, array{is_ai_generated: bool, confidence: int, reasoning: string}>
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    protected function askIsImageAiGenerated(string $imageUrl): array
+    protected function askWhichImagesAreAiGenerated(array $imageUrls): array
     {
         $instructions =
             'You are an image forensics assistant. Analyse the given image and judge whether AI tooling ' .
@@ -103,33 +138,50 @@ class VerifyChatImageMessage
             '{"is_ai_generated": true|false, "confidence": 0-100, "reasoning": "one concise sentence ' .
             'naming which part (if any) looks AI-made"}.';
 
-        $response = $this->aiRequest()
-            ->timeout(self::TIMEOUT_SECONDS)
-            ->post('chat/completions', [
-                'model'           => $this->aiModel(self::MODEL),
-                'messages'        => [
-                    ['role' => 'system', 'content' => $instructions],
-                    ['role' => 'user', 'content' => [
-                        [
-                            'type' => 'text',
-                            'text' => 'Did AI tooling play any part in producing this image (fully generated, or a real photo/' .
-                                'screenshot composited with AI-made elements)? Respond with the JSON object described in ' .
-                                'your instructions.',
-                        ],
-                        ['type' => 'image_url', 'image_url' => ['url' => $imageUrl]],
-                    ]],
-                ],
-                'response_format' => ['type' => 'json_schema', 'json_schema' => ['name' => 'chat_image_check', 'strict' => true, 'schema' => [
-                    'type'                 => 'object',
-                    'properties'           => [
-                        'is_ai_generated' => ['type' => 'boolean'],
-                        'confidence'      => ['type' => 'integer'],
-                        'reasoning'       => ['type' => 'string'],
+        $responses = Http::pool(fn (Pool $pool) => array_map(
+            fn (string $imageUrl) => $this->aiRequest(request: $pool->newRequest())
+                ->timeout(self::TIMEOUT_SECONDS)
+                ->post('chat/completions', [
+                    'model'           => $this->aiModel(self::MODEL),
+                    'messages'        => [
+                        ['role' => 'system', 'content' => $instructions],
+                        ['role' => 'user', 'content' => [
+                            [
+                                'type' => 'text',
+                                'text' => 'Did AI tooling play any part in producing this image (fully generated, or a real photo/' .
+                                    'screenshot composited with AI-made elements)? Respond with the JSON object described in ' .
+                                    'your instructions.',
+                            ],
+                            ['type' => 'image_url', 'image_url' => ['url' => $imageUrl]],
+                        ]],
                     ],
-                    'required'             => ['is_ai_generated', 'confidence', 'reasoning'],
-                    'additionalProperties' => false,
-                ]]],
-            ]);
+                    'response_format' => ['type' => 'json_schema', 'json_schema' => ['name' => 'chat_image_check', 'strict' => true, 'schema' => [
+                        'type'                 => 'object',
+                        'properties'           => [
+                            'is_ai_generated' => ['type' => 'boolean'],
+                            'confidence'      => ['type' => 'integer'],
+                            'reasoning'       => ['type' => 'string'],
+                        ],
+                        'required'             => ['is_ai_generated', 'confidence', 'reasoning'],
+                        'additionalProperties' => false,
+                    ]]],
+                ]),
+            $imageUrls
+        ), self::CONCURRENT_CHECKS);
+
+        return array_map($this->readVerdict(...), $responses);
+    }
+
+    /**
+     * @return array{is_ai_generated: bool, confidence: int, reasoning: string}
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function readVerdict(Response|Throwable $response): array
+    {
+        if ($response instanceof Throwable) {
+            throw $response;
+        }
 
         $this->guardAICreditResponse($response);
         $response->throw();

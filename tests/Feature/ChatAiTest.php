@@ -2492,3 +2492,58 @@ test('the chat photo check asks Claude once with the photo, saves its verdict, a
         ->and($sent[6]['model'])->toBe('anthropic/claude-haiku-5.5')
         ->and($sent[6]['messages'][1]['content'][1])->toBe(['type' => 'image_url', 'image_url' => ['url' => 'data:image/png;base64,'.base64_encode($upload->getContent())]]);
 });
+
+test('the chat photo check asks about every photo of the message, skips small logos and repeats, and one AI-made photo marks the message', function () {
+    config(['services.openrouter.api_key' => 'test-key']);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastRealtimeChat::class]);
+
+    $session = noiseTestEmailSession($this->shop, 'ai.photos.'.Str::lower(Str::random(8)).'@example.com', 'Photos', 'See the photos');
+    $message = function (array $pictures) use ($session) {
+        $message = ChatMessage::create(['chat_session_id' => $session->id, 'message_type' => ChatMessageTypeEnum::IMAGE, 'sender_type' => ChatSenderTypeEnum::GUEST, 'message_text' => 'photos']);
+        $stored  = [];
+        foreach ($pictures as $name => [$width, $height]) {
+            $file     = \Illuminate\Http\UploadedFile::fake()->image($name, $width, $height);
+            $stored[] = \App\Actions\Helpers\Media\StoreMediaFromFile::run($message, ['path' => $file->getPathName(), 'originalName' => $name, 'extension' => 'png', 'checksum' => md5($message->id.'-'.$width.'x'.$height)], 'chat_images', 'image');
+        }
+        $message->update(['media_id' => $stored[0]->id]);
+
+        return [$message->refresh(), $stored];
+    };
+    $verdicts = [];
+    \Illuminate\Support\Facades\Http::fake(['openrouter.ai/api/v1/chat/completions' => function (\Illuminate\Http\Client\Request $request) use (&$verdicts) {
+        $source = base64_decode(strtr(basename((string) parse_url($request->data()['messages'][1]['content'][1]['image_url']['url'], PHP_URL_PATH)), '-_', '+/'));
+        [$isAi, $confidence] = $verdicts[basename($source)];
+
+        return \Illuminate\Support\Facades\Http::response(['choices' => [['message' => ['content' => is_int($confidence) ? json_encode(['is_ai_generated' => $isAi, 'confidence' => $confidence, 'reasoning' => 'about '.basename($source)]) : 'cannot say']]]]);
+    }]);
+    $check  = \App\Actions\Chat\ChatSession\VerifyChatImageMessage::make();
+    $asked  = fn () => \Illuminate\Support\Facades\Http::recorded()->count();
+    $photos = ['logo.png' => [150, 60], 'one.png' => [600, 500], 'two.png' => [500, 700], 'two again.png' => [500, 700], 'three.png' => [800, 450]];
+
+    [$clean, $files] = $message($photos);
+    $verdicts = [$files[1]->file_name => [false, 90], $files[2]->file_name => [false, 75], $files[4]->file_name => [false, 88]];
+    $clean    = $check->handle($clean);
+    expect($asked())->toBe(3)
+        ->and($clean->is_ai_generated)->toBeFalse()
+        ->and($clean->metadata['ai_verification']['photos_checked'])->toBe(3)
+        ->and($clean->metadata['ai_verification']['confidence'])->toBe(75)
+        ->and($clean->metadata['ai_verification']['reasoning'])->toBe('two.png: about '.$files[2]->file_name);
+
+    [$mixed, $files] = $message($photos);
+    $verdicts = [$files[1]->file_name => [false, 40], $files[2]->file_name => [false, 90], $files[4]->file_name => [true, 85]];
+    $mixed    = $check->handle($mixed);
+    expect($asked())->toBe(6)
+        ->and($mixed->is_ai_generated)->toBeTrue()
+        ->and($mixed->metadata['ai_verification']['reasoning'])->toBe('three.png: about '.$files[4]->file_name);
+
+    [$unread, $files] = $message($photos);
+    $verdicts = [$files[1]->file_name => [false, 90], $files[2]->file_name => [false, null], $files[4]->file_name => [false, 90]];
+    expect(fn () => $check->handle($unread))->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and($unread->refresh()->is_validated)->toBeNull();
+
+    [$small, $files] = $message(['logo.png' => [150, 60], 'icon.png' => [90, 90]]);
+    $verdicts = [$files[0]->file_name => [false, 80]];
+    expect($check->handle($small)->is_ai_generated)->toBeFalse()
+        ->and($small->refresh()->metadata['ai_verification']['reasoning'])->toBe('about '.$files[0]->file_name)
+        ->and($asked())->toBe(10);
+});
