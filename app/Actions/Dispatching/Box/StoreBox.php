@@ -9,6 +9,7 @@
 
 namespace App\Actions\Dispatching\Box;
 
+use App\Actions\Dispatching\Box\UI\BoxFormFields;
 use App\Actions\Traits\Authorisations\WithOrganisationDispatchingEditAuthorisation;
 use App\Actions\OrgAction;
 use App\Models\Dispatching\Box;
@@ -42,6 +43,11 @@ class StoreBox extends OrgAction
             'height' => ['required', 'integer', 'min:1', 'max:300'],
             'stock'  => ['sometimes', 'integer', 'min:0'],
         ];
+    }
+
+    public function getValidationAttributes(): array
+    {
+        return BoxFormFields::validationAttributes();
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): Box

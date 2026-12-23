@@ -1524,6 +1524,21 @@ test('UI index, create, edit and delete box', function () {
     expect(Box::find($box->id))->toBeNull();
 });
 
+test('box errors name the fields as the form shows them', function () {
+    post(route('grp.models.org.boxes.store', [$this->organisation->id]), ['name' => 'Box', 'height' => 301])->assertSessionHasErrors([
+        'width'  => 'The length field is required.',
+        'depth'  => 'The width field is required.',
+        'height' => 'The height must not be greater than 300.',
+    ]);
+
+    $box = StoreBox::make()->action($this->organisation, ['name' => 'Box '.Str::random(6), 'width' => 47, 'depth' => 32, 'height' => 31]);
+
+    patch(route('grp.models.org.boxes.update', [$this->organisation->id, $box->id]), ['width' => 0, 'depth' => ''])->assertSessionHasErrors([
+        'width' => 'The length must be at least 1.',
+        'depth' => 'The width field is required.',
+    ]);
+});
+
 test('trolley crud and json and showcase', function () {
     $trolley = StoreTrolley::make()->handle($this->warehouse, ['name' => 'trolley_'.Str::random(4)]);
     expect($trolley)->toBeInstanceOf(Trolley::class);
