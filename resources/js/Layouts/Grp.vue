@@ -51,9 +51,9 @@ import MaintenanceNotice from "@/Components/Utils/MaintenanceNotice.vue"
 import { useMediaQuery, useWindowSize } from "@vueuse/core"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag } from "@fal"
+import { faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag, faUserFriends } from "@fal"
 
-library.add(faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag)
+library.add(faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag, faUserFriends)
 
 
 import "@/Composables/Icon/ImportGrpFalIcon"
@@ -273,6 +273,16 @@ const checkScreenType = () => {
     else screenType.value = "desktop"
 }
 provide("screenType", screenType)
+
+const hasRightPanel = computed(() => Object.values(layout.rightSidebar).some((panel) => panel.show))
+const isRightDrawerOpen = ref(false)
+const showRightSideBar = computed(() => hasRightPanel.value && (isDesktop.value || isRightDrawerOpen.value))
+const rightDrawerLabel = computed(() => (layout.leave_covers.length ? ctrans("Covering for") : ctrans("Active Users")))
+const openRightDrawer = () => {
+    layout.rightSidebar.leaveCovers.show = layout.leave_covers.length > 0
+    isRightDrawerOpen.value = true
+}
+watch(isDesktop, () => (isRightDrawerOpen.value = false))
 provide("isEmbedded", isEmbedded)
 
 onMounted(() => {
@@ -318,7 +328,7 @@ const safeTheme = computed(() => {
         id="grp_app"
         class="bg-white relative min-h-screen transition-all duration-200 ease-in-out"
         :class="[
-			Object.values(layout.rightSidebar).some((value) => value.show) ? 'w-[80%]' : 'mr-0',
+			hasRightPanel ? 'lg:w-[80%]' : 'mr-0',
 		]">
         <TopBar
             @sidebarOpen="(value: boolean) => sidebarOpen = value"
@@ -395,14 +405,19 @@ const safeTheme = computed(() => {
 
         <!-- Sidebar: Right -->
         <Teleport to="body">
-            <RightSideBar
-                v-if="Object.values(layout.rightSidebar).some((value) => value.show)"
-                class="fixed top-[2.7rem] transition-all duration-200 ease-in-out"
-                :class="[
-                    Object.values(layout.rightSidebar).some((value) => value.show)
-                        ? (layout.messagingSidebar.show ? 'right-0 md:right-56' : 'right-0 md:right-12') + ' lg:w-[30%] xl:w-[20%]'
-                        : '-right-44',
-                ]" />
+            <button
+                v-if="(hasRightPanel || layout.leave_covers.length) && !showRightSideBar && !isVerbaRoute"
+                type="button"
+                data-track="action:open_right_sidebar"
+                class="fixed top-1/4 z-20 flex h-[44px] items-center gap-x-1 rounded-l-lg border border-r-0 border-amber-300 bg-amber-50 px-2 text-xs font-semibold tabular-nums text-amber-800 shadow-md lg:hidden"
+                :class="layout.messagingSidebar.show ? 'right-6 md:right-56' : 'right-6 md:right-12'"
+                :aria-label="rightDrawerLabel"
+                @click="openRightDrawer">
+                <FontAwesomeIcon icon="fal fa-user-friends" fixed-width aria-hidden="true" />
+                <span v-if="layout.leave_covers.length">{{ layout.leave_covers.length }}</span>
+            </button>
+            <div v-if="showRightSideBar" class="fixed inset-0 z-[23] bg-gray-900/30 lg:hidden" aria-hidden="true" @click="isRightDrawerOpen = false" />
+            <RightSideBar v-if="showRightSideBar" @close="isRightDrawerOpen = false" />
         </Teleport>
         <Teleport to="body">
             <div>
