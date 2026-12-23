@@ -68,24 +68,30 @@ theming it would destroy what it says.
 When you touch a page, fix the hardcoded interactive colour you find on it rather than
 matching it. `grep -n "indigo-\|blue-600" <file>` is usually the whole audit.
 
-## Controls are PrimeVue components, not native elements
+## Controls are our own components, not new PrimeVue
 
-Build form controls and toggles from PrimeVue (v4, `primevue/*`) instead of plain HTML:
-`DatePicker` rather than `<input type="date">`, `SelectButton` rather than a row of
-hand-built `<button>`s, and likewise `Select`, `InputText`, `ToggleSwitch`, `Checkbox` and
-`Dialog`. A native input next to a PrimeVue one renders at a different size and height, and
-the page reads as stitched together.
+Raul, 22 Dec 2026: PrimeVue is being removed 100% (INI-771), because from version 5 it needs a
+paid licence. It stays installed at version 4 only until its last use is replaced.
+
+- Do not add new PrimeVue use where we have our own component. Reuse ours:
+  `@/Components/Elements/Buttons/Button.vue`, `@/Components/Utils/Modal.vue`, and in
+  `@/Components/Pure/`: `PureInput`, `PureInputNumber`, `PureTextarea`, `PureCheckbox`,
+  `PureRadio`, `Toggle`, `PureMultiselect`, `PureDatePicker`.
+- Where we have no replacement yet, use the PrimeVue 4 component, never a hand-styled native
+  control: it renders at a different size and height and the page reads as stitched together.
+- Leave PrimeVue on existing pages alone when you touch them. It is replaced one component at a
+  time across the whole app, not page by page.
+- Never install `primevue`, `@primevue/*`, `@primeuix/*` or `primeicons` at version 5 or
+  `@latest`, and never run `npm audit fix --force`.
 
 Before writing a new wrapper, reuse the existing ones:
 
-- `@/Components/Utils/SegmentedToggle.vue` is `SelectButton` in the organisation's theme
-  colour, with hover and pressed states and optional icons. Use it for Daily/Weekly style
-  switches.
+- `@/Components/Utils/SegmentedToggle.vue` is the Daily/Weekly style switch, in the
+  organisation's theme colour, with hover and pressed states and optional icons.
 - For a date range, copy the `DatePicker` setup in
   `@/Components/SalesAnalysis/SalesAnalysisReport.vue` (`dateModel`, `datePickerPt`,
   `fieldFocusClass`), which converts between the ISO strings the server sends and the `Date`
   the picker needs.
 
-Style PrimeVue through `pt` or scoped `:deep()` rules using the theme variables from the
-section above, never hardcoded colours. When you touch a file that still has hand-rolled
-controls, convert them.
+Style the PrimeVue that is left through `pt` or scoped `:deep()` rules using the theme variables
+from the section above, never hardcoded colours.
