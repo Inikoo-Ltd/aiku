@@ -18,9 +18,13 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class WorkplacesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
+    public function __construct(private readonly int $organisationId)
+    {
+    }
+
     public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Workplace|Builder
     {
-        return Workplace::query();
+        return Workplace::query()->where('organisation_id', $this->organisationId)->with('timezone');
     }
 
     /** @var Workplace $row */
@@ -30,9 +34,9 @@ class WorkplacesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHe
             $row->id,
             $row->slug,
             $row->name,
-            $row->type,
-            $row->timezone->name,
-            $row->location
+            $row->type->value,
+            $row->timezone?->name,
+            implode(', ', array_filter([$row->location[2] ?? null, $row->location[1] ?? null]))
         ];
     }
 

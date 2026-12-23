@@ -237,6 +237,29 @@ test('can delete workplace', function (Workplace $workplace) {
     expect(Workplace::find($workplace->id))->toBeNull();
 })->depends('can store workplace');
 
+test('workplaces export has one row per workplace of the organisation only', function () {
+    $workplaceData = fn (string $name) => ['name' => $name.' '.rand(100000, 999999), 'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ];
+
+    $workplace = StoreWorkplace::make()->action($this->organisation, $workplaceData('Export Workplace'));
+    $workplace->update(['timezone_id' => null, 'location' => ['GB', 'United Kingdom', 'Sheffield']]);
+
+    $otherOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code' => 'wx'.rand(1000, 9999),
+        'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+    ]);
+    $otherWorkplace = StoreWorkplace::make()->action($otherOrganisation, $workplaceData('Other Workplace'));
+
+    actingAs(createAdminGuest($this->group)->getUser());
+
+    $csv = get(route('grp.org.hr.workplaces.export', [$this->organisation->slug, 'type' => 'csv']))->assertOk()->getFile()->getContent();
+
+    expect($csv)->toContain('"'.$workplace->name.'","hq","","Sheffield, United Kingdom"')
+        ->not->toContain($otherWorkplace->name);
+
+    get(route('grp.org.hr.workplaces.export', [$this->organisation->slug, 'type' => 'xlsx']))->assertOk();
+});
+
 test('employees export has the employees of the organisation only', function () {
     $employeeData = fn (string $alias) => [
         ...Employee::factory()->definition(),

@@ -32,7 +32,7 @@ class ExportWorkplaces extends OrgAction
     {
         $type = $modelData['type'];
 
-        return $this->export(new WorkplacesExport(), 'workplaces', $type);
+        return $this->export(new WorkplacesExport($this->organisation->id), 'workplaces', $type);
     }
 
     public function rules(): array
