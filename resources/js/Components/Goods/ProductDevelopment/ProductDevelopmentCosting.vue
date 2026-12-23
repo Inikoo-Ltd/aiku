@@ -128,7 +128,7 @@ const trimmed = (value: number, digits: number) => Number(value.toFixed(digits))
 const quantityLabel = (line: CostLine) => smallUnits[line.unit] && line.quantity < 1
     ? `${trimmed(line.quantity * 1000, 3)} ${smallUnits[line.unit]}`
     : `${trimmed(line.quantity, 6)} ${unitLabels.value[line.unit] ?? line.unit}`
-const sizeLabel = (sku: Sku) => [sku.size.volume ? `${sku.size.volume} ml` : null, sku.size.weight ? `${sku.size.weight} g` : null].filter(Boolean).join(" · ")
+const sizes = (sku: Sku) => [sku.size.volume ? `${sku.size.volume} ml` : null, sku.size.weight ? `${sku.size.weight} g` : null].filter(Boolean)
 const lineName = (line: CostLine) => line.key === "ingredients" ? ctrans("Ingredients") : line.code ?? line.section ?? ""
 const labourLabel = (labour: Labour) => labour.minutes && labour.hourly_rate
     ? ctrans(":minutes min at :rate an hour", { minutes: trimmed(labour.minutes, 2), rate: price(labour.hourly_rate) })
@@ -318,19 +318,19 @@ function setApproval(approved: boolean) {
                 <table class="w-full text-sm">
                     <thead class="whitespace-nowrap bg-gray-50 text-left text-xs font-medium text-gray-500">
                         <tr>
-                            <th class="px-3 py-2 font-medium">{{ ctrans("SKU") }}</th>
-                            <th class="px-3 py-2 font-medium">{{ ctrans("Size") }}</th>
-                            <th v-for="group in groups" :key="group.key" class="px-3 py-2 text-right font-medium">{{ group.label }}</th>
-                            <th class="px-3 py-2 text-right font-medium">{{ ctrans("Labour") }}</th>
-                            <th class="px-3 py-2 text-right font-medium">{{ ctrans("Total cost") }}</th>
-                            <th class="px-3 py-2 text-right font-medium">{{ ctrans("Margin %") }}</th>
-                            <th class="px-3 py-2 text-right font-medium">{{ ctrans("Wholesale price") }}</th>
-                            <th class="px-3 py-2 text-right font-medium">{{ ctrans("RRP") }}</th>
+                            <th class="py-2 pl-3 pr-1.5 font-medium">{{ ctrans("SKU") }}</th>
+                            <th class="px-1.5 py-2 font-medium">{{ ctrans("Size") }}</th>
+                            <th v-for="group in groups" :key="group.key" class="px-1.5 py-2 text-right font-medium">{{ group.label }}</th>
+                            <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Labour") }}</th>
+                            <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Total cost") }}</th>
+                            <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Margin %") }}</th>
+                            <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Wholesale price") }}</th>
+                            <th class="sticky right-0 shadow-[inset_1px_0_0_#e5e7eb] bg-gray-50 px-1.5 py-2 text-right font-medium">{{ ctrans("RRP") }}</th>
                         </tr>
                     </thead>
                     <tbody v-for="sku in data.skus" :key="sku.id" class="border-t border-gray-100 align-top">
                         <tr>
-                            <td class="min-w-[14rem] px-3 py-2">
+                            <td class="min-w-[9.5rem] py-2 pl-3 pr-1.5">
                                 <button type="button" class="flex items-start gap-2 text-left" :aria-expanded="expanded.includes(sku.id)" data-track="action:costing-expand" @click="toggle(sku.id)">
                                     <FontAwesomeIcon :icon="faChevronDown" class="mt-1 text-xs text-gray-400 transition-transform" :class="expanded.includes(sku.id) ? '' : '-rotate-90'" fixed-width aria-hidden="true" />
                                     <span>
@@ -339,18 +339,18 @@ function setApproval(approved: boolean) {
                                     </span>
                                 </button>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2 text-gray-700">
-                                <template v-if="sizeLabel(sku)">{{ sizeLabel(sku) }}</template>
+                            <td class="whitespace-nowrap px-1.5 py-2 text-gray-700">
+                                <template v-if="sizes(sku).length"><span v-for="size in sizes(sku)" :key="size" class="block">{{ size }}</span></template>
                                 <span v-else class="block text-xs leading-5 text-red-600">{{ ctrans("Missing") }}</span>
                             </td>
-                            <td v-for="group in groups" :key="group.key" class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                            <td v-for="group in groups" :key="group.key" class="whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <template v-if="sku.costs[group.key].status">
                                     <span v-if="sku.costs[group.key].cost !== null" class="block text-gray-900">{{ cost(sku.costs[group.key].cost!) }}</span>
-                                    <span class="block text-xs" :class="[statuses[sku.costs[group.key].status!].text, sku.costs[group.key].cost === null ? 'leading-5' : '']">{{ sku.costs[group.key].status === 'missing' && sku.costs[group.key].cost !== null ? ctrans("Part missing") : statuses[sku.costs[group.key].status!].label }}</span>
+                                    <span class="block whitespace-normal text-xs" :class="[statuses[sku.costs[group.key].status!].text, sku.costs[group.key].cost === null ? 'leading-5' : '']">{{ sku.costs[group.key].status === 'missing' && sku.costs[group.key].cost !== null ? ctrans("Part missing") : statuses[sku.costs[group.key].status!].label }}</span>
                                 </template>
                                 <span v-else class="text-gray-400">—</span>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                            <td class="whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <div class="inline-flex items-start justify-end gap-1">
                                     <div>
                                         <span v-if="sku.labour.cost !== null" class="block text-gray-900">{{ cost(sku.labour.cost) }}</span>
@@ -361,15 +361,15 @@ function setApproval(approved: boolean) {
                                     </button>
                                 </div>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                            <td class="whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <template v-if="sku.total.cost">
                                     <span class="block font-semibold text-gray-900">{{ cost(sku.total.cost) }}</span>
                                     <span class="block text-xs" :class="statuses[sku.total.status].text">{{ statuses[sku.total.status].label }}</span>
                                 </template>
                                 <span v-else class="block text-xs leading-5" :class="statuses.missing.text">{{ statuses.missing.label }}</span>
-                                <span v-if="sku.approved_total !== null && cost(sku.approved_total) !== cost(sku.total.cost)" class="block text-xs text-gray-500">{{ ctrans("approved at :cost", { cost: cost(sku.approved_total) }) }}</span>
+                                <span v-if="sku.approved_total !== null && cost(sku.approved_total) !== cost(sku.total.cost)" class="block whitespace-normal text-xs text-gray-500">{{ ctrans("approved at :cost", { cost: cost(sku.approved_total) }) }}</span>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                            <td class="whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <div class="inline-flex items-start justify-end gap-1">
                                     <span v-if="sku.margin !== null" class="text-gray-900">{{ trimmed(sku.margin, 2) }}%</span>
                                     <span v-else class="text-xs leading-5 text-red-600">{{ ctrans("Missing") }}</span>
@@ -378,20 +378,21 @@ function setApproval(approved: boolean) {
                                     </button>
                                 </div>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                            <td class="whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <template v-if="sku.wholesale !== null">
                                     <span class="block text-gray-900">{{ price(sku.wholesale) }}</span>
+                                    <span class="block text-xs" :class="statuses[sku.total.status].text">{{ statuses[sku.total.status].label }}</span>
                                     <span v-if="secondPrice(sku.wholesale)" class="block text-xs text-gray-500">{{ secondPrice(sku.wholesale) }}</span>
                                 </template>
                                 <span v-else class="text-gray-400">—</span>
                             </td>
-                            <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
+                            <td class="sticky right-0 shadow-[inset_1px_0_0_#e5e7eb] bg-white whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <div class="inline-flex items-start justify-end gap-1">
                                     <div>
                                         <template v-if="sku.rrp.amount !== null">
                                             <span class="block text-gray-900">{{ price(sku.rrp.amount) }}</span>
+                                            <span class="block text-xs" :class="statuses[sku.total.status].text">{{ statuses[sku.total.status].label }}</span>
                                             <span v-if="secondPrice(sku.rrp.amount)" class="block text-xs text-gray-500">{{ secondPrice(sku.rrp.amount) }}</span>
-                                            <span v-if="sku.rrp.is_manual" class="block max-w-[12rem] whitespace-normal text-xs text-gray-500">{{ ctrans("Set by hand: :note", { note: sku.rrp.note ?? "" }) }}</span>
                                         </template>
                                         <span v-else class="text-gray-400">—</span>
                                     </div>
@@ -401,9 +402,12 @@ function setApproval(approved: boolean) {
                                 </div>
                             </td>
                         </tr>
+                        <tr v-if="sku.rrp.is_manual">
+                            <td colspan="10" class="px-3 pb-2 text-right text-xs text-gray-500"><span class="sticky right-3 inline-block max-w-[20rem]">{{ ctrans("RRP") }} · {{ ctrans("Set by hand: :note", { note: sku.rrp.note ?? "" }) }}</span></td>
+                        </tr>
                         <tr v-if="expanded.includes(sku.id)">
                             <td colspan="10" class="bg-gray-50 px-3 pb-4 pt-1">
-                                <div class="overflow-x-auto rounded-md border border-gray-200 bg-white">
+                                <div class="overflow-x-auto [contain:inline-size] rounded-md border border-gray-200 bg-white">
                                     <table class="w-full text-sm">
                                         <thead class="whitespace-nowrap text-left text-xs text-gray-500">
                                             <tr>
