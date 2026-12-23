@@ -26,11 +26,9 @@ interface Segment {
     key: string
     phase?: string
     phase_label?: string
-    awaiting_approval?: boolean
-    done_early?: boolean
     number: string
     label: string
-    state: string
+    state: "completed" | "skipped" | "done_early" | "in_progress" | "awaiting_approval" | "not_started" | "locked" | "cancelled" | "stopped"
     is_late: boolean
     due_at: string | null
     progress: { done: number, total: number, missing: number } | null
@@ -102,13 +100,16 @@ const barClass = (segment: Segment) => {
     if (segment.state === "completed" || segment.state === "skipped" || isReady(segment)) {
         return "bg-green-500"
     }
-    if (segment.state === "in_progress") {
-        return segment.is_late ? "bg-red-500" : "bg-amber-500"
+    if (segment.is_late) {
+        return "bg-red-500"
+    }
+    if (segment.state === "in_progress" || segment.state === "awaiting_approval") {
+        return "bg-amber-500"
     }
     if (segment.state === "cancelled") {
         return "bg-red-300"
     }
-    if (segment.done_early) {
+    if (segment.state === "done_early") {
         return "bg-green-300"
     }
 
@@ -170,37 +171,46 @@ const statusLine = (segment: Segment) => {
     if (segment.state === "skipped") {
         return ctrans("Skipped")
     }
-    if (segment.state === "in_progress" && segment.awaiting_approval) {
-        return segment.is_late ? ctrans("Awaiting approval, overdue") : ctrans("Awaiting approval")
+    if (segment.state === "awaiting_approval") {
+        return ctrans("Awaiting approval")
     }
-    if (segment.state === "pending") {
-        return segment.done_early ? ctrans("Done early") : ctrans("Locked")
+    if (segment.state === "done_early") {
+        return ctrans("Done early")
     }
-    if (segment.state === "in_progress" && segment.progress?.total) {
-        return ctrans(":done of :total", { done: String(segment.progress.done), total: String(segment.progress.total) })
+    if (segment.state === "locked") {
+        return ctrans("Locked")
     }
-    if (segment.due_at && !(props.canEditDates && segment.id)) {
-        return day(segment.due_at)
-    }
-    if (segment.state === "in_progress") {
-        return ctrans("In progress")
+    if (segment.state === "not_started") {
+        return ctrans("Not started")
     }
 
-    return ""
+    return isReady(segment) ? "" : ctrans("In progress")
+}
+
+const countLine = (segment: Segment) => segment.state === "in_progress" && segment.progress?.total
+    ? ctrans(":done of :total", { done: String(segment.progress.done), total: String(segment.progress.total) })
+    : ""
+
+const isOpen = (segment: Segment) => !["completed", "skipped", "cancelled", "stopped"].includes(segment.state)
+
+const dateLine = (segment: Segment) => {
+    const date = day(segment.due_at)
+
+    return segment.is_late ? ctrans("Overdue :date", { date }) : ctrans("Due :date", { date })
 }
 
 const statusClass = (segment: Segment) => {
-    if (segment.state === "completed" || isReady(segment) || segment.done_early) {
+    if (segment.state === "completed" || isReady(segment) || segment.state === "done_early") {
         return "text-green-700"
     }
-    if (segment.state === "in_progress") {
-        return segment.is_late ? "text-red-600" : "text-amber-700"
+    if (segment.state === "in_progress" || segment.state === "awaiting_approval") {
+        return "text-amber-700"
     }
     if (segment.state === "cancelled") {
         return "text-red-600"
     }
 
-    return "text-gray-400"
+    return "text-gray-500"
 }
 </script>
 
@@ -216,26 +226,31 @@ const statusClass = (segment: Segment) => {
             <li v-for="segment in segments" :key="segment.key" class="min-w-0">
                 <div class="h-1 rounded-full" :class="barClass(segment)" />
                 <div class="mt-2 text-xs tabular-nums text-gray-400">{{ segment.number }}</div>
-                <div class="truncate text-sm" :class="['pending', 'stopped'].includes(segment.state) ? 'text-gray-500' : 'font-medium text-gray-900'" v-tooltip="segment.label">
+                <div class="truncate text-sm" :class="['not_started', 'done_early', 'locked', 'stopped'].includes(segment.state) ? 'text-gray-500' : 'font-medium text-gray-900'" v-tooltip="segment.label">
                     {{ segment.label }}
+                </div>
+                <div v-if="statusLine(segment) || countLine(segment)" class="flex flex-wrap items-center gap-x-1 text-xs tabular-nums" :class="statusClass(segment)">
+                    <FontAwesomeIcon v-if="segment.state === 'locked'" icon="fal fa-lock" fixed-width aria-hidden="true" />
+                    <span v-if="statusLine(segment)">{{ statusLine(segment) }}</span>
+                    <span v-if="countLine(segment)" class="whitespace-nowrap">{{ countLine(segment) }}</span>
                 </div>
                 <template v-if="segment.components">
                     <div class="text-xs tabular-nums" :class="componentsClass(segment)">{{ componentsLine(segment) }}</div>
                     <div v-if="componentsDetail(segment)" class="truncate text-xs text-gray-500" v-tooltip="componentsDetail(segment)">{{ componentsDetail(segment) }}</div>
                 </template>
-                <div v-else-if="statusLine(segment)" class="flex items-center gap-1 text-xs tabular-nums" :class="statusClass(segment)">
-                    <FontAwesomeIcon v-if="segment.state === 'pending' && !segment.done_early" icon="fal fa-lock" fixed-width aria-hidden="true" />
-                    {{ statusLine(segment) }}
-                </div>
                 <button
-                    v-if="canEditDates && segment.id && !segment.components && segment.state !== 'completed' && segment.state !== 'skipped'"
+                    v-if="canEditDates && segment.id && !segment.components && isOpen(segment)"
                     type="button"
-                    class="mt-0.5 flex items-center gap-1 rounded text-xs tabular-nums text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]"
+                    class="mt-0.5 flex items-baseline gap-0.5 rounded text-left text-xs tabular-nums"
+                    :class="segment.is_late ? 'text-red-600 hover:text-red-700' : 'text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]'"
                     @click="openDateEditor($event, segment)"
                 >
-                    <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
-                    {{ segment.due_at ? ctrans("Due :date", { date: day(segment.due_at) }) : ctrans("Set due date") }}
+                    <FontAwesomeIcon icon="fal fa-pencil" class="shrink-0 text-[10px]" aria-hidden="true" />
+                    {{ segment.due_at ? dateLine(segment) : ctrans("Set due date") }}
                 </button>
+                <div v-else-if="segment.due_at && !segment.components && isOpen(segment)" class="mt-0.5 text-xs tabular-nums" :class="segment.is_late ? 'text-red-600' : 'text-gray-500'">
+                    {{ dateLine(segment) }}
+                </div>
             </li>
         </ol>
     </div>

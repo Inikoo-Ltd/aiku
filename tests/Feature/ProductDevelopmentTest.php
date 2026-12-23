@@ -4668,20 +4668,20 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
         ->and($strip()['concept']['state'])->toBe('completed')
         ->and($strip()['artwork']['state'])->toBe('completed')
         ->and($strip()['artwork']['phase'])->toBe('approval')
-        ->and($strip()['final_approval']['awaiting_approval'])->toBeTrue()
-        ->and($strip()['artwork_to_supplier']['done_early'])->toBeFalse()
+        ->and($strip()['final_approval']['state'])->toBe('awaiting_approval')
+        ->and($strip()['artwork_to_supplier']['state'])->toBe('locked')
         ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::DESIGN_CONCEPT)?->status->isOpen())->toBeFalse()
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment))->toBe(__('Ordering opens once the final approval is done'));
 
     $productDevelopment->purchaseOrders()->attach(purchaseOrderFor($this, developmentWithSupplier($this)->supplier)->id);
-    expect($strip()['artwork_to_supplier']['state'])->toBe('pending')
-        ->and($strip()['artwork_to_supplier']['done_early'])->toBeTrue();
+    expect($strip()['artwork_to_supplier']['state'])->toBe('done_early');
 
     foreach (['buyer', 'compliance'] as $role) {
         \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people[$role], ['role' => $role, 'operation' => 'sign']);
     }
 
-    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position());
+    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position())
+        ->and($strip()['final_approval']['state'])->toBe('in_progress');
     \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
     \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
     \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
@@ -4690,6 +4690,50 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
     MoveProductDevelopmentToNextStage::make()->action($productDevelopment->fresh(), $this->user);
     expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position())
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment->fresh()))->toBeNull();
+});
+
+test('stages after the current one show their real state, and only the sign-offs and purchasing are locked, HELP-5300', function () {
+    $strip = fn (ProductDevelopment $productDevelopment) => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentOverview::run($productDevelopment->fresh())['strip'])->keyBy('key');
+
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
+    $item                          = $productDevelopment->items()->firstOrFail();
+    $productDevelopment->updateQuietly(['current_position' => ProductDevelopmentStageEnum::CONCEPT->position()]);
+    $productDevelopment->stages()->update(['state' => ProductDevelopmentStageStateEnum::PENDING->value, 'due_at' => now()->subDays(3)]);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::BRIEF->value)->update(['state' => ProductDevelopmentStageStateEnum::COMPLETED->value]);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::CONCEPT->value)->update(['state' => ProductDevelopmentStageStateEnum::IN_PROGRESS->value]);
+    $productDevelopment->checklistItems()->update(['state' => ProductDevelopmentChecklistItemStateEnum::MISSING->value]);
+    $required = fn (string $role) => $productDevelopment->checklistItems()->where('role', $role)->where('required', true);
+    $required('agent')->firstOrFail()->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value]);
+    $required('compliance')->update(['state' => ProductDevelopmentChecklistItemStateEnum::COMPLETE->value]);
+
+    expect($strip($productDevelopment)->map(fn (array $segment) => [$segment['state'], $segment['is_late']])->all())->toBe([
+        'brief'               => ['completed', false],
+        'concept'             => ['not_started', true],
+        'product_specs'       => ['in_progress', true],
+        'commercial_terms'    => ['not_started', true],
+        'pack_content'        => ['done_early', false],
+        'artwork'             => ['not_started', true],
+        'final_approval'      => ['locked', false],
+        'artwork_to_supplier' => ['locked', false],
+    ]);
+
+    StoreProductDevelopmentDesignVersion::make()->action($productDevelopment->fresh(), $people['designer'], ['round' => 'concept']);
+    expect($strip($productDevelopment)['concept']['state'])->toBe('in_progress');
+
+    uploadArtwork($productDevelopment->designSections()->firstOrFail(), $people['designer'], $item->id);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::PRODUCT_SPECS->value)->update(['due_at' => now()]);
+    expect($strip($productDevelopment)['artwork'])->toMatchArray(['state' => 'awaiting_approval', 'is_late' => true])
+        ->and($strip($productDevelopment)['product_specs']['is_late'])->toBeFalse();
+
+    [$inHouse] = inHouseDevelopment($this, 1);
+    expect($strip($inHouse)['formulation']['state'])->toBe('not_started')
+        ->and($strip($inHouse)['release_to_production']['state'])->toBe('locked');
+
+    $sample = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentSample::make()->action($inHouse->items()->firstOrFail(), $this->user, []);
+    expect($strip($inHouse)['formulation']['state'])->toBe('in_progress');
+
+    $sample->update(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW]);
+    expect($strip($inHouse)['formulation']['state'])->toBe('awaiting_approval');
 });
 
 test('the Compliance OK on every artwork counts as its final sign-off until something changes, and withdrawing it keeps it by hand', function () {

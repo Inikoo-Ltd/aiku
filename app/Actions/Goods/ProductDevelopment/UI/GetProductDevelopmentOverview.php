@@ -19,6 +19,7 @@ use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentWaitingOn;
+use App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentChecklistItemStateEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentMemberRoleEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStageEnum;
@@ -91,10 +92,21 @@ class GetProductDevelopmentOverview
      */
     private function designTally(ProductDevelopment $productDevelopment): array
     {
-        $itemIds  = $productDevelopment->items()->pluck('id');
-        $total    = 1 + $productDevelopment->designSections()->count() * $itemIds->count();
-        $done     = (ProductDevelopmentDesignRounds::isApproved($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT) ? 1 : 0)
-            + $productDevelopment->artworks()->whereIn('product_development_item_id', $itemIds)->where('status', ProductDevelopmentArtworkStatusEnum::APPROVED->value)->count();
+        $done = ProductDevelopmentDesignRounds::isApproved($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT) ? 1 : 0;
+
+        return $this->sumTallies(['done' => $done, 'total' => 1, 'missing' => 1 - $done], $this->artworkTally($productDevelopment));
+    }
+
+    /**
+     * How many artworks, one per SKU in each design section, are approved.
+     *
+     * @return array{done: int, total: int, missing: int}
+     */
+    private function artworkTally(ProductDevelopment $productDevelopment): array
+    {
+        $itemIds = $productDevelopment->items()->pluck('id');
+        $total   = $productDevelopment->designSections()->count() * $itemIds->count();
+        $done    = $productDevelopment->artworks()->whereIn('product_development_item_id', $itemIds)->where('status', ProductDevelopmentArtworkStatusEnum::APPROVED->value)->count();
 
         return ['done' => $done, 'total' => $total, 'missing' => $total - $done];
     }
@@ -138,6 +150,7 @@ class GetProductDevelopmentOverview
             /** @var ProductDevelopmentStage $stage */
             $tally = match (true) {
                 $stage->stage === ProductDevelopmentStageEnum::FORMULATION => $this->sampleTally($productDevelopment),
+                $stage->stage === ProductDevelopmentStageEnum::ARTWORK => $this->artworkTally($productDevelopment),
                 $stage->stage !== ProductDevelopmentStageEnum::CONCEPT && $stage->position <= ProductDevelopmentStageEnum::specsPosition() => $this->tally($required->where('role', $stage->role)),
                 default => null,
             };
@@ -145,21 +158,21 @@ class GetProductDevelopmentOverview
             $isStopped = $productDevelopment->status === ProductDevelopmentStatusEnum::CANCELLED
                 && !in_array($stage->state, [ProductDevelopmentStageStateEnum::COMPLETED, ProductDevelopmentStageStateEnum::SKIPPED], true);
 
+            $state = match (true) {
+                !$isStopped => $this->stageState($productDevelopment, $stage, $tally),
+                $stage->state === ProductDevelopmentStageStateEnum::IN_PROGRESS => 'cancelled',
+                default => 'stopped',
+            };
+
             $segments[] = [
                 'id'        => $stage->id,
                 'key'       => $stage->stage->value,
                 'phase'     => $stage->stage->phase(),
                 'phase_label' => ProductDevelopmentStageEnum::phaseLabels()[$stage->stage->phase()],
-                'awaiting_approval' => !$isStopped && $stage->state === ProductDevelopmentStageStateEnum::IN_PROGRESS && $this->isAwaitingApproval($productDevelopment, $stage->stage),
-                'done_early'        => !$isStopped && $stage->state === ProductDevelopmentStageStateEnum::PENDING && $this->isDoneEarly($productDevelopment, $stage->stage, $tally),
                 'number'    => $stage->position.($stage->sub_position ?? ''),
                 'label'     => $stageLabels[$stage->stage->value],
-                'state'     => match (true) {
-                    !$isStopped => $stage->state->value,
-                    $stage->state === ProductDevelopmentStageStateEnum::IN_PROGRESS => 'cancelled',
-                    default => 'stopped',
-                },
-                'is_late'   => !$isStopped && $stage->state === ProductDevelopmentStageStateEnum::IN_PROGRESS && $stage->due_at?->isPast() && !$stage->due_at->isToday(),
+                'state'     => $state,
+                'is_late'   => in_array($state, ['not_started', 'in_progress', 'awaiting_approval'], true) && !$this->isTallyComplete($tally) && $stage->due_at?->isPast() && !$stage->due_at->isToday(),
                 'due_at'    => $isStopped ? null : $stage->due_at?->toDateString(),
                 'progress'  => $isStopped ? null : $tally,
                 'components' => !$isStopped && $stage->stage === ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION && $stage->state === ProductDevelopmentStageStateEnum::PENDING
@@ -172,6 +185,52 @@ class GetProductDevelopmentOverview
     }
 
     /**
+     * HELP-5300: what is really going on in a stage. Teams work on every stage up to Artwork side by side, so those
+     * are never locked, whatever stage the development is on; the sign-offs and purchasing are, until it gets there.
+     *
+     * @param array{done: int, total: int, missing: int}|null $tally
+     */
+    private function stageState(ProductDevelopment $productDevelopment, ProductDevelopmentStage $stage, ?array $tally): string
+    {
+        if ($stage->state->isClosed()) {
+            return $stage->state->value;
+        }
+
+        $isPending = $stage->state === ProductDevelopmentStageStateEnum::PENDING;
+
+        return match (true) {
+            $isPending && $this->isDoneEarly($productDevelopment, $stage->stage, $tally) => 'done_early',
+            $isPending && $stage->position >= ProductDevelopmentStageEnum::FINAL_APPROVAL->position() => 'locked',
+            !$this->isTallyComplete($tally) && $this->isAwaitingApproval($productDevelopment, $stage->stage) => 'awaiting_approval',
+            $this->isStarted($productDevelopment, $stage->stage, $tally) => 'in_progress',
+            default => 'not_started',
+        };
+    }
+
+    /**
+     * @param array{done: int, total: int, missing: int}|null $tally
+     */
+    private function isTallyComplete(?array $tally): bool
+    {
+        return $tally !== null && $tally['missing'] === 0;
+    }
+
+    /**
+     * The sign-offs and purchasing have no tally: they are locked until the development reaches them, and started then.
+     *
+     * @param array{done: int, total: int, missing: int}|null $tally
+     */
+    private function isStarted(ProductDevelopment $productDevelopment, ProductDevelopmentStageEnum $stage, ?array $tally): bool
+    {
+        return match ($stage) {
+            ProductDevelopmentStageEnum::CONCEPT => ProductDevelopmentDesignRounds::hasAnyVersion($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT),
+            ProductDevelopmentStageEnum::FORMULATION => $productDevelopment->samples()->exists(),
+            ProductDevelopmentStageEnum::ARTWORK => ProductDevelopmentArtworks::hasAnyArtwork($productDevelopment),
+            default => $tally === null || $tally['done'] > 0,
+        };
+    }
+
+    /**
      * HELP-5300: the stage's work is done and waits for someone to approve it.
      */
     private function isAwaitingApproval(ProductDevelopment $productDevelopment, ProductDevelopmentStageEnum $stage): bool
@@ -180,7 +239,7 @@ class GetProductDevelopmentOverview
             ProductDevelopmentStageEnum::CONCEPT => ProductDevelopmentDesignRounds::latest($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT)?->status === ProductDevelopmentDesignRoundStatusEnum::IN_REVIEW,
             ProductDevelopmentStageEnum::FORMULATION => $productDevelopment->samples()->where('status', ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW->value)->exists(),
             ProductDevelopmentStageEnum::ARTWORK => $productDevelopment->artworks()->where('status', ProductDevelopmentArtworkStatusEnum::IN_REVIEW->value)->exists(),
-            ProductDevelopmentStageEnum::FINAL_APPROVAL => true,
+            ProductDevelopmentStageEnum::FINAL_APPROVAL => !SignOffProductDevelopment::isFullySigned($productDevelopment),
             default => false,
         };
     }
@@ -194,7 +253,7 @@ class GetProductDevelopmentOverview
     private function isDoneEarly(ProductDevelopment $productDevelopment, ProductDevelopmentStageEnum $stage, ?array $tally): bool
     {
         return match ($stage) {
-            ProductDevelopmentStageEnum::ARTWORK => $productDevelopment->designSections()->exists() && ProductDevelopmentArtworks::isAllApproved($productDevelopment),
+            ProductDevelopmentStageEnum::CONCEPT => ProductDevelopmentDesignRounds::isSettled($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT),
             ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER => $productDevelopment->purchaseOrders()->exists() || $productDevelopment->componentPurchaseOrders()->exists(),
             ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION => false,
             default => $tally !== null && $tally['total'] > 0 && $tally['missing'] === 0,
