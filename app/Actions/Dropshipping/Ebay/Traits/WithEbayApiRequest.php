@@ -37,6 +37,8 @@ trait WithEbayApiRequest
 
     public const int ASPECT_VALUE_MAX_LENGTH = 65;
 
+    public const int RETURN_DESCRIPTION_MAX_LENGTH = 250;
+
     /**
      * eBay reads its own placeholder as no answer at all, so it can never satisfy a required item specific
      */
@@ -2430,22 +2432,26 @@ trait WithEbayApiRequest
 
     /**
      * No refundMethod: eBay refuses it on some UK accounts (200002 "Return method in request is not supported on this site", PRE-216) and money back is its default.
+     * No payer and no period when returns are off: eBay refuses them together (100014 "Policy option dependency error", PRE-216).
+     * A description stored before the limit was checked is left out when it is too long: eBay refuses the whole policy for it.
      */
     private function returnPolicyBody(array $attributes): array
     {
         $defaults = Arr::get($this->settings, 'return');
+        $accepted = Arr::get($attributes, 'accepted', Arr::get($defaults, 'accepted'));
+        $description = Arr::get($attributes, 'description', Arr::get($defaults, 'description'));
 
         return array_filter([
             'name'                    => $this->ownReturnPolicyName(),
             'categoryTypes'           => [['name' => 'ALL_EXCLUDING_MOTORS_VEHICLES']],
             'marketplaceId'           => Arr::get($this->getEbayConfig(), 'marketplace_id'),
-            'description'             => Arr::get($attributes, 'description', Arr::get($defaults, 'description')),
-            'returnsAccepted'         => Arr::get($attributes, 'accepted', Arr::get($defaults, 'accepted')),
-            'returnShippingCostPayer' => Arr::get($attributes, 'payer', Arr::get($defaults, 'payer')),
-            'returnPeriod'            => [
+            'description'             => mb_strlen((string) $description) <= self::RETURN_DESCRIPTION_MAX_LENGTH ? $description : null,
+            'returnsAccepted'         => $accepted,
+            'returnShippingCostPayer' => $accepted ? Arr::get($attributes, 'payer', Arr::get($defaults, 'payer')) : null,
+            'returnPeriod'            => $accepted ? [
                 'value' => Arr::get($attributes, 'within', Arr::get($defaults, 'within')),
                 'unit'  => 'DAY',
-            ],
+            ] : null,
         ], fn ($value) => $value !== null);
     }
 

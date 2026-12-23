@@ -2697,6 +2697,57 @@ test('turning returns on by itself sends eBay a complete return policy', functio
         ->and(Arr::get($channel->refresh()->settings, 'return'))->toMatchArray(['accepted' => true, 'payer' => 'BUYER', 'within' => 30]);
 });
 
+test('turning returns off sends eBay no payer and no period', function (?string $linkedPolicyName, string $method, string $path) {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30, 'description' => 'Unused items only']]]);
+    $ebayUser->update(['settings' => [...$ebayUser->settings, 'return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30]]]);
+
+    fakeEbay($this, ebayAccountRoutes([
+        '/sell/account/v1/return_policy/rp-1' => ['returnPolicyId' => 'rp-1', 'returnsAccepted' => false],
+        '/sell/account/v1/return_policy'      => fn (Request $request) => $request->method() === 'POST'
+            ? Http::response(['returnPolicyId' => 'rp-9', 'returnsAccepted' => false], 201)
+            : Http::response(['returnPolicies' => [['returnPolicyId' => 'rp-1', 'name' => $linkedPolicyName ?? $ebayUser->ownReturnPolicyName()]]]),
+    ]));
+
+    $channel = UpdateEbayCustomerSalesChannel::run($ebayUser->customerSalesChannel, ['return_accepted' => false]);
+
+    $body = sentEbayRequest($method, $path)->data();
+    expect($body['returnsAccepted'])->toBeFalse()
+        ->and($body)->not->toHaveKeys(['returnShippingCostPayer'])
+        ->and($body)->not->toHaveKeys(['returnPeriod'])
+        ->and($body['description'])->toBe('Unused items only')
+        ->and(Arr::get($channel->refresh()->settings, 'return'))->toMatchArray(['accepted' => false, 'payer' => 'SELLER', 'within' => 30]);
+})->with([
+    'updating our own policy' => [null, 'PUT', '/sell/account/v1/return_policy/rp-1'],
+    'creating our own policy' => ['Seller policy', 'POST', '/sell/account/v1/return_policy'],
+]);
+
+test('a stored return description over the eBay limit does not stop the return settings from being saved', function () {
+    $ebayUser = ebayChannel($this);
+    $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30, 'description' => str_repeat('a', 251)]]]);
+
+    fakeEbay($this, ebayAccountRoutes([
+        ...ownEbayPolicies($ebayUser),
+        '/sell/account/v1/return_policy/rp-1' => ['returnPolicyId' => 'rp-1', 'returnsAccepted' => false],
+    ]));
+
+    $channel = UpdateEbayCustomerSalesChannel::run($ebayUser->customerSalesChannel, ['return_accepted' => false]);
+
+    expect(sentEbayRequest('PUT', '/sell/account/v1/return_policy/rp-1')->data())->not->toHaveKey('description')
+        ->and(Arr::get($channel->refresh()->settings, 'return.accepted'))->toBeFalse()
+        ->and(Arr::get($channel->settings, 'return.description'))->toBe(str_repeat('a', 251));
+});
+
+test('a return description over the eBay limit is refused before anything is sent to eBay', function () {
+    $ebayUser = ebayChannel($this);
+    fakeEbay($this, ebayAccountRoutes());
+
+    $this->patch(route('grp.models.customer_sales_channel.settings.update', ['customerSalesChannel' => $ebayUser->customerSalesChannel->id]), ['return_description' => str_repeat('é', 251)])
+        ->assertSessionHasErrors('return_description');
+
+    Http::assertNothingSent();
+});
+
 test('a return policy eBay refuses is reported and the channel keeps its previous returns settings', function () {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => false]]]);

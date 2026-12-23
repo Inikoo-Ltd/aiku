@@ -69,7 +69,7 @@ class UpdateCustomerSalesChannelSettings extends OrgAction
             'return_accepted'            => ['sometimes', 'required', 'boolean'],
             'return_payer'               => ['sometimes', 'required_if:return_accepted,true'],
             'return_within'              => ['sometimes', 'required_if:return_accepted,true'],
-            'return_description'         => ['nullable', 'string'],
+            'return_description'         => ['nullable', 'string', 'max:'.EbayUser::RETURN_DESCRIPTION_MAX_LENGTH],
             'fulfillment_policy_id'      => ['sometimes', 'required', 'string'],
             'return_policy_id'           => ['sometimes', 'required', 'string'],
         ];

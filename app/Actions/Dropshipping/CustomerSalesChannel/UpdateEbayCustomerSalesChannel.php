@@ -221,7 +221,7 @@ class UpdateEbayCustomerSalesChannel extends OrgAction
             'return_accepted' => ['sometimes', 'boolean'],
             'return_payer' => ['required_if:return_accepted,true', 'string'],
             'return_within' => ['required_if:return_accepted,true', 'integer'],
-            'return_description' => ['required_if:return_accepted,true', 'string'],
+            'return_description' => ['required_if:return_accepted,true', 'string', 'max:'.EbayUser::RETURN_DESCRIPTION_MAX_LENGTH],
 
             'closed_at'         => ['sometimes', 'date']
         ];
