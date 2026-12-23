@@ -161,6 +161,8 @@ createInertiaApp(
                       ]
                     });
 
+        Sentry.getClient().on("beforeEnvelope", withTranslatableProfileNames);
+
         const urlWithoutHash = (url) => new URL(url, window.location.href).href.split("#")[0];
         let tracedUrl = urlWithoutHash(props.initialPage.url);
         router.on("navigate", () => {
@@ -223,6 +225,14 @@ function nameSpanAfterRoute(context) {
   }
 
   return { ...context, name: "/" + routeName };
+}
+
+function withTranslatableProfileNames([, items]) {
+  items.forEach(([{ type }, profile]) => {
+    if (type === "profile_chunk" && profile.debug_meta?.images?.length === 0) {
+      profile.debug_meta.images.push({ type: "sourcemap", code_file: "none", debug_id: "00000000-0000-0000-0000-000000000000" });
+    }
+  });
 }
 
 function withoutHttpErrorStack(event) {
