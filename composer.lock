@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a23ab9efa7f29cd8ef0ac60e4a16f11d",
+    "content-hash": "afe7d958f95943f41da17ff1701e3e3e",
     "packages": [
         {
             "name": "adawolfa/isdoc",
@@ -4093,16 +4093,16 @@
         },
         {
             "name": "kyon147/laravel-shopify",
-            "version": "v27.7.0",
+            "version": "v28.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Kyon147/laravel-shopify.git",
-                "reference": "4f7c46da03d1ced1d781e4668db097de024489c7"
+                "reference": "4228a359d9027aacbe115214b228d67dca6a9d8a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Kyon147/laravel-shopify/zipball/4f7c46da03d1ced1d781e4668db097de024489c7",
-                "reference": "4f7c46da03d1ced1d781e4668db097de024489c7",
+                "url": "https://api.github.com/repos/Kyon147/laravel-shopify/zipball/4228a359d9027aacbe115214b228d67dca6a9d8a",
+                "reference": "4228a359d9027aacbe115214b228d67dca6a9d8a",
                 "shasum": ""
             },
             "require": {

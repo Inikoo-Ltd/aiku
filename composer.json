@@ -45,7 +45,7 @@
     "http-interop/http-factory-guzzle": "^1.2",
     "inertiajs/inertia-laravel": "^3",
     "jubaer/zoom-laravel": "^1.3",
-    "kyon147/laravel-shopify": "^27.1",
+    "kyon147/laravel-shopify": "~28.1.0",
     "laravel/framework": "^13.0",
     "laravel/horizon": "^5",
     "laravel/mcp": "^1.0",
