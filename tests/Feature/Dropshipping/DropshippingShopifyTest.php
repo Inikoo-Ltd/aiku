@@ -1459,17 +1459,20 @@ test('bulk Save & Publish queues a large selection on shopify-bulk instead of ru
 
     ShopifyFake::fake([]);
 
+    app()->setLocale('es');
     $result = \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel::run($shopifyUser->customer, [
         'items'         => $ids,
         'pricing_type'  => 'fixed',
         'pricing_value' => 5,
     ]);
+    app()->setLocale('en');
 
     expect($result)->toBe(['updated' => 0, 'queued' => count($ids)])
         ->and((float) $first->refresh()->customer_price)->toBe(10.0)
         ->and(ShopifyFake::$requests)->toBeEmpty();
     Queue::assertPushedOn('shopify-bulk', \Lorisleiva\Actions\Decorators\JobDecorator::class);
     Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, count($ids));
+    Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, fn ($job) => $job->getParameters()[3] === 'es');
 });
 
 function myProductsRowOf(Portfolio $portfolio): array
@@ -1512,6 +1515,11 @@ test('a queued bulk price shopify refuses shows on the connected product in My P
         ->and((float) $portfolio->customer_price)->toBe(round($this->product->refresh()->dropshippingBasePrice() + 5, 2))
         ->and($portfolio->platform_status)->toBeTrue()
         ->and(myProductsRowOf($portfolio)['message'])->toBe('Saved, but Shopify did not accept the price: Price is too high');
+
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::run($portfolio, ['pricing_type' => 'fixed', 'pricing_value' => 6], false, 'es');
+
+    expect(myProductsRowOf($portfolio->refresh())['message'])->toBe('Guardado, pero Shopify no ha aceptado el precio: Price is too high')
+        ->and(app()->getLocale())->toBe('en');
 });
 
 test('a queued bulk price for a product removed meanwhile is dropped instead of failing the job', function () {

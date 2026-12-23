@@ -39,7 +39,7 @@ class UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel extends RetinaActi
 
         if ($portfolios->count() > self::SYNC_LIMIT) {
             foreach ($portfolios as $portfolio) {
-                UpdateAndUploadRetinaPortfolioPriceInBackground::dispatch($portfolio, $modelData, $isDraft)
+                UpdateAndUploadRetinaPortfolioPriceInBackground::dispatch($portfolio, $modelData, $isDraft, app()->getLocale())
                     ->onQueue(UpdateAndUploadRetinaPortfolioPriceInBackground::queueFor($portfolio));
             }
 
