@@ -10,6 +10,7 @@
 namespace App\Actions\Goods\ProductDevelopment\Design;
 
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStageEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentDesignRoundEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentDesignRoundStatusEnum;
 use App\Models\Goods\ProductDevelopment;
@@ -68,7 +69,8 @@ class ProductDevelopmentDesignRounds
 
     /**
      * Done for the rest of the development: approved, or for the concept, overtaken by an approved artwork of every
-     * SKU in every design section (HELP-5300: teams go straight to artwork without submitting the concept).
+     * SKU in every design section (HELP-5300: teams go straight to artwork without submitting the concept). Once the
+     * Concept stage is closed it stays done, also when an artwork is replaced or a SKU is added later.
      */
     public static function isSettled(ProductDevelopment $productDevelopment, ProductDevelopmentDesignRoundEnum $round): bool
     {
@@ -76,9 +78,12 @@ class ProductDevelopmentDesignRounds
             return true;
         }
 
-        return $round === ProductDevelopmentDesignRoundEnum::CONCEPT
-            && $productDevelopment->designSections()->exists()
-            && ProductDevelopmentArtworks::isAllApproved($productDevelopment);
+        if ($round !== ProductDevelopmentDesignRoundEnum::CONCEPT) {
+            return false;
+        }
+
+        return (bool) $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::CONCEPT->value)->first()?->state->isClosed()
+            || ($productDevelopment->designSections()->exists() && ProductDevelopmentArtworks::isAllApproved($productDevelopment));
     }
 
     public static function isArtworkLocked(ProductDevelopment $productDevelopment): bool

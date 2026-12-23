@@ -4774,6 +4774,19 @@ test('the timeline follows the work: approved artwork overtakes a concept never 
         ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::DESIGN_CONCEPT)?->status->isOpen())->toBeFalse()
         ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment))->toBe(__('Ordering opens once the final approval is done'));
 
+    $designerCard = fn () => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentOverview::run($productDevelopment->fresh())['roles'])->firstWhere('role', 'designer');
+    expect($designerCard()['missing'])->toBe(0)
+        ->and($designerCard()['missing_items'])->toBe([]);
+
+    $replacedSection = $productDevelopment->designSections()->firstOrFail();
+    $replaced        = uploadArtwork($replacedSection, $people['designer'], $item->id, 'New barcode');
+    $designerWaits   = collect(app(\App\Actions\Goods\ProductDevelopment\ProductDevelopmentWaitingOn::class)->byRole($productDevelopment->fresh())['designer'] ?? []);
+    expect($strip()['concept']['state'])->toBe('completed')
+        ->and($designerCard()['missing'])->toBe(1)
+        ->and(collect($designerCard()['missing_items'])->pluck('label')->all())->toBe([__('Approved :section artwork', ['section' => $replacedSection->name])])
+        ->and($designerWaits)->toBeEmpty();
+    $review->action($replaced->fresh(), $people['buyer'], ['operation' => 'approve']);
+
     $productDevelopment->purchaseOrders()->attach(purchaseOrderFor($this, developmentWithSupplier($this)->supplier)->id);
     expect($strip()['artwork_to_supplier']['state'])->toBe('done_early');
 

@@ -92,7 +92,7 @@ class GetProductDevelopmentOverview
      */
     private function designTally(ProductDevelopment $productDevelopment): array
     {
-        $done = ProductDevelopmentDesignRounds::isApproved($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT) ? 1 : 0;
+        $done = ProductDevelopmentDesignRounds::isSettled($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT) ? 1 : 0;
 
         return $this->sumTallies(['done' => $done, 'total' => 1, 'missing' => 1 - $done], $this->artworkTally($productDevelopment));
     }
@@ -338,7 +338,7 @@ class GetProductDevelopmentOverview
     private function missingDesignWork(ProductDevelopment $productDevelopment): array
     {
         $rows = [];
-        if (!ProductDevelopmentDesignRounds::isApproved($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT)) {
+        if (!ProductDevelopmentDesignRounds::isSettled($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT)) {
             $rows[] = ['label' => __('Approved concept'), 'skus' => '', 'tab' => 'design', 'target' => 'pd-design'];
         }
 
