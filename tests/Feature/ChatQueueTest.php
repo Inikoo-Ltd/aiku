@@ -2164,6 +2164,40 @@ test('a customer whose question already waits with our team is not offered a per
     outOfHoursTestCleanUp($schedule, [$session]);
 });
 
+test('the customer is told when the team replies once per hand-over, even when the opening day moves on, and again after a new hand-over', function () {
+    fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class, \App\Actions\Comms\Mailbox\SendChatMessageByGmail::class);
+    config(['services.openrouter.api_key' => 'test', 'services.shopping_assistant.plain_search' => false, 'services.shopping_assistant.light_model' => null, 'services.shopping_assistant.premium_model' => null]);
+    [$website, $customer, $webUser, $shop] = handOverTestStorefront(true, false);
+    $schedule = outOfHoursTestSchedule($shop);
+    $short    = 'I have added this to your question for our team.';
+    $moveTo   = fn (string $moment) => \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse($moment, 'Europe/London'));
+
+    $moveTo('2026-09-23 18:30');
+    $offer        = handOverTestOffer($customer, $website, $webUser);
+    $conversation = $offer->conversation;
+    $ask          = fn (string $message) => \App\Actions\CRM\ShoppingAssistant\AskShoppingAssistant::run($conversation->fresh(), $message)['reply'];
+    $this->actingAs($webUser, 'retina')->postJson(handOverTestUrl($website), ['conversation' => $conversation->ulid, 'offer_message_id' => $offer->id])->assertOk();
+    $firstSession = $conversation->handOvers()->sole()->chatSession;
+
+    $first = $ask('Hello?');
+    $moveTo('2026-09-24 18:30');
+    $nextDay = $ask('Hello?');
+
+    $firstSession->update(['status' => ChatSessionStatusEnum::CLOSED]);
+    $moveTo('2026-09-24 18:31');
+    $newOffer = handOverTestOffer($customer, $website, $webUser, 'Can I change my address?', $conversation->fresh());
+    $this->actingAs($webUser, 'retina')->postJson(handOverTestUrl($website), ['conversation' => $conversation->ulid, 'offer_message_id' => $newOffer->id])->assertOk();
+    $afterNewHandOver = $ask('Hello?');
+    $secondSession    = $conversation->handOvers()->latest('id')->first()->chatSession;
+
+    expect($first)->toStartWith($short.' Our team is back on Thursday at ')
+        ->and($nextDay)->toBe($short)
+        ->and($secondSession->id)->not->toBe($firstSession->id)
+        ->and($afterNewHandOver)->toStartWith($short.' Our team is back on Friday at ');
+
+    outOfHoursTestCleanUp($schedule, [$firstSession, $secondSession]);
+});
+
 test('the Talk to a person link with a typed question starts the conversation and hands over, and without a question it is refused', function () {
     fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class, \App\Actions\Comms\Mailbox\SendChatMessageByGmail::class);
     [$website, $customer, $webUser, $shop] = handOverTestStorefront(true, false);
