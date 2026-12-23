@@ -238,13 +238,13 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
 </template>
 
 <style scoped>
-:deep(.appointment-actions-calendar.dp__menu) {
+:deep(.appointment-actions-calendar.dp--menu) {
     width: 100%;
     border: 0;
     box-shadow: none;
 }
 
-:deep(.appointment-actions-calendar .dp__menu_inner) {
+:deep(.appointment-actions-calendar .dp--menu-inner) {
     padding: 0;
 }
 </style>

@@ -96,12 +96,21 @@ const pickerValueOf = (from: string, to: string): Date[] => [monthToDate(from), 
 const pickerValue = ref<Date[] | null>(pickerValueOf(props.from, props.to))
 watch(() => [props.from, props.to], () => (pickerValue.value = pickerValueOf(props.from, props.to)))
 
+const pendingRange = ref<(Date | null)[] | null>(null)
+
 const onRangePicked = (value: unknown) => {
-	if (!Array.isArray(value) || !value[0]) {
-		return
+	pendingRange.value = Array.isArray(value) ? (value as (Date | null)[]) : null
+	if (pendingRange.value) {
+		pickerValue.value = pendingRange.value.filter((date): date is Date => date !== null)
 	}
-	const [start, end] = value as (Date | null)[]
-	visit(dateToMonth(start as Date), dateToMonth(end ?? (start as Date)))
+}
+
+const onPickerHide = () => {
+	const [start, end] = pendingRange.value ?? []
+	pendingRange.value = null
+	if (start) {
+		visit(dateToMonth(start), dateToMonth(end ?? start))
+	}
 }
 
 const shiftPeriod = (direction: 1 | -1) => {
@@ -160,7 +169,8 @@ const formatPercentage = (percentage: number | null) => (percentage === null ? "
 						:inputClass="datePickerInputClass"
 						:aria-label="ctrans('Month or range of months')"
 						:locale="locale.language.code"
-						@update:modelValue="onRangePicked" />
+						@update:modelValue="onRangePicked"
+						@hide="onPickerHide" />
 					<Button type="tertiary" size="xs" :tooltip="ctrans('Next period')" :aria-label="ctrans('Next period')" @click="shiftPeriod(1)">
 						<template #icon><FontAwesomeIcon icon="fal fa-chevron-right" fixed-width aria-hidden="true" /></template>
 					</Button>

@@ -675,7 +675,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
 </template>
 
 <style scoped>
-:deep(.staff-task-due-calendar.dp__menu) {
+:deep(.staff-task-due-calendar.dp--menu) {
     min-width: 0;
     border: 0;
     box-shadow: none;
@@ -684,7 +684,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
     --dp-menu-padding: 0.75rem;
 }
 
-:deep(.staff-task-due-calendar .dp__calendar_header_item) {
+:deep(.staff-task-due-calendar .dp--calendar-header-item) {
     padding: 0;
     font-size: 11px;
     font-weight: 500;

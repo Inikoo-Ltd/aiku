@@ -306,6 +306,8 @@ export const isoToDate = (iso: string | null | undefined): Date | null => {
 	return isValidDate(parsed) ? parsed : null
 }
 
+export const isoDayToDate = (iso: string | null | undefined): Date | null => isoToDate(iso?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? iso)
+
 export const dateToIso = (date: Date | null | undefined): string | null => (isValidDate(date) ? `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` : null)
 
 const readIncomingDate = (value: unknown, mode: DatePickerMode, dateFormat: string): Date | null => {
@@ -313,7 +315,7 @@ const readIncomingDate = (value: unknown, mode: DatePickerMode, dateFormat: stri
 		return value
 	}
 	if (typeof value === "string" && value) {
-		return parsePickerValue(value, mode, dateFormat) ?? isoToDate(value)
+		return parsePickerValue(value, mode, dateFormat) ?? (mode.timeOnly || mode.showTime ? isoToDate(value) : isoDayToDate(value))
 	}
 	if (typeof value === "number") {
 		return new Date(value)

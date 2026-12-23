@@ -5,6 +5,7 @@ import {
 	formatPickerDate,
 	formatPickerValue,
 	fromInternalValue,
+	isoDayToDate,
 	isoToDate,
 	isSameModelValue,
 	latestPickedDate,
@@ -171,4 +172,25 @@ test("a value equal to the current one is recognised so the picker does not emit
 	assert.equal(isSameModelValue(new Date(2026, 0, 1), "2026-01-01", mode(), "yy-mm-dd"), true)
 	assert.equal(isSameModelValue(null, new Date(2026, 0, 1), mode(), "yy-mm-dd"), false)
 	assert.equal(isSameModelValue(null, null, mode(), "yy-mm-dd"), true)
+})
+
+test("a date the server sends with a midnight UTC time is shown as that day in every time zone (QA, INI-777 row 3)", () => {
+	inEveryTimeZone((timeZone) => {
+		for (const laravelDate of ["2026-11-10T00:00:00.000000Z", "2026-11-10T00:00:00Z", "2026-11-10T00:00:00+00:00"]) {
+			const shown = toInternalValue(laravelDate, mode(), "d M yy") as Date
+			assert.equal(dateToIso(shown), "2026-11-10", `${laravelDate} in ${timeZone}`)
+			assert.equal(formatPickerDate(shown, "d M yy"), "10 Nov 2026", `${laravelDate} in ${timeZone}`)
+			assert.equal(dateToIso(isoDayToDate(laravelDate)), "2026-11-10", `${laravelDate} in ${timeZone}`)
+		}
+		const range = toInternalValue(["2026-11-10T00:00:00.000000Z", "2026-11-12T00:00:00.000000Z"] as never, mode({ selectionMode: "range" }), "d M yy") as Date[]
+		assert.deepEqual(range.map(dateToIso), ["2026-11-10", "2026-11-12"], timeZone)
+	})
+})
+
+test("a picker with a time keeps the exact moment the server sent", () => {
+	inEveryTimeZone((timeZone) => {
+		const sent = "2026-11-10T09:30:00.000000Z"
+		const shown = toInternalValue(sent, mode({ showTime: true }), "d M yy") as Date
+		assert.equal(shown.toISOString(), "2026-11-10T09:30:00.000Z", timeZone)
+	})
 })

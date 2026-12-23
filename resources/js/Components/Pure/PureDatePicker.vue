@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useAttrs, useSlots } from "vue"
-import VueDatePicker from "@vuepic/vue-datepicker"
+import { VueDatePicker } from "@vuepic/vue-datepicker"
 import "@vuepic/vue-datepicker/dist/main.css"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCalendarAlt, faClock, faTimes } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { localesCode } from "@/Composables/useFormatTime"
 import {
 	DEFAULT_DATE_FORMAT,
 	datePickerNames,
@@ -119,6 +120,7 @@ const mode = computed<DatePickerMode>(() => ({
 }))
 const dateFormat = computed(() => props.dateFormat || (props.view === "month" ? "mm/yy" : props.view === "year" ? "yy" : DEFAULT_DATE_FORMAT))
 const names = computed(() => datePickerNames(props.locale))
+const dateFnsLocale = computed(() => localesCode[props.locale] ?? localesCode[props.locale.replace("-", "")] ?? localesCode[props.locale.split("-")[0]] ?? localesCode.enUS)
 
 const internalValue = computed(() => toInternalValue(props.modelValue, mode.value, dateFormat.value))
 
@@ -147,6 +149,9 @@ const onPickerUpdate = (internal: unknown) => {
 	emit("update:modelValue", next)
 	if (picked) {
 		emit("date-select", picked)
+	}
+	if (props.selectionMode === "range" && !props.showTime && Array.isArray(next) && next.filter(isValidDate).length === 2) {
+		picker.value?.closeMenu()
 	}
 }
 
@@ -189,14 +194,13 @@ const onClosed = () => {
 }
 onBeforeUnmount(() => window.removeEventListener("keydown", closeOnEscape, true))
 
-const applyOnClickOutside = () => {
-	if (props.selectionMode === "range") {
-		picker.value?.selectDate()
+const focusMenu = (menu: HTMLElement) => {
+	if (!props.inline && !(props.manualInput && !props.readonly)) {
+		menu.focus({ preventScroll: true })
 	}
-	picker.value?.closeMenu()
 }
 
-const keepsMenuOpen = computed(() => props.showTime || props.selectionMode === "multiple")
+const keepsMenuOpen = computed(() => props.showTime || props.selectionMode !== "single")
 
 const teleportTarget = computed(() => {
 	if (props.inline || props.appendTo === "self") {
@@ -207,7 +211,7 @@ const teleportTarget = computed(() => {
 
 const textInput = computed(() =>
 	props.manualInput && !props.readonly
-		? { enterSubmit: true, tabSubmit: true, openMenu: true, rangeSeparator: " - ", format: parseText }
+		? { enterSubmit: true, tabSubmit: true, openMenu: "open", rangeSeparator: " - ", format: parseText }
 		: false,
 )
 
@@ -249,43 +253,44 @@ defineExpose({
 		<VueDatePicker
 			ref="picker"
 			:model-value="internalValue"
-			:range="selectionMode === 'range' ? { partialRange: true } : false"
+			:range="selectionMode === 'range'"
 			:multi-dates="selectionMode === 'multiple'"
 			:month-picker="view === 'month' && !timeOnly"
 			:year-picker="view === 'year' && !timeOnly"
 			:time-picker="timeOnly"
-			:enable-time-picker="showTime || timeOnly"
-			:enable-seconds="showSeconds"
-			:is-24="hourFormat !== '12'"
-			:hours-increment="stepHour"
-			:minutes-increment="stepMinute"
-			:minutes-grid-increment="stepMinute"
-			:seconds-increment="stepSecond"
+			:time-config="{
+				enableTimePicker: showTime || timeOnly,
+				enableSeconds: showSeconds,
+				is24: hourFormat !== '12',
+				hoursIncrement: stepHour,
+				minutesIncrement: stepMinute,
+				minutesGridIncrement: stepMinute,
+				secondsIncrement: stepSecond,
+			}"
 			:min-date="minDate ?? undefined"
 			:max-date="maxDate ?? undefined"
 			:disabled-dates="disabledDates ?? undefined"
-			:disabled-week-days="disabledDays ?? undefined"
+			:filters="disabledDays ? { weekDays: disabledDays } : undefined"
 			:hide-offset-dates="!showOtherMonths"
 			:multi-calendars="numberOfMonths > 1 ? numberOfMonths : undefined"
 			:inline="inline ? { input: false } : false"
 			:text-input="textInput"
-			:format="displayFormat"
+			:formats="{ input: displayFormat }"
 			:placeholder="placeholder"
 			:disabled="disabled"
 			:readonly="readonly"
-			:required="required"
-			:name="name"
-			:locale="locale"
-			:week-start="weekStart as 0"
+			:input-attrs="{ clearable: false, required: !!required, name, id: inputId }"
+			:locale="dateFnsLocale"
+			:week-start="weekStart"
 			:teleport="teleportTarget"
-			:clearable="false"
 			:auto-apply="true"
-			:config="{ closeOnAutoApply: !keepsMenuOpen, keepActionRow: showButtonBar, onClickOutside: applyOnClickOutside, modeHeight: timeOnly ? 150 : 255 }"
+			:config="{ closeOnAutoApply: !keepsMenuOpen, keepActionRow: showButtonBar, modeHeight: timeOnly ? 150 : 255 }"
 			:ui="{ menu: menuClasses }"
 			:aria-labels="{ input: (inputAttrs['aria-label'] as string | undefined) }"
 			@update:model-value="onPickerUpdate"
 			@open="onOpen"
-			@closed="onClosed">
+			@closed="onClosed"
+			@menu-mounted="focusMenu">
 			<template #dp-input="{ value, onInput, onEnter, onTab, onBlur, onFocus, onKeypress, onPaste, closeMenu, toggleMenu, onClear }">
 				<div class="relative flex w-full items-stretch">
 					<input
@@ -357,12 +362,12 @@ defineExpose({
 </template>
 
 <style>
-.app-date-picker .dp__main,
-.app-date-picker .dp__input_wrap {
+.app-date-picker .dp--main,
+.app-date-picker .dp--input-wrap {
 	width: 100%;
 }
 
-.dp__menu.app-date-picker-menu {
+.dp--menu.app-date-picker-menu {
 	--dp-font-family: inherit;
 	--dp-font-size: 0.875rem;
 	--dp-border-radius: 0.375rem;
@@ -383,12 +388,12 @@ defineExpose({
 	box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }
 
-.dp__menu.app-date-picker-menu-time {
+.dp--menu.app-date-picker-menu-time {
 	--dp-menu-min-width: 12.5rem;
 	--dp-time-font-size: 1.5rem;
 }
 
-.dp__menu.app-date-picker-menu .dp__today {
+.dp--menu.app-date-picker-menu .dp--today {
 	border-color: var(--app-accent, var(--theme-color-0, #374151));
 }
 </style>

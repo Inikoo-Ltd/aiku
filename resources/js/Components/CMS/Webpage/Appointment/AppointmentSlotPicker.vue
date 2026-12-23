@@ -131,7 +131,7 @@ const locale = useLocaleStore()
 </template>
 
 <style scoped>
-:deep(.appointment-calendar.dp__menu) {
+:deep(.appointment-calendar.dp--menu) {
     width: 100%;
     min-width: 0;
     --dp-menu-min-width: 0;
@@ -144,24 +144,24 @@ const locale = useLocaleStore()
     --dp-text-color: #334155;
 }
 
-:deep(.appointment-calendar .dp__menu_inner),
-:deep(.appointment-calendar .dp__instance_calendar) {
+:deep(.appointment-calendar .dp--menu-inner),
+:deep(.appointment-calendar .dp--instance-calendar) {
     width: 100%;
     padding: 0;
 }
 
-:deep(.appointment-calendar .dp__month_year_row) {
+:deep(.appointment-calendar .dp--month-year-row) {
     justify-content: center;
     gap: 1.5rem;
     margin-bottom: 0.5rem;
 }
 
-:deep(.appointment-calendar .dp__month_year_wrap) {
+:deep(.appointment-calendar .dp--month-year-wrap) {
     flex: none;
     gap: 0.35rem;
 }
 
-:deep(.appointment-calendar .dp__month_year_select) {
+:deep(.appointment-calendar .dp--month-year-select) {
     width: auto;
     padding: 0;
     font-size: 0.875rem;
@@ -169,28 +169,28 @@ const locale = useLocaleStore()
     color: #1e293b;
 }
 
-:deep(.appointment-calendar .dp__month_year_select:hover) {
+:deep(.appointment-calendar .dp--month-year-select:hover) {
     background: transparent;
 }
 
-:deep(.appointment-calendar .dp__inner_nav) {
+:deep(.appointment-calendar .dp--inner-nav) {
     color: #64748b;
 }
 
-:deep(.appointment-calendar .dp__inner_nav:last-child) {
+:deep(.appointment-calendar .dp--inner-nav:last-child) {
     color: var(--theme-color-0);
 }
 
-:deep(.appointment-calendar .dp__inner_nav_disabled) {
+:deep(.appointment-calendar .dp--inner-nav-disabled) {
     color: #cbd5e1;
     background: transparent;
 }
 
-:deep(.appointment-calendar .dp__calendar_header) {
+:deep(.appointment-calendar .dp--calendar-header) {
     font-weight: 400;
 }
 
-:deep(.appointment-calendar .dp__calendar_header_item) {
+:deep(.appointment-calendar .dp--calendar-header-item) {
     width: auto;
     flex: 1;
     padding: 0 0 0.5rem;
@@ -198,18 +198,18 @@ const locale = useLocaleStore()
     color: #334155;
 }
 
-:deep(.appointment-calendar .dp__calendar_header_separator) {
+:deep(.appointment-calendar .dp--calendar-header-separator) {
     display: none;
 }
 
-:deep(.appointment-calendar .dp__calendar_item) {
+:deep(.appointment-calendar .dp--calendar-item) {
     display: flex;
     flex: 1;
     justify-content: center;
     padding: 0.125rem;
 }
 
-:deep(.appointment-calendar .dp__cell_inner) {
+:deep(.appointment-calendar .dp--cell-inner) {
     position: relative;
     width: 2.5rem;
     height: 2.5rem;
@@ -223,34 +223,34 @@ const locale = useLocaleStore()
     font-weight: 600;
 }
 
-:deep(.appointment-calendar .dp__cell_inner:hover),
-:deep(.appointment-calendar .dp__date_hover:hover) {
+:deep(.appointment-calendar .dp--cell-inner:hover),
+:deep(.appointment-calendar .dp--date-hoverable:hover) {
     background: color-mix(in srgb, var(--theme-color-0) 20%, white);
     color: var(--theme-color-0);
 }
 
-:deep(.appointment-calendar .dp__cell_inner:empty),
-:deep(.appointment-calendar .dp__cell_offset),
-:deep(.appointment-calendar .dp__cell_offset:hover),
-:deep(.appointment-calendar .dp__cell_disabled),
-:deep(.appointment-calendar .dp__cell_disabled:hover) {
+:deep(.appointment-calendar .dp--cell-inner:empty),
+:deep(.appointment-calendar .dp--cell-offset),
+:deep(.appointment-calendar .dp--cell-offset:hover),
+:deep(.appointment-calendar .dp--cell-disabled),
+:deep(.appointment-calendar .dp--cell-disabled:hover) {
     background: transparent;
     color: #94a3b8;
     font-weight: 400;
 }
 
-:deep(.appointment-calendar .dp__active_date),
-:deep(.appointment-calendar .dp__active_date:hover) {
+:deep(.appointment-calendar .dp--active),
+:deep(.appointment-calendar .dp--active:hover) {
     background: var(--theme-color-0);
     color: var(--theme-color-1);
     font-weight: 700;
 }
 
-:deep(.appointment-calendar .dp__today) {
+:deep(.appointment-calendar .dp--today) {
     border: 0;
 }
 
-:deep(.appointment-calendar .dp__today)::after {
+:deep(.appointment-calendar .dp--today)::after {
     position: absolute;
     bottom: 0.3rem;
     width: 0.25rem;
@@ -261,7 +261,7 @@ const locale = useLocaleStore()
 }
 
 @media (max-width: 639px) {
-    :deep(.appointment-calendar .dp__cell_inner) {
+    :deep(.appointment-calendar .dp--cell-inner) {
         width: 2rem;
         height: 2rem;
         font-size: 0.875rem;
