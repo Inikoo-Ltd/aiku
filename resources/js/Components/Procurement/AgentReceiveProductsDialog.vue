@@ -9,7 +9,7 @@
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -23,6 +23,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { addPhotos } from "@/Composables/usePhotoSelection"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 
 type ScopeOption = { value: number; label: string; count: number }
@@ -203,7 +204,7 @@ const hasProblem = computed(() => selectedLines.value.some(line => problem(line)
 
 const totalUnits = computed(() => selectedLines.value.reduce((sum, line) => sum + (quantities.value[line.id] ?? 0), 0))
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
 const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
@@ -214,7 +215,6 @@ const dateFormat = computed(() => {
 	return parts.map((part) => tokens[part.type] ?? part.value).join("")
 })
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const removePhoto = (index: number) => {
 	photos.value = photos.value.filter((_, position) => position !== index)
@@ -230,7 +230,7 @@ const submit = () => {
 			purchase_order_transaction_id: line.id,
 			quantity: round(quantities.value[line.id] ?? 0),
 		})),
-		received_at: receivedAt.value ? toIsoDate(receivedAt.value) : null,
+		received_at: dateToIso(receivedAt.value),
 		supplier_delivery_note: deliveryNote.value.trim() || null,
 		notes: notes.value.trim() || null,
 		attachments: photos.value,
@@ -256,8 +256,8 @@ const submit = () => {
 		:style="{ width: '60rem', maxWidth: 'calc(100vw - 2rem)' }"
 		:draggable="false"
 	>
-		<div class="mb-3 flex gap-2 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] p-3 text-sm text-gray-700">
-			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+		<div class="mb-3 flex gap-2 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3 text-sm text-gray-700">
+			<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 			<p>{{ ctrans("Choose the supplier or the purchase order the goods came from, then paste or type one code and quantity in units per line. Each time you receive makes one goods receipt, with the signed delivery note photo. What you receive moves to Received; what is still missing stays in production.") }}</p>
 		</div>
 
@@ -296,7 +296,7 @@ const submit = () => {
 				<div class="flex gap-2">
 					<Button type="tertiary" :label="ctrans('Fill quantities')" :disabled="!pasted.trim() || isLoading" @click="applyPasted">
 						<template #icon>
-							<FontAwesomeIcon :icon="faMagic" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+							<FontAwesomeIcon :icon="faMagic" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 						</template>
 					</Button>
 					<Button type="tertiary" :label="ctrans('Clear')" :disabled="selectedLines.length === 0" @click="clearQuantities">
@@ -326,7 +326,7 @@ const submit = () => {
 						v-for="line in filteredLines"
 						:key="line.id"
 						class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-200 px-3 py-2 last:border-b-0"
-						:class="(quantities[line.id] ?? 0) > 0 ? 'bg-[--app-accent-soft]' : ''"
+						:class="(quantities[line.id] ?? 0) > 0 ? 'bg-[var(--app-accent-soft)]' : ''"
 					>
 						<div class="min-w-0 flex-1 text-sm">
 							<div class="font-medium text-gray-800">
@@ -370,7 +370,7 @@ const submit = () => {
 		<div v-if="scopeId" class="mt-4 grid gap-3 border-t border-gray-200 pt-4 sm:grid-cols-2">
 			<label class="flex flex-col gap-1 text-sm">
 				<span class="font-medium text-gray-700">{{ ctrans("Received on") }}</span>
-				<DatePicker v-model="receivedAt" :dateFormat="dateFormat" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+				<DatePicker v-model="receivedAt" :dateFormat="dateFormat" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" inputClass="!w-full" />
 			</label>
 			<label class="flex flex-col gap-1 text-sm">
 				<span class="font-medium text-gray-700">{{ ctrans("Supplier's delivery note number") }}</span>

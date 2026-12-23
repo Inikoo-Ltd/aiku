@@ -1,4 +1,11 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "このチャットのメッセージは届かなくなります。誰もあなたを再び追加できません。",
+    "This chat stays in your list. Mute it instead.": "このチャットは一覧に残ります。代わりにミュートしてください。",
+    "Could not archive the chat. Try again.": "チャットをアーカイブできませんでした。もう一度お試しください。",
+    "You stop getting its messages.": "このチャットのメッセージは届かなくなります。",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "このチャットのメッセージは届かなくなります。戻るには、元の記録からチャットを開いてください。",
+    "Leave this chat": "このチャットを退出",
+    "Leave": "退出",
     "Messages in this chat now go to Slack. Send it again.": "このチャットのメッセージは現在 Slack に送られます。もう一度送信してください。",
     "Muted by the host": "ホストがミュート",
     "Let speak": "発言を許可",

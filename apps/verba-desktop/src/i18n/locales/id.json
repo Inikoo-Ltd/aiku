@@ -1351,5 +1351,10 @@
     "Mute all": "Bisukan semua",
     "Muted by the host": "Dibisukan oleh tuan rumah",
     "The host muted you.": "Tuan rumah membisukan Anda.",
-    "Mark calls as seen": "Tandai panggilan sudah dilihat"
+    "Mark calls as seen": "Tandai panggilan sudah dilihat",
+    "You stop getting its messages.": "Anda berhenti menerima pesannya.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Anda berhenti menerima pesannya. Untuk kembali, buka chat dari datanya langsung.",
+    "Image copied": "Gambar disalin",
+    "Could not copy the image": "Gambar tidak dapat disalin",
+    "You stop getting its messages. Nobody can add you back.": "Anda berhenti menerima pesannya. Tidak ada yang bisa menambahkan Anda lagi."
 }

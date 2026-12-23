@@ -73,9 +73,7 @@ class StoreOrgPaymentServiceProviderAccount extends OrgAction
             'bank_sort_code'             => ['sometimes', 'nullable', 'string'],
             'checkout_access_key'        => ['sometimes', 'string'],
             'checkout_secret_key'        => ['sometimes', 'string'],
-            'checkout_channel_id'        => ['sometimes', 'string'],
-            'paypal_client_id'           => ['sometimes', 'string'],
-            'paypal_client_secret'       => ['sometimes', 'string']
+            'checkout_channel_id'        => ['sometimes', 'string']
         ];
     }
 

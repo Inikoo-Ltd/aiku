@@ -15,7 +15,8 @@ import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'
 import ToggleSwitch from 'primevue/toggleswitch'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso } from '@/Composables/datePickerValue'
 import Dialog from 'primevue/dialog'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'
@@ -290,7 +291,7 @@ async function commitStep(row: RecipeRow) {
     if (effectiveFrom && !standardRate && row.standard_rate === null) return
     if (!effectiveFrom && isSameNumber(position, row.position) && isSameNumber(units, row.units_per_artefact) && isSameNumber(standardRate, row.standard_rate)) return
 
-    attach(row.id, position, units, standardRate, { step_id: row.step_id, ...(effectiveFrom ? { effective_from: toLocalIsoDate(effectiveFrom) } : {}) })
+    attach(row.id, position, units, standardRate, { step_id: row.step_id, ...(effectiveFrom ? { effective_from: dateToIso(effectiveFrom) } : {}) })
 }
 
 async function commitLabel(row: RecipeRow) {
@@ -338,7 +339,6 @@ function setWaitsFor(row: RecipeRow, stepIds: number[]) {
     if (stepIds.length) attachStep(row, { waits_for: stepIds })
 }
 
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 const today = new Date()
 const firstOpenDay = computed(() => {
@@ -346,8 +346,7 @@ const firstOpenDay = computed(() => {
     return new Date(year, month - 1, date)
 })
 
-const datePickerPt = { pcInputText: { root: { class: '!w-32 !py-1 !text-xs' } } }
-const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
+const datePickerInputClass = '!w-32 !py-1 !text-xs'
 
 const formatDay = (day: string) => {
     const [year, month, date] = day.split('-').map(Number)
@@ -463,7 +462,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
 
         <article v-for="row in data.recipe" :key="row.step_id" class="xoverflow-hidden rounded-lg border border-gray-200 bg-white">
             <header class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-100 px-4 py-3">
-                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[--app-accent-soft] text-xs font-semibold text-[--app-accent-strong]">
+                <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-xs font-semibold text-[var(--app-accent-strong)]">
                     {{ row.position }}
                 </span>
                 <div class="mr-auto min-w-0">
@@ -691,8 +690,7 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         iconDisplay="input"
                         showButtonBar
                         :placeholder="ctrans('Today')"
-                        :class="fieldFocusClass"
-                        :pt="datePickerPt"
+                        :inputClass="datePickerInputClass"
                         :disabled="processing"
                         @update:modelValue="$event && commitStep(row)" />
                 </label>
@@ -814,7 +812,8 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                             :maxFractionDigits="8"
                             :useGrouping="false"
                             size="small"
-                            inputClass="w-24 text-xs" />
+                            inputClass="w-24 text-xs"
+                            />
                     </label>
 
                     <Button
@@ -866,7 +865,8 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         :min="1"
                         :useGrouping="false"
                         size="small"
-                        inputClass="w-16" />
+                        inputClass="w-16"
+                        />
                 </label>
 
                 <label class="block">
@@ -878,7 +878,8 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
                         :maxFractionDigits="3"
                         :useGrouping="false"
                         size="small"
-                        inputClass="w-24" />
+                        inputClass="w-24"
+                        />
                 </label>
 
                 <Button

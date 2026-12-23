@@ -20,7 +20,7 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from 'primevue/fileupload'
 import ConfirmPopup from 'primevue/confirmpopup'
 import { useConfirm } from 'primevue/useconfirm'

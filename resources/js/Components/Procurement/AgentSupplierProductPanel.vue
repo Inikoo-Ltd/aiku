@@ -15,9 +15,10 @@ import { faCheck, faCheckCircle, faCircle, faCopy, faExclamationTriangle, faAddr
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Textarea from "primevue/textarea"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import CopyButton from "@/Components/Utils/CopyButton.vue"
@@ -79,7 +80,7 @@ const props = defineProps<{
 
 const locale = inject("locale", aikuLocaleStructure)
 const canEdit = computed(() => !!props.panel.update_route)
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const money = (value: number | null) => (value === null ? "-" : locale.currencyFormat(props.panel.currency, value))
 const number = (value: number | null, digits = 0) => (value === null ? "-" : locale.number(Number(value.toFixed(digits))))
@@ -105,7 +106,7 @@ const jumpTo = (anchor: string, focusFieldId?: string) => {
     highlightTimeout = setTimeout(() => (highlightedSection.value = null), 2500)
 }
 
-const highlightClass = (anchor: string) => (highlightedSection.value === anchor ? "ring-2 ring-[--app-accent] ring-offset-2" : "")
+const highlightClass = (anchor: string) => (highlightedSection.value === anchor ? "ring-2 ring-[var(--app-accent)] ring-offset-2" : "")
 
 const savingSection = ref<string | null>(null)
 
@@ -311,15 +312,9 @@ const contactFields = computed(() => [
     { key: "whatsapp", label: ctrans("WhatsApp") },
 ])
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const availableFrom = computed<Date | null>({
-    get: () => (availabilityForm.value.available_from ? fromIsoDate(availabilityForm.value.available_from) : null),
-    set: (value) => (availabilityForm.value.available_from = value ? toLocalIsoDate(value) : null),
+    get: () => isoToDate(availabilityForm.value.available_from),
+    set: (value) => (availabilityForm.value.available_from = dateToIso(value)),
 })
 
 const containerLabels = { "20ft": "20ft", "40ft": "40ft", "40ft_hc": "40ft HC" }
@@ -568,7 +563,7 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                         <dd class="text-base font-semibold tabular-nums text-gray-800">{{ number(cartons) }}</dd>
                     </div>
                 </dl>
-                <button v-else type="button" class="text-sm italic text-[--app-accent] underline decoration-dotted underline-offset-2 hover:text-[--app-accent-strong]"
+                <button v-else type="button" class="text-sm italic text-[var(--app-accent)] underline decoration-dotted underline-offset-2 hover:text-[var(--app-accent-strong)]"
                     @click="jumpTo('measurements', 'agent-carton-cbm')">
                     {{ ctrans("Needs the CBM") }}
                 </button>
@@ -639,7 +634,7 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                         <span class="block text-xs text-gray-500">{{ ctrans("Reason") }} <span class="text-red-500">*</span></span>
                         <Select v-model="availabilityForm.reason" :options="toOptions(panel.availability.reason_options)" optionLabel="label" optionValue="value"
                             :placeholder="ctrans('Reason')" class="w-full" :class="fieldFocusClass" />
-                        <DatePicker v-model="availableFrom" :placeholder="ctrans('Available from')" showIcon iconDisplay="input" :manualInput="false" class="w-full" :class="fieldFocusClass" />
+                        <DatePicker v-model="availableFrom" :placeholder="ctrans('Available from')" showIcon iconDisplay="input" :manualInput="false" class="w-full" />
                         <InputNumber v-model="availabilityForm.new_cost" :min="0" :maxFractionDigits="4" :placeholder="ctrans('New cost asked (:currency)', { currency: panel.currency })" class="w-full" inputClass="!w-full" :class="fieldFocusClass" />
                     </div>
                     <Textarea v-model="availabilityForm.note" :placeholder="ctrans('Note')" rows="2" autoResize class="mt-2 w-full !text-sm" :class="fieldFocusClass" />

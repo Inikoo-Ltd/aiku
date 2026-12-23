@@ -36,8 +36,8 @@ const remove = (keyword: string) => {
 }
 
 const chipPt = {
-    root: { class: "!rounded-full !border !border-[--app-accent-muted] !bg-[--app-accent-soft] !px-3 !py-1 !text-xs !font-medium !text-[--app-accent-strong]" },
-    removeIcon: { class: "!text-[--app-accent-strong] hover:opacity-70" },
+    root: { class: "!rounded-full !border !border-[var(--app-accent-muted)] !bg-[var(--app-accent-soft)] !px-3 !py-1 !text-xs !font-medium !text-[var(--app-accent-strong)]" },
+    removeIcon: { class: "!text-[var(--app-accent-strong)] hover:opacity-70" },
 }
 </script>
 

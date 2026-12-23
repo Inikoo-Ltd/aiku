@@ -46,7 +46,7 @@ const locale = useLocaleStore()
         </h3>
         <button
             type="button"
-            class="inline-flex size-6 items-center justify-center rounded text-gray-500 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[--app-accent]"
+            class="inline-flex size-6 items-center justify-center rounded text-gray-500 hover:text-gray-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
             :aria-label="ctrans('About these numbers')"
             v-tooltip="ctrans('Visitors who landed on this page, by the source that brought them. Bots are left out. Visits typed in or opened from a bookmark have no source, so they are not counted here.')">
             <FontAwesomeIcon icon="fal fa-info-circle" fixed-width aria-hidden="true" />

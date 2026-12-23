@@ -60,7 +60,8 @@ class PushSlackDirectMessage
                 || $conversation?->participants->firstWhere('id', $user->id)?->pivot->muted_at
                 || (!$threadTs && strcmp((string) ($readUpTo[$user->id] ?? ''), (string) $message->ts) >= 0)
                 || ($inThread !== null && array_intersect($inThread, SlackChannel::linkedSlackIds($user)) === [])
-                || !$channel->isDirectVisibleTo($user))
+                || !$channel->isDirectVisibleTo($user)
+                || in_array($channel->id, StaffUnreadNumber::mutedChannelIds($user), true))
             ->each(function (User $user) use ($message, $channel, $conversation, $threadTs) {
                 StaffUnreadNumber::forgetSlack($user->id);
                 if ($kind = $this->kindFor($message, $channel, $user)) {

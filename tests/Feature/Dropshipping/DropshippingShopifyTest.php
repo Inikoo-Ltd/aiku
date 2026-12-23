@@ -320,6 +320,29 @@ test('opening the app on a store installed before a scope was added sends it bac
     expect(Route::getRoutes()->getByName('pupil.home')->gatherMiddleware())->toContain('verify.shopify', 'verify.scopes');
 });
 
+test('a merchant opens the app while shopify refuses to tell our permissions, and the next visit asks again', function (Closure $refusal) {
+    $shopifyUser = shopifyProductChannel($this, 'refused-scopes-'.Str::lower(Str::random(6)));
+    Config::set('shopify-app.api_scopes', 'read_products,write_products');
+    $this->actingAs($shopifyUser, 'pupil');
+    $visit = fn () => app(\Osiset\ShopifyApp\Http\Middleware\VerifyScopes::class)->handle(Request::create('/'), fn () => response('app'));
+    $scopes = fn (string ...$handles) => ShopifyFake::graphql(['currentAppInstallation' => ['accessScopes' => array_map(fn (string $handle) => ['handle' => $handle], $handles)]]);
+
+    ShopifyFake::fake(['currentAppInstallation' => $refusal]);
+    expect($visit()->getContent())->toBe('app');
+
+    ShopifyFake::fake(['currentAppInstallation' => $scopes('read_products')]);
+    expect($visit()->isRedirect())->toBeTrue()
+        ->and(ShopifyFake::calls('currentAppInstallation'))->toHaveCount(1);
+
+    ShopifyFake::fake(['currentAppInstallation' => $scopes('read_products', 'write_products')]);
+    expect($visit()->getContent())->toBe('app')
+        ->and($visit()->getContent())->toBe('app')
+        ->and(ShopifyFake::calls('currentAppInstallation'))->toHaveCount(1);
+})->with([
+    'http 401'      => [fn () => Http::response(['errors' => 'Invalid token'], 401)],
+    'graphql error' => [fn () => ShopifyFake::graphql([], [['message' => 'Throttled']])],
+]);
+
 test('a store that approves the app again loses the retina notice at once and is picked up by the next frequent delivery profile run (INI-190)', function () {
     LaunchWebsite::make()->action(createWebsite($this->shop));
     $customer    = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
@@ -3243,6 +3266,27 @@ test('a store that revoked our refresh token is shown as disconnected, any other
     expect(\App\Actions\Dropshipping\Shopify\RefreshShopifyOfflineTokens::run($shopifyUser))->toBeFalse()
         ->and($channel->refresh()->can_connect_to_platform)->toBeFalse()
         ->and($channel->platform_status)->toBeFalse();
+});
+
+test('a refresh token shopify refuses stays stored and the store is shown as disconnected, even while its access token still works', function () {
+    $shopifyUser = shopifyProductChannel($this, 'revoked-token-'.Str::lower(Str::random(6)));
+    $channel     = $shopifyUser->customerSalesChannel;
+    $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+    Config::set('shopify-app.expiring_offline_tokens', true);
+    $shopifyUser->forceFill([
+        'password'                                 => 'fake-access-token',
+        'shopify_offline_refresh_token'            => \Illuminate\Support\Facades\Crypt::encryptString('fake-refresh-token'),
+        'shopify_offline_access_token_expires_at'  => now()->addMinutes(50),
+        'shopify_offline_refresh_token_expires_at' => now()->addDay(),
+    ])->save();
+    $storedRefreshToken = $shopifyUser->refresh()->shopify_offline_refresh_token;
+    ShopifyFake::fake(['POST access_token' => fn () => Http::response(['error' => 'invalid_grant'], 401)]);
+
+    expect(\App\Actions\Dropshipping\Shopify\RefreshShopifyOfflineTokens::run($shopifyUser))->toBeFalse()
+        ->and(ShopifyFake::calls('POST access_token'))->toHaveCount(1)
+        ->and($channel->refresh()->can_connect_to_platform)->toBeFalse()
+        ->and($channel->platform_status)->toBeFalse()
+        ->and($shopifyUser->refresh()->shopify_offline_refresh_token)->toBe($storedRefreshToken);
 });
 
 test('a store whose app lost its fulfilment service stops showing as connected, a passing shopify error leaves it alone', function () {

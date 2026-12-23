@@ -211,8 +211,12 @@
     <string name="verba_join">सामेल हुनुहोस्</string>
     <string name="verba_join_failed">सामेल हुन सकिएन, पछि फेरि प्रयास गर्नुहोस्</string>
     <string name="verba_leave_failed">छोड्न सकिएन, पछि फेरि प्रयास गर्नुहोस्</string>
-    <string name="verba_leave_group">समूह छोड्नुहोस्</string>
-    <string name="verba_leave_group_question">यो समूह छोड्ने? कसैले फेरि नथपेसम्म तपाईंले यसका सन्देशहरू पाउनुहुन्न।</string>
+    <string name="verba_leave_chat">यो च्याट छोड्नुहोस्</string>
+    <string name="verba_leave_note_record">तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ। फर्कन, त्यही रेकर्डबाट च्याट खोल्नुहोस्।</string>
+    <string name="verba_leave_note">तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ।</string>
+    <string name="verba_leave_note_group">तपाईंले यसका सन्देशहरू पाउन छोड्नुहुन्छ। कसैले तपाईंलाई फेरि थप्न सक्दैन।</string>
+    <string name="verba_leave_note_open">अहिलेसम्मका सन्देशहरू तपाईंसँग रहन्छन् र तपाईं जुनसुकै बेला फेरि सामेल हुन सक्नुहुन्छ।</string>
+    <string name="verba_leave_note_invite">अहिलेसम्मका सन्देशहरू तपाईंसँग रहन्छन् र फेरि निम्तो दिइएमा मात्र तपाईं फर्कन सक्नुहुन्छ।</string>
     <string name="verba_left_group">तपाईंले समूह छोड्नुभयो</string>
     <string name="verba_mute">म्युट गर्नुहोस्</string>
     <string name="verba_muted_label">म्युट</string>

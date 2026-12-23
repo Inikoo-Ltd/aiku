@@ -5,8 +5,9 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, nextTick, watch } from 'vue'
 import PureMultiselectInfiniteScroll from '../Pure/PureMultiselectInfiniteScroll.vue'
-import { RadioButton, DatePicker } from 'primevue'
+import { RadioButton } from 'primevue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { ctrans } from '@/Composables/useTrans'
 import InformationIcon from '../Utils/InformationIcon.vue'
 import { notify } from '@kyvg/vue3-notification'
@@ -415,7 +416,8 @@ resetForm()
                                 <div class="space-y-1 flex-1">
                                     <label class="text-sm text-gray-500">{{ ctrans('Discount') }}</label>
                                     <InputNumber v-model="step.percentage" :min="0" :max="100" suffix="%" class="w-full"
-                                        inputClass="w-full" :placeholder="ctrans('Enter percentage')"
+                                        inputClass="w-full"
+                                        :placeholder="ctrans('Enter percentage')"
                                         :invalid="!!stepErrors[index]?.percentage" />
                                     <p v-if="stepErrors[index]?.percentage" class="text-xs text-red-500">
                                         {{ stepErrors[index]?.percentage }}

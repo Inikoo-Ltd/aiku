@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBoxOpen, faCheck } from "@fal"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -61,8 +61,7 @@ const props = defineProps<{
 const locale = useLocaleStore()
 const organisation = computed(() => route().params.organisation as string)
 const kg = (value: number | null | undefined) => (value === null || value === undefined ? "—" : locale.number(Math.round(value * 10) / 10))
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
-const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
+const datePickerInputClass = "!w-32 !py-1 !text-xs"
 
 const rows = computed(() => {
 	const grouped: Record<string, { activity: string; level: string; cells: Record<string, number>; total: number }> = {}
@@ -306,8 +305,7 @@ const bucketClass: Record<string, string> = {
 										showIcon
 										iconDisplay="input"
 										:placeholder="ctrans('Never')"
-										:class="fieldFocusClass"
-										:pt="datePickerPt"
+										:inputClass="datePickerInputClass"
 										@update:modelValue="(value) => setCutOff(agent, value as Date | null)" />
 									<span v-else class="whitespace-nowrap">{{ agent.cut_off ? new Date(agent.cut_off).toLocaleDateString() : ctrans("Never") }}</span>
 								</td>

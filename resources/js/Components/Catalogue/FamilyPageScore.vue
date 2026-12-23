@@ -146,21 +146,21 @@ const crawlTooltip = computed(() => [
                     :type="step.route ? 'button' : undefined"
                     class="flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left"
                     :class="[
-                        index === currentStepIndex ? 'border-[--app-accent-muted] bg-[--app-accent-soft]' : 'border-transparent',
-                        step.route ? 'hover:border-[--app-accent-muted] focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]' : '',
+                        index === currentStepIndex ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)]' : 'border-transparent',
+                        step.route ? 'hover:border-[var(--app-accent-muted)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]' : '',
                     ]"
                     v-tooltip="step.route ? ctrans('Open in Edit page') : undefined"
                     @click="step.route && router.visit(route(step.route.name, step.route.parameters))">
                     <span
                         class="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
-                        :class="step.is_done ? 'bg-green-700 text-white' : index === currentStepIndex ? 'bg-[--app-accent] text-[--app-accent-text]' : 'bg-gray-100 text-gray-500'">
+                        :class="step.is_done ? 'bg-green-700 text-white' : index === currentStepIndex ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'bg-gray-100 text-gray-500'">
                         <FontAwesomeIcon v-if="step.is_done" :icon="faCheck" fixed-width aria-hidden="true" />
                         <template v-else>{{ index + 1 }}</template>
                     </span>
                     <div class="min-w-0">
                         <div class="text-sm font-medium text-gray-800">
                             {{ step.label }}
-                            <FontAwesomeIcon v-if="index === currentStepIndex" :icon="faArrowRight" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon v-if="index === currentStepIndex" :icon="faArrowRight" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </div>
                         <div class="text-xs text-gray-500">{{ step.owner }}</div>
                     </div>

@@ -1371,5 +1371,10 @@
     "Mute all": "Mindenki némítása",
     "Muted by the host": "A házigazda némította",
     "The host muted you.": "A házigazda lenémított.",
-    "Mark calls as seen": "Hívások megjelölése látottként"
+    "Mark calls as seen": "Hívások megjelölése látottként",
+    "You stop getting its messages.": "Nem kapod meg többé az üzeneteit.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Nem kapod meg többé az üzeneteit. A visszatéréshez nyisd meg a csevegést magából a rekordból.",
+    "Image copied": "Kép másolva",
+    "Could not copy the image": "A képet nem sikerült másolni",
+    "You stop getting its messages. Nobody can add you back.": "Nem kapod meg többé az üzeneteit. Senki sem tud visszavenni."
 }

@@ -150,7 +150,7 @@ const fileIcon = (insert: Insert) => (insert.mime_type?.startsWith("image/") ? "
     </PageHeading>
 
     <div class="p-4 sm:p-6 space-y-4">
-        <div class="rounded-md border border-[--app-accent-muted] bg-[--app-accent-soft] px-4 py-2.5 text-xs flex gap-2 items-start text-[--app-accent-deep]">
+        <div class="rounded-md border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-2.5 text-xs flex gap-2 items-start text-[var(--app-accent-deep)]">
             <FontAwesomeIcon :icon="['fal', 'info-circle']" class="mt-0.5" fixed-width aria-hidden="true" />
             <span>{{ ctrans("Inserts switched on are printed by our warehouse and packed in every order you send from your stock. Printing is A6 (105 × 148 mm).") }}</span>
         </div>
@@ -188,12 +188,12 @@ const fileIcon = (insert: Insert) => (insert.mime_type?.startsWith("image/") ? "
                         <a
                             :href="route(downloadRoute.name, [insert.id])"
                             target="_blank"
-                            class="p-1 text-gray-400 hover:text-[--app-accent]"
+                            class="p-1 text-gray-400 hover:text-[var(--app-accent)]"
                             :aria-label="ctrans('Download')"
                             v-tooltip="ctrans('Download')">
                             <FontAwesomeIcon :icon="['fal', 'download']" fixed-width aria-hidden="true" />
                         </a>
-                        <button type="button" class="p-1 text-gray-400 hover:text-[--app-accent]" :aria-label="ctrans('Edit')" v-tooltip="ctrans('Edit')" @click="openEdit(insert)">
+                        <button type="button" class="p-1 text-gray-400 hover:text-[var(--app-accent)]" :aria-label="ctrans('Edit')" v-tooltip="ctrans('Edit')" @click="openEdit(insert)">
                             <FontAwesomeIcon :icon="['fal', 'pencil']" fixed-width aria-hidden="true" />
                         </button>
                         <button
@@ -231,7 +231,7 @@ const fileIcon = (insert: Insert) => (insert.mime_type?.startsWith("image/") ? "
             </div>
             <div>
                 <label class="block text-sm font-medium mb-1">{{ editingInsert ? ctrans("Replace file") : ctrans("File") }} <span v-if="!editingInsert" class="text-red-500">*</span></label>
-                <label class="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 text-sm hover:border-[--app-accent] bg-white">
+                <label class="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-gray-300 px-3 text-sm hover:border-[var(--app-accent)] bg-white">
                     <FontAwesomeIcon :icon="['fal', 'upload']" class="text-gray-400" fixed-width aria-hidden="true" />
                     <span class="truncate" :class="formFile ? '' : 'text-gray-400'">
                         {{ formFile?.name ?? (editingInsert ? ctrans("Keep current file (optional)") : ctrans("Choose a PDF, JPG or PNG")) }}

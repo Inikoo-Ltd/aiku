@@ -238,7 +238,7 @@ const approve = (languages: string[]) => {
           @click="translate(false)"
         >
           <template #icon>
-            <FontAwesomeIcon icon="fal fa-robot" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+            <FontAwesomeIcon icon="fal fa-robot" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
           </template>
         </Button>
         <Button
@@ -274,7 +274,7 @@ const approve = (languages: string[]) => {
     </div>
 
     <div v-if="isTranslating" class="flex items-center gap-2 rounded-md border border-gray-200 px-3 py-2 text-xs text-gray-600">
-      <FontAwesomeIcon icon="fal fa-spinner-third" class="animate-spin text-[--app-accent]" fixed-width aria-hidden="true" />
+      <FontAwesomeIcon icon="fal fa-spinner-third" class="animate-spin text-[var(--app-accent)]" fixed-width aria-hidden="true" />
       <span>{{ ctrans("Translating names in the background, you can keep working") }}</span>
       <span v-if="progress?.total" class="ml-auto tabular-nums">{{ progress.done }} / {{ progress.total }}</span>
     </div>

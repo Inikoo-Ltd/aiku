@@ -11,6 +11,7 @@ namespace App\Actions\Accounting\Invoice;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithExportData;
 use App\Exports\Accounting\InvoicesExport;
+use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use App\Actions\Traits\Authorisations\WithAccountingModuleAuthorisation;
@@ -27,7 +28,7 @@ class ExportInvoices extends OrgAction
     {
         $type = $modelData['type'];
 
-        return $this->export(new InvoicesExport(), 'invoices', $type);
+        return $this->export(new InvoicesExport($this->organisation->id), 'invoices', $type);
     }
 
 
@@ -42,9 +43,9 @@ class ExportInvoices extends OrgAction
     /**
      * @throws \Throwable
      */
-    public function asController(ActionRequest $request): BinaryFileResponse
+    public function asController(Organisation $organisation, ActionRequest $request): BinaryFileResponse
     {
-        $this->initialisationFromGroup(group(), $request);
+        $this->initialisation($organisation, $request);
         return $this->handle($this->validatedData);
     }
 }

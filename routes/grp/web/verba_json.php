@@ -120,6 +120,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/slack/{slackChannel}/stats', [\App\Actions\Chat\Staff\Json\GetChatStats::class, 'inSlackChannel'])->middleware('throttle:30,1,verba-stats')->name('slack.stats');
     Route::post('/slack/{slackChannel}/read', \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::class)->name('slack.read');
     Route::post('/slack/{slackChannel}/unread', \App\Actions\Chat\Staff\Slack\MarkSlackChannelUnread::class)->middleware('throttle:60,1,verba-unread')->name('slack.unread');
+    Route::post('/slack/{slackChannel}/archive', \App\Actions\Chat\Staff\Slack\ArchiveSlackDirect::class)->name('slack.archive');
     Route::post('/slack-read-all', [\App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::class, 'inAllChannels'])->name('slack.read-all');
     Route::post('/slack/{slackChannel}/messages', \App\Actions\Chat\Staff\Slack\Write\SendSlackMessage::class)->middleware('throttle:20,1,slack-send')->name('slack.messages.store');
     Route::post('/slack/{slackChannel}/files', \App\Actions\Chat\Staff\Slack\Write\UploadSlackFile::class)->middleware('throttle:60,1,slack-upload')->name('slack.files.upload');

@@ -215,8 +215,12 @@
     <string name="verba_join">Dołącz</string>
     <string name="verba_join_failed">Nie udało się dołączyć, spróbuj później</string>
     <string name="verba_leave_failed">Nie udało się opuścić, spróbuj później</string>
-    <string name="verba_leave_group">Opuść grupę</string>
-    <string name="verba_leave_group_question">Opuścić tę grupę? Przestaniesz dostawać jej wiadomości, dopóki ktoś cię znowu nie doda.</string>
+    <string name="verba_leave_chat">Opuść ten czat</string>
+    <string name="verba_leave_note_record">Przestaniesz otrzymywać wiadomości z tego czatu. Aby wrócić, otwórz czat z samego rekordu.</string>
+    <string name="verba_leave_note">Przestaniesz otrzymywać wiadomości z tego czatu.</string>
+    <string name="verba_leave_note_group">Przestajesz otrzymywać wiadomości z tego czatu. Nikt nie może dodać Cię ponownie.</string>
+    <string name="verba_leave_note_open">Zachowujesz dotychczasowe wiadomości i możesz dołączyć ponownie w dowolnym momencie.</string>
+    <string name="verba_leave_note_invite">Zachowujesz dotychczasowe wiadomości i wrócisz tylko po ponownym zaproszeniu.</string>
     <string name="verba_left_group">Opuszczono grupę</string>
     <string name="verba_mute">Wycisz</string>
     <string name="verba_muted_label">Wyciszone</string>

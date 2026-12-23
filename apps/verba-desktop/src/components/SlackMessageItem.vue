@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { copyImage, pictureAt, pictureToCopy } from "../state/copyImage"
 import { copyShownMessage } from "../state/messageText"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
@@ -177,17 +178,22 @@ function toggleReaction(name: string, unicode?: string | null) {
 
 const togglePin = () => run(async () => (await pinOnSlack(props.channelId, props.message.ts, !props.message.is_pinned)).message)
 
+const clickedPicture = ref<string | null>(null)
+const copyableImage = computed(() => pictureToCopy(clickedPicture.value, (props.message.files ?? []).filter((file) => file.is_image).map((file) => file.url)))
+
 function onContextMenu(event: MouseEvent) {
     if (!canAct.value || window.getSelection()?.toString()) {
         return
     }
     event.preventDefault()
     menuPoint.value = { x: event.clientX, y: event.clientY }
+    clickedPicture.value = pictureAt(event)
     isMenuOpen.value = true
 }
 
 function openMenu() {
     menuPoint.value = null
+    clickedPicture.value = null
     isMenuOpen.value = true
 }
 
@@ -310,6 +316,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> {{ t("Reply in thread") }}</button>
                 <button v-if="canMarkUnread" type="button" @click="choose(markUnreadFromHere)"><Icon :icon="faEnvelope" /> {{ t("Mark unread") }}</button>
                 <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
+                <button v-if="copyableImage" type="button" @click="choose(() => copyImage(copyableImage!))"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
                 <button v-if="canForward" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
                 <button v-if="isMine" type="button" @click="startEdit"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>

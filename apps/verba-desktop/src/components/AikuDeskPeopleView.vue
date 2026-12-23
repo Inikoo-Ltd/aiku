@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import type { Conversation, Participant } from "../api/types"
-import { firstProblemOf, inviteToDesk, leaveDesk, removeDeskPhoto, removeFromDesk, saveDeskPhoto, saveDeskSettings } from "../api/verba"
+import { firstProblemOf, inviteToDesk, removeDeskPhoto, removeFromDesk, saveDeskPhoto, saveDeskSettings } from "../api/verba"
 import { t } from "../i18n"
 import { faCamera, faSignOut, faUserPlus } from "../icons"
-import { avatarUrlOf, nicknameOf, personName, takeDeskUpdate, verba } from "../state/verba"
+import { avatarUrlOf, leaveChat, nicknameOf, personName, takeDeskUpdate, verba } from "../state/verba"
 import ChatPeopleView from "./ChatPeopleView.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -71,11 +71,7 @@ function choosePhoto(event: Event) {
 const removePhoto = () => run(async () => takeDeskUpdate(await removeDeskPhoto(props.conversation.ulid)))
 
 const confirmLeave = () => run(async () => {
-    await leaveDesk(props.conversation.ulid)
-    props.conversation.my_left_at = new Date().toISOString()
-    props.conversation.participants = props.conversation.participants.filter((participant) => participant.id !== verba.myId)
-    props.conversation.can_invite = false
-    props.conversation.can_manage = false
+    await leaveChat(props.conversation)
     isLeaving.value = false
 })
 

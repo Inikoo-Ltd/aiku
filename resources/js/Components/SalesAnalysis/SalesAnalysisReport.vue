@@ -5,7 +5,8 @@ import axios from "axios"
 import DashboardSettingChoice from "@/Components/DataDisplay/Dashboard/DashboardSettingChoice.vue"
 import PartnerSalesInfo from "@/Components/DataDisplay/Dashboard/PartnerSalesInfo.vue"
 import Chart from "primevue/chart"
-import DatePicker from "primevue/datepicker"
+import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import Select from "primevue/select"
 import { Link, router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
@@ -214,9 +215,9 @@ const shopCapsuleLabel = computed(() => {
 	return `${selectedShops.value.length} ${ctrans("websites")}`
 })
 
-const isoDate = (date: Date) => date.toISOString().slice(0, 10)
+const isoDate = (date: Date) => dateToIso(date) as string
 const shiftYears = (date: string, years: number) => {
-	const shifted = new Date(date)
+	const shifted = isoToDate(date) as Date
 	shifted.setFullYear(shifted.getFullYear() - years)
 	return isoDate(shifted)
 }
@@ -234,7 +235,7 @@ const presets = [
 const applyPreset = (preset: (typeof presets)[number] | undefined) => {
 	if (!preset) return
 	const { to, years, months } = preset.apply()
-	const from = new Date(to)
+	const from = isoToDate(to) as Date
 	from.setMonth(from.getMonth() - months)
 	from.setDate(from.getDate() + 1)
 	range.value = { from: isoDate(from), to }
@@ -242,24 +243,6 @@ const applyPreset = (preset: (typeof presets)[number] | undefined) => {
 	reload()
 }
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const dateModel = (target: typeof range, key: "from" | "to") =>
-	computed<Date | null>({
-		get: () => (target.value[key] ? fromIsoDate(target.value[key]) : null),
-		set: (value) => {
-			if (!value) return
-			target.value = { ...target.value, [key]: toLocalIsoDate(value) }
-			reload()
-		},
-	})
-const rangeFrom = dateModel(range, "from")
-const rangeTo = dateModel(range, "to")
-const compareFrom = dateModel(compareRange, "from")
-const compareTo = dateModel(compareRange, "to")
 
 const presetOptions = presets.map((preset, index) => ({ label: preset.label, value: index }))
 const onQuickPeriod = (index: number | null) => {
@@ -269,9 +252,9 @@ const onQuickPeriod = (index: number | null) => {
 
 const isNarrowScreen = useMediaQuery("(max-width: 639px)")
 const dateFormat = computed(() => (isNarrowScreen.value ? "dd/mm/yy" : "d M yy"))
-const datePickerPt = computed(() => ({ pcInputText: { root: { class: isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs" } } }))
+const datePickerInputClass = computed(() => isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs")
 const filterSelectPt = { label: { class: "!py-1 !text-xs" } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const current = computed(() => props.data.totals.current)
 const previous = computed(() => props.data.totals.previous)
@@ -582,18 +565,19 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 			</div>
 
 			<div class="flex w-full flex-wrap items-center gap-1.5 border-t border-gray-200 pt-2 text-xs">
-				<div class="flex items-center gap-1.5">
-					<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
-					<span class="text-gray-400">–</span>
-					<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
-				</div>
+				<IsoDateRange v-model:from="range.from" v-model:to="range.to" :dateFormat="dateFormat" :inputClass="datePickerInputClass" @change="reload" />
 				<div class="flex items-center gap-1.5">
 					<span class="text-gray-500">{{ ctrans("vs") }}</span>
-					<DatePicker v-model="compareFrom" :maxDate="compareTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Compare from')" />
-					<span class="text-gray-400">–</span>
-					<DatePicker v-model="compareTo" :minDate="compareFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Compare to')" />
+					<IsoDateRange
+						v-model:from="compareRange.from"
+						v-model:to="compareRange.to"
+						:dateFormat="dateFormat"
+						:inputClass="datePickerInputClass"
+						:fromLabel="ctrans('Compare from')"
+						:toLabel="ctrans('Compare to')"
+						@change="reload" />
 				</div>
-				<FontAwesomeIcon v-if="isLoading" :icon="faSpinnerThird" spin class="text-[--app-accent]" fixed-width :aria-label="ctrans('Loading')" />
+				<FontAwesomeIcon v-if="isLoading" :icon="faSpinnerThird" spin class="text-[var(--app-accent)]" fixed-width :aria-label="ctrans('Loading')" />
 				<Select
 					:modelValue="null"
 					:options="presetOptions"
@@ -609,7 +593,7 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 
 		<div v-if="isLoading" class="absolute inset-x-0 top-28 z-10 flex justify-center">
 			<div class="flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600 shadow">
-				<FontAwesomeIcon :icon="faSpinnerThird" spin class="text-[--app-accent]" fixed-width aria-hidden="true" />
+				<FontAwesomeIcon :icon="faSpinnerThird" spin class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 				{{ ctrans("Loading") }}…
 			</div>
 		</div>
@@ -665,8 +649,8 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 					v-for="(style, type) in eventStyle"
 					:key="type"
 					type="button"
-					class="flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors hover:border-[--event-color] hover:bg-[color-mix(in_srgb,var(--event-color)_10%,white)] hover:text-gray-900"
-					:class="markers[type] ? 'border-[--event-color] bg-[color-mix(in_srgb,var(--event-color)_10%,white)] text-gray-900' : 'border-gray-200 text-gray-500'"
+					class="flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors hover:border-[var(--event-color)] hover:bg-[color-mix(in_srgb,var(--event-color)_10%,white)] hover:text-gray-900"
+					:class="markers[type] ? 'border-[var(--event-color)] bg-[color-mix(in_srgb,var(--event-color)_10%,white)] text-gray-900' : 'border-gray-200 text-gray-500'"
 					:style="{ '--event-color': style.color }"
 					@click="markers[type] = !markers[type]">
 					<span class="inline-block h-2 w-2 rounded-full" :style="{ backgroundColor: style.color }" />
@@ -799,7 +783,7 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 						<tbody class="divide-y">
 							<tr v-for="product in data.breakdown" :key="product.id" class="transition-colors hover:bg-gray-50">
 								<td class="px-4 py-1.5">
-									<Link v-if="breakdownLink(product)" :href="breakdownLink(product)" class="font-medium transition-colors hover:text-[--app-accent] hover:underline">{{ product.code }}</Link>
+									<Link v-if="breakdownLink(product)" :href="breakdownLink(product)" class="font-medium transition-colors hover:text-[var(--app-accent)] hover:underline">{{ product.code }}</Link>
 									<span v-else class="font-medium">{{ product.code }}</span>
 									<span v-if="product.discontinued_at || !product.status" class="ml-1 rounded bg-gray-100 px-1 text-gray-500">{{ ctrans("discontinued") }}</span>
 									<span v-else-if="!product.is_for_sale" class="ml-1 rounded bg-gray-100 px-1 text-gray-500">{{ ctrans("not for sale") }}</span>
@@ -885,7 +869,7 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 							</td>
 							<td class="px-2 py-1.5">
 								<template v-if="stockOut.order">
-									<Link :href="orderRoute(stockOut)" class="transition-colors hover:text-[--app-accent] hover:underline">{{ stockOut.order.reference }}</Link>
+									<Link :href="orderRoute(stockOut)" class="transition-colors hover:text-[var(--app-accent)] hover:underline">{{ stockOut.order.reference }}</Link>
 									<div class="text-gray-500">
 										{{ stockOut.order.kind === "purchase_order" ? ctrans("ordered") : ctrans("dispatched") }} {{ formatDate(stockOut.order.ordered_on) }}
 										<span v-if="stockOut.order.expected_on" v-tooltip="stockOut.order.expected_is_estimate ? ctrans('No expected date was recorded; assumed from a usual delivery time') : undefined">· {{ ctrans("expected") }} {{ stockOut.order.expected_is_estimate ? "~" : "" }}{{ formatDate(stockOut.order.expected_on) }}</span>
@@ -898,7 +882,7 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 						</tr>
 					</tbody>
 				</table>
-				<button v-if="visibleStockOuts.length > stockOutRows" type="button" class="w-full border-t px-4 py-2 text-xs text-[--app-accent] transition-colors hover:bg-[--app-accent-soft]" @click="stockOutRows += ROWS_PER_PAGE">
+				<button v-if="visibleStockOuts.length > stockOutRows" type="button" class="w-full border-t px-4 py-2 text-xs text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)]" @click="stockOutRows += ROWS_PER_PAGE">
 					{{ ctrans("Show more") }} ({{ (visibleStockOuts.length - stockOutRows).toLocaleString() }})
 				</button>
 			</div>
@@ -921,8 +905,8 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 					v-for="(style, type) in eventStyle"
 					:key="type"
 					type="button"
-					class="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-[--event-color] hover:bg-[color-mix(in_srgb,var(--event-color)_10%,white)] hover:text-gray-900"
-					:class="eventTypeFilter === type ? 'border-[--event-color] bg-[color-mix(in_srgb,var(--event-color)_10%,white)] text-gray-900' : 'border-gray-200 text-gray-500'"
+					class="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors hover:border-[var(--event-color)] hover:bg-[color-mix(in_srgb,var(--event-color)_10%,white)] hover:text-gray-900"
+					:class="eventTypeFilter === type ? 'border-[var(--event-color)] bg-[color-mix(in_srgb,var(--event-color)_10%,white)] text-gray-900' : 'border-gray-200 text-gray-500'"
 					:style="{ '--event-color': style.color }"
 					@click="eventTypeFilter = eventTypeFilter === type ? null : type">
 					<FontAwesomeIcon :icon="style.icon" :style="{ color: style.color }" fixed-width aria-hidden="true" />
@@ -958,7 +942,7 @@ const hasManyShops = computed(() => props.data.filters.shops.length > 1)
 					</ul>
 				</li>
 				<li v-if="visibleEvents.length > eventRows">
-					<button type="button" class="w-full px-4 py-2 text-xs text-[--app-accent] transition-colors hover:bg-[--app-accent-soft]" @click="eventRows += ROWS_PER_PAGE">
+					<button type="button" class="w-full px-4 py-2 text-xs text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)]" @click="eventRows += ROWS_PER_PAGE">
 						{{ ctrans("Show more") }} ({{ (visibleEvents.length - eventRows).toLocaleString() }})
 					</button>
 				</li>

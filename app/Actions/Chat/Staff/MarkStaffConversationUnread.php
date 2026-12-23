@@ -26,9 +26,10 @@ class MarkStaffConversationUnread
         $message ??= $this->countedMessages($conversation, $user)->latest('created_at')->latest('id')->first();
 
         if ($message) {
+            $hasLeft = (bool) $conversation->participants()->whereKey($user->id)->first()?->pivot->left_at;
             $conversation->participants()->updateExistingPivot($user->id, [
                 'last_read_at' => $message->created_at->copy()->subMicrosecond()->format(StaffConversation::PRECISE_DATE_FORMAT),
-                'archived_at'  => null,
+                ...($hasLeft ? [] : ['archived_at' => null]),
             ]);
         }
 

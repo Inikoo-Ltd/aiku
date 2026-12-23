@@ -215,8 +215,12 @@
     <string name="verba_join">Приєднатися</string>
     <string name="verba_join_failed">Не вдалося приєднатися, спробуйте пізніше</string>
     <string name="verba_leave_failed">Не вдалося вийти, спробуйте пізніше</string>
-    <string name="verba_leave_group">Вийти з групи</string>
-    <string name="verba_leave_group_question">Вийти з цієї групи? Ви не отримуватимете її повідомлень, доки вас знову не додадуть.</string>
+    <string name="verba_leave_chat">Вийти з цього чату</string>
+    <string name="verba_leave_note_record">Ви більше не отримуватимете його повідомлень. Щоб повернутися, відкрийте чат із самого запису.</string>
+    <string name="verba_leave_note">Ви більше не отримуватимете його повідомлень.</string>
+    <string name="verba_leave_note_group">Ви більше не отримуватимете його повідомлень. Ніхто не зможе додати вас знову.</string>
+    <string name="verba_leave_note_open">Ви зберігаєте повідомлення до цього моменту й можете приєднатися знову будь-коли.</string>
+    <string name="verba_leave_note_invite">Ви зберігаєте повідомлення до цього моменту, а повернутися зможете, лише якщо вас запросять знову.</string>
     <string name="verba_left_group">Ви вийшли з групи</string>
     <string name="verba_mute">Вимкнути звук</string>
     <string name="verba_muted_label">Без звуку</string>

@@ -80,29 +80,29 @@ const stockDeliveryColumns = computed(() =>
 			key: "being_prepared",
 			label: ctrans("Being prepared"),
 			states: ["in_process", "confirmed"],
-			dot: "bg-[--app-accent-muted]",
-			badge: "bg-[--app-accent-soft] text-[--app-accent-strong]",
+			dot: "bg-[var(--app-accent-muted)]",
+			badge: "bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]",
 		},
 		{
 			key: "ready_to_ship",
 			label: ctrans("Ready to ship"),
 			states: ["ready_to_ship"],
-			dot: "bg-[--app-accent-muted]",
-			badge: "bg-[--app-accent-soft] text-[--app-accent-strong]",
+			dot: "bg-[var(--app-accent-muted)]",
+			badge: "bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]",
 		},
 		{
 			key: "in_transit",
 			label: ctrans("In transit"),
 			states: ["dispatched"],
-			dot: "bg-[--app-accent]",
-			badge: "bg-[--app-accent-soft] text-[--app-accent-strong]",
+			dot: "bg-[var(--app-accent)]",
+			badge: "bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]",
 		},
 		{
 			key: "arrived",
 			label: ctrans("Arrived, booking in"),
 			states: ["received", "checked", "booking_in"],
-			dot: "bg-[--app-accent-strong]",
-			badge: "bg-[--app-accent-soft] text-[--app-accent-strong]",
+			dot: "bg-[var(--app-accent-strong)]",
+			badge: "bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]",
 		},
 	].map((column) => ({
 		...column,
@@ -177,17 +177,17 @@ const leadSourceLabel = (source: LeadTime["source"], samples: number) =>
 				<div class="mb-2 flex items-center justify-between px-1">
 					<span class="flex items-center gap-1.5 text-xs font-semibold text-gray-700">
 						<span
-							class="h-2 w-2 rounded-full bg-[--app-accent-soft] ring-1 ring-[--app-accent-muted]" />
+							class="h-2 w-2 rounded-full bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)]" />
 						{{ ctrans("On shopping list") }}
 					</span>
 					<span
-						class="rounded-full bg-[--app-accent-soft] px-2 py-0.5 text-xs font-medium tabular-nums text-[--app-accent-strong]"
+						class="rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium tabular-nums text-[var(--app-accent-strong)]"
 						>{{ shoppingList.open_items_count }}</span
 					>
 				</div>
 				<Link
 					:href="route(shoppingListRoute.name, shoppingListRoute.parameters)"
-					class="block rounded-md bg-white p-2 shadow-sm hover:bg-[--app-accent-soft]">
+					class="block rounded-md bg-white p-2 shadow-sm hover:bg-[var(--app-accent-soft)]">
 					<div class="text-sm font-bold text-gray-900">
 						{{ shoppingList.open_items_count }} {{ ctrans("items") }}
 					</div>
@@ -295,7 +295,7 @@ const leadSourceLabel = (source: LeadTime["source"], samples: number) =>
 								sd.slug,
 							])
 						"
-						class="block rounded-md border-l-2 p-2 shadow-sm hover:ring-1 hover:ring-[--app-accent-muted]"
+						class="block rounded-md border-l-2 p-2 shadow-sm hover:ring-1 hover:ring-[var(--app-accent-muted)]"
 						:class="
 							sd.days_old > problemThreshold()
 								? 'border-red-400 bg-red-50'

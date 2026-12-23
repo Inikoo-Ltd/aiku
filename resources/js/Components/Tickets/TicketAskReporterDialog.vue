@@ -87,7 +87,7 @@ const askReporter = () => {
                         :key="preset.hours"
                         type="button"
                         class="rounded-full border px-3 py-1 transition duration-200"
-                        :class="waitingHours === preset.hours ? 'border-[--app-accent] bg-[--app-accent-soft] text-[--app-accent-strong]' : 'border-gray-300 text-gray-600 hover:bg-gray-50 active:!bg-gray-100'"
+                        :class="waitingHours === preset.hours ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'border-gray-300 text-gray-600 hover:bg-gray-50 active:!bg-gray-100'"
                         @click="waitingHours = preset.hours">
                         {{ preset.label }}
                     </button>

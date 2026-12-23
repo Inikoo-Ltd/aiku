@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -69,7 +69,7 @@ const endsAt = computed<{ time: string; nextDay: boolean } | null>(() => {
 	}
 })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 </script>
 
 <template>
@@ -88,7 +88,7 @@ const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!bor
 				showIcon
 				iconDisplay="input"
 				fluid
-				:class="fieldFocusClass">
+>
 				<template #inputicon="{ clickCallback }">
 					<FontAwesomeIcon :icon="faClock" class="cursor-pointer text-gray-400" fixed-width aria-hidden="true" @click="clickCallback" />
 				</template>

@@ -8,9 +8,9 @@
 import { Link, router } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import Chart from "primevue/chart"
-import DatePicker from "primevue/datepicker"
 import { useMediaQuery } from "@vueuse/core"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
 import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/DashboardWidgetBox.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faRadar } from "@fal"
@@ -92,27 +92,9 @@ const reload = () => {
 
 watch(selectedWindow, reload)
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const dateModel = (key: "from" | "to") =>
-    computed<Date | null>({
-        get: () => (range.value[key] ? fromIsoDate(range.value[key] as string) : null),
-        set: (value) => {
-            if (!value) return
-            range.value = { ...range.value, [key]: toLocalIsoDate(value) }
-            reload()
-        },
-    })
-const rangeFrom = dateModel("from")
-const rangeTo = dateModel("to")
-
 const isNarrowScreen = useMediaQuery("(max-width: 639px)")
 const dateFormat = computed(() => (isNarrowScreen.value ? "dd/mm/yy" : "d M yy"))
-const datePickerPt = computed(() => ({ pcInputText: { root: { class: isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs" } } }))
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+const datePickerInputClass = computed(() => isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs")
 
 const drillDown = (row: string, filters: { channel?: string, shop?: string } = {}) =>
     route("grp.chat.ai.coverage", { ...params.value, row, ...filters })
@@ -168,9 +150,7 @@ const trendOptions = {
         <div class="flex flex-wrap items-center gap-2">
             <SegmentedToggle v-model="selectedWindow" :options="WINDOWS" :ariaLabel="ctrans('Window')" />
             <template v-if="selectedWindow === 'custom'">
-                <DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
-                <span class="text-xs text-gray-400">–</span>
-                <DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" :dateFormat="dateFormat" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+                <IsoDateRange v-model:from="range.from" v-model:to="range.to" :dateFormat="dateFormat" :inputClass="datePickerInputClass" @change="reload" />
             </template>
             <SegmentedToggle v-model="view" :options="VIEWS" :ariaLabel="ctrans('Breakdown')" soft class="sm:ml-auto" />
         </div>

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from "vue"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
@@ -18,6 +18,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faCheck } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 
 library.add(faTimes, faCheck)
 
@@ -43,7 +44,7 @@ const visible = defineModel<boolean>("visible", { required: true })
 
 const emit = defineEmits<{ submit: [payload: PaymentPayload] }>()
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const dialogPt = { header: { class: "!px-4 !py-2.5 border-b border-gray-200" }, content: { class: "!p-4" }, footer: { class: "!px-4 !pb-4" } }
 const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
@@ -64,12 +65,11 @@ watch(visible, (isVisible) => {
 const needsStatement = computed(() => form.value.method !== "cash")
 const canSubmit = computed(() => !!form.value.date && !!form.value.amount && (!needsStatement.value || !!form.value.file))
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const submit = () => {
 	if (!canSubmit.value) return
 	emit("submit", {
-		date: toIsoDate(form.value.date as Date),
+		date: dateToIso(form.value.date),
 		amount: form.value.amount as number,
 		method: form.value.method,
 		reference: form.value.reference || null,
@@ -96,7 +96,7 @@ const submit = () => {
 			</label>
 			<label class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Date the payment was sent") }} <span class="text-red-500">*</span></span>
-				<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+				<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" inputClass="!w-full" />
 			</label>
 			<label class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Payment method") }}</span>

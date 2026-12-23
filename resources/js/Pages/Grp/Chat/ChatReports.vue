@@ -451,7 +451,7 @@ const sortedShops = computed(() => sortRows(props.stats.by_shop, "shops"))
 				class="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm tabular-nums">
 				<FontAwesomeIcon
 					icon="fal fa-stopwatch"
-					class="text-[--app-accent-strong]"
+					class="text-[var(--app-accent-strong)]"
 					fixed-width
 					aria-hidden="true" />{{ minutes(stats.median_reply_minutes) }}
 			</div>
@@ -477,7 +477,7 @@ const sortedShops = computed(() => sortRows(props.stats.by_shop, "shops"))
 				<p class="flex items-center gap-2 text-sm font-semibold text-gray-600">
 					<FontAwesomeIcon
 						:icon="CHANNEL_ICONS[channel.channel]"
-						class="text-[--app-accent-strong]"
+						class="text-[var(--app-accent-strong)]"
 						fixed-width
 						aria-hidden="true" />
 					{{ channel.label }}
@@ -632,7 +632,7 @@ const sortedShops = computed(() => sortRows(props.stats.by_shop, "shops"))
 									:is="repliedUrl(agent.username) ? Link : 'span'"
 									v-if="agent.rating !== null"
 									:href="repliedUrl(agent.username) ?? undefined"
-									:class="{ 'text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline': repliedUrl(agent.username) }">
+									:class="{ 'text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline': repliedUrl(agent.username) }">
 									{{ agent.rating }}<span class="text-gray-400">/5 ({{ agent.ratings }})</span>
 								</component>
 								<template v-else>-</template>
@@ -666,7 +666,7 @@ const sortedShops = computed(() => sortRows(props.stats.by_shop, "shops"))
 									:is="repliedUrl('*') ? Link : 'span'"
 									v-if="stats.agents_total.rating !== null"
 									:href="repliedUrl('*') ?? undefined"
-									:class="{ 'text-[--app-accent-strong] underline-offset-2 transition duration-200 hover:text-[--app-accent-deep] hover:underline': repliedUrl('*') }">
+									:class="{ 'text-[var(--app-accent-strong)] underline-offset-2 transition duration-200 hover:text-[var(--app-accent-deep)] hover:underline': repliedUrl('*') }">
 									{{ stats.agents_total.rating }}<span class="text-gray-400">/5 ({{ stats.agents_total.ratings }})</span>
 								</component>
 								<template v-else>-</template>

@@ -29,7 +29,7 @@ defineProps<{
 <template>
     <section class="rounded-lg bg-white shadow ring-1 ring-gray-200">
         <header class="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
-            <FontAwesomeIcon icon="fal fa-lightbulb-on" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+            <FontAwesomeIcon icon="fal fa-lightbulb-on" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
             <h2 class="flex-1 text-sm font-semibold text-gray-900">{{ ctrans("Product development · waiting on me") }}</h2>
             <span v-if="data.total" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{{ data.total }}</span>
         </header>

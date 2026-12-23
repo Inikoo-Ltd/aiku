@@ -9,7 +9,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { addDays, format, parseISO } from "date-fns"
-import { Popover, Listbox, DatePicker, Dialog, Textarea, Button, InputText } from "primevue"
+import { Popover, Listbox, Dialog, Textarea, Button, InputText } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -428,7 +429,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             </div>
             <select
                 v-else
-                class="w-full rounded-md border-gray-300 text-sm text-gray-600 focus:border-[--app-accent] focus:ring-[--app-accent]"
+                class="w-full rounded-md border-gray-300 text-sm text-gray-600 focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                 :aria-label="ctrans('Include a department')"
                 :disabled="isPending('department')"
                 @change="addDepartment">
@@ -548,13 +549,7 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                         :modelValue="dueDate"
                         inline
                         :minDate="startOfToday"
-                        :pt="{
-                            panel: { class: '!min-w-0 !border-0 !p-3 !shadow-none' },
-                            header: { class: '!px-0 !pt-0 !pb-2' },
-                            tableHeaderCell: { class: '!p-0 !text-[11px] !font-medium !text-gray-400' },
-                            dayCell: { class: '!p-0.5' },
-                            day: { class: '!h-8 !w-8 !text-sm' },
-                        }"
+                        panelClass="staff-task-due-calendar"
                         @update:modelValue="chooseDueDate" />
                     <div v-if="task.due_at" class="border-t border-gray-100 px-3 py-2">
                         <button type="button" class="rounded px-2 py-1 text-xs text-red-600 transition duration-200 hover:bg-red-50 active:!bg-red-100" @click="chooseDueDate(null)">
@@ -678,3 +673,21 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
         </Dialog>
     </div>
 </template>
+
+<style scoped>
+:deep(.staff-task-due-calendar.dp--menu) {
+    min-width: 0;
+    border: 0;
+    box-shadow: none;
+    --dp-cell-size: 2rem;
+    --dp-cell-padding: 0.125rem;
+    --dp-menu-padding: 0.75rem;
+}
+
+:deep(.staff-task-due-calendar .dp--calendar-header-item) {
+    padding: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: #9ca3af;
+}
+</style>

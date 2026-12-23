@@ -248,6 +248,8 @@ class UpdateProfile extends OrgAction
         $chatListsSubmitted = Arr::exists($modelData, 'desk_starred') || Arr::exists($modelData, 'chat_categories') || Arr::exists($modelData, 'desk_muted');
         $isDeskMuteSubmitted = Arr::exists($modelData, 'desk_muted');
 
+        $mutedBefore = $isDeskMuteSubmitted ? StaffUnreadNumber::mutedChannelIds($user) : [];
+
         if ($isDeskMuteSubmitted) {
             $modelData['settings']['desk_muted'] = array_values(array_unique(array_map('intval', Arr::pull($modelData, 'desk_muted') ?? [])));
         }
@@ -437,6 +439,7 @@ class UpdateProfile extends OrgAction
         }
 
         if ($isDeskMuteSubmitted) {
+            StaffUnreadNumber::applyToArchivedDirects($user, $mutedBefore);
             StaffUnreadNumber::forgetSlack($user->id);
         }
 

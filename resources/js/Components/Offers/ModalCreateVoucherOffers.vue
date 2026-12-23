@@ -3,8 +3,9 @@ import { offerEndAt } from "@/Composables/useOffers"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { ref, computed, watch, inject } from "vue"
-import { DatePicker, RadioButton } from "primevue"
+import { RadioButton } from "primevue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
@@ -620,7 +621,8 @@ const isFormInvalid = computed(() => {
 							:disabled="!offerAmount || offerAmount <= 0"
 							:placeholder="ctrans('Enter amount off')"
 							class="w-full"
-							inputClass="w-full" />
+							inputClass="w-full"
+							/>
 
 						<p v-if="!offerAmount || offerAmount <= 0" class="text-xs text-amber-600">
 							{{ ctrans("Set a minimum purchase amount first: amount off vouchers require one.") }}

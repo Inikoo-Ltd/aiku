@@ -191,7 +191,7 @@ const fileUploadPt = {
     content: { class: '!p-0 !pt-2 !border-0 !bg-transparent' },
 }
 const checkboxAccentClass =
-    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[--app-accent] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[--app-accent] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[--app-accent-text]'
+    '[&.p-checkbox-checked_.p-checkbox-box]:!border-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-box]:!bg-[var(--app-accent)] [&.p-checkbox-checked_.p-checkbox-icon]:!text-[var(--app-accent-text)]'
 </script>
 
 <template layout="Grp">
@@ -217,7 +217,7 @@ const checkboxAccentClass =
                     fluid
                     maxlength="255"
                     :invalid="!!form.errors.subject"
-                    class="focus:!border-[--app-accent]"
+                    class="focus:!border-[var(--app-accent)]"
                     @update:modelValue="form.clearErrors('subject')"
                 />
                 <p v-if="form.errors.subject" class="mt-1 text-sm text-red-500">{{ form.errors.subject }}</p>
@@ -228,7 +228,7 @@ const checkboxAccentClass =
                     {{ ctrans('Message') }} <span class="text-red-500">*</span>
                 </span>
                 <div
-                    class="min-h-[20rem] rounded-md border bg-white p-3 focus-within:border-[--app-accent]"
+                    class="min-h-[20rem] rounded-md border bg-white p-3 focus-within:border-[var(--app-accent)]"
                     :class="form.errors.body ? 'border-red-400' : 'border-gray-300'"
                 >
                     <EditorV2 v-model="form.body" :toggle="editorToolbar" :placeholder="ctrans('Write your message')" @update:modelValue="form.clearErrors('body')" />
@@ -250,7 +250,7 @@ const checkboxAccentClass =
                     <template #header="{ chooseCallback }">
                         <Button type="tertiary" :label="ctrans('Choose file')" @click="chooseCallback">
                             <template #icon>
-                                <FontAwesomeIcon icon="fal fa-paperclip" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon icon="fal fa-paperclip" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             </template>
                         </Button>
                     </template>
@@ -313,7 +313,7 @@ const checkboxAccentClass =
                 optionValue="value"
                 fluid
                 :aria-label="ctrans('Audience')"
-                class="mt-3 [&.p-focus]:!border-[--app-accent]"
+                class="mt-3 [&.p-focus]:!border-[var(--app-accent)]"
                 @update:modelValue="onAudienceChosen"
             />
 
@@ -324,14 +324,14 @@ const checkboxAccentClass =
                 type="search"
                 :placeholder="ctrans('Search by name or job title')"
                 :aria-label="ctrans('Search employees')"
-                class="mt-3 focus:!border-[--app-accent]"
+                class="mt-3 focus:!border-[var(--app-accent)]"
                 @keydown.enter.prevent
             />
 
             <div class="mt-3 flex items-center gap-2">
                 <Button type="tertiary" size="xs" :label="search.trim() ? ctrans('Select shown') : ctrans('Select all')" @click="selectVisible">
                     <template #icon>
-                        <FontAwesomeIcon icon="fal fa-check-double" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-check-double" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
                 <Button type="tertiary" size="xs" :label="ctrans('Clear')" :disabled="!selectedCount" @click="clearSelection">

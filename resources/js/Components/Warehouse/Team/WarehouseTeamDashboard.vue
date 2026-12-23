@@ -287,7 +287,7 @@ const leaderboardRows = computed(() =>
                 v-for="open in data.floor.open_previous_days"
                 :key="open.employee_id + open.started_at"
                 type="button"
-                class="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-xs hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                class="rounded-full border border-amber-300 bg-white px-2 py-0.5 text-xs hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                 v-tooltip="ctrans('Clocked in :when and never clocked out. Press to add the missing clock-out.', { when: timeIn(open.started_at, tz, 'EEE d MMM HH:mm') })"
                 @click="emit('add-clocking', open.employee_id, timeIn(open.started_at, tz, 'yyyy-MM-dd'))"
             >
@@ -305,8 +305,8 @@ const leaderboardRows = computed(() =>
                     v-for="status in statusOrder"
                     :key="status"
                     type="button"
-                    class="flex items-center gap-3 rounded-lg border bg-white px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
-                    :class="statusFilter === status ? 'border-[--app-accent] ring-1 ring-[--app-accent]' : 'border-gray-200 hover:border-gray-300'"
+                    class="flex items-center gap-3 rounded-lg border bg-white px-3 py-2 text-left transition focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
+                    :class="statusFilter === status ? 'border-[var(--app-accent)] ring-1 ring-[var(--app-accent)]' : 'border-gray-200 hover:border-gray-300'"
                     :aria-pressed="statusFilter === status"
                     @click="statusFilter = statusFilter === status ? null : status"
                 >
@@ -334,12 +334,12 @@ const leaderboardRows = computed(() =>
         <section>
             <div class="mb-2 flex flex-wrap items-baseline justify-between gap-2">
                 <h2 class="font-semibold">{{ ctrans("Backlog the team faces") }}</h2>
-                <Link :href="route(backlogRoute.name, backlogRoute.parameters)" class="text-xs text-[--app-accent-strong] hover:underline">{{ ctrans("Open goods out") }}</Link>
+                <Link :href="route(backlogRoute.name, backlogRoute.parameters)" class="text-xs text-[var(--app-accent-strong)] hover:underline">{{ ctrans("Open goods out") }}</Link>
             </div>
             <div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
                 <div v-for="tile in backlogTiles" :key="tile.key" class="rounded-lg border border-gray-200 bg-white px-4 py-3">
                     <div class="flex items-center gap-2 text-xs text-gray-500">
-                        <FontAwesomeIcon :icon="tile.icon" fixed-width aria-hidden="true" class="text-[--app-accent]" />
+                        <FontAwesomeIcon :icon="tile.icon" fixed-width aria-hidden="true" class="text-[var(--app-accent)]" />
                         {{ tile.label }}
                     </div>
                     <div class="mt-1 flex items-baseline gap-2">
@@ -363,7 +363,7 @@ const leaderboardRows = computed(() =>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
                 <div v-for="tile in kpiTiles" :key="tile.key" class="rounded-lg border border-gray-200 bg-white px-4 py-3" v-tooltip="tile.hint">
                     <div class="flex items-center gap-2 text-xs text-gray-500">
-                        <FontAwesomeIcon :icon="tile.icon" fixed-width aria-hidden="true" class="text-[--app-accent]" />
+                        <FontAwesomeIcon :icon="tile.icon" fixed-width aria-hidden="true" class="text-[var(--app-accent)]" />
                         <span class="truncate">{{ tile.label }}</span>
                     </div>
                     <div class="mt-1 text-2xl font-semibold tabular-nums">{{ tile.value }}</div>
@@ -448,7 +448,7 @@ const leaderboardRows = computed(() =>
                     <template #body="{ data: row }">
                         <div v-if="row.items_per_hour !== null" class="flex items-center gap-2">
                             <div class="h-1.5 w-20 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
-                                <div class="h-full rounded-full bg-[--app-accent]" :style="{ width: `${Math.round((row.items_per_hour / maxItemsPerHour) * 100)}%` }" />
+                                <div class="h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${Math.round((row.items_per_hour / maxItemsPerHour) * 100)}%` }" />
                             </div>
                             <span class="tabular-nums">{{ row.items_per_hour }}</span>
                         </div>

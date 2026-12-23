@@ -76,7 +76,7 @@ class UpdateStaffTask
             $lines[] = $note;
         }
         if ($lines && $task->conversation) {
-            if (!$task->conversation->hasParticipant($actor)) {
+            if (!$task->conversation->hasParticipant($actor) || $task->assignee_id === $actor->id) {
                 $task->conversation->addParticipants([$actor->id]);
             }
             SendStaffMessage::run($task->conversation, $actor, ['body' => implode(': ', $lines)]);

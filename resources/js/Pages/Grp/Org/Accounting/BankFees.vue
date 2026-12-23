@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -23,26 +24,20 @@ const locale = useLocaleStore()
 
 const range = ref({ ...props.range })
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const dateModel = (key: "from" | "to") =>
     computed<Date | null>({
-        get: () => (range.value[key] ? fromIsoDate(range.value[key]) : null),
+        get: () => isoToDate(range.value[key]),
         set: (value) => {
-            if (!value) return
-            range.value = { ...range.value, [key]: toLocalIsoDate(value) }
+            const iso = dateToIso(value)
+            if (!iso) return
+            range.value = { ...range.value, [key]: iso }
             router.get(route(route().current() as string, route().params), { ...(route().queryParams ?? {}), ...range.value }, { preserveState: true, preserveScroll: true, replace: true })
         },
     })
 const rangeFrom = dateModel("from")
 const rangeTo = dateModel("to")
 
-const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+const datePickerInputClass = "!w-32 !py-1 !text-xs"
 </script>
 
 <template>
@@ -50,9 +45,9 @@ const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]
     <PageHeading :data="pageHead" />
     <div class="flex flex-wrap items-center gap-2 px-4 py-2 text-xs text-gray-500">
         <span>{{ ctrans("From") }}</span>
-        <DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
+        <DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
         <span>{{ ctrans("To") }}</span>
-        <DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+        <DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
     </div>
     <Table :resource="data">
         <template #cell(bank_fees)="{ item }">

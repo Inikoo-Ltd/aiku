@@ -9,11 +9,11 @@ import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen, faCalendarAlt } from "@fal"
-import DatePicker from "primevue/datepicker"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import IsoDateRange from "@/Components/Utils/IsoDateRange.vue"
 import EprPackagingCompleteness from "@/Components/Reports/EprPackagingCompleteness.vue"
 import UkPackagingReturn from "@/Components/Reports/UkPackagingReturn.vue"
 import EprShipmentPackaging from "@/Components/Reports/EprShipmentPackaging.vue"
@@ -24,6 +24,7 @@ import EprInboundPacking from "@/Components/Reports/EprInboundPacking.vue"
 import EprMonthlyCompliance from "@/Components/Reports/EprMonthlyCompliance.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
 library.add(faBoxes, faDownload, faTasks, faFileCsv, faGlobeEurope, faArchive, faBoxOpen, faCalendarAlt)
@@ -52,12 +53,6 @@ const props = defineProps<{
 }>()
 
 const currentTab = ref(props.tabs.current)
-
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const tabsWithData = ["completeness", "exposure", "uk_return", "eu_return", "shipment", "inbound", "snapshots", "compliance"]
 
@@ -102,7 +97,7 @@ const months = computed(() => {
 	for (let i = 6; i >= 1; i--) {
 		const first = new Date(today.getFullYear(), today.getMonth() - i, 1)
 		const last = new Date(first.getFullYear(), first.getMonth() + 1, 0)
-		options.push({ label: first.toLocaleDateString(undefined, { month: "short", year: "numeric" }), value: `${toLocalIsoDate(first)}|${toLocalIsoDate(last)}` })
+		options.push({ label: first.toLocaleDateString(undefined, { month: "short", year: "numeric" }), value: `${dateToIso(first)}|${dateToIso(last)}` })
 	}
 	return options
 })
@@ -132,19 +127,7 @@ const selectedHalf = computed({
 	},
 })
 
-const dateModel = (key: "from" | "to") =>
-	computed<Date | null>({
-		get: () => fromIsoDate(props.period[key]),
-		set: (value) => {
-			if (!value) return
-			visit({ ...props.period, [key]: toLocalIsoDate(value) })
-		},
-	})
-const rangeFrom = dateModel("from")
-const rangeTo = dateModel("to")
-
-const datePickerPt = { pcInputText: { root: { class: "!w-32 !py-1 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const datePickerInputClass = "!w-32 !py-1 !text-xs"
 
 const ukReturnUrl = computed(() =>
 	route(props.ukReturnRoute.name, { ...props.ukReturnRoute.parameters, from: props.period.from, to: props.period.to, ...(props.ownBrandImports ? { own_brand_imports: 1 } : {}) })
@@ -162,11 +145,8 @@ const downloadUrl = computed(() => route(props.downloadRoute.name, { ...props.do
 
 	<div v-if="currentTab !== 'snapshots'" class="flex flex-wrap items-center gap-3 px-4 pt-4 text-xs text-gray-600">
 		<SegmentedToggle v-model="selectedHalf" :options="periodOptions" :ariaLabel="ctrans('Period')" />
-		<div class="flex items-center gap-2">
-			<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
-			<span>–</span>
-			<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
-		</div>
+		<IsoDateRange :from="period.from" :to="period.to" :inputClass="datePickerInputClass" @update:from="(from) => visit({ ...period, from })" @update:to="(to) => visit({ ...period, to })" />
+
 	</div>
 
 	<EprPackagingCompleteness v-if="currentTab === 'completeness'" :data="completeness" />

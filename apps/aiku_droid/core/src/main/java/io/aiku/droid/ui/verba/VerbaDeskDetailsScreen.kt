@@ -235,7 +235,7 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                         },
                     )
                 }
-                if (conversation != null && VerbaGroupRules.isGroup(conversation)) {
+                if (conversation != null && (VerbaGroupRules.isGroup(conversation) || VerbaGroupRules.canLeave(conversation))) {
                     VerbaGroupPeopleCard(
                         conversation = conversation,
                         onAddPeople = { isAddingPeople = true },
@@ -296,13 +296,13 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
     }
     if (isLeaving && conversation != null) {
         ConfirmDialog(
-            title = stringResource(R.string.verba_leave_group),
-            body = stringResource(R.string.verba_leave_group_question),
-            confirmLabel = stringResource(R.string.verba_leave_group),
+            title = stringResource(R.string.verba_leave_chat),
+            body = stringResource(VerbaGroupRules.leaveNoteOf(conversation)),
+            confirmLabel = stringResource(R.string.verba_leave_chat),
             confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
             onConfirm = {
                 isLeaving = false
-                controls.leave(conversation) { navigator.switchSection(VerbaRoute(VerbaSections.DESKS)) }
+                controls.leave(conversation) { navigator.switchSection(VerbaRoute(VerbaGroupRules.sectionOf(conversation))) }
             },
             onDismiss = { isLeaving = false },
         )

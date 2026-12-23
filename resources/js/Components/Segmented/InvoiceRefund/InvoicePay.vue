@@ -256,7 +256,7 @@ const compTooltipTotalToPay = computed(() => {
                                 </div>
                                 <button v-if="Number(compTotalToPay) > 0 && invoice_pay.can_pay"
                                     @click="() => (isOpenModalInvoice = true, fetchPaymentMethod())" size="xxs"
-                                    class="secondaryLink text-[--app-accent]"
+                                    class="secondaryLink text-[var(--app-accent)]"
                                 >
                                     {{ ctrans("Pay Invoice") }}
                                 </button>

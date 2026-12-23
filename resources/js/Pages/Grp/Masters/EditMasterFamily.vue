@@ -393,14 +393,14 @@ const save = () => {
 
             <!-- Master checklist -->
             <aside class="space-y-3 lg:sticky lg:top-4">
-                <div class="rounded-lg border border-[--app-accent-muted] bg-white p-4">
+                <div class="rounded-lg border border-[var(--app-accent-muted)] bg-white p-4">
                     <h3 class="text-sm font-semibold text-gray-900">{{ ctrans("Master checklist") }}</h3>
                     <div class="mt-2 flex items-baseline gap-1">
                         <span class="text-2xl font-semibold tabular-nums text-gray-900">{{ completeness.complete }} / {{ completeness.total }}</span>
                         <span class="text-xs text-gray-500">{{ ctrans("checks met") }}</span>
                     </div>
                     <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-100">
-                        <div class="h-full rounded-full bg-[--app-accent]" :style="{ width: `${completeness.score}%` }" />
+                        <div class="h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${completeness.score}%` }" />
                     </div>
 
                     <ul class="mt-3 space-y-1">

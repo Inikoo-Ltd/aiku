@@ -8,7 +8,8 @@
 import { ref, watch } from "vue"
 import axios from "axios"
 import { format, parseISO } from "date-fns"
-import { Dialog, DatePicker, Textarea, Button } from "primevue"
+import { Dialog, Textarea, Button } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 

@@ -10,7 +10,7 @@ import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from 'primevue/toggleswitch'
 import FileUpload from 'primevue/fileupload'
 import { notify } from '@kyvg/vue3-notification'

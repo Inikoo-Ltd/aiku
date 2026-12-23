@@ -12,7 +12,7 @@ import HrRequestFilters from '@/Components/HumanResources/HrRequestFilters.vue'
 import HrConfirmDialog from '@/Components/HumanResources/HrConfirmDialog.vue'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
 import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import RadioButton from 'primevue/radiobutton'
 import Textarea from 'primevue/textarea'
 import { useConfirm } from 'primevue/useconfirm'
@@ -22,6 +22,7 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { capitalize } from '@/Composables/capitalize'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { ctrans } from '@/Composables/useTrans'
+import { dateToIso, isoToDate } from '@/Composables/datePickerValue'
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faTrash, faEdit, faCheck, faTimes, faTachometerAlt, faList, faLayerGroup, faDownload, faFileExcel, faFileCsv } from "@fal";
 
@@ -123,15 +124,13 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
     )
 }
 
-const isoDay = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-
 watch(
     () => filterState.status,
     (status) => {
         if (status !== 'pending' && !filterState.from && !filterState.to) {
             const today = new Date()
-            filterState.from = isoDay(new Date(today.getFullYear(), today.getMonth(), 1))
-            filterState.to = isoDay(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+            filterState.from = dateToIso(new Date(today.getFullYear(), today.getMonth(), 1)) ?? ''
+            filterState.to = dateToIso(new Date(today.getFullYear(), today.getMonth() + 1, 0)) ?? ''
         }
     },
     { flush: 'sync' }
@@ -247,7 +246,7 @@ const exportForm = useForm({
     format: 'xlsx',
 })
 
-const fieldFocusClass = '[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]'
+const fieldFocusClass = '[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]'
 
 const recordedTimeOptions = computed(() => [
     { label: ctrans('Same as requested'), value: 'same' },
@@ -368,49 +367,24 @@ const toLocalISOString = (date: Date) => {
         dif + pad(tzo / 60) + ':' + pad(tzo % 60);
 }
 
-const parseYmdDate = (value: string): Date | null => {
-    if (!value) {
-        return null
-    }
-
-    const [year, month, day] = value.split('-').map(Number)
-    if (!year || !month || !day) {
-        return null
-    }
-
-    return new Date(year, month - 1, day)
-}
-
-const formatYmdDate = (date: Date | null): string => {
-    if (!date) {
-        return ''
-    }
-
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, '0')
-    const day = String(date.getDate()).padStart(2, '0')
-
-    return `${year}-${month}-${day}`
-}
-
 const requestedDateModel = computed<Date | null>({
-    get: () => parseYmdDate(form.requested_date),
+    get: () => isoToDate(form.requested_date),
     set: (value) => {
-        form.requested_date = formatYmdDate(value)
+        form.requested_date = dateToIso(value) ?? ''
     },
 })
 
 const exportFromDateModel = computed<Date | null>({
-    get: () => parseYmdDate(exportForm.from),
+    get: () => isoToDate(exportForm.from),
     set: (value) => {
-        exportForm.from = formatYmdDate(value)
+        exportForm.from = dateToIso(value) ?? ''
     },
 })
 
 const exportToDateModel = computed<Date | null>({
-    get: () => parseYmdDate(exportForm.to),
+    get: () => isoToDate(exportForm.to),
     set: (value) => {
-        exportForm.to = formatYmdDate(value)
+        exportForm.to = dateToIso(value) ?? ''
     },
 })
 
@@ -707,7 +681,6 @@ const submitRequest = () => {
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.requested_date" class="mt-1 text-sm text-red-500">{{ form.errors.requested_date }}</p>
                 </div>
@@ -770,7 +743,7 @@ const submitRequest = () => {
                     autoResize
                     fluid
                     :invalid="!!form.errors.reason"
-                    class="focus:!border-[--app-accent]"
+                    class="focus:!border-[var(--app-accent)]"
                 />
                 <p v-if="form.errors.reason" class="mt-1 text-sm text-red-500">{{ form.errors.reason }}</p>
             </div>

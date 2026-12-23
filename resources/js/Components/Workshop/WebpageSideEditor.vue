@@ -804,7 +804,7 @@ const showBlockVisibilityOptions = computed(
 													:class="
 														openedBlockSideEditor === index
 															? 'bg-white/20 text-white'
-															: 'bg-[--app-accent-soft] text-[--app-accent]'
+															: 'bg-[var(--app-accent-soft)] text-[var(--app-accent)]'
 													">
 													{{ ctrans('On click') }}
 												</span>
@@ -901,7 +901,7 @@ const showBlockVisibilityOptions = computed(
 								</template>
 							</draggable>
 							<div v-if="externalDropIndex === webpage.layout.web_blocks.length"
-								class="mt-0.5 h-0.5 rounded bg-[--app-accent]" aria-hidden="true" />
+								class="mt-0.5 h-0.5 rounded bg-[var(--app-accent)]" aria-hidden="true" />
 						</template>
 						<div
 							v-else

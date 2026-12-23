@@ -5,8 +5,9 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, watch, nextTick } from 'vue'
 import PureMultiselectInfiniteScroll from '../Pure/PureMultiselectInfiniteScroll.vue'
-import { RadioButton, DatePicker } from 'primevue'
+import { RadioButton } from 'primevue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from '@/Composables/useTrans'
 import InformationIcon from '../Utils/InformationIcon.vue'

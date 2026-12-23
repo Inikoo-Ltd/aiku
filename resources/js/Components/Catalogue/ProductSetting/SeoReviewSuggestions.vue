@@ -219,7 +219,7 @@ const post = () => {
                 <StructuredDataList :source="structuredDataSource" :customJson="structuredDataField.current" />
 
                 <div v-for="(item, index) in structuredDataItems" :key="`structured-data-${index}`"
-                    class="space-y-2 rounded-md border border-[--app-accent-muted] bg-[--app-accent-soft] p-3">
+                    class="space-y-2 rounded-md border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <label :for="`seo-suggestion-structured_data-${index}`" class="text-sm font-semibold text-gray-800">
                             {{ ctrans("New structured data :number", { number: String(index + 1) }) }}

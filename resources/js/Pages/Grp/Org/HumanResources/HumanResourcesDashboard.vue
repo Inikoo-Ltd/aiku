@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { debounce } from "lodash-es"
 import { Head, Link, router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import {
 	Chart as ChartJS,
 	ArcElement,
@@ -144,7 +144,7 @@ const leaveOverviewHref = computed(() => route(props.leaveOverviewPeriod.route.n
 const leaveTypesHref = computed(() => route(props.leaveTypesPeriod.route.name, props.leaveTypesPeriod.route.parameters))
 
 const cardHeaderLinkClass =
-	"group -mx-2 -mt-2 mb-3 flex items-start justify-between gap-2 rounded-md px-2 py-2 transition hover:bg-[--app-accent-soft] focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+	"group -mx-2 -mt-2 mb-3 flex items-start justify-between gap-2 rounded-md px-2 py-2 transition hover:bg-[var(--app-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
 const periodPillClass =
 	"mt-1 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700"
 
@@ -300,7 +300,7 @@ const leaveTypesOptions = {
 }
 
 const iconColors: Record<string, { icon: string; bg: string }> = {
-	indigo: { icon: "text-[--app-accent]", bg: "bg-[--app-accent-soft]" },
+	indigo: { icon: "text-[var(--app-accent)]", bg: "bg-[var(--app-accent-soft)]" },
 	teal: { icon: "text-teal-500", bg: "bg-teal-50" },
 	purple: { icon: "text-purple-500", bg: "bg-purple-50" },
 	green: { icon: "text-green-500", bg: "bg-green-50" },
@@ -339,7 +339,7 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 					:href="route(card.route.name, card.route.parameters)"
 					preserve-scroll
 					class="overflow-hidden rounded-xl bg-white px-4 py-3 shadow-sm ring-1 transition hover:bg-gray-50"
-					:class="card.key === show ? 'ring-2 ring-[--app-accent]' : 'ring-gray-100'">
+					:class="card.key === show ? 'ring-2 ring-[var(--app-accent)]' : 'ring-gray-100'">
 					<dd class="text-2xl font-bold tracking-tight text-gray-800">{{ card.stat }}</dd>
 					<dt class="mt-0.5 flex items-center gap-1.5 truncate text-sm font-medium text-gray-500">
 						<FontAwesomeIcon :icon="card.icon" :class="iconColors[card.color]?.icon ?? 'text-gray-400'" fixed-width />
@@ -355,10 +355,10 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 					v-for="action in quickActions"
 					:key="action.label"
 					:href="route(action.route.name, action.route.parameters)"
-					class="flex min-w-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] px-3 py-2 text-sm font-medium text-[--app-accent-strong] transition hover:border-[--app-accent] hover:bg-[--app-accent-soft] hover:text-[--app-accent-deep]">
-					<FontAwesomeIcon :icon="action.icon" class="text-[--app-accent]" fixed-width />
+					class="flex min-w-0 items-center gap-2 whitespace-nowrap rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-3 py-2 text-sm font-medium text-[var(--app-accent-strong)] transition hover:border-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-deep)]">
+					<FontAwesomeIcon :icon="action.icon" class="text-[var(--app-accent)]" fixed-width />
 					{{ action.label }}
-					<span v-if="action.hint" class="truncate text-xs font-normal text-[--app-accent]">{{ action.hint }}</span>
+					<span v-if="action.hint" class="truncate text-xs font-normal text-[var(--app-accent)]">{{ action.hint }}</span>
 				</Link>
 			</div>
 		</div>
@@ -372,7 +372,7 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 					<h2 class="text-lg font-bold text-gray-800">
 						<template v-if="activeCard">{{ activeCard.name }}</template>
 						<template v-else>{{ isShowingToday ? ctrans("Today's attendance") : ctrans("Attendance") }}</template>
-						<Link v-if="show" :href="route(showRoute.name, showRoute.parameters)" preserve-scroll class="ml-2 text-xs font-medium text-[--app-accent] hover:underline">
+						<Link v-if="show" :href="route(showRoute.name, showRoute.parameters)" preserve-scroll class="ml-2 text-xs font-medium text-[var(--app-accent)] hover:underline">
 							{{ ctrans("Show all") }}
 						</Link>
 					</h2>
@@ -408,7 +408,7 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 					<button
 						v-if="!isShowingToday"
 						type="button"
-						class="rounded-md px-3 py-1.5 text-sm font-medium text-[--app-accent] ring-1 ring-[--app-accent-muted] transition hover:bg-[--app-accent-soft]"
+						class="rounded-md px-3 py-1.5 text-sm font-medium text-[var(--app-accent)] ring-1 ring-[var(--app-accent-muted)] transition hover:bg-[var(--app-accent-soft)]"
 						@click="goToDate(maxDate)">
 						{{ ctrans("Today") }}
 					</button>
@@ -434,7 +434,7 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 									<div class="min-w-0">
 										<Link
 											:href="route(row.route.name, row.route.parameters)"
-											class="block font-medium text-gray-900 hover:text-[--app-accent] hover:underline truncate">
+											class="block font-medium text-gray-900 hover:text-[var(--app-accent)] hover:underline truncate">
 											{{ row.name }}
 										</Link>
 										<div class="text-xs text-gray-500 truncate">{{ row.job_title || "—" }}</div>
@@ -473,7 +473,7 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 									<div class="min-w-0">
 										<Link
 											:href="route(row.route.name, row.route.parameters)"
-											class="block font-medium text-gray-900 hover:text-[--app-accent] hover:underline truncate">
+											class="block font-medium text-gray-900 hover:text-[var(--app-accent)] hover:underline truncate">
 											{{ row.employee_name }}
 										</Link>
 										<div class="text-xs text-gray-500 truncate">{{ row.job_title || "—" }}</div>
@@ -520,13 +520,13 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 		<div class="bg-white shadow-sm rounded-lg ring-1 ring-gray-100 p-4 flex flex-col">
 			<Link :href="leaveOverviewHref" :class="cardHeaderLinkClass" :title="ctrans('View leave details')">
 				<span class="min-w-0">
-					<h2 class="text-lg font-bold text-gray-800 group-hover:text-[--app-accent-strong]">{{ ctrans("Leave overview") }}</h2>
+					<h2 class="text-lg font-bold text-gray-800 group-hover:text-[var(--app-accent-strong)]">{{ ctrans("Leave overview") }}</h2>
 					<span :class="periodPillClass">
 						<FontAwesomeIcon :icon="faCalendarAlt" class="text-gray-500" fixed-width aria-hidden="true" />
 						{{ leaveOverviewPeriod.label }} · {{ leaveOverviewPeriod.dates }}
 					</span>
 				</span>
-				<FontAwesomeIcon :icon="faArrowRight" class="mt-1.5 shrink-0 text-gray-400 group-hover:text-[--app-accent]" fixed-width aria-hidden="true" />
+				<FontAwesomeIcon :icon="faArrowRight" class="mt-1.5 shrink-0 text-gray-400 group-hover:text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 			</Link>
 			<p class="mb-2 text-xs text-gray-500">{{ ctrans("Employees on approved leave each day") }}</p>
 			<div class="h-56">
@@ -556,13 +556,13 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 		<div class="bg-white shadow-sm rounded-lg ring-1 ring-gray-100 p-4 flex flex-col">
 			<Link :href="leaveTypesHref" :class="cardHeaderLinkClass" :title="ctrans('View leave details')">
 				<span class="min-w-0">
-					<h2 class="text-lg font-bold text-gray-800 group-hover:text-[--app-accent-strong]">{{ ctrans("Leave types") }}</h2>
+					<h2 class="text-lg font-bold text-gray-800 group-hover:text-[var(--app-accent-strong)]">{{ ctrans("Leave types") }}</h2>
 					<span :class="periodPillClass">
 						<FontAwesomeIcon :icon="faCalendarAlt" class="text-gray-500" fixed-width aria-hidden="true" />
 						{{ leaveTypesPeriod.label }} · {{ leaveTypesPeriod.dates }}
 					</span>
 				</span>
-				<FontAwesomeIcon :icon="faArrowRight" class="mt-1.5 shrink-0 text-gray-400 group-hover:text-[--app-accent]" fixed-width aria-hidden="true" />
+				<FontAwesomeIcon :icon="faArrowRight" class="mt-1.5 shrink-0 text-gray-400 group-hover:text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 			</Link>
 			<div class="relative h-40 w-40 mx-auto shrink-0">
 				<Doughnut v-if="leaveTypes.total > 0" :data="leaveTypesData" :options="leaveTypesOptions" class="relative z-10" />
@@ -578,7 +578,7 @@ const iconColors: Record<string, { icon: string; bg: string }> = {
 					:key="type.name"
 					:href="route(type.route.name, type.route.parameters)"
 					:title="ctrans('Show approved :type requests', { type: type.name })"
-					class="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1.5 py-1 text-sm transition hover:bg-[--app-accent-soft] focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]">
+					class="flex cursor-pointer items-center justify-between gap-3 rounded-md px-1.5 py-1 text-sm transition hover:bg-[var(--app-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]">
 					<div class="flex min-w-0 items-center gap-2">
 						<span class="inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold text-white" :style="{ backgroundColor: type.color }">
 							{{ type.percentage }}%

@@ -87,7 +87,7 @@ class EndStaffCall
         ]);
 
         $conversation->update(['last_message_at' => $message->created_at]);
-        $conversation->participants()->newPivotStatement()->where('staff_conversation_id', $conversation->id)->update(['archived_at' => null]);
+        $conversation->participants()->newPivotStatement()->where('staff_conversation_id', $conversation->id)->whereNull('left_at')->update(['archived_at' => null]);
         $conversation->participants()->updateExistingPivot($call->started_by_user_id, ['last_read_at' => $message->created_at->format(StaffConversation::PRECISE_DATE_FORMAT)]);
 
         StaffMessageSent::dispatch($message);

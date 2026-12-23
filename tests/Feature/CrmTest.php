@@ -8,6 +8,35 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Enums\CRM\Livechat\ChatMessageTypeEnum;
+use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
+use App\Models\Chat\ChatMessage;
+use App\Models\Chat\ChatSession;
+use App\Models\Chat\MetaChannel;
+use App\Models\Chat\MetaChatCall;
+use App\Models\Chat\MetaChatMessage;
+use App\Models\Chat\MetaChatSession;
+use App\Models\Chat\MetaTrackingEvent;
+use Laravel\Scout\EngineManager;
+use Laravel\Scout\Engines\Engine;
+use App\Actions\Chat\ChatSession\ArchiveChatMedia;
+use App\Actions\Helpers\Media\StoreMediaFromFile;
+use App\Enums\CRM\Livechat\ChatAiDraftStatusEnum;
+use App\Models\Chat\ChatAiDraft;
+use App\Models\Chat\ChatTurnReading;
+use App\Actions\Comms\ChatEmailRecipient\StoreChatEmailRecipient;
+use App\Models\Comms\DispatchedEmail;
+use App\Actions\Chat\ChatSession\HydrateChatReplyExamples;
+use App\Actions\Helpers\AI\EmbedTexts;
+use App\Enums\CRM\Livechat\ChatActorTypeEnum;
+use App\Enums\CRM\Livechat\ChatEventTypeEnum;
+use App\Models\Chat\ChatEvent;
+use App\Models\Chat\ChatReplyExample;
+use App\Models\Chat\MetaChatEvent;
+use App\Models\Comms\EmailArchiveMessage;
+use App\Models\Comms\WhatsappRecipient;
+use App\Models\Helpers\Media;
+use Illuminate\Support\Facades\Schema;
 use App\Actions\Accounting\CreditTransaction\DecreaseCreditTransactionCustomer;
 use App\Actions\Accounting\CreditTransaction\IncreaseCreditTransactionCustomer;
 use App\Actions\Catalogue\Shop\External\Shopify\StoreCustomerFromShopify;
@@ -4060,6 +4089,263 @@ describe('anonymise customer (GDPR erasure)', function () {
 
         expect(Customer::search($this->erasureEmail)->get())->toBeEmpty()
             ->and(Customer::search('Jane Erasure')->get())->toBeEmpty();
+    });
+
+    describe('chats', function () {
+        beforeEach(function () {
+            $this->chatCustomer = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['email' => 'chat.'.uniqid().'@example.com']));
+            $this->chatWebUser  = StoreWebUser::make()->action($this->chatCustomer, ['email' => $this->chatCustomer->email, 'username' => 'chat-'.uniqid(), 'password' => 'password']);
+
+            $this->storeChat = fn (array $attributes = []) => ChatSession::create(array_merge([
+                'ulid'        => (string) Str::ulid(),
+                'status'      => ChatSessionStatusEnum::CLOSED,
+                'shop_id'     => $this->shop->id,
+                'web_user_id' => $this->chatWebUser->id,
+            ], $attributes));
+            $this->storeChatMessage = fn (ChatSession $chatSession, string $senderType, array $attributes = []) => ChatMessage::create(array_merge([
+                'chat_session_id' => $chatSession->id,
+                'message_type'    => ChatMessageTypeEnum::TEXT,
+                'sender_type'     => $senderType,
+                'message_text'    => 'My secret address',
+                'html_body'       => '<p>My secret address</p>',
+            ], $attributes));
+
+            $this->whatsappChannel = MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp']);
+            $this->storeWhatsappChat = fn (?int $customerId, array $attributes = []) => MetaChatSession::create(array_merge([
+                'ulid'             => (string) Str::ulid(),
+                'meta_channel_id'  => $this->whatsappChannel->id,
+                'shop_id'          => $this->shop->id,
+                'customer_id'      => $customerId,
+                'phone_number'     => '+4400000000',
+                'whatsapp_user_id' => 'wa-'.uniqid(),
+                'metadata'         => ['name' => 'Jane'],
+                'status'           => ChatSessionStatusEnum::CLOSED,
+                'language_id'      => 68,
+            ], $attributes));
+            $this->storeWhatsappMessage = fn (MetaChatSession $metaChatSession, string $senderType, array $attributes = []) => MetaChatMessage::create(array_merge([
+                'meta_chat_session_id' => $metaChatSession->id,
+                'meta_channel_id'      => $this->whatsappChannel->id,
+                'message_type'         => ChatMessageTypeEnum::TEXT,
+                'sender_type'          => $senderType,
+                'message_text'         => 'My secret address',
+                'metadata'             => ['profile_name' => 'Jane'],
+            ], $attributes));
+
+            $this->removedFromSearch = [];
+            $engine                  = Mockery::mock(Engine::class)->shouldIgnoreMissing();
+            $engine->shouldReceive('delete')->andReturnUsing(function ($models) {
+                foreach ($models as $model) {
+                    $this->removedFromSearch[$model::class][] = $model->getScoutKey();
+                }
+            });
+            app(EngineManager::class)->extend('spy', fn () => $engine);
+        });
+
+        test('what the customer wrote in web and email chats is erased and leaves the search index', function () {
+            $chat        = ($this->storeChat)();
+            $trashedChat = ($this->storeChat)(['deleted_at' => now(), 'metadata' => ['email_from' => 'jane@example.com']]);
+            $written     = [
+                ($this->storeChatMessage)($chat, 'user'),
+                ($this->storeChatMessage)($chat, 'guest'),
+                ($this->storeChatMessage)($chat, 'user', ['deleted_at' => now()]),
+                ($this->storeChatMessage)($trashedChat, 'user'),
+            ];
+            $kept = [
+                ($this->storeChatMessage)($chat, 'agent'),
+                ($this->storeChatMessage)(($this->storeChat)(['web_user_id' => null]), 'guest'),
+            ];
+            $ids = Arr::pluck($written, 'id');
+            Config::set('scout.driver', 'spy');
+
+            AnonymiseCustomer::make()->action($this->chatCustomer, 'Asked to delete');
+
+            expect($this->removedFromSearch[ChatMessage::class])->toEqualCanonicalizing($ids)
+                ->and(ChatMessage::withTrashed()->whereIn('id', $ids)->pluck('message_text')->unique()->all())->toBe([AnonymiseCustomer::ERASED])
+                ->and(ChatMessage::withTrashed()->whereIn('id', $ids)->whereNotNull('html_body')->exists())->toBeFalse()
+                ->and(ChatSession::withTrashed()->find($trashedChat->id)->metadata)->toBeNull()
+                ->and(ChatMessage::whereIn('id', Arr::pluck($kept, 'id'))->pluck('message_text')->unique()->all())->toBe(['My secret address']);
+        });
+
+        test('what the customer wrote on WhatsApp and their number are erased and leave the search index', function () {
+            $chat      = ($this->storeWhatsappChat)($this->chatCustomer->id);
+            $binned    = ($this->storeWhatsappChat)($this->chatCustomer->id, ['deleted_at' => now()]);
+            $otherChat = ($this->storeWhatsappChat)(null, ['phone_number' => '+4411111111']);
+            $written   = [
+                ($this->storeWhatsappMessage)($chat, 'guest'),
+                ($this->storeWhatsappMessage)($chat, 'guest', ['deleted_at' => now()]),
+                ($this->storeWhatsappMessage)($binned, 'guest'),
+            ];
+            $kept = [($this->storeWhatsappMessage)($chat, 'agent'), ($this->storeWhatsappMessage)($otherChat, 'guest')];
+            $ids  = Arr::pluck($written, 'id');
+            $written[0]->translations()->create(['target_language_id' => 68, 'translated_text' => 'My secret address']);
+            $call  = MetaChatCall::create(['meta_channel_id' => $this->whatsappChannel->id, 'meta_chat_session_id' => $chat->id, 'wa_call_id' => uniqid(), 'direction' => 'user_initiated', 'status' => 'failed', 'phone_number' => '+4400000000', 'metadata' => ['profile_name' => 'Jane']]);
+            $event = MetaTrackingEvent::create(['meta_chat_session_id' => $chat->id, 'type' => 'sent', 'data' => ['status' => 'sent', 'recipient_id' => '4400000000', 'recipient_user_id' => 'wa-1'], 'source_id' => uniqid()]);
+            Config::set('scout.driver', 'spy');
+
+            AnonymiseCustomer::make()->action($this->chatCustomer, 'Asked to delete');
+
+            expect($this->removedFromSearch[MetaChatMessage::class])->toEqualCanonicalizing($ids)
+                ->and(MetaChatMessage::withTrashed()->whereIn('id', $ids)->pluck('message_text')->unique()->all())->toBe([AnonymiseCustomer::ERASED])
+                ->and(MetaChatMessage::withTrashed()->whereIn('id', $ids)->whereNotNull('metadata')->exists())->toBeFalse()
+                ->and($written[0]->translations()->value('translated_text'))->toBe(AnonymiseCustomer::ERASED)
+                ->and(MetaChatMessage::whereIn('id', Arr::pluck($kept, 'id'))->pluck('message_text')->unique()->all())->toBe(['My secret address'])
+                ->and($call->refresh()->only(['phone_number', 'metadata']))->toBe(['phone_number' => null, 'metadata' => null])
+                ->and($event->refresh()->data)->toBe(['status' => 'sent'])
+                ->and($otherChat->refresh()->phone_number)->toBe('+4411111111');
+
+            foreach ([$chat, $binned] as $erasedChat) {
+                expect(MetaChatSession::withTrashed()->find($erasedChat->id)->only(['phone_number', 'whatsapp_user_id', 'metadata']))
+                    ->toBe(['phone_number' => null, 'whatsapp_user_id' => null, 'metadata' => null]);
+            }
+        });
+
+        test('files, AI drafts and campaign entries of the customer are erased with their chats', function () {
+            $chat         = ($this->storeChat)();
+            $whatsappChat = ($this->storeWhatsappChat)($this->chatCustomer->id);
+            $storeFile    = function (ChatMessage|MetaChatMessage $message): Media {
+                $path = tempnam(sys_get_temp_dir(), 'chat').'.txt';
+                file_put_contents($path, 'a picture '.uniqid());
+                $file = StoreMediaFromFile::run($message, ['path' => $path, 'originalName' => 'my-passport.txt', 'extension' => 'txt', 'checksum' => md5_file($path)], 'chat_attachments', 'file');
+                $message->updateQuietly(['media_id' => $file->id]);
+
+                return $file;
+            };
+            $written    = ($this->storeChatMessage)($chat, 'user');
+            $sentFiles  = [$storeFile($written), $storeFile(($this->storeChatMessage)($chat, 'user')), $storeFile(($this->storeWhatsappMessage)($whatsappChat, 'guest'))];
+            $staffFile  = $storeFile(($this->storeChatMessage)($chat, 'agent'));
+            $paths      = array_map(fn (Media $file) => $file->getPath(), $sentFiles);
+            DB::table('media')->where('id', $sentFiles[1]->id)->update(['model_type' => 'App\\Models\\CRM\\Livechat\\ChatMessage']);
+
+            config(['database.connections.archive' => config('database.connections.'.config('database.default'))]);
+            DB::purge('archive');
+            DB::connection('archive')->statement('create table if not exists '.ArchiveChatMedia::ARCHIVE_TABLE.' (media_id bigint primary key, contents bytea not null, checksum varchar(32) not null, archived_at timestamptz not null)');
+            $archive = fn () => DB::connection('archive')->table(ArchiveChatMedia::ARCHIVE_TABLE)->where('media_id', $sentFiles[0]->id);
+            $archive()->insert(['media_id' => $sentFiles[0]->id, 'contents' => 'a picture', 'checksum' => md5('a picture'), 'archived_at' => now()]);
+
+            $scope   = ['group_id' => $this->shop->group_id, 'organisation_id' => $this->shop->organisation_id, 'shop_id' => $this->shop->id];
+            $drafts  = [];
+            $reading = [];
+            foreach ([['chat_session_id' => $chat->id], ['meta_chat_session_id' => $whatsappChat->id]] as $session) {
+                $drafts[]  = ChatAiDraft::create($scope + $session + ['topic' => 'order_status', 'facts' => ['mode' => 'assistant', 'user_id' => 1, 'customer_name' => 'Jane'], 'text' => 'Dear Jane', 'status' => ChatAiDraftStatusEnum::PENDING, 'staff_translations' => ['68' => 'Dear Jane']]);
+                $reading[] = ChatTurnReading::create($scope + $session + ['customer_wrote' => 'My secret address', 'suggested' => ['Dear Jane'], 'reply' => 'Thank you', 'guides' => 0, 'facts' => false, 'engineer' => false]);
+            }
+            $drafts[]   = ChatAiDraft::create($scope + ['chat_session_id' => $chat->id, 'topic' => 'order_status', 'facts' => [], 'text' => 'Dear Jane', 'status' => ChatAiDraftStatusEnum::USED]);
+            $recipient  = WhatsappRecipient::create(['recipient_type' => 'Customer', 'recipient_id' => $this->chatCustomer->id, 'recipient_name' => 'Jane', 'phone' => '4400000000', 'data' => ['merge_tags' => ['name' => 'Jane']]]);
+            $otherEntry = WhatsappRecipient::create(['recipient_type' => 'Customer', 'recipient_id' => $this->erasureCustomer->id, 'recipient_name' => 'Joan', 'phone' => '4411111111']);
+
+            AnonymiseCustomer::make()->action($this->chatCustomer, 'Asked to delete');
+
+            $archivedCopyExists = $archive()->exists();
+            Schema::connection('archive')->drop(ArchiveChatMedia::ARCHIVE_TABLE);
+
+            expect(Media::whereIn('id', Arr::pluck($sentFiles, 'id'))->exists())->toBeFalse()
+                ->and(array_filter($paths, is_file(...)))->toBe([])
+                ->and($archivedCopyExists)->toBeFalse()
+                ->and($written->refresh()->media_id)->toBeNull()
+                ->and(is_file($staffFile->refresh()->getPath()))->toBeTrue()
+                ->and(ChatAiDraft::whereIn('id', Arr::pluck($drafts, 'id'))->pluck('text')->unique()->all())->toBe([AnonymiseCustomer::ERASED])
+                ->and($recipient->refresh()->only(['recipient_name', 'phone', 'data']))->toBe(['recipient_name' => null, 'phone' => AnonymiseCustomer::ERASED, 'data' => null])
+                ->and($otherEntry->refresh()->phone)->toBe('4411111111')
+                ->and($drafts[2]->refresh()->status)->toBe(ChatAiDraftStatusEnum::USED);
+
+            foreach ([0, 1] as $index) {
+                expect($drafts[$index]->refresh()->facts)->toEqualCanonicalizing(['mode' => 'assistant', 'user_id' => 1])
+                    ->and($drafts[$index]->status)->toBe(ChatAiDraftStatusEnum::SUPERSEDED)
+                    ->and($drafts[$index]->staff_translations)->toBeNull()
+                    ->and($reading[$index]->refresh()->only(['customer_wrote', 'suggested', 'reply']))->toBe(['customer_wrote' => null, 'suggested' => null, 'reply' => 'Thank you']);
+            }
+        });
+
+        test('the activity log, the mailbox history and the example answers lose what is about the customer', function () {
+            $chat         = ($this->storeChat)(['suggestion_hint' => 'Jane', 'noise_note' => 'Jane asks for a parcel']);
+            $whatsappChat = ($this->storeWhatsappChat)($this->chatCustomer->id);
+            $question     = ($this->storeChatMessage)($chat, 'user', ['created_at' => now()->subMinute()]);
+            $answer       = ($this->storeChatMessage)($chat, 'agent', ['message_text' => 'Dear Jane, it was sent today']);
+            $logged       = fn (ChatEventTypeEnum $type, ChatActorTypeEnum $actor, array $payload) => ChatEvent::create(['chat_session_id' => $chat->id, 'event_type' => $type, 'actor_type' => $actor, 'payload' => $payload]);
+            $events       = [
+                [$logged(ChatEventTypeEnum::OPEN, ChatActorTypeEnum::USER, ['ip_address' => '203.0.113.9', 'user_agent' => 'Browser', 'priority' => 'normal']), ['priority' => 'normal']],
+                [$logged(ChatEventTypeEnum::REOPEN, ChatActorTypeEnum::USER, ['name' => 'Jane', 'email' => 'jane@example.com', 'message' => 'My secret address', 'is_offline_message' => true]), ['is_offline_message' => true]],
+                [$logged(ChatEventTypeEnum::INTERNAL_NOTE, ChatActorTypeEnum::AI, ['text' => 'Jane moved house', 'requested_by_user_id' => 1]), ['text' => AnonymiseCustomer::ERASED, 'requested_by_user_id' => 1]],
+                [$logged(ChatEventTypeEnum::SPAM, ChatActorTypeEnum::SYSTEM, ['note' => 'Jane sells parcels', 'reason' => 'spam']), ['reason' => 'spam']],
+                [$logged(ChatEventTypeEnum::FORWARD, ChatActorTypeEnum::AGENT, ['note' => 'Please look', 'also_emailed' => false]), ['note' => 'Please look', 'also_emailed' => false]],
+                [MetaChatEvent::create(['meta_channel_id' => $this->whatsappChannel->id, 'meta_chat_session_id' => $whatsappChat->id, 'event_type' => ChatEventTypeEnum::CLOSE, 'actor_type' => ChatActorTypeEnum::SYSTEM, 'payload' => ['phone_number' => '+4400000000', 'session_duration' => 5]]), ['session_duration' => 5]],
+            ];
+            $otherEvent = ChatEvent::create(['chat_session_id' => ($this->storeChat)(['web_user_id' => null])->id, 'event_type' => ChatEventTypeEnum::OPEN, 'actor_type' => ChatActorTypeEnum::GUEST, 'payload' => ['ip_address' => '203.0.113.10']]);
+
+            $scope      = ['group_id' => $this->shop->group_id, 'organisation_id' => $this->shop->organisation_id, 'shop_id' => $this->shop->id];
+            $storeEmail = fn (int $customerId, string $thread, bool $isOutbound) => EmailArchiveMessage::create($scope + [
+                'customer_id' => $customerId, 'gmail_message_id' => uniqid('mail'), 'gmail_thread_id' => $thread, 'is_outbound' => $isOutbound,
+                'from_address' => 'jane@example.com', 'to_addresses' => ['jane@example.com'], 'counterpart_address' => 'jane@example.com',
+                'subject' => 'My parcel', 'text' => 'My secret address', 'sent_at' => $isOutbound ? now() : now()->subHour(),
+            ]);
+            [$thread, $otherThread] = [uniqid('thread'), uniqid('thread')];
+            $emails      = [$storeEmail($this->chatCustomer->id, $thread, false), $storeEmail($this->chatCustomer->id, $thread, true)];
+            $otherEmails = [$storeEmail($this->erasureCustomer->id, $otherThread, false), $storeEmail($this->erasureCustomer->id, $otherThread, true)];
+            EmbedTexts::mock()->shouldReceive('handle')->andReturn(null);
+            HydrateChatReplyExamples::run();
+            $examples = fn () => [
+                ChatReplyExample::where('source', 'chat')->where('source_id', $answer->id)->exists(),
+                ChatReplyExample::where('source', 'email')->where('source_id', $emails[1]->id)->exists(),
+                ChatReplyExample::where('source', 'email')->where('source_id', $otherEmails[1]->id)->exists(),
+            ];
+            expect($examples())->toBe([true, true, true]);
+
+            AnonymiseCustomer::make()->action($this->chatCustomer, 'Asked to delete');
+
+            expect($examples())->toBe([false, false, true]);
+            HydrateChatReplyExamples::run();
+            expect($examples())->toBe([false, false, true])
+                ->and($question->refresh()->message_text)->toBe(AnonymiseCustomer::ERASED)
+                ->and($chat->refresh()->only(['suggestion_hint', 'noise_note']))->toBe(['suggestion_hint' => null, 'noise_note' => null])
+                ->and($otherEvent->refresh()->payload)->toBe(['ip_address' => '203.0.113.10'])
+                ->and($otherEmails[0]->refresh()->text)->toBe('My secret address');
+
+            foreach ($events as [$event, $left]) {
+                expect($event->refresh()->payload)->toEqualCanonicalizing($left)->toHaveKeys(array_keys($left));
+            }
+            foreach ($emails as $email) {
+                expect($email->refresh()->only(['from_address', 'to_addresses', 'counterpart_address', 'subject', 'text']))
+                    ->toBe(['from_address' => null, 'to_addresses' => null, 'counterpart_address' => null, 'subject' => null, 'text' => null])
+                    ->and($email->gmail_message_id)->not->toBeEmpty()
+                    ->and($email->learned_at)->not->toBeNull();
+            }
+        });
+
+        test('the customer is erased from the people emailed from a chat, now or when they were erased earlier', function () {
+            ($this->storeChat)(['metadata' => ['email' => 'jane.guest@example.com']]);
+            $email      = $this->chatCustomer->email;
+            $emailed    = fn (string $email) => StoreChatEmailRecipient::make()->action($this->shop, ['name' => 'Jane', 'email' => $email]);
+            $recipients = [$emailed(strtoupper($email)), $emailed('jane.guest@example.com')];
+            $other      = $emailed('joan@example.com');
+
+            $customer = AnonymiseCustomer::make()->action($this->chatCustomer, 'Asked to delete');
+
+            foreach ($recipients as $recipient) {
+                expect($recipient->refresh()->only(['name', 'email']))->toBe(['name' => null, 'email' => "anonymised-$customer->id-$recipient->id@example.invalid"]);
+            }
+            expect($other->refresh()->only(['name', 'email']))->toBe(['name' => 'Jane', 'email' => 'joan@example.com']);
+
+            $earlier         = $emailed($email);
+            $address         = EmailAddress::create(['group_id' => $this->shop->group_id, 'email' => "anonymised-$customer->id-0@example.invalid"]);
+            $dispatchedEmail = DispatchedEmail::create(['email_address_id' => $address->id]);
+            $earlier->dispatchedEmails()->attach($dispatchedEmail);
+
+            AnonymiseCustomer::make()->eraseChats($customer);
+
+            expect($earlier->refresh()->only(['name', 'email']))->toBe(['name' => null, 'email' => "anonymised-$customer->id-$earlier->id@example.invalid"])
+                ->and($other->refresh()->email)->toBe('joan@example.com');
+        });
+
+        test('the chats of a customer erased earlier can be erased on their own', function () {
+            $customer = AnonymiseCustomer::make()->action($this->chatCustomer, 'Asked to delete');
+            $message  = ($this->storeWhatsappMessage)(($this->storeWhatsappChat)($customer->id), 'guest');
+            Config::set('scout.driver', 'spy');
+
+            AnonymiseCustomer::make()->eraseChats($customer);
+
+            expect($message->refresh()->message_text)->toBe(AnonymiseCustomer::ERASED)
+                ->and($this->removedFromSearch[MetaChatMessage::class])->toBe([$message->id]);
+        });
     });
 
     test('a second run is a no-op', function () {

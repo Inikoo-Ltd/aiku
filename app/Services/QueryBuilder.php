@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
 
 /**
  * @method self whereAnyWordStartWith(string $column, string|array $value)
@@ -31,6 +32,26 @@ use Spatie\QueryBuilder\AllowedFilter;
  */
 class QueryBuilder extends \Spatie\QueryBuilder\QueryBuilder
 {
+    public function allowedFilters(...$filters): static
+    {
+        return parent::allowedFilters(...Arr::flatten($filters));
+    }
+
+    public function allowedSorts(...$sorts): static
+    {
+        return parent::allowedSorts(...Arr::flatten($sorts));
+    }
+
+    public function defaultSort(AllowedSort|string|array ...$sorts): static
+    {
+        return $this->defaultSorts(...$sorts);
+    }
+
+    public function defaultSorts(AllowedSort|string|array ...$sorts): static
+    {
+        return parent::defaultSorts(...Arr::flatten($sorts));
+    }
+
     /**
      * Spatie splits a filter value on commas and turns "true"/"false" into booleans, so a table
      * search for "Doe, Jane" would reach the global search callbacks as ['Doe', ' Jane'];
@@ -42,6 +63,7 @@ class QueryBuilder extends \Spatie\QueryBuilder\QueryBuilder
             if ($this->isFilterRequested($filter)) {
                 $value = $this->request->filters()->get($filter->getName());
                 if ($filter->getName() === 'global') {
+                    $filter->delimiter('');
                     $value = match (true) {
                         is_array($value) => implode(',', Arr::flatten($value)),
                         is_bool($value)  => $value ? 'true' : 'false',

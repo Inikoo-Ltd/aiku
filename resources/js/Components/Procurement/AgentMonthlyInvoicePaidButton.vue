@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -15,6 +15,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faPaperclip, faTimes } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 
 library.add(faCheck, faPaperclip, faTimes)
@@ -24,7 +25,6 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const chooseFilePt = { pcChooseButton: { root: { class: "!border !border-gray-300 !bg-white !text-gray-700 hover:!bg-gray-50" } } }
 
 const isOpen = ref(false)
@@ -40,12 +40,11 @@ const open = () => {
 	isOpen.value = true
 }
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const save = () => {
 	router.post(
 		props.invoice.pay_url,
-		{ paid_at: toIsoDate(paidAt.value), proof: proof.value },
+		{ paid_at: dateToIso(paidAt.value), proof: proof.value },
 		{
 			preserveScroll: true,
 			forceFormData: true,
@@ -71,7 +70,7 @@ const save = () => {
 				<p class="text-sm text-gray-700">{{ invoice.type }} · {{ locale.currencyFormat(invoice.currency_code, invoice.amount) }}</p>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Paid on") }} <span class="text-red-500">*</span></span>
-					<DatePicker v-model="paidAt" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" />
+					<DatePicker v-model="paidAt" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" />
 				</label>
 				<div class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Payment proof (optional)") }}</span>

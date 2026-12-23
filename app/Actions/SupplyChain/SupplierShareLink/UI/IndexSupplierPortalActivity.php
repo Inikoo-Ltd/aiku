@@ -25,6 +25,7 @@ use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\Enums\SortDirection;
 
 /**
  * How suppliers use their page: for every supplier that can open it, how many emails may log in, how often and how
@@ -98,7 +99,7 @@ class IndexSupplierPortalActivity extends OrgAction
         $lastVisitSort = AllowedSort::callback('last_visit_at', fn ($query, bool $descending) => $query->orderByRaw('last_visit_at '.($descending ? 'desc' : 'asc').' nulls last'));
 
         return $query
-            ->defaultSort($lastVisitSort->defaultDirection('desc'))
+            ->defaultSort($lastVisitSort->defaultDirection(SortDirection::Descending))
             ->select(['suppliers.id', 'suppliers.code', 'suppliers.full_name as name', 'suppliers.slug'])
             ->selectRaw('(select count(*) from supplier_portal_contacts c where c.supplier_id = suppliers.id and c.revoked_at is null) as number_emails')
             ->selectRaw('(select count(*) from supplier_portal_profiles p where p.supplier_id = suppliers.id) as number_people')

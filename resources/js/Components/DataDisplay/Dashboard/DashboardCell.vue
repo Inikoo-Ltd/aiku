@@ -137,7 +137,7 @@ const getIntervalStateColor = (state?: string) => {
         <Link v-if="cell?.shop_link"
             :href="route(cell.shop_link.route.name, cell.shop_link.route.parameters)"
             v-tooltip="cell.shop_link.tooltip"
-            class="ml-2 inline-flex items-center gap-1 rounded border border-gray-300 px-1.5 py-0.5 text-xs text-gray-600 hover:border-[--app-accent] hover:text-[--app-accent]">
+            class="ml-2 inline-flex items-center gap-1 rounded border border-gray-300 px-1.5 py-0.5 text-xs text-gray-600 hover:border-[var(--app-accent)] hover:text-[var(--app-accent)]">
             <FontAwesomeIcon icon="fal fa-store-alt" fixed-width aria-hidden="true" />
             {{ cell.shop_link.label }}
         </Link>

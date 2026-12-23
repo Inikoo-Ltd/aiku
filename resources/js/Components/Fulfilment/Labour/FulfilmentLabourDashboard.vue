@@ -9,7 +9,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { differenceInCalendarDays, format } from "date-fns"
 import { formatInTimeZone } from "date-fns-tz"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip } from "chart.js"
 import { Line } from "vue-chartjs"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -104,7 +104,7 @@ watch(range, (value) => {
         router.reload({ data: { from: format(value[0], "yyyy-MM-dd"), to: format(value[1], "yyyy-MM-dd") }, only: ["dashboard"] })
     }
 })
-const rangePickerPt = { pcInputText: { root: { class: "!w-52 !py-1 !text-xs" } } }
+const rangePickerInputClass = "!w-52 !py-1 !text-xs"
 
 const tz = computed(() => props.data?.timezone ?? "UTC")
 const periodLabel = computed(() => {
@@ -280,8 +280,7 @@ const trendOptions = computed(() => ({
                         showIcon
                         iconDisplay="input"
                         dateFormat="d M yy"
-                        class="[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-                        :pt="rangePickerPt"
+                        :inputClass="rangePickerInputClass"
                         :placeholder="ctrans('Pick dates')"
                         :aria-label="ctrans('Pick dates')"
                     />

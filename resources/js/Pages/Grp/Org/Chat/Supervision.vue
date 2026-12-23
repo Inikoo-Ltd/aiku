@@ -214,7 +214,7 @@ const statCards = computed(() => [
                                     {{ ageOf(row.waiting_since) }}
                                 </td>
                                 <td class="w-full max-w-0 px-2 py-3">
-                                    <Link :href="row.url" class="font-semibold text-gray-900 hover:text-[--app-accent] hover:underline">
+                                    <Link :href="row.url" class="font-semibold text-gray-900 hover:text-[var(--app-accent)] hover:underline">
                                         {{ row.contact_name }}
                                     </Link>
                                     <span v-if="!row.is_customer" class="ml-1 text-xs text-gray-400">{{ ctrans("guest") }}</span>

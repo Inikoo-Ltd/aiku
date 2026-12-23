@@ -3,6 +3,7 @@ import { createApp } from "vue"
 import { windowRole } from "./desktop/callWindows"
 import { closeDialogsWithEscape } from "./desktop/escapeCloses"
 import { hideBrowserMenuOutsideText } from "./desktop/contextMenu"
+import { keepRoomForMacButtons } from "./desktop/platform"
 import { startZoom } from "./desktop/zoom"
 import { applyRememberedSidebarTheme } from "./theme/themes"
 import { applyRememberedColourMode } from "./theme/colourMode"
@@ -26,6 +27,7 @@ window.addEventListener("unhandledrejection", (event) => reportProblem(`Unhandle
 closeDialogsWithEscape()
 hideBrowserMenuOutsideText()
 startZoom()
+keepRoomForMacButtons()
 applyRememberedSidebarTheme()
 applyRememberedColourMode()
 await startLanguage()

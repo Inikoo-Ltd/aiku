@@ -1411,5 +1411,10 @@
     "Mute all": "Stlmiť všetkých",
     "Muted by the host": "Stlmené hostiteľom",
     "The host muted you.": "Hostiteľ vám vypol mikrofón.",
-    "Mark calls as seen": "Označiť hovory ako zobrazené"
+    "Mark calls as seen": "Označiť hovory ako zobrazené",
+    "You stop getting its messages.": "Prestanete dostávať jeho správy.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Prestanete dostávať jeho správy. Vrátite sa otvorením chatu priamo zo záznamu.",
+    "Image copied": "Obrázok skopírovaný",
+    "Could not copy the image": "Obrázok sa nepodarilo skopírovať",
+    "You stop getting its messages. Nobody can add you back.": "Prestanete dostávať jeho správy. Nikto vás nemôže pridať späť."
 }

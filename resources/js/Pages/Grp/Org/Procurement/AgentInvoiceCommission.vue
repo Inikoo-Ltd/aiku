@@ -6,10 +6,9 @@
 -->
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
-import { usePrimeVue } from "primevue/config"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -62,25 +61,6 @@ const props = defineProps<{
 const locale = useLocaleStore()
 const isLoading = ref(false)
 
-const monthNamesIn = (month: "long" | "short"): string[] =>
-	Array.from({ length: 12 }, (_, index) => new Date(2000, index, 1).toLocaleDateString(locale.language.code, { month }))
-
-const primeVue = usePrimeVue()
-const appMonthNames = primeVue.config.locale?.monthNames
-const appMonthNamesShort = primeVue.config.locale?.monthNamesShort
-onMounted(() => {
-	if (primeVue.config.locale) {
-		primeVue.config.locale.monthNames = monthNamesIn("long")
-		primeVue.config.locale.monthNamesShort = monthNamesIn("short")
-	}
-})
-onBeforeUnmount(() => {
-	if (primeVue.config.locale) {
-		primeVue.config.locale.monthNames = appMonthNames
-		primeVue.config.locale.monthNamesShort = appMonthNamesShort
-	}
-})
-
 const monthToDate = (month: string): Date => {
 	const [year, monthNumber] = month.split("-").map(Number)
 	return new Date(year, monthNumber - 1, 1)
@@ -111,35 +91,25 @@ const visit = (from: string, to: string) => {
 	})
 }
 
-const pickerValueOf = (from: string, to: string): (Date | null)[] => [monthToDate(from), from === to ? null : monthToDate(to)]
+const pickerValueOf = (from: string, to: string): Date[] => [monthToDate(from), monthToDate(to)]
 
-const pickerValue = ref<(Date | null)[] | null>(pickerValueOf(props.from, props.to))
+const pickerValue = ref<Date[] | null>(pickerValueOf(props.from, props.to))
 watch(() => [props.from, props.to], () => (pickerValue.value = pickerValueOf(props.from, props.to)))
 
-const firstClickedMonth = ref<string | null>(null)
-const datePicker = ref<InstanceType<typeof DatePicker> & { overlayVisible: boolean } | null>(null)
+const pendingRange = ref<(Date | null)[] | null>(null)
 
-const onPickerShow = () => (firstClickedMonth.value = null)
-
-const onMonthClick = (date: Date) => {
-	const month = dateToMonth(date)
-	if (firstClickedMonth.value === null) {
-		firstClickedMonth.value = month
-		pickerValue.value = [date, null]
-		return
+const onRangePicked = (value: unknown) => {
+	pendingRange.value = Array.isArray(value) ? (value as (Date | null)[]) : null
+	if (pendingRange.value) {
+		pickerValue.value = pendingRange.value.filter((date): date is Date => date !== null)
 	}
-	const first = firstClickedMonth.value
-	firstClickedMonth.value = null
-	pickerValue.value = pickerValueOf(first <= month ? first : month, first <= month ? month : first)
-	visit(first, month)
-	if (datePicker.value) datePicker.value.overlayVisible = false
 }
 
 const onPickerHide = () => {
-	const month = firstClickedMonth.value
-	firstClickedMonth.value = null
-	if (month !== null && (month !== props.from || props.from !== props.to)) {
-		visit(month, month)
+	const [start, end] = pendingRange.value ?? []
+	pendingRange.value = null
+	if (start) {
+		visit(dateToMonth(start), dateToMonth(end ?? start))
 	}
 }
 
@@ -165,7 +135,7 @@ const onQuickPeriod = (index: number | null) => {
 	visit(quickPeriods.value[index].from, quickPeriods.value[index].to)
 }
 
-const datePickerPt = { pcInputText: { root: { class: "!w-80 max-w-full !py-1.5 !text-sm" } } }
+const datePickerInputClass = "!w-80 max-w-full !py-1.5 !text-sm"
 const selectPt = { label: { class: "!py-1.5 !text-sm" } }
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
@@ -189,7 +159,6 @@ const formatPercentage = (percentage: number | null) => (percentage === null ? "
 						<template #icon><FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" /></template>
 					</Button>
 					<DatePicker
-						ref="datePicker"
 						:modelValue="pickerValue"
 						selectionMode="range"
 						view="month"
@@ -197,11 +166,10 @@ const formatPercentage = (percentage: number | null) => (percentage === null ? "
 						:manualInput="false"
 						showIcon
 						iconDisplay="input"
-						:class="fieldFocusClass"
-						:pt="datePickerPt"
+						:inputClass="datePickerInputClass"
 						:aria-label="ctrans('Month or range of months')"
-						@date-select="onMonthClick"
-						@show="onPickerShow"
+						:locale="locale.language.code"
+						@update:modelValue="onRangePicked"
 						@hide="onPickerHide" />
 					<Button type="tertiary" size="xs" :tooltip="ctrans('Next period')" :aria-label="ctrans('Next period')" @click="shiftPeriod(1)">
 						<template #icon><FontAwesomeIcon icon="fal fa-chevron-right" fixed-width aria-hidden="true" /></template>

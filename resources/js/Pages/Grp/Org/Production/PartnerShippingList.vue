@@ -28,7 +28,7 @@ import ModalCreateManualJobOrder from "@/Components/Production/ModalCreateManual
 import IngredientShortfalls, { type IngredientShortfall } from "@/Components/Production/IngredientShortfalls.vue"
 import RunExpiryInput, { expiryFromMonths, type PeriodAfterOpeningOption, type RunShelfLife } from "@/Components/Production/RunExpiryInput.vue"
 import PurchaseOrderItemStockInfo from "@/Components/Procurement/PurchaseOrderItemStockInfo.vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import Checkbox from "primevue/checkbox"
@@ -919,7 +919,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                     <template v-else>{{ pickerMode === 'assign-mix' ? ctrans("Who mixes it?") : pendingItems.length > 1 ? ctrans("Who makes them?") : ctrans("Who makes :count?", { count: Math.ceil(Number(pendingFirst.quantity_to_produce ?? pendingFirst.quantity)) }) }}</template>
                 </div>
                 <div v-if="canCreateJobOrder" class="mb-2 flex items-center gap-1.5 border-b border-gray-100 pb-2">
-                    <DatePicker v-model="planDay" :minDate="new Date()" dateFormat="D d M" :manualInput="false" :pt="{ pcInputText: { root: { class: '!w-24 !py-0.5 !text-xs' } } }" :aria-label="ctrans('Day')" />
+                    <DatePicker v-model="planDay" :minDate="new Date()" dateFormat="D d M" :manualInput="false" inputClass="!w-24 !py-0.5 !text-xs" :aria-label="ctrans('Day')" />
                     <Button type="tertiary" size="xs" :label="ctrans('Plan for this day')" :tooltip="ctrans('No operator yet: the supervisor gives each step to an operator on the Day plan')" @click="planFor">
                         <template #icon>
                             <FontAwesomeIcon icon="fal fa-calendar-day" class="text-gray-500" fixed-width aria-hidden="true" />

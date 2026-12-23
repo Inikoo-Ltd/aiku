@@ -83,7 +83,7 @@ test('one list: the conversations page opens with the same queries as before for
                 ->and(collect($queries)->filter(fn (string $query) => str_contains(strtolower($query), 'slack') && !str_starts_with($query, 'select * from "slack_users" where "user_id" = ?')))->toBeEmpty();
             $page->assertInertia(fn (AssertableInertia $inertia) => $inertia->component('Chat/StaffMessaging')
                 ->missing('slack_channels')->missing('slack_live_channel')->where('slack_channel', null));
-            expect($page->viewData('page')['deferredProps']['slack'] ?? [])->toEqualCanonicalizing(['slack_private_opt_in', 'slack_channels', 'slack_private_channels', 'slack_listed_channels', 'slack_direct_channels', 'slack_live_channel', 'slack_live_team_channels', 'aiku_user_id']);
+            expect($page->viewData('page')['deferredProps']['slack'] ?? [])->toEqualCanonicalizing(['slack_private_opt_in', 'slack_channels', 'slack_private_channels', 'slack_listed_channels', 'slack_direct_channels', 'slack_live_channel', 'slack_live_team_channels', 'desk_muted', 'aiku_user_id']);
         }
     }
 
@@ -305,6 +305,45 @@ test('people join and leave an open V·Desk, everyone in it gets the new members
     actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $inviteOnly->ulid))->assertSuccessful();
     expect($inviteOnly->isActiveParticipant($this->plain))->toBeFalse();
     actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $this->conversation->ulid))->assertForbidden();
+});
+
+test('a group without a name and a V·Ops chat can be left for good, a V·Team and a task that is yours cannot, and every app is told so (verba-platforms.md L20)', function () {
+    $listed  = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->keyBy('ulid');
+    $leave   = fn (\App\Models\Chat\StaffConversation $chat) => actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $chat->ulid));
+    $chatOf  = function (array $attributes) {
+        $chat = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'last_message_at' => now(), 'created_by_user_id' => $this->viewer->id, ...$attributes]);
+        $chat->addParticipants([$this->viewer->id, $this->plain->id]);
+
+        return $chat;
+    };
+    $group = $chatOf([]);
+    $ops   = $chatOf(['name' => "OPS{$this->s}", 'context_type' => 'Order', 'context_id' => 999999]);
+    $team  = $chatOf(['name' => "Team {$this->s}", 'team_job_position_codes' => []]);
+
+    expect($listed($this->plain)[$group->ulid]['can_leave'])->toBeTrue()
+        ->and($listed($this->plain)[$ops->ulid]['can_leave'])->toBeTrue()
+        ->and($listed($this->plain)[$team->ulid]['can_leave'])->toBeFalse();
+    $leave($team)->assertForbidden();
+
+    foreach ([$group, $ops] as $chat) {
+        $leave($chat)->assertOk();
+        expect($chat->isActiveParticipant($this->plain))->toBeFalse();
+        actingAs($this->viewer)->postJson(route('grp.chat.staff.conversations.messages.store', $chat->ulid), ['body' => 'After'])->assertSuccessful();
+        expect($listed($this->plain)->has($chat->ulid))->toBeFalse()
+            ->and($listed($this->viewer)->has($chat->ulid))->toBeTrue();
+        actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.read', $chat->ulid))->assertOk();
+        actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.unread', $chat->ulid))->assertOk();
+        expect($listed($this->plain)->has($chat->ulid))->toBeFalse();
+    }
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.conversations.archive', $team->ulid))->assertUnprocessable();
+    $ops->addParticipants([$this->plain->id]);
+    expect($listed($this->plain)->has($ops->ulid))->toBeTrue();
+
+    $task = new \App\Models\Tasks\StaffTask(['requester_id' => $this->viewer->id, 'assignee_id' => $this->plain->id]);
+    $task->setRelation('collaborators', collect());
+    $mine = new \App\Models\Chat\StaffConversation(['type' => 'group', 'context_type' => 'StaffTask']);
+    $mine->setRelation('context', $task);
+    expect($mine->mayBeLeftBy($this->plain))->toBeFalse()->and($mine->mayBeLeftBy($this->viewer))->toBeFalse();
 });
 
 test('Verba text v1 becomes the same nodes as Slack text: markers, code, quotes, nested lists, links and no HTML, per .ai/rules/verba-text.md', function () {

@@ -80,7 +80,7 @@ const statCards = computed(() => props.stats ? [
         <div class="flex flex-col gap-4">
             <div class="rounded-md border border-gray-200 bg-white">
                 <div class="flex items-center gap-4 border-b border-gray-100 px-5 py-4">
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[--app-accent-soft] text-[--app-accent-strong]">
+                    <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">
                         <FontAwesomeIcon icon="fal fa-file-alt" class="text-xl" fixed-width aria-hidden="true" />
                     </div>
                     <div class="min-w-0 flex-1 truncate text-lg font-semibold text-gray-900">{{ leaflet.name }}</div>
@@ -101,7 +101,7 @@ const statCards = computed(() => props.stats ? [
 
             <div class="rounded-md border border-gray-200 bg-white">
                 <div class="flex items-center gap-2 border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-800">
-                    <FontAwesomeIcon icon="fal fa-box-open" fixed-width class="text-[--app-accent-strong]" aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-box-open" fixed-width class="text-[var(--app-accent-strong)]" aria-hidden="true" />
                     {{ ctrans("Goes with these packagings") }}
                     <span class="rounded-full bg-gray-100 px-1.5 text-xs font-normal tabular-nums text-gray-500">{{ packagings.length }}</span>
                 </div>
@@ -122,7 +122,7 @@ const statCards = computed(() => props.stats ? [
             <div class="mb-3 text-sm font-semibold text-gray-800">{{ ctrans("Usage") }}</div>
             <div v-if="stats" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 <div v-for="card in statCards" :key="card.label" class="flex items-start gap-3 rounded-md border border-gray-100 bg-gray-50/60 p-3">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[--app-accent-soft] text-[--app-accent-strong]">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">
                         <FontAwesomeIcon :icon="card.icon" fixed-width aria-hidden="true" />
                     </div>
                     <div class="min-w-0">

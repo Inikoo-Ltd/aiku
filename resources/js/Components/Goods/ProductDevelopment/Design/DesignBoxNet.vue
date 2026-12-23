@@ -115,8 +115,8 @@ function onPanelClick(panel: NetPanel) {
                 class="absolute"
                 :class="[
                     panel.face ? 'border border-gray-400 bg-white' : 'border border-dashed border-gray-300 bg-gray-50/60',
-                    panel.face && selectable ? 'cursor-pointer transition-shadow hover:z-10 hover:ring-2 hover:ring-[--app-accent]' : '',
-                    panel.face && panel.face === selectedFace ? 'z-10 ring-2 ring-[--app-accent]' : '',
+                    panel.face && selectable ? 'cursor-pointer transition-shadow hover:z-10 hover:ring-2 hover:ring-[var(--app-accent)]' : '',
+                    panel.face && panel.face === selectedFace ? 'z-10 ring-2 ring-[var(--app-accent)]' : '',
                 ]"
                 :style="panelStyle(panel)"
                 @click="onPanelClick(panel)"

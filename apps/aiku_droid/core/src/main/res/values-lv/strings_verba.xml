@@ -213,8 +213,12 @@
     <string name="verba_join">Pievienoties</string>
     <string name="verba_join_failed">Neizdevās pievienoties, mēģini vēlāk</string>
     <string name="verba_leave_failed">Neizdevās iziet, mēģini vēlāk</string>
-    <string name="verba_leave_group">Iziet no grupas</string>
-    <string name="verba_leave_group_question">Iziet no šīs grupas? Tu vairs nesaņemsi tās ziņas, līdz kāds tevi atkal pievienos.</string>
+    <string name="verba_leave_chat">Pamest šo tērzēšanu</string>
+    <string name="verba_leave_note_record">Jūs vairs nesaņemsiet tās ziņojumus. Lai atgrieztos, atveriet tērzēšanu no paša ieraksta.</string>
+    <string name="verba_leave_note">Jūs vairs nesaņemsiet tās ziņojumus.</string>
+    <string name="verba_leave_note_group">Tu vairs nesaņemsi tā ziņas. Neviens nevar tevi pievienot atpakaļ.</string>
+    <string name="verba_leave_note_open">Jums paliek ziņojumi līdz šim brīdim, un jūs varat pievienoties vēlreiz jebkurā laikā.</string>
+    <string name="verba_leave_note_invite">Jums paliek ziņojumi līdz šim brīdim, un jūs varat atgriezties tikai tad, ja jūs uzaicina vēlreiz.</string>
     <string name="verba_left_group">Tu izgāji no grupas</string>
     <string name="verba_mute">Izslēgt skaņu</string>
     <string name="verba_muted_label">Bez skaņas</string>

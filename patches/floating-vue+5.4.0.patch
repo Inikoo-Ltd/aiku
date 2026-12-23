@@ -1,0 +1,33 @@
+diff --git a/node_modules/floating-vue/dist/floating-vue.mjs b/node_modules/floating-vue/dist/floating-vue.mjs
+index dadfa0a..89aa0db 100644
+--- a/node_modules/floating-vue/dist/floating-vue.mjs
++++ b/node_modules/floating-vue/dist/floating-vue.mjs
+@@ -1,4 +1,4 @@
+-import { createApp, defineComponent, h, ref } from "vue";
++import { createApp, defineComponent, h, ref, toRaw, triggerRef } from "vue";
+ import { arrow, autoPlacement, computePosition, flip, getOverflowAncestors, offset, shift, size } from "@floating-ui/dom";
+ //#region package.json
+ var version = "5.4.0";
+@@ -19,7 +19,7 @@ const config = {
+ 	container: "body",
+ 	boundary: void 0,
+ 	instantMove: false,
+-	disposeTimeout: 150,
++	disposeTimeout: 0,
+ 	popperTriggers: [],
+ 	strategy: "absolute",
+ 	preventOverflow: true,
+@@ -1571,8 +1571,11 @@ function createTooltip(el, value, modifiers) {
+ }
+ function destroyTooltip(el) {
+ 	if (el.$_popper) {
+-		const index = directives.value.indexOf(el.$_popper.item);
+-		if (index !== -1) directives.value.splice(index, 1);
++		const items = toRaw(directives.value), index = items.indexOf(el.$_popper.item);
++		if (index !== -1) {
++			items.splice(index, 1);
++			triggerRef(directives);
++		}
+ 		delete el.$_popper;
+ 		delete el.$_popperOldShown;
+ 		delete el.$_popperMountTarget;

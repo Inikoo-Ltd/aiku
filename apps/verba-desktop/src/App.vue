@@ -15,6 +15,7 @@ import ConversationList from "./components/ConversationList.vue"
 import SearchPopup from "./components/SearchPopup.vue"
 import ShortcutsDialog from "./components/ShortcutsDialog.vue"
 import SignIn from "./components/SignIn.vue"
+import NoticeBubble from "./components/NoticeBubble.vue"
 import TitleBar from "./components/TitleBar.vue"
 import VerbaRail from "./components/VerbaRail.vue"
 import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
@@ -187,6 +188,7 @@ onBeforeUnmount(() => {
             <DownloadCard />
             <ZoomBubble />
             <FilePreview />
+            <NoticeBubble />
             <WhatsNewDialog />
         </div>
     </div>

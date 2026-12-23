@@ -1371,5 +1371,10 @@
     "Mute all": "सबैलाई म्युट गर्नुहोस्",
     "Muted by the host": "होस्टले म्युट गरेको",
     "The host muted you.": "होस्टले तपाईंलाई म्युट गर्नुभयो।",
-    "Mark calls as seen": "कलहरू हेरिएको भनी चिन्ह लगाउनुहोस्"
+    "Mark calls as seen": "कलहरू हेरिएको भनी चिन्ह लगाउनुहोस्",
+    "You stop getting its messages.": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ।",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुनेछ। फर्कन, त्यही रेकर्डबाट च्याट खोल्नुहोस्।",
+    "Image copied": "तस्बिर प्रतिलिपि भयो",
+    "Could not copy the image": "तस्बिर प्रतिलिपि गर्न सकिएन",
+    "You stop getting its messages. Nobody can add you back.": "तपाईंले यसका सन्देशहरू पाउन छोड्नुहुन्छ। कसैले तपाईंलाई फेरि थप्न सक्दैन।"
 }

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import ToggleSwitch from "primevue/toggleswitch"
 import Select from "primevue/select"
@@ -18,6 +18,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faMoneyCheckAlt, faDownload, faFilter, faHatWizard } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
@@ -55,13 +56,8 @@ const props = defineProps<{
 const payKeys = ["working", "band_0", "band_1", "band_2", "band_3", "band_d", "band_dg", "guru", "weekend_overtime", "adjustment"]
 const toilKeys = ["toil_hours", "toil_balance_hours"]
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const payrollFrom = ref<Date | null>(fromIsoDate(props.period.from))
-const payrollTo = ref<Date | null>(fromIsoDate(props.period.to))
+const payrollFrom = ref<Date | null>(isoToDate(props.period.from))
+const payrollTo = ref<Date | null>(isoToDate(props.period.to))
 const timeEditedOnly = ref(false)
 const workAreaFilter = ref<number | null>(props.work_area_id)
 const workAreaFilterOptions = computed(() => [{ id: null, name: ctrans('All areas') }, ...props.work_areas])
@@ -76,8 +72,8 @@ function savePayBandsVisibility(visible: boolean) {
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const periodQuery = computed(() => ({
-    from: payrollFrom.value ? toLocalIsoDate(payrollFrom.value) : undefined,
-    to: payrollTo.value ? toLocalIsoDate(payrollTo.value) : undefined,
+    from: dateToIso(payrollFrom.value) ?? undefined,
+    to: dateToIso(payrollTo.value) ?? undefined,
 }))
 
 const payrollExportUrl = computed(() => route(props.payroll_export_route.name, { ...props.payroll_export_route.parameters, ...periodQuery.value }))
@@ -110,11 +106,11 @@ const clockMinutes = (minutes: number) => `${Math.floor(minutes / 60)}:${String(
     <div class="mx-4 mt-4 flex flex-wrap items-end gap-3">
         <div>
             <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Payroll from') }}</label>
-            <DatePicker v-model="payrollFrom" :maxDate="payrollTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('Payroll from')" />
+            <DatePicker v-model="payrollFrom" :maxDate="payrollTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('Payroll from')" />
         </div>
         <div>
             <label class="block text-xs text-gray-500 mb-1">{{ ctrans('To') }}</label>
-            <DatePicker v-model="payrollTo" :minDate="payrollFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('To')" />
+            <DatePicker v-model="payrollTo" :minDate="payrollFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('To')" />
         </div>
         <div v-if="work_areas.length">
             <label class="block text-xs text-gray-500 mb-1">{{ ctrans('Area') }}</label>

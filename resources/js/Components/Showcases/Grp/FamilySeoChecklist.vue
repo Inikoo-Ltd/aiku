@@ -28,7 +28,7 @@ const percent = computed(() => (props.pageScore.total ? (props.pageScore.passed 
 </script>
 
 <template>
-    <div class="rounded-lg border border-[--app-accent] bg-white p-4">
+    <div class="rounded-lg border border-[var(--app-accent)] bg-white p-4">
         <h3 class="font-semibold text-gray-900">{{ ctrans("SEO checklist") }}</h3>
         <div class="mt-1 flex items-baseline gap-1">
             <span class="text-2xl font-semibold tabular-nums text-gray-900">{{ pageScore.passed }} / {{ pageScore.total }}</span>
@@ -36,7 +36,7 @@ const percent = computed(() => (props.pageScore.total ? (props.pageScore.passed 
         </div>
         <div role="img" :aria-label="ctrans(':met of :total SEO checks met', { met: pageScore.passed, total: pageScore.total })"
             class="mb-3 mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
-            <div class="h-full rounded-full bg-[--app-accent]" :style="{ width: `${percent}%` }" />
+            <div class="h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${percent}%` }" />
         </div>
         <ChecklistItems :items="items" variant="list" />
         <p v-if="hasUncheckedChecks" class="mt-3 text-xs text-gray-500">{{ ctrans("Checks marked with a dash are confirmed by the next crawl of the page.") }}</p>

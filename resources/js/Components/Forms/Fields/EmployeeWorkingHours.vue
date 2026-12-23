@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue'
 import { get } from 'lodash-es'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
@@ -313,7 +313,7 @@ watch(days, () => {
 
 <template>
     <div class="space-y-3">
-        <p v-if="isInherited" class="flex items-start gap-1.5 rounded-md bg-[--app-accent-soft] px-3 py-2 text-xs text-[--app-accent-deep]">
+        <p v-if="isInherited" class="flex items-start gap-1.5 rounded-md bg-[var(--app-accent-soft)] px-3 py-2 text-xs text-[var(--app-accent-deep)]">
             {{ ctrans("These are the organisation's hours. Saving gives this employee their own copy, which stops following the organisation's later changes.") }}
         </p>
 
@@ -409,7 +409,7 @@ watch(days, () => {
 
                         <button
                             type="button"
-                            class="text-xs font-medium text-[--app-accent] hover:text-[--app-accent-deep] flex items-center gap-1.5 py-1"
+                            class="text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-deep)] flex items-center gap-1.5 py-1"
                             @click="addGroupBreak(g.key)"
                         >
                             <FontAwesomeIcon :icon="faPlus" class="w-2.5 h-2.5" fixed-width />
@@ -490,7 +490,7 @@ watch(days, () => {
 
                             <button
                                 type="button"
-                                class="text-xs font-medium text-[--app-accent] hover:text-[--app-accent-deep] flex items-center gap-1.5 py-1"
+                                class="text-xs font-medium text-[var(--app-accent)] hover:text-[var(--app-accent-deep)] flex items-center gap-1.5 py-1"
                                 @click="addBreak(iso)"
                             >
                                 <FontAwesomeIcon :icon="faPlus" class="w-2.5 h-2.5" fixed-width />

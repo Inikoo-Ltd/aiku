@@ -17,7 +17,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use LLPhant\OpenAIConfig;
 use OpenAI;
 use OpenAI\Client;
 use Psr\Http\Message\ResponseInterface;
@@ -59,9 +58,10 @@ trait WithAIGateway
         return 'openai/'.$model;
     }
 
-    public function aiRequest(?string $openAiApiKey = null): PendingRequest
+    public function aiRequest(?string $openAiApiKey = null, ?PendingRequest $request = null): PendingRequest
     {
-        return Http::baseUrl($this->aiBaseUrl())
+        return ($request ?? Http::createPendingRequest())
+            ->baseUrl($this->aiBaseUrl())
             ->withToken((string) $this->aiApiKey($openAiApiKey))
             ->withHeaders(['X-Title' => 'Aiku'])
             ->withMiddleware($this->aiUsageMiddleware());
@@ -78,16 +78,6 @@ trait WithAIGateway
             ->withHttpHeader('X-Title', 'Aiku')
             ->withHttpClient(new GuzzleClient(['handler' => $handler]))
             ->make();
-    }
-
-    public function aiLLPhantConfig(string $model, ?string $openAiApiKey = null): OpenAIConfig
-    {
-        return new OpenAIConfig(
-            apiKey: $this->aiApiKey($openAiApiKey),
-            url: $this->aiBaseUrl(),
-            model: $this->aiModel($model),
-            client: $this->aiClient($openAiApiKey),
-        );
     }
 
     public function aiUsageMiddleware(): callable

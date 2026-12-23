@@ -5,7 +5,7 @@ import { debounce } from 'lodash-es'
 import InputText from 'primevue/inputtext'
 import IconField from 'primevue/iconfield'
 import InputIcon from 'primevue/inputicon'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Pagination from '@/Components/Table/Pagination.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -165,7 +165,7 @@ const downloadUrl = (email: BulkEmail, attachment: BulkEmailAttachment) =>
 const sentAt = (email: BulkEmail) => useFormatTime(email.created_at, { formatTime: 'hm' })
 const sentAgo = (email: BulkEmail) => ctrans(':time ago', { time: useRangeFromNow(email.created_at) })
 
-const datePickerPt = { pcInputText: { root: { class: '!w-32 !py-1.5 !text-sm' } } }
+const datePickerInputClass = '!w-32 !py-1.5 !text-sm'
 const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs text-gray-700'
 </script>
 
@@ -186,7 +186,7 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
         <div class="flex items-center gap-2 text-sm text-gray-700" aria-live="polite">
             <span class="font-semibold tabular-nums text-gray-900">{{ totalEmails }}</span>
             <span>{{ ctransChoice('bulk email|bulk emails', totalEmails) }}</span>
-            <LoadingIcon v-if="isLoadingList" class="text-[--app-accent]" />
+            <LoadingIcon v-if="isLoadingList" class="text-[var(--app-accent)]" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -201,7 +201,7 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
                     maxlength="255"
                     :placeholder="ctrans('Search subject or message')"
                     :aria-label="ctrans('Search subject or message')"
-                    class="focus:!border-[--app-accent]"
+                    class="focus:!border-[var(--app-accent)]"
                 />
             </IconField>
 
@@ -216,9 +216,8 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
                     showIcon
                     iconDisplay="input"
                     showClear
-                    :class="fieldFocusClass"
-                    :pt="datePickerPt"
-                />
+                    :inputClass="datePickerInputClass"
+                    />
                 <span class="text-gray-400">–</span>
                 <DatePicker
                     v-model="toDate"
@@ -230,9 +229,8 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
                     showIcon
                     iconDisplay="input"
                     showClear
-                    :class="fieldFocusClass"
-                    :pt="datePickerPt"
-                />
+                    :inputClass="datePickerInputClass"
+                    />
             </div>
 
             <Button v-if="hasActiveFilters" type="tertiary" size="sm" :label="ctrans('Clear filters')" @click="clearFilters">
@@ -270,14 +268,14 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
             <article v-for="email in rows" :key="email.id" class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                 <Link
                     :href="showUrl(email)"
-                    class="group flex items-start gap-3 px-4 py-4 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[--app-accent]"
+                    class="group flex items-start gap-3 px-4 py-4 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--app-accent)]"
                 >
-                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[--app-accent-soft] text-[--app-accent-deep]">
+                    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]">
                         <FontAwesomeIcon icon="fal fa-envelope" fixed-width aria-hidden="true" />
                     </span>
 
                     <span class="min-w-0 flex-1">
-                        <span class="block break-words font-semibold text-gray-900 group-hover:text-[--app-accent-strong] group-hover:underline">
+                        <span class="block break-words font-semibold text-gray-900 group-hover:text-[var(--app-accent-strong)] group-hover:underline">
                             {{ email.subject }}
                         </span>
                         <span v-if="email.excerpt" class="mt-1 line-clamp-2 break-words text-sm text-gray-600">{{ email.excerpt }}</span>
@@ -313,12 +311,12 @@ const chipClass = 'inline-flex max-w-full items-center gap-1.5 rounded-full bg-g
                             :href="downloadUrl(email, attachment)"
                             :download="attachment.name"
                             :class="chipClass"
-                            class="hover:bg-[--app-accent-soft] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--app-accent]"
+                            class="hover:bg-[var(--app-accent-soft)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]"
                         >
                             <FontAwesomeIcon icon="fal fa-paperclip" class="shrink-0 text-gray-500" fixed-width aria-hidden="true" />
                             <span class="truncate">{{ attachment.name }}</span>
                             <span v-if="attachment.size" class="shrink-0 tabular-nums text-gray-500">{{ formatFileSize(attachment.size) }}</span>
-                            <FontAwesomeIcon icon="fal fa-download" class="shrink-0 text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-download" class="shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             <span class="sr-only">{{ ctrans('Download') }}</span>
                         </a>
                         <span v-else :class="chipClass" v-tooltip="ctrans('File no longer available')">

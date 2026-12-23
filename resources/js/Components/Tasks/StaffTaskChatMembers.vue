@@ -39,7 +39,7 @@ defineProps<{
                 <div v-if="member.role" class="text-[11px] text-gray-500">{{ member.role }}</div>
                 <div class="mt-0.5 text-xs">
                     <template v-if="member.presence.isOnline">
-                        <a v-if="member.presence.page?.url" :href="member.presence.page.url" class="block truncate text-[--app-accent-strong] hover:underline" :title="member.presence.page.label">
+                        <a v-if="member.presence.page?.url" :href="member.presence.page.url" class="block truncate text-[var(--app-accent-strong)] hover:underline" :title="member.presence.page.label">
                             {{ member.presence.page.label || member.presence.page.url }}
                         </a>
                         <span v-else class="text-green-600">{{ ctrans("Online") }}</span>

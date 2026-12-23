@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "Vous ne recevez plus ses messages. Personne ne peut vous y ajouter à nouveau.",
+    "This chat stays in your list. Mute it instead.": "Cette discussion reste dans votre liste. Mettez-la plutôt en sourdine.",
+    "Could not archive the chat. Try again.": "Impossible d'archiver la discussion. Réessayez.",
+    "You stop getting its messages.": "Vous ne recevez plus ses messages.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Vous ne recevez plus ses messages. Pour revenir, ouvrez le chat depuis la fiche elle-même.",
+    "Leave this chat": "Quitter ce chat",
     "Number to follow": "Numéro à venir",
     "Messages in this chat now go to Slack. Send it again.": "Les messages de ce chat vont maintenant dans Slack. Renvoyez-le.",
     "Muted by the host": "Micro coupé par l'hôte",

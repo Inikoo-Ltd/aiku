@@ -5,7 +5,8 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Table from "@/Components/Table/Table.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFileInvoice, faCheck } from "@fal"
@@ -23,16 +24,10 @@ const props = defineProps<{
 	storeRoute: { name: string; parameters: Record<string, string> }
 }>()
 
-const fromIsoDate = (iso: string): Date => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
-const date = ref<Date>(fromIsoDate(props.defaults.date))
+const date = ref<Date>(isoToDate(props.defaults.date) as Date)
 const numberPallets = ref<number | null>(null)
 
-const recentFrom = toLocalIsoDate(new Date(Date.now() - 30 * 86400000))
+const recentFrom = dateToIso(new Date(Date.now() - 30 * 86400000)) as string
 const initialSelection = Object.fromEntries(props.data.data.filter((row) => !row.is_dispatched && row.date >= recentFrom).map((row) => [row.id, true]))
 const selectedRows = ref<Record<string, boolean>>({ ...initialSelection })
 const selectedIds = computed(() => Object.keys(selectedRows.value).filter((id) => selectedRows.value[id]).map(Number))
@@ -46,7 +41,7 @@ function submit() {
 		route(props.storeRoute.name, props.storeRoute.parameters),
 		{
 			delivery_note_ids: selectedIds.value,
-			date: toLocalIsoDate(date.value),
+			date: dateToIso(date.value),
 			number_pallets: numberPallets.value,
 		},
 		{
@@ -71,7 +66,7 @@ function submit() {
 		</div>
 		<label class="flex flex-col gap-1 text-xs text-gray-500">
 			{{ ctrans("Date") }}
-			<DatePicker v-model="date" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" size="small" :class="fieldFocusClass" />
+			<DatePicker v-model="date" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" size="small" />
 		</label>
 		<label class="flex flex-col gap-1 text-xs text-gray-500">
 			{{ ctrans("Pallets") }}

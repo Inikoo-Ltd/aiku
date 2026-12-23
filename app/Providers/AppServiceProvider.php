@@ -11,7 +11,6 @@ namespace App\Providers;
 
 use App\Actions\Api\Group\Offline\MobileOfflineHandlerRegistry;
 use App\Services\GeocoderService;
-use App\Services\Translation;
 use App\Models\SysAdmin\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -37,7 +36,6 @@ use App\Events\BroadcastPurchaseOrderLastEdited;
 use OwenIt\Auditing\Events\Audited;
 use Laravel\Nightwatch\Records\QueuedJob;
 use Laravel\Nightwatch\Records\OutgoingRequest;
-use Vemcogroup\Translation\Translation as BaseTranslation;
 
 /**
  * @method forPage(mixed $page, mixed $perPage)
@@ -84,10 +82,6 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(GeocoderService::class, function ($app) {
             return new GeocoderService();
-        });
-
-        $this->app->singleton(BaseTranslation::class, function () {
-            return new Translation();
         });
     }
 

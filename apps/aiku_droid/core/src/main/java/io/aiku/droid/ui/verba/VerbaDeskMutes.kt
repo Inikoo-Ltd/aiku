@@ -7,14 +7,16 @@ import io.aiku.droid.data.api.VerbaSlackDesks
 object VerbaDeskMutes {
     const val SETTING = "desk_muted"
 
-    fun idsOf(mutedDesks: List<Long>, desks: VerbaSlackDesks): Set<Long> =
-        mutedDesks.toSet() + (desks.channels + desks.privateChannels + desks.directChannels).filter { it.isMuted }.map { it.id }
+    fun idsOf(mutedDesks: List<Long>, desks: VerbaSlackDesks, mutedByVerbaChat: Map<Long, Boolean> = emptyMap()): Set<Long> {
+        val own = mutedDesks.toSet() + (desks.channels + desks.privateChannels + desks.directChannels).filter { it.isMuted }.map { it.id }
+        return own - mutedByVerbaChat.keys + mutedByVerbaChat.filterValues { it }.keys
+    }
 
-    fun isMuted(channel: VerbaSlackChannel, mutedIds: Set<Long>): Boolean = channel.isMuted || channel.id in mutedIds
+    fun isMuted(channel: VerbaSlackChannel, mutedIds: Set<Long>): Boolean = channel.id in mutedIds
 
     fun badgeOf(channel: VerbaSlackChannel, mutedIds: Set<Long>): Int = if (isMuted(channel, mutedIds)) 0 else channel.badge
 
-    fun canMute(channel: VerbaSlackChannel): Boolean = channel.directType == null && !channel.isArchived
+    fun canMute(channel: VerbaSlackChannel): Boolean = !channel.isNotes && !channel.isArchived
 
     fun canMute(header: VerbaSlackChannelHeader): Boolean = !header.isDirect && !header.isArchived
 

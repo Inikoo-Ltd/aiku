@@ -5,10 +5,12 @@
   -->
 
 <script lang="ts">
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
+
 export type PeriodAfterOpeningOption = { value: string, label: string }
 export type RunShelfLife = { expiry_months: number | null, period_after_opening: string | null }
 
-export const toIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
+export const toIsoDate = (date: Date): string => dateToIso(date) ?? ""
 
 export function expiryFromMonths(months: number | null | undefined, from: Date = new Date()): string {
     if (!months || months < 1) {
@@ -25,7 +27,7 @@ export function expiryFromMonths(months: number | null | undefined, from: Date =
 
 <script setup lang="ts">
 import { ref, watch } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -73,15 +75,8 @@ watch(months, value => {
     }
 })
 
-const isoToDate = (iso?: string | null): Date | null => {
-    if (!iso) return null
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-
 const formatted = (iso: string) => isoToDate(iso)?.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit", year: "numeric" }) ?? ""
 
-const fieldPt = { root: { class: "w-full min-w-0" }, pcInputText: { root: { class: "!w-full !min-w-0 !py-0.5 !text-xs" } } }
 const selectPt = { root: { class: "w-full min-w-0 !text-xs" }, label: { class: "!py-0.5 !text-xs" } }
 </script>
 
@@ -100,8 +95,7 @@ const selectPt = { root: { class: "w-full min-w-0 !text-xs" }, label: { class: "
             dateFormat="dd/mm/yy"
             :required="required"
             :aria-label="ctrans('Expiry date')"
-            :pt="fieldPt"
-            @update:modelValue="date => expiryDate = date ? toIsoDate(date as Date) : ''" />
+            class="w-full min-w-0" inputClass="!py-0.5 !text-xs" @update:modelValue="date => expiryDate = date ? toIsoDate(date as Date) : ''" />
         <template v-else-if="mode === 'months'">
             <InputNumber v-model="months" @input="event => months = typeof event.value === 'number' ? event.value : null" :min="1" :max="240" :useGrouping="false" :suffix="' ' + ctrans('months')" :placeholder="ctrans('e.g. 24')" :required="required" :aria-label="ctrans('Months until it expires')" class="w-full min-w-0" inputClass="!w-full !min-w-0 !py-0.5 !text-xs" />
             <span v-if="expiryDate" class="text-[11px] text-gray-400">{{ ctrans("Expires :date", { date: formatted(expiryDate) }) }}</span>

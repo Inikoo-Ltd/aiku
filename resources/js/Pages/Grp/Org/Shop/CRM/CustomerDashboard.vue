@@ -351,7 +351,7 @@ const isLoadingVisit = ref<number | null>(null)
 
 		<div class="px-6 relative">
 			<div v-if="isLoading" class="absolute inset-0 bg-white/50 flex items-center justify-center z-20">
-				<LoadingIcon class="text-[--app-accent] text-3xl" />
+				<LoadingIcon class="text-[var(--app-accent)] text-3xl" />
 			</div>
 
 			<!-- Customer Stats Card -->

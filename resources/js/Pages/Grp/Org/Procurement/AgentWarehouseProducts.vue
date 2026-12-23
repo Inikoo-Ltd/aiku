@@ -53,8 +53,8 @@ watch([organisation, where], () => {
 			<AgentReceiveGoodsButton :scopes="receive" />
 		</template>
 	</PageHeading>
-	<div class="mx-4 mt-3 flex gap-2 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] p-3 text-sm text-gray-700">
-		<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[--app-accent]" fixed-width aria-hidden="true" />
+	<div class="mx-4 mt-3 flex gap-2 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] p-3 text-sm text-gray-700">
+		<FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 		<p v-if="props.kind === 'in_production'">
 			{{ ctrans("Products the suppliers are still making: orders with production started and quality check not passed. Units show what the supplier still owes: ordered less what we received and kept. Rejected units stay owed until replaced, even after the quality check. SKO shows them in packs.") }}
 		</p>

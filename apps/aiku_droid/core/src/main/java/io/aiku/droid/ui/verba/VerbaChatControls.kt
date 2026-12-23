@@ -32,10 +32,12 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaOpenChannel
+import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackDirectoryDesk
 import io.aiku.droid.data.api.addMembers
 import io.aiku.droid.data.api.archive
+import io.aiku.droid.data.api.archiveSlackDirect
 import io.aiku.droid.data.api.askToJoinSlackDesk
 import io.aiku.droid.data.api.joinOpenChannel
 import io.aiku.droid.data.api.joinSlackDesk
@@ -51,8 +53,10 @@ import io.aiku.droid.data.api.setWatching
 import io.aiku.droid.data.api.slackDirectory
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.CheckboxRow
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.RowDivider
@@ -69,7 +73,27 @@ import kotlinx.coroutines.launch
 object VerbaGroupRules {
     fun isGroup(conversation: VerbaConversation): Boolean = !conversation.isDirect && !conversation.isOps && conversation.team == null
 
-    fun canLeave(conversation: VerbaConversation): Boolean = isGroup(conversation) && !conversation.isAlertsFeed && conversation.myLeftAt == null && (conversation.isOpen || conversation.canInvite)
+    fun canLeave(conversation: VerbaConversation): Boolean = conversation.canLeave?.let { it && conversation.myLeftAt == null } ?: canLeaveBefore(conversation)
+
+    fun canArchive(conversation: VerbaConversation): Boolean = conversation.team == null && !conversation.isAlertsFeed
+
+    fun leaveNoteOf(conversation: VerbaConversation): Int = when {
+        conversation.contextType in RECORDS_THAT_OPEN_THEIR_CHAT -> R.string.verba_leave_note_record
+        conversation.isOps -> R.string.verba_leave_note
+        conversation.isUnnamedGroup -> R.string.verba_leave_note_group
+        conversation.isOpen -> R.string.verba_leave_note_open
+        else -> R.string.verba_leave_note_invite
+    }
+
+    fun sectionOf(conversation: VerbaConversation): String = when {
+        conversation.isOps -> VerbaSections.OPS
+        conversation.isUnnamedGroup -> VerbaSections.VERBS
+        else -> VerbaSections.DESKS
+    }
+
+    private val RECORDS_THAT_OPEN_THEIR_CHAT = setOf("Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote")
+
+    private fun canLeaveBefore(conversation: VerbaConversation): Boolean = isGroup(conversation) && !conversation.isAlertsFeed && conversation.myLeftAt == null && (conversation.isOpen || conversation.canInvite)
 
     fun canWatch(conversation: VerbaConversation): Boolean = conversation.myLeftAt == null && !conversation.isDirect
 
@@ -132,8 +156,21 @@ class VerbaConversationControls(
             val result = client.archive(conversation.ulid)
             if (result is GoodsOutResult.Loaded) {
                 hub.dropConversation(conversation.ulid)
+                hub.refreshDesks()
                 toasts.show(resources.getString(R.string.verba_archived_toast), ToastKind.Info)
                 onDone()
+            } else {
+                refuse(result, R.string.verba_archive_failed)
+            }
+        }
+    }
+
+    fun archive(channel: VerbaSlackChannel) {
+        scope.launch {
+            val result = client.archiveSlackDirect(channel.id)
+            if (result is GoodsOutResult.Loaded) {
+                hub.updateSlackChannel(channel.id) { it.asRead().copy(isHidden = true) }
+                toasts.show(resources.getString(R.string.verba_archived_toast), ToastKind.Info)
             } else {
                 refuse(result, R.string.verba_archive_failed)
             }
@@ -286,6 +323,18 @@ fun VerbaConversationRowSheet(
     onMoveToCategory: (() -> Unit)? = null,
 ) {
     val close = { action: () -> Unit -> { action(); onDismiss() } }
+    var isLeaving by remember { mutableStateOf(false) }
+    if (isLeaving) {
+        ConfirmDialog(
+            title = stringResource(R.string.verba_leave_chat),
+            body = stringResource(VerbaGroupRules.leaveNoteOf(conversation)),
+            confirmLabel = stringResource(R.string.verba_leave_chat),
+            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
+            onConfirm = close { controls.leave(conversation) {} },
+            onDismiss = onDismiss,
+        )
+        return
+    }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
         VerbaReadStateAction(
             isUnread = isUnread,
@@ -301,7 +350,12 @@ fun VerbaConversationRowSheet(
                 onClick = close { controls.toggleWatch(conversation) },
             )
         }
-        VerbaSheetAction(icon = R.drawable.ic_verba_archive, label = stringResource(R.string.verba_archive), onClick = close { controls.archive(conversation) })
+        if (VerbaGroupRules.canArchive(conversation)) {
+            VerbaSheetAction(icon = R.drawable.ic_verba_archive, label = stringResource(R.string.verba_archive), onClick = close { controls.archive(conversation) })
+        }
+        if (VerbaGroupRules.canLeave(conversation)) {
+            VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_leave_chat), onClick = { isLeaving = true })
+        }
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
     }
 }
@@ -325,6 +379,9 @@ fun VerbaSlackChannelRowSheet(
         onMoveToCategory?.let { move -> VerbaSheetAction(icon = R.drawable.ic_verba_folder, label = stringResource(R.string.verba_chat_category_move), onClick = close(move)) }
         if (VerbaDeskMutes.canMute(channel)) {
             VerbaMuteAction(isMuted = isMuted, onClick = close { controls.toggleDeskMute(channel.id, isMuted) })
+        }
+        if (channel.directType != null && !channel.isNotes) {
+            VerbaSheetAction(icon = R.drawable.ic_verba_archive, label = stringResource(R.string.verba_archive), onClick = close { controls.archive(channel) })
         }
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
     }

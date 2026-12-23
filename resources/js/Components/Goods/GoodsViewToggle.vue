@@ -37,20 +37,20 @@ const today = computed(() =>
             <Link
                 :href="route('grp.goods.dashboard', sharedParams)"
                 class="rounded-md px-3 py-1.5 font-medium transition-colors"
-                :class="active === 'command' ? 'bg-[--app-accent] text-[--app-accent-text] shadow-sm' : 'text-gray-600 hover:bg-white hover:text-gray-900'"
+                :class="active === 'command' ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm' : 'text-gray-600 hover:bg-white hover:text-gray-900'"
             >
                 {{ ctrans("Command View") }}
             </Link>
             <Link
                 :href="route('grp.goods.analysis', sharedParams)"
                 class="rounded-md px-3 py-1.5 font-medium transition-colors"
-                :class="active === 'analysis' ? 'bg-[--app-accent] text-[--app-accent-text] shadow-sm' : 'text-gray-600 hover:bg-white hover:text-gray-900'"
+                :class="active === 'analysis' ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm' : 'text-gray-600 hover:bg-white hover:text-gray-900'"
             >
                 {{ ctrans("Analysis View") }}
             </Link>
         </div>
         <div v-if="fetching" class="ml-2 mr-auto flex items-center gap-2 text-sm text-gray-500" role="status" aria-live="polite">
-            <LoadingIcon class="text-[--app-accent]" />
+            <LoadingIcon class="text-[var(--app-accent)]" />
             {{ ctrans("We're still fetching the data. Please wait") }}
         </div>
         <div class="text-xs text-gray-500">{{ today }}</div>

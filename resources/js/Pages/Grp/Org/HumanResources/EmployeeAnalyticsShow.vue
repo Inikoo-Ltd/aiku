@@ -88,7 +88,7 @@ const getLeaveColor = (type: string): string => {
 		medical: "bg-red-500",
 		unpaid: "bg-gray-500",
 	}
-	return colors[type] || "bg-[--app-accent]"
+	return colors[type] || "bg-[var(--app-accent)]"
 }
 </script>
 
@@ -111,13 +111,13 @@ const getLeaveColor = (type: string): string => {
 					<input
 						v-model="startDate"
 						type="date"
-						class="rounded-md border-gray-300 shadow-sm focus:border-[--app-accent] focus:ring-[--app-accent] sm:text-sm"
+						class="rounded-md border-gray-300 shadow-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)] sm:text-sm"
 						@change="updateFilters" />
 					<span class="text-gray-500">{{ ctrans("to") }}</span>
 					<input
 						v-model="endDate"
 						type="date"
-						class="rounded-md border-gray-300 shadow-sm focus:border-[--app-accent] focus:ring-[--app-accent] sm:text-sm"
+						class="rounded-md border-gray-300 shadow-sm focus:border-[var(--app-accent)] focus:ring-[var(--app-accent)] sm:text-sm"
 						@change="updateFilters" />
 				</div>
 			</div>
@@ -173,8 +173,8 @@ const getLeaveColor = (type: string): string => {
 							<div class="text-2xl font-bold text-purple-600">{{ formatNumber(analytics.summary.avg_daily_hours) }}h</div>
 							<div class="text-sm text-gray-500">{{ ctrans("Avg Daily") }}</div>
 						</div>
-						<div class="text-center p-4 bg-[--app-accent-soft] rounded-lg">
-							<div class="text-2xl font-bold text-[--app-accent]">{{ formatNumber(analytics.attendance.overtime_hours) }}h</div>
+						<div class="text-center p-4 bg-[var(--app-accent-soft)] rounded-lg">
+							<div class="text-2xl font-bold text-[var(--app-accent)]">{{ formatNumber(analytics.attendance.overtime_hours) }}h</div>
 							<div class="text-sm text-gray-500">{{ ctrans("Overtime") }}</div>
 						</div>
 					</div>
@@ -186,7 +186,7 @@ const getLeaveColor = (type: string): string => {
 						</div>
 						<div class="w-full bg-gray-200 rounded-full h-2">
 							<div 
-								class="bg-[--app-accent] h-2 rounded-full" 
+								class="bg-[var(--app-accent)] h-2 rounded-full" 
 								:style="{ width: Math.min(analytics.summary.overtime_ratio, 100) + '%' }">
 							</div>
 						</div>

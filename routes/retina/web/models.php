@@ -44,7 +44,6 @@ use App\Actions\Retina\Accounting\MitSavedCard\DeleteMitSavedCard;
 use App\Actions\Retina\Accounting\MitSavedCard\SetAsDefaultRetinaMitSavedCard;
 use App\Actions\Retina\Accounting\Payment\PlaceOrderPayByBank;
 use App\Actions\Retina\Accounting\Payment\PlaceOrderPayByCashOnDelivery;
-use App\Actions\Retina\Accounting\TopUp\StoreRetinaTopUp;
 use App\Actions\Retina\Allegro\CreateRetinaNewAllPortfoliosToAllegro;
 use App\Actions\Retina\Allegro\CreateRetinaNewBulkPortfoliosToAllegro;
 use App\Actions\Retina\Wix\CreateRetinaNewAllPortfoliosToWix;
@@ -503,10 +502,6 @@ Route::get('attachment/{media:ulid}', DownloadRetinaAttachment::class)->name('at
 Route::name('transaction.')->prefix('transaction')->group(function () {
     Route::delete('{transaction:id}', RetinaDeleteBasketTransaction::class)->name('delete')->whereNumber('transaction');
     Route::patch('{transaction:id}', RetinaEcomUpdateTransaction::class)->name('update')->whereNumber('transaction');
-});
-
-Route::name('top-up.')->prefix('top-up')->group(function () {
-    Route::post('{paymentAccount:id}', StoreRetinaTopUp::class)->name('store')->withoutScopedBindings()->whereNumber('paymentAccount');
 });
 
 Route::delete('portfolio/{portfolio:id}', DeleteRetinaPortfolio::class)->name('portfolio.delete')->whereNumber('portfolio');

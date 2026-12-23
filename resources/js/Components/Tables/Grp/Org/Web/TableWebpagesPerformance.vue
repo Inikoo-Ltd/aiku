@@ -236,7 +236,7 @@ const formatDuration = (totalSeconds: number) => {
         <template #cell(conversion_rate)="{ item: webpage }: { item: WebpagePerformanceRow }">
             <button
                 type="button"
-                class="tabular-nums underline decoration-dotted underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                class="tabular-nums underline decoration-dotted underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                 :aria-label="ctrans('Conversion funnel of :page', { page: webpage.code })"
                 @mouseenter="showFunnel($event, webpage)"
                 @mouseleave="hideFunnel"

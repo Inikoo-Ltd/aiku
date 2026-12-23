@@ -213,8 +213,12 @@
     <string name="verba_join">Rejoindre</string>
     <string name="verba_join_failed">Impossible de rejoindre, réessayez plus tard</string>
     <string name="verba_leave_failed">Impossible de quitter, réessayez plus tard</string>
-    <string name="verba_leave_group">Quitter le groupe</string>
-    <string name="verba_leave_group_question">Quitter ce groupe ? Vous ne recevrez plus ses messages jusqu\'à ce que quelqu\'un vous ajoute à nouveau.</string>
+    <string name="verba_leave_chat">Quitter ce chat</string>
+    <string name="verba_leave_note_record">Vous ne recevez plus ses messages. Pour revenir, ouvrez le chat depuis la fiche elle-même.</string>
+    <string name="verba_leave_note">Vous ne recevez plus ses messages.</string>
+    <string name="verba_leave_note_group">Vous ne recevez plus ses messages. Personne ne peut vous y ajouter à nouveau.</string>
+    <string name="verba_leave_note_open">Vous gardez les messages jusqu\'à présent et pouvez revenir à tout moment.</string>
+    <string name="verba_leave_note_invite">Vous gardez les messages jusqu\'à présent et ne revenez que si vous êtes invité à nouveau.</string>
     <string name="verba_left_group">Vous avez quitté le groupe</string>
     <string name="verba_mute">Mettre en sourdine</string>
     <string name="verba_muted_label">En sourdine</string>

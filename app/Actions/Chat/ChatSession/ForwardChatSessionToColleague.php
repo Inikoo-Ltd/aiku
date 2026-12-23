@@ -62,9 +62,7 @@ class ForwardChatSessionToColleague
                 'created_by_user_id' => $agent->user_id,
             ]);
 
-            $conversation->participants()->syncWithoutDetaching(
-                $recipients->pluck('id')->push($agent->user_id)->unique()->all()
-            );
+            $conversation->addParticipants($recipients->pluck('id')->push($agent->user_id)->all());
 
             SendStaffMessage::make()->handle($conversation, $agent->user, [
                 'body' => $this->staffMessageBody($chatSession, $note),

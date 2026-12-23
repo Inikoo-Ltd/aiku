@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
@@ -19,6 +19,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import TableAgentMoneyRequests, { MoneyRequestRow } from "@/Components/Tables/Grp/Org/Procurement/TableAgentMoneyRequests.vue"
 import AgentMonthlyInvoicesTable from "@/Components/Procurement/AgentMonthlyInvoicesTable.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 
 library.add(faBan, faCheck, faHandHoldingUsd, faInfoCircle, faPaperclip, faTimes, faUndo)
@@ -154,7 +155,7 @@ const answerBankLine = (line: BankLine, isPayment: boolean) => {
 		onError: (errors) => (bankLineError.value = firstError(errors)),
 	})
 }
-const shortDate = (isoDate: string) => new Date(`${isoDate}T00:00:00`).toLocaleDateString(locale.locale_iso || locale.language.code, { day: "numeric", month: "short", year: "numeric" })
+const shortDate = (isoDate: string) => (isoToDate(isoDate) as Date).toLocaleDateString(locale.locale_iso || locale.language.code, { day: "numeric", month: "short", year: "numeric" })
 
 const offeredLines = computed(() => (props.data.bank_lines ?? []).filter((line) => !line.set_aside))
 const setAsideLines = computed(() => (props.data.bank_lines ?? []).filter((line) => line.set_aside))
@@ -172,7 +173,6 @@ const undo = (transfer: BankTransfer) => {
 	})
 }
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const pay = () => {
 	const payRoute = props.data.pay_route
@@ -181,7 +181,7 @@ const pay = () => {
 	router.post(
 		route(payRoute.name, payRoute.parameters),
 		{
-			date: toIsoDate(form.value.date),
+			date: dateToIso(form.value.date),
 			amount: form.value.amount,
 			original_amount: form.value.original_amount,
 			receipt: form.value.receipt,
@@ -424,7 +424,7 @@ const pay = () => {
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Date sent") }} <span class="text-red-500">*</span></span>
-					<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<DatePicker v-model="form.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" fluid />
 				</label>
 				<label v-if="data.client_rate" class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount sent (:currency)", { currency: data.client_currency_code }) }}</span>

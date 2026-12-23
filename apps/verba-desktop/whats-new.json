@@ -1,5 +1,69 @@
 [
     {
+        "version": "0.2.37",
+        "date": "2026-12-23",
+        "title": "Leave a chat, and one menu for every chat",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Chats",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Leave a chat.",
+                        "text": "Right-click a group chat, a V·Ops chat or a V·Desk to leave it. Verba tells you first whether and how you can come back."
+                    },
+                    {
+                        "lead": "The same menu everywhere.",
+                        "text": "Every direct chat now has Mute and Archive, wherever its messages are kept. An archived chat comes back when someone writes."
+                    },
+                    {
+                        "lead": "Mute means mute.",
+                        "text": "A chat you mute stays muted on your phone, on the web and here."
+                    }
+                ]
+            },
+            {
+                "heading": "Pictures",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Copy the picture you clicked.",
+                        "text": "In a message with several pictures, right-click copies the one under the pointer."
+                    },
+                    {
+                        "lead": "Copy from full screen too.",
+                        "text": "Right-click a picture you opened, or press Ctrl+C (Cmd+C on a Mac)."
+                    }
+                ]
+            },
+            {
+                "heading": "Look",
+                "tone": "pink",
+                "items": [
+                    {
+                        "lead": "Lighter icons.",
+                        "text": "All icons are drawn with thinner lines and keep their shapes."
+                    }
+                ]
+            },
+            {
+                "heading": "On a Mac",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "The Mac's own window buttons.",
+                        "text": "The red, yellow and green buttons are at the top left, as in your other apps."
+                    },
+                    {
+                        "lead": "Cmd+W during a call.",
+                        "text": "It makes the call small instead of hanging up. The red button hangs up."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.36",
         "date": "2026-12-22",
         "title": "Mark a whole section as read",

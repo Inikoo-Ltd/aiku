@@ -13,7 +13,8 @@ import EprFreezeButton from "@/Components/Reports/EprFreezeButton.vue"
 import Select from "primevue/select"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faDownload, faArrowUp, faArrowDown, faFileCertificate, faPlus, faTrashAlt, faBoxOpen } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -98,20 +99,14 @@ const nationOptions = [
 	{ label: ctrans("Wales"), value: "WS" },
 ]
 
-const toIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const fromIso = (iso: string) => {
-	const [year, month, day] = iso.split("-").map(Number)
-	return new Date(year, month - 1, day)
-}
-
 const dialogOpen = ref(false)
 const saving = ref(false)
 const errors = ref<Record<string, string>>({})
 const blankLine = () => ({
 	...presets[0],
 	label: undefined,
-	date_from: fromIso(props.period.from),
-	date_to: fromIso(props.period.to),
+	date_from: isoToDate(props.period.from) as Date,
+	date_to: isoToDate(props.period.to) as Date,
 	from_nation: null as string | null,
 	to_nation: null as string | null,
 	kg: null as number | null,
@@ -130,7 +125,7 @@ const applyPreset = (preset: (typeof presets)[number]) => {
 const saveLine = () => {
 	saving.value = true
 	const { label, ...data } = line.value
-	router.post(route("grp.models.epr_manual_line.store", { organisation: props.organisationId }), { ...data, date_from: toIso(data.date_from), date_to: toIso(data.date_to) }, {
+	router.post(route("grp.models.epr_manual_line.store", { organisation: props.organisationId }), { ...data, date_from: dateToIso(data.date_from), date_to: dateToIso(data.date_to) }, {
 		preserveScroll: true,
 		onSuccess: () => (dialogOpen.value = false),
 		onError: (e) => (errors.value = e),
@@ -144,7 +139,7 @@ const fillFromPackingSpecs = async () => {
 	errors.value = {}
 	try {
 		const { data: cartons } = await axios.get(
-			route("grp.org.reports.packaging.import-cartons", { organisation: route().params.organisation, from: toIso(line.value.date_from), to: toIso(line.value.date_to) })
+			route("grp.org.reports.packaging.import-cartons", { organisation: route().params.organisation, from: dateToIso(line.value.date_from), to: dateToIso(line.value.date_to) })
 		)
 		const declared = cartons.materials[line.value.material_category] ?? 0
 		productsWithoutSpec.value = cartons.products_without_spec
@@ -160,7 +155,7 @@ const fillFromPackingSpecs = async () => {
 
 const deleteLine = (id: number) => router.delete(route("grp.models.epr_manual_line.delete", { organisation: props.organisationId, eprManualLine: id }), { preserveScroll: true })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 const selectPt = { label: { class: "!py-1 !text-xs" } }
 
 const change = computed(() => (props.data?.previous_kg ? Math.round(((props.data.kg - props.data.previous_kg) / props.data.previous_kg) * 1000) / 10 : null))
@@ -315,11 +310,11 @@ const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(und
 				<div class="grid grid-cols-2 gap-3">
 					<label class="space-y-1">
 						<span class="text-xs text-gray-500">{{ ctrans("From") }}</span>
-						<DatePicker v-model="line.date_from" dateFormat="d M yy" :manualInput="false" class="w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!py-1 !text-xs' } } }" />
+						<DatePicker v-model="line.date_from" dateFormat="d M yy" :manualInput="false" class="w-full" inputClass="!py-1 !text-xs" />
 					</label>
 					<label class="space-y-1">
 						<span class="text-xs text-gray-500">{{ ctrans("To") }}</span>
-						<DatePicker v-model="line.date_to" dateFormat="d M yy" :manualInput="false" class="w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!py-1 !text-xs' } } }" />
+						<DatePicker v-model="line.date_to" dateFormat="d M yy" :manualInput="false" class="w-full" inputClass="!py-1 !text-xs" />
 					</label>
 					<label class="space-y-1">
 						<span class="text-xs text-gray-500">{{ ctrans("Activity") }}</span>

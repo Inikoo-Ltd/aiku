@@ -73,7 +73,7 @@ class GetMobileVerbaSettings
             'polish_button'       => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
             'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
             'starred'             => array_values((array) (Arr::get($user->settings, 'desk_starred') ?? [])),
-            'muted_desks'         => StaffUnreadNumber::mutedDeskIdsOf($user),
+            'muted_desks'         => StaffUnreadNumber::mutedChannelIds($user),
             'categories'          => \App\Actions\UI\Profile\UpdateProfile::chatCategoriesOf($user),
             'chat_alert_sound'      => Arr::get($user->settings, 'alert_sounds.chat') ?? 'chime',
             'colleague_alert_sound' => Arr::get($user->settings, 'alert_sounds.colleague') ?? 'silent',

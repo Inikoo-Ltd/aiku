@@ -3,11 +3,11 @@ import { computed, reactive, ref, type Directive } from "vue"
 import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow, type SidebarSection } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
-import type { ChatCategorySection, SlackDesk } from "../api/types"
-import { allDesks, archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, isDeskMuted, toggleDeskMute, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import type { ChatCategorySection, Conversation, SlackDesk } from "../api/types"
+import { allDesks, archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, archiveDirectDesk, isDirectDesk, isNamedDesk, isSameTarget, isStarred, leaveChat, leaveSlackDesk, startChatWith, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, isDeskMuted, toggleDeskMute, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
-import { faNotes } from "../icons"
+import { faNotes, faSignOut } from "../icons"
 import { faArrowDown, faArrowUp, faCheck, faFolder, faFolderPlus, faPencil, faTrashAlt } from "../icons"
 import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelope, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -214,7 +214,9 @@ function dropOn(section: SidebarSection) {
     }
 }
 
-const canCallRow = (row: SidebarRow) => !!verba.settings?.calls_enabled && row.conversation?.type === "dm" && !row.conversation.team && !row.conversation.is_alerts_feed && !row.conversation.context_type
+const personOfDeskRow = (row: SidebarRow) => deskOfRow(row)?.other_user_id ?? null
+const canCallRow = (row: SidebarRow) => !!verba.settings?.calls_enabled && (row.conversation ? row.conversation.type === "dm" && !row.conversation.team && !row.conversation.is_alerts_feed && !row.conversation.context_type : !!personOfDeskRow(row))
+const callRow = async (row: SidebarRow, kind: "voice" | "video") => startCallIn(row.conversation?.ulid ?? await startChatWith([personOfDeskRow(row)!]), kind)
 
 const markRowRead = async (row: SidebarRow) => markTargetRead(row.target)
 const isNewChatOpen = ref(false)
@@ -238,6 +240,40 @@ const isClosed = (title: string, startsClosed?: boolean) => closedSections[title
 
 function toggleSection(title: string, startsClosed?: boolean) {
     closedSections[title] = !isClosed(title, startsClosed)
+}
+
+const RECORDS_THAT_OPEN_THEIR_CHAT = ["Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote"]
+const leavingRow = ref<SidebarRow | null>(null)
+
+const canLeaveRow = (row: SidebarRow) => (row.conversation ? !!row.conversation.can_leave && !row.conversation.my_left_at : !!deskOfRow(row)?.can_leave)
+
+const canArchive = (conversation: Conversation) => !conversation.team && !conversation.is_alerts_feed
+
+function askLeave(row: SidebarRow) {
+    menuFor.value = null
+    leavingRow.value = row
+}
+
+function leaveNoteOf(row: SidebarRow): string {
+    const conversation = row.conversation
+    if (!conversation) {
+        return t("You leave it in Slack too.")
+    }
+    if (conversation.context_type) {
+        return RECORDS_THAT_OPEN_THEIR_CHAT.includes(conversation.context_type) ? t("You stop getting its messages. Open the chat from the record itself to come back.") : t("You stop getting its messages.")
+    }
+    if (!isNamedDesk(conversation)) {
+        return t("You stop getting its messages. Nobody can add you back.")
+    }
+    return conversation.is_open ? t("You keep the messages up to now and can join again at any time.") : t("You keep the messages up to now and get back in only if invited again.")
+}
+
+function confirmLeave() {
+    const row = leavingRow.value
+    leavingRow.value = null
+    if (row) {
+        void act(row, () => (row.conversation ? leaveChat(row.conversation) : leaveSlackDesk(deskOfRow(row)!)))
+    }
 }
 
 async function act(row: SidebarRow, action: (row: SidebarRow) => Promise<unknown>) {
@@ -370,18 +406,27 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                     </div>
                 </div>
                 <template v-if="canCallRow(menuFor.row)">
-                    <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'voice'))"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
-                    <button type="button" @click="act(menuFor.row, (row) => startCallIn(row.conversation!.ulid, 'video'))"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
+                    <button type="button" @click="act(menuFor.row, (row) => callRow(row, 'voice'))"><Icon :icon="faPhone" /> {{ t("Voice call") }}</button>
+                    <button type="button" @click="act(menuFor.row, (row) => callRow(row, 'video'))"><Icon :icon="faVideo" /> {{ t("Video call") }}</button>
                     <hr>
                 </template>
                 <template v-if="deskOfRow(menuFor.row)">
-                    <button type="button" @click="act(menuFor.row, (row) => toggleDeskMute(deskOfRow(row)!))"><Icon :icon="isDeskMuted(deskOfRow(menuFor.row)!) ? faBell : faBellSlash" /> {{ isDeskMuted(deskOfRow(menuFor.row)!) ? t("Unmute") : t("Mute") }}</button>
+                    <button v-if="!deskOfRow(menuFor.row)!.is_notes" type="button" @click="act(menuFor.row, (row) => toggleDeskMute(deskOfRow(row)!))"><Icon :icon="isDeskMuted(deskOfRow(menuFor.row)!) ? faBell : faBellSlash" /> {{ isDeskMuted(deskOfRow(menuFor.row)!) ? t("Unmute") : t("Mute") }}</button>
+                    <template v-if="isDirectDesk(deskOfRow(menuFor.row)!) && !deskOfRow(menuFor.row)!.is_notes">
+                        <hr>
+                        <button type="button" @click="act(menuFor.row, (row) => archiveDirectDesk(deskOfRow(row)!))"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
+                    </template>
+                    <template v-if="canLeaveRow(menuFor.row)">
+                        <hr>
+                        <button type="button" class="danger-item" @click="askLeave(menuFor.row)"><Icon :icon="faSignOut" /> {{ t("Leave") }}</button>
+                    </template>
                 </template>
                 <template v-if="menuFor.row.conversation">
                     <button type="button" @click="act(menuFor.row, (row) => toggleMute(row.conversation!))"><Icon :icon="menuFor.row.conversation.is_muted ? faBell : faBellSlash" /> {{ menuFor.row.conversation.is_muted ? t("Unmute") : t("Mute") }}</button>
                     <button v-if="menuFor.row.conversation.is_watching !== undefined" type="button" @click="act(menuFor.row, (row) => toggleWatch(row.conversation!))"><Icon :icon="faEye" /> {{ menuFor.row.conversation.is_watching ? t("Stop watching") : t("Watch: always in my list") }}</button>
-                    <hr>
-                    <button type="button" @click="act(menuFor.row, (row) => archive(row.conversation!))"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
+                    <hr v-if="canArchive(menuFor.row.conversation) || canLeaveRow(menuFor.row)">
+                    <button v-if="canArchive(menuFor.row.conversation)" type="button" @click="act(menuFor.row, (row) => archive(row.conversation!))"><Icon :icon="faArchive" /> {{ t("Archive") }}</button>
+                    <button v-if="canLeaveRow(menuFor.row)" type="button" class="danger-item" @click="askLeave(menuFor.row)"><Icon :icon="faSignOut" /> {{ t("Leave") }}</button>
                 </template>
             </div>
         </FloatingLayer>
@@ -414,6 +459,16 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             :fields="[{ key: 'name', label: t('Name'), required: true }]"
             @close="categoryPrompt = null"
             @submit="submitNewCategory"
+        />
+        <PromptDialog
+            v-if="leavingRow"
+            danger
+            :title="t('Leave :name?', { name: leavingRow.title })"
+            :action-label="t('Leave')"
+            :note="leaveNoteOf(leavingRow)"
+            :fields="[]"
+            @close="leavingRow = null"
+            @submit="confirmLeave"
         />
         <PromptDialog
             v-if="deletingCategory"

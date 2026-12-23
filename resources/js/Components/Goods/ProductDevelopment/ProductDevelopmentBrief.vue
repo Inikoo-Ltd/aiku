@@ -96,7 +96,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                     <div class="col-span-2">
                         <dt class="flex items-center justify-between gap-2 text-xs text-gray-500">
                             {{ ctrans("Markets") }}
-                            <button v-if="editor" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]" :aria-label="ctrans('Edit markets')" @click="edit('markets')">
+                            <button v-if="editor" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit markets')" @click="edit('markets')">
                                 <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                             </button>
                         </dt>
@@ -105,7 +105,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                     <div>
                         <dt class="flex items-center justify-between gap-2 text-xs text-gray-500">
                             {{ ctrans("Target landing") }}
-                            <button v-if="editor" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]" :aria-label="ctrans('Edit dates')" @click="edit('dates')">
+                            <button v-if="editor" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit dates')" @click="edit('dates')">
                                 <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                             </button>
                         </dt>
@@ -114,7 +114,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                     <div>
                         <dt class="flex items-center justify-between gap-2 text-xs text-gray-500">
                             {{ ctrans("Target online") }}
-                            <button v-if="editor" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]" :aria-label="ctrans('Edit dates')" @click="edit('dates')">
+                            <button v-if="editor" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit dates')" @click="edit('dates')">
                                 <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                             </button>
                         </dt>
@@ -128,7 +128,7 @@ const formatDate = (date: string | null) => date ? useFormatTime(date, { formatT
                     <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-600">{{ data.members.length }}</span>
                 </template>
                 <template v-if="editor" #actions>
-                    <button type="button" class="flex h-6 w-6 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]" :aria-label="ctrans('Edit members')" @click="edit('members')">
+                    <button type="button" class="flex h-6 w-6 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit members')" @click="edit('members')">
                         <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                     </button>
                 </template>

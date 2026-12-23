@@ -151,7 +151,7 @@ class IndexSubDepartmentsNeedReviews extends OrgAction
                 AllowedSort::custom(
                     'collections',
                     new class () implements Sort {
-                        public function __invoke(Builder $query, bool $descending, string $property)
+                        public function __invoke(Builder $query, bool $descending, string $property): void
                         {
                             $direction = $descending ? 'desc' : 'asc';
                             $query->orderBy(

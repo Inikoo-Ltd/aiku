@@ -195,7 +195,7 @@ const attendanceStats = computed(() => {
 			<div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-100">
 				<div class="flex items-start gap-4">
 					<img v-if="data?.employee?.data?.avatar" :src="data.employee.data.avatar" :alt="data.employee.data.contact_name" class="h-14 w-14 shrink-0 rounded-full object-cover bg-gray-100" />
-					<div v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[--app-accent-soft] text-lg font-semibold text-[--app-accent-deep]">{{ initials(data?.employee?.data?.contact_name) }}</div>
+					<div v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-lg font-semibold text-[var(--app-accent-deep)]">{{ initials(data?.employee?.data?.contact_name) }}</div>
 					<div class="min-w-0 flex-1">
 						<div class="flex flex-wrap items-center gap-2">
 							<span class="text-lg font-semibold text-gray-800">{{ data?.employee?.data?.contact_name }}</span>

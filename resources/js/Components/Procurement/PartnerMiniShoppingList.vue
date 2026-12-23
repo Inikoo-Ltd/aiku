@@ -78,7 +78,7 @@ const groupedItems = computed(() => {
             </colgroup>
             <tbody v-for="[family, items] in groupedItems" :key="family">
                 <tr>
-                    <td colspan="3" class="pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-[--app-accent]">
+                    <td colspan="3" class="pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--app-accent)]">
                         {{ family || ctrans("Other") }}
                     </td>
                 </tr>
@@ -93,7 +93,7 @@ const groupedItems = computed(() => {
                     <td colspan="3" class="pt-1">
                         <Link
                             :href="route(miniCart.listRoute.name, miniCart.listRoute.parameters)"
-                            class="text-gray-400 underline decoration-dotted underline-offset-2 hover:text-[--app-accent]"
+                            class="text-gray-400 underline decoration-dotted underline-offset-2 hover:text-[var(--app-accent)]"
                         >
                             … + {{ locale.number(miniCart.count - miniCart.items.length) }} {{ ctrans("more, see full list") }}
                         </Link>
@@ -157,7 +157,7 @@ const groupedItems = computed(() => {
                         <td colspan="3" class="pt-1">
                             <Link
                                 :href="route(miniCart.ordered.listRoute.name, miniCart.ordered.listRoute.parameters)"
-                                class="text-gray-400 underline decoration-dotted underline-offset-2 hover:text-[--app-accent]"
+                                class="text-gray-400 underline decoration-dotted underline-offset-2 hover:text-[var(--app-accent)]"
                             >
                                 … + {{ locale.number(miniCart.ordered.count - miniCart.ordered.items.length) }} {{ ctrans("more, see Orders") }}
                             </Link>

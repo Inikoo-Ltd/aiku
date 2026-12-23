@@ -1371,5 +1371,10 @@
     "Mute all": "Stäng av allas mikrofon",
     "Muted by the host": "Avstängd av värden",
     "The host muted you.": "Värden stängde av din mikrofon.",
-    "Mark calls as seen": "Markera samtal som sedda"
+    "Mark calls as seen": "Markera samtal som sedda",
+    "You stop getting its messages.": "Du får inte längre dess meddelanden.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Du får inte längre dess meddelanden. Öppna chatten från själva posten för att komma tillbaka.",
+    "Image copied": "Bilden har kopierats",
+    "Could not copy the image": "Bilden kunde inte kopieras",
+    "You stop getting its messages. Nobody can add you back.": "Du får inte längre dess meddelanden. Ingen kan lägga till dig igen."
 }

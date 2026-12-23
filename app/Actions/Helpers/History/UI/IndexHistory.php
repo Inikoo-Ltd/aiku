@@ -108,7 +108,7 @@ class IndexHistory
         $recordLabels = $auditScope ? $this->recordLabels($auditScope) : [];
         $dateSort     = AllowedSort::callback('datetime', fn ($query, bool $descending) => $query
             ->orderBy('created_at', $descending ? 'desc' : 'asc')
-            ->orderBy('id', $descending ? 'desc' : 'asc'))->defaultDirection(SortDirection::DESCENDING);
+            ->orderBy('id', $descending ? 'desc' : 'asc'))->defaultDirection(SortDirection::Descending);
 
         $paginator = $queryBuilder
             ->defaultSort($dateSort)

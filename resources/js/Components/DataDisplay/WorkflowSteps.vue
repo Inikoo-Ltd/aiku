@@ -32,7 +32,7 @@ const stateOf = (stepNumber: number, step: WorkflowStep, current: number) => {
 
 const circleClass: Record<string, string> = {
     done: "bg-green-700 text-white",
-    current: "bg-[--app-accent] text-[--app-accent-text]",
+    current: "bg-[var(--app-accent)] text-[var(--app-accent-text)]",
     pending: "bg-gray-100 text-gray-500",
 }
 </script>
@@ -60,8 +60,8 @@ const circleClass: Record<string, string> = {
             :key="step.key"
             class="flex items-center gap-3 rounded-md px-3 py-2"
             :class="[
-                stateOf(stepIndex + 1, step, current) === 'current' ? 'border border-[--app-accent-muted] bg-[--app-accent-soft]' : 'border border-transparent',
-                isSelectable(step) ? 'cursor-pointer hover:border-[--app-accent]' : '',
+                stateOf(stepIndex + 1, step, current) === 'current' ? 'border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)]' : 'border border-transparent',
+                isSelectable(step) ? 'cursor-pointer hover:border-[var(--app-accent)]' : '',
             ]"
             :role="isSelectable(step) ? 'button' : undefined"
             :tabindex="isSelectable(step) ? 0 : undefined"

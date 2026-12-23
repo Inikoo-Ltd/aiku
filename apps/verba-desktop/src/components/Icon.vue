@@ -13,7 +13,7 @@ const markup = computed(() => props.icon.body.replaceAll("{id}", maskId))
         viewBox="2 2 20 20"
         fill="none"
         stroke="currentColor"
-        stroke-width="1.5"
+        stroke-width="1.25"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"

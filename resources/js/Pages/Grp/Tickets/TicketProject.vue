@@ -7,9 +7,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
-import { Dialog, Select, MultiSelect, InputText, Textarea, Checkbox, DatePicker } from "primevue"
+import { Dialog, Select, MultiSelect, InputText, Textarea, Checkbox } from "primevue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Chart from "primevue/chart"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -122,18 +124,14 @@ const selectTab = (key: TabKey, { remember = false } = {}) => {
     window.history[remember ? "pushState" : "replaceState"](window.history.state, "", "#" + key)
 }
 
-const toIso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const parseDay = (value: string) => new Date(value.slice(0, 10) + "T00:00:00")
 const addDays = (date: Date, days: number) => {
     const next = new Date(date)
     next.setDate(next.getDate() + days)
     return next
 }
-const todayIso = toIso(new Date())
-const asDate = (value: string | null | undefined) => (value ? parseDay(value) : null)
-const fromDate = (value: Date | Date[] | (Date | null)[] | null | undefined) => (value instanceof Date ? toIso(value) : null)
-const datePickerPt = { pcInputText: { root: { class: "!w-full !py-0.5 !text-xs" } } }
-const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+const todayIso = dateToIso(new Date()) as string
+const datePickerInputClass = "!w-full !py-0.5 !text-xs"
 const shortDate = (value: string | Date) => (typeof value === "string" ? parseDay(value) : value).toLocaleDateString(undefined, { day: "numeric", month: "short" })
 
 const healthClasses: Record<string, string> = {
@@ -311,7 +309,7 @@ const toggleMilestone = (milestone: Milestone) => {
     persistMilestones()
 }
 const setMilestoneDate = (milestone: Milestone, key: "start_date" | "due_date", value: Date | Date[] | (Date | null)[] | null | undefined) => {
-    milestone[key] = fromDate(value)
+    milestone[key] = dateToIso(value as Date)
     persistMilestones()
 }
 const removeMilestone = (index: number) => {
@@ -531,11 +529,11 @@ const openMilestoneInWork = (milestone: Milestone) => {
 
 const burnUpChart = computed(() => {
     const dates = props.burn_up.map((week) => week.date)
-    const targetWeek = props.project.target_date ? toIso(addDays(parseDay(props.project.target_date), -((parseDay(props.project.target_date).getDay() + 6) % 7))) : null
+    const targetWeek = props.project.target_date ? dateToIso(addDays(parseDay(props.project.target_date), -((parseDay(props.project.target_date).getDay() + 6) % 7))) : null
     let cursor = dates.length ? parseDay(dates[dates.length - 1]) : null
-    while (cursor && targetWeek && toIso(cursor) < targetWeek) {
+    while (cursor && targetWeek && (dateToIso(cursor) as string) < targetWeek) {
         cursor = addDays(cursor, 7)
-        dates.push(toIso(cursor))
+        dates.push(dateToIso(cursor) as string)
     }
     const finalScope = props.burn_up.length ? props.burn_up[props.burn_up.length - 1].scope : 0
     const pad = (values: number[]) => [...values, ...Array(Math.max(0, dates.length - values.length)).fill(null)]
@@ -906,8 +904,8 @@ const burnUpOptions = {
                                 <template v-else>{{ ctrans("No due date") }}</template>
                             </p>
                             <div v-if="can_edit && isEditingMilestones" class="mt-1 flex gap-1">
-                                <DatePicker :model-value="asDate(milestone.start_date)" date-format="d M yy" show-button-bar :placeholder="ctrans('Start')" :class="fieldFocusClass" :pt="datePickerPt" class="min-w-0 flex-1" @update:model-value="setMilestoneDate(milestone, 'start_date', $event)" />
-                                <DatePicker :model-value="asDate(milestone.due_date)" date-format="d M yy" show-button-bar :placeholder="ctrans('Due')" :class="fieldFocusClass" :pt="datePickerPt" class="min-w-0 flex-1" @update:model-value="setMilestoneDate(milestone, 'due_date', $event)" />
+                                <DatePicker :model-value="isoToDate(milestone.start_date)" date-format="d M yy" show-button-bar :placeholder="ctrans('Start')" :inputClass="datePickerInputClass" class="min-w-0 flex-1" @update:model-value="setMilestoneDate(milestone, 'start_date', $event)" />
+                                <DatePicker :model-value="isoToDate(milestone.due_date)" date-format="d M yy" show-button-bar :placeholder="ctrans('Due')" :inputClass="datePickerInputClass" class="min-w-0 flex-1" @update:model-value="setMilestoneDate(milestone, 'due_date', $event)" />
                             </div>
                             <div class="mt-1 flex items-center gap-2 px-1">
                                 <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-100">
@@ -939,7 +937,7 @@ const burnUpOptions = {
                 <form v-if="can_edit && isEditingMilestones" class="mt-4 space-y-1.5 border-t border-gray-100 pt-3" @submit.prevent="addMilestone">
                     <InputText v-model="newMilestone.name" maxlength="255" size="small" class="w-full" :placeholder="ctrans('New milestone')" />
                     <div class="flex gap-2">
-                        <DatePicker :model-value="asDate(newMilestone.due_date)" date-format="d M yy" :placeholder="ctrans('Due')" :class="fieldFocusClass" :pt="datePickerPt" class="min-w-0 flex-1" @update:model-value="newMilestone.due_date = fromDate($event) ?? ''" />
+                        <DatePicker :model-value="isoToDate(newMilestone.due_date)" date-format="d M yy" :placeholder="ctrans('Due')" :inputClass="datePickerInputClass" class="min-w-0 flex-1" @update:model-value="newMilestone.due_date = dateToIso($event as Date) ?? ''" />
                         <Button icon="fal fa-plus" :label="ctrans('Add')" type="tertiary" size="xs" :disabled="!newMilestone.name.trim()" @click="addMilestone" />
                     </div>
                 </form>
@@ -1247,11 +1245,11 @@ const burnUpOptions = {
                 </div>
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Start") }} <span class="text-red-500">*</span></label>
-                    <DatePicker :model-value="asDate(editForm.start_date)" date-format="d M yy" :class="fieldFocusClass" class="w-full" @update:model-value="editForm.start_date = fromDate($event) ?? editForm.start_date" />
+                    <DatePicker :model-value="isoToDate(editForm.start_date)" date-format="d M yy" class="w-full" @update:model-value="editForm.start_date = dateToIso($event as Date) ?? editForm.start_date" />
                 </div>
                 <div v-if="!editForm.is_pinned">
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Target") }}</label>
-                    <DatePicker :model-value="asDate(editForm.target_date)" date-format="d M yy" show-button-bar :class="fieldFocusClass" class="w-full" @update:model-value="editForm.target_date = fromDate($event) ?? ''" />
+                    <DatePicker :model-value="isoToDate(editForm.target_date)" date-format="d M yy" show-button-bar class="w-full" @update:model-value="editForm.target_date = dateToIso($event as Date) ?? ''" />
                 </div>
             </div>
             <label v-if="!editForm.parent_id" class="flex items-start gap-2 text-sm text-gray-700">

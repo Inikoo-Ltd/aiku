@@ -3,8 +3,9 @@ import { offerEndAt } from "@/Composables/useOffers"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, watch } from 'vue'
-import { DatePicker, RadioButton } from 'primevue'
+import { RadioButton } from 'primevue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from '@/Composables/useTrans'
 import { notify } from '@kyvg/vue3-notification'
@@ -138,7 +139,8 @@ const submitFirstOrderBonus = () => {
                     </label>
 
                     <InputNumber v-model="minAmount" fluid inputId="fob_min_amount" mode="currency"
-                        inputClass="w-full" :placeholder="ctrans('Enter minimum amount')"
+                        inputClass="w-full"
+                        :placeholder="ctrans('Enter minimum amount')"
                         :currency="props.shop_data.currency_code" locale="en-US" class="w-full" />
                 </div>
 

@@ -274,12 +274,12 @@ const leaveRequestUrl = (leave: LeaveRow): string => {
 						optionLabel="label"
 						optionValue="value"
 						size="small"
-						class="w-36 [&.p-focus]:!border-[--app-accent]" />
+						class="w-36 [&.p-focus]:!border-[var(--app-accent)]" />
 				</div>
 				<Link :href="leaveRequestsUrl">
 					<Button type="tertiary" size="s" :label="ctrans('Open in Leave Requests')">
 						<template #icon>
-							<FontAwesomeIcon :icon="faExternalLinkAlt" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+							<FontAwesomeIcon :icon="faExternalLinkAlt" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 						</template>
 					</Button>
 				</Link>
@@ -290,8 +290,8 @@ const leaveRequestUrl = (leave: LeaveRow): string => {
 					<button
 						v-if="tile.isFilter"
 						type="button"
-						class="rounded-lg border bg-white px-4 py-3 text-left transition hover:border-[--app-accent-muted] hover:bg-[--app-accent-soft] focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
-						:class="statusFilter === tile.key ? 'border-[--app-accent] ring-1 ring-[--app-accent]' : 'border-gray-200'"
+						class="rounded-lg border bg-white px-4 py-3 text-left transition hover:border-[var(--app-accent-muted)] hover:bg-[var(--app-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+						:class="statusFilter === tile.key ? 'border-[var(--app-accent)] ring-1 ring-[var(--app-accent)]' : 'border-gray-200'"
 						:aria-pressed="statusFilter === tile.key"
 						:data-tile="tile.key"
 						@click="toggleStatus(tile.key as StatusFilter)">
@@ -392,7 +392,7 @@ const leaveRequestUrl = (leave: LeaveRow): string => {
 					<div v-else-if="yearFilter !== 'all'" class="mt-4 flex justify-center">
 						<Button type="tertiary" :label="ctrans('Show all time')" @click="yearFilter = 'all'">
 							<template #icon>
-								<FontAwesomeIcon :icon="faCalendarAlt" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon :icon="faCalendarAlt" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
 					</div>
@@ -471,7 +471,7 @@ const leaveRequestUrl = (leave: LeaveRow): string => {
 											:href="attachment.url"
 											target="_blank"
 											rel="noopener"
-											class="inline-flex items-center gap-1 rounded bg-[--app-accent-soft] px-2 py-0.5 text-xs font-medium text-[--app-accent-strong] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]">
+											class="inline-flex items-center gap-1 rounded bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-accent-strong)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]">
 											<FontAwesomeIcon :icon="faPaperclip" fixed-width aria-hidden="true" />
 											{{ attachment.name }}
 										</a>
@@ -484,7 +484,7 @@ const leaveRequestUrl = (leave: LeaveRow): string => {
 							<Link :href="leaveRequestUrl(leave)">
 								<Button type="tertiary" size="xs" :label="ctrans('Open in Leave Requests')">
 									<template #icon>
-										<FontAwesomeIcon :icon="faExternalLinkAlt" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+										<FontAwesomeIcon :icon="faExternalLinkAlt" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 									</template>
 								</Button>
 							</Link>

@@ -76,20 +76,6 @@ trait HasPaymentServiceProviderFields
                     'value'       => Arr::get($data, 'bank.sort_code')
                 ]
             ],
-            'paypal' => [
-                'paypal_client_id' => [
-                    'type'     => 'input',
-                    'label'    => __('client id'),
-                    'required' => true,
-                    'value'    => Arr::get($data, 'paypal_client_id')
-                ],
-                'paypal_client_secret' => [
-                    'type'     => 'input',
-                    'label'    => __('client secret'),
-                    'required' => true,
-                    'value'    => Arr::get($data, 'paypal_client_secret')
-                ],
-            ],
             'cond' => [
                 'countries' => [
                     'type'     => 'multi_select',

@@ -153,7 +153,7 @@ const periodTitle = computed(() => {
 
 const periodSelectPt = { label: { class: '!text-base !font-semibold !text-gray-800' } }
 
-const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[--app-accent]'
+const toggleAccentClass = '[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]'
 
 const exportHolidays = () => {
     window.open(

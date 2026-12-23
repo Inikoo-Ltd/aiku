@@ -106,7 +106,7 @@ watch(
                 v-model="note"
                 rows="3"
                 :placeholder="ctrans('Why are you sending it to them?')"
-                class="w-full text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-[--app-accent]"
+                class="w-full text-sm border border-gray-300 rounded-md px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--app-accent)]"
             />
 
             <!-- They answer inside Aiku either way. The mail is only for whoever does not sit in

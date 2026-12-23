@@ -13,9 +13,13 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class InvoicesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
+    public function __construct(private readonly int $organisationId)
+    {
+    }
+
     public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Payment|Builder
     {
-        return Invoice::query();
+        return Invoice::query()->where('organisation_id', $this->organisationId)->with(['shop', 'customer', 'currency']);
     }
 
     /** @var Invoice $row */
@@ -29,10 +33,10 @@ class InvoicesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHead
             $row->customer->name,
             $row->fiscal_name,
             $row->currency->code,
-            $row->exchange,
-            $row->net,
-            $row->total,
-            $row->payment,
+            $row->org_exchange,
+            $row->net_amount,
+            $row->total_amount,
+            $row->payment_amount,
             $row->paid_at
         ];
     }

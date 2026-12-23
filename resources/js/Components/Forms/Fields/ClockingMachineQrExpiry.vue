@@ -4,7 +4,7 @@ import { get } from "lodash-es"
 import { ctrans } from "@/Composables/useTrans"
 import { Select } from "primevue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 
 const props = defineProps<{
     form: Record<string, any>

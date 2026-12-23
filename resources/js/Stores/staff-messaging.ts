@@ -165,6 +165,7 @@ export interface StaffConversation {
     context_url?: string | null
     task?: StaffConversationTask | null
     my_left_at?: string | null
+    can_leave?: boolean
     is_watching?: boolean
     can_call?: boolean
     can_get_help?: boolean
@@ -298,7 +299,7 @@ const readStoredWindows = (usesTabs: boolean): WindowState[] => {
 
 export const isWorkThread = (conversation: StaffConversation) => !!conversation.context_type
 
-export const canArchiveConversation = (conversation: StaffConversation | null | undefined) => !conversation?.task?.is_open
+export const canArchiveConversation = (conversation: StaffConversation | null | undefined) => !conversation?.task?.is_open && !conversation?.team && !conversation?.is_alerts_feed
 
 export const isHiddenChat = (conversation: StaffConversation) => isWorkThread(conversation) && !conversation.is_watching
 
@@ -419,8 +420,12 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             return (conversation) => (conversation?.unread_count ?? 0) + (this.slackDirectOf(conversation)?.count ?? 0)
         },
         slackUnread(): number {
-            const muted = new Set(this.conversations.filter((conversation) => conversation.is_muted).map((conversation) => this.slackDirectOf(conversation)?.channel_id))
-            return Object.values(this.slackDirects).reduce((sum, direct) => sum + (muted.has(direct.channel_id) ? 0 : direct.count), 0) + this.slackOtherDirects.reduce((sum, direct) => sum + direct.count, 0)
+            const sharingRow = new Set(this.conversations.map((conversation) => this.slackDirectOf(conversation)?.channel_id))
+            const muted = new Set([
+                ...this.conversations.filter((conversation) => conversation.is_muted).map((conversation) => this.slackDirectOf(conversation)?.channel_id),
+                ...this.slackMutedDesks.filter((channelId) => !sharingRow.has(channelId)),
+            ])
+            return [...Object.values(this.slackDirects), ...this.slackOtherDirects].reduce((sum, direct) => sum + (muted.has(direct.channel_id) ? 0 : direct.count), 0)
         },
         badgeWithSlackOf(): (conversation: StaffConversation | null | undefined) => number {
             return (conversation) => (!conversation || conversation.is_muted ? 0 : badgeOf(conversation) + (this.slackDirectOf(conversation)?.count ?? 0))
@@ -645,6 +650,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 await axios.patch(route("grp.models.profile.update"), { desk_muted: this.slackMutedDesks })
                 this.slackDeskMuteSaves--
                 if (this.slackDesksFetched) this.loadSlackDesks()
+                refreshVerbaCountsSoon()
                 return true
             } catch {
                 this.slackDeskMuteSaves--
@@ -748,6 +754,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
             if (wasIn && !isIn && !conversation.my_left_at) {
                 conversation.my_left_at = new Date().toISOString()
+                this.fetchConversations()
             }
         },
 
@@ -781,16 +788,27 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
         },
 
-        closeConversation(ulid: string) {
-            if (!canArchiveConversation(this.conversationByUlid(ulid))) return
+        dropConversation(ulid: string) {
             this.openWindows = this.openWindows.filter((w) => w.ulid !== ulid)
             this.forgetCachedChat(ulid)
-            axios.post(route("grp.chat.staff.conversations.archive", ulid)).catch(() => { })
-            const index = this.conversations.findIndex((c) => c.ulid === ulid)
-            if (index !== -1) {
-                this.conversations.splice(index, 1)
-            }
+            this.conversations = this.conversations.filter((c) => c.ulid !== ulid)
             delete this.messagesByUlid[ulid]
+        },
+
+        async closeConversation(ulid: string): Promise<boolean> {
+            const conversation = this.conversationByUlid(ulid)
+            if (!canArchiveConversation(conversation)) return false
+            const index = this.conversations.findIndex((c) => c.ulid === ulid)
+            this.dropConversation(ulid)
+            try {
+                await axios.post(route("grp.chat.staff.conversations.archive", ulid))
+                return true
+            } catch (error: any) {
+                if (conversation && index !== -1 && !this.conversations.some((c) => c.ulid === ulid)) this.conversations.splice(index, 0, conversation)
+                const reason = error?.response?.status === 422 ? Object.values((error.response.data?.errors ?? {}) as Record<string, string[]>)[0]?.[0] : null
+                notify({ title: reason ?? ctrans("Could not archive the chat. Try again."), type: "error" })
+                return false
+            }
         },
 
         tabUnreadVerbs() {

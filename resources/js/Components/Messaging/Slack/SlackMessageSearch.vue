@@ -46,7 +46,7 @@ import { faArrowLeft, faArrowRight, faChevronDown, faSearch, faTimes } from "@fa
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -186,7 +186,7 @@ const open = (result: SlackSearchResult) => {
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const filterClass = (isSet: boolean) => (isSet ? "!border-[#1d1c1d]/50 !bg-[#1d1c1d]/[.06] text-[#1d1c1d]" : "!border-[#dddddd] text-[#1d1c1d] hover:!bg-[#f8f8f8]")
 const filterSelectPt = { root: { class: "!h-7 !rounded-md" }, label: { class: "!py-0.5 !text-[13px] !font-bold !text-inherit" } }
-const datePickerPt = (isSet: boolean) => ({ pcInputText: { root: { class: ["!h-7 !w-32 !rounded-md !py-0.5 !text-[13px] !font-bold", filterClass(isSet)] } } })
+const datePickerInputClass = (isSet: boolean) => ["!h-7 !w-32 !rounded-md !py-0.5 !text-[13px] !font-bold", filterClass(isSet)]
 
 const groups = computed(() => {
     const grouped: { key: string; channel: SlackSearchResult["channel"]; results: SlackSearchResult[] }[] = []
@@ -257,8 +257,8 @@ const groups = computed(() => {
                     class="w-40"
                     :class="[fieldFocusClass, filterClass(person !== null)]"
                     :pt="filterSelectPt" />
-                <DatePicker v-model="from" :max-date="to ?? undefined" date-format="d M yy" show-icon icon-display="input" show-button-bar :manual-input="false" :placeholder="ctrans('After')" :aria-label="ctrans('From')" :class="fieldFocusClass" :pt="datePickerPt(from !== null)" />
-                <DatePicker v-model="to" :min-date="from ?? undefined" date-format="d M yy" show-icon icon-display="input" show-button-bar :manual-input="false" :placeholder="ctrans('Before')" :aria-label="ctrans('To')" :class="fieldFocusClass" :pt="datePickerPt(to !== null)" />
+                <DatePicker v-model="from" :max-date="to ?? undefined" date-format="d M yy" show-icon icon-display="input" show-button-bar :manual-input="false" :placeholder="ctrans('After')" :aria-label="ctrans('From')" :inputClass="datePickerInputClass(from !== null)" />
+                <DatePicker v-model="to" :min-date="from ?? undefined" date-format="d M yy" show-icon icon-display="input" show-button-bar :manual-input="false" :placeholder="ctrans('Before')" :aria-label="ctrans('To')" :inputClass="datePickerInputClass(to !== null)" />
                 <label class="inline-flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[13px] font-bold" :class="filterClass(hasFile)">
                     <Checkbox v-model="hasFile" binary input-id="slack-search-has-file" size="small" />
                     {{ ctrans("Has a file") }}

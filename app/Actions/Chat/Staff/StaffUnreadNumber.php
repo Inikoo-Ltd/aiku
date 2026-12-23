@@ -23,6 +23,7 @@ use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The one unread number of Verba (verba-platforms.md, L17): messages in Verbs, in Verba and Slack, plus messages that
@@ -138,6 +139,71 @@ final class StaffUnreadNumber
             ->filter(fn ($id) => is_numeric($id))->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
+    /**
+     * What the person muted, as every app must show it: their muted V·Desks and Slack chats, where a Slack chat with a
+     * colleague follows the Verba chat with the same person when there is one, also an archived one (verba-platforms.md L21).
+     *
+     * @return list<int>
+     */
+    public static function mutedChannelIds(User $user): array
+    {
+        $muted   = self::mutedDeskIdsOf($user);
+        $directs = self::directMutes($user);
+        if ($muted === [] && $directs->filter()->isEmpty()) {
+            return [];
+        }
+        $paired = collect(StaffConversationResource::slackDirectMap($user))->intersectByKeys($directs);
+
+        return collect($muted)->diff($paired)->merge($paired->filter(fn (int $channelId, int $userId) => $directs[$userId]))->unique()->values()->all();
+    }
+
+    /**
+     * A Verba chat started with someone whose Slack chat is muted starts muted, so the mute does not get lost.
+     */
+    public static function carryMuteTo(StaffConversation $conversation): void
+    {
+        $people = $conversation->participants()->get();
+        foreach ($people as $person) {
+            $other     = $people->firstWhere('id', '<>', $person->id);
+            $muted     = self::mutedDeskIdsOf($person);
+            $channelId = $other && $muted !== [] ? StaffConversationResource::slackDirectMap($person)[$other->id] ?? null : null;
+            if ($channelId && in_array((int) $channelId, $muted, true)) {
+                $conversation->participants()->updateExistingPivot($person->id, ['muted_at' => now()]);
+            }
+        }
+    }
+
+    /**
+     * Muting or unmuting a Slack chat whose Verba half is archived changes that half too. A listed Verba chat has its own mute.
+     *
+     * @param list<int> $before
+     */
+    public static function applyToArchivedDirects(User $user, array $before): void
+    {
+        $after   = self::mutedDeskIdsOf($user);
+        $changed = array_merge(array_diff($before, $after), array_diff($after, $before));
+        if ($changed === []) {
+            return;
+        }
+        foreach (array_intersect(StaffConversationResource::slackDirectMap($user), $changed) as $otherId => $channelId) {
+            StaffConversation::where('dm_key', StaffConversation::dmKey([$user->id, $otherId]))->first()
+                ?->participants()->wherePivotNotNull('archived_at')->updateExistingPivot($user->id, ['muted_at' => in_array((int) $channelId, $after, true) ? now() : null]);
+        }
+    }
+
+    /**
+     * @return Collection<int, bool> colleague => whether the person muted their Verba chat
+     */
+    private static function directMutes(User $user): Collection
+    {
+        return DB::table('staff_conversation_participants as me')
+            ->join('staff_conversations as chat', 'chat.id', '=', 'me.staff_conversation_id')
+            ->join('staff_conversation_participants as other', 'other.staff_conversation_id', '=', 'chat.id')
+            ->where('me.user_id', $user->id)->where('other.user_id', '<>', $user->id)->where('chat.type', 'dm')
+            ->get(['other.user_id', 'me.muted_at'])
+            ->mapWithKeys(fn (object $row) => [(int) $row->user_id => $row->muted_at !== null]);
+    }
+
     private static function inVerba(User $user): int
     {
         return StaffMessage::query()
@@ -160,10 +226,7 @@ final class StaffUnreadNumber
 
     private static function inSlack(User $user): int
     {
-        $muted   = StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->where('users.id', $user->id)->whereNotNull('staff_conversation_participants.muted_at'))
-            ->with('participants:id')->get()->flatMap(fn (StaffConversation $conversation) => $conversation->participants->pluck('id'))->unique()->all();
-        $silent  = array_values(array_intersect_key(StaffConversationResource::slackDirectMap($user), array_flip($muted)));
-        $directs = SlackChannel::directVisibleTo($user)->where('is_archived', false)->whereNotIn('id', $silent)->pluck('id')->all();
+        $directs = SlackChannel::directVisibleTo($user)->where('is_archived', false)->whereNotIn('id', self::mutedChannelIds($user))->pluck('id')->all();
         $desks   = SlackChannel::visibleTo($user)->whereIn('id', self::countedPublicDeskIds($user))->where('is_archived', false)->pluck('id')
             ->merge(SlackChannel::privateVisibleTo($user)->where('is_archived', false)->pluck('id'))
             ->unique()->diff(self::mutedDeskIds($user))->values()->all();

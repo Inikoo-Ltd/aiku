@@ -211,8 +211,12 @@
     <string name="verba_join">Katıl</string>
     <string name="verba_join_failed">Katılınamadı, daha sonra tekrar dene</string>
     <string name="verba_leave_failed">Ayrılınamadı, daha sonra tekrar dene</string>
-    <string name="verba_leave_group">Gruptan ayrıl</string>
-    <string name="verba_leave_group_question">Bu gruptan ayrılsın mı? Biri seni tekrar ekleyene kadar mesajlarını almazsın.</string>
+    <string name="verba_leave_chat">Bu sohbetten ayrıl</string>
+    <string name="verba_leave_note_record">Mesajlarını artık almazsınız. Geri dönmek için sohbeti kaydın kendisinden açın.</string>
+    <string name="verba_leave_note">Mesajlarını artık almazsınız.</string>
+    <string name="verba_leave_note_group">Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez.</string>
+    <string name="verba_leave_note_open">Şimdiye kadarki mesajları saklarsınız ve istediğiniz zaman yeniden katılabilirsiniz.</string>
+    <string name="verba_leave_note_invite">Şimdiye kadarki mesajları saklarsınız ve yalnızca yeniden davet edilirseniz geri dönebilirsiniz.</string>
     <string name="verba_left_group">Gruptan ayrıldın</string>
     <string name="verba_mute">Sessize al</string>
     <string name="verba_muted_label">Sessizde</string>

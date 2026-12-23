@@ -31,7 +31,7 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
-import Calendar from 'primevue/calendar'
+import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import ToggleButton from 'primevue/togglebutton'
 import { routeType } from '@/types/route'
 import '@vuepic/vue-datepicker/dist/main.css'

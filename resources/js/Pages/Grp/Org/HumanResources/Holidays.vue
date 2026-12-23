@@ -3,7 +3,7 @@ import { Head, useForm, router } from '@inertiajs/vue3'
 import { ref, computed } from 'vue'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
-import DatePicker from 'primevue/datepicker'
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
@@ -325,7 +325,6 @@ const typeTagClass = (type: string): string => {
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.from" class="mt-1 text-sm text-red-500">
                         {{ form.errors.from }}
@@ -346,7 +345,6 @@ const typeTagClass = (type: string): string => {
                         showIcon
                         iconDisplay="input"
                         fluid
-                        :class="fieldFocusClass"
                     />
                     <p v-if="form.errors.to" class="mt-1 text-sm text-red-500">
                         {{ form.errors.to }}
@@ -529,7 +527,7 @@ const typeTagClass = (type: string): string => {
             <div class="flex items-center gap-2">
                 <Button type="tertiary" size="xs" :label="ctrans('Edit')" @click="openEditDialog(item)">
                     <template #icon>
-                        <FontAwesomeIcon icon="fal fa-pencil" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-pencil" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </template>
                 </Button>
                 <Button type="tertiary" size="xs" :label="ctrans('Delete')" @click="confirmDelete(item)">

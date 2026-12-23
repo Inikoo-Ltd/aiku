@@ -45,7 +45,7 @@ class StaffChatCategoriesChanged implements ShouldBroadcastNow, ShouldRescue
     {
         return [
             'starred'    => array_values((array) (Arr::get($this->user->settings, 'desk_starred') ?? [])),
-            'muted'      => \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIdsOf($this->user),
+            'muted'      => \App\Actions\Chat\Staff\StaffUnreadNumber::mutedChannelIds($this->user),
             'categories' => UpdateProfile::chatCategoriesOf($this->user),
         ];
     }

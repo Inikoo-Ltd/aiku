@@ -213,8 +213,12 @@
     <string name="verba_join">Pridruži se</string>
     <string name="verba_join_failed">Pridruživanje nije uspjelo, pokušaj kasnije</string>
     <string name="verba_leave_failed">Izlazak nije uspio, pokušaj kasnije</string>
-    <string name="verba_leave_group">Napusti grupu</string>
-    <string name="verba_leave_group_question">Napustiti ovu grupu? Prestaješ primati njezine poruke dok te netko ponovno ne doda.</string>
+    <string name="verba_leave_chat">Napusti ovaj chat</string>
+    <string name="verba_leave_note_record">Više nećete primati njegove poruke. Za povratak otvorite chat iz samog zapisa.</string>
+    <string name="verba_leave_note">Više nećete primati njegove poruke.</string>
+    <string name="verba_leave_note_group">Više ne primate njegove poruke. Nitko vas ne može ponovno dodati.</string>
+    <string name="verba_leave_note_open">Zadržavate dosadašnje poruke i možete se ponovno pridružiti u bilo kojem trenutku.</string>
+    <string name="verba_leave_note_invite">Zadržavate dosadašnje poruke i vraćate se samo ako vas netko ponovno pozove.</string>
     <string name="verba_left_group">Napustio si grupu</string>
     <string name="verba_mute">Utišaj</string>
     <string name="verba_muted_label">Utišano</string>

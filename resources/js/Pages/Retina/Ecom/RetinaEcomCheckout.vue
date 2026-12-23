@@ -224,7 +224,7 @@ const locale = inject("locale", aikuLocaleStructure)
                             >
                                 <FontAwesomeIcon v-if="tab.icon" :icon="tab.icon" class="mr-1" fixed-width aria-hidden="true" />
                                 <span>{{ tab.label }}</span>
-                                <span aria-hidden="true" :class="[currentTab.index === tabIdx ? 'bg-[--app-accent]' : 'bg-transparent', 'absolute inset-x-0 bottom-0 h-0.5']" />
+                                <span aria-hidden="true" :class="[currentTab.index === tabIdx ? 'bg-[var(--app-accent)]' : 'bg-transparent', 'absolute inset-x-0 bottom-0 h-0.5']" />
                             </div>
                         </nav>
                     </div>

@@ -152,7 +152,7 @@ const send = () => {
                         @click="insertOutOfStockLines" />
                 </div>
                 <ChatMessageEditor ref="messageEditor" v-model="form.message" :placeholder="ctrans('Message')" allow-underline allow-link
-                    class="rounded-md border border-gray-300 px-3 py-2 focus-within:border-[--app-accent] [&_.ProseMirror]:min-h-64 [&_.ProseMirror]:max-h-[60vh]" />
+                    class="rounded-md border border-gray-300 px-3 py-2 focus-within:border-[var(--app-accent)] [&_.ProseMirror]:min-h-64 [&_.ProseMirror]:max-h-[60vh]" />
             </div>
             <div v-if="templates?.length && templateValues" class="text-xs text-gray-500 leading-snug">
                 <p>{{ ctrans("These are filled in when the email is sent:") }}</p>

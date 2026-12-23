@@ -84,7 +84,7 @@ const props = defineProps<{
 const emit = defineEmits<{ manual: [] }>()
 
 const locale = useLocaleStore()
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)]"
 const quietVisit = { preserveScroll: true, preserveState: true, only: ["service_invoices", "costing", "box_stats"] }
 
 const open = ref<number | null>(null)

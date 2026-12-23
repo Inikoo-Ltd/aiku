@@ -122,7 +122,7 @@ const fullHistoryUrl = computed(() => (props.pageUrl ? `${props.pageUrl}?tab=his
                 target="_blank"
                 rel="noopener"
                 :aria-label="ctrans('Open in new tab')"
-                class="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[--app-accent] text-[--app-accent-text] shadow-sm transition-colors hover:bg-[--app-accent-strong]"
+                class="inline-flex h-9 w-9 items-center justify-center rounded-md bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm transition-colors hover:bg-[var(--app-accent-strong)]"
             >
                 <FontAwesomeIcon :icon="['fal', 'external-link']" fixed-width aria-hidden="true" />
             </a>
@@ -136,7 +136,7 @@ const fullHistoryUrl = computed(() => (props.pageUrl ? `${props.pageUrl}?tab=his
                     class="flex items-center gap-2 border-b-2 px-3 py-2 text-sm font-medium transition-colors"
                     :class="[
                         tab.key === 'history' ? 'ml-auto' : '',
-                        activeTab === tab.key ? 'border-[--app-accent] text-[--app-accent]' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800',
+                        activeTab === tab.key ? 'border-[var(--app-accent)] text-[var(--app-accent)]' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-800',
                     ]"
                     @click="activeTab = tab.key"
                 >
@@ -147,7 +147,7 @@ const fullHistoryUrl = computed(() => (props.pageUrl ? `${props.pageUrl}?tab=his
         </div>
 
         <div v-if="isTabLoading" class="flex items-center justify-center gap-2 py-20 text-sm text-gray-500" role="status">
-            <LoadingIcon class="text-[--app-accent]" />
+            <LoadingIcon class="text-[var(--app-accent)]" />
             {{ ctrans("We're still fetching the data. Please wait") }}
         </div>
         <div v-else-if="errors[activeTab]" class="py-20 text-center text-sm text-red-600">{{ errors[activeTab] }}</div>

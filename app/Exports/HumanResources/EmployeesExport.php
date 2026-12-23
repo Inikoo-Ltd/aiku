@@ -12,9 +12,13 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class EmployeesExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
+    public function __construct(private readonly int $organisationId)
+    {
+    }
+
     public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Employee|Builder
     {
-        return Employee::query();
+        return Employee::query()->where('organisation_id', $this->organisationId);
     }
 
     /** @var Employee $row */

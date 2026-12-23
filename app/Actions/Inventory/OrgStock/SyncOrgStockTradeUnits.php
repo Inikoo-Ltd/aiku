@@ -24,6 +24,7 @@ use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Inventory\OrgStock;
+use App\Models\Masters\MasterAsset;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class SyncOrgStockTradeUnits
 {
     use AsAction;
+
+    private const LOWEST_BELIEVABLE_COST_SHARE_OF_PRICE = 0.1;
 
     /**
      * The pivot quantity is the meaning of every stored stock count: comparing before
@@ -123,10 +126,11 @@ class SyncOrgStockTradeUnits
      * in boxes), converting makes each SKO worth N boxes: BLDB-04 in SK went from €8.33 to €916.66
      * a box on 27 Nov 2026 (HELP-5221). The other organisations holding the same trade unit tell
      * which reading is right: refuse the conversion when it leaves the unit cost over 3× away from
-     * theirs while keeping the counts would bring it in line. A sold out SKO has no counts to go by, so its
-     * own supplier's price per unit, which does not depend on the packing, is asked first, and the closer of
-     * the two readings wins, since a change from 1 to 2 never gets 3× away: ACTC-05 in AW
-     * already had the price of a box of 6 when its packing went back from 1 to 6 on 18 Dec 2026 (HELP-5366).
+     * theirs while keeping the counts would bring it in line. A sold out SKO has no counts to go by, so what
+     * the unit sells for is asked first: when only one of the two readings is a believable cost for that price,
+     * it wins. Otherwise its own supplier's price per unit is asked and the closer reading wins, since a change
+     * from 1 to 2 never gets 3× away. The supplier does not go first because its unit is not always ours:
+     * BBUG-03 is a set of 6 glasses for us and the supplier prices one glass (HELP-5366).
      */
     public static function conversionMisvalues(OrgStock $orgStock, array $tradeUnitsData): bool
     {
@@ -144,6 +148,18 @@ class SyncOrgStockTradeUnits
         }
 
         $isSoldOut = $orgStock->locationOrgStocks()->where('quantity', '!=', 0)->doesntExist();
+
+        if ($isSoldOut) {
+            $unitPrice             = self::lowestUnitPriceInGroupCurrency($tradeUnitId);
+            $isBelievable          = fn (float $unitCost) => $unitCost >= $unitPrice * self::LOWEST_BELIEVABLE_COST_SHARE_OF_PRICE && $unitCost <= $unitPrice;
+            $keptIsBelievable      = $isBelievable($skuCost / $newPackSize);
+            $convertedIsBelievable = $isBelievable($skuCost / $oldPackSize);
+
+            if ($keptIsBelievable !== $convertedIsBelievable) {
+                return $keptIsBelievable;
+            }
+        }
+
         $reference = $isSoldOut ? self::supplierUnitCostInGroupCurrency($orgStock) : null;
         $reference ??= self::medianUnitCostElsewhere($orgStock, $tradeUnitId);
 
@@ -156,6 +172,22 @@ class SyncOrgStockTradeUnits
         $keptTimesOff      = $timesOff($skuCost / $newPackSize);
 
         return $keptTimesOff <= 3 && $convertedTimesOff > ($isSoldOut ? $keptTimesOff : 3);
+    }
+
+    /**
+     * A master product whose units and quantity of the trade unit differ has one of them wrong (GGDB-03: a box of
+     * 156 bottles made of one bottle), so its price says nothing about the unit. The lowest of the rest, because the
+     * other usual mistake is the price of a box in a master of one unit.
+     */
+    private static function lowestUnitPriceInGroupCurrency(int $tradeUnitId): float
+    {
+        return (float) MasterAsset::whereHas('tradeUnits', fn ($query) => $query->where('trade_units.id', $tradeUnitId)->whereColumn('model_has_trade_units.quantity', 'master_assets.units'))
+            ->has('tradeUnits', '=', 1)
+            ->with('group.currency')
+            ->get()
+            ->map(fn (MasterAsset $masterAsset) => MasterAssetHydrateEffectiveCost::priceInGroupCurrency($masterAsset) / ((float) $masterAsset->units ?: 1))
+            ->filter(fn (float $unitPrice) => $unitPrice > 0)
+            ->min();
     }
 
     private static function medianUnitCostElsewhere(OrgStock $orgStock, int $tradeUnitId): ?float

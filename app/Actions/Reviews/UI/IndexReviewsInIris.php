@@ -28,6 +28,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Spatie\QueryBuilder\AllowedFilter;
 use Spatie\QueryBuilder\AllowedSort;
+use Spatie\QueryBuilder\Enums\SortDirection;
 
 class IndexReviewsInIris extends OrgAction
 {
@@ -385,7 +386,7 @@ class IndexReviewsInIris extends OrgAction
         }
 
         return $query
-            ->defaultSort(AllowedSort::field('recent', 'reviews.published_at')->defaultDirection('desc'))
+            ->defaultSort(AllowedSort::field('recent', 'reviews.published_at')->defaultDirection(SortDirection::Descending))
             ->allowedSorts([
                 'id',
                 AllowedSort::field('created_at', 'reviews.published_at'),

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -16,6 +16,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChartLine, faFilter } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
@@ -49,23 +50,17 @@ const periodOptions = [
     { value: "custom", label: ctrans("Dates") },
 ]
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 const from = ref(props.period.from)
 const to = ref(props.period.to)
 const dateModel = (target: typeof from) =>
     computed<Date | null>({
-        get: () => (target.value ? fromIsoDate(target.value) : null),
+        get: () => isoToDate(target.value),
         set: (value) => {
-            if (value) target.value = toLocalIsoDate(value)
+            if (value) target.value = dateToIso(value) as string
         },
     })
 const fromDate = dateModel(from)
 const toDate = dateModel(to)
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
 
 function load(period: string) {
     router.get(window.location.pathname, period === "custom" ? { period, from: from.value, to: to.value } : { period }, { preserveState: false })
@@ -102,8 +97,8 @@ const tiles = computed(() => [
         <div class="mb-4 flex flex-wrap items-end gap-3">
             <SegmentedToggle :modelValue="periodKey" :options="periodOptions" :aria-label="ctrans('Period')" @update:modelValue="choosePeriod" />
             <template v-if="periodKey === 'custom'">
-                <DatePicker v-model="fromDate" :maxDate="toDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('From')" />
-                <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" :maxDate="new Date()" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :aria-label="ctrans('To')" />
+                <DatePicker v-model="fromDate" :maxDate="toDate ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('From')" />
+                <DatePicker v-model="toDate" :minDate="fromDate ?? undefined" :maxDate="new Date()" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :aria-label="ctrans('To')" />
                 <Button type="tertiary" :label="ctrans('Show')" @click="load('custom')">
                     <template #icon><FontAwesomeIcon :icon="['fal', 'filter']" fixed-width aria-hidden="true" /></template>
                 </Button>

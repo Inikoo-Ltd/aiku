@@ -1,4 +1,10 @@
 {
+    "You stop getting its messages. Nobody can add you back.": "You stop getting its messages. Nobody can add you back.",
+    "This chat stays in your list. Mute it instead.": "This chat stays in your list. Mute it instead.",
+    "Could not archive the chat. Try again.": "Could not archive the chat. Try again.",
+    "You stop getting its messages.": "You stop getting its messages.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "You stop getting its messages. Open the chat from the record itself to come back.",
+    "Leave this chat": "Leave this chat",
     "Messages in this chat now go to Slack. Send it again.": "Messages in this chat now go to Slack. Send it again.",
     "Muted by the host": "Muted by the host",
     "Let speak": "Let speak",

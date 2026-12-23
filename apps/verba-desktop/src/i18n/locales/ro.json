@@ -1391,5 +1391,10 @@
     "Mute all": "Dezactivează microfonul tuturor",
     "Muted by the host": "Microfon dezactivat de gazdă",
     "The host muted you.": "Gazda v-a dezactivat microfonul.",
-    "Mark calls as seen": "Marchează apelurile ca văzute"
+    "Mark calls as seen": "Marchează apelurile ca văzute",
+    "You stop getting its messages.": "Nu mai primești mesajele lui.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Nu mai primești mesajele lui. Ca să revii, deschide chatul chiar din înregistrare.",
+    "Image copied": "Imagine copiată",
+    "Could not copy the image": "Imaginea nu a putut fi copiată",
+    "You stop getting its messages. Nobody can add you back.": "Nu mai primești mesajele lui. Nimeni nu te poate adăuga din nou."
 }

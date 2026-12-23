@@ -103,7 +103,7 @@ aiku decides whether a new message in a direct chat (or a V·Desk connected to S
 
 ## Writing a message
 
-The decisions are M1 to M20 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+The decisions are M1 to M22 in `../../.ai/rules/verba-platforms.md`. Where they live here:
 
 - Dates sent to or picked for aiku go through `src/state/localTime.ts`, which works in the account's time zone. Never use `getHours()` or a plain `new Date(input)` for Send later or reminders.
 - Unsent text, files, replies and voice notes are kept per chat in `src/state/drafts.ts`. The text is also saved encrypted on the device and goes at sign-out with the rest of the vault.
@@ -112,7 +112,7 @@ The decisions are M1 to M20 in `../../.ai/rules/verba-platforms.md`. Where they 
 
 ## Lists, counts and pop-ups
 
-The decisions are L1 to L19 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+The decisions are L1 to L21 in `../../.ai/rules/verba-platforms.md`. Where they live here:
 
 - The unread number comes from `badgeOf` (Verba chats, aiku's `badge_count`) and `badgeOfDesk` (Slack) in `src/state/verba.ts`; never add up `unread_count` for a badge.
 - `sectionOfConversation` says where a chat is listed; every named chat is a V·Desk (`isNamedDesk`).
@@ -130,6 +130,13 @@ The decisions are C1 to C20 in `../../.ai/rules/verba-platforms.md`. Where they 
 - "End meeting link" shows when `mayEndLinkOf` says the link is yours.
 - `confirm_copy` is sent only after "Copy and continue" in `RecordDialog.vue`.
 - The background picture and the links made here are forgotten at sign-out.
+
+## The window on a Mac
+
+`src-tauri/tauri.macos.conf.json` replaces the main window's settings on macOS: the Mac's own red, yellow and green buttons over Verba's title bar, no Verba logo, back, forward and history beside them. It repeats the whole window entry of `tauri.conf.json`, because Tauri replaces the list, so change both. The call window does the same in `callWindows.ts`. Everything at the top left keeps `--window-buttons-room` free (`src/desktop/platform.ts`).
+
+- A window in full screen is never hidden or resized at once: macOS leaves a black screen. Use `leaveFullscreen()` first (`src/desktop/platform.ts`); `hide_main_window` in `lib.rs` waits until the window stops resizing.
+- Cmd+W is Verba's own menu item (`build_mac_menu`): it hides the main window and makes a call small. The red button hangs up.
 
 ## Conventions
 

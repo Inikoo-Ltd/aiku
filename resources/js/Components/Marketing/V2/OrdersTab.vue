@@ -212,16 +212,16 @@ const maxMix = computed(() => Math.max(1, ...mixRows.value.map(row => row.orders
                 </div>
             </div>
 
-            <div class="rounded-xl bg-[--app-accent-soft] ring-1 ring-[--app-accent-muted] p-5">
-                <div class="text-xs text-[--app-accent-deep]">{{ ctrans("Paid ads credit") }}</div>
-                <div class="mt-1 text-3xl font-semibold text-[--app-accent-deep] tabular-nums">
+            <div class="rounded-xl bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)] p-5">
+                <div class="text-xs text-[var(--app-accent-deep)]">{{ ctrans("Paid ads credit") }}</div>
+                <div class="mt-1 text-3xl font-semibold text-[var(--app-accent-deep)] tabular-nums">
                     {{ delta(paidCredit.linear, paidCredit.compared)?.label ?? "—" }}
                 </div>
-                <div class="mt-1 text-xs text-[--app-accent-deep] tabular-nums">
+                <div class="mt-1 text-xs text-[var(--app-accent-deep)] tabular-nums">
                     {{ decimal(paidCredit.linear) }} → {{ decimal(paidCredit.compared) }} {{ ctrans("orders") }}
                     <span class="opacity-75">({{ modelLabel("linear") }} → {{ modelLabel(comparedModel) }})</span>
                 </div>
-                <div v-if="previous" class="mt-1 flex items-center gap-1.5 text-xs text-[--app-accent-deep] tabular-nums">
+                <div v-if="previous" class="mt-1 flex items-center gap-1.5 text-xs text-[var(--app-accent-deep)] tabular-nums">
                     {{ ctrans(":model paid orders", { model: modelLabel(comparedModel) }) }}
                     <DeltaBadge :current="paidCredit.compared" :previous="previousPaidOrders" :format="decimal" />
                 </div>
@@ -296,7 +296,7 @@ const maxMix = computed(() => Math.max(1, ...mixRows.value.map(row => row.orders
                     </div>
                     <span v-if="delta(row.linear, row.compared)"
                           class="justify-self-end whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium tabular-nums"
-                          :class="delta(row.linear, row.compared)!.up ? 'bg-[--app-accent-soft] text-[--app-accent-deep]' : 'bg-gray-100 text-gray-700'">
+                          :class="delta(row.linear, row.compared)!.up ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'bg-gray-100 text-gray-700'">
                         {{ delta(row.linear, row.compared)!.up ? "▲" : "▼" }} {{ delta(row.linear, row.compared)!.label }}
                     </span>
                 </div>

@@ -2458,11 +2458,11 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
 
                     <div class="flex flex-col sm:flex-row items-center gap-2">
                         <div v-if="props.box_stats?.voucher"
-                            class="flex items-center gap-x-1.5 rounded bg-[--app-accent-soft] px-2 py-1 text-xs text-[--app-accent-strong]">
+                            class="flex items-center gap-x-1.5 rounded bg-[var(--app-accent-soft)] px-2 py-1 text-xs text-[var(--app-accent-strong)]">
                             <span class="font-medium uppercase">{{ ctrans("Voucher") }}: {{ props.box_stats.voucher.voucher_code }}</span>
                             <button v-if="!isEditLocked" type="button" v-tooltip="ctrans('Remove voucher')"
                                 :class="{ 'opacity-50 pointer-events-none': isLoadingRemoveVoucher }"
-                                class="text-[--app-accent] hover:text-red-500" @click="submitRemoveVoucher">
+                                class="text-[var(--app-accent)] hover:text-red-500" @click="submitRemoveVoucher">
                                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                             </button>
                         </div>
@@ -2696,7 +2696,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                     <span @click="isOpenModalDiscretionaryCharge = true"
                                         v-if="!['cancelled', 'dispatched', 'finalised'].includes(state) && !is_shop_external && !isEditLocked"
                                         v-tooltip="ctrans('Edit charges')"
-                                        class="text-gray-500 hover:text-[--app-accent] cursor-pointer ml-2">
+                                        class="text-gray-500 hover:text-[var(--app-accent)] cursor-pointer ml-2">
                                         <FontAwesomeIcon icon="fal fa-edit" class="" fixed-width aria-hidden="true" />
                                     </span>
                                 </div>
@@ -2736,7 +2736,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                         v-if="isShippingEditable"
                                         @click="_shipping_price_method?.toggle"
                                         v-tooltip="ctrans('Edit shipping method')"
-                                        class="text-gray-500 hover:text-[--app-accent] cursor-pointer ml-2">
+                                        class="text-gray-500 hover:text-[var(--app-accent)] cursor-pointer ml-2">
                                         <FontAwesomeIcon icon="fal fa-edit" class="" fixed-width aria-hidden="true" />
                                     </span>
                                 </div>

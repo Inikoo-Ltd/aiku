@@ -7,7 +7,7 @@ import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"
 import RadioButton from "primevue/radiobutton"
 import ToggleSwitch from "primevue/toggleswitch"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from "primevue/fileupload"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -15,6 +15,7 @@ import { faArrowLeft, faArrowRight, faExclamationTriangle, faLock, faPaperclip, 
 import { faCheckCircle } from "@fas"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 import type { ProductionEstimate, ProductionEstimateInput, ProductionEnquiryResult } from "@/Components/CMS/Webpage/ProductionCalculator/productionEstimate"
 
@@ -194,8 +195,6 @@ const onFilesSelected = (event: { files: File[] }) => {
 }
 const removeFile = (index: number) => files.value.splice(index, 1)
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const send = async () => {
     isSubmitting.value = true
     errors.value = {}
@@ -206,7 +205,7 @@ const send = async () => {
             form.sells_through.forEach(option => formData.append("sells_through[]", option))
         } else if (key === "launch_date") {
             if (form.launch_date) {
-                formData.append("launch_date", toIsoDate(form.launch_date))
+                formData.append("launch_date", dateToIso(form.launch_date) ?? "")
             }
         } else if (key === "website_url" || value) {
             formData.append(key, String(value ?? ""))
@@ -451,7 +450,7 @@ const fieldPt = { root: { class: "w-full" } }
             <div v-else class="space-y-4">
                 <div>
                     <label for="enquiry-launch" class="mb-1 block text-sm font-semibold">{{ ctrans("Target launch date") }}</label>
-                    <DatePicker inputId="enquiry-launch" v-model="form.launch_date" dateFormat="dd/mm/yy" :minDate="new Date()" showIcon :pt="fieldPt" />
+                    <DatePicker inputId="enquiry-launch" v-model="form.launch_date" dateFormat="dd/mm/yy" :minDate="new Date()" showIcon fluid />
                     <p v-if="errors.launch_date" class="mt-1 text-xs text-red-600">{{ errors.launch_date }}</p>
                 </div>
                 <div>

@@ -10,7 +10,8 @@ import { computed, ref } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso } from "@/Composables/datePickerValue"
 import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -63,10 +64,9 @@ const sentMessage = ref<string | null>(null)
 
 const today = new Date()
 
-const isoDay = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
-const fullWidthInput = { pcInputText: { root: { class: "!w-full" } } }
+const fullWidthInput = "!w-full"
 
 const blockedReason = computed(() => (props.submitUrl ? null : ctrans("This is a staff preview: only the supplier can ask for a review, from its own page.")))
 
@@ -79,7 +79,7 @@ async function send() {
 	try {
 		const response = await axios.post(
 			props.submitUrl,
-			{ respond_by: respondBy.value ? isoDay(respondBy.value) : null, note: note.value.trim() || null },
+			{ respond_by: respondBy.value ? dateToIso(respondBy.value) : null, note: note.value.trim() || null },
 			{ headers: { Accept: "application/json" } },
 		)
 		const requested = Number(response.data.requested ?? 0)
@@ -138,7 +138,7 @@ async function send() {
 				<p class="text-gray-600">{{ ctrans("Each AW Group company that may order from you gets your request. Its buyer checks the estimate, accepts or changes it, and publishes the answer on this page.") }}</p>
 				<label class="block">
 					<span class="text-xs font-medium text-gray-700">{{ ctrans("Answer wanted by (optional)") }}</span>
-					<DatePicker v-model="respondBy" :minDate="today" dateFormat="dd M yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<DatePicker v-model="respondBy" :minDate="today" dateFormat="dd M yy" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :inputClass="fullWidthInput" />
 				</label>
 				<label class="block">
 					<span class="text-xs font-medium text-gray-700">{{ ctrans("Note for the buyers (optional)") }}</span>

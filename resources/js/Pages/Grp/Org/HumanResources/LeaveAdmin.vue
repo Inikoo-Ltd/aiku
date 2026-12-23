@@ -11,7 +11,7 @@ import LeaveCoverSelect, { type LeaveCoverOption } from "@/Components/HumanResou
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Select from "primevue/select"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import FileUpload from "primevue/fileupload"
 import { useConfirm } from "primevue/useconfirm"
 import Textarea from "primevue/textarea"
@@ -410,15 +410,13 @@ const reloadList = (extraQuery: Record<string, any> = {}) => {
 	router.get(route("grp.org.hr.leaves.index", { organisation: (route().params as Record<string, any>).organisation }), query, listVisitOptions)
 }
 
-const isoDay = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 watch(
 	() => filterState.status,
 	(status) => {
 		if (status !== "pending" && !filterState.from && !filterState.to) {
 			const today = new Date()
-			filterState.from = isoDay(new Date(today.getFullYear(), today.getMonth(), 1))
-			filterState.to = isoDay(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+			filterState.from = dateToIso(new Date(today.getFullYear(), today.getMonth(), 1))
+			filterState.to = dateToIso(new Date(today.getFullYear(), today.getMonth() + 1, 0))
 		}
 	},
 	{ flush: "sync" }
@@ -566,7 +564,7 @@ const confirmDeleteLeave = (leave: any) => {
 						iconDisplay="input"
 						fluid
 						:placeholder="ctrans('Select start date')"
-						:class="fieldFocusClass">
+>
 						<template #date="{ date }">
 							<span :title="holidayLabel(date)" :class="holidayLabel(date) ? 'text-red-500 underline decoration-dotted' : ''">{{ date.day }}</span>
 						</template>
@@ -588,7 +586,7 @@ const confirmDeleteLeave = (leave: any) => {
 						iconDisplay="input"
 						fluid
 						:placeholder="ctrans('Select end date')"
-						:class="fieldFocusClass">
+>
 						<template #date="{ date }">
 							<span :title="holidayLabel(date)" :class="holidayLabel(date) ? 'text-red-500 underline decoration-dotted' : ''">{{ date.day }}</span>
 						</template>
@@ -786,7 +784,7 @@ const confirmDeleteLeave = (leave: any) => {
 						showClear
 						fluid
 						:placeholder="ctrans('Select start date')"
-						:class="fieldFocusClass">
+>
 						<template #date="{ date }">
 							<span :title="holidayLabel(date)" :class="holidayLabel(date) ? 'text-red-500 underline decoration-dotted' : ''">{{ date.day }}</span>
 						</template>
@@ -810,7 +808,7 @@ const confirmDeleteLeave = (leave: any) => {
 						showClear
 						fluid
 						:placeholder="ctrans('Select end date')"
-						:class="fieldFocusClass">
+>
 						<template #date="{ date }">
 							<span :title="holidayLabel(date)" :class="holidayLabel(date) ? 'text-red-500 underline decoration-dotted' : ''">{{ date.day }}</span>
 						</template>

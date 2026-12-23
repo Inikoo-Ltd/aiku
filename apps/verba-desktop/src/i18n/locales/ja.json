@@ -1351,5 +1351,10 @@
     "Mute all": "全員をミュート",
     "Muted by the host": "ホストによりミュート中",
     "The host muted you.": "ホストがあなたをミュートしました。",
-    "Mark calls as seen": "通話を確認済みにする"
+    "Mark calls as seen": "通話を確認済みにする",
+    "You stop getting its messages.": "このチャットのメッセージは届かなくなります。",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "このチャットのメッセージは届かなくなります。戻るには、元の記録からチャットを開いてください。",
+    "Image copied": "画像をコピーしました",
+    "Could not copy the image": "画像をコピーできませんでした",
+    "You stop getting its messages. Nobody can add you back.": "このチャットのメッセージは届かなくなります。誰もあなたを再び追加できません。"
 }

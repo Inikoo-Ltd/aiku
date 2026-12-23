@@ -177,16 +177,16 @@ const submitNote =  () => {
                 @click="openListModal"
                 class="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50"
             >
-                <FontAwesomeIcon icon="fal fa-calendar-plus" class="text-xs text-[--app-accent]" fixed-width />
+                <FontAwesomeIcon icon="fal fa-calendar-plus" class="text-xs text-[var(--app-accent)]" fixed-width />
                 {{ ctrans("Upcoming Transactions") }}
                 <FontAwesomeIcon v-if="isLoading" icon="fad fa-spinner-third" class="animate-spin text-xs text-gray-400" fixed-width />
                 <span
                     v-else-if="total"
-                    class="rounded-full bg-[--app-accent-soft] px-1.5 py-0.5 text-xs font-semibold text-[--app-accent-strong] tabular-nums"
+                    class="rounded-full bg-[var(--app-accent-soft)] px-1.5 py-0.5 text-xs font-semibold text-[var(--app-accent-strong)] tabular-nums"
                 >
                     {{ total }}
                 </span>
-                <span class="text-xs font-medium text-[--app-accent-strong] hover:underline">{{ ctrans("View list") }}</span>
+                <span class="text-xs font-medium text-[var(--app-accent-strong)] hover:underline">{{ ctrans("View list") }}</span>
             </button>
         </slot>
 
@@ -208,7 +208,7 @@ const submitNote =  () => {
                             {{ ctrans("Upcoming Transactions") }}
                             <span
                                 v-if="total"
-                                class="rounded-full bg-[--app-accent-soft] px-2 py-0.5 text-sm font-semibold text-[--app-accent-strong] tabular-nums"
+                                class="rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-sm font-semibold text-[var(--app-accent-strong)] tabular-nums"
                             >
                                 {{ total }}
                             </span>
@@ -308,7 +308,7 @@ const submitNote =  () => {
                                 type="button"
                                 @click="() => openEditForm(transaction)"
                                 v-tooltip="ctrans('Edit')"
-                                class="rounded p-1.5 text-gray-400 transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent]"
+                                class="rounded p-1.5 text-gray-400 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]"
                             >
                                 <FontAwesomeIcon icon="fal fa-pencil" class="text-xs" fixed-width />
                             </button>
@@ -328,11 +328,11 @@ const submitNote =  () => {
                     v-else-if="canEdit"
                     type="button"
                     @click="() => openCreateForm(true)"
-                    class="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-gray-300 px-3 py-8 text-center transition-colors hover:border-[--app-accent-muted] hover:bg-gray-50"
+                    class="flex w-full flex-col items-center gap-1 rounded-lg border border-dashed border-gray-300 px-3 py-8 text-center transition-colors hover:border-[var(--app-accent-muted)] hover:bg-gray-50"
                 >
                     <FontAwesomeIcon icon="fal fa-cubes" class="text-2xl text-gray-300" fixed-width />
                     <span class="text-sm text-gray-500">{{ ctrans("No upcoming transactions yet") }}</span>
-                    <span class="text-sm font-medium text-[--app-accent]">{{ ctrans("Add the first one") }}</span>
+                    <span class="text-sm font-medium text-[var(--app-accent)]">{{ ctrans("Add the first one") }}</span>
                 </button>
 
                 <div

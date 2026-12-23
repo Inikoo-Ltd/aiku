@@ -2,7 +2,7 @@
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
 import { computed, ref, watch } from "vue"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -11,6 +11,7 @@ import AppointmentActions from "@/Components/CRM/AppointmentActions.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
@@ -163,12 +164,6 @@ const removeBlock = () => {
     })
 }
 
-const fromIsoDate = (iso: string): Date => {
-    const [year, month, day] = iso.split("-").map(Number)
-    return new Date(year, month - 1, day)
-}
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-
 const timeOptions: string[] = []
 for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
     timeOptions.push(`${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`)
@@ -189,7 +184,7 @@ const isBlockFormOpen = ref(false)
 const openBlockForm = (date?: string) => {
     blockForm.reset()
     blockForm.clearErrors()
-    const day = date ?? toLocalIsoDate(new Date())
+    const day = date ?? (dateToIso(new Date()) as string)
     blockForm.date_from = day
     blockForm.date_to = day
     isBlockFormOpen.value = true
@@ -206,12 +201,12 @@ const blockModeOptions = computed(() => [
 
 const dateModel = (key: "date_from" | "date_to") =>
     computed<Date | null>({
-        get: () => (blockForm[key] ? fromIsoDate(blockForm[key]) : null),
+        get: () => isoToDate(blockForm[key]),
         set: (value) => {
             if (!value) {
                 return
             }
-            blockForm[key] = toLocalIsoDate(value)
+            blockForm[key] = dateToIso(value) as string
             if (key === "date_from" && blockForm.date_to < blockForm.date_from) {
                 blockForm.date_to = blockForm.date_from
             }
@@ -223,8 +218,8 @@ const dateTo = dateModel("date_to")
 const today = new Date()
 today.setHours(0, 0, 0, 0)
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
-const datePickerPt = { pcInputText: { root: { class: "!w-40" } } }
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+const datePickerInputClass = "!w-40"
 
 const submitBlock = () => {
     blockForm
@@ -257,17 +252,17 @@ watch(() => props.calendar, () => {
                 <div class="flex flex-wrap items-center gap-2">
                     <Button type="tertiary" :label="ctrans('Previous')" :loading="loadingMonth === calendar.previous" @click="goTo(calendar.previous)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-chevron-left" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-chevron-left" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button type="tertiary" :label="ctrans('Today')" :disabled="calendar.month === calendar.current" :loading="loadingMonth === calendar.current" @click="goTo(calendar.current)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-calendar-day" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-calendar-day" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button type="tertiary" :label="ctrans('Next')" :loading="loadingMonth === calendar.next" @click="goTo(calendar.next)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button v-if="canEdit" type="tertiary" :label="ctrans('Block time')" @click="openBlockForm()">
@@ -310,7 +305,7 @@ watch(() => props.calendar, () => {
                                 v-if="canEdit"
                                 type="button"
                                 v-tooltip="ctrans('Block time')"
-                                class="flex h-6 w-6 items-center justify-center rounded text-gray-400 opacity-0 hover:bg-gray-100 hover:text-gray-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[--app-accent] group-hover:opacity-100"
+                                class="flex h-6 w-6 items-center justify-center rounded text-gray-400 opacity-0 hover:bg-gray-100 hover:text-gray-600 focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)] group-hover:opacity-100"
                                 :aria-label="ctrans('Block time')"
                                 @click="openBlockForm(day.date)">
                                 <FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" />
@@ -318,7 +313,7 @@ watch(() => props.calendar, () => {
                             <span v-else />
                             <span
                                 class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums"
-                                :class="day.is_today ? 'bg-[--app-accent] font-semibold text-[--app-accent-text]' : day.in_month ? 'text-gray-700' : 'text-gray-400'">
+                                :class="day.is_today ? 'bg-[var(--app-accent)] font-semibold text-[var(--app-accent-text)]' : day.in_month ? 'text-gray-700' : 'text-gray-400'">
                                 {{ day.day }}
                             </span>
                         </div>
@@ -327,7 +322,7 @@ watch(() => props.calendar, () => {
                                 <button
                                     type="button"
                                     v-tooltip="[block.period_label, block.appointment_type_name, block.reason].filter(Boolean).join(' · ')"
-                                    class="block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="blockClass"
                                     @click="selectedBlock = block">
                                     <FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" />
@@ -338,7 +333,7 @@ watch(() => props.calendar, () => {
                                 <button
                                     type="button"
                                     v-tooltip="tooltip(appointment)"
-                                    class="block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="stateClass(appointment.state)"
                                     @click="selectedAppointmentId = appointment.id">
                                     <FontAwesomeIcon v-if="appointment.is_blocked" icon="fal fa-exclamation-triangle" class="text-amber-600" fixed-width :aria-label="ctrans('In blocked time')" />
@@ -357,12 +352,12 @@ watch(() => props.calendar, () => {
                 </p>
                 <ul v-else class="space-y-3">
                     <li v-for="day in daysWithEntries" :key="day.date" class="rounded-lg border border-gray-200 bg-white p-3">
-                        <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[--app-accent]' : 'text-gray-700'">
+                        <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[var(--app-accent)]' : 'text-gray-700'">
                             {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }}
                         </div>
                         <ul class="space-y-1">
                             <li v-for="block in day.blocks" :key="`block-${block.id}`">
-                                <button type="button" class="block w-full rounded border px-2 py-1 text-left text-sm focus:outline-none focus:ring-2 focus:ring-[--app-accent]" :class="blockClass" @click="selectedBlock = block">
+                                <button type="button" class="block w-full rounded border px-2 py-1 text-left text-sm focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]" :class="blockClass" @click="selectedBlock = block">
                                     <FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" />
                                     {{ blockLabel(block) }}
                                     <span v-if="block.appointment_type_name" class="block truncate text-xs opacity-80">{{ block.appointment_type_name }}</span>
@@ -371,7 +366,7 @@ watch(() => props.calendar, () => {
                             <li v-for="appointment in day.appointments" :key="appointment.id">
                                 <button
                                     type="button"
-                                    class="block w-full rounded border px-2 py-1 text-left text-sm focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block w-full rounded border px-2 py-1 text-left text-sm focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="stateClass(appointment.state)"
                                     @click="selectedAppointmentId = appointment.id">
                                     <FontAwesomeIcon v-if="appointment.is_blocked" icon="fal fa-exclamation-triangle" class="text-amber-600" fixed-width :aria-label="ctrans('In blocked time')" />
@@ -420,7 +415,7 @@ watch(() => props.calendar, () => {
                     <Link :href="appointmentUrl(selectedAppointment.id)">
                         <Button type="tertiary" size="xs" :label="ctrans('Open appointment')">
                             <template #icon>
-                                <FontAwesomeIcon icon="fal fa-external-link" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon icon="fal fa-external-link" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                             </template>
                         </Button>
                     </Link>
@@ -460,12 +455,12 @@ watch(() => props.calendar, () => {
                 <SegmentedToggle v-model="blockMode" :options="blockModeOptions" :ariaLabel="ctrans('Block whole days or hours')" />
 
                 <div v-if="blockForm.is_all_day" class="flex flex-wrap items-center gap-2">
-                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
+                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('From')" />
                     <span class="text-gray-400">–</span>
-                    <DatePicker v-model="dateTo" :minDate="dateFrom ?? today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
+                    <DatePicker v-model="dateTo" :minDate="dateFrom ?? today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('To')" />
                 </div>
                 <div v-else class="flex flex-wrap items-center gap-2">
-                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('Date')" />
+                    <DatePicker v-model="dateFrom" :minDate="today" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :inputClass="datePickerInputClass" :aria-label="ctrans('Date')" />
                     <Select v-model="blockForm.time_from" :options="timeOptions" :class="fieldFocusClass" class="w-28" :aria-label="ctrans('From')" />
                     <span class="text-gray-400">–</span>
                     <Select v-model="blockForm.time_to" :options="timeOptions" :class="fieldFocusClass" class="w-28" :aria-label="ctrans('To')" />

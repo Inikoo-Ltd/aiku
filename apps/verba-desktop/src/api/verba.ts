@@ -623,6 +623,8 @@ export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", 
 export const markSlackUnread = (channelId: number, ts: string | null = null) =>
     apiRequest<{ unread_count: number, unread_mentions: number, last_read_ts: string | null }>("POST", `verba/slack/${channelId}/unread`, { ts })
 
+export const archiveSlackDirect = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/archive`, {})
+
 export const markAllSlackRead = () => apiRequest<unknown>("POST", "verba/slack-read-all", {})
 
 export const acknowledgeAlert = (alertId: number) => apiRequest<StaffAlertSummary>("POST", `verba/alerts/${alertId}/acknowledge`, {})

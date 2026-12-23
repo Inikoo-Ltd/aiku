@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core"
 import { LogicalSize } from "@tauri-apps/api/dpi"
 import { getCurrentWindow } from "@tauri-apps/api/window"
+import { leaveFullscreen } from "./platform"
 import { SHOW_AFTER_UPDATE_KEY } from "./updates"
 
 export type WindowLayout = "sign-in" | "workspace"
@@ -20,6 +21,10 @@ export async function useWindowLayout(layout: WindowLayout) {
     const appWindow = getCurrentWindow()
 
     if (layout === "sign-in") {
+        await leaveFullscreen()
+        if (currentLayout !== layout) {
+            return
+        }
         await appWindow.unmaximize()
         await appWindow.setMinSize(null)
         await appWindow.setResizable(false)

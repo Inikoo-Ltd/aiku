@@ -289,7 +289,7 @@ async function submitForReview() {
                         <div class="w-60 text-sm" role="menu">
                             <div v-for="format in exportFormats" :key="format.value" class="flex items-center gap-1 rounded-md hover:bg-gray-50">
                                 <button type="button" role="menuitem" class="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-2 text-left text-gray-800" @click="download(format.value)">
-                                    <FontAwesomeIcon :icon="format.icon" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                    <FontAwesomeIcon :icon="format.icon" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                                     <span class="flex-1">{{ format.label }}</span>
                                     <span v-if="format.hint" class="text-xs text-gray-400">{{ format.hint }}</span>
                                 </button>

@@ -2,7 +2,7 @@
 import { ref, computed } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import InputText from "primevue/inputtext"
@@ -16,6 +16,7 @@ import { faArrowLeft, faBell, faCheck, faCheckCircle, faInfoCircle, faPaperclip,
 import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { routeType } from "@/types/route"
 
 library.add(faArrowLeft, faBell, faCheck, faCheckCircle, faInfoCircle, faPaperclip, faPlus, faTimes, faUndo)
@@ -202,8 +203,7 @@ const onCurrencyChanged = () => {
 }
 
 const needsStatement = computed(() => form.value.method !== "cash")
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
-const isPastDate = computed(() => !!form.value.paid_at && toIsoDate(form.value.paid_at) < toIsoDate(new Date(Date.now() - 86400000)))
+const isPastDate = computed(() => !!form.value.paid_at && (dateToIso(form.value.paid_at) as string) < (dateToIso(new Date(Date.now() - 86400000)) as string))
 const needsReason = computed(() => isPastDate.value || !!props.payments.balance_awaits_qc)
 const canSubmit = computed(
 	() =>
@@ -224,7 +224,7 @@ const confirmPayment = () => {
 			amount: form.value.amount,
 			original_currency_id: isSentInOtherCurrency.value ? form.value.currency_id : null,
 			original_amount: isSentInOtherCurrency.value ? form.value.original_amount : null,
-			paid_at: toIsoDate(form.value.paid_at as Date),
+			paid_at: dateToIso(form.value.paid_at),
 			method: form.value.method,
 			reference: form.value.reference || null,
 			bank_statement: form.value.file,
@@ -462,7 +462,7 @@ const undoPayment = () => {
 				</div>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Date the payment was sent") }} <span class="text-red-500">*</span></span>
-					<DatePicker v-model="form.paid_at" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+					<DatePicker v-model="form.paid_at" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" inputClass="!w-full" />
 				</label>
 				<label v-if="needsReason" class="block text-sm">
 					<span class="text-gray-600">{{ payments.balance_awaits_qc ? ctrans("The QC is not approved yet. Why is the balance paid now? (kept in the order's history)") : ctrans("Reason for the past date (kept in the order's history)") }} <span class="text-red-500">*</span></span>

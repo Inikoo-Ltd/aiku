@@ -14,6 +14,7 @@ import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import AppointmentSlotPicker from "@/Components/CMS/Webpage/Appointment/AppointmentSlotPicker.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { cleanPhoneInput } from "@/Composables/usePhoneInput"
 
 library.add(faStoreAlt, faVideo, faClock, faMapMarkerAlt, faCalendarAlt, faGlobe, faArrowLeft, faCheckCircle)
 
@@ -302,12 +303,13 @@ const fieldPt = { root: { class: "w-full" } }
                     </label>
                     <VueTelInput
                         v-model="form.phone"
+                        @input.capture="cleanPhoneInput"
                         mode="international"
                         :defaultCountry="defaultCountry || 'GB'"
                         :autoFormat="true"
                         :validCharactersOnly="true"
                         :styleClasses="['appointment-phone', errors.phone ? 'appointment-phone-invalid' : '']"
-                        :dropdownOptions="{ showFlags: true, showDialCodeInSelection: true, showDialCodeInList: true, showSearchBox: true }"
+                        :dropdownOptions="{ ariaLabel: ctrans('Country Code'), showFlags: true, showDialCodeInSelection: true, showDialCodeInList: true, showSearchBox: true }"
                         :inputOptions="{
                             id: 'appointment-phone',
                             type: 'tel',

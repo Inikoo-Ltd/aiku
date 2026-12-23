@@ -235,6 +235,31 @@ test('reading the chat itself clears its Activity items and the unread count, as
         ->and(array_column($items(), 'is_unread'))->toBe([false, false, false]);
 });
 
+test('mentions in a muted V·Desk or a muted Verba chat leave the Activity number and show as read, and come back on unmute, HELP-5368', function () {
+    $chat = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id, $this->cat->id]]))->update(['name' => "Room {$this->s}"]);
+    \Pest\Laravel\actingAs($this->bob)->postJson(route('grp.chat.staff.activity.seen'))->assertNoContent();
+
+    $chat->messages()->create(['user_id' => $this->ann->id, 'body' => 'Hey Bob', 'mentions' => [$this->bob->id], 'created_at' => now()->addSecond()]);
+    ($this->event)($this->general, ($this->ts)(1), "Hi <@UBOB{$this->s}>, look")->update(['sent_at' => now()->addSeconds(2)]);
+
+    $items  = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.items'))->assertOk()->json('items');
+    $unread = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json('unread');
+    expect($unread())->toBe(2);
+
+    \Pest\Laravel\actingAs($this->bob)->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->general->id]])->assertSuccessful();
+    expect($unread())->toBe(1)
+        ->and(array_column($items(), 'is_unread'))->toBe([false, true]);
+
+    $chat->participants()->updateExistingPivot($this->bob->id, ['muted_at' => now()]);
+    expect($unread())->toBe(0)
+        ->and(array_column($items(), 'is_unread'))->toBe([false, false]);
+
+    \Pest\Laravel\actingAs($this->bob)->patchJson(route('grp.models.profile.update'), ['desk_muted' => []])->assertSuccessful();
+    $chat->participants()->updateExistingPivot($this->bob->id, ['muted_at' => null]);
+    expect($unread())->toBe(2)
+        ->and(array_column($items(), 'is_unread'))->toBe([true, true]);
+});
+
 test('a reply or mention inside a direct message is only that direct message row, never a thread or mention the badge counts but All hides', function () {
     $direct = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->ann, ['user_ids' => [$this->bob->id]]);
     expect($direct->type)->toBe('dm');

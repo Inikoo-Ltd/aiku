@@ -36,7 +36,6 @@ import AikuDock from "@/Components/Messaging/AikuDock.vue"
 import VOpsIcon from "@/Components/Messaging/VOpsIcon.vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import FooterLogout from "@/Components/Footer/FooterLogout.vue"
-import SidebarColourButton from "@/Layouts/Grp/SidebarColourButton.vue"
 import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import SidebarRecentCalls from "@/Layouts/Grp/SidebarRecentCalls.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
@@ -1030,9 +1029,6 @@ onUnmounted(() => {
         </template>
 
         <div class="shrink-0 border-t border-[var(--chat-line)]">
-            <div class="flex gap-1 py-1" :class="layout.messagingSidebar.show ? 'flex-wrap justify-end px-3' : 'flex-col items-center'">
-                <SidebarColourButton />
-            </div>
             <ChangeBubble name="logout-moved-to-right-bar" released="2026-12-02" :text="ctrans('Log out has moved here, from the black bar at the bottom')">
                 <FooterLogout />
             </ChangeBubble>

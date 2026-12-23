@@ -869,3 +869,30 @@ test('phone sync issues of the warehouse are listed read only for its stock supe
     expect(collect(get(route('grp.org.warehouses.show.inventory.dashboard', [$this->organisation->slug, $warehouse->slug]))->assertOk()->inertiaProps()['actionGauges'])->pluck('key'))
         ->not->toContain('phone_sync_issues');
 });
+
+test('stock families export has the families of the organisation in inventory and every family in goods', function () {
+    $otherOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code' => 'fx'.rand(1000, 9999),
+        'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+    ]);
+    $storeStockFamily = fn (string $code) => \App\Actions\Goods\StockFamily\StoreStockFamily::make()->action(
+        $this->group,
+        [...\App\Models\Goods\StockFamily::factory()->definition(), 'code' => $code.rand(100000, 999999)]
+    );
+
+    $stockFamily      = $storeStockFamily('FXOWN');
+    $otherStockFamily = $storeStockFamily('FXOTHER');
+    \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($this->organisation, $stockFamily, []);
+    \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($otherOrganisation, $otherStockFamily, []);
+
+    $csv = get(route('grp.org.warehouses.show.inventory.org_stock_families.export', [$this->organisation->slug, createWarehouse()->slug, 'type' => 'csv']))->assertOk()->getFile()->getContent();
+
+    expect($csv)->toContain('"'.$stockFamily->slug.'"')
+        ->not->toContain('"'.$otherStockFamily->slug.'"');
+
+    $groupCsv = get(route('grp.goods.stock-families.export', ['type' => 'csv']))->assertOk()->getFile()->getContent();
+
+    expect($groupCsv)->toContain('"'.$stockFamily->slug.'"')
+        ->toContain('"'.$otherStockFamily->slug.'"');
+});

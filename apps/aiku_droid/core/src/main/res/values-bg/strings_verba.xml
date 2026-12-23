@@ -211,8 +211,12 @@
     <string name="verba_join">Присъедини се</string>
     <string name="verba_join_failed">Неуспешно присъединяване, опитай по-късно</string>
     <string name="verba_leave_failed">Неуспешно напускане, опитай по-късно</string>
-    <string name="verba_leave_group">Напусни групата</string>
-    <string name="verba_leave_group_question">Да напуснеш ли тази група? Спираш да получаваш съобщенията ѝ, докато някой не те добави отново.</string>
+    <string name="verba_leave_chat">Напусни този чат</string>
+    <string name="verba_leave_note_record">Спирате да получавате съобщенията му. За да се върнете, отворете чата от самия запис.</string>
+    <string name="verba_leave_note">Спирате да получавате съобщенията му.</string>
+    <string name="verba_leave_note_group">Спираш да получаваш съобщенията му. Никой не може да те добави отново.</string>
+    <string name="verba_leave_note_open">Запазвате съобщенията дотук и можете да се присъедините отново по всяко време.</string>
+    <string name="verba_leave_note_invite">Запазвате съобщенията дотук и можете да се върнете само с нова покана.</string>
     <string name="verba_left_group">Напусна групата</string>
     <string name="verba_mute">Заглуши</string>
     <string name="verba_muted_label">Заглушено</string>

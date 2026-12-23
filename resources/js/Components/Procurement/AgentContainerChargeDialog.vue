@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
@@ -18,6 +18,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faCheck, faPaperclip } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateToIso } from "@/Composables/datePickerValue"
 import { routeType } from "@/types/route"
 import { useLocaleStore } from "@/Stores/locale"
 
@@ -82,7 +83,6 @@ const selectedType = computed(() => props.chargeForm.types.find((type) => type.v
 
 const canSave = computed(() => !!charge.value.type && !!charge.value.date && !!charge.value.amount && (!selectedType.value?.needs_receipt || !!charge.value.receipt))
 
-const toIsoDate = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 const save = () => {
 	if (!canSave.value) return
@@ -92,7 +92,7 @@ const save = () => {
 			organisation_id: props.chargeForm.organisation_id,
 			stock_delivery_id: props.chargeForm.stock_delivery_id,
 			type: charge.value.type,
-			date: toIsoDate(charge.value.date as Date),
+			date: dateToIso(charge.value.date),
 			amount: charge.value.amount,
 			notes: charge.value.notes || null,
 			receipt: charge.value.receipt,
@@ -123,7 +123,7 @@ const save = () => {
 			<div class="grid grid-cols-2 gap-3">
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Date") }} <span class="text-red-500">*</span></span>
-					<DatePicker v-model="charge.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<DatePicker v-model="charge.date" dateFormat="dd/mm/yy" :maxDate="new Date()" :manualInput="false" showIcon iconDisplay="input" class="mt-1 w-full" fluid />
 				</label>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>

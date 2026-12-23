@@ -12,7 +12,8 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Checkbox from "primevue/checkbox"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
+import { dateToIso } from "@/Composables/datePickerValue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -55,7 +56,6 @@ const isSaving = ref(false)
 const confirmCancel = ref(false)
 
 const today = new Date(new Date().setHours(0, 0, 0, 0))
-const toLocalIsoDate = (date: Date): string => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`
 
 watch(() => props.item, item => {
     if (!item) return
@@ -90,7 +90,7 @@ function save() {
         requested_unit: unit.value,
         production_drop_point_id: dropPointId.value,
         is_urgent: isUrgent.value,
-        needed_by: neededBy.value ? toLocalIsoDate(neededBy.value) : null,
+        needed_by: neededBy.value ? dateToIso(neededBy.value) : null,
         note: note.value || null,
     }, options())
 }
@@ -143,7 +143,7 @@ function cancelLine() {
                     :manualInput="false"
                     showClear
                     :placeholder="ctrans('Needed by')"
-                    :pt="{ pcInputText: { root: { class: '!w-32 !py-1 !text-sm' } } }"
+                    inputClass="!w-32 !py-1 !text-sm"
                     :aria-label="ctrans('Needed by')" />
             </div>
             <div v-if="errors.needed_by" class="text-xs text-red-600">{{ errors.needed_by }}</div>

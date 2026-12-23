@@ -79,7 +79,7 @@ const togglePin = async () => {
 			<FontAwesomeIcon
 				v-else
 				:icon="option.is_pinned ? 'fas fa-thumbtack' : 'fal fa-thumbtack'"
-				:class="option.is_pinned ? 'text-[--app-accent]' : 'text-gray-400 hover:text-gray-600'"
+				:class="option.is_pinned ? 'text-[var(--app-accent)]' : 'text-gray-400 hover:text-gray-600'"
 				fixed-width
 				aria-hidden="true" />
 		</button>

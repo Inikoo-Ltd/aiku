@@ -35,9 +35,9 @@ const setOn = (event: AlertEvent, way: AlertWay, on: boolean) => {
 
 const checkboxPt = {
     box: ({ context }: { context: { checked: boolean } }) => ({
-        class: context.checked ? '!border-[--app-accent] !bg-[--app-accent]' : '!border-gray-300',
+        class: context.checked ? '!border-[var(--app-accent)] !bg-[var(--app-accent)]' : '!border-gray-300',
     }),
-    icon: { class: '!text-[--app-accent-text]' },
+    icon: { class: '!text-[var(--app-accent-text)]' },
 }
 </script>
 

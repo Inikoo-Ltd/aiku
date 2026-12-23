@@ -209,8 +209,12 @@
     <string name="verba_join">Bergabung</string>
     <string name="verba_join_failed">Tidak bisa bergabung, coba lagi nanti</string>
     <string name="verba_leave_failed">Tidak bisa keluar, coba lagi nanti</string>
-    <string name="verba_leave_group">Keluar dari grup</string>
-    <string name="verba_leave_group_question">Keluar dari grup ini? Anda berhenti menerima pesannya sampai ada yang menambahkan Anda lagi.</string>
+    <string name="verba_leave_chat">Keluar dari chat ini</string>
+    <string name="verba_leave_note_record">Anda berhenti menerima pesannya. Untuk kembali, buka chat dari datanya langsung.</string>
+    <string name="verba_leave_note">Anda berhenti menerima pesannya.</string>
+    <string name="verba_leave_note_group">Anda berhenti menerima pesannya. Tidak ada yang bisa menambahkan Anda lagi.</string>
+    <string name="verba_leave_note_open">Anda tetap memiliki pesan sampai sekarang dan dapat bergabung lagi kapan saja.</string>
+    <string name="verba_leave_note_invite">Anda tetap memiliki pesan sampai sekarang dan hanya bisa masuk lagi jika diundang kembali.</string>
     <string name="verba_left_group">Anda keluar dari grup</string>
     <string name="verba_mute">Bisukan</string>
     <string name="verba_muted_label">Dibisukan</string>

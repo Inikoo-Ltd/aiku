@@ -841,6 +841,7 @@ const translateMessage = async () => {
 
 // feature verify image
 const isVerifyingImage = ref(false)
+const verifyImageError = ref<string | null>(null)
 
 // The verify route resolves a website ChatMessage, so a WhatsApp id would land on an
 // unrelated row. Opting out here rather than relying on the resource omitting the flag,
@@ -979,6 +980,7 @@ const verifyImage = async () => {
     if (!props.message.id || isVerifyingImage.value) return
 
     isVerifyingImage.value = true
+    verifyImageError.value = null
 
     try {
         const { data } = await axios.post(
@@ -993,8 +995,9 @@ const verifyImage = async () => {
                 ai_verification: data.data.ai_verification ?? null,
             }
         }
-    } catch (e) {
+    } catch (e: any) {
         console.error("Verify image failed", e)
+        verifyImageError.value = (e?.response?.status === 422 && e.response.data?.message) || ctrans("That did not work. Try again.")
     } finally {
         isVerifyingImage.value = false
     }
@@ -1095,7 +1098,7 @@ watch(selectedLanguage, async (val) => {
                     type="button"
                     v-tooltip.top="ctrans('React')"
                     class="w-[33px] h-[33px] flex items-center justify-center text-lg rounded-full hover:bg-gray-100 hover:scale-110 transition-all"
-                    :class="myReactedEmojis.has(emoji) ? 'bg-[--app-accent-soft] ring-1 ring-[--app-accent-muted]' : ''"
+                    :class="myReactedEmojis.has(emoji) ? 'bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent-muted)]' : ''"
                     @click="toggleReaction(emoji)"
                 >
                     {{ emoji }}
@@ -1104,14 +1107,14 @@ watch(selectedLanguage, async (val) => {
                 <span class="w-px h-5 bg-gray-200 mx-0.5"></span>
 
                 <button v-if="canReplyToMessage" type="button" v-tooltip.top="ctrans('Reply')"
-                    class="w-[33px] h-[33px] flex items-center justify-center text-gray-500 rounded-full hover:bg-gray-100 hover:!text-[--app-accent] hover:scale-110 transition-all"
+                    class="w-[33px] h-[33px] flex items-center justify-center text-gray-500 rounded-full hover:bg-gray-100 hover:!text-[var(--app-accent)] hover:scale-110 transition-all"
                     @click="emit('reply', message)">
                     <FontAwesomeIcon :icon="faReply" class="text-sm" fixed-width />
                 </button>
 
                 <div class="relative" ref="emojiPickerRef">
                     <button type="button" v-tooltip.top="ctrans('Add reaction')"
-                        class="w-[33px] h-[33px] flex items-center justify-center text-gray-500 rounded-full hover:bg-gray-100 hover:!text-[--app-accent] hover:scale-110 transition-all"
+                        class="w-[33px] h-[33px] flex items-center justify-center text-gray-500 rounded-full hover:bg-gray-100 hover:!text-[var(--app-accent)] hover:scale-110 transition-all"
                         @click="isEmojiPickerOpen = !isEmojiPickerOpen">
                         <FontAwesomeIcon :icon="faFaceSmile" class="text-sm" fixed-width />
                     </button>
@@ -1124,7 +1127,7 @@ watch(selectedLanguage, async (val) => {
                             :key="emoji"
                             type="button"
                             class="w-6 h-6 flex items-center justify-center text-base rounded hover:bg-gray-100 transition-colors"
-                            :class="myReactedEmojis.has(emoji) ? 'bg-[--app-accent-soft]' : ''"
+                            :class="myReactedEmojis.has(emoji) ? 'bg-[var(--app-accent-soft)]' : ''"
                             @click="selectEmoji(emoji)"
                         >
                             {{ emoji }}
@@ -1356,6 +1359,7 @@ watch(selectedLanguage, async (val) => {
                     <FontAwesomeIcon v-else :icon="faShieldCheck" class="text-[10px]" fixed-width />
                     {{ isVerifyingImage ? ctrans("Verifying…") : ctrans("Verify image") }}
                 </button>
+                <span v-if="verifyImageError" class="text-[10px] text-red-600">{{ verifyImageError }}</span>
             </div>
 
             <!-- The customer is told that something was withdrawn, and why, rather than
@@ -1381,7 +1385,7 @@ watch(selectedLanguage, async (val) => {
             </div>
 
             <div v-else-if="emailSummary && !showFullEmail" class="text-sm">
-                <div class="mb-1 text-[10px] font-medium uppercase tracking-wide text-[--app-accent]">{{ ctrans("Summary") }}</div>
+                <div class="mb-1 text-[10px] font-medium uppercase tracking-wide text-[var(--app-accent)]">{{ ctrans("Summary") }}</div>
                 <p class="whitespace-pre-wrap break-words">{{ emailSummary }}</p>
                 <div class="mt-1.5 flex items-start gap-3">
                     <button type="button" class="text-xs font-medium text-gray-500 hover:underline" @click="showFullEmail = true">
@@ -1549,7 +1553,7 @@ watch(selectedLanguage, async (val) => {
                 type="button"
                 class="flex items-center gap-1 text-xs px-1.5 py-0.5 rounded-full border transition-colors"
                 :class="myReactedEmojis.has(group.emoji)
-                    ? 'border-[--app-accent-muted] bg-[--app-accent-soft] text-[--app-accent-strong] hover:bg-[--app-accent-muted]'
+                    ? 'border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)] hover:bg-[var(--app-accent-muted)]'
                     : 'border-gray-200 bg-gray-50 text-gray-600 hover:bg-gray-100'"
                 @click="toggleReaction(group.emoji)"
             >

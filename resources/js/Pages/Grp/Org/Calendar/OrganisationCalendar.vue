@@ -5,7 +5,7 @@ import { usePrimeVue } from "primevue/config"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import Textarea from "primevue/textarea"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import MultiSelect from "primevue/multiselect"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -123,7 +123,7 @@ const appointmentStateClass = (state: CalendarAppointment["state"]) => ({
     no_show: "border-gray-200 bg-white text-gray-400 line-through hover:bg-gray-50",
 }[state])
 
-const eventClass = "border-[--app-accent-muted] bg-[--app-accent-soft] text-[--app-accent-deep] hover:border-[--app-accent]"
+const eventClass = "border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)] hover:border-[var(--app-accent)]"
 
 const legend = computed(() => [
     { key: "event", label: ctrans("Event"), class: eventClass },
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
     }
 })
 
-const fieldFocusClass = "[&.p-focus]:!border-[--app-accent] [&_input:focus]:!border-[--app-accent]"
+const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 const dateFormat = "d M yy"
 </script>
 
@@ -337,17 +337,17 @@ const dateFormat = "d M yy"
                 <div class="flex flex-wrap items-center gap-2">
                     <Button type="tertiary" :label="ctrans('Previous')" :loading="loadingMonth === calendar.previous" @click="goTo(calendar.previous)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-chevron-left" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-chevron-left" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button type="tertiary" :label="ctrans('Today')" :disabled="calendar.month === calendar.current" :loading="loadingMonth === calendar.current" @click="goTo(calendar.current)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-calendar-day" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-calendar-day" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button type="tertiary" :label="ctrans('Next')" :loading="loadingMonth === calendar.next" @click="goTo(calendar.next)">
                         <template #icon>
-                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         </template>
                     </Button>
                     <Button v-if="can_edit" type="tertiary" :label="ctrans('New event')" @click="openNewEvent()">
@@ -385,7 +385,7 @@ const dateFormat = "d M yy"
                             <button
                                 v-if="can_edit"
                                 type="button"
-                                class="flex h-6 w-6 items-center justify-center rounded text-xs text-gray-400 opacity-0 transition hover:bg-[--app-accent-soft] hover:text-[--app-accent] focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[--app-accent] group-hover:opacity-100"
+                                class="flex h-6 w-6 items-center justify-center rounded text-xs text-gray-400 opacity-0 transition hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)] focus:opacity-100 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)] group-hover:opacity-100"
                                 :aria-label="ctrans('New event on :date', { date: day.date })"
                                 v-tooltip="ctrans('New event')"
                                 @click="openNewEvent(day.date)">
@@ -394,7 +394,7 @@ const dateFormat = "d M yy"
                             <span v-else />
                             <span
                                 class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums"
-                                :class="day.is_today ? 'bg-[--app-accent] font-semibold text-[--app-accent-text]' : day.in_month ? 'text-gray-700' : 'text-gray-400'">
+                                :class="day.is_today ? 'bg-[var(--app-accent)] font-semibold text-[var(--app-accent-text)]' : day.in_month ? 'text-gray-700' : 'text-gray-400'">
                                 {{ day.day }}
                             </span>
                         </div>
@@ -404,7 +404,7 @@ const dateFormat = "d M yy"
                                     v-if="item.kind === 'event'"
                                     type="button"
                                     v-tooltip="eventTooltip(item.event)"
-                                    class="block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block w-full truncate rounded border px-1.5 py-0.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="eventClass"
                                     @click="openEvent(item.event)">
                                     <span v-if="item.event.time" class="font-semibold tabular-nums">{{ item.event.time }}</span>
@@ -415,7 +415,7 @@ const dateFormat = "d M yy"
                                     :is="item.appointment.url ? Link : 'span'"
                                     :href="item.appointment.url ?? undefined"
                                     v-tooltip="appointmentTooltip(item.appointment)"
-                                    class="block truncate rounded border px-1.5 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block truncate rounded border px-1.5 py-0.5 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="appointmentStateClass(item.appointment.state)">
                                     <span class="font-semibold tabular-nums">{{ item.appointment.time }}</span>
                                     {{ item.appointment.contact_name ?? ctrans("Appointment") }}
@@ -441,12 +441,12 @@ const dateFormat = "d M yy"
                 </p>
                 <ul v-else class="space-y-3">
                     <li v-for="day in daysWithItems" :key="day.date" class="rounded-lg border border-gray-200 bg-white p-3">
-                        <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[--app-accent]' : 'text-gray-700'">
+                        <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[var(--app-accent)]' : 'text-gray-700'">
                             {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }}
                         </div>
                         <ul class="space-y-1">
                             <li v-for="item in dayItems(day)" :key="item.key">
-                                <button v-if="item.kind === 'event'" type="button" class="block w-full rounded border px-2 py-1 text-left text-sm focus:outline-none focus:ring-2 focus:ring-[--app-accent]" :class="eventClass" @click="openEvent(item.event)">
+                                <button v-if="item.kind === 'event'" type="button" class="block w-full rounded border px-2 py-1 text-left text-sm focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]" :class="eventClass" @click="openEvent(item.event)">
                                     <span class="font-semibold tabular-nums">{{ item.event.is_all_day ? ctrans("All day") : item.event.time }}</span>
                                     {{ item.event.title }}
                                     <span v-if="item.event.participants.length" class="block truncate text-xs opacity-80">{{ item.event.participants.map(participant => participant.name).join(", ") }}</span>
@@ -455,7 +455,7 @@ const dateFormat = "d M yy"
                                     v-else-if="item.kind === 'appointment'"
                                     :is="item.appointment.url ? Link : 'span'"
                                     :href="item.appointment.url ?? undefined"
-                                    class="block rounded border px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[--app-accent]"
+                                    class="block rounded border px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
                                     :class="appointmentStateClass(item.appointment.state)">
                                     <span class="font-semibold tabular-nums">{{ item.appointment.time }}</span>
                                     {{ item.appointment.contact_name ?? ctrans("Appointment") }}
@@ -521,7 +521,6 @@ const dateFormat = "d M yy"
                             showIcon
                             iconDisplay="input"
                             fluid
-                            :class="fieldFocusClass"
                             :invalid="!!form.errors.starts_at" />
                         <small v-if="form.errors.starts_at" class="text-red-600">{{ form.errors.starts_at }}</small>
                     </div>
@@ -539,7 +538,6 @@ const dateFormat = "d M yy"
                             showIcon
                             iconDisplay="input"
                             fluid
-                            :class="fieldFocusClass"
                             :invalid="!!form.errors.ends_at" />
                         <small v-if="form.errors.ends_at" class="text-red-600">{{ form.errors.ends_at }}</small>
                     </div>

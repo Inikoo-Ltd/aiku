@@ -1391,5 +1391,10 @@
     "Mute all": "Disattiva il microfono a tutti",
     "Muted by the host": "Microfono disattivato dall'organizzatore",
     "The host muted you.": "L'organizzatore ti ha disattivato il microfono.",
-    "Mark calls as seen": "Segna le chiamate come viste"
+    "Mark calls as seen": "Segna le chiamate come viste",
+    "You stop getting its messages.": "Non ricevi più i suoi messaggi.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Non ricevi più i suoi messaggi. Per tornare, apri la chat dalla scheda stessa.",
+    "Image copied": "Immagine copiata",
+    "Could not copy the image": "Impossibile copiare l'immagine",
+    "You stop getting its messages. Nobody can add you back.": "Non ricevi più i suoi messaggi. Nessuno può aggiungerti di nuovo."
 }

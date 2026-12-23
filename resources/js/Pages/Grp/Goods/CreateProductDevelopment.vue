@@ -17,7 +17,7 @@ import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import RadioButton from "primevue/radiobutton"
 import Select from "primevue/select"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import { useFitToViewport } from "@/Components/Goods/ProductDevelopment/useFitToViewport"
 import ProductDevelopmentRemoteSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRemoteSelect.vue"
@@ -361,16 +361,16 @@ function submit() {
                             :key="kind.value"
                             :for="`development-kind-${kind.value}`"
                             class="flex cursor-pointer items-start gap-3 rounded-lg border-2 p-4 transition-colors"
-                            :class="form.kind === kind.value ? 'border-[--app-accent] bg-[--app-accent-soft]' : 'border-gray-200 bg-white hover:border-[--app-accent-muted]'"
+                            :class="form.kind === kind.value ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)]' : 'border-gray-200 bg-white hover:border-[var(--app-accent-muted)]'"
                         >
                             <span
                                 class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl"
-                                :class="form.kind === kind.value ? 'bg-[--app-accent] text-[--app-accent-text]' : 'bg-gray-100 text-gray-500'"
+                                :class="form.kind === kind.value ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'bg-gray-100 text-gray-500'"
                             >
                                 <FontAwesomeIcon :icon="kind.icon" fixed-width aria-hidden="true" />
                             </span>
                             <span class="min-w-0 flex-1">
-                                <span class="block text-base font-semibold" :class="form.kind === kind.value ? 'text-[--app-accent-deep]' : 'text-gray-900'">{{ kind.label }}</span>
+                                <span class="block text-base font-semibold" :class="form.kind === kind.value ? 'text-[var(--app-accent-deep)]' : 'text-gray-900'">{{ kind.label }}</span>
                                 <span class="mt-0.5 block text-xs text-gray-600">{{ kind.description }}</span>
                             </span>
                             <RadioButton v-model="form.kind" :value="kind.value" :inputId="`development-kind-${kind.value}`" name="kind" class="mt-0.5" />
@@ -423,7 +423,7 @@ function submit() {
                         <Textarea v-model="form.brief" rows="6" autoResize class="w-full" :placeholder="ctrans('Write the general brief for the range here…')" />
                         <div class="mt-2 rounded-md border border-dashed border-gray-300 px-3 py-2.5">
                             <div class="flex flex-wrap items-center gap-3">
-                                <FontAwesomeIcon icon="fal fa-paperclip" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                <FontAwesomeIcon icon="fal fa-paperclip" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                                 <div class="min-w-0 flex-1 text-xs text-gray-500">
                                     <span class="text-sm text-gray-900">{{ ctrans("Attach files") }}</span> {{ ctrans("(optional)") }} · {{ ctrans("a concept, mood board or other reference for the designer: PDF, image or video") }}
                                 </div>
@@ -448,13 +448,13 @@ function submit() {
 
                 <section v-if="form.kind === 'recipe'" class="rounded-lg border border-gray-200">
                     <header class="flex flex-wrap items-start gap-3 px-4 py-3">
-                        <FontAwesomeIcon icon="fal fa-box-open" class="mt-0.5 text-xl text-[--app-accent]" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon icon="fal fa-box-open" class="mt-0.5 text-xl text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                         <div class="min-w-0 flex-1">
                             <h2 class="text-sm font-semibold text-gray-800">{{ ctrans("Packaging & components") }}</h2>
                             <p class="text-xs text-gray-500">{{ ctrans("Bottles, pumps, caps, decorations and other components needed to make it. Every SKU gets them; each SKU's list can be changed later in Formulation & samples.") }}</p>
                         </div>
                         <Button type="tertiary" size="xs" :label="ctrans('Add component')" @click="addComponentRow">
-                            <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[--app-accent]" fixed-width aria-hidden="true" /></template>
+                            <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                         </Button>
                     </header>
                     <div v-if="components.length" class="overflow-x-auto border-t border-gray-100">
@@ -566,8 +566,8 @@ function submit() {
                                         <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                                     </button>
                                 </div>
-                                <button type="button" class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[--app-accent]" @click="pickImages(sku)">
-                                    <FontAwesomeIcon icon="fal fa-image" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                                <button type="button" class="flex items-center gap-1.5 text-xs text-gray-500 hover:text-[var(--app-accent)]" @click="pickImages(sku)">
+                                    <FontAwesomeIcon icon="fal fa-image" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                                     {{ sku.images.length ? ctrans("Add more images") : ctrans("Add reference images (optional)") }}
                                 </button>
                                 <p v-if="error(`items.${index}.images.0`)" class="w-full text-xs text-red-600">{{ error(`items.${index}.images.0`) }}</p>
@@ -700,6 +700,7 @@ function submit() {
 <style scoped>
 .product-development-form :deep(.p-inputtext),
 .product-development-form :deep(.app-input-number-input),
+.product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(.p-select-label),
 .product-development-form :deep(.p-multiselect-label),
 .product-development-form :deep(.p-textarea) {
@@ -707,7 +708,7 @@ function submit() {
 }
 .product-development-form :deep(.p-select),
 .product-development-form :deep(.p-multiselect),
-.product-development-form :deep(.p-datepicker),
+.product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(input.p-inputtext),
 .product-development-form :deep(input.app-input-number-input) {
     height: 2.5rem;

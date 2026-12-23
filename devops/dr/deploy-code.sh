@@ -41,12 +41,12 @@ ln -sfn "$base/shared/restart_varnish.sh" "$path/restart_varnish.sh"
 log "composer"
 as_aiku "composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress"
 if [[ ! -x $base/shared/rr ]]; then
-  as_aiku "vendor/bin/rr get-binary --no-interaction --location=$base/shared"
+  as_aiku "vendor/bin/rr get-binary --no-interaction --filter=^2025.1 --location=$base/shared"
 fi
 ln -sfn "$base/shared/rr" "$path/rr"
 
 log "npm ci + build"
-as_aiku "npm ci --no-audit --no-fund && NODE_OPTIONS=--max-old-space-size=8192 npm run build.parallel"
+as_aiku "npm ci --no-audit --no-fund && NODE_OPTIONS=--max-old-space-size=12288 npm run build.parallel"
 
 log "caches"
 as_aiku "php8.4 artisan storage:link && php8.4 artisan config:cache && php8.4 artisan route:cache && php8.4 artisan view:cache && php8.4 artisan event:cache"

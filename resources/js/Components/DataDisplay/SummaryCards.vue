@@ -22,7 +22,7 @@ defineProps<{
 const locale = inject("locale", aikuLocaleStructure)
 
 const toneClass: Record<SummaryCardTone, string> = {
-    accent: "border-[--app-accent] border-t-[--app-accent] bg-[--app-accent-soft]",
+    accent: "border-[var(--app-accent)] border-t-[var(--app-accent)] bg-[var(--app-accent-soft)]",
     green: "border-gray-200 border-t-green-500 bg-white",
     gray: "border-gray-200 border-t-gray-400 bg-white",
     red: "border-gray-200 border-t-red-500 bg-white",
@@ -34,7 +34,7 @@ const toneClass: Record<SummaryCardTone, string> = {
     <div class="space-y-3">
         <div
             v-if="info || $slots.info"
-            class="flex items-start gap-3 rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft] px-4 py-3 text-sm text-gray-700"
+            class="flex items-start gap-3 rounded-lg border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-3 text-sm text-gray-700"
         >
             <FontAwesomeIcon :icon="faInfoCircle" class="mt-0.5 text-gray-500" fixed-width aria-hidden="true" />
             <div>

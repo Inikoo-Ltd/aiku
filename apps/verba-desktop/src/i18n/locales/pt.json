@@ -1391,5 +1391,10 @@
     "Mute all": "Silenciar todos",
     "Muted by the host": "Silenciado pelo anfitrião",
     "The host muted you.": "O anfitrião silenciou-o.",
-    "Mark calls as seen": "Marcar chamadas como vistas"
+    "Mark calls as seen": "Marcar chamadas como vistas",
+    "You stop getting its messages.": "Deixa de receber as mensagens dele.",
+    "You stop getting its messages. Open the chat from the record itself to come back.": "Deixa de receber as mensagens dele. Para voltar, abra o chat a partir do próprio registo.",
+    "Image copied": "Imagem copiada",
+    "Could not copy the image": "Não foi possível copiar a imagem",
+    "You stop getting its messages. Nobody can add you back.": "Deixa de receber as mensagens. Ninguém pode voltar a adicioná-lo."
 }

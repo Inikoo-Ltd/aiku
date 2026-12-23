@@ -209,8 +209,12 @@
     <string name="verba_join">加入</string>
     <string name="verba_join_failed">无法加入，请稍后重试</string>
     <string name="verba_leave_failed">无法退出，请稍后重试</string>
-    <string name="verba_leave_group">退出群组</string>
-    <string name="verba_leave_group_question">要退出此群组吗？在有人再次添加你之前，你将不会收到它的消息。</string>
+    <string name="verba_leave_chat">退出此聊天</string>
+    <string name="verba_leave_note_record">你将不再收到其消息。要返回，请从该记录中打开聊天。</string>
+    <string name="verba_leave_note">你将不再收到其消息。</string>
+    <string name="verba_leave_note_group">你将不再收到它的消息。没有人能重新添加你。</string>
+    <string name="verba_leave_note_open">您保留到目前为止的消息，并可随时再次加入。</string>
+    <string name="verba_leave_note_invite">您保留到目前为止的消息，只有再次受邀才能重新加入。</string>
     <string name="verba_left_group">你已退出群组</string>
     <string name="verba_mute">静音</string>
     <string name="verba_muted_label">已静音</string>

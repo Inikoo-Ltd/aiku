@@ -14,7 +14,7 @@ import AlertMessage from "@/Components/Utils/AlertMessage.vue"
 import { faEdit, faCalendarCheck, faMedkit, faCalendarTimes, faClock, faTimes, faCheck, faPaperclip } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import DatePicker from "primevue/datepicker"
+import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 
 library.add(faTimes, faCheck, faPaperclip, faEdit, faCalendarCheck, faMedkit, faCalendarTimes, faClock)
 
@@ -762,7 +762,7 @@ const submitEdit = () => {
 							fluid
 							:placeholder="ctrans('Select start date')"
 							class="mt-1"
-							:class="fieldFocusClass">
+>
 							<template #date="{ date }">
 								<span :title="holidayLabel(date)" :class="holidayLabel(date) ? 'text-red-500 underline decoration-dotted' : ''">{{ date.day }}</span>
 							</template>
@@ -791,7 +791,7 @@ const submitEdit = () => {
 							fluid
 							:placeholder="ctrans('Select end date')"
 							class="mt-1"
-							:class="fieldFocusClass">
+>
 							<template #date="{ date }">
 								<span :title="holidayLabel(date)" :class="holidayLabel(date) ? 'text-red-500 underline decoration-dotted' : ''">{{ date.day }}</span>
 							</template>

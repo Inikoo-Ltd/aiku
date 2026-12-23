@@ -15,7 +15,6 @@ const props = defineProps<{
         noSaveButton?: boolean
     }
     submit?: () => void
-    compact?: boolean
 }>()
 
 const onClickTheme = (key: string) => {
@@ -26,7 +25,7 @@ const onClickTheme = (key: string) => {
 </script>
 
 <template>
-    <div class="grid w-full max-w-md gap-3" :class="compact ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'">
+    <div class="grid w-full max-w-md grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <button v-for="(theme, key) in useChatThemes" :key="key" type="button"
             class="relative rounded-md transition hover:shadow-md focus:outline-none"
             :class="form[fieldName] === key ? 'ring-2 ring-offset-2 ring-[color:var(--app-accent)]' : ''"

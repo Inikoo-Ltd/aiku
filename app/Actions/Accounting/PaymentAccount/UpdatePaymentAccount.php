@@ -8,7 +8,6 @@
 
 namespace App\Actions\Accounting\PaymentAccount;
 
-use App\Actions\Accounting\PaymentGateway\Paypal\Traits\WithPaypalConfiguration;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
@@ -27,26 +26,11 @@ class UpdatePaymentAccount extends OrgAction
     use WithActionUpdate;
     use HasPaymentAccountUpdateActions;
     use WithNoStrictRules;
-    use WithPaypalConfiguration;
 
     private PaymentAccount $paymentAccount;
 
     public function handle(PaymentAccount $paymentAccount, array $modelData): PaymentAccount
     {
-        if ($paymentAccount->type == PaymentAccountTypeEnum::PAYPAL) {
-            $paypalData = $paymentAccount->data ?? [];
-
-            if (Arr::exists($modelData, 'paypal_client_id')) {
-                $paypalData['paypal_client_id'] = Arr::pull($modelData, 'paypal_client_id');
-            }
-
-            if (Arr::exists($modelData, 'paypal_client_secret')) {
-                $paypalData['paypal_client_secret'] = Arr::pull($modelData, 'paypal_client_secret');
-            }
-
-            data_set($modelData, 'data', $paypalData);
-        }
-
         if ($paymentAccount->type == PaymentAccountTypeEnum::PASTPAY) {
             $pastpayData = $paymentAccount->data ?? [];
 
@@ -71,14 +55,6 @@ class UpdatePaymentAccount extends OrgAction
         } else {
             /** @var PaymentAccount $paymentAccount */
             $paymentAccount = $this->update($paymentAccount, $modelData, ['data']);
-        }
-
-        if ($paymentAccount->wasChanged('data') && $paymentAccount->type == PaymentAccountTypeEnum::PAYPAL) {
-            $clientId = Arr::get($paymentAccount->data, 'paypal_client_id');
-            $secretKey = Arr::get($paymentAccount->data, 'paypal_client_secret');
-
-            $provider = $this->getPaypalConfiguration($clientId, $secretKey);
-            $provider->createWebHook(route('webhooks.paypal.payment_success', $paymentAccount->id), ['PAYMENT.CAPTURE.COMPLETED']);
         }
 
         return $paymentAccount;
@@ -115,11 +91,6 @@ class UpdatePaymentAccount extends OrgAction
             ],
             'name' => ['sometimes', 'required', 'max:250', 'string'],
         ];
-
-        if ($this->paymentAccount->type == PaymentAccountTypeEnum::PAYPAL) {
-            $rules['paypal_client_id']        = ['sometimes'];
-            $rules['paypal_client_secret']    = ['sometimes'];
-        }
 
         if ($this->paymentAccount->type == PaymentAccountTypeEnum::BANK) {
             $rules['bank_name']         = ['sometimes', 'string'];
