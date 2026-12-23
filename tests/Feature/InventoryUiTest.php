@@ -896,3 +896,73 @@ test('stock families export has the families of the organisation in inventory an
     expect($groupCsv)->toContain('"'.$stockFamily->slug.'"')
         ->toContain('"'.$otherStockFamily->slug.'"');
 });
+
+test('inventory pages and exports only open records of the organisation of the warehouse in the address', function () {
+    $warehouse         = createWarehouse();
+    $otherOrganisation = \App\Models\SysAdmin\Organisation::where('code', 'other')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+            ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+            'code' => 'other',
+            'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        ]);
+
+    $statuses = function (\App\Models\SysAdmin\Organisation $recordOrganisation) use ($warehouse) {
+        $stockFamily = \App\Actions\Goods\StockFamily\StoreStockFamily::make()->action($this->group, \App\Models\Goods\StockFamily::factory()->definition());
+        $stock       = StoreStock::make()->action($stockFamily, [...Stock::factory()->definition(), 'state' => StockStateEnum::ACTIVE]);
+
+        $orgStockFamily = \App\Actions\Inventory\OrgStockFamily\StoreOrgStockFamily::make()->action($recordOrganisation, $stockFamily, []);
+        $orgStock       = StoreOrgStock::make()->action($recordOrganisation, $stock);
+        $orgStock->update(['org_stock_family_id' => $orgStockFamily->id]);
+
+        $batchCode = \App\Actions\Dispatching\BatchCode\StoreBatchCode::make()->inOrganisation($recordOrganisation, [
+            'code'         => 'SCOPE'.$recordOrganisation->id,
+            'org_stock_id' => $orgStock->id,
+        ]);
+        $history = \App\Models\Inventory\OrganisationStockHistory::firstOrCreate(
+            ['organisation_id' => $recordOrganisation->id, 'date' => now()->format('Y-m-d')],
+            [
+                'group_id'                       => $this->group->id,
+                'number_org_stocks'              => 0,
+                'number_out_of_stock_org_stocks' => 0,
+                'number_location_org_stocks'     => 0,
+            ]
+        );
+
+        $inStock  = ['orgStock' => $orgStock->slug];
+        $inFamily = ['orgStockFamily' => $orgStockFamily->slug, 'orgStock' => $orgStock->slug];
+
+        return collect([
+            'org_stock_histories.show'                                         => ['organisationStockHistory' => $history->id],
+            'org_stock_histories.show.export'                                  => ['organisationStockHistory' => $history->id],
+            'batch_codes.show'                                                 => ['batchCode' => $batchCode->id],
+            'batch_codes.edit'                                                 => ['batchCode' => $batchCode->id],
+            'batch_codes.delivery_notes.export'                                => ['batchCode' => $batchCode->id],
+            'org_stocks.all_org_stocks.show'                                   => $inStock,
+            'org_stocks.all_org_stocks.edit'                                   => $inStock,
+            'org_stocks.current_org_stocks.composition'                        => $inStock,
+            'org_stocks.all_org_stocks.show.stock_history'                     => $inStock,
+            'org_stocks.all_org_stocks.show.stock_history.export'              => $inStock,
+            'org_stocks.all_org_stocks.show.procurement'                       => $inStock,
+            'org_stocks.all_org_stocks.show.labels'                            => $inStock,
+            'org_stocks.all_org_stocks.show.products'                          => $inStock,
+            'org_stocks.all_org_stocks.show.delivery_notes'                    => $inStock,
+            'org_stocks.all_org_stocks.show.batch_codes'                       => $inStock,
+            'org_stocks.all_org_stocks.show.batch_codes.create'                => $inStock,
+            'org_stock_families.show.org_stocks.show'                          => $inFamily,
+            'org_stock_families.show.org_stocks.show.stock_history'            => $inFamily,
+            'org_stock_families.show.org_stocks.show.stock_history.export'     => $inFamily,
+            'org_stock_families.show.org_stocks.show.procurement'              => $inFamily,
+            'org_stock_families.show.org_stocks.show.labels'                   => $inFamily,
+            'org_stock_families.show.org_stocks.show.products'                 => $inFamily,
+            'org_stock_families.show.org_stocks.show.delivery_notes'           => $inFamily,
+        ])->map(fn (array $record, string $name) => get(route('grp.org.warehouses.show.inventory.'.$name, [
+            'organisation' => $this->organisation->slug,
+            'warehouse'    => $warehouse->slug,
+            ...$record,
+            ...(str_ends_with($name, 'export') ? ['type' => 'csv'] : []),
+        ]))->getStatusCode());
+    };
+
+    expect($statuses($this->organisation)->reject(fn (int $status) => $status === 200)->all())->toBe([])
+        ->and($statuses($otherOrganisation)->reject(fn (int $status) => $status === 404)->all())->toBe([]);
+});

@@ -46,6 +46,7 @@ class IndexBatchCodes extends OrgAction
     public function inOrgStock(Organisation $organisation, Warehouse $warehouse, OrgStock $orgStock, ActionRequest $request): LengthAwarePaginator
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
         $this->orgStock = $orgStock;
 
         return $this->handle($organisation, $orgStock);
