@@ -157,6 +157,8 @@ class ShowStaffSlackChannels extends OrgAction
             ->map(fn ($members) => $members->pluck('slack_user_id')->unique()->all());
         $peopleById = SlackUser::whereIn('slack_id', $memberIds->flatten()->unique()->values())->get(['slack_id', 'display_name', 'real_name', 'name', 'user_id', 'is_bot'])->keyBy('slack_id')->toBase();
         $shownNames = SlackUser::shownNames($peopleById->values());
+        $onlyMine   = $memberIds->filter(fn (array $members) => array_diff($members, $mine) === [])->keys()->all();
+        $slackbot   = array_flip(self::slackbotDirectIds($onlyMine));
 
         $names = [];
         foreach ($channelIds as $channelId) {
@@ -167,6 +169,7 @@ class ShowStaffSlackChannels extends OrgAction
             $nameOf  = fn (SlackUser $person) => $shownNames[$person->slack_id] ?? $person->slack_id;
 
             $names[$channelId] = match (true) {
+                isset($slackbot[$channelId])                                              => 'Slackbot',
                 $others->isNotEmpty()                                                     => $others->map($nameOf)->sort()->implode(', '),
                 $unknown->contains(fn (string $slackId) => str_starts_with($slackId, 'USLACK')) => 'Slackbot',
                 $unknown->isNotEmpty()                                                    => __('Someone on Slack'),
@@ -212,13 +215,26 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * The person's own notes in Slack: a one-to-one DM whose only members are their own Slack accounts.
+     * The person's own notes in Slack: a one-to-one DM whose only members are their own Slack accounts, and not an old
+     * Slackbot DM brought over before Slackbot was recorded as its member.
      *
      * @param int[] $channelIds
      *
      * @return int[]
      */
     public static function notesToSelfIds(array $channelIds, User $viewer): array
+    {
+        $onlyMine = self::directIdsWithoutOthers($channelIds, $viewer);
+
+        return array_values(array_diff($onlyMine, self::slackbotDirectIds($onlyMine)));
+    }
+
+    /**
+     * @param int[] $channelIds
+     *
+     * @return int[]
+     */
+    private static function directIdsWithoutOthers(array $channelIds, User $viewer): array
     {
         $mine = SlackChannel::linkedSlackIds($viewer);
         if ($mine === [] || $channelIds === []) {
@@ -233,6 +249,21 @@ class ShowStaffSlackChannels extends OrgAction
             ->map(fn ($id) => (int) $id)
             ->values()
             ->all();
+    }
+
+    /**
+     * The DMs among these that Slackbot wrote in, known by their messages because the ones brought over before December 2026
+     * have no member row for Slackbot.
+     *
+     * @param int[] $channelIds
+     *
+     * @return int[]
+     */
+    private static function slackbotDirectIds(array $channelIds): array
+    {
+        return $channelIds === [] ? [] : SlackMessage::withTrashed()->whereIn('slack_channel_id', $channelIds)
+            ->where('slack_user_id', 'like', 'USLACK%')
+            ->distinct()->pluck('slack_channel_id')->map(fn ($id) => (int) $id)->all();
     }
 
     /**
@@ -270,7 +301,12 @@ class ShowStaffSlackChannels extends OrgAction
         $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
         $avatars      = $direct ? self::directAvatars($channels->modelKeys(), $user) : [];
         $directPlaces = $direct ? $channels->pluck('slack_team_id')->unique()->mapWithKeys(fn (?string $teamId) => [$teamId ?? '' => SlackWorkspace::forTeam($teamId)?->displayName()])->all() : [];
-        $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
+        $onlyMine     = $direct ? self::directIdsWithoutOthers($channels->modelKeys(), $user) : [];
+        $slackbotIds  = self::slackbotDirectIds($onlyMine);
+        $notes        = $channels->only(array_diff($onlyMine, $slackbotIds));
+        $usedNotes    = $notes->whereNotNull('last_message_at');
+        $notesIds     = array_flip(($usedNotes->isNotEmpty() ? $usedNotes : $notes)->modelKeys());
+        $buriedIds    = array_flip([...$slackbotIds, ...array_diff($notes->modelKeys(), array_keys($notesIds))]);
         $mutedIds     = array_flip($direct ? \App\Actions\Chat\Staff\StaffUnreadNumber::mutedChannelIds($user) : \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($user));
         $hiddenIds    = $direct ? $channels->filter(fn (SlackChannel $channel) => ArchiveSlackDirect::isHidden($user, $channel->id, $channel->last_message_at))->keyBy('id')->all() : [];
         $countedIds   = $public ? array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::countedPublicDeskIds($user)) : [];
@@ -294,7 +330,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'avatar'          => $avatars[$channel->id] ?? null,
                 'slack_workspace' => $direct ? $directPlaces[$channel->slack_team_id ?? ''] ?? null : null,
                 'is_notes'        => isset($notesIds[$channel->id]),
-                'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id]) || isset($hiddenIds[$channel->id])),
+                'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id]) || isset($buriedIds[$channel->id]) || isset($hiddenIds[$channel->id])),
                 'is_hidden'       => isset($hiddenIds[$channel->id]),
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,

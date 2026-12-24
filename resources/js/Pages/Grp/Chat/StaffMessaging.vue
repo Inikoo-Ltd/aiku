@@ -650,6 +650,13 @@ const jumpTargets = computed<DeskJumpTarget[]>(() => [
         unread: unreadOfConversation(conversation),
         ulid: conversation.ulid,
     })),
+    ...knownDirectChannels.value.filter((channel) => channel.is_closed && !channel.other_user_id && channel.last_message_at).map((channel) => ({
+        key: "slack-" + channel.id,
+        kind: "conversation" as const,
+        label: channel.name ?? "",
+        archived: true,
+        channelId: channel.id,
+    })),
 ])
 
 const onJump = (target: DeskJumpTarget) => {

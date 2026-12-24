@@ -1318,8 +1318,27 @@ test('DM names for the whole list come in two queries and match naming each DM o
         ->and($names[$channels[5]->id])->toBe('Someone on Slack')
         ->and($names[$channels[2]->id])->toBe('Bob, Cat Real')
         ->and($names[$channels[3]->id])->toBe('')
-        ->and($queries)->toBeLessThanOrEqual(5)
+        ->and($queries)->toBeLessThanOrEqual(6)
         ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::directName($channels[2], $this->viewer))->toBe('Bob, Cat Real');
+});
+
+test('an old Slackbot DM without its member row is named Slackbot and leaves the list, as does an empty chat with oneself beside used notes; notes in use stay', function () {
+    $alone = fn (string $suffix) => tap(SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "D{$suffix}{$this->s}", 'direct_type' => 'im', 'is_private' => true, 'is_public' => false]), fn (SlackChannel $channel) => \App\Models\Chat\SlackChannelMember::create(['slack_channel_id' => $channel->id, 'slack_user_id' => "UVIEW{$this->s}"]));
+    $write = fn (SlackChannel $channel, string $author) => \App\Models\Chat\SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => '1563430143.000100', 'slack_user_id' => $author, 'sent_at' => now()->subYears(7)]);
+    $slackbot = $alone('OLDBOT');
+    $empty    = $alone('NOTHING');
+    $notes    = $alone('NOTES');
+    $rows     = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($this->viewer, direct: true))->keyBy('id');
+    $write($slackbot, 'USLACK');
+
+    expect($rows()[$slackbot->id])->toMatchArray(['name' => 'Slackbot', 'is_notes' => false, 'is_closed' => true])
+        ->and($rows()[$empty->id])->toMatchArray(['is_notes' => true, 'is_closed' => false]);
+
+    $write($notes, "UVIEW{$this->s}");
+
+    expect($rows()[$notes->id])->toMatchArray(['is_notes' => true, 'is_closed' => false])
+        ->and($rows()[$empty->id])->toMatchArray(['is_notes' => false, 'is_closed' => true])
+        ->and($rows()[$slackbot->id]['is_closed'])->toBeTrue();
 });
 
 test('A Slack DM names the workspace of its gaps and says whose they are; a member asks a colleague to bring theirs once a day through Aiku, nobody else may ask, and a colleague who said yes drops out', function () {
