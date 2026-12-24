@@ -4381,6 +4381,47 @@ test('a thank-you is closed warmly with no model call, no products and no offer,
         ->and($titledThanks['reply'])->toBe('You are welcome! I am here whenever you need me.');
 });
 
+test('an order the customer collects is told as ready to collect, never as waiting for a courier or sent, and a delivered one keeps the courier words', function () {
+    $customer     = shoppingAssistantCustomer($this->shop);
+    $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
+    $conversation->update(['language_code' => 'en']);
+    $address = fn () => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition());
+    $order   = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, ['reference' => 'CZ-'.Str::upper(Str::random(8)), 'date' => date('Y-m-d'), 'delivery_address' => $address(), 'billing_address' => $address()]);
+    $status  = function (\App\Enums\Ordering\Order\OrderStateEnum $state, ?int $collectionAddressId) use ($order, $conversation) {
+        $order->updateQuietly(['state' => $state, 'collection_address_id' => $collectionAddressId, 'submitted_at' => '2026-12-22 09:00:00', 'dispatched_at' => $state === \App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED ? '2026-12-22 11:00:00' : null]);
+
+        return GetShoppingAssistantTools::make()->execute($conversation, 'order_status', ['reference' => $order->reference])['content'];
+    };
+
+    foreach ([\App\Enums\Ordering\Order\OrderStateEnum::PACKED, \App\Enums\Ordering\Order\OrderStateEnum::FINALISED] as $ready) {
+        $collected = $status($ready, $order->delivery_address_id);
+        $delivered = $status($ready, null);
+
+        expect($collected['state'])->toBe('packed and ready for the customer to collect from our warehouse')
+            ->and($collected['collection'])->toContain('never mention a courier')
+            ->and($delivered['state'])->toBe('packed and ready, waiting for the courier to collect it')
+            ->and($delivered)->not->toHaveKey('collection');
+    }
+
+    $released = $status(\App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, $order->delivery_address_id);
+
+    expect($released['state'])->toBe('released for collection at our warehouse: ready for the customer to collect, unless they already have')
+        ->and($released['line_shows'])->toBe('the order number, the date it was released for collection')
+        ->and($released['collection'])->toContain('never mention a courier')
+        ->and($released['note'])->not->toContain('no tracking number')
+        ->and($status(\App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, null)['state'])->toBe('dispatched');
+
+    $note = \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote::make()->action($order, ['reference' => 'DN'.Str::upper(Str::random(8)), 'email' => 'buyer@example-shop.test', 'phone' => '+44000000000', 'date' => '2026-12-22 09:00:00', 'delivery_address' => $address(), 'warehouse_id' => createWarehouse()->id]);
+    \App\Models\Dispatching\Shipment::withoutEvents(fn () => $note->shipments()->create(['group_id' => $order->group_id, 'organisation_id' => $order->organisation_id, 'tracking' => 'ZZ1', 'trackings' => ['ZZ1'], 'data' => []]));
+
+    $shipped = $status(\App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, $order->delivery_address_id);
+
+    expect($shipped['collection'])->toContain('a shipment is recorded on it too')
+        ->and($shipped['state'])->not->toContain('ready')
+        ->and(GetShoppingAssistantTools::orderStateWording($order))->toBe($shipped['state'])
+        ->and($status(\App\Enums\Ordering\Order\OrderStateEnum::DISPATCHED, null)['note'])->toContain('no tracking number');
+});
+
 test('a shop answer about the customer\'s order keeps Merlin\'s words above the order line, and the prompt neither promises a purchasing reply nor asks which language to use', function () {
     $customer     = shoppingAssistantCustomer($this->shop);
     $conversation = StartShoppingAssistantConversation::run($customer, ShoppingAssistantEntryPointEnum::COMMAND);
