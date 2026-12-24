@@ -70,7 +70,7 @@ const collapsedLabel = computed(() => [
     ...(pinnedCount.value ? [ctrans("Pinned") + ": " + pinnedCount.value] : []),
     ...(hasUnread.value ? [ctrans("Unread") + ": " + unreadCount.value] : []),
 ].join(", "))
-const isShown = computed(() => store.usesTabs && tabs.value.length > 0)
+const isShown = computed(() => store.usesTabs && (tabs.value.length > 0 || !outsideVerba.value))
 
 const DRAG_PX = 5
 const REMOVE_PX = 40
