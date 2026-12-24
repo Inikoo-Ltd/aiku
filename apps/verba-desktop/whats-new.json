@@ -1,5 +1,31 @@
 [
     {
+        "version": "0.2.40",
+        "date": "2026-12-24",
+        "title": "A cleaner left rail",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Left rail",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Icons only.",
+                        "text": "The labels under the icons are gone, so the rail is narrower and calmer."
+                    },
+                    {
+                        "lead": "Names when you need them.",
+                        "text": "Rest the mouse on an icon for a moment to see the name of its section."
+                    },
+                    {
+                        "lead": "Counts in one place.",
+                        "text": "Unread numbers and red dots sit on the same corner of every icon."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.39",
         "date": "2026-12-24",
         "title": "See your drafts, and drop files to send them",
