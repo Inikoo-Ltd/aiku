@@ -83,6 +83,15 @@ No server, database, system or library error text ever reaches the screen: not S
 - Device and call failures map the error name to a fixed sentence (`deviceProblemOf` in `src/state/calls.ts`); the raw text goes to the log.
 - Never interpolate `error.message`, `String(error)` or a server field into visible text without these checks.
 
+## Crash reports go to Sentry without anything people wrote
+
+- Uncaught window errors (`src/desktop/crashReporting.ts`) and Rust panics (`src-tauri/src/crash_reporting.rs`) go to the `verba-desktop` Sentry project. `VITE_SENTRY_DSN` is read when the app is built; when it is empty, nothing is sent.
+- A report carries the version, the system, the window and the numeric user id. Never message text, names, file names, the computer's name, the person's town (the empty `geo` stops Sentry from working it out), breadcrumbs, screenshots or replay: windows carry names in their address, and error texts quote what was being read, so everything after `?` in an address and after the first quote in a text is cut, and a link keeps only its host. Keep the two cleaners the same, and never put a name, a file name or message text in an `Error` or a panic without quotes: the cleaners cannot recognise it.
+- Errors aiku answers with (`ApiError`, `UserFacingError`, `AikuUnreachable`) are not crashes and are not sent. One window sends at most 20 reports an hour, the Rust side 10 each time Verba runs.
+- Crash reporting never stops Verba: a wrong key or a failed start only switches it off, and quitting never waits for Sentry. A Rust crash says where it happened in the `panicked_at` tag.
+- Sentry's `rustls` and `ureq` features bring in `aws-lc-rs`, which needs extra build tools on Windows. Keep `reqwest` with `rustls-no-provider` and `ring`.
+- The release workflow uploads the source maps with `SENTRY_AUTH_TOKEN`; they never ship in the app.
+
 ## People are named one way, everywhere
 
 Wherever a person is shown (a message author, a mention, a list, a call tile, a notification, a typing line, a title or tooltip), the name is, in this order:

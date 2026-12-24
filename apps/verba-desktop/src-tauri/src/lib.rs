@@ -1,3 +1,4 @@
+mod crash_reporting;
 mod downloads;
 mod popups;
 mod secrets;
@@ -240,6 +241,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    crash_reporting::start();
     tauri::Builder::default()
         .on_permission_request(|_, kind| match kind {
             PermissionKind::Microphone | PermissionKind::Camera | PermissionKind::DisplayCapture => PermissionResponse::Allow,
@@ -278,6 +280,7 @@ pub fn run() {
             unread::set_unread_count,
             was_started_hidden,
             report_problem,
+            crash_reporting::set_crash_report_user,
             popups::show_popup,
             set_tray_labels,
             share_bar::hide_share_bar,
