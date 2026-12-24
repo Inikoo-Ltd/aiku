@@ -138,6 +138,7 @@ class WorkNotification extends Notification implements ShouldQueue
                 'priority'     => 'high',
                 'notification' => ['tag' => $this->kind.':'.$this->record['id'], 'channel_id' => 'work'],
             ],
+            'apns'         => ['payload' => ['aps' => ['sound' => 'default']]],
         ];
     }
 }

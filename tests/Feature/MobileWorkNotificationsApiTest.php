@@ -690,6 +690,7 @@ test('a work notification is pushed to every device of the recipient, and a toke
                 'type_group'      => '',
             ],
             'android'      => ['priority' => 'high', 'notification' => ['tag' => "delivery_note:$note->id", 'channel_id' => 'work']],
+            'apns'         => ['payload' => ['aps' => ['sound' => 'default']]],
             'token'        => 'alive-fcm-token',
         ]);
 
