@@ -133,60 +133,6 @@ parameters:
 			path: app/Actions/Api/Retina/Dropshipping/Resource/PaymentsApiResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfolioApiResource\:\:\$customer_description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfolioApiResource\:\:\$customer_product_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfolioApiResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfolioApiResource\:\:\$item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfolioApiResource\:\:\$item_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfolioApiResource\:\:\$selling_price\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfoliosApiResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfoliosApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfoliosApiResource\:\:\$item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfoliosApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\PortfoliosApiResource\:\:\$item_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Dropshipping/Resource/PortfoliosApiResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Dropshipping\\Resource\\ProductsApiResource\:\:\$description_extra\.$#'
 			identifier: property.notFound
 			count: 1
@@ -293,60 +239,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Actions/Api/Retina/Fulfilment/Resource/PalletReturnsApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfolioApiResource\:\:\$customer_description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfolioApiResource\:\:\$customer_product_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfolioApiResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfolioApiResource\:\:\$item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfolioApiResource\:\:\$item_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfolioApiResource\:\:\$selling_price\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfolioApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfoliosApiResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfoliosApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfoliosApiResource\:\:\$item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfoliosApiResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\PortfoliosApiResource\:\:\$item_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Actions/Api/Retina/Fulfilment/Resource/PortfoliosApiResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Actions\\Api\\Retina\\Fulfilment\\Resource\\SKUOrderApiResource\:\:\$name\.$#'
@@ -1633,12 +1525,6 @@ parameters:
 			path: app/Actions/Fulfilment/PalletDelivery/UpdatePalletDeliveryTimeline.php
 
 		-
-			message: '#^Anonymous function has an unused use \$parent\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Fulfilment/PalletReturn/UI/IndexPalletReturnsInPickingSession.php
-
-		-
 			message: '#^Anonymous function has an unused use \$canEdit\.$#'
 			identifier: closure.unusedUse
 			count: 1
@@ -1655,12 +1541,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: app/Actions/Fulfilment/PalletReturn/UpdatePalletReturnDeliveryAddress.php
-
-		-
-			message: '#^Anonymous function has an unused use \$request\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Fulfilment/PalletReturnItem/UI/IndexPalletStoredItemsInReturn.php
 
 		-
 			message: '#^Called ''first'' on Laravel collection, but could have been retrieved as a query\.$#'
@@ -1847,12 +1727,6 @@ parameters:
 			identifier: arguments.count
 			count: 2
 			path: app/Actions/Helpers/Snapshot/ApplyWebsiteMenuSnapshot.php
-
-		-
-			message: '#^Instantiated class App\\Exports\\Snapshot\\SnapshotExport not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Helpers/Snapshot/ExportSnapshots.php
 
 		-
 			message: '#^Undefined variable\: \$languag$#'
@@ -2359,18 +2233,6 @@ parameters:
 			path: app/Actions/Retina/Dropshipping/CustomerSalesChannel/ImportBulkCustomerSalesChannelPortfolios.php
 
 		-
-			message: '#^Anonymous function has an unused use \$customer\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Retina/Dropshipping/DeliveryNotes/UI/IndexRetinaDropshippingPackingList.php
-
-		-
-			message: '#^Method App\\Actions\\Retina\\Dropshipping\\Orders\\IndexRetinaRecentUploadOrderTransactions\:\:handle\(\) invoked with 2 parameters, 1 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: app/Actions/Retina/Dropshipping/Orders/IndexRetinaRecentUploadOrderTransactions.php
-
-		-
 			message: '#^Method App\\Actions\\Retina\\Dropshipping\\Orders\\SubmitRetinaOrder\:\:handle\(\) invoked with 2 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 1
@@ -2465,12 +2327,6 @@ parameters:
 			identifier: closure.unusedUse
 			count: 1
 			path: app/Actions/Retina/Fulfilment/StoredItems/UI/IndexRetinaStoredItems.php
-
-		-
-			message: '#^Anonymous function has an unused use \$modelOperations\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Retina/Fulfilment/StoredItems/UI/IndexRetinaStoredItemsInPalletDelivery.php
 
 		-
 			message: '#^Access to an undefined property App\\Actions\\Retina\\Fulfilment\\StoredItemsAudit\\UI\\IndexRetinaStoredItemsAudits\:\:\$parent\.$#'
@@ -2689,18 +2545,6 @@ parameters:
 			path: app/Actions/UI/SendNotification.php
 
 		-
-			message: '#^Call to static method where\(\) on an unknown class App\\Models\\Portfolio\\PortfolioWebsite\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Announcement/UI/GetPortfolioWebsiteFromDomain.php
-
-		-
-			message: '#^Method App\\Actions\\Web\\Announcement\\UI\\GetPortfolioWebsiteFromDomain\:\:handle\(\) has invalid return type App\\Models\\Portfolio\\PortfolioWebsite\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Announcement/UI/GetPortfolioWebsiteFromDomain.php
-
-		-
 			message: '#^Anonymous function has an unused use \$parent\.$#'
 			identifier: closure.unusedUse
 			count: 1
@@ -2723,42 +2567,6 @@ parameters:
 			identifier: class.notFound
 			count: 1
 			path: app/Actions/Web/Banner/FetchBannerAnalytics.php
-
-		-
-			message: '#^Call to static method collection\(\) on an unknown class App\\Http\\Resources\\Portfolio\\BannerResource\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Banner/UI/GetLastEditedBanner.php
-
-		-
-			message: '#^Parameter \$parent of method App\\Actions\\Web\\Banner\\UI\\GetLastEditedBanner\:\:handle\(\) has invalid type App\\Models\\Portfolio\\PortfolioWebsite\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Banner/UI/GetLastEditedBanner.php
-
-		-
-			message: '#^Access to an undefined property App\\Actions\\Web\\Banner\\UI\\ShowDeletedBanner\:\:\$canRestore\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Actions/Web/Banner/UI/ShowDeletedBanner.php
-
-		-
-			message: '#^Call to static method collection\(\) on an unknown class App\\Actions\\Web\\Banner\\UI\\CustomerHistoryResource\.$#'
-			identifier: class.notFound
-			count: 2
-			path: app/Actions/Web/Banner/UI/ShowDeletedBanner.php
-
-		-
-			message: '#^Call to static method make\(\) on an unknown class App\\Actions\\Web\\Banner\\UI\\IndexCustomerHistory\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Banner/UI/ShowDeletedBanner.php
-
-		-
-			message: '#^Call to static method run\(\) on an unknown class App\\Actions\\Web\\Banner\\UI\\IndexCustomerHistory\.$#'
-			identifier: class.notFound
-			count: 2
-			path: app/Actions/Web/Banner/UI/ShowDeletedBanner.php
 
 		-
 			message: '#^Access to constant LIVE on an unknown class App\\Enums\\Portfolio\\Banner\\BannerStateEnum\.$#'
@@ -3029,12 +2837,6 @@ parameters:
 			identifier: constructor.unusedParameter
 			count: 1
 			path: app/Events/BroadcastPalletDeliveryTimeline.php
-
-		-
-			message: '#^Unsafe usage of new static\(\)\.$#'
-			identifier: new.static
-			count: 2
-			path: app/Exceptions/Api/ShopifyApiResponseException.php
 
 		-
 			message: '#^Unsafe usage of new static\(\)\.$#'
@@ -3659,24 +3461,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Accounting/MontanaInvoiceResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Accounting\\OrgPaymentProvidersResource\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Accounting/OrgPaymentProvidersResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Accounting\\OrgPaymentProvidersResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Accounting/OrgPaymentProvidersResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Accounting\\OrgPaymentProvidersResource\:\:\$state\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Accounting/OrgPaymentProvidersResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Accounting\\PaymentAccountsResource\:\:\$number_customers\.$#'
@@ -4591,18 +4375,6 @@ parameters:
 			path: app/Http/Resources/Catalogue/DepartmentResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\DepartmentWebsiteResource\:\:\$follow_master\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/DepartmentWebsiteResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\DepartmentWebsiteResource\:\:\$shop\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/Catalogue/DepartmentWebsiteResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\ExternalShop\\ProductInExternalShopResource\:\:\$state\.$#'
 			identifier: property.notFound
 			count: 1
@@ -4631,12 +4403,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Catalogue/FamiliesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\FamilyWebsiteResource\:\:\$parent\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/FamilyWebsiteResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\IrisAllReviewsResource\:\:\$contact_name\.$#'
@@ -4733,24 +4499,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Catalogue/IrisAuthenticatedProductsInWebpageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\IrisDropshippingLoggedOutProductsInWebpageResource\:\:\$url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/IrisDropshippingLoggedOutProductsInWebpageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\IrisEcomLoggedInProductsInWebpageResource\:\:\$url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/IrisEcomLoggedInProductsInWebpageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\IrisEcomLoggedOutProductsInWebpageResource\:\:\$url\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/IrisEcomLoggedOutProductsInWebpageResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\MasterProductCategoryResource\:\:\$description_extra\.$#'
@@ -4973,24 +4721,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Catalogue/ProductsWebpageResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\RentalClausesResource\:\:\$asset\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Http/Resources/Catalogue/RentalClausesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\RentalClausesResource\:\:\$asset_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/RentalClausesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\RentalClausesResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/RentalClausesResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\ReviewsResource\:\:\$created_at\.$#'
@@ -5455,18 +5185,6 @@ parameters:
 			path: app/Http/Resources/Catalogue/WorkshopDepartmentsResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\WorkshopProductsResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Catalogue/WorkshopProductsResource.php
-
-		-
-			message: '#^Call to an undefined method App\\Http\\Resources\\Catalogue\\WorkshopProductsResource\:\:contents\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Http/Resources/Catalogue/WorkshopProductsResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Catalogue\\WorkshopSubDepartmentsResource\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 2
@@ -5621,24 +5339,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Comms/SenderEmailResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dashboards\\DashboardShopSalesInGroupResource\:\:\$colour\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dashboards/DashboardShopSalesInGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dashboards\\DashboardShopSalesInGroupResource\:\:\$organisation_slug\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Dashboards/DashboardShopSalesInGroupResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dashboards\\DashboardShopSalesInOrganisationResource\:\:\$colour\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dashboards/DashboardShopSalesInOrganisationResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Dispatching\\BatchCodeResource\:\:\$orgStock\.$#'
@@ -6403,144 +6103,6 @@ parameters:
 			path: app/Http/Resources/Dropshipping/DropshippingBundlesResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$bundleable\.$#'
-			identifier: property.notFound
-			count: 10
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$exist_in_platform\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$has_valid_platform_product_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$platform_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$product_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$product_description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$product_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$product_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingJsonBundlesResource\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingJsonBundlesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$customerSalesChannel\.$#'
-			identifier: property.notFound
-			count: 7
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$customer_price\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$data\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$errors_response\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$exist_in_platform\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$has_valid_platform_product_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$item_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$platform\.$#'
-			identifier: property.notFound
-			count: 8
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$platform_possible_matches\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$platform_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\DropshippingPortfolioResource\:\:\$upload_warning\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/DropshippingPortfolioResource.php
-
-		-
 			message: '#^Array has 2 duplicate keys with value ''PF'' \("PF", "PF"\)\.$#'
 			identifier: array.duplicateKey
 			count: 1
@@ -6607,66 +6169,6 @@ parameters:
 			path: app/Http/Resources/Dropshipping/FulfilmentPortfolioResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$customerSalesChannel\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$customer_price\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$item_description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$item_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$platform\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$platform_handle\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$platform_product_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Dropshipping\\PupilPortfolioResource\:\:\$selling_price\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Dropshipping/PupilPortfolioResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\CustomerBalanceTransactionsResource\:\:\$amount\.$#'
 			identifier: property.notFound
 			count: 1
@@ -6701,36 +6203,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Fulfilment/CustomerBalanceTransactionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentCustomerNoteResource\:\:\$author\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentCustomerNoteResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentCustomerNoteResource\:\:\$datetime\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentCustomerNoteResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentCustomerNoteResource\:\:\$details_html\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentCustomerNoteResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentCustomerNoteResource\:\:\$details_text\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentCustomerNoteResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentCustomerNoteResource\:\:\$note\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentCustomerNoteResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentCustomersResource\:\:\$dropshipping\.$#'
@@ -6773,126 +6245,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionPalletReturnsGroupedResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionStoredItemItemResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionStoredItemItemResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionStoredItemItemResource\:\:\$pallet\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionStoredItemItemResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionStoredItemItemResource\:\:\$storedItem\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionStoredItemItemResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$end_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$number_items\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$number_pallet_returns\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$packing_percentage\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$picking_percentage\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$quantity_packed\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$quantity_picked\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$reference\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$start_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$state\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$user_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$user_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentPickingSessionsResource\:\:\$user_username\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentPickingSessionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentTransactionResource\:\:\$discount\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentTransactionResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentTransactionResource\:\:\$net_amount\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/FulfilmentTransactionResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\FulfilmentTransactionsResource\:\:\$code\.$#'
@@ -6941,42 +6293,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Fulfilment/FulfilmentsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\NewStoredItemDeltasInProcessForPalletResource\:\:\$audit_notes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/NewStoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\NewStoredItemDeltasInProcessForPalletResource\:\:\$audit_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/NewStoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\NewStoredItemDeltasInProcessForPalletResource\:\:\$audited_quantity\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/NewStoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\NewStoredItemDeltasInProcessForPalletResource\:\:\$delta_state\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/NewStoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\NewStoredItemDeltasInProcessForPalletResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/NewStoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\NewStoredItemDeltasInProcessForPalletResource\:\:\$stored_item_audit_delta_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Fulfilment/NewStoredItemDeltasInProcessForPalletResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PalletDeliveriesResource\:\:\$currency_code\.$#'
@@ -7073,12 +6389,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Fulfilment/PalletReturnItemsWithStoredItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PalletReturnStoredItemsResource\:\:\$pallets\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/Fulfilment/PalletReturnStoredItemsResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PalletReturnsResource\:\:\$cust_name\.$#'
@@ -7183,100 +6493,10 @@ parameters:
 			path: app/Http/Resources/Fulfilment/PalletsResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$pallet_return_reference\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$quantity_dispatched\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$quantity_ordered\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$quantity_picked\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$state\.$#'
-			identifier: property.notFound
-			count: 3
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$stored_item_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\PickingSessionPalletReturnItemsResource\:\:\$stored_item_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/PickingSessionPalletReturnItemsResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RentalsResource\:\:\$sales\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Fulfilment/RentalsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$customerClient\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$model\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$no_fulfilment_reason\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$no_fulfilment_reason_notes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$shopify_fulfilment_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$shopify_order_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingFulfilmentOrdersResources\:\:\$tiktok_order_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/RetinaDropshippingFulfilmentOrdersResources.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\RetinaDropshippingOrdersInCustomerSalesChannelResources\:\:\$has_modified\.$#'
@@ -7627,60 +6847,6 @@ parameters:
 			path: app/Http/Resources/Fulfilment/StoredItemAuditsResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$audit_notes\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$audit_type\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$audited_quantity\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$delta_state\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$pallet_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$pallet_stored_item_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessForPalletResource\:\:\$stored_item_audit_delta_id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
-			message: '#^Constant this not found\.$#'
-			identifier: constant.notFound
-			count: 1
-			path: app/Http/Resources/Fulfilment/StoredItemDeltasInProcessForPalletResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Fulfilment\\StoredItemDeltasInProcessResource\:\:\$warehouse_slug\.$#'
 			identifier: property.notFound
 			count: 1
@@ -7811,24 +6977,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: app/Http/Resources/Goods/AssetTimeSeriesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Goods\\IngredientResource\:\:\$number_master_products\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Goods/IngredientResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Goods\\IngredientResource\:\:\$number_stocks\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Goods/IngredientResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Goods\\IngredientResource\:\:\$number_trade_units\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Goods/IngredientResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Goods\\IngredientsResource\:\:\$number_master_products\.$#'
@@ -8153,12 +7301,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/HumanResources/JobPositionsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\HumanResources\\Leave\\LeaveTypeResource\:\:\$value\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/HumanResources/Leave/LeaveTypeResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\HumanResources\\LeaveResource\:\:\$approved_at\.$#'
@@ -8617,12 +7759,6 @@ parameters:
 			path: app/Http/Resources/Mail/InviteMailshotsResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Mail\\MailshotsResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Mail/MailshotsResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Mail\\MarketingMailshotsResource\:\:\$number_delivered_open_success\.$#'
 			identifier: property.notFound
 			count: 1
@@ -9043,72 +8179,6 @@ parameters:
 			path: app/Http/Resources/Masters/MasterFamiliesResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$currency_code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$customer_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$customer_slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$organisation_slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$pay_status\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$reference\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$shop_slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterFamiliesSalesResource\:\:\$total_sales\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterFamiliesSalesResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterProductCategoryTimeSeriesResource\:\:\$customers_invoiced\.$#'
 			identifier: property.notFound
 			count: 1
@@ -9167,36 +8237,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: app/Http/Resources/Masters/MasterProductCategoryTimeSeriesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterProductProductsResource\:\:\$code\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterProductProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterProductProductsResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Masters/MasterProductProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterProductProductsResource\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterProductProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterProductProductsResource\:\:\$price\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Masters/MasterProductProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Masters\\MasterProductProductsResource\:\:\$shop\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Resources/Masters/MasterProductProductsResource.php
 
 		-
 			message: '#^Access to an undefined property \$this\(App\\Http\\Resources\\Masters\\MasterProductsResource\)\:\:\$products\.$#'
@@ -9467,102 +8507,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Ordering/RetinaOrderReviewListResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_category_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_code\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_image_data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_name\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_media_data\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_message\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_rating\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_rating_a\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_rating_b\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_rating_c\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_rating_d\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_rating_e\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_review_status\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$product_slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewProductsResource\:\:\$quantity_ordered\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Ordering/RetinaOrderReviewProductsResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Ordering\\RetinaOrderReviewableResource\:\:\$reviewable_id\.$#'
@@ -9941,12 +8885,6 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Resources/Production/RawMaterialsResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Sales\\DropshippingOrderResource\:\:\$reference\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Sales/DropshippingOrderResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\SysAdmin\\Group\\GroupResource\:\:\$group\.$#'
@@ -10363,24 +9301,6 @@ parameters:
 			path: app/Http/Resources/Web/WebBlockCollectionResource.php
 
 		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebBlockHistoriesResource\:\:\$created_at\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Web/WebBlockHistoriesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebBlockHistoriesResource\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Web/WebBlockHistoriesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebBlockHistoriesResource\:\:\$layout\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Web/WebBlockHistoriesResource.php
-
-		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebBlockProductCategoryDescriptionResource\:\:\$description\.$#'
 			identifier: property.notFound
 			count: 1
@@ -10415,18 +9335,6 @@ parameters:
 			identifier: property.notFound
 			count: 2
 			path: app/Http/Resources/Web/WebpagesResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebsiteSearchResultResource\:\:\$organisation\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Web/WebsiteSearchResultResource.php
-
-		-
-			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebsiteSearchResultResource\:\:\$shop\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Resources/Web/WebsiteSearchResultResource.php
 
 		-
 			message: '#^Access to an undefined property App\\Http\\Resources\\Web\\WebsitesResource\:\:\$organisation_name\.$#'
