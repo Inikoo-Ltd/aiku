@@ -1,6 +1,7 @@
 import { t } from "../i18n"
 import { computed } from "vue"
 import type { ChatCategorySection, Conversation, SlackDesk } from "../api/types"
+import { hasDraftIn } from "./drafts"
 import { avatarColourFor, initialsOf } from "./messageText"
 import {
     allDesks,
@@ -22,6 +23,7 @@ import {
     isStarred,
     otherParticipant,
     verba,
+    verbaDmForDesk,
     type ChatTarget,
 } from "./verba"
 
@@ -36,6 +38,7 @@ export interface SidebarRow {
     unread: number
     hasNew?: boolean
     hasMention: boolean
+    hasDraft?: boolean
     isMuted: boolean
     isOnline: boolean | null
     isQuiet?: boolean
@@ -68,6 +71,7 @@ export function conversationRow(conversation: Conversation): SidebarRow {
         unread: conversation.is_muted ? 0 : badgeOf(conversation) + (pairedDesk?.unread_count ?? 0),
         hasNew: conversation.unread_count + (pairedDesk?.unread_count ?? 0) > 0,
         hasMention: conversation.has_mention,
+        hasDraft: hasDraftIn(conversation.ulid) || (!!pairedDesk && hasDraftIn(`slack-${pairedDesk.id}`) && verbaDmForDesk(pairedDesk.id)?.ulid === conversation.ulid),
         isMuted: conversation.is_muted,
         isOnline: other ? isOnline(other.id) : null,
         isQuiet: !!other && isQuiet(other.id),
@@ -92,6 +96,7 @@ function deskRow(desk: SlackDesk): SidebarRow {
         avatarUrl: coworker?.avatar?.original ?? null,
         unread: badgeOfDesk(desk),
         hasMention: !isDeskMuted(desk) && desk.unread_mentions > 0,
+        hasDraft: hasDraftIn(`slack-${desk.id}`),
         hasNew: desk.unread_count > 0,
         isMuted: isDeskMuted(desk),
         isOnline: isDirect && !desk.is_notes ? isOnline(desk.other_user_id) : null,
@@ -216,5 +221,10 @@ export const unreadBySection = computed(() => {
     })
     return counts
 })
+
+export const peopleWithDraft = computed(() => new Set([
+    ...verba.conversations.filter((conversation) => conversation.type === "dm" && !isOpsConversation(conversation) && hasDraftIn(conversation.ulid)).map((conversation) => otherParticipant(conversation)?.id),
+    ...(verba.desks?.slack_direct_channels ?? []).filter((desk) => hasDraftIn(`slack-${desk.id}`)).map((desk) => desk.other_user_id),
+]))
 
 export const alertsFeed = computed(() => verba.conversations.find((conversation) => conversation.is_alerts_feed) ?? null)

@@ -13,7 +13,7 @@ import { asksAboutEveryone, firstProblemOf, polishText, scheduleMessage, schedul
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { allDesks, activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, slackChannelForSending, slackTextOf, verba, personName } from "../state/verba"
+import { allDesks, activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, slackChannelForSending, slackTextOf, verba, verbaDmForDesk, directDeskOf, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
@@ -26,7 +26,7 @@ import LinkDialog from "./LinkDialog.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
 import { localeTag, t, tp } from "../i18n"
-import { areDraftsLoaded, draftTextOf, dropHeldVoice, heldFiles, heldVoices, holdFiles, holdVoice, keepDraftText, withoutSent } from "../state/drafts"
+import { areDraftsLoaded, draftTextOf, dropHeldVoice, heldFiles, heldVoices, holdFiles, holdVoice, keepDraftText, moveDraftText, withoutSent } from "../state/drafts"
 import { devicePreferences } from "../desktop/desktop"
 import VoicePlayer from "./VoicePlayer.vue"
 
@@ -196,6 +196,14 @@ const lengthText = computed(() => {
         : t(":count of :max characters. Longer messages cannot be sent.", replacements)
 })
 
+function keptDraftOf(key: string) {
+    const desk = isVerba.value ? directDeskOf(activeConversation.value) : undefined
+    if (desk && verbaDmForDesk(desk.id)?.ulid === key) {
+        moveDraftText(`slack-${desk.id}`, key)
+    }
+    return draftTextOf(key)
+}
+
 watch(targetKey, (key, previousKey) => {
     if (recorder.value && previousKey) {
         holdRecordingFor = previousKey
@@ -205,13 +213,13 @@ watch(targetKey, (key, previousKey) => {
         keepDraftText(previousKey, draft.value)
         holdFiles(previousKey, files.value)
     }
-    draft.value = draftTextOf(key)
+    draft.value = keptDraftOf(key)
     files.value = heldFiles.get(key) ?? []
     problem.value = null
     openPanel.value = null
 })
 
-draft.value = draftTextOf(targetKey.value)
+draft.value = keptDraftOf(targetKey.value)
 files.value = heldFiles.get(targetKey.value) ?? []
 
 watch(draft, (text) => {
@@ -223,7 +231,7 @@ watch(draft, (text) => {
 }, { flush: "sync" })
 watch(areDraftsLoaded, () => {
     if (!draft.value) {
-        draft.value = draftTextOf(targetKey.value)
+        draft.value = keptDraftOf(targetKey.value)
     }
 })
 let isGone = false

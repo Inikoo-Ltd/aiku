@@ -9,6 +9,10 @@ import { zoomLevel } from "./zoom"
 
 export const isMac = navigator.userAgent.includes("Mac")
 
+const MAC_KEYS: Record<string, string> = { Ctrl: "⌘", Alt: "⌥" }
+
+export const keyName = (key: string) => (isMac ? MAC_KEYS[key] ?? key : key)
+
 export const isFullscreen = ref(false)
 
 const MAC_BUTTONS_WIDTH = 80

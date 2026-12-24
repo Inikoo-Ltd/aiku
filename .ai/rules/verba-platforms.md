@@ -165,6 +165,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Add someone to My team or take them out | Verba Desktop | None recorded |
 | Send a video to a Verba chat in pieces, so one close to 100 MB can fail | Verba Desktop | None recorded |
 | Remove a member, choose who may invite, change a V·Desk's photo | Android | None recorded |
+| A pencil on a chat with unsent text (Verba Desktop has it on every chat and on Home's people; the web only on V·Desks) | Web (Verbs, V·Ops), Android, iOS | None recorded. Found 23 Dec 2026 (INI-650) |
 | Custom emoji show as `:name:` | Android, iOS | None recorded |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
 | Call quality figures (C22): the ping goes without them, so these people have no delay or loss in Verba stats | Android, iOS | Built for the web only (27 Nov 2026), then Verba Desktop. INI-786. Found 23 Dec 2026 |

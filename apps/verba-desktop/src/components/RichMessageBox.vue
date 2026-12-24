@@ -171,7 +171,12 @@ function linkRange(from: number, to: number, label: string, href: string) {
 const isInStructure = () => !!editor.value && (editor.value.isActive("codeBlock") || editor.value.isActive("listItem"))
 const isActive = (format: BoxFormat) => !!editor.value?.isActive(format)
 
-defineExpose({ focus: () => editor.value?.commands.focus(), selection, linkRange, textBeforeCaret, replaceBeforeCaret, replaceBeforeCaretWithMention, insertText, toggle, isInStructure, isActive })
+function focus() {
+    editor.value?.view.focus()
+    editor.value?.commands.focus()
+}
+
+defineExpose({ focus, selection, linkRange, textBeforeCaret, replaceBeforeCaret, replaceBeforeCaretWithMention, insertText, toggle, isInStructure, isActive })
 </script>
 
 <template>
