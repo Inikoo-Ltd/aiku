@@ -11,6 +11,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\DevOps\StaffApps\RecordStaffAppDevice;
 use App\Http\Middleware\SetMobileApiLocale;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -67,6 +68,35 @@ test('mobile app version gives each platform the versions and update link from t
             'update_url'           => null,
         ],
     ]]);
+});
+
+test('mobile app version gives Pika, Hiru and Verba their own versions and link, and the shared ones for what an app was not given', function () {
+    expect(array_keys(config('app.mobile_versions.android.apps')))->toBe(RecordStaffAppDevice::APPS)
+        ->and(array_keys(config('app.mobile_versions.ios.apps')))->toBe(RecordStaffAppDevice::APPS);
+
+    config(['app.mobile_versions' => [
+        'android' => [
+            'minimum_version_code' => 3,
+            'latest_version_code'  => 5,
+            'latest_version_name'  => '1.2.0',
+            'update_url'           => 'https://example.com/shared',
+            'apps'                 => [
+                'pika'  => ['minimum_version_code' => null, 'latest_version_code' => null, 'latest_version_name' => null, 'update_url' => null],
+                'hiru'  => ['minimum_version_code' => '7', 'latest_version_code' => 9, 'latest_version_name' => '2.0.0', 'update_url' => 'https://example.com/hiru'],
+                'verba' => ['minimum_version_code' => null, 'latest_version_code' => 6, 'latest_version_name' => '', 'update_url' => null],
+            ],
+        ],
+    ]]);
+    $shared  = ['minimum_version_code' => 3, 'latest_version_code' => 5, 'latest_version_name' => '1.2.0', 'update_url' => 'https://example.com/shared'];
+    $answer  = fn (?string $app) => getMobileAppVersion(['X-Aiku-App-Key' => 'mobile-test-key', ...($app === null ? [] : [RecordStaffAppDevice::APP_HEADER => $app])])->assertOk();
+    $android = fn (?string $app) => $answer($app)->json('data.android');
+
+    expect($android(null))->toBe($shared)
+        ->and($android('pika'))->toBe($shared)
+        ->and($android('apps'))->toBe($shared)
+        ->and($android(' Hiru '))->toBe(['minimum_version_code' => 7, 'latest_version_code' => 9, 'latest_version_name' => '2.0.0', 'update_url' => 'https://example.com/hiru'])
+        ->and($android('verba'))->toBe([...$shared, 'latest_version_code' => 6])
+        ->and($answer('hiru')->json('data.ios'))->toBe(['minimum_version_code' => 1, 'latest_version_code' => 1, 'latest_version_name' => '0.1.0', 'update_url' => null]);
 });
 
 test('mobile app version falls back to the defaults for missing or unusable config instead of failing', function (mixed $mobileVersions) {

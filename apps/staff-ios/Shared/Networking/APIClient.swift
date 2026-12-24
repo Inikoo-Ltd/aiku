@@ -116,6 +116,9 @@ final class APIClient: Sendable {
             request.setValue(APIClientIdentity.platform, forHTTPHeaderField: APIClientIdentity.platformHeader)
             request.setValue(clientIdentity.appVersion, forHTTPHeaderField: APIClientIdentity.appVersionHeader)
         }
+        if let app = AikuStaffApp.current {
+            request.setValue(app.rawValue, forHTTPHeaderField: APIClientIdentity.appHeader)
+        }
         for (field, value) in endpoint.headers {
             request.setValue(value, forHTTPHeaderField: field)
         }
@@ -201,6 +204,7 @@ struct APIClientIdentity: Sendable {
     static let deviceHeader = "X-Aiku-Device"
     static let platformHeader = "X-Aiku-Platform"
     static let appVersionHeader = "X-Aiku-App-Version"
+    static let appHeader = "X-Aiku-App"
     static let platform = "ios"
 
     static let current: APIClientIdentity = {

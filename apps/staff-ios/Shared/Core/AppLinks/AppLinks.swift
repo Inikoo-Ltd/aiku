@@ -8,6 +8,11 @@ enum AikuStaffApp: String, CaseIterable, Sendable {
     static let bundlePrefix = "io.aiku."
     static let debugSuffix = ".dev"
     static let isDebugBuild = AikuStaffApp.isDebug(bundleIdentifier: Bundle.main.bundleIdentifier)
+    static let current = AikuStaffApp.of(bundleIdentifier: Bundle.main.bundleIdentifier)
+
+    static func of(bundleIdentifier: String?) -> AikuStaffApp? {
+        allCases.first { bundleIdentifier == $0.scheme(isDebug: false) || bundleIdentifier == $0.scheme(isDebug: true) }
+    }
 
     static func isDebug(bundleIdentifier: String?) -> Bool {
         bundleIdentifier?.hasSuffix(debugSuffix) == true

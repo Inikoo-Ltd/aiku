@@ -119,7 +119,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
     )
 
     private val appIdentity: Map<String, String> = mapOf(
-        "X-Aiku-App" to "pika",
+        "X-Aiku-App" to app.key,
         "X-Aiku-Os" to "Android ${Build.VERSION.RELEASE.orEmpty()}".trim(),
     )
 

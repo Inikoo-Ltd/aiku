@@ -325,12 +325,24 @@ return [
             'latest_version_code'  => env('MOBILE_ANDROID_LATEST_VERSION_CODE', 1),
             'latest_version_name'  => env('MOBILE_ANDROID_LATEST_VERSION_NAME', '0.1.0'),
             'update_url'           => env('MOBILE_ANDROID_UPDATE_URL'),
+            'apps'                 => array_map(fn (string $app) => [
+                'minimum_version_code' => env('MOBILE_ANDROID_'.$app.'_MIN_VERSION_CODE'),
+                'latest_version_code'  => env('MOBILE_ANDROID_'.$app.'_LATEST_VERSION_CODE'),
+                'latest_version_name'  => env('MOBILE_ANDROID_'.$app.'_LATEST_VERSION_NAME'),
+                'update_url'           => env('MOBILE_ANDROID_'.$app.'_UPDATE_URL'),
+            ], ['pika' => 'PIKA', 'hiru' => 'HIRU', 'verba' => 'VERBA']),
         ],
         'ios'     => [
             'minimum_version_code' => env('MOBILE_IOS_MIN_VERSION_CODE', 1),
             'latest_version_code'  => env('MOBILE_IOS_LATEST_VERSION_CODE', 1),
             'latest_version_name'  => env('MOBILE_IOS_LATEST_VERSION_NAME', '0.1.0'),
             'update_url'           => env('MOBILE_IOS_UPDATE_URL'),
+            'apps'                 => array_map(fn (string $app) => [
+                'minimum_version_code' => env('MOBILE_IOS_'.$app.'_MIN_VERSION_CODE'),
+                'latest_version_code'  => env('MOBILE_IOS_'.$app.'_LATEST_VERSION_CODE'),
+                'latest_version_name'  => env('MOBILE_IOS_'.$app.'_LATEST_VERSION_NAME'),
+                'update_url'           => env('MOBILE_IOS_'.$app.'_UPDATE_URL'),
+            ], ['pika' => 'PIKA', 'hiru' => 'HIRU', 'verba' => 'VERBA']),
         ],
     ],
 
