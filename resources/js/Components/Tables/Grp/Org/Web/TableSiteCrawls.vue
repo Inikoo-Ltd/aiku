@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { computed } from "vue"
 import { Link } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Table from "@/Components/Table/Table.vue"
@@ -38,20 +39,20 @@ defineProps<{
 
 const locale = useLocaleStore()
 
-const finishReasons: Record<string, { label: string, class: string }> = {
+const finishReasons = computed<Record<string, { label: string, class: string }>>(() => ({
     completed: { label: ctrans("Completed"), class: "bg-green-50 text-green-700" },
     max_pages_reached: { label: ctrans("URL limit reached"), class: "bg-gray-100 text-gray-700" },
     interrupted: { label: ctrans("Stopped"), class: "bg-amber-50 text-amber-800" },
     failed: { label: ctrans("Failed"), class: "bg-red-50 text-red-700" },
-}
+}))
 
-const triggers: Record<string, string> = {
+const triggers = computed<Record<string, string>>(() => ({
     command: ctrans("Automatic"),
     user: "-",
     schedule: ctrans("Scheduled"),
     deployment: ctrans("After a deploy"),
     website_update: ctrans("After a website change"),
-}
+}))
 
 const healthClass = (score: number | null) => {
     if (score === null) {

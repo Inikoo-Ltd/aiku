@@ -58,17 +58,17 @@ const hovered = ref<{ node: GraphNode, x: number, y: number } | null>(null)
 
 const toggleClass = "[&.p-toggleswitch-checked_.p-toggleswitch-slider]:!bg-[var(--app-accent)]"
 
-const depthSteps = [
+const depthSteps = computed(() => [
     { label: ctrans("Home"), fill: "var(--app-accent-deep)" },
     { label: ctrans("1 click"), fill: "var(--app-accent)" },
     { label: ctrans("2 clicks"), fill: "color-mix(in srgb, var(--app-accent) 70%, white)" },
     { label: ctrans("3 clicks"), fill: "color-mix(in srgb, var(--app-accent) 48%, white)" },
     { label: ctrans("4+ clicks"), fill: "color-mix(in srgb, var(--app-accent) 30%, white)" },
-]
+])
 
 const unreachedFill = "#9ca3af"
 
-const depthFill = (depth: number | null) => depth === null ? unreachedFill : depthSteps[Math.min(depth, depthSteps.length - 1)].fill
+const depthFill = (depth: number | null) => depth === null ? unreachedFill : depthSteps.value[Math.min(depth, depthSteps.value.length - 1)].fill
 
 const radius = (node: GraphNode) => Math.min(18, 4 + Math.sqrt(node.inlinks) * 1.1)
 

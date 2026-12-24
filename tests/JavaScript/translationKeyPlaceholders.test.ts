@@ -29,6 +29,25 @@ test("no live ctrans call builds its key from an interpolated template literal",
 	assert.deepEqual(offenders, [])
 })
 
+test("the SEO pages never fill a label constant before the language file is loaded", () => {
+	const web = join(root, "resources", "js", "Pages", "Grp", "Org", "Web")
+	const tables = join(root, "resources", "js", "Components", "Tables", "Grp", "Org", "Web")
+	const files = [
+		...filesUnder(join(root, "resources", "js", "Components", "Seo")),
+		...filesUnder(join(web, "Crawler")),
+		...filesUnder(web).filter((path) => /\/Seo\w+\.vue$/.test(path)),
+		...filesUnder(tables).filter((path) => /\/Table(Seo|SiteCrawl|Webpages|WebsiteConversion|SearchConsole)\w*\.vue$/.test(path)),
+	]
+	const offenders = files.flatMap((path) =>
+		[...readFileSync(path, "utf8").matchAll(/^const (\w+)[^\n]*? = (?:[[{](?:[^\n]*[\]}]$|[\s\S]*?^[\]}])|\w+Labels\(\)$)/gm)]
+			.filter(([statement]) => /ctrans(?:Choice)?\(|Labels\(\)$/.test(statement))
+			.map(([, name]) => `${path}: ${name}`)
+	)
+
+	assert.ok(files.length > 50)
+	assert.deepEqual(offenders, [])
+})
+
 test("the update-dimensions confirmation is looked up by a :count key in every language that translates it", () => {
 	const translated = languageFiles.filter((name) => {
 		const strings = JSON.parse(readFileSync(join(langDirectory, name), "utf8"))

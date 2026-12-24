@@ -55,13 +55,13 @@ const locale = useLocaleStore()
 
 const usd = (value: number) => value > 0 && value < 0.005 ? "< " + locale.currencyFormat("USD", 0.01) : String(locale.currencyFormat("USD", value))
 
-const providerLabels: Record<string, string> = {
+const providerLabels = computed<Record<string, string>>(() => ({
     dataforseo: "DataForSEO",
     openrouter: ctrans("AI gateway (OpenRouter)"),
     openai: ctrans("AI gateway (OpenAI)"),
     google_search_console: ctrans("Google Search Console (free)"),
     google_ads_keyword_planner: ctrans("Google Ads Keyword Planner (free, no longer used)"),
-}
+}))
 
 const monthLabel = (month: string) => useFormatTime(month, { formatTime: "MMMM yyyy" })
 

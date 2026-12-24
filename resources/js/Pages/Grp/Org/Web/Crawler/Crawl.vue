@@ -116,12 +116,12 @@ const severityText: Record<Severity, string> = {
 
 const severityRank: Record<Severity, number> = { error: 1, warning: 2, notice: 3 }
 
-const finishReasons: Record<string, string> = {
+const finishReasons = computed<Record<string, string>>(() => ({
     completed: ctrans("Completed"),
     max_pages_reached: ctrans("Stopped at the URL limit"),
     interrupted: ctrans("Stopped"),
     failed: ctrans("Failed"),
-}
+}))
 
 const selectedUrlHash = ref<string | null>(null)
 const isShowingHowToFix = ref(false)
@@ -199,11 +199,11 @@ const reportMenu = ref<InstanceType<typeof Menu> | null>(null)
 
 const downloadReport = (report: string) => window.location.assign(route(props.routes.report.name, { ...(props.routes.report.parameters as object), report }))
 
-const reportItems = [
+const reportItems = computed(() => [
     { label: ctrans("Issues overview"), command: () => downloadReport("issues_overview") },
     { label: ctrans("Redirect chains"), command: () => downloadReport("redirect_chains") },
     { label: ctrans("Canonical chains"), command: () => downloadReport("canonical_chains") },
-]
+])
 
 const { start: startPolling, stop: stopPolling } = usePoll(5000, { only: ["crawl", "tabs", "data"] }, { autoStart: false })
 

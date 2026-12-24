@@ -4,6 +4,7 @@
   -->
 
 <script setup lang="ts">
+import { computed } from "vue"
 import Tag from "primevue/tag"
 import Table from "@/Components/Table/Table.vue"
 import SeoBacklinkFilters from "@/Components/Seo/SeoBacklinkFilters.vue"
@@ -38,12 +39,12 @@ defineProps<{
     tab: string
 }>()
 
-const statuses = [
+const statuses = computed(() => [
     { value: "live", label: ctrans("Linking now") },
     { value: "new", label: ctrans("New, last 30 days") },
     { value: "lost", label: ctrans("Lost, last 30 days") },
     { value: "broken", label: ctrans("Broken") },
-]
+])
 </script>
 
 <template>

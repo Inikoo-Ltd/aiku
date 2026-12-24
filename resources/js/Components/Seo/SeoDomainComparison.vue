@@ -55,12 +55,12 @@ const locale = useLocaleStore()
 
 const number = (value: number | null) => value === null ? "-" : locale.number(Math.round(value))
 
-const intentLabels: Record<string, string> = {
+const intentLabels = computed<Record<string, string>>(() => ({
     informational: ctrans("Informational"),
     navigational: ctrans("Navigational"),
     commercial: ctrans("Commercial"),
     transactional: ctrans("Transactional"),
-}
+}))
 
 const yearChange = (row: DomainRow) => {
     if (row.search_traffic === null || !row.search_traffic_year_ago) {

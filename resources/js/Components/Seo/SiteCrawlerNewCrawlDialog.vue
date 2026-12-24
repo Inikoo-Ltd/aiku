@@ -114,27 +114,27 @@ const otherErrors = computed(() => Object.entries(errors.value)
     .filter(([key]) => !["website", "name", "max_pages", "max_depth", "concurrency", "mode"].includes(key) && !key.startsWith("include") && !key.startsWith("exclude") && !key.startsWith("urls") && !key.startsWith("custom_search.") && !key.startsWith("extractions."))
     .map(([, message]) => message))
 
-const searchModeOptions = [
+const searchModeOptions = computed(() => [
     { label: ctrans("Contains"), value: "contains" },
     { label: ctrans("Does not contain"), value: "not_contains" },
-]
+])
 
-const searchTypeOptions = [
+const searchTypeOptions = computed(() => [
     { label: ctrans("Text"), value: "text" },
     { label: ctrans("Regex"), value: "regex" },
-]
+])
 
-const extractionTypeOptions = [
+const extractionTypeOptions = computed(() => [
     { label: "CSS", value: "css" },
     { label: "XPath", value: "xpath" },
     { label: ctrans("Regex"), value: "regex" },
-]
+])
 
-const extractionOutputOptions = [
+const extractionOutputOptions = computed(() => [
     { label: ctrans("Text"), value: "text" },
     { label: "HTML", value: "html" },
     { label: ctrans("Attribute"), value: "attribute" },
-]
+])
 
 const addSearch = () => customSearches.value.push({ name: "", mode: "contains", type: "text", value: "" })
 
@@ -146,10 +146,10 @@ const itemErrors = (field: "custom_search" | "extractions", index: number) => Ob
     .filter(([key]) => key.startsWith(`${field}.${index}.`))
     .map(([, message]) => message)
 
-const modeOptions = [
+const modeOptions = computed(() => [
     { label: ctrans("Spider"), value: "spider" as const },
     { label: ctrans("List"), value: "list" as const },
-]
+])
 
 const isListMode = computed(() => mode.value === "list")
 

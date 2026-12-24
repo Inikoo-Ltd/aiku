@@ -38,7 +38,7 @@ export const formatCoreWebVital = (metric: CoreWebVital, value: number | null | 
 }
 
 export const ratingStyles: Record<CoreWebVitalRating, { dot: string, text: string, label: string }> = {
-    good: { dot: "bg-green-600", text: "text-green-800", label: ctrans("Good") },
-    needs_improvement: { dot: "bg-amber-500", text: "text-amber-800", label: ctrans("Needs improvement") },
-    poor: { dot: "bg-red-600", text: "text-red-800", label: ctrans("Poor") },
+    good: { dot: "bg-green-600", text: "text-green-800", get label() { return ctrans("Good") } },
+    needs_improvement: { dot: "bg-amber-500", text: "text-amber-800", get label() { return ctrans("Needs improvement") } },
+    poor: { dot: "bg-red-600", text: "text-red-800", get label() { return ctrans("Poor") } },
 }

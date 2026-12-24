@@ -131,17 +131,17 @@ const selectedCustomerId = ref<number | null>(null)
 const selectedType = ref<ConversionType>("add_to_basket")
 const isDetailOpen = ref(false)
 
-const headers: Record<ConversionType, string> = {
+const headers = computed<Record<ConversionType, string>>(() => ({
     add_to_basket: ctrans("Added to the basket"),
     checkout: ctrans("Checkouts"),
     purchase: ctrans("Purchases"),
-}
+}))
 
-const tooltips: Record<ConversionType, string> = {
+const tooltips = computed<Record<ConversionType, string>>(() => ({
     add_to_basket: ctrans("See what this customer added to the basket"),
     checkout: ctrans("See each checkout this customer opened and the products in the order"),
     purchase: ctrans("See each order this customer submitted and its products"),
-}
+}))
 
 const detail = computed(() => {
     const conversion = page.props.conversion_detail as ConversionDetail | null | undefined

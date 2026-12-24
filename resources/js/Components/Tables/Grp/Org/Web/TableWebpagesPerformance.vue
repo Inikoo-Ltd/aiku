@@ -116,13 +116,13 @@ const positionChange = (webpage: WebpagePerformanceRow) => {
 
 const trendParam = computed(() => `${props.tab}_filter[trend]`)
 
-const trendOptions = [
+const trendOptions = computed(() => [
     { value: "all", label: ctrans("All") },
     { value: "growing", label: ctrans("Growing") },
     { value: "dropping", label: ctrans("Dropping") },
     { value: "new", label: ctrans("New") },
     { value: "lost", label: ctrans("Lost") },
-]
+])
 
 const trendSorts: Record<string, string | null> = {
     all: null,

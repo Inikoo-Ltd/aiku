@@ -24,21 +24,21 @@ type SpeedSource = "crux" | "visitors"
 
 const speedSource = ref<SpeedSource>(props.summary?.crux ? "crux" : "visitors")
 
-const speedSourceOptions = [
+const speedSourceOptions = computed(() => [
     { label: ctrans("Google"), value: "crux" },
     { label: ctrans("Our visitors"), value: "visitors" },
-]
+])
 
-const speedDevices = [
+const speedDevices = computed(() => [
     { key: "phone" as const, label: ctrans("Mobile") },
     { key: "desktop" as const, label: ctrans("Desktop") },
-]
+])
 
-const speedMetrics: Array<{ key: CoreWebVital, label: string, description: string }> = [
+const speedMetrics = computed<Array<{ key: CoreWebVital, label: string, description: string }>>(() => [
     { key: "lcp", label: "LCP", description: ctrans("Largest Contentful Paint: how long until the main content shows. Good is 2.5 s or less") },
     { key: "inp", label: "INP", description: ctrans("Interaction to Next Paint: how fast the page reacts to a tap or click. Good is 200 ms or less") },
     { key: "cls", label: "CLS", description: ctrans("Cumulative Layout Shift: how much the page jumps while loading. Good is 0.1 or less") },
-]
+])
 
 const speedData = computed(() => props.summary?.[speedSource.value] ?? null)
 
@@ -61,7 +61,7 @@ const deviceVerdict = (vitals: DeviceVitals) => {
         return null
     }
 
-    const ratings = speedMetrics.map((metric) => coreWebVitalRating(metric.key, vitals[metric.key])).filter((rating) => rating !== null)
+    const ratings = speedMetrics.value.map((metric) => coreWebVitalRating(metric.key, vitals[metric.key])).filter((rating) => rating !== null)
 
     if (!ratings.length) {
         return null

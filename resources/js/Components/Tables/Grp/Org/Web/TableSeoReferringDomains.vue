@@ -4,6 +4,7 @@
   -->
 
 <script setup lang="ts">
+import { computed } from "vue"
 import Tag from "primevue/tag"
 import Table from "@/Components/Table/Table.vue"
 import SeoBacklinkFilters from "@/Components/Seo/SeoBacklinkFilters.vue"
@@ -36,11 +37,11 @@ defineProps<{
 
 const locale = useLocaleStore()
 
-const statuses = [
+const statuses = computed(() => [
     { value: "live", label: ctrans("Linking now") },
     { value: "new", label: ctrans("New this week") },
     { value: "lost", label: ctrans("Lost") },
-]
+])
 </script>
 
 <template>

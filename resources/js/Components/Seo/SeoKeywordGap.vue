@@ -51,14 +51,14 @@ const props = defineProps<{
 
 const locale = useLocaleStore()
 
-const groupLabels: Record<string, { label: string, hint: string }> = {
+const groupLabels = computed<Record<string, { label: string, hint: string }>>(() => ({
     missing: { label: ctrans("Missing"), hint: ctrans("Every other domain ranks for it and we do not") },
     untapped: { label: ctrans("Untapped"), hint: ctrans("At least one other domain ranks for it and we do not") },
     weak: { label: ctrans("Weak"), hint: ctrans("Every domain ranks for it and we are the lowest") },
     strong: { label: ctrans("Strong"), hint: ctrans("We rank higher than every other domain that ranks") },
     shared: { label: ctrans("Shared"), hint: ctrans("Every domain ranks for it") },
     unique: { label: ctrans("Unique"), hint: ctrans("Only we rank for it") },
-}
+}))
 
 const group = ref("missing")
 const intent = ref<string | null>(null)
@@ -67,29 +67,29 @@ const firstRow = ref(0)
 
 watch([group, intent, bestPosition], () => firstRow.value = 0)
 
-const groupOptions = computed(() => Object.entries(groupLabels).map(([value, { label }]) => ({
+const groupOptions = computed(() => Object.entries(groupLabels.value).map(([value, { label }]) => ({
     value,
     label: `${label} (${locale.number(props.data?.result?.counts[value] ?? 0)})`,
 })))
 
-const intentLabels: Record<string, string> = {
+const intentLabels = computed<Record<string, string>>(() => ({
     informational: ctrans("Informational"),
     navigational: ctrans("Navigational"),
     commercial: ctrans("Commercial"),
     transactional: ctrans("Transactional"),
-}
+}))
 
-const intentOptions = [
+const intentOptions = computed(() => [
     { value: null, label: ctrans("Every intent") },
-    ...Object.entries(intentLabels).map(([value, label]) => ({ value, label })),
-]
+    ...Object.entries(intentLabels.value).map(([value, label]) => ({ value, label })),
+])
 
-const positionOptions = [
+const positionOptions = computed(() => [
     { value: null, label: ctrans("Any position") },
     { value: 3, label: ctrans("Someone in the top 3") },
     { value: 10, label: ctrans("Someone in the top 10") },
     { value: 20, label: ctrans("Someone in the top 20") },
-]
+])
 
 const ourDomain = computed(() => props.data?.result?.domains[0] ?? "")
 
