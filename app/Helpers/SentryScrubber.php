@@ -29,10 +29,13 @@ class SentryScrubber
     public static function beforeSend(Event $event): Event
     {
         $request = $event->getRequest();
-        if (!preg_match('#/(vx|json/writing-quality)(/|\?|$)#', (string) ($request['url'] ?? ''))) {
+        if (!preg_match('#/(vx|json/writing-quality|api/mobile/verba|api/mobile/chat)(/|\?|$)#', (string) ($request['url'] ?? ''))) {
             return $event;
         }
         unset($request['data']);
+        if (isset($request['headers'])) {
+            $request['headers'] = array_filter($request['headers'], fn ($name) => strtolower((string) $name) !== 'x-notes-proof', ARRAY_FILTER_USE_KEY);
+        }
         $event->setRequest($request);
 
         $stacktraces = [$event->getStacktrace(), ...array_map(fn ($exception) => $exception->getStacktrace(), $event->getExceptions())];

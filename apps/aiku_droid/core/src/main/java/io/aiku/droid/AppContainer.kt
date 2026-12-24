@@ -2,6 +2,13 @@ package io.aiku.droid
 
 import io.aiku.droid.data.live.LiveUpdates
 import android.content.Context
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.distinctUntilChanged
+import io.aiku.droid.ui.verba.NoteClipboard
+import io.aiku.droid.data.notes.OkHttpNotesApi
+import io.aiku.droid.data.notes.NotesController
+import io.aiku.droid.data.notes.DeviceNoteKeyVault
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
@@ -230,6 +237,19 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         scope = applicationScope,
     )
 
+    val verbaNotes by lazy {
+        NotesController(
+            api = OkHttpNotesApi(mobileApi),
+            vault = DeviceNoteKeyVault(context.applicationContext),
+            token = { sessions.session.value?.token },
+            onSessionExpired = sessions::end,
+            scope = applicationScope,
+            clock = SystemClock::elapsedRealtime,
+        )
+    }
+
+    val noteClipboard by lazy { NoteClipboard(context.applicationContext, applicationScope) }
+
     val liveUpdates = LiveUpdates(
         client = AikuHttpClient.create(
             apiBaseUrl = BuildConfig.AIKU_API_BASE_URL,
@@ -346,6 +366,9 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         }
         verbaDrafts.start()
         verbaPersonData.start()
+        if (app.hasVerba) {
+            applicationScope.launch { sessions.session.map { it?.userId }.distinctUntilChanged().collect(verbaNotes::belongTo) }
+        }
         accountLanguage.start()
         screenCache.start(applicationScope)
         liveUpdates.start()

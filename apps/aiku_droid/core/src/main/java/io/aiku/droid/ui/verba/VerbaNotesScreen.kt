@@ -1,0 +1,293 @@
+package io.aiku.droid.ui.verba
+
+import androidx.activity.compose.BackHandler
+import io.aiku.droid.ui.components.ConfirmDialog
+import androidx.compose.ui.semantics.Role
+import io.aiku.droid.data.notes.NotesResult
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.aiku.droid.R
+import io.aiku.droid.data.live.LiveChannelNames
+import io.aiku.droid.data.notes.NoteItem
+import io.aiku.droid.data.notes.NoteSecret
+import io.aiku.droid.data.notes.NoteText
+import io.aiku.droid.data.notes.NotesController
+import io.aiku.droid.data.notes.NotesState
+import io.aiku.droid.data.notes.isSecretNote
+import io.aiku.droid.data.notes.noteText
+import io.aiku.droid.data.notes.noteTitle
+import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.AppHeader
+import io.aiku.droid.ui.components.AppScreen
+import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.HeaderIconButton
+import io.aiku.droid.ui.components.RowDivider
+import io.aiku.droid.ui.components.SearchField
+import io.aiku.droid.ui.live.LiveEventEffect
+import io.aiku.droid.ui.live.LiveReconnectEffect
+import io.aiku.droid.ui.navigation.LocalStaff
+import io.aiku.droid.ui.navigation.MainTab
+import io.aiku.droid.ui.theme.LocalAikuColors
+import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
+import java.time.OffsetDateTime
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@Serializable data object VerbaNotesRoute
+
+internal sealed interface NotesFlow {
+    data class Setup(val isReset: Boolean) : NotesFlow
+    data class ChangePassphrase(val secret: NoteSecret? = null) : NotesFlow
+    data object StartOver : NotesFlow
+}
+
+@Composable
+fun VerbaNotesScreen(notes: NotesController, clipboard: NoteClipboard) {
+    SecureNotesWindow()
+    val state by notes.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    val staff = LocalStaff.current
+    val confirm = rememberDeviceConfirm(notes)
+
+    LifecycleResumeEffect(notes) {
+        notes.checkIdle()
+        notes.touch()
+        scope.launch { notes.load() }
+        onPauseOrDispose {}
+    }
+    LiveEventEffect(channel = LiveChannelNames.personal(staff.userId), event = LIVE_STAFF_NOTES) { event -> scope.launch { notes.onLive(event.data) } }
+    LiveReconnectEffect { scope.launch { notes.refresh() } }
+    LaunchedEffect(state.canOfferToKeep) {
+        if (state.canOfferToKeep) {
+            val cipher = notes.keepCipher()
+            if (cipher == null) {
+                notes.declineToKeep()
+            } else {
+                confirm(cipher) { confirmed -> if (confirmed != null) notes.keepOnDevice(confirmed) else notes.declineToKeep() }
+            }
+        }
+    }
+
+    val touches = Modifier.pointerInput(notes) {
+        awaitPointerEventScope {
+            while (true) {
+                if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) notes.touch()
+            }
+        }
+    }
+    Box(modifier = Modifier.fillMaxSize().then(touches).imePadding()) {
+        key(state.generation) {
+            var flow by remember { mutableStateOf<NotesFlow?>(notes.newKey?.let { NotesFlow.Setup(notes.isNewKeyForReset) }) }
+            val current = flow
+            val open = state.open
+            when {
+                current != null -> NotesFlowScreen(
+                    notes = notes,
+                    state = state,
+                    clipboard = clipboard,
+                    flow = current,
+                    onClose = {
+                        notes.newKey = null
+                        flow = null
+                    },
+                )
+                state.isUnlocked && open != null -> {
+                    BackHandler { notes.closeNote() }
+                    key(open.id) { NoteEditorScreen(notes = notes, open = open, clipboard = clipboard) }
+                }
+                state.isUnlocked -> NotesListScreen(notes = notes, state = state, onFlow = { flow = it })
+                else -> NotesGateScreen(notes = notes, state = state, confirm = confirm, onFlow = { flow = it })
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NotesPage(title: String, onBack: (() -> Unit)? = null, actions: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    AppScreen(
+        header = { VerbaSidebarColors { AppHeader(title = title, onBack = onBack, actions = { actions() }) } },
+        activeTab = MainTab.Home,
+        contentPadding = PaddingValues(16.dp),
+        spacing = 12.dp,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun NotesMenu(notes: NotesController, onFlow: (NotesFlow) -> Unit) {
+    var isOpen by remember { mutableStateOf(false) }
+    Box {
+        HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.notes_more), onClick = { isOpen = true })
+        DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
+            listOf<Pair<Int, () -> Unit>>(
+                R.string.notes_lock_now to { notes.lock() },
+                R.string.notes_change_passphrase to { onFlow(NotesFlow.ChangePassphrase()) },
+                R.string.notes_reset to { onFlow(NotesFlow.Setup(isReset = true)) },
+                R.string.notes_start_over to { onFlow(NotesFlow.StartOver) },
+            ).forEach { (label, onClick) ->
+                DropdownMenuItem(text = { Text(stringResource(label)) }, onClick = {
+                    isOpen = false
+                    onClick()
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun NotesListScreen(notes: NotesController, state: NotesState, onFlow: (NotesFlow) -> Unit) {
+    val colors = LocalAikuColors.current
+    var query by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+    var deleting by remember { mutableStateOf<String?>(null) }
+    var result by remember { mutableStateOf<NotesResult?>(null) }
+    val items = state.items
+    val shown = items?.filter { matches(it, query) }.orEmpty()
+
+    NotesPage(title = stringResource(R.string.notes_title), actions = { NotesMenu(notes = notes, onFlow = onFlow) }) {
+        PrivateInput {
+            SearchField(value = query, onValueChange = {
+                notes.touch()
+                query = it
+            }, placeholder = stringResource(R.string.notes_search))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            AikuButton(text = stringResource(R.string.notes_new_note), onClick = { notes.newNote("") }, modifier = Modifier.weight(1f))
+            AikuButton(
+                text = stringResource(R.string.notes_new_checklist),
+                onClick = { notes.newNote(NoteText.NEW_CHECKLIST) },
+                style = ButtonStyle.Outline,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        messageOf(result)?.let { Text(text = it, color = colors.danger, fontSize = 14.sp) }
+        when {
+            items == null && state.isLoadFailed -> {
+                Text(text = stringResource(R.string.notes_load_failed), color = colors.danger, fontSize = 14.sp)
+                AikuButton(text = stringResource(R.string.notes_try_again), onClick = { scope.launch { notes.load() } }, style = ButtonStyle.Outline)
+            }
+            items == null -> Text(text = stringResource(R.string.notes_loading), color = colors.textTertiary, fontSize = 14.sp)
+            items.isEmpty() -> Text(text = stringResource(R.string.notes_empty), color = colors.textTertiary, fontSize = 14.sp)
+            shown.isEmpty() -> Text(text = stringResource(R.string.notes_none_found), color = colors.textTertiary, fontSize = 14.sp)
+            else -> Column {
+                shown.forEach { item ->
+                    key(item.id) {
+                        NoteRow(item = item, onClick = { notes.openNote(item.id) }, onDelete = { deleting = item.id })
+                        RowDivider()
+                    }
+                }
+            }
+        }
+    }
+    deleting?.let { id ->
+        ConfirmDialog(
+            title = stringResource(R.string.notes_delete),
+            body = stringResource(R.string.notes_delete_confirm),
+            confirmLabel = stringResource(R.string.notes_delete),
+            onConfirm = {
+                deleting = null
+                scope.launch { result = notes.delete(id) }
+            },
+            onDismiss = { deleting = null },
+        )
+    }
+}
+
+private fun matches(item: NoteItem, query: String): Boolean {
+    if (query.isBlank()) {
+        return true
+    }
+    val note = item.note ?: return false
+    return note.noteTitle.contains(query.trim(), ignoreCase = true) || (!note.isSecretNote && note.noteText.contains(query.trim(), ignoreCase = true))
+}
+
+@Composable
+private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit) {
+    val colors = LocalAikuColors.current
+    val locale = LocalConfiguration.current.locales[0]
+    val date = item.updatedAt?.let { updated ->
+        runCatching {
+            OffsetDateTime.parse(updated).atZoneSameInstant(ZoneId.systemDefault()).format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+        }.getOrNull()
+    }
+    val note = item.note
+    Column(
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        modifier = Modifier.fillMaxWidth().then(if (note == null) Modifier else Modifier.clickable(onClick = onClick)).padding(vertical = 10.dp),
+    ) {
+        val title = note?.let { it.noteTitle.ifBlank { if (it.isSecretNote) "" else NoteText.preview(it.noteText) } }
+        Text(
+            text = if (note == null) stringResource(R.string.notes_cannot_open) else title.orEmpty().ifBlank { stringResource(R.string.notes_new_note) },
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (note == null) colors.textTertiary else colors.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (date != null) {
+                Text(text = date, fontSize = 12.sp, color = colors.textTertiary)
+            }
+            when {
+                note == null -> Text(
+                    text = stringResource(R.string.notes_delete),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.danger,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onDelete).padding(vertical = 4.dp),
+                )
+                note.isSecretNote -> Icon(
+                    painter = painterResource(R.drawable.ic_ui_lock),
+                    contentDescription = stringResource(R.string.notes_secret),
+                    tint = colors.textTertiary,
+                    modifier = Modifier.size(14.dp),
+                )
+                else -> Text(
+                    text = NoteText.preview(note.noteText),
+                    fontSize = 13.sp,
+                    color = colors.textTertiary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

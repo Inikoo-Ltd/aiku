@@ -12,7 +12,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faSirenOn } from "@fal"
+import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faSirenOn, faStickyNote } from "@fal"
 import Dialog from "primevue/dialog"
 import LeaveChatDialog from "@/Components/Messaging/LeaveChatDialog.vue"
 import InputText from "primevue/inputtext"
@@ -63,7 +63,7 @@ import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory,
 import { faBellSlash, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faSignOut, faStar } from "@fal"
 import type { Image as ImageProxy } from "@/types/Image"
 
-library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash)
+library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash, faStickyNote)
 
 interface SlackChannelListItem {
     is_notes?: boolean
@@ -1228,9 +1228,9 @@ onUnmounted(() => {
                         </button>
                     </label>
 
-                    <div v-if="!sidebarFilter" class="flex flex-col max-md:hidden">
-                        <DeskSidebarRow v-for="page in verbaPages" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star show-count @select="goToVerbaPage(page.route)" />
-                        <div v-if="newCallSummary" class="relative mx-2 mt-1.5 rounded-lg border border-[var(--desk-border)] bg-[var(--desk-chip)] p-2.5 pr-8 text-[13px] text-[var(--desk-strong)] shadow-sm" role="status" aria-live="polite">
+                    <div v-if="!sidebarFilter" class="flex flex-col">
+                        <DeskSidebarRow v-for="page in verbaPages" class="max-md:hidden" :key="page.key" :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star show-count @select="goToVerbaPage(page.route)" />
+                        <div v-if="newCallSummary" class="relative mx-2 mt-1.5 max-md:hidden rounded-lg border border-[var(--desk-border)] bg-[var(--desk-chip)] p-2.5 pr-8 text-[13px] text-[var(--desk-strong)] shadow-sm" role="status" aria-live="polite">
                             <span class="absolute -top-1.5 left-6 h-3 w-3 rotate-45 border-l border-t border-[var(--desk-border)] bg-[var(--desk-chip)]" aria-hidden="true" />
                             <p class="flex items-center gap-x-1.5 font-semibold">
                                 <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
@@ -1244,6 +1244,10 @@ onUnmounted(() => {
                                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                             </button>
                         </div>
+                        <a :href="route('grp.chat.staff.notes.open')" class="mx-2 my-[4px] flex h-[28px] items-center gap-x-2 rounded-md pl-4 hover:bg-[var(--desk-hover)]">
+                            <FontAwesomeIcon icon="fal fa-sticky-note" class="text-[13px]" fixed-width aria-hidden="true" />
+                            <span class="truncate">{{ ctrans("My notes") }}</span>
+                        </a>
                     </div>
 
                     <SegmentedToggle v-if="isChannelsTab" v-model="deskKind" :options="deskKindOptions" soft class="desk-kind-toggle mx-2" :aria-label="ctrans('Show channels')" />
@@ -1629,6 +1633,9 @@ onUnmounted(() => {
                         <FontAwesomeIcon icon="fal fa-filter" fixed-width aria-hidden="true" />
                     </button>
                     <DeskSidebarRow v-for="page in verbaPages" :key="'compact-' + page.key" compact icon-only :label="page.label" :icon="page.icon" :unread="page.unread" :is-active="page.isActive" no-star @select="goToVerbaPage(page.route)" />
+                    <a :href="route('grp.chat.staff.notes.open')" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[15px] hover:bg-[var(--desk-hover)]" :aria-label="ctrans('My notes')" v-tooltip.right="ctrans('My notes')">
+                        <FontAwesomeIcon icon="fal fa-sticky-note" fixed-width aria-hidden="true" />
+                    </a>
                 </div>
                 <div class="flex min-h-0 w-full flex-1 flex-col gap-y-2 overflow-y-auto py-2 [scrollbar-gutter:stable_both-edges]">
                     <template v-if="compactStarredChannels.length || compactStarredConversations.length">

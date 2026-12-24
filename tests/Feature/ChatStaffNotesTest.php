@@ -1,0 +1,173 @@
+<?php
+
+/*
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Thu, 24 Dec 2026 23:55:00 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+/** @noinspection PhpUnhandledExceptionInspection */
+
+namespace Tests\Feature;
+
+use App\Events\StaffNotesChanged;
+use App\Models\Chat\StaffNote;
+use App\Models\Chat\StaffNoteKey;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+
+use function Pest\Laravel\actingAs;
+
+require_once __DIR__.'/../Support/MobileApiHelpers.php';
+
+beforeAll(function () {
+    loadDB();
+});
+
+beforeEach(function () {
+    [$this->organisation, $this->user] = createShop();
+    $this->me    = createMobileAppUser($this->organisation->group, ['language_id' => $this->user->language_id]);
+    $this->other = createMobileAppUser($this->organisation->group, ['language_id' => $this->user->language_id]);
+    collect([$this->me, $this->other])->each(fn ($user) => $user->forceFill(['password' => Hash::make('right-password')])->saveQuietly());
+    Event::fake([StaffNotesChanged::class]);
+
+    $this->random = fn (int $bytes) => base64_encode(random_bytes($bytes));
+    $this->newKey = fn (array $with = []) => [
+        'key_id'               => (string) Str::uuid(), 'format' => 1, 'iterations' => 600000, 'salt' => ($this->random)(16),
+        'passphrase_nonce'     => ($this->random)(12), 'passphrase_wrapped_key' => ($this->random)(48),
+        'recovery_nonce'       => ($this->random)(12), 'recovery_wrapped_key' => ($this->random)(48),
+        'write_proof'          => $this->proof = ($this->random)(32), ...$with,
+    ];
+    $this->sealed = fn (array $with = []) => ['nonce' => ($this->random)(12), 'ciphertext' => ($this->random)(80), ...$with];
+    $this->call   = fn (string $method, string $route, array $data = [], mixed $parameter = null) => $this->json($method, route('grp.chat.staff.notes.'.$route, $parameter), $data, ['X-Notes-Proof' => $this->proof ?? '']);
+    $this->setUpNotes = function ($user): string {
+        actingAs($user);
+        ($this->call)('POST', 'key.open', ['password' => 'right-password'])->assertOk();
+        $key = ($this->newKey)();
+        $this->proofs[$user->id] = $key['write_proof'];
+        ($this->call)('POST', 'key.store', $key)->assertOk()->assertJsonPath('key.key_id', $key['key_id']);
+
+        return $key['key_id'];
+    };
+});
+
+test('the locked notes key is given only after the aiku password, wrong guesses are limited, and it is made once', function () {
+    actingAs($this->me);
+    ($this->call)('GET', 'key.show')->assertOk()->assertJson(['exists' => false, 'is_open' => false, 'key' => null]);
+    ($this->call)('POST', 'key.store', ($this->newKey)())->assertStatus(423);
+    ($this->call)('POST', 'key.open', ['password' => 'wrong'])->assertUnprocessable();
+
+    $keyId = ($this->setUpNotes)($this->me);
+    ($this->call)('POST', 'key.store', ($this->newKey)())->assertStatus(409);
+    expect(StaffNoteKey::where('user_id', $this->me->id)->sole()->key_id)->toBe($keyId);
+
+    $this->me->forceFill(['password' => Hash::make('new-password')])->saveQuietly();
+    actingAs($this->me->fresh());
+    ($this->call)('GET', 'key.show')->assertOk()->assertJson(['exists' => true, 'is_open' => false, 'key' => null]);
+
+    foreach (range(1, 5) as $ignored) {
+        ($this->call)('POST', 'key.open', ['password' => 'wrong'])->assertUnprocessable();
+    }
+    ($this->call)('POST', 'key.open', ['password' => 'new-password'])->assertUnprocessable();
+});
+
+test('a weak iteration count, an upper case id and a note over the limit are refused', function () {
+    ($this->setUpNotes)($this->me);
+    ($this->call)('PATCH', 'key.passphrase', [...($this->newKey)(), 'revision' => 1, 'iterations' => 1000])->assertUnprocessable()->assertJsonValidationErrors('iterations');
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => strtoupper((string) Str::uuid()), 'base_version' => 0]), (string) Str::ulid())->assertUnprocessable()->assertJsonValidationErrors('key_id');
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => (string) Str::uuid(), 'base_version' => 0, 'ciphertext' => ($this->random)(65537)]), (string) Str::ulid())->assertUnprocessable();
+});
+
+test('a note is saved, refused when it changed elsewhere, deleted for good, and never reachable by a colleague', function () {
+    $keyId = ($this->setUpNotes)($this->me);
+    $id    = strtolower((string) Str::ulid());
+    $first = ($this->sealed)(['key_id' => $keyId, 'base_version' => 0]);
+
+    ($this->call)('PUT', 'save', $first, $id)->assertOk()->assertJsonPath('data.version', 1)->assertJsonPath('data.ciphertext', $first['ciphertext']);
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0]), $id)->assertStatus(409)->assertJsonPath('data.ciphertext', $first['ciphertext']);
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => (string) Str::uuid(), 'base_version' => 1]), $id)->assertStatus(409);
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 1]), $id)->assertOk()->assertJsonPath('data.version', 2);
+    Event::assertDispatched(fn (StaffNotesChanged $event) => $event->userId === $this->me->id && $event->broadcastWith() === ['note_id' => $id, 'version' => 2, 'key_changed' => false]);
+
+    $otherKeyId = ($this->setUpNotes)($this->other);
+    ($this->call)('GET', 'index')->assertOk()->assertJsonCount(0, 'data');
+    ($this->call)('GET', 'show', [], $id)->assertNotFound();
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $otherKeyId, 'base_version' => 2]), $id)->assertStatus(409)->assertJsonPath('data', null);
+    ($this->call)('DELETE', 'delete', ['base_version' => 2], $id);
+    expect(StaffNote::where('ulid', $id)->sole()->user_id)->toBe($this->me->id);
+
+    actingAs($this->me);
+    foreach (['', $this->proofs[$this->other->id]] as $wrongProof) {
+        $this->proof = $wrongProof;
+        ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 2]), $id)->assertForbidden();
+        ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0]), (string) Str::ulid())->assertForbidden();
+        ($this->call)('DELETE', 'delete', ['base_version' => 2], $id)->assertForbidden();
+    }
+    $this->proof = $this->proofs[$this->me->id];
+    ($this->call)('GET', 'show', [], strtoupper($id))->assertOk()->assertJsonPath('data.version', 2);
+    ($this->call)('DELETE', 'delete', ['base_version' => 1], $id)->assertStatus(409);
+    ($this->call)('DELETE', 'delete', ['base_version' => 2], $id)->assertOk();
+    expect(StaffNote::where('ulid', $id)->exists())->toBeFalse();
+});
+
+test('a new passphrase keeps the key and the notes; a reset needs every note at its newest version; starting over deletes them', function () {
+    $keyId = ($this->setUpNotes)($this->me);
+    $ids   = [strtolower((string) Str::ulid()), strtolower((string) Str::ulid())];
+    foreach ($ids as $id) {
+        $this->proof = $this->proofs[$this->me->id];
+        ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0]), $id)->assertOk();
+    }
+
+    $passphrase = [...($this->newKey)(['key_id' => $keyId]), 'revision' => 1];
+    ($this->call)('PATCH', 'key.passphrase', $passphrase)->assertOk()->assertJsonPath('key.revision', 2)->assertJsonPath('key.key_id', $keyId);
+    ($this->call)('PATCH', 'key.passphrase', $passphrase)->assertStatus(409);
+
+    $reset = fn (array $noteIds, int $version = 2) => [...($this->newKey)(), 'old_key_id' => $keyId, 'old_revision' => 2, 'notes' => array_map(fn (string $id) => ($this->sealed)(['id' => $id, 'version' => $version]), $noteIds)];
+    ($this->call)('POST', 'key.reset', $reset([$ids[0]]))->assertStatus(409);
+    ($this->call)('POST', 'key.reset', $reset($ids, 1))->assertStatus(409);
+    expect(StaffNote::where('user_id', $this->me->id)->where('key_id', $keyId)->count())->toBe(2);
+
+    $good = $reset($ids);
+    ($this->call)('POST', 'key.reset', $good)->assertOk()->assertJsonPath('key.key_id', $good['key_id'])->assertJsonPath('key.revision', 3);
+    expect(StaffNote::where('user_id', $this->me->id)->where('key_id', $good['key_id'])->where('version', 2)->count())->toBe(2);
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 2]), $ids[0])->assertStatus(409)->assertJsonPath('key_id', $good['key_id']);
+
+    ($this->call)('DELETE', 'key.delete', ['key_id' => $good['key_id']])->assertUnprocessable();
+    ($this->call)('DELETE', 'key.delete', ['key_id' => $good['key_id'], 'delete_all_notes' => true])->assertOk()->assertJsonPath('exists', false);
+    expect(StaffNote::where('user_id', $this->me->id)->exists())->toBeFalse();
+});
+
+test('an app confirms the password for its own sign-in only', function () {
+    config(['app.mobile_app_keys' => ['mobile-test-key']]);
+    $signIn = fn (string $device) => $this->me->createToken('mobile|'.$device, ['mobile'])->plainTextToken;
+    $ask    = function (string $token, string $method, string $route, array $data = []) {
+        $this->app['auth']->forgetGuards();
+
+        return $this->json($method, route('grp.api.mobile.verba.staff.notes.'.$route), $data, ['X-Aiku-App-Key' => 'mobile-test-key', 'Authorization' => 'Bearer '.$token]);
+    };
+    [$phone, $desktop] = [$signIn('phone'), $signIn('desktop')];
+
+    $ask($phone, 'POST', 'key.open', ['password' => 'right-password'])->assertOk()->assertJsonPath('is_open', true);
+    $ask($phone, 'POST', 'key.store', ($this->newKey)())->assertOk()->assertJsonPath('user_id', $this->me->id);
+    $ask($phone, 'GET', 'key.show')->assertOk()->assertJsonPath('is_open', true);
+    $ask($desktop, 'GET', 'key.show')->assertOk()->assertJson(['exists' => true, 'is_open' => false, 'key' => null]);
+    $ask($signIn('phone'), 'GET', 'key.show')->assertOk()->assertJsonPath('is_open', false);
+});
+
+test('the AI database logins can read neither the notes nor their keys', function () {
+    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys');
+});
+
+test('the notes page is its own document with a strict content security policy', function () {
+    $this->withoutVite();
+    actingAs($this->me);
+
+    $response = $this->get(route('grp.chat.staff.notes.open'))->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertSee('id="notes-data"', false);
+    $policy   = (string) $response->headers->get('Content-Security-Policy');
+    preg_match('/script-src ([^;]*)/', $policy, $scripts);
+
+    expect($response->headers->get('Cache-Control'))->toContain('no-store')
+        ->and($policy)->toContain("default-src 'none'")->not->toContain('unsafe-eval')
+        ->and($scripts[1])->toContain("'self'")->not->toContain('unsafe-inline');
+});

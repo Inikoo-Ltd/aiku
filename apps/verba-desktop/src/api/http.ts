@@ -56,8 +56,9 @@ let lastUserInputAt = Date.now()
     window.addEventListener(type, () => (lastUserInputAt = Date.now()), { capture: true, passive: true }),
 )
 
-export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function apiRequest<T>(method: string, path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
     const headers: Record<string, string> = {
+        ...extraHeaders,
         "Accept": "application/json",
         "Accept-Language": connection.acceptLanguage,
         "X-Aiku-App-Key": appKey,

@@ -5772,6 +5772,7 @@ dependencies = [
  "image",
  "keyring",
  "notify-rust",
+ "ring",
  "rusqlite",
  "rustls",
  "sentry",
@@ -5791,6 +5792,7 @@ dependencies = [
  "webkit2gtk",
  "windows-sys 0.59.0",
  "xcap",
+ "zeroize",
 ]
 
 [[package]]

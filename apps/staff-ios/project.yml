@@ -115,6 +115,7 @@ targets:
       properties:
         NSMicrophoneUsageDescription: Verba uses the microphone for calls and voice notes.
         NSCameraUsageDescription: Verba uses the camera for video calls.
+        NSFaceIDUsageDescription: Verba uses Face ID to unlock your notes.
         UIBackgroundModes: [audio, remote-notification]
         FirebaseAppDelegateProxyEnabled: false
         CFBundleURLTypes:
@@ -152,6 +153,17 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.hiru$(BUNDLE_ID_SUFFIX).tests
+        GENERATE_INFOPLIST_FILE: YES
+  VerbaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - VerbaTests
+    dependencies:
+      - target: Verba
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.verba$(BUNDLE_ID_SUFFIX).tests
         GENERATE_INFOPLIST_FILE: YES
   PikaUITests:
     type: bundle.ui-testing
@@ -195,6 +207,10 @@ schemes:
     build:
       targets:
         Verba: all
+    test:
+      config: Debug
+      targets:
+        - VerbaTests
     run:
       config: Debug
     archive:

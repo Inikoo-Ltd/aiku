@@ -74,6 +74,7 @@ import {
 } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
+import { forwardToNotes } from "../desktop/notesWindow"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
@@ -804,6 +805,12 @@ function forgetMessagesOutsideActiveChat() {
     Object.keys(verba.slackMessages).map(Number).filter((channelId) => !(active?.kind === "slack" && active.id === channelId) && channelId !== pairedDeskId).forEach((channelId) => delete verba.slackMessages[channelId])
 }
 
+watch(liveState, (state) => {
+    if (state === "connected") {
+        forwardToNotes({ resync: true })
+    }
+})
+
 watch(liveState, (state, previous) => {
     if (state !== "connected" || !verba.myId) {
         return
@@ -1392,6 +1399,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             break
         case "staff-message-deleted":
             removeMessage(payload)
+            break
+        case "staff-notes-changed":
+            forwardToNotes({ note_id: payload.note_id, version: payload.version, key_changed: payload.key_changed })
             break
         case "staff-typing":
             receiveTyping(payload)

@@ -16,6 +16,7 @@ struct Endpoint: Sendable {
     var body: Data?
     var contentType: String?
     var timeout: TimeInterval?
+    var headers: [String: String] = [:]
 
     static let ping = Endpoint(path: "ping")
     static let profile = Endpoint(path: "profile")
@@ -114,6 +115,9 @@ final class APIClient: Sendable {
             request.setValue(clientIdentity.deviceID(), forHTTPHeaderField: APIClientIdentity.deviceHeader)
             request.setValue(APIClientIdentity.platform, forHTTPHeaderField: APIClientIdentity.platformHeader)
             request.setValue(clientIdentity.appVersion, forHTTPHeaderField: APIClientIdentity.appVersionHeader)
+        }
+        for (field, value) in endpoint.headers {
+            request.setValue(value, forHTTPHeaderField: field)
         }
         if let body = endpoint.body {
             request.httpBody = body

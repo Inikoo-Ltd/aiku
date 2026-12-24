@@ -2,6 +2,7 @@ package io.aiku.droid.ui.navigation
 
 import io.aiku.droid.AikuApp
 import io.aiku.droid.ui.verba.VerbaCallSummaryUlidRoute
+import io.aiku.droid.ui.verba.VerbaNotesRoute
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -16,6 +17,7 @@ class AppLinksTest {
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaChatRoute(ulid = "01J", title = "Sarah")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSettingsRoute()))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSearchRoute()))
+        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaNotesRoute))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSearchRoute(conversationUlid = "01J", title = "Sarah")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaCallSummaryUlidRoute(callUlid = "01K", title = "Call")))
     }

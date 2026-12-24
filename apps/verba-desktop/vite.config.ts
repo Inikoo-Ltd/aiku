@@ -11,6 +11,11 @@ export default defineConfig({
     define: { __VERBA_RELEASE__: JSON.stringify(release) },
     plugins: [
         vue(),
+        {
+            name: "notes-csp-for-the-dev-server",
+            apply: "serve",
+            transformIndexHtml: (html, context) => (context.path === "/notes.html" ? html.replace("connect-src ipc: http://ipc.localhost", "connect-src ipc: http://ipc.localhost 'self' ws://localhost:1420") : html),
+        },
         ...(sentryToken
             ? [
                   sentryVitePlugin({
@@ -35,5 +40,7 @@ export default defineConfig({
     build: {
         target: "es2022",
         sourcemap: sentryToken ? "hidden" : false,
+        modulePreload: { polyfill: false },
+        rollupOptions: { input: ["index.html", "notes.html"] },
     },
 })

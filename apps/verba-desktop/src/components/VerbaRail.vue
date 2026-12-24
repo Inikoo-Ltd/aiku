@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import type { IconDefinition } from "../icons"
-import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faEnvelopeOpen, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPencil, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
+import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faEnvelopeOpen, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faNotes, faPencil, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { apiBaseUrl } from "../config"
 import { colourMode, setColourMode } from "../theme/colourMode"
+import { openNotes } from "../desktop/notesWindow"
 import { session, signOut } from "../session/session"
 import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
@@ -134,6 +135,10 @@ function choose(action: () => unknown) {
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
             <span v-else-if="item.section === 'desks' && hasUnreadDesks" class="alert-dot quiet" aria-hidden="true" />
             <span class="rail-tip" aria-hidden="true">{{ t(item.label) }}</span>
+        </button>
+        <button type="button" class="rail-item" :aria-label="t('My notes')" @click="openNotes(t('My notes'))">
+            <span class="rail-icon"><Icon :icon="faNotes" /></span>
+            <span class="rail-tip" aria-hidden="true">{{ t("My notes") }}</span>
         </button>
         <button
             v-if="alertsFeed"

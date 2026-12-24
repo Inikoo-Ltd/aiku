@@ -14,6 +14,18 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::patch('/groups/slack/{slackChannel}/listing', \App\Actions\Chat\Staff\Slack\Write\UpdateSlackPrivateChannelListing::class)->name('groups.slack.listing.update');
     Route::post('/groups/slack/{slackChannel}/join-request', \App\Actions\Chat\Staff\Slack\Write\RequestToJoinSlackPrivateChannel::class)->middleware('throttle:10,1,slack-join-request')->name('groups.slack.join_request.store');
     Route::get('/home', \App\Actions\Chat\Staff\Home\GetStaffHome::class)->name('home');
+    Route::prefix('notes')->name('notes.')->middleware('throttle:120,1,verba-notes')->group(function () {
+        Route::get('/key', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'show'])->name('key.show');
+        Route::post('/key/open', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'open'])->name('key.open');
+        Route::post('/key', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'store'])->name('key.store');
+        Route::patch('/key/passphrase', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'updatePassphrase'])->name('key.passphrase');
+        Route::post('/key/reset', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'reset'])->name('key.reset');
+        Route::delete('/key', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'destroy'])->name('key.delete');
+        Route::get('/', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'index'])->name('index');
+        Route::get('/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'show'])->whereUlid('noteId')->name('show');
+        Route::put('/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'save'])->whereUlid('noteId')->name('save');
+        Route::delete('/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'destroy'])->whereUlid('noteId')->name('delete');
+    });
     Route::get('/desktop/update', \App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::class)->middleware('throttle:30,1,verba-desktop-update')->name('desktop.update');
     Route::get('/desktop/update/{platform}/file', \App\Actions\Chat\Staff\Desktop\DownloadVerbaDesktopUpdate::class)->middleware('throttle:20,1,verba-desktop-update-file')->name('desktop.update_file');
     Route::get('/desktop/downloads', \App\Actions\Chat\Staff\Desktop\GetVerbaDesktopDownloads::class)->name('desktop.downloads');

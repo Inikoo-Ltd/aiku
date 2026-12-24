@@ -1571,14 +1571,14 @@ test('Polish of a private Verba draft asks for zero retention in both requests, 
     $report = function (string $url): \Sentry\Event {
         $frame = new \Sentry\Frame('handle', 'PolishWriting.php', 1, null, null, ['text' => 'private words']);
         $event = \Sentry\Event::createEvent();
-        $event->setRequest(['url' => $url, 'data' => ['text' => 'private words']]);
+        $event->setRequest(['url' => $url, 'headers' => ['Accept' => ['application/json'], 'X-Notes-Proof' => ['private proof']], 'data' => ['text' => 'private words']]);
         $event->setExceptions([new \Sentry\ExceptionDataBag(new RuntimeException('boom'), new \Sentry\Stacktrace([$frame]))]);
 
         return \App\Helpers\SentryScrubber::beforeSend($event);
     };
-    foreach (['https://app.aiku.io/json/writing-quality/polish', 'https://app.aiku.io/vx/conversations/01ABC/messages'] as $url) {
+    foreach (['https://app.aiku.io/json/writing-quality/polish', 'https://app.aiku.io/vx/conversations/01ABC/messages', 'https://app.aiku.io/app/api/mobile/verba/notes/key/open'] as $url) {
         $event = $report($url);
-        expect($event->getRequest())->toBe(['url' => $url])
+        expect($event->getRequest())->toBe(['url' => $url, 'headers' => ['Accept' => ['application/json']]])
             ->and($event->getExceptions()[0]->getStacktrace()->getFrames()[0]->getVars())->toBe([]);
     }
     expect($report('https://app.aiku.io/orders')->getRequest())->toHaveKey('data')

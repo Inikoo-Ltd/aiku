@@ -1,0 +1,20 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "notes",
+  "description": "What the My notes window may do",
+  "windows": ["notes"],
+  "permissions": [
+    "core:app:allow-version",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-destroy",
+    "core:window:allow-hide",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://app.aiku.io/*" },
+        { "url": "https://app.aiku.test/*" }
+      ]
+    }
+  ]
+}

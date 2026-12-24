@@ -4,6 +4,7 @@ mod popups;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod linux_media;
+mod notes;
 mod share_bar;
 mod store;
 #[cfg_attr(target_os = "linux", path = "share_capture_linux.rs")]
@@ -288,8 +289,25 @@ pub fn run() {
             share_capture::share_source_thumbnail,
             share_capture::start_share_capture,
             share_capture::stop_share_capture,
+            notes::open_notes_window,
+            notes::close_notes_window,
+            notes::notes_make_key,
+            notes::notes_unlock,
+            notes::notes_accept,
+            notes::notes_seal,
+            notes::notes_write_proof,
+            notes::notes_open,
+            notes::notes_change_passphrase,
+            notes::notes_reset,
+            notes::notes_lock,
+            notes::notes_is_unlocked,
+            notes::notes_copy,
         ])
+        .manage(notes::Notes::default())
         .on_window_event(|window, event| {
+            if window.label() == notes::WINDOW && matches!(event, WindowEvent::Destroyed) {
+                notes::forget_keys(window.app_handle());
+            }
             if window.label() != MAIN_WINDOW {
                 return;
             }
@@ -309,6 +327,7 @@ pub fn run() {
         })
         .setup(|app| {
             build_tray(app.handle())?;
+            notes::watch_for_idle_and_sleep(app.handle().clone());
             if cfg!(target_os = "macos") {
                 build_mac_menu(app.handle())?;
             }

@@ -34,7 +34,7 @@ export default ({ mode }) => {
         laravel({
                   hotFile       : "public/grp.hot",
                   buildDirectory: "grp",
-                  input         : "resources/js/app-grp.js",
+                  input         : ["resources/js/app-grp.js", "resources/js/VerbaNotes/app-notes.ts"],
                   ssr           : "resources/js/ssr-grp.js",
                   refresh       : true
                 }),

@@ -13,7 +13,10 @@ struct VerbaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            StaffRootView(finishSignedInWork: { await VerbaCallCenter.shared.hangUpAndWait() }, forgetSignedInWork: { Self.forgetSignedInPerson() }) {
+            StaffRootView(finishSignedInWork: {
+                await VerbaCallCenter.shared.hangUpAndWait()
+                await VerbaNotesStore.shared.lockAndSend()
+            }, forgetSignedInWork: { Self.forgetSignedInPerson() }) {
                 VerbaMainView()
             }
             .environment(\.apiClient, apiClient)
@@ -27,6 +30,7 @@ struct VerbaApp: App {
     private static func forgetSignedInPerson() {
         VerbaCallCenter.shared.forgetSignedInPerson()
         VerbaStore.forgetSignedInPerson()
+        VerbaNotesStore.forgetSignedInPerson()
         VerbaPush.shared.forgetSignedInPerson()
         VerbaSettings.shared.forgetAccount()
         VerbaVoicePlayer.shared.stop()

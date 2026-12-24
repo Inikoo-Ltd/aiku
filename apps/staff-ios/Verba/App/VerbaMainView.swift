@@ -259,6 +259,7 @@ struct VerbaMainView: View {
         case .settingsPage(let page): VerbaSettingsPageView(page: page)
         case .activity: VerbaActivityView().safeAreaInset(edge: .bottom, spacing: 0) { VerbaTabBar() }
         case .calls: VerbaCallsView().safeAreaInset(edge: .bottom, spacing: 0) { VerbaTabBar() }
+        case .notes: VerbaNotesView().safeAreaInset(edge: .bottom, spacing: 0) { VerbaTabBar() }
         }
     }
 }

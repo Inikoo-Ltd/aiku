@@ -44,6 +44,8 @@ struct VerbaHomeView: View {
                             router.open(VerbaRoute.calls)
                         }
                     }
+                    homeAction("My notes", systemImage: "note.text") { router.open(VerbaRoute.notes) }
+                        .accessibilityIdentifier("verba.home.notes")
                     if store.callsEnabled {
                         HStack(spacing: 10) {
                             homeAction("Call", systemImage: "phone") { callPicker = .voice }

@@ -10,6 +10,7 @@ enum VerbaRoute: Hashable, Sendable {
     case settingsPage(VerbaSettingsPage)
     case activity
     case calls
+    case notes
 }
 
 struct VerbaProfileTarget: Identifiable, Hashable {

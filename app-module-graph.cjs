@@ -122,7 +122,7 @@ module.exports = {
         globbedPageDirs: ["resources/js/Pages/Pupil"]
     }),
     grp: createModuleGraph({
-        entries        : ["resources/js/app-grp.js", "resources/js/ssr-grp.js"],
+        entries        : ["resources/js/app-grp.js", "resources/js/ssr-grp.js", "resources/js/VerbaNotes/app-notes.ts"],
         globbedPageDirs: ["resources/js/Pages/Grp"]
     })
 };
