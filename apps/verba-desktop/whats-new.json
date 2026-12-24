@@ -1,5 +1,73 @@
 [
     {
+        "version": "0.2.39",
+        "date": "2026-12-24",
+        "title": "See your drafts, and drop files to send them",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Writing",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Drafts are marked.",
+                        "text": "A pencil shows which chats have a message you have not sent yet, in the list and on Home."
+                    },
+                    {
+                        "lead": "Send files on drop.",
+                        "text": "With \"Send pictures and files on drop\" on, files you drop in a chat kept in Verba are sent at once. In chats that go to Slack they wait in the message box."
+                    },
+                    {
+                        "lead": "Name a V·Desk with #.",
+                        "text": "Type # in a V·Desk connected to Slack to choose from the list of V·Desks."
+                    }
+                ]
+            },
+            {
+                "heading": "V·Desks",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Replies open where they are.",
+                        "text": "A reply in a V·Desk thread opens in its thread from Activity and search, and the thread keeps its place when new messages arrive."
+                    },
+                    {
+                        "lead": "Bookmarks open.",
+                        "text": "V·Desk bookmarks open in your browser."
+                    }
+                ]
+            },
+            {
+                "heading": "Status and look",
+                "tone": "pink",
+                "items": [
+                    {
+                        "lead": "Your status ends when it should.",
+                        "text": "A new status counts from now, and an ended one goes away by itself."
+                    },
+                    {
+                        "lead": "Turn the wallpaper off.",
+                        "text": "Choose None or White as your chat wallpaper in Settings."
+                    }
+                ]
+            },
+            {
+                "heading": "Meetings and the tray",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "No false unread number.",
+                        "text": "Messages in a meeting no longer count as unread while its chat is open."
+                    },
+                    {
+                        "lead": "More in the tray menu.",
+                        "text": "Settings and Check for updates are in the tray menu."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.38",
         "date": "2026-12-24",
         "title": "Know why a message cannot be sent",
