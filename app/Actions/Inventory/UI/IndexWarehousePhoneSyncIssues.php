@@ -27,6 +27,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Sanctum\PersonalAccessToken;
 use Lorisleiva\Actions\ActionRequest;
+use Spatie\QueryBuilder\AllowedSort;
 
 /**
  * What the staff app did offline in this warehouse that could not be recorded exactly as done, read only, for the
@@ -132,7 +133,7 @@ class IndexWarehousePhoneSyncIssues extends OrgAction
 
         return $queryBuilder
             ->defaultSort('-synced_at')
-            ->allowedSorts(['synced_at', 'performed_at', 'operation', 'state'])
+            ->allowedSorts([AllowedSort::field('since', 'synced_at'), AllowedSort::field('action', 'operation'), 'state'])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }
@@ -229,15 +230,15 @@ class IndexWarehousePhoneSyncIssues extends OrgAction
 
             $table
                 ->withLabelRecord([__('issue'), __('issues')])
-                ->defaultSort('-synced_at')
+                ->defaultSort('-since')
                 ->column(key: 'since', label: __('Since'), canBeHidden: false, sortable: true, type: 'date', className: 'whitespace-nowrap w-px')
                 ->column(key: 'staff', label: __('Staff'), canBeHidden: false, className: 'whitespace-nowrap w-px')
-                ->column(key: 'device', label: __('Phone'), canBeHidden: false, className: 'whitespace-nowrap w-px')
-                ->column(key: 'action', label: __('Action'), canBeHidden: false, sortable: true, className: 'whitespace-nowrap w-px')
-                ->column(key: 'record', label: __('Record'), canBeHidden: false, className: 'whitespace-nowrap w-px')
-                ->column(key: 'reason', label: __('What differs'), canBeHidden: false, className: 'w-full max-w-0')
+                ->column(key: 'action', label: __('Action'), canBeHidden: false, sortable: true)
+                ->column(key: 'record', label: __('Record'), canBeHidden: false)
+                ->column(key: 'reason', label: __('What differs'), canBeHidden: false, className: 'w-full')
                 ->column(key: 'task', label: __('Stock check task'), canBeHidden: false, className: 'whitespace-nowrap w-px')
-                ->column(key: 'state', label: __('Status'), canBeHidden: false, sortable: true, className: 'whitespace-nowrap w-px');
+                ->column(key: 'state', label: __('Status'), canBeHidden: false, sortable: true, className: 'whitespace-nowrap w-px')
+                ->column(key: 'device', label: __('Phone'), canBeHidden: false);
         };
     }
 

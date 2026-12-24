@@ -858,6 +858,18 @@ test('phone sync issues of the warehouse are listed read only for its stock supe
         ->and($gauge['total'])->toBe(2)
         ->and($gauge['route']['name'])->toBe('grp.org.warehouses.show.inventory.phone_sync_issues.index');
 
+    $oldest = $issue(\App\Models\SysAdmin\MobileOfflineOperation::STATE_REFUSED, ['operation' => 'pick', 'synced_at' => now()->subDays(2)]);
+    $middle = $issue(\App\Models\SysAdmin\MobileOfflineOperation::STATE_BLOCKED, ['operation' => 'move_stock', 'synced_at' => now()->subDay()]);
+    $sorted = fn (?string $sort) => collect(get($route.($sort ? '?phone_sync_issues_sort='.$sort : ''))->assertOk()->inertiaProps()['issues']['data'])->pluck('id')->intersect([$open->id, $middle->id, $oldest->id])->values()->all();
+
+    expect($sorted(null))->toBe([$open->id, $middle->id, $oldest->id])
+        ->and($sorted('-since'))->toBe([$open->id, $middle->id, $oldest->id])
+        ->and($sorted('since'))->toBe([$oldest->id, $middle->id, $open->id])
+        ->and($sorted('action'))->toBe([$open->id, $middle->id, $oldest->id])
+        ->and($sorted('-action'))->toBe([$oldest->id, $middle->id, $open->id])
+        ->and($sorted('state'))->toBe([$middle->id, $open->id, $oldest->id])
+        ->and($sorted('-state'))->toBe([$oldest->id, $open->id, $middle->id]);
+
     $clerk = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action(
         $this->group,
         array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []])

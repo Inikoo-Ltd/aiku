@@ -40,17 +40,21 @@ interface PhoneSyncIssue {
         </template>
 
         <template #cell(device)="{ item: issue }">
-            <span class="text-gray-700">{{ (issue as PhoneSyncIssue).device ?? "-" }}</span>
+            <div class="min-w-[6rem] text-gray-700">{{ (issue as PhoneSyncIssue).device ?? "-" }}</div>
+        </template>
+
+        <template #cell(action)="{ item: issue }">
+            <div class="min-w-[6rem]">{{ (issue as PhoneSyncIssue).action }}</div>
         </template>
 
         <template #cell(record)="{ item: issue }">
-            <div class="whitespace-nowrap">{{ (issue as PhoneSyncIssue).record ?? "-" }}</div>
+            <div class="min-w-[9rem] whitespace-nowrap">{{ (issue as PhoneSyncIssue).record ?? "-" }}</div>
             <div v-if="(issue as PhoneSyncIssue).record_sub" class="text-xs text-gray-500">{{ (issue as PhoneSyncIssue).record_sub }}</div>
         </template>
 
         <template #cell(reason)="{ item: issue }">
-            <div class="truncate" :title="(issue as PhoneSyncIssue).reason ?? undefined">{{ (issue as PhoneSyncIssue).reason ?? "-" }}</div>
-            <a v-if="(issue as PhoneSyncIssue).code_url" :href="(issue as PhoneSyncIssue).code_url as string" target="_blank" rel="noopener" class="primaryLink font-mono text-xs">
+            <div class="min-w-[13rem]">{{ (issue as PhoneSyncIssue).reason ?? "-" }}</div>
+            <a v-if="(issue as PhoneSyncIssue).code_url" :href="(issue as PhoneSyncIssue).code_url as string" target="_blank" rel="noopener" class="primaryLink whitespace-nowrap font-mono text-xs">
                 {{ (issue as PhoneSyncIssue).code }}
             </a>
         </template>
