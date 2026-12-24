@@ -431,7 +431,7 @@ export const sendScheduledNow = (id: number) => apiRequest<unknown>("POST", `ver
 export const searchGifs = (query: string, page?: number | null) =>
     apiRequest<{ data: Gif[], next: number | null }>("GET", `verba/gifs?q=${encodeURIComponent(query)}${page ? `&page=${page}` : ""}`)
 
-export const loadCoworkers = () => apiRequest<{ data: Coworker[] }>("GET", "verba/coworkers").then((response) => response.data)
+export const loadCoworkers = () => apiRequest<{ data: Coworker[], me: MyPresence }>("GET", "verba/coworkers")
 
 export const polishText = (text: string) => apiRequest<{ status: "polished" | "unchanged" | "kept", text: string }>("POST", "verba/polish", { text, channel: "verba" })
 

@@ -83,7 +83,7 @@ watch(isStatusDialogOpen, (open) => {
     text.value = isLive ? saved.text ?? "" : ""
     until.value = isLive && saved.until ? new Date(saved.until) : null
     clearAfter.value = restoredClearAfter(saved?.clear_after, !!until.value)
-    openedClearAfter = clearAfter.value
+    isDurationPicked.value = false
     isQuiet.value = !!quietHours.value?.from
     quietFrom.value = clockDate(quietHours.value?.from ?? "19:00")
     quietTo.value = clockDate(quietHours.value?.to ?? "08:00")
@@ -99,14 +99,19 @@ const restoredClearAfter = (saved: string | null | undefined, hasEnd: boolean): 
 }
 
 let openedWith = { status: "", quiet: "" }
-let openedClearAfter: string | number = "never"
-const statusFields = () => JSON.stringify([emoji.value, text.value.trim(), clearAfter.value, until.value])
+const isDurationPicked = ref(false)
+const statusFields = () => JSON.stringify([emoji.value, text.value.trim(), clearAfter.value, until.value, isDurationPicked.value])
 const quietFields = () => JSON.stringify(isQuiet.value ? [clockText(quietFrom.value), clockText(quietTo.value)] : null)
 
 const usePreset = (preset: { emoji: string; text: string; clear: string | number }) => {
     emoji.value = preset.emoji
     text.value = preset.text
-    clearAfter.value = preset.clear
+    pickDuration(preset.clear)
+}
+
+const pickDuration = (duration: string | number) => {
+    clearAfter.value = duration
+    isDurationPicked.value = true
 }
 
 const pickEmoji = (picked: string) => {
@@ -116,7 +121,7 @@ const pickEmoji = (picked: string) => {
 
 const untilIso = (): string | null => {
     if (clearAfter.value === "never") return null
-    if (clearAfter.value === openedClearAfter && until.value) return until.value.toISOString()
+    if (!isDurationPicked.value && until.value && until.value.getTime() > Date.now()) return until.value.toISOString()
     if (clearAfter.value === "pick") return until.value?.toISOString() ?? null
     if (clearAfter.value === "today") return new Date(new Date().setHours(23, 59, 59, 0)).toISOString()
     return new Date(Date.now() + Number(clearAfter.value) * 60_000).toISOString()
@@ -198,7 +203,7 @@ const save = async (clear = false) => {
                         class="rounded-full border px-2.5 py-1 text-xs transition"
                         :class="clearAfter === option.value ? 'border-[var(--app-accent)] bg-[var(--app-accent)] font-medium text-[var(--app-accent-text)]' : 'border-gray-200 text-gray-700 hover:border-gray-300 hover:bg-gray-50'"
                         :aria-checked="clearAfter === option.value"
-                        @click="clearAfter = option.value">
+                        @click="pickDuration(option.value)">
                         {{ option.label }}
                     </button>
                 </div>

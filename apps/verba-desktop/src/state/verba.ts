@@ -464,12 +464,43 @@ async function reloadDesks() {
 }
 
 export async function reloadCoworkers() {
-    await whileSignedIn(loadCoworkers(), (coworkers) => (verba.coworkers = coworkers))
+    const changesAtStart = myPresenceChanges
+    await whileSignedIn(loadCoworkers(), ({ data, me }) => {
+        verba.coworkers = data
+        rememberUnlessChangedSince(changesAtStart, me)
+    })
 }
 
+let myPresenceChanges = 0
+
 export function rememberMyPresence(presence: MyPresence) {
+    myPresenceChanges++
     verba.myPresence = presence
     verba.myStatusEmoji = presence.staff_status?.emoji ?? null
+}
+
+function rememberUnlessChangedSince(changesAtStart: number, presence: MyPresence) {
+    if (changesAtStart === myPresenceChanges) {
+        rememberMyPresence(presence)
+    }
+}
+
+export async function reloadMyPresence() {
+    const changesAtStart = myPresenceChanges
+    await whileSignedIn(loadMyPresence(), (presence) => rememberUnlessChangedSince(changesAtStart, presence))
+}
+
+export const isStillAhead = (iso: string | null | undefined) => !!iso && new Date(iso).getTime() > Date.now()
+
+export function myLiveStatus() {
+    const status = verba.myPresence?.staff_status
+    return status && (!status.until || isStillAhead(status.until)) ? status : null
+}
+
+function dropEndedStatus() {
+    if (verba.myPresence?.staff_status && !myLiveStatus()) {
+        rememberMyPresence({ ...verba.myPresence, staff_status: null })
+    }
 }
 
 export const isDoNotDisturb = computed(() => !!verba.myPresence?.focus_until && new Date(verba.myPresence.focus_until).getTime() > Date.now())
@@ -521,6 +552,7 @@ async function refreshPeriodically() {
 }
 
 async function refreshPeriodicallyNow() {
+    dropEndedStatus()
     const isLive = liveState.value === "connected"
     await Promise.all([reloadCoworkers(), refreshActivityUnread(), ...(isLive ? [] : [reloadConversations(), reloadDesks(), catchUpActiveChat()])])
 }
@@ -1195,7 +1227,6 @@ export async function startVerba(myId: number) {
     }
     void reloadDesks().catch(() => undefined)
     void refreshActivityUnread().catch(() => undefined)
-    void whileSignedIn(loadMyPresence(), rememberMyPresence).catch(() => undefined)
     if (!isCurrent()) {
         return
     }

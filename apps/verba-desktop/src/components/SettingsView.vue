@@ -2,15 +2,15 @@
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
 import { computed, onMounted, ref, watch } from "vue"
 import { localeTag, phrase, t } from "../i18n"
-import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, type MyPresence } from "../api/verba"
+import { firstProblemOf, updateVerbaSettings } from "../api/verba"
 import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { ui } from "../state/ui"
-import { verba } from "../state/verba"
+import { isStillAhead, myLiveStatus, reloadMyPresence, saveMyPresence, verba } from "../state/verba"
 import { faArchive, faBell, faCheck, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { canZoomIn, canZoomOut, resetZoom, zoomIn, zoomLevel, zoomOut } from "../desktop/zoom"
-import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
+import { bubbleSwatchOf, wallpaperStyleFor, wallpaperSwatchOf } from "../theme/wallpaper"
 import AppearancePreview from "./AppearancePreview.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -46,6 +46,7 @@ const FOCUS = [
     { minutes: 480, label: phrase("8 hours") },
     { minutes: -1, label: phrase("Until I turn it off") },
 ]
+const PATTERN_NAMES: Record<string, string> = { dots: phrase("Dots"), waves: phrase("Waves"), watercolour: phrase("Watercolour"), snow: phrase("Winter lights") }
 const BUBBLE_COLOURS = ["#e0e7ff", "#e0f2fe", "#dcfce7", "#fef3c7", "#fce7f3", "#ede9fe", "#f1f5f9", "#334155"]
 
 const CATEGORIES = [
@@ -66,11 +67,11 @@ watch(() => ui.isUpdateCheckWanted, (isWanted) => {
     }
 }, { immediate: true })
 const shownCategories = computed(() => CATEGORIES.filter((option) => !("isForAdmins" in option) || verba.settings?.is_verba_admin))
-const presence = ref<MyPresence | null>(null)
+const presence = computed(() => verba.myPresence)
 const statusEmoji = ref("")
 const statusText = ref("")
 const clearAfter = ref("today")
-let loadedClearAfter = "today"
+let isDurationPicked = false
 const quietFrom = ref("")
 const quietTo = ref("")
 const isEmojiOpen = ref(false)
@@ -99,7 +100,7 @@ const isFocusing = computed(() => !!presence.value?.focus_until && new Date(pres
 
 function untilFor(key: string): string | null {
     const keptUntil = presence.value?.staff_status?.until
-    if ((key === "keep" || key === loadedClearAfter) && keptUntil) return keptUntil
+    if (!isDurationPicked && keptUntil && isStillAhead(keptUntil)) return keptUntil
     const date = new Date()
     if (key === "never") return null
     if (key === "30") date.setMinutes(date.getMinutes() + 30)
@@ -168,12 +169,33 @@ const saveLook = (changes: Partial<{ pattern: string, colour: string, style: str
 function usePreset(preset: (typeof STATUS_PRESETS)[number]) {
     statusEmoji.value = preset.emoji
     statusText.value = t(preset.text)
-    clearAfter.value = preset.hours === 1 ? "60" : "today"
+    pickDuration(preset.hours === 1 ? "60" : "today")
 }
 
-const savePresence = (changes: Parameters<typeof updatePresence>[0], message: string) => run(async () => {
-    presence.value = await updatePresence(changes)
-    verba.myStatusEmoji = presence.value.staff_status?.emoji ?? null
+function pickDuration(key: string) {
+    clearAfter.value = key
+    isDurationPicked = true
+}
+
+function showMyStatus() {
+    const status = myLiveStatus()
+    statusEmoji.value = status?.emoji ?? ""
+    statusText.value = status?.text ?? ""
+    clearAfter.value = CLEAR_AFTER.find((option) => option.key === status?.clear_after)?.key ?? (status?.until ? "keep" : "today")
+    isDurationPicked = false
+}
+
+watch(() => presence.value?.staff_status, (_status, before) => {
+    if (!isDurationPicked && statusEmoji.value === (before?.emoji ?? "") && statusText.value === (before?.text ?? "")) {
+        showMyStatus()
+    }
+})
+
+const savePresence = (changes: Parameters<typeof saveMyPresence>[0], message: string) => run(async () => {
+    await saveMyPresence(changes)
+    if (changes.staff_status !== undefined) {
+        showMyStatus()
+    }
 }, message)
 
 const saveStatus = () => savePresence({ staff_status: statusText.value.trim() || statusEmoji.value ? { emoji: statusEmoji.value || null, text: statusText.value.trim() || null, until: untilFor(clearAfter.value), clear_after: clearAfter.value === "keep" ? presence.value?.staff_status?.clear_after ?? "pick" : clearAfter.value } : null }, t("Status saved."))
@@ -198,15 +220,10 @@ async function toggleAutostart() {
 onMounted(async () => {
     autostart.value = await isAutostartEnabled().catch(() => false)
     try {
-        presence.value = await loadMyPresence()
-        statusEmoji.value = presence.value.staff_status?.emoji ?? ""
-        statusText.value = presence.value.staff_status?.text ?? ""
-        const savedClear = presence.value.staff_status?.clear_after
-        clearAfter.value = savedClear && CLEAR_AFTER.some((option) => option.key === savedClear) ? savedClear : presence.value.staff_status?.until ? "keep" : "today"
-        loadedClearAfter = clearAfter.value
-        quietFrom.value = presence.value.quiet_hours?.from ?? ""
-        quietTo.value = presence.value.quiet_hours?.to ?? ""
-        verba.myStatusEmoji = presence.value.staff_status?.emoji ?? null
+        await reloadMyPresence()
+        showMyStatus()
+        quietFrom.value = presence.value?.quiet_hours?.from ?? ""
+        quietTo.value = presence.value?.quiet_hours?.to ?? ""
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
@@ -234,7 +251,7 @@ onMounted(async () => {
             <div class="setting-row">
                 <span class="setting-label">{{ t("Clear after") }}</span>
                 <div class="chips">
-                    <button v-for="option in CLEAR_AFTER" :key="option.key" type="button" :class="{ chosen: clearAfter === option.key }" @click="clearAfter = option.key">{{ t(option.label) }}</button>
+                    <button v-for="option in CLEAR_AFTER" :key="option.key" type="button" :class="{ chosen: clearAfter === option.key }" @click="pickDuration(option.key)">{{ t(option.label) }}</button>
                 </div>
             </div>
             <div class="presets">
@@ -295,12 +312,14 @@ onMounted(async () => {
                 <div>
                     <h3>{{ t("Wallpaper pattern") }}</h3>
                     <div class="chips">
-                        <button v-for="pattern in settings.wallpaper.patterns ?? []" :key="pattern.key" type="button" :class="{ chosen: stored?.pattern === pattern.key }" @click="saveLook({ pattern: pattern.key })">{{ pattern.label }}</button>
+                        <button type="button" :class="{ chosen: (stored?.pattern ?? 'none') === 'none' }" @click="saveLook({ pattern: 'none' })">{{ t("None") }}</button>
+                        <button v-for="pattern in settings.wallpaper.patterns ?? []" :key="pattern.key" type="button" :class="{ chosen: stored?.pattern === pattern.key }" @click="saveLook({ pattern: pattern.key })">{{ t(PATTERN_NAMES[pattern.key] ?? pattern.label) }}</button>
                     </div>
                 </div>
                 <div>
                     <h3>{{ t("Wallpaper colour") }}</h3>
                     <div class="chips">
+                        <button type="button" class="dot" :class="{ chosen: (stored?.colour ?? 'none') === 'none' }" :style="wallpaperStyleFor({ colour: 'none' })" :aria-label="t('White')" :title="t('White')" @click="saveLook({ colour: 'none' })" />
                         <button v-for="colour in settings.wallpaper.colours ?? []" :key="colour.key" type="button" class="dot" :class="{ chosen: stored?.colour === colour.key }" :style="{ background: wallpaperSwatchOf(colour.hex) }" :aria-label="colour.key" :title="colour.key" @click="saveLook({ colour: colour.key })" />
                     </div>
                 </div>
