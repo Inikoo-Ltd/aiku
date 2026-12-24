@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { disable as disableAutostart, enable as enableAutostart, isEnabled as isAutostartEnabled } from "@tauri-apps/plugin-autostart"
-import { computed, onMounted, ref } from "vue"
+import { computed, onMounted, ref, watch } from "vue"
 import { localeTag, phrase, t } from "../i18n"
 import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, type MyPresence } from "../api/verba"
 import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
+import { ui } from "../state/ui"
 import { verba } from "../state/verba"
 import { faArchive, faBell, faCheck, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
@@ -59,6 +60,11 @@ const CATEGORIES = [
 ] as const
 
 const category = ref<(typeof CATEGORIES)[number]["id"]>("availability")
+watch(() => ui.isUpdateCheckWanted, (isWanted) => {
+    if (isWanted) {
+        category.value = "about"
+    }
+}, { immediate: true })
 const shownCategories = computed(() => CATEGORIES.filter((option) => !("isForAdmins" in option) || verba.settings?.is_verba_admin))
 const presence = ref<MyPresence | null>(null)
 const statusEmoji = ref("")

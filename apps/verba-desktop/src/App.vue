@@ -147,8 +147,11 @@ onMounted(async () => {
     })
     void listen<string>("go-section", (event) => {
         const section = event.payload
-        if (["home", "verbs", "ops", "desks", "activity", "calls"].includes(section)) {
+        if (["home", "verbs", "ops", "desks", "activity", "calls", "settings"].includes(section)) {
             verba.section = section as typeof verba.section
+        } else if (section === "updates" && isSignedIn.value) {
+            ui.isUpdateCheckWanted = true
+            verba.section = "settings"
         }
     })
     await startDesktopIntegration().catch(() => undefined)

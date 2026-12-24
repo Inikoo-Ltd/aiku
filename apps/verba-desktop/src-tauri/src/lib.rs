@@ -145,14 +145,18 @@ const TRAY_SECTIONS: [(&str, &str); 6] = [
 struct TrayItems {
     open: MenuItem<tauri::Wry>,
     pause: MenuItem<tauri::Wry>,
+    settings: MenuItem<tauri::Wry>,
+    updates: MenuItem<tauri::Wry>,
     quit: MenuItem<tauri::Wry>,
     sections: Vec<MenuItem<tauri::Wry>>,
 }
 
 #[tauri::command]
-fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, quit: String, sections: Option<Vec<String>>) {
+fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: String, settings: String, updates: String, quit: String, sections: Option<Vec<String>>) {
     let _ = items.open.set_text(open);
     let _ = items.pause.set_text(pause);
+    let _ = items.settings.set_text(settings);
+    let _ = items.updates.set_text(updates);
     let _ = items.quit.set_text(quit);
     for (item, label) in items.sections.iter().zip(sections.unwrap_or_default()) {
         let _ = item.set_text(label);
@@ -162,12 +166,21 @@ fn set_tray_labels(items: tauri::State<'_, TrayItems>, open: String, pause: Stri
 fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open Verba", true, None::<&str>)?;
     let pause = MenuItem::with_id(app, "pause-popups", "Pause pop-ups for 1 hour", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "go:settings", "Settings", true, None::<&str>)?;
+    let updates = MenuItem::with_id(app, "go:updates", "Check for updates", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Verba", true, None::<&str>)?;
     let sections = TRAY_SECTIONS
         .iter()
         .map(|(id, label)| MenuItem::with_id(app, format!("go:{id}"), *label, true, None::<&str>))
         .collect::<tauri::Result<Vec<_>>>()?;
-    app.manage(TrayItems { open: open.clone(), pause: pause.clone(), quit: quit.clone(), sections: sections.clone() });
+    app.manage(TrayItems {
+        open: open.clone(),
+        pause: pause.clone(),
+        settings: settings.clone(),
+        updates: updates.clone(),
+        quit: quit.clone(),
+        sections: sections.clone(),
+    });
     let separator_after_open = PredefinedMenuItem::separator(app)?;
     let separator_after_sections = PredefinedMenuItem::separator(app)?;
     let mut entries: Vec<&dyn tauri::menu::IsMenuItem<tauri::Wry>> = vec![&open, &separator_after_open];
@@ -179,6 +192,9 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             &entries[..],
             &[
             &pause,
+            &PredefinedMenuItem::separator(app)?,
+            &settings,
+            &updates,
             &PredefinedMenuItem::separator(app)?,
             &quit,
             ],
