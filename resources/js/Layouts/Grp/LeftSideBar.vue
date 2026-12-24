@@ -122,7 +122,7 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 		]"
         id="leftSidebar">
         <template v-if="isChristmas">
-            <Snowfall :count="16" :max-size="14" :pile="layout.hasTopBanner ? 'h-6 bottom-[60px] lg:bottom-[80px]' : 'h-6 bottom-[60px] lg:bottom-16'" />
+            <Snowfall :count="16" :max-size="14" :pile="layout.hasTopBanner ? 'h-6 min-w-[12rem] bottom-16 lg:bottom-[84px]' : 'h-6 min-w-[12rem] bottom-16 lg:bottom-[60px]'" />
         </template>
         <!-- Toggle: collapse-expand LeftSideBar -->
         <div
