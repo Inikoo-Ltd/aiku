@@ -11,6 +11,8 @@ use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Actions\Catalogue\Product\UI\GetProductPageScore;
 use App\Actions\Catalogue\Product\UI\GetProductWebpageAudit;
 use App\Actions\Catalogue\ProductCategory\CheckFamilyWebpage;
+use App\Actions\Catalogue\ProductCategory\SaveFamilyPageScore;
+use App\Actions\Catalogue\ProductCategory\SaveShopFamilyPageScores;
 use App\Actions\Catalogue\ProductCategory\StoreProductCategoryWebpage;
 use App\Actions\Catalogue\ProductCategory\UI\GetFamilyPageScore;
 use App\Actions\Catalogue\ProductCategory\UI\GetFamilySeoIssues;
@@ -20,6 +22,15 @@ use App\Actions\Web\Crawl\CrawlWebsite;
 use App\Actions\Web\Crawl\PurgeStaleCrawls;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Actions\Web\Webpage\CheckWebpageLinks;
+use App\Actions\Web\Website\UI\IndexFamilyPageScores;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
+use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
+use App\Models\Catalogue\ProductCategoryTimeSeries;
+use App\Models\Catalogue\ProductCategoryTimeSeriesRecord;
+use App\Models\Catalogue\Shop;
+use App\Models\Web\FamilyPageScore;
+use App\Models\Web\FamilyPageScoreMonth;
+use Illuminate\Support\Carbon;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTriggerEnum;
@@ -35,6 +46,7 @@ use App\Events\BroadcastWebpageLinksChecked;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
@@ -814,4 +826,258 @@ test('a storefront request from a site audit tags its Sentry events with the aud
     $hub->popScope();
 
     expect($event->getTags())->toMatchArray(['site_audit' => '41811']);
+});
+
+function auditedCleanFamilyPage(Website $website, Webpage $webpage): Crawl
+{
+    $audit = AuditWebsite::startFor($website, CrawlTriggerEnum::USER);
+    $audit->update(['state' => CrawlStateEnum::FINISH, 'end_at' => now()]);
+    CrawlPage::create(['crawl_id' => $audit->id, 'webpage_id' => $webpage->id, 'url' => 'https://ecom.test/page-score-family', 'url_hash' => md5('https://ecom.test/page-score-family'), 'status_code' => 200, 'is_indexable' => true]);
+
+    return $audit;
+}
+
+test('the webmaster score counts only the checks a webmaster fixes, and a page is credited once, the first time it reaches 100 after failing', function () {
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    FamilyPageScore::where('product_category_id', $this->family->id)->delete();
+
+    $pageScore = GetFamilyPageScore::run($this->family->fresh());
+    $labels    = GetFamilyPageScore::webmasterCheckLabels();
+    $save      = fn () => SaveFamilyPageScore::run($this->family->fresh());
+
+    expect(collect($pageScore['areas'])->flatMap(fn (array $area) => $area['checks'])->where('is_webmaster', true)->pluck('label', 'key')->all())->toEqualCanonicalizing($labels)
+        ->and($pageScore['webmaster_score'])->toBe(62);
+
+    $saved = $save();
+
+    expect($saved->score)->toBe(50)
+        ->and($saved->webmaster_score)->toBe(62)
+        ->and($saved->shop_id)->toBe($this->shop->id)
+        ->and(array_values(array_intersect($saved->failed_checks, array_keys($labels))))->toBe(['extra_description', 'h1', 'alt_image'])
+        ->and($saved->failed_checks)->toContain('image', 'robots_txt')
+        ->and($saved->is_active)->toBeTrue()
+        ->and($saved->was_below_100)->toBeTrue()
+        ->and($saved->webmaster_first_100_at)->toBeNull()
+        ->and($saved->webmaster_reached_100_at)->toBeNull();
+
+    $this->family->updateQuietly(['description_extra' => '<p>More about the family</p>']);
+    $audit = auditedCleanFamilyPage($this->website, $this->webpage);
+
+    $this->travelTo(now()->addHour());
+    $reached = SaveFamilyPageScore::make()->scored($this->family->fresh());
+    $saved   = FamilyPageScore::where('product_category_id', $this->family->id)->sole();
+
+    expect($reached['webmaster_score'])->toBe(100)
+        ->and($saved->webmaster_score)->toBe(100)
+        ->and($saved->score)->toBeLessThan(100)
+        ->and($saved->webmaster_reached_100_at->toIso8601String())->toBe(now()->toIso8601String())
+        ->and($saved->webmaster_first_100_at->eq($saved->webmaster_reached_100_at))->toBeTrue();
+
+    $reachedAt = $saved->webmaster_reached_100_at;
+
+    $this->travelTo(now()->addHour());
+    $this->family->updateQuietly(['faq' => []]);
+    $dropped = $save();
+
+    $this->travelTo(now()->addHour());
+    $this->family->updateQuietly(['faq' => [['question' => 'Why?', 'answer' => 'Because']]]);
+    $back = $save();
+
+    expect($dropped->webmaster_score)->toBe(87)
+        ->and($dropped->webmaster_reached_100_at->eq($reachedAt))->toBeTrue()
+        ->and($back->webmaster_score)->toBe(100)
+        ->and($back->webmaster_reached_100_at->eq($reachedAt))->toBeTrue();
+
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::DISCONTINUED]);
+    $discontinued = $save();
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    $this->webpage->updateQuietly(['state' => WebpageStateEnum::CLOSED]);
+    $closed = $save();
+    $this->webpage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    $live = $save();
+
+    expect($discontinued->is_active)->toBeFalse()
+        ->and($discontinued->webmaster_reached_100_at->eq($reachedAt))->toBeTrue()
+        ->and($closed->is_active)->toBeFalse()
+        ->and($closed->webmaster_score)->toBe(100)
+        ->and($live->is_active)->toBeTrue()
+        ->and($live->webmaster_reached_100_at->eq($reachedAt))->toBeTrue()
+        ->and(FamilyPageScore::where('product_category_id', $this->family->id)->count())->toBe(1);
+
+    FamilyPageScore::where('product_category_id', $this->family->id)->delete();
+    $alreadyThere = $save();
+    $this->family->updateQuietly(['faq' => []]);
+    $save();
+    $this->family->updateQuietly(['faq' => [['question' => 'Why?', 'answer' => 'Because']]]);
+    $backAgain = $save();
+
+    expect($alreadyThere->webmaster_score)->toBe(100)
+        ->and($alreadyThere->webmaster_first_100_at)->not->toBeNull()
+        ->and($alreadyThere->webmaster_reached_100_at)->toBeNull()
+        ->and($backAgain->webmaster_score)->toBe(100)
+        ->and($backAgain->was_below_100)->toBeTrue()
+        ->and($backAgain->webmaster_reached_100_at)->toBeNull();
+
+    FamilyPageScore::where('product_category_id', $this->family->id)->delete();
+    $audit->delete();
+    $notCrawled = $save();
+    $audit      = auditedCleanFamilyPage($this->website, $this->webpage);
+    $crawled    = $save();
+
+    expect($notCrawled->webmaster_score)->toBe(75)
+        ->and($notCrawled->was_below_100)->toBeFalse()
+        ->and($crawled->webmaster_score)->toBe(100)
+        ->and($crawled->webmaster_first_100_at)->not->toBeNull()
+        ->and($crawled->webmaster_reached_100_at)->toBeNull();
+
+    CrawlPage::where('crawl_id', $audit->id)->update(['status_code' => 503]);
+    $unread = GetFamilyPageScore::run($this->family->fresh());
+    CrawlPage::where('crawl_id', $audit->id)->update(['status_code' => 200, 'is_indexable' => false]);
+    $hidden = GetFamilyPageScore::run($this->family->fresh());
+
+    expect(pageScoreChecks($unread))->toMatchArray(['h1' => null, 'alt_image' => null])
+        ->and($unread['webmaster_score'])->toBe(75)
+        ->and(pageScoreChecks($hidden))->toMatchArray(['h1' => null, 'alt_image' => true])
+        ->and($hidden['webmaster_score'])->toBe(87);
+
+    $audit->delete();
+});
+
+test('the scores of a shop are saved with the sales the list is sorted by, and a month is kept every night and sealed once it has passed', function () {
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    FamilyPageScore::where('shop_id', $this->shop->id)->delete();
+    FamilyPageScoreMonth::where('shop_id', $this->shop->id)->delete();
+
+    $this->travelTo(Carbon::parse('2027-01-20 10:00:00'));
+
+    $series = ProductCategoryTimeSeries::firstOrCreate(['product_category_id' => $this->family->id, 'frequency' => TimeSeriesFrequencyEnum::DAILY], ['type' => 'family']);
+    ProductCategoryTimeSeriesRecord::where('product_category_time_series_id', $series->id)->delete();
+    foreach (['2027-01-10' => 120.5, '2026-06-01' => 30, '2025-12-01' => 999] as $day => $sales) {
+        ProductCategoryTimeSeriesRecord::create(['product_category_time_series_id' => $series->id, 'type' => 'F', 'frequency' => 'D', 'period' => $day, 'from' => $day, 'to' => $day, 'sales_external' => $sales]);
+    }
+
+    $gone = FamilyPageScore::create(['product_category_id' => $this->product->department_id, 'shop_id' => $this->shop->id, 'score' => 10, 'webmaster_score' => 10, 'failed_checks' => []]);
+    $month = fn (string $month) => FamilyPageScoreMonth::where('shop_id', $this->shop->id)->where('month', $month)->sole();
+
+    $pages = SaveShopFamilyPageScores::run($this->shop);
+
+    expect($pages)->toBeGreaterThanOrEqual(1)
+        ->and($gone->fresh()->is_active)->toBeFalse()
+        ->and((float)FamilyPageScore::where('product_category_id', $this->family->id)->sole()->sales_1y)->toBe(150.5)
+        ->and($month('2027-01-01'))->toMatchArray(['pages' => $pages, 'pages_reached_100' => 0, 'closed_at' => null]);
+
+    $this->family->updateQuietly(['description_extra' => '<p>More about the family</p>']);
+    $audit = auditedCleanFamilyPage($this->website, $this->webpage);
+    $this->travelTo(Carbon::parse('2027-01-25 10:00:00'));
+    SaveShopFamilyPageScores::run($this->shop);
+
+    $figures = IndexFamilyPageScores::make()->monthFigures($this->shop);
+
+    expect($figures['months'])->toHaveCount(0)
+        ->and($figures['current'])->toMatchArray(['month' => '2027-01-01', 'pages' => $pages, 'pages_reached_100' => 1])
+        ->and($figures['current']['reached_pages'][0])->toMatchArray(['id' => $this->family->id, 'code' => $this->family->code, 'webmaster_score' => 100])
+        ->and($month('2027-01-01')->pages_reached_100)->toBe(1);
+
+    $this->travelTo(Carbon::parse('2027-02-01 00:15:00'));
+    SaveShopFamilyPageScores::run($this->shop);
+
+    $january = $month('2027-01-01');
+
+    expect($january->closed_at->toDateTimeString())->toBe('2027-02-01 00:15:00')
+        ->and($january->pages)->toBe($pages)
+        ->and($january->pages_at_100)->toBe($figures['current']['pages_at_100'])
+        ->and($january->pages_reached_100)->toBe(1)
+        ->and($january->reached_pages[0]['code'])->toBe($this->family->code)
+        ->and($month('2027-02-01')->closed_at)->toBeNull();
+
+    $this->family->updateQuietly(['faq' => []]);
+    $this->travelTo(Carbon::parse('2027-02-02 00:15:00'));
+    SaveShopFamilyPageScores::run($this->shop);
+    $this->family->updateQuietly(['faq' => [['question' => 'Why?', 'answer' => 'Because']]]);
+    $this->travelTo(Carbon::parse('2027-02-03 00:15:00'));
+    SaveShopFamilyPageScores::run($this->shop);
+
+    $figures = IndexFamilyPageScores::make()->monthFigures($this->shop);
+
+    expect($month('2027-01-01')->only(['pages', 'pages_at_100', 'pages_reached_100', 'reached_pages', 'closed_at']))->toEqual($january->only(['pages', 'pages_at_100', 'pages_reached_100', 'reached_pages', 'closed_at']))
+        ->and($figures['months'])->toHaveCount(1)
+        ->and($figures['months'][0]['month'])->toBe('2027-01-01')
+        ->and($figures['current'])->toMatchArray(['month' => '2027-02-01', 'pages_reached_100' => 0, 'pages_at_100' => $january->pages_at_100]);
+
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::DISCONTINUED]);
+    $this->travelTo(Carbon::parse('2027-03-05 00:15:00'));
+    SaveShopFamilyPageScores::run($this->shop);
+
+    $february = $month('2027-02-01');
+    $this->travelTo(Carbon::parse('2027-05-10 00:15:00'));
+    SaveShopFamilyPageScores::run($this->shop);
+
+    expect($february->closed_at)->not->toBeNull()
+        ->and($month('2027-03-01')->closed_at)->not->toBeNull()
+        ->and(FamilyPageScoreMonth::where('shop_id', $this->shop->id)->whereNull('closed_at')->pluck('month')->map->toDateString()->all())->toBe(['2027-05-01'])
+        ->and($february->pages)->toBe($pages)
+        ->and($february->pages_at_100)->toBe($january->pages_at_100)
+        ->and($february->pages_reached_100)->toBe(0)
+        ->and($month('2027-03-01')->pages)->toBe($pages - 1);
+
+    $audit->delete();
+});
+
+test('a family whose page score cannot be worked out is reported and does not stop the month of its shop from being saved', function () {
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    FamilyPageScoreMonth::where('shop_id', $this->shop->id)->delete();
+    SaveFamilyPageScore::run($this->family->fresh());
+
+    Exceptions::fake();
+    SaveFamilyPageScore::shouldRun()->andThrow(new RuntimeException('A page that cannot be scored'));
+
+    SaveShopFamilyPageScores::run($this->shop);
+
+    Exceptions::assertReported(RuntimeException::class);
+    expect(FamilyPageScoreMonth::where('shop_id', $this->shop->id)->whereNull('closed_at')->count())->toBe(1)
+        ->and(FamilyPageScore::where('product_category_id', $this->family->id)->sole()->is_active)->toBeTrue();
+});
+
+test('the page scores list of a shop shows the bestsellers first with the webmaster checks still to fix, and filters by failing check', function () {
+    $this->family->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    FamilyPageScore::where('shop_id', $this->shop->id)->delete();
+    SaveFamilyPageScore::run($this->family->fresh());
+    FamilyPageScore::where('product_category_id', $this->family->id)->update(['sales_1y' => 500]);
+
+    $other = FamilyPageScore::create(['product_category_id' => $this->product->department_id, 'shop_id' => $this->shop->id, 'score' => 90, 'webmaster_score' => 100, 'failed_checks' => ['robots_txt'], 'sales_1y' => 900]);
+
+    $rows = IndexFamilyPageScores::make()->handle($this->shop);
+
+    expect($rows->total())->toBe(2)
+        ->and($rows->items()[0])->toMatchArray(['webmaster_score' => 100, 'failed_checks' => [], 'other_failed' => 1])
+        ->and($rows->items()[1])->toMatchArray(['code' => $this->family->code, 'webmaster_score' => 62, 'sales_1y' => 500.0, 'failed_checks' => ['Extra description', 'H1', 'Alt image']])
+        ->and(route($rows->items()[1]['family_route']['name'], $rows->items()[1]['family_route']['parameters'], false))
+        ->toBe("/org/{$this->organisation->slug}/shops/{$this->shop->slug}/catalogue/families/{$this->family->slug}?tab=edit_page");
+
+    request()->merge(['elements' => ['check' => 'h1']]);
+    $failingH1 = IndexFamilyPageScores::make()->handle($this->shop);
+    request()->merge(['elements' => ['check' => 'meta_title']]);
+    $failingTitle = IndexFamilyPageScores::make()->handle($this->shop);
+    request()->replace([]);
+
+    $other->update(['is_active' => false]);
+
+    expect($failingH1->total())->toBe(1)
+        ->and($failingH1->items()[0]['code'])->toBe($this->family->code)
+        ->and($failingTitle->total())->toBe(0)
+        ->and(IndexFamilyPageScores::make()->handle($this->shop)->total())->toBe(1);
+
+    $other->delete();
+});
+
+test('a completed site audit queues saving the family page scores of its shop', function () {
+    Sleep::fake();
+    Queue::fake();
+
+    $audit = runSiteAudit($this->website, ['/' => Http::response(siteAuditHtml('Home of the audit test shop'), 200, ['Content-Type' => 'text/html'])]);
+
+    expect($audit->finish_reason)->toBe('completed');
+    SaveShopFamilyPageScores::assertPushedWith(fn (?Shop $shop) => $shop?->id === $this->shop->id);
+
+    $audit->delete();
 });

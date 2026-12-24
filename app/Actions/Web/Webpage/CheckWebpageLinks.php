@@ -7,8 +7,10 @@
 
 namespace App\Actions\Web\Webpage;
 
+use App\Actions\Catalogue\ProductCategory\SaveFamilyPageScore;
 use App\Actions\Web\Crawl\AuditWebsite;
 use App\Events\BroadcastWebpageLinksChecked;
+use App\Models\Catalogue\ProductCategory;
 use App\Models\Web\Webpage;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
@@ -98,6 +100,10 @@ class CheckWebpageLinks
         }
 
         Webpage::whereKey($webpage->id)->toBase()->update(['data->page_check' => [...$check, 'broken_links' => $brokenLinks, 'links_state' => 'done']]);
+
+        if ($webpage->model instanceof ProductCategory) {
+            SaveFamilyPageScore::run($webpage->model);
+        }
 
         if ($userId) {
             BroadcastWebpageLinksChecked::dispatch($userId, $webpage->id, count($brokenLinks));

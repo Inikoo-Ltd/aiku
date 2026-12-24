@@ -37,9 +37,13 @@ class GetFamilyPageScore
      * until an audit or a page check (CheckFamilyWebpage) has crawled the page; robots.txt, internal
      * links, crawlable content and structured data come only from the page check, which also asks
      * every link of the page live. Meta title and description pass once filled in; a length
-     * the crawl found outside the limits is shown in their note without failing them.
+     * the crawl found outside the limits is shown in their note without failing them. The webmaster
+     * score is the share of the webmaster's own checks that pass. A bonus is paid from it, so H1 and
+     * alt images, which the crawl only looks at on a page it could read, stay not checked when it
+     * could not: the page did not answer 200, or for H1 is kept out of search engines or points its
+     * canonical elsewhere. Without that they would pass on a page nobody looked at.
      *
-     * @return null|array{steps: array<int, array{key: string, label: string, owner: string, is_done: bool, route: ?array}>, score: int, impact: array{level: string, label: string, note: string}, passed: int, total: int, last_crawl_at: ?string, links_check: array{webpage_id: int, is_checking: bool}, findings: ?array<int, array{type: string, label: string, description: string, is_error: bool}>, scores: array<int, array{key: string, label: string, score: int, passed: int, total: int}>, areas: array<int, array{key: string, label: string, checks: array<int, array{key: string, label: string, score: string, is_passed: ?bool, note: ?string, is_crawl: bool}>}>, crawl_route: ?array, break_cache_route: ?array, setting_route: array, issues_route: array}
+     * @return null|array{steps: array<int, array{key: string, label: string, owner: string, is_done: bool, route: ?array}>, score: int, webmaster_score: int, impact: array{level: string, label: string, note: string}, passed: int, total: int, last_crawl_at: ?string, links_check: array{webpage_id: int, is_checking: bool}, findings: ?array<int, array{type: string, label: string, description: string, is_error: bool}>, scores: array<int, array{key: string, label: string, score: int, passed: int, total: int}>, areas: array<int, array{key: string, label: string, checks: array<int, array{key: string, label: string, score: string, is_passed: ?bool, note: ?string, is_crawl: bool, is_webmaster: bool}>}>, crawl_route: ?array, break_cache_route: ?array, setting_route: array, issues_route: array}
      */
     public function handle(ProductCategory $family): ?array
     {
@@ -55,6 +59,8 @@ class GetFamilyPageScore
         $isClearOf  = fn (array $types): ?bool => $issueTypes ? !$issueTypes->contains(fn (CrawlIssueTypeEnum $type) => in_array($type, $types, true)) : null;
         $visibility = $webpage->searchEngineVisibility();
         $isLive     = $webpage->state === WebpageStateEnum::LIVE;
+        $isPageRead = $crawlPage?->status_code === 200;
+        $isH1Read   = $isPageRead && ($crawlPage->exists ? $crawlPage->is_indexable : $visibility['index_page'] && $isClearOf([CrawlIssueTypeEnum::CANONICAL_TO_OTHER_PAGE]));
 
         $check              = CheckFamilyWebpage::pageCheck($webpage);
         $checkedBrokenLinks = CheckFamilyWebpage::checkedBrokenLinks($webpage, $auditPage);
@@ -72,7 +78,7 @@ class GetFamilyPageScore
                 'crawlable_content' => [__('Crawlable content'), 'ai_discoverability', $check['is_content_in_html'] ?? null],
             ]],
             'structure'   => [__('Structure'), [
-                'h1'               => [__('H1'), 'seo', $isClearOf([CrawlIssueTypeEnum::MISSING_H1, CrawlIssueTypeEnum::MULTIPLE_H1])],
+                'h1'               => [__('H1'), 'seo', $isH1Read ? $isClearOf([CrawlIssueTypeEnum::MISSING_H1, CrawlIssueTypeEnum::MULTIPLE_H1]) : null],
                 'url'              => [__('URL'), 'seo', (bool)preg_match('/^[a-z0-9]+(?:[-\/][a-z0-9]+)*$/', $webpage->url)],
                 'breadcrumb_label' => [__('Breadcrumb label'), 'seo', $this->hasText($webpage->breadcrumb_label)],
                 'canonical_url'    => [__('Canonical URL'), 'seo', $this->hasText($webpage->canonical_url) && $isClearOf([CrawlIssueTypeEnum::MISSING_CANONICAL, CrawlIssueTypeEnum::CANONICAL_TO_BROKEN]) !== false],
@@ -80,7 +86,7 @@ class GetFamilyPageScore
                 'sitemap'          => [__('Sitemap'), 'seo', $isClearOf([CrawlIssueTypeEnum::NOT_IN_SITEMAP, CrawlIssueTypeEnum::NOINDEX_IN_SITEMAP])],
             ]],
             'links'       => [__('Links & images'), [
-                'alt_image'      => [__('Alt image'), 'seo', $isClearOf([CrawlIssueTypeEnum::IMAGES_WITHOUT_ALT])],
+                'alt_image'      => [__('Alt image'), 'seo', $isPageRead ? $isClearOf([CrawlIssueTypeEnum::IMAGES_WITHOUT_ALT]) : null],
                 'broken_links'   => [__('Broken links'), 'seo', $checkedBrokenLinks !== null ? $checkedBrokenLinks === [] : ($auditPage ? !$this->linksToBrokenPages($auditPage) : null)],
                 'internal_links' => [__('Internal links'), 'seo', isset($check['internal_links']) ? $check['internal_links'] > 0 : null],
                 'image'          => [__('Image'), 'product_data', (bool)$family->image_id],
@@ -98,18 +104,22 @@ class GetFamilyPageScore
             'key'    => $key,
             'label'  => $area[0],
             'checks' => collect($area[1])->map(fn (array $check, string $checkKey) => [
-                'key'       => $checkKey,
-                'label'     => $check[0],
-                'score'     => $check[1],
-                'is_passed' => $check[2],
-                'note'      => $check[3] ?? null,
-                'is_crawl'  => in_array($checkKey, self::CRAWL_CHECKS, true),
+                'key'          => $checkKey,
+                'label'        => $check[0],
+                'score'        => $check[1],
+                'is_passed'    => $check[2],
+                'note'         => $check[3] ?? null,
+                'is_crawl'     => in_array($checkKey, self::CRAWL_CHECKS, true),
+                'is_webmaster' => array_key_exists($checkKey, self::webmasterCheckLabels()),
             ])->values()->all(),
         ])->values();
 
         $checks = $areas->flatMap(fn (array $area) => $area['checks']);
         $passed = $checks->where('is_passed', true)->count();
         $score  = (int)round($passed * 100 / $checks->count());
+
+        $webmasterChecks = $checks->where('is_webmaster', true);
+        $webmasterScore  = (int)floor($webmasterChecks->where('is_passed', true)->count() * 100 / $webmasterChecks->count());
 
         $scores = collect([
             'ai_discoverability' => __('AI Discoverability'),
@@ -148,6 +158,7 @@ class GetFamilyPageScore
                 },
             ])->all(),
             'score'         => $score,
+            'webmaster_score' => $webmasterScore,
             'impact'        => $this->impact($score),
             'passed'        => $passed,
             'total'         => $checks->count(),
@@ -173,6 +184,26 @@ class GetFamilyPageScore
             ] : null,
             'setting_route' => $this->editPageRoute($family, 'page_setting'),
             'issues_route'  => $this->editPageRoute($family, 'issues'),
+        ];
+    }
+
+    /**
+     * The checks a webmaster fixes without anybody else, which make the webmaster score (HELP-5389),
+     * with their labels. The other checks never count against the webmaster.
+     *
+     * @return array<string, string>
+     */
+    public static function webmasterCheckLabels(): array
+    {
+        return [
+            'meta_title'        => __('Meta title'),
+            'meta_description'  => __('Meta description'),
+            'top_description'   => __('Top description'),
+            'extra_description' => __('Extra description'),
+            'faq'               => __('FAQ'),
+            'h1'                => __('H1'),
+            'breadcrumb_label'  => __('Breadcrumb label'),
+            'alt_image'         => __('Alt image'),
         ];
     }
 

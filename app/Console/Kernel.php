@@ -14,6 +14,7 @@ use App\Actions\Ordering\PreOrder\AllocatePreOrderStock;
 use App\Actions\Ordering\PreOrder\ProcessPreOrders;
 use App\Actions\Accounting\Invoice\RedoDailyInvoiceTimeSeries;
 use App\Actions\Accounting\Payment\CheckoutCom\SweepStuckCheckoutComPaymentApiPoints;
+use App\Actions\Catalogue\ProductCategory\SaveShopFamilyPageScores;
 use App\Actions\Catalogue\Shop\NotifyShopStockArrivals;
 use App\Actions\Catalogue\RebuildCatalogueRankings;
 use App\Actions\Dispatching\DeliveryNote\SweepStrandedDeliveryNotes;
@@ -1705,6 +1706,17 @@ class Kernel extends ConsoleKernel
                     ),
                 name: 'AuditWebsites',
                 type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(SaveShopFamilyPageScores::makeJob())
+                    ->dailyAt('00:15')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'SaveShopFamilyPageScores',
+                    ),
+                name: 'SaveShopFamilyPageScores',
+                type: 'job',
                 scheduledAt: now()->format('H:i')
             );
 

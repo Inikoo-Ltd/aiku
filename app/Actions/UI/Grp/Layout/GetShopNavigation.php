@@ -577,6 +577,16 @@ class GetShopNavigation
                                 ],
                             ],
                             [
+                                "label"   => __("Page scores"),
+                                "tooltip" => __("Page score of every family page, bestsellers first, with the checks still to fix"),
+                                "icon"    => ["fal", "fa-tachometer-alt"],
+                                'root'    => 'grp.org.shops.show.web.page_scores.',
+                                "route"   => [
+                                    "name"       => "grp.org.shops.show.web.page_scores.index",
+                                    "parameters" => [$shop->organisation->slug, $shop->slug, $shop->website->slug],
+                                ],
+                            ],
+                            [
                                 "label"   => __("A/B tests"),
                                 "tooltip" => __("A/B tests"),
                                 "icon"    => ["fal", "fa-flask"],
