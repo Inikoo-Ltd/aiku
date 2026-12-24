@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Una carpeta bloqueada para contraseñas y otros secretos. Sus notas se cifran en su dispositivo, así que nadie en el trabajo puede abrirlas, ni siquiera los ingenieros.",
+    "Open the Hidden folder to put your note in it.": "Abra la carpeta Oculto para guardar su nota en ella.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Hasta ahora aiku podía leer esta nota. Si contiene una contraseña, cámbiela después de ocultar la nota.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Esta nota se abrirá sin su frase de contraseña y aiku podrá leerla.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Si olvida la frase de contraseña, esta clave es la única forma de volver a entrar. Si pierde ambas, sus notas ocultas se pierden para todos.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Todas las notas ocultas se eliminan para siempre. Escriba DELETE para continuar.",
+    "Delete all hidden notes": "Eliminar todas las notas ocultas",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Cambie las contraseñas que guardaba en sus notas ocultas, porque un ladrón puede haberlas leído.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Aún hay notas sin guardar. Espere a que se guarden o copie lo que escribió, y vuelva a intentarlo.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Si otra persona puede conocer su frase de contraseña, use mejor «Restablecer la clave de mis notas».",
     "Recipe to check": "Receta por revisar",

@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "पासवर्ड र अरू गोप्य कुराका लागि लक गरिएको फोल्डर। यसका नोट तपाईंको यन्त्रमै इन्क्रिप्ट हुन्छन्, त्यसैले काममा कसैले खोल्न सक्दैन, इन्जिनियरले पनि होइन।",
+    "Open the Hidden folder to put your note in it.": "आफ्नो नोट राख्न \"लुकाइएको\" फोल्डर खोल्नुहोस्।",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "अहिलेसम्म aiku ले यो नोट पढ्न सक्थ्यो। यसमा पासवर्ड छ भने नोट लुकाएपछि त्यो पासवर्ड बदल्नुहोस्।",
+    "This note will open without your passphrase, and aiku will be able to read it.": "यो नोट तपाईंको पासफ्रेजबिना खुल्नेछ र aiku ले यसलाई पढ्न सक्नेछ।",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "पासफ्रेज बिर्सनुभयो भने फर्कने एउटै बाटो यो साँचो हो। दुवै हराउनुभयो भने तपाईंका लुकाइएका नोट सबैका लागि हराउँछन्।",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "सबै लुकाइएका नोट सधैंका लागि मेटिन्छन्। अगाडि बढ्न DELETE लेख्नुहोस्।",
+    "Delete all hidden notes": "सबै लुकाइएका नोट मेटाउनुहोस्",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "आफ्ना लुकाइएका नोटमा राखेका सबै पासवर्ड बदल्नुहोस्, किनकि चोरले पढेको हुन सक्छ।",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "केही नोट अझै सुरक्षित भएका छैनन्। तिनलाई सुरक्षित हुन दिनुहोस् वा लेखेको प्रतिलिपि गर्नुहोस्, अनि फेरि प्रयास गर्नुहोस्।",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "अरू कसैलाई तपाईंको पासफ्रेज थाहा हुन सक्छ भने, बरु “मेरो नोटको साँचो रिसेट गर्नुहोस्” प्रयोग गर्नुहोस्।",
     "Every note is deleted for good. Type DELETE to go on.": "सबै नोट सधैंका लागि मेटिन्छन्। अगाडि बढ्न DELETE लेख्नुहोस्।",

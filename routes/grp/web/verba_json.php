@@ -21,6 +21,10 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::patch('/key/passphrase', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'updatePassphrase'])->name('key.passphrase');
         Route::post('/key/reset', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'reset'])->name('key.reset');
         Route::delete('/key', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'destroy'])->name('key.delete');
+        Route::get('/plain', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'index'])->name('plain.index');
+        Route::get('/plain/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'show'])->whereUlid('noteId')->name('plain.show');
+        Route::put('/plain/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'save'])->whereUlid('noteId')->name('plain.save');
+        Route::delete('/plain/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'destroy'])->whereUlid('noteId')->name('plain.delete');
         Route::get('/', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'index'])->name('index');
         Route::get('/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'show'])->whereUlid('noteId')->name('show');
         Route::put('/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffNote::class, 'save'])->whereUlid('noteId')->name('save');

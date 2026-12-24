@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Zamknutý priečinok na heslá a iné tajomstvá. Poznámky v ňom sa šifrujú vo vašom zariadení, takže ich v práci nikto neotvorí, ani vývojári.",
+    "Open the Hidden folder to put your note in it.": "Otvorte priečinok Skryté a poznámka sa doň vloží.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Doteraz mohlo aiku túto poznámku čítať. Ak obsahuje heslo, po skrytí poznámky ho zmeňte.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Táto poznámka sa bude otvárať bez prístupovej frázy a aiku ju bude môcť čítať.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Ak zabudnete prístupovú frázu, tento kľúč je jediná cesta späť. Ak stratíte oboje, skryté poznámky sú pre všetkých stratené.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Všetky skryté poznámky sa navždy odstránia. Ak chcete pokračovať, napíšte DELETE.",
+    "Delete all hidden notes": "Odstrániť všetky skryté poznámky",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Zmeňte všetky heslá, ktoré ste mali v skrytých poznámkach, pretože si ich zlodej mohol prečítať.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Niektoré poznámky ešte nie sú uložené. Nechajte ich uložiť alebo skopírujte napísaný text a skúste to znova.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Ak vašu prístupovú frázu môže poznať niekto iný, použite radšej „Obnoviť kľúč mojich poznámok“.",
     "Recipe to check": "Receptúra na kontrolu",

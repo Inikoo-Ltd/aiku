@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Un dosar blocat pentru parole și alte secrete. Notele din el sunt criptate pe dispozitivul dumneavoastră, așa că nimeni de la serviciu nu le poate deschide, nici măcar inginerii.",
+    "Open the Hidden folder to put your note in it.": "Deschideți dosarul Ascuns pentru a pune nota în el.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Această notă se va deschide fără fraza de acces, iar aiku o va putea citi.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Dacă uitați fraza de acces, această cheie este singura cale de întoarcere. Dacă le pierdeți pe amândouă, notele ascunse sunt pierdute pentru toată lumea.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Toate notele ascunse sunt șterse definitiv. Scrieți DELETE pentru a continua.",
+    "Delete all hidden notes": "Șterge toate notele ascunse",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Schimbați toate parolele pe care le păstrați în notele ascunse, deoarece un hoț le-ar fi putut citi.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Unele note nu sunt încă salvate. Lăsați-le să se salveze sau copiați ce ați scris, apoi încercați din nou.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Dacă altcineva ar putea cunoaște fraza de acces, folosiți în schimb „Resetează cheia notelor mele”.",
     "Recipe to check": "Rețetă de verificat",

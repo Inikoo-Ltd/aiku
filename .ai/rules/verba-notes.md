@@ -9,11 +9,16 @@ paths:
 
 # Verba: My notes
 
-Raul, 24 Dec 2026 (INI-788). Private notes and checklists to oneself, on the web, Verba Desktop, Android and iPhone, good enough to keep passwords in. Encrypted on the device. aiku never receives the passphrase, the recovery key, the data key or a readable note, also not in a log, an error report or an analytics event.
+Raul, 24 Dec 2026 (INI-788). Private notes and checklists to oneself, on the web, Verba Desktop, Android and iPhone, in two places, like the Hidden album of iPhone Photos:
 
-**Nobody can recover them.** Whoever loses both the passphrase and the recovery key loses the notes. Never add a company recovery key, a server-side unlock or a "forgot passphrase" that keeps the notes.
+- **Normal notes** open straight away, without a passphrase. aiku encrypts them at rest with its own key (`staff_plain_notes`), so aiku can read them: only the author is ever shown them, and never a log, an error report, an audit, a search index or an analytics event.
+- **The Hidden folder** is one locked row at the bottom of the list, good enough to keep passwords in. Its notes are encrypted on the device. aiku never receives the passphrase, the recovery key, the data key or a readable hidden note, also not in a log, an error report or an analytics event.
 
-**Not a chat.** Own tables (`staff_notes`, `staff_note_keys`), never a StaffConversation: chats are read by search, push, access reviews, leaver archiving, translation and the assistant. No MCP tool reads or changes notes; both tables are in `never` of `mcp_sql_tiers.php`.
+The folder replaced the "Secret" switch and the passphrase for the whole of My notes. From here on, key, passphrase, locking, reset and start over are about the Hidden folder only.
+
+**Nobody can recover them.** Whoever loses both the passphrase and the recovery key loses the hidden notes, never the normal ones. Never add a company recovery key, a server-side unlock or a "forgot passphrase" that keeps the notes.
+
+**Not a chat.** Own tables (`staff_notes`, `staff_note_keys`, `staff_plain_notes`), never a StaffConversation: chats are read by search, push, access reviews, leaver archiving, translation and the assistant. No MCP tool reads or changes notes; all three are in `never` of `mcp_sql_tiers.php`.
 
 ## Format 1
 `resources/js/VerbaNotes/noteCrypto.ts` is the reference. Every app has a test that opens `tests/fixtures/verba-notes-format-1.json` with the passphrase and with the recovery key and gets `note` back, and refuses it with another version, note id, key id or user id.
@@ -44,11 +49,21 @@ Under `/vx/notes` (web, `grp.chat.staff.notes.*`) and `mobile/verba/notes` (apps
 | `PUT /{id}` | `key_id`, `base_version` (0 for a new note), `nonce`, `ciphertext` | `data`; 409 with the current `data` and `key_id` |
 | `DELETE /{id}` | `base_version` | `ok`; 409 with the current `data` |
 
-423 on a key change means "Confirm your password first". `PUT /{id}` and `DELETE /{id}` need the header `X-Notes-Proof` with the write proof, so a stolen sign-in without the key cannot plant, overwrite or delete a note; 403 means the proof is wrong: `GET /key` again, and with the same key id say it could not be saved, never drop the text. A note holds 64 KB encrypted, a person 1,000 notes and 4.5 MB together (a reset sends them all in one request). `staff-notes-changed` on `grp.personal.{user}` carries `note_id`, `version` and `key_changed`, never content. An app that already holds that version does nothing, otherwise it fetches that one note; no version means it was deleted; `key_changed` means `GET /key` again. After a lost connection, or coming back to the front, fetch the list.
+| `GET /plain`, `GET /plain/{id}` | | `data`: `id`, `version`, `content`, `updated_at` |
+| `PUT /plain/{id}` | `base_version`, `content` | `data`; 409 with the current `data` |
+| `DELETE /plain/{id}` | `base_version` | `ok`; 409 with the current `data` |
+
+`content` is the plain note of format 1 as one JSON **string**, never separate fields: aiku trims fields, and a checklist line would lose its space. No proof and no key are needed. A 409 whose `content` is what was just sent is our own save.
+
+**Hide** is `PUT /{id}` with `base_version` 0 and `plain_base_version`; **unhide** is `PUT /plain/{id}` with `base_version` 0, `hidden_base_version` and the write proof. aiku moves the note in one transaction or not at all: never save in one place and delete in the other with two calls. The id stays, and the version is the old one + 1, also in the additional data of the sealed note.
+
+423 on a key change means "Confirm your password first". `PUT /{id}` and `DELETE /{id}` need the header `X-Notes-Proof` with the write proof, so a stolen sign-in without the key cannot plant, overwrite or delete a note; 403 means the proof is wrong: `GET /key` again, and with the same key id say it could not be saved, never drop the text. A note holds 64 KB encrypted, a person 1,000 notes and 4.5 MB together (a reset sends them all in one request). `staff-notes-changed` on `grp.personal.{user}` carries `note_id`, `version`, `key_changed` and `plain` (a normal note, else a hidden one), never content. An app that already holds that version does nothing, otherwise it fetches that one note; no version means it was deleted; `key_changed` means `GET /key` again. After a lost connection, or coming back to the front, fetch the list.
 
 ## What every app does
+- **Opening My notes** shows the normal notes at once. The Hidden row shows no count and no titles, and search in one place never finds a note of the other.
+- **Hide** warns that aiku could read the note until now, so a password in it should be changed; backups keep the readable copy until they expire. With the folder locked or not set up, it is opened first and the note then moves by itself. **Unhide** warns that aiku will be able to read it.
 - **Setting up:** aiku password, then a passphrase: always seven random words from the app's own copy of `resources/js/VerbaNotes/words.json`, chosen with the system's secure random, with a button for other words. The person writes them down and types them once to go on. Nobody picks their own: whoever has a copy of the database can guess without limit, and no rule tells a weak one for sure. Then the recovery key, once, with copy; going on needs a tick that it was saved.
-- **Locking:** after 5 minutes without use, when the app goes to the background (phones), and on sign-out. Locking drops the data key and every readable note from memory.
+- **Locking:** after 5 minutes without use, when the app goes to the background (phones), and on sign-out. Locking drops the data key and every readable hidden note from memory; normal notes stay on screen.
 - **The recovery key step is not locked by going to the background**, only after 5 minutes: the person has to reach a password manager to save it. Nothing readable and no key aiku knows is held then. The recovery key is shown again unchanged, never made anew behind their back.
 - **Changing the passphrase** always asks for the present passphrase or the recovery key first, also when unlocked.
 - **Typing that aiku has not accepted** is lost when the key was reset on another device, or at sign-out without a connection. Say so on the note when it can still be seen.
@@ -57,16 +72,19 @@ Under `/vx/notes` (web, `grp.chat.staff.notes.*`) and `mobile/verba/notes` (apps
 - **Saving:** by itself, one second after the last change, encrypted, never through the drafts or the message cache. One save per note at a time: the next one waits for the answer and builds on its version. A 409 whose `data` has the nonce just sent is our own save whose answer got lost: that is a success. On any other 409 what was typed stays, with "This note changed on another device." and the choice to copy it and load the newer one. A failed save says so and keeps the text.
 - **A note that cannot be opened** still has a row, saying so, with Delete. Otherwise one damaged note blocks Reset for ever.
 - **Reset with typing aiku has not accepted** is refused until it is saved: a reset never drops text.
-- **Secret notes:** title in the list, text hidden until "Show", with Copy. Copying clears the clipboard after 30 seconds if it still holds that text, and marks it sensitive where the system can.
+- **Hidden notes:** only the title in the list, never a line of the text, with Copy in the note. The old `secret` field is ignored and kept. Copying clears the clipboard after 30 seconds if it still holds that text, and marks it sensitive where the system can.
 - **Reset my notes key** (lost device or leaked passphrase): needs the passphrase or the recovery key, always asks for a new passphrase, gives a new recovery key, can sign out the other apps (their sign-ins only, never a browser: say so), and says to change any passwords kept in the notes, because a thief may have read them.
-- **Start over:** only when both secrets are lost. Says every note is deleted for good and asks to type DELETE.
-- **Search** runs on the device. Texts of secret notes are searched by title only.
+- **Start over:** only when both secrets are lost. Says every hidden note is deleted for good and asks to type DELETE.
+- **Search** runs on the device, in the place that is open.
 
 ## Where the key may be
 - **Web:** `/vx/notes/open` is its own document with a strict CSP and no third-party script, opened with a full page load. The key is a non-extractable CryptoKey in memory. A CSP belongs to the document, so never turn it into an Inertia page.
 - **Desktop:** only in Rust. The web view asks Rust to unlock, seal and open; it never gets the data key. My notes is its own window that never shows a chat message and loads no remote script, and the Rust commands refuse every other window: a script in a chat message must not reach them.
 - **Android:** wrapped by its own Keystore key that needs biometrics or the device PIN. The screen has FLAG_SECURE.
 - **iPhone:** its own Keychain item, this device only, that needs Face ID, Touch ID or the device code.
+
+## Not in every app yet (24 Dec 2026, INI-788)
+Normal notes and the Hidden folder are on the web first. Verba Desktop, Android and iPhone still have the older design, where all of My notes is locked. **Do not release those three until they follow this file.** On Desktop, My notes also moves into the main window.
 
 ## Known limits (24 Dec 2026, INI-788)
 - **Web:** the CSP covers only the notes page. A bad script on another aiku page in the same browser could open notes there; only a separate address for notes would stop that. A hacked aiku server could change the page itself. The phone and Desktop apps are the safer place for passwords.

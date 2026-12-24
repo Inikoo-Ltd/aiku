@@ -33,7 +33,7 @@ const title = computed(() => {
         return justUsed ? ctrans("Choose a new passphrase") : ctrans("Change passphrase")
     }
 
-    return { setup: ctrans("My notes"), reset: ctrans("Reset my notes key"), startover: ctrans("Start over") }[flow]
+    return { setup: ctrans("Hidden"), reset: ctrans("Reset my notes key"), startover: ctrans("Start over") }[flow]
 })
 
 const run = async (task: () => Promise<unknown>) => {
@@ -94,7 +94,7 @@ const done = () => run(async () => {
 
     <form v-if="step === 'secret'" class="flex flex-col gap-y-3" @submit.prevent="useSecret">
         <template v-if="flow === 'reset'">
-            <p class="text-sm">{{ ctrans("Change any passwords you kept in your notes, because a thief may have read them.") }}</p>
+            <p class="text-sm">{{ ctrans("Change any passwords you kept in your hidden notes, because a thief may have read them.") }}</p>
             <label class="flex items-start gap-x-2 text-sm">
                 <input v-model="signOutDevices" type="checkbox" class="notes-check mt-0.5" />
                 <span>{{ ctrans("Sign out my other apps") }}<br /><span class="text-xs opacity-80">{{ ctrans("Web browsers stay signed in.") }}</span></span>
@@ -121,7 +121,7 @@ const done = () => run(async () => {
         <h2 class="text-lg font-bold text-[var(--desk-strong)]">{{ ctrans("Your recovery key") }}</h2>
         <p class="select-all break-words rounded-md bg-[var(--desk-chip)] p-3 font-mono text-[var(--desk-strong)]">{{ recoveryKey }}</p>
         <Button type="tertiary" class="self-start" :icon="faCopy" :label="isCopied ? ctrans('Copied') : ctrans('Copy')" @click="copy" />
-        <p class="text-sm">{{ ctrans("If you forget the passphrase, this key is the only way back. If you lose both, your notes are gone for everyone.") }}</p>
+        <p class="text-sm">{{ ctrans("If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.") }}</p>
         <label class="flex items-center gap-x-2 text-sm">
             <input v-model="isSaved" type="checkbox" class="notes-check" />{{ ctrans("I have saved it somewhere safe") }}
         </label>
@@ -131,11 +131,11 @@ const done = () => run(async () => {
 
     <form v-else class="flex flex-col gap-y-3" @submit.prevent="confirmation === 'DELETE' && run(startOver)">
         <label class="flex flex-col gap-y-1 text-sm">
-            <span>{{ ctrans("Every note is deleted for good. Type DELETE to go on.") }} <span class="text-red-500">*</span></span>
+            <span>{{ ctrans("Every hidden note is deleted for good. Type DELETE to go on.") }} <span class="text-red-500">*</span></span>
             <input v-model="confirmation" type="text" autocomplete="off" spellcheck="false" class="notes-input" />
         </label>
         <p v-if="error" class="text-xs text-red-500" role="alert">{{ error }}</p>
-        <Button type="tertiary" full native-type="submit" :icon="faTrashAlt" :label="ctrans('Delete all notes')" :disabled="confirmation !== 'DELETE'" :loading="busy" />
+        <Button type="tertiary" full native-type="submit" :icon="faTrashAlt" :label="ctrans('Delete all hidden notes')" :disabled="confirmation !== 'DELETE'" :loading="busy" />
     </form>
 
     <Button type="tertiary" full :icon="faTimes" :label="flow === 'change' && justUsed ? ctrans('Not now') : ctrans('Cancel')" :disabled="busy" @click="close" />

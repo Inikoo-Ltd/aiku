@@ -16,7 +16,8 @@ use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * Tells the person's own devices which note changed: ids and the version only, never the encrypted text. A note without a
+ * Tells the person's own devices which note changed: ids and the version only, never any text. Plain is a
+ * normal note, otherwise it is one of the Hidden folder. A note without a
  * version was deleted.
  */
 class StaffNotesChanged implements ShouldBroadcastNow, ShouldRescue, ShouldDispatchAfterCommit
@@ -24,7 +25,7 @@ class StaffNotesChanged implements ShouldBroadcastNow, ShouldRescue, ShouldDispa
     use Dispatchable;
     use InteractsWithSockets;
 
-    public function __construct(public int $userId, public ?string $noteId = null, public ?int $version = null, public bool $isKeyChanged = false)
+    public function __construct(public int $userId, public ?string $noteId = null, public ?int $version = null, public bool $isKeyChanged = false, public bool $isPlain = false)
     {
     }
 
@@ -39,10 +40,10 @@ class StaffNotesChanged implements ShouldBroadcastNow, ShouldRescue, ShouldDispa
     }
 
     /**
-     * @return array{note_id: string|null, version: int|null, key_changed: bool}
+     * @return array{note_id: string|null, version: int|null, key_changed: bool, plain: bool}
      */
     public function broadcastWith(): array
     {
-        return ['note_id' => $this->noteId, 'version' => $this->version, 'key_changed' => $this->isKeyChanged];
+        return ['note_id' => $this->noteId, 'version' => $this->version, 'key_changed' => $this->isKeyChanged, 'plain' => $this->isPlain];
     }
 }

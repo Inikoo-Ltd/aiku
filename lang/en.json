@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.",
+    "Open the Hidden folder to put your note in it.": "Open the Hidden folder to put your note in it.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Until now aiku could read this note. If it holds a password, change that password after hiding the note.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "This note will open without your passphrase, and aiku will be able to read it.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Every hidden note is deleted for good. Type DELETE to go on.",
+    "Delete all hidden notes": "Delete all hidden notes",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Change any passwords you kept in your hidden notes, because a thief may have read them.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Some notes are not saved yet. Let them save, or copy what you typed, then try again.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "If somebody else may know your passphrase, use Reset my notes key instead.",
     "Every note is deleted for good. Type DELETE to go on.": "Every note is deleted for good. Type DELETE to go on.",

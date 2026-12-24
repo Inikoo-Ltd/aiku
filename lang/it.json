@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Una cartella bloccata per password e altri segreti. Le sue note sono cifrate sul tuo dispositivo, quindi nessuno al lavoro può aprirle, nemmeno gli ingegneri.",
+    "Open the Hidden folder to put your note in it.": "Apri la cartella Nascosto per metterci la tua nota.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Finora aiku poteva leggere questa nota. Se contiene una password, cambiala dopo aver nascosto la nota.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Questa nota si aprirà senza la tua passphrase e aiku potrà leggerla.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Se dimentichi la passphrase, questa chiave è l'unico modo per rientrare. Se le perdi entrambe, le tue note nascoste sono perse per tutti.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Tutte le note nascoste vengono eliminate per sempre. Digita DELETE per continuare.",
+    "Delete all hidden notes": "Elimina tutte le note nascoste",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Cambia le password che tenevi nelle note nascoste, perché un ladro potrebbe averle lette.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Alcune note non sono ancora salvate. Attendi il salvataggio o copia ciò che hai scritto, poi riprova.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Se qualcun altro potrebbe conoscere la tua passphrase, usa invece «Reimposta la chiave delle mie note».",
     "Every note is deleted for good. Type DELETE to go on.": "Tutte le note vengono eliminate per sempre. Digita DELETE per continuare.",

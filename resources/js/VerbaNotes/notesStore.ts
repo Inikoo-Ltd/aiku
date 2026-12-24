@@ -35,9 +35,20 @@ export interface Item {
     version: number
     updatedAt: string
     note: Note | null
+    isHidden: boolean
 }
 
-interface Payload {
+/* A normal note as aiku stores it: the same JSON a hidden note seals, but readable for aiku. */
+interface PlainNote {
+    id: string
+    version: number
+    content: string
+    updated_at: string | null
+}
+
+type Stored = SealedNote | PlainNote
+
+interface HiddenPayload {
     key_id: string
     base_version: number
     nonce: string
@@ -45,7 +56,15 @@ interface Payload {
     proof: string
 }
 
+interface PlainPayload {
+    base_version: number
+    content: string
+}
+
+type Payload = HiddenPayload | PlainPayload
+
 interface Saver {
+    isHidden: boolean
     queue: Payload[]
     base: number
     sealing: Promise<unknown>
@@ -54,7 +73,7 @@ interface Saver {
     copy: Note | null
     inFlight: Promise<void> | null
     timer: ReturnType<typeof setTimeout> | null
-    conflict: { server: SealedNote | null } | null
+    conflict: { server: Stored | null } | null
 }
 
 export type SaveState = "" | "saving" | "saved" | "retrying" | "failed"
@@ -70,7 +89,10 @@ const CLEAR_CLIPBOARD_MS = 30_000
 export let page: NotesPageData
 
 export const state = reactive({
-    screen: "loading" as "loading" | "unreachable" | "first" | "locked" | "open" | "signedOut",
+    screen: "loading" as "loading" | "unreachable" | "open" | "signedOut",
+    isInHidden: false,
+    hidden: "loading" as "loading" | "unreachable" | "first" | "locked" | "open",
+    toHide: null as string | null,
     info: null as KeyInfo | null,
     flow: null as Flow | null,
     keyChanged: false,
@@ -80,6 +102,7 @@ export const state = reactive({
     status: {} as Record<string, SaveState>,
     saveError: {} as Record<string, string>,
     conflicts: {} as Record<string, boolean>,
+    moveError: "",
 })
 
 /* The data key lives here and nowhere else: never in reactive state, storage or the address. */
@@ -101,6 +124,16 @@ export class ApiError extends Error {
 }
 
 export class Locked extends Error {}
+
+const isSealed = (stored: Stored): stored is SealedNote => "ciphertext" in stored
+
+const isForHidden = (payload: Payload): payload is HiddenPayload => "ciphertext" in payload
+
+const placeOf = (isHidden: boolean) => (isHidden ? "" : "/plain")
+
+const itemOf = (id: string | null, isHidden: boolean) => state.items.find((item) => item.id === id && item.isHidden === isHidden)
+
+export const selectedItem = () => itemOf(state.selectedId, state.isInHidden) ?? null
 
 const knownKeySlot = () => `verba-notes-key-${page.user_id}`
 export const knownKeyId = () => localStorage.getItem(knownKeySlot())
@@ -194,7 +227,7 @@ export async function lockedKey(): Promise<LockedKey> {
         await askPassword()
     }
     if (!state.info?.key) {
-        await load()
+        await loadHidden()
         throw new Locked()
     }
 
@@ -203,17 +236,42 @@ export async function lockedKey(): Promise<LockedKey> {
 
 export async function load() {
     try {
+        await refreshList(false)
+        if (state.screen !== "signedOut") {
+            state.screen = "open"
+            listen()
+        }
+    } catch {
+        if (state.screen === "loading") {
+            state.screen = "unreachable"
+        }
+    }
+}
+
+export async function loadHidden() {
+    try {
         const info = await api<KeyInfo>("GET", "/key")
         state.info = info
         const known = knownKeyId()
         state.keyChanged = !!known && known !== info.key_id
-        if (state.screen !== "open") {
-            state.screen = info.exists || known ? "locked" : "first"
+        if (state.hidden !== "open") {
+            state.hidden = info.exists || known ? "locked" : "first"
         }
-    } catch (error) {
-        if (state.screen === "loading") {
-            state.screen = "unreachable"
+    } catch {
+        if (state.hidden === "loading") {
+            state.hidden = "unreachable"
         }
+    }
+}
+
+export async function goTo(isInHidden: boolean) {
+    select(null)
+    state.isInHidden = isInHidden
+    state.flow = null
+    if (!isInHidden) {
+        state.toHide = null
+    } else if (state.hidden !== "open") {
+        await loadHidden()
     }
 }
 
@@ -224,7 +282,7 @@ export async function startAgain() {
 }
 
 export async function startSetup() {
-    await load()
+    await loadHidden()
     if (!state.info || state.info.exists) {
         return
     }
@@ -242,7 +300,7 @@ async function enter({ key, proof }: OpenKey, id: string) {
     rememberKey(id)
     state.keyChanged = false
     for (const [noteId, saver] of savers) {
-        if (saver.queue.some((payload) => payload.key_id !== id)) {
+        if (saver.queue.some((payload) => isForHidden(payload) && payload.key_id !== id)) {
             savers.delete(noteId)
         }
     }
@@ -251,19 +309,21 @@ async function enter({ key, proof }: OpenKey, id: string) {
         return
     }
     try {
-        await refreshList()
+        await refreshList(true)
     } catch (error) {
         lock()
-        if (state.screen !== "signedOut") {
-            state.screen = "locked"
-        }
+        state.hidden = "locked"
         throw error
     }
     if (dataKey !== key) {
         return
     }
-    state.screen = "open"
-    listen()
+    state.hidden = "open"
+    const waiting = state.toHide
+    state.toHide = null
+    if (waiting) {
+        await move(waiting, true)
+    }
 }
 
 export async function unlock(secret: Secret) {
@@ -288,7 +348,7 @@ export async function setUp(locked: NewLockedKey, open: OpenKey) {
     } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
             state.flow = null
-            await load()
+            await loadHidden()
         }
         throw error
     } finally {
@@ -301,7 +361,7 @@ export async function setUp(locked: NewLockedKey, open: OpenKey) {
 async function enterNewKey(open: OpenKey, id: string, started: number) {
     rememberKey(id)
     if (started !== generation) {
-        await load()
+        await loadHidden()
         return
     }
     state.flow = null
@@ -326,7 +386,7 @@ export async function checkSecretForReset(secret: Secret) {
 }
 
 function refuseUnsaved() {
-    if (hasUnsaved()) {
+    if ([...savers.values()].some((saver) => saver.isHidden && isUnsaved(saver))) {
         throw new ApiError(422, { message: ctrans("Some notes are not saved yet. Let them save, or copy what you typed, then try again.") })
     }
 }
@@ -357,8 +417,6 @@ export async function resetKey(old: { locked: LockedKey; oldKey: CryptoKey }, lo
     } finally {
         isChangingKey = false
     }
-    state.status = {}
-    state.conflicts = {}
     await enterNewKey(open, locked.key_id, started)
 }
 
@@ -375,10 +433,20 @@ export async function startOver() {
     }
     rememberKey(null)
     lock()
-    savers.clear()
+    forgetHiddenSavers()
     state.flow = null
-    state.screen = "first"
-    await load()
+    state.hidden = "first"
+    await loadHidden()
+}
+
+function forgetHiddenSavers() {
+    for (const [id, saver] of savers) {
+        if (saver.isHidden) {
+            savers.delete(id)
+            delete state.status[id]
+            delete state.conflicts[id]
+        }
+    }
 }
 
 export async function flushAll() {
@@ -414,14 +482,15 @@ export async function copyText(text: string, isSecret: boolean) {
 export function newNote(text: string) {
     select(null)
     const id = newNoteId()
-    state.items.unshift({ id, version: 0, updatedAt: new Date().toISOString(), note: { title: "", text, secret: false } })
+    state.items.unshift({ id, version: 0, updatedAt: new Date().toISOString(), note: { title: "", text, secret: false }, isHidden: state.isInHidden })
     state.selectedId = id
 
     return id
 }
 
 export function select(id: string | null) {
-    const left = state.items.find((item) => item.id === state.selectedId)
+    const left = selectedItem()
+    state.moveError = ""
     if (left && left.id !== id && left.version === 0 && !savers.has(left.id)) {
         state.items.splice(state.items.indexOf(left), 1)
     }
@@ -431,8 +500,8 @@ export function select(id: string | null) {
 const saverOf = (id: string) => {
     let saver = savers.get(id)
     if (!saver) {
-        const base = state.items.find((item) => item.id === id)?.version ?? 0
-        saver = { queue: [], base, sealing: Promise.resolve(), sealingCount: 0, dirty: false, copy: null, inFlight: null, timer: null, conflict: null }
+        const { version: base, isHidden } = selectedItem()!
+        saver = { isHidden, queue: [], base, sealing: Promise.resolve(), sealingCount: 0, dirty: false, copy: null, inFlight: null, timer: null, conflict: null }
         savers.set(id, saver)
     }
 
@@ -446,7 +515,10 @@ const isUnsaved = (saver: Saver | undefined) => !!saver && (isPending(saver) || 
 export const hasUnsaved = () => [...savers.values()].some(isUnsaved)
 
 const schedule = (id: string, delay: number) => {
-    const saver = saverOf(id)
+    const saver = savers.get(id)
+    if (!saver) {
+        return
+    }
     if (saver.timer) {
         clearTimeout(saver.timer)
     }
@@ -454,8 +526,8 @@ const schedule = (id: string, delay: number) => {
 }
 
 export function changed(id: string) {
-    const item = state.items.find((entry) => entry.id === id)
-    if (!item?.note) {
+    const item = selectedItem()
+    if (!item?.note || item.id !== id) {
         return
     }
     item.updatedAt = new Date().toISOString()
@@ -470,6 +542,14 @@ export function changed(id: string) {
 
 /* Key, text and version are taken before the first await: a lock right after this call cannot lose them. */
 function seal(id: string, saver: Saver) {
+    if (!saver.isHidden) {
+        if (saver.copy) {
+            saver.queue.push({ base_version: saver.base++, content: JSON.stringify(saver.copy) })
+            saver.dirty = false
+            saver.copy = null
+        }
+        return
+    }
     const key = dataKey
     const under = keyId
     const proof = writeProof
@@ -503,9 +583,22 @@ export function flush(id: string): Promise<void> {
     return saver.inFlight
 }
 
+async function put(id: string, payload: Payload, extra: Record<string, number> = {}): Promise<Stored> {
+    if (!isForHidden(payload)) {
+        return (await api<{ data: PlainNote }>("PUT", `/plain/${id}`, { ...payload, ...extra }, "hidden_base_version" in extra ? writeProof! : undefined)).data
+    }
+    const { proof, ...body } = payload
+
+    return (await api<{ data: SealedNote }>("PUT", `/${id}`, { ...body, ...extra }, keyId === payload.key_id ? writeProof! : proof)).data
+}
+
+/* Our own save whose answer got lost. */
+const isSame = (stored: Stored, payload: Payload) =>
+    isSealed(stored) ? isForHidden(payload) && stored.nonce === payload.nonce : !isForHidden(payload) && stored.content === payload.content
+
 async function send(id: string, saver: Saver) {
     while (savers.get(id) === saver) {
-        if (saver.dirty && dataKey && !saver.queue.length) {
+        if (saver.dirty && (dataKey || !saver.isHidden) && !saver.queue.length) {
             seal(id, saver)
         }
         const payload = saver.queue[0]
@@ -518,29 +611,27 @@ async function send(id: string, saver: Saver) {
         }
         state.status[id] = "saving"
         try {
-            const { proof, ...body } = payload
-            const { data } = await api<{ data: SealedNote }>("PUT", `/${id}`, body, keyId === payload.key_id ? writeProof! : proof)
-            saved(id, saver, data)
+            saved(id, saver, await put(id, payload))
         } catch (error) {
             const status = error instanceof ApiError ? error.status : 0
-            const current: SealedNote | null = status === 409 ? (error as ApiError).body.data ?? null : null
-            if (current?.nonce === payload.nonce) {
+            const current: Stored | null = status === 409 ? (error as ApiError).body.data ?? null : null
+            if (current && isSame(current, payload)) {
                 saved(id, saver, current)
                 continue
             }
-            if (status === 403 && (await isAnotherKey(payload.key_id))) {
+            if (status === 403 && isForHidden(payload) && (await isAnotherKey(payload.key_id))) {
                 lock(true)
                 return
             }
             const isOurAnswer = status === 409 && (error as ApiError).body.code === "changed"
-            if (isOurAnswer && (error as ApiError).body.key_id !== keyId && keyId) {
+            if (isOurAnswer && saver.isHidden && (error as ApiError).body.key_id !== keyId && keyId) {
                 lock(true)
             } else if (isOurAnswer) {
                 saver.conflict = { server: current }
                 state.conflicts[id] = true
                 state.status[id] = "failed"
-            } else if (status === 422 && (saver.copy || state.items.find((entry) => entry.id === id)?.note)) {
-                const item = state.items.find((entry) => entry.id === id)
+            } else if (status === 422 && (saver.copy || itemOf(id, saver.isHidden)?.note)) {
+                const item = itemOf(id, saver.isHidden)
                 saver.queue = []
                 saver.base = payload.base_version
                 saver.dirty = true
@@ -567,9 +658,9 @@ const isAnotherKey = async (under: string) => {
     return !!info && info.key_id !== under
 }
 
-function saved(id: string, saver: Saver, data: SealedNote) {
+function saved(id: string, saver: Saver, data: Stored) {
     saver.queue.shift()
-    const item = state.items.find((entry) => entry.id === id)
+    const item = itemOf(id, saver.isHidden)
     if (item) {
         item.version = data.version
     }
@@ -577,36 +668,45 @@ function saved(id: string, saver: Saver, data: SealedNote) {
     state.status[id] = saver.queue.length || saver.dirty ? "saving" : "saved"
 }
 
-async function readNote(key: CryptoKey, sealed: SealedNote): Promise<Item> {
-    const note = await openNote(key, sealed, page.user_id).catch(() => null)
+function readPlain(content: string): Note {
+    const note = JSON.parse(content)
 
-    return { id: sealed.id, version: sealed.version, updatedAt: sealed.updated_at ?? "", note }
+    return { ...note, title: String(note.title ?? ""), text: String(note.text ?? "") }
 }
 
-export async function refreshList() {
+async function readNote(key: CryptoKey | null, stored: Stored): Promise<Item> {
+    const isHidden = isSealed(stored)
+    const note = !isHidden ? readPlain(stored.content) : key ? await openNote(key, stored, page.user_id).catch(() => null) : null
+
+    return { id: stored.id, version: stored.version, updatedAt: stored.updated_at ?? "", note, isHidden }
+}
+
+export async function refreshList(isHidden: boolean) {
     const key = dataKey
-    if (!key) {
+    const isOver = () => (isHidden && dataKey !== key) || state.screen === "signedOut"
+    if (isHidden && !key) {
         return
     }
-    const { data } = await api<{ data: SealedNote[] }>("GET", "")
-    if (dataKey !== key) {
+    const { data } = await api<{ data: Stored[] }>("GET", placeOf(isHidden))
+    if (isOver()) {
         return
     }
-    if (data.some((sealed) => sealed.key_id !== keyId)) {
+    if (data.some((stored) => isSealed(stored) && stored.key_id !== keyId)) {
         await keyMayHaveChanged()
-        if (dataKey !== key) {
+        if (isOver()) {
             return
         }
     }
-    const items = await Promise.all(data.map(async (sealed) => {
-        const mine = state.items.find((item) => item.id === sealed.id)
+    const unsavedOf = (id: string) => savers.get(id)?.isHidden === isHidden && isUnsaved(savers.get(id))
+    const items = await Promise.all(data.map(async (stored) => {
+        const mine = itemOf(stored.id, isHidden)
 
-        return mine && (mine.version === sealed.version || isUnsaved(savers.get(sealed.id))) ? mine : readNote(key, sealed)
+        return mine && (mine.version === stored.version || unsavedOf(stored.id)) ? mine : readNote(key, stored)
     }))
     /* Typing that aiku does not have yet, still sealed from before a lock. */
     for (const [id, saver] of savers) {
         const payload = saver.queue.at(-1)
-        if (!payload || state.items.some((item) => item.id === id)) {
+        if (!payload || !isForHidden(payload) || !isHidden || itemOf(id, true)) {
             continue
         }
         const listed = items.findIndex((item) => item.id === id)
@@ -614,40 +714,51 @@ export async function refreshList() {
         item.version = listed < 0 ? saver.queue[0].base_version : items[listed].version
         items.splice(listed < 0 ? 0 : listed, listed < 0 ? 0 : 1, item)
     }
-    if (dataKey !== key) {
+    if (isOver()) {
         return
     }
-    const unsent = state.items.filter((mine) => !items.some((item) => item.id === mine.id) && (isUnsaved(savers.get(mine.id)) || mine.id === state.selectedId && mine.version === 0))
+    const here = state.items.filter((mine) => mine.isHidden === isHidden)
+    const unsent = here.filter((mine) => !items.some((item) => item.id === mine.id) && (unsavedOf(mine.id) || (mine.id === state.selectedId && mine.version === 0)))
     /* A note typed in while the others were being opened keeps what was typed. */
-    state.items = [...unsent, ...items.map((item) => (isUnsaved(savers.get(item.id)) && state.items.find((mine) => mine.id === item.id)) || item)]
+    state.items = [
+        ...state.items.filter((mine) => mine.isHidden !== isHidden),
+        ...unsent,
+        ...items.map((item) => (unsavedOf(item.id) && here.find((mine) => mine.id === item.id)) || item),
+    ]
 }
 
-async function noteChanged(id: string, version: number | null) {
+async function refreshAll() {
+    await Promise.all([refreshList(false), refreshList(true)])
+}
+
+async function noteChanged(id: string, version: number | null, isHidden: boolean) {
     await savers.get(id)?.inFlight
     const key = dataKey
-    const item = state.items.find((entry) => entry.id === id)
-    if (!key || (version !== null && item && item.version >= version)) {
+    const isOver = () => (isHidden && dataKey !== key) || state.screen === "signedOut"
+    const item = itemOf(id, isHidden)
+    if ((isHidden && !key) || (version !== null && item && item.version >= version)) {
         return
     }
-    const sealed = version === null ? null : (await api<{ data: SealedNote }>("GET", `/${id}`).catch((error) => {
+    const sealed = version === null ? null : (await api<{ data: Stored }>("GET", `${placeOf(isHidden)}/${id}`).catch((error) => {
         if (error instanceof ApiError && error.status === 404) {
             return { data: null }
         }
         throw error
     })).data
     const saver = savers.get(id)
-    if (dataKey !== key) {
+    if (isOver()) {
         return
     }
-    if (saver && isUnsaved(saver)) {
-        if (sealed?.nonce !== saver.queue[0]?.nonce) {
+    if (saver?.isHidden === isHidden && isUnsaved(saver)) {
+        const sent = saver.queue[0]
+        if (!sealed || !sent || !isSame(sealed, sent)) {
             saver.conflict = { server: sealed }
             state.conflicts[id] = true
             state.status[id] = "failed"
         }
         return
     }
-    const at = state.items.findIndex((entry) => entry.id === id)
+    const at = state.items.findIndex((entry) => entry.id === id && entry.isHidden === isHidden)
     if (!sealed) {
         if (at >= 0 && version === null) {
             state.items.splice(at, 1)
@@ -655,20 +766,21 @@ async function noteChanged(id: string, version: number | null) {
         return
     }
     const fresh = await readNote(key, sealed)
-    if (dataKey === key && !isUnsaved(savers.get(id))) {
-        state.items.splice(at < 0 ? 0 : at, at < 0 ? 0 : 1, fresh)
+    if (!isOver() && !isUnsaved(savers.get(id))) {
+        const now = state.items.findIndex((entry) => entry.id === id && entry.isHidden === isHidden)
+        state.items.splice(now < 0 ? 0 : now, now < 0 ? 0 : 1, fresh)
     }
 }
 
 export async function loadNewer(id: string) {
     const saver = savers.get(id)
     const key = dataKey
-    if (!saver?.conflict || !key) {
+    if (!saver?.conflict || (saver.isHidden && !key)) {
         return
     }
     const server = saver.conflict.server
     const fresh = server ? await readNote(key, server) : null
-    const at = state.items.findIndex((item) => item.id === id)
+    const at = state.items.findIndex((item) => item.id === id && item.isHidden === saver.isHidden)
     savers.delete(id)
     delete state.conflicts[id]
     delete state.status[id]
@@ -683,13 +795,13 @@ export async function deleteNote(id: string) {
         clearTimeout(saver.timer)
     }
     await saver?.inFlight
-    const item = state.items.find((entry) => entry.id === id)
+    const item = selectedItem()
     if (!item) {
         return
     }
     if (item.version > 0) {
         try {
-            await api("DELETE", `/${id}`, { base_version: item.version }, writeProof!)
+            await api("DELETE", `${placeOf(item.isHidden)}/${id}`, { base_version: item.version }, item.isHidden ? writeProof! : undefined)
         } catch (error) {
             if (error instanceof ApiError && error.status === 403) {
                 if (keyId && (await isAnotherKey(keyId))) {
@@ -713,9 +825,58 @@ export async function deleteNote(id: string) {
     }
     savers.delete(id)
     delete state.status[id]
-    state.items = state.items.filter((entry) => entry.id !== id)
+    state.items = state.items.filter((entry) => entry !== item)
     state.selectedId = null
 }
+
+/* aiku takes the note out of one place and puts it in the other in one step. When that is refused, nothing has moved. */
+async function moveNote(id: string, toHidden: boolean) {
+    const item = itemOf(id, !toHidden)
+    const key = dataKey
+    if (!item?.note || !key || !keyId || !writeProof) {
+        return
+    }
+    await flush(id)
+    if (isUnsaved(savers.get(id))) {
+        throw new ApiError(422, { message: ctrans("Not saved. Trying again.") })
+    }
+    /* Closed first, so nothing can be typed in it on the way. */
+    state.selectedId = null
+    const note = { ...item.note }
+    const version = item.version + 1
+    const under = { key_id: keyId, proof: writeProof }
+    const payload: Payload = toHidden
+        ? { ...under, base_version: 0, ...(await sealNote(key, note, keyId, id, page.user_id, version)) }
+        : { base_version: 0, content: JSON.stringify(note) }
+    try {
+        await put(id, payload, { [toHidden ? "plain_base_version" : "hidden_base_version"]: item.version })
+    } catch (error) {
+        await refreshAll().catch(() => {})
+        if (!itemOf(id, toHidden)) {
+            throw error instanceof ApiError && error.status === 409 ? new ApiError(409, { message: ctrans("This note changed on another device.") }) : error
+        }
+    }
+    delete state.status[id]
+    const isThere = !!itemOf(id, toHidden)
+    state.items = state.items.filter((entry) => entry.id !== id || entry.isHidden === toHidden)
+    if (!isThere && (!toHidden || dataKey === key)) {
+        state.items.unshift({ ...item, note, version, isHidden: toHidden })
+    }
+}
+
+const move = (id: string, toHidden: boolean) => moveNote(id, toHidden).catch((error) => (state.moveError = errorText(error)))
+
+export async function hideNote(id: string) {
+    if (state.hidden === "open") {
+        await move(id, true)
+        return
+    }
+    await flush(id)
+    await goTo(true)
+    state.toHide = id
+}
+
+export const unhideNote = (id: string) => move(id, false)
 
 async function keyMayHaveChanged() {
     const info = await api<KeyInfo>("GET", "/key")
@@ -725,7 +886,9 @@ async function keyMayHaveChanged() {
 }
 
 function listen() {
-    stopListening()
+    if (echo) {
+        return
+    }
     echo = new Echo({
         broadcaster: "pusher",
         Pusher,
@@ -738,17 +901,17 @@ function listen() {
         enabledTransports: ["ws", "wss"],
         auth: { headers: { "X-XSRF-TOKEN": cookie("XSRF-TOKEN") } },
     })
-    echo.private(`grp.personal.${page.user_id}`).listen(".staff-notes-changed", (event: { note_id: string | null; version: number | null; key_changed: boolean }) => {
+    echo.private(`grp.personal.${page.user_id}`).listen(".staff-notes-changed", (event: { note_id: string | null; version: number | null; key_changed: boolean; plain: boolean }) => {
         if (event.key_changed) {
             keyMayHaveChanged().catch(() => {})
         } else if (event.note_id) {
-            noteChanged(event.note_id, event.version).catch(() => {})
+            noteChanged(event.note_id, event.version, !event.plain).catch(() => {})
         }
     })
     let wasConnected = false
     ;(echo.connector as any).pusher.connection.bind("connected", () => {
         if (wasConnected) {
-            refreshList().catch(() => {})
+            refreshAll().catch(() => {})
         }
         wasConnected = true
     })
@@ -759,12 +922,10 @@ function stopListening() {
     echo = null
 }
 
-/* Drops the key and every readable note at once; what was still being typed is sealed first and sent after. */
+/* Drops the key and every readable hidden note at once; normal notes stay open. What was still being typed is sealed first and sent after. */
 export function lock(isKeyChanged = false) {
     for (const [id, saver] of savers) {
-        if (isKeyChanged) {
-            savers.delete(id)
-        } else if (saver.dirty) {
+        if (saver.isHidden && !isKeyChanged && saver.dirty) {
             seal(id, saver)
             saver.sealing.then(() => flush(id)).catch(() => {})
         }
@@ -773,28 +934,31 @@ export function lock(isKeyChanged = false) {
     keyId = null
     writeProof = null
     generation++
-    stopListening()
-    state.items = []
-    state.selectedId = null
+    if (state.isInHidden) {
+        state.selectedId = null
+    }
+    state.items = state.items.filter((item) => !item.isHidden)
     state.flow = null
-    state.saveError = {}
+    state.toHide = null
     forgetRecoveryKey()
     cancelPassword()
     if (isKeyChanged) {
-        state.status = {}
-        state.conflicts = {}
+        forgetHiddenSavers()
         state.keyChanged = true
     }
-    if (state.screen === "open") {
-        state.screen = "locked"
+    if (state.hidden === "open") {
+        state.hidden = "locked"
     }
     if (isKeyChanged) {
-        load()
+        loadHidden()
     }
 }
 
 function signedOut() {
     lock()
+    stopListening()
+    state.items = []
+    state.selectedId = null
     state.screen = "signedOut"
 }
 
@@ -820,10 +984,13 @@ export function startNotes(data: NotesPageData) {
     }
     setInterval(checkIdle, 5000)
     window.addEventListener("focus", checkIdle)
-    window.addEventListener("pagehide", () => lock())
+    window.addEventListener("pagehide", () => {
+        flushAll()
+        lock()
+    })
     window.addEventListener("pageshow", (event) => {
         if (event.persisted) {
-            lock()
+            window.location.reload()
         }
     })
     window.addEventListener("beforeunload", (event) => {
@@ -834,7 +1001,7 @@ export function startNotes(data: NotesPageData) {
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
             checkIdle()
-            refreshList().catch(() => {})
+            refreshAll().catch(() => {})
         }
     })
     load()

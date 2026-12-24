@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Ein gesperrter Ordner für Passwörter und andere Geheimnisse. Seine Notizen werden auf Ihrem Gerät verschlüsselt, sodass niemand bei der Arbeit sie öffnen kann, auch nicht die Entwickler.",
+    "Open the Hidden folder to put your note in it.": "Öffnen Sie den Ordner „Versteckt“, um Ihre Notiz hineinzulegen.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Bisher konnte aiku diese Notiz lesen. Enthält sie ein Passwort, ändern Sie es, nachdem Sie die Notiz versteckt haben.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Diese Notiz öffnet sich dann ohne Ihre Passphrase, und aiku kann sie lesen.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Wenn Sie die Passphrase vergessen, ist dieser Schlüssel der einzige Weg zurück. Verlieren Sie beides, sind Ihre versteckten Notizen für alle verloren.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Jede versteckte Notiz wird endgültig gelöscht. Geben Sie DELETE ein, um fortzufahren.",
+    "Delete all hidden notes": "Alle versteckten Notizen löschen",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Ändern Sie alle Passwörter, die in Ihren versteckten Notizen standen, denn ein Dieb könnte sie gelesen haben.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Einige Notizen sind noch nicht gespeichert. Warten Sie, bis sie gespeichert sind, oder kopieren Sie Ihren Text und versuchen Sie es erneut.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Wenn jemand anderes Ihre Passphrase kennen könnte, verwenden Sie stattdessen „Schlüssel meiner Notizen zurücksetzen“.",
     "Every note is deleted for good. Type DELETE to go on.": "Jede Notiz wird endgültig gelöscht. Geben Sie DELETE ein, um fortzufahren.",

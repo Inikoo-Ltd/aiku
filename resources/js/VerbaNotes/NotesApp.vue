@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faArrowLeft, faStickyNote } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
@@ -10,15 +10,18 @@ import NotesFlow from "@/VerbaNotes/NotesFlow.vue"
 import NotesList from "@/VerbaNotes/NotesList.vue"
 import NoteEditor from "@/VerbaNotes/NoteEditor.vue"
 import NotesPassword from "@/VerbaNotes/NotesPassword.vue"
-import { load, page, state } from "@/VerbaNotes/notesStore"
+import { goTo, load, page, selectedItem, state } from "@/VerbaNotes/notesStore"
 
-const selected = computed(() => state.items.find((item) => item.id === state.selectedId) ?? null)
+const selected = computed(selectedItem)
 const search = ref("")
+const isListOpen = computed(() => state.screen === "open" && !state.flow && (!state.isInHidden || state.hidden === "open"))
+
+watch(() => state.isInHidden, () => (search.value = ""))
 </script>
 
 <template>
     <div class="desk-palette flex h-dvh flex-col">
-        <div v-if="state.screen === 'open' && !state.flow" class="flex min-h-0 flex-1">
+        <div v-if="isListOpen" class="flex min-h-0 flex-1">
             <NotesList v-model:search="search" class="w-full md:w-80 md:shrink-0" :class="selected ? 'hidden md:flex' : 'flex'" />
             <main class="verba-pane notes-pane min-w-0 flex-1 overflow-y-auto" :class="selected ? 'block' : 'hidden md:block'">
                 <NoteEditor v-if="selected" :key="selected.id" :item="selected" />
@@ -29,16 +32,19 @@ const search = ref("")
         </div>
         <main v-else class="verba-pane notes-pane min-h-0 flex-1 overflow-y-auto">
             <div class="p-3">
-                <a :href="page?.back_url" class="inline-flex items-center gap-x-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--desk-chip)]">
+                <button v-if="state.isInHidden && state.screen === 'open'" type="button" class="inline-flex items-center gap-x-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--desk-chip)]" @click="goTo(false)">
+                    <FontAwesomeIcon :icon="faArrowLeft" fixed-width aria-hidden="true" />{{ ctrans("My notes") }}
+                </button>
+                <a v-else :href="page?.back_url" class="inline-flex items-center gap-x-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--desk-chip)]">
                     <FontAwesomeIcon :icon="faArrowLeft" fixed-width aria-hidden="true" />{{ ctrans("Back to Verba") }}
                 </a>
             </div>
             <div class="mx-auto flex w-full max-w-md flex-col gap-y-4 px-4 pb-10 pt-6">
                 <NotesFlow v-if="state.flow" :key="state.flow" />
-                <div v-else-if="state.screen === 'loading'" class="text-center text-2xl"><LoadingIcon /></div>
-                <template v-else-if="state.screen === 'unreachable'">
+                <div v-else-if="state.screen === 'loading' || (state.screen === 'open' && state.hidden === 'loading')" class="text-center text-2xl"><LoadingIcon /></div>
+                <template v-else-if="state.screen === 'unreachable' || (state.screen === 'open' && state.hidden === 'unreachable')">
                     <p role="alert">{{ ctrans("Could not reach aiku. Try again.") }}</p>
-                    <Button type="tertiary" :label="ctrans('Try again')" @click="load" />
+                    <Button type="tertiary" :label="ctrans('Try again')" @click="state.isInHidden ? goTo(true) : load()" />
                 </template>
                 <template v-else-if="state.screen === 'signedOut'">
                     <p role="alert">{{ ctrans("Sign in again to open your notes.") }}</p>

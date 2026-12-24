@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Zablokowany folder na hasła i inne sekrety. Jego notatki są szyfrowane na Twoim urządzeniu, więc nikt w pracy nie może ich otworzyć, nawet programiści.",
+    "Open the Hidden folder to put your note in it.": "Otwórz folder Ukryty, aby umieścić w nim notatkę.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Do tej pory aiku mogło czytać tę notatkę. Jeśli zawiera hasło, zmień je po ukryciu notatki.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Ta notatka będzie się otwierać bez hasła-frazy, a aiku będzie mogło ją czytać.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Jeśli zapomnisz hasła-frazy, ten klucz jest jedyną drogą powrotu. Jeśli stracisz oba, ukryte notatki przepadną dla wszystkich.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Wszystkie ukryte notatki zostaną usunięte na zawsze. Wpisz DELETE, aby kontynuować.",
+    "Delete all hidden notes": "Usuń wszystkie ukryte notatki",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Zmień wszystkie hasła, które były w ukrytych notatkach, bo złodziej mógł je przeczytać.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Niektóre notatki nie są jeszcze zapisane. Poczekaj, aż się zapiszą, lub skopiuj wpisany tekst i spróbuj ponownie.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Jeśli ktoś inny może znać Twoje hasło-frazę, użyj zamiast tego opcji „Zresetuj klucz moich notatek”.",
     "Recipe to check": "Receptura do sprawdzenia",

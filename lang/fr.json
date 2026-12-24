@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Un dossier verrouillé pour les mots de passe et autres secrets. Ses notes sont chiffrées sur votre appareil : personne au travail ne peut les ouvrir, pas même les ingénieurs.",
+    "Open the Hidden folder to put your note in it.": "Ouvrez le dossier Masqué pour y mettre votre note.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Jusqu'ici, aiku pouvait lire cette note. Si elle contient un mot de passe, changez-le après avoir caché la note.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Cette note s'ouvrira sans votre phrase secrète et aiku pourra la lire.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Si vous oubliez la phrase secrète, cette clé est le seul moyen de revenir. Si vous perdez les deux, vos notes masquées sont perdues pour tout le monde.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Toutes les notes masquées sont supprimées définitivement. Saisissez DELETE pour continuer.",
+    "Delete all hidden notes": "Supprimer toutes les notes masquées",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Changez les mots de passe que vous gardiez dans vos notes masquées, car un voleur a pu les lire.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Certaines notes ne sont pas encore enregistrées. Laissez-les s’enregistrer ou copiez votre saisie, puis réessayez.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Si quelqu’un d’autre connaît peut-être votre phrase secrète, utilisez plutôt « Réinitialiser la clé de mes notes ».",
     "Every note is deleted for good. Type DELETE to go on.": "Toutes les notes sont supprimées définitivement. Saisissez DELETE pour continuer.",

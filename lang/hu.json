@@ -1,4 +1,13 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Zárolt mappa jelszavaknak és más titkoknak. A benne lévő jegyzetek az eszközén titkosítódnak, így a munkahelyen senki sem nyithatja meg őket, még a fejlesztők sem.",
+    "Open the Hidden folder to put your note in it.": "Nyissa meg a Rejtett mappát, hogy a jegyzete bekerüljön.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Ez a jegyzet a jelmondata nélkül is megnyílik majd, és az aiku el tudja olvasni.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Ha elfelejti a jelmondatot, ez a kulcs az egyetlen visszaút. Ha mindkettőt elveszíti, a rejtett jegyzetei mindenki számára elvesznek.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Minden rejtett jegyzet végleg törlődik. A folytatáshoz írja be: DELETE.",
+    "Delete all hidden notes": "Összes rejtett jegyzet törlése",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Módosítsa a rejtett jegyzeteiben tárolt jelszavakat, mert egy tolvaj elolvashatta őket.",
+    "Unhide": "Megjelenít",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Néhány jegyzet még nincs mentve. Várja meg a mentést, vagy másolja ki a beírt szöveget, majd próbálja újra.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Ha más is ismerheti a jelmondatát, inkább „A jegyzeteim kulcsának visszaállítása” lehetőséget használja.",
     "Every note is deleted for good. Type DELETE to go on.": "Minden jegyzet végleg törlődik. A folytatáshoz írja be: DELETE.",

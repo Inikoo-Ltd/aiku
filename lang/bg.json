@@ -1,4 +1,13 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Заключена папка за пароли и други тайни. Бележките в нея се шифроват на вашето устройство, така че никой на работа не може да ги отвори, дори програмистите.",
+    "Open the Hidden folder to put your note in it.": "Отворете папката „Скрито“, за да поставите бележката си в нея.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Тази бележка ще се отваря без вашата парола-фраза и aiku ще може да я чете.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Ако забравите паролата-фраза, този ключ е единственият път обратно. Ако загубите и двете, скритите ви бележки са изгубени за всички.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Всички скрити бележки се изтриват завинаги. Напишете DELETE, за да продължите.",
+    "Delete all hidden notes": "Изтрий всички скрити бележки",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Сменете всички пароли, които сте пазили в скритите бележки, защото крадец може да ги е прочел.",
+    "Unhide": "Покажи",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Някои бележки още не са запазени. Изчакайте да се запазят или копирайте написаното и опитайте отново.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Ако някой друг може да знае паролата-фраза, използвайте „Нулиране на ключа за бележките ми“.",
     "Every note is deleted for good. Type DELETE to go on.": "Всички бележки се изтриват завинаги. Напишете DELETE, за да продължите.",

@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Parolalar ve diğer sırlar için kilitli bir klasör. İçindeki notlar cihazınızda şifrelenir, bu yüzden işyerinde kimse, mühendisler bile, onları açamaz.",
+    "Open the Hidden folder to put your note in it.": "Notunuzu içine koymak için Gizli klasörünü açın.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "aiku şimdiye kadar bu notu okuyabiliyordu. İçinde bir parola varsa notu gizledikten sonra o parolayı değiştirin.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Bu not parola cümleniz olmadan açılacak ve aiku onu okuyabilecek.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Parola cümlesini unutursanız geri dönmenin tek yolu bu anahtardır. İkisini de kaybederseniz gizli notlarınız herkes için yok olur.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Tüm gizli notlar kalıcı olarak silinir. Devam etmek için DELETE yazın.",
+    "Delete all hidden notes": "Tüm gizli notları sil",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Gizli notlarınızda tuttuğunuz tüm parolaları değiştirin, çünkü bir hırsız onları okumuş olabilir.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Bazı notlar henüz kaydedilmedi. Kaydedilmelerini bekleyin ya da yazdıklarınızı kopyalayın, sonra tekrar deneyin.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Parola cümlenizi başka biri biliyor olabilirse bunun yerine “Not anahtarımı sıfırla” seçeneğini kullanın.",
     "Every note is deleted for good. Type DELETE to go on.": "Tüm notlar kalıcı olarak silinir. Devam etmek için DELETE yazın.",

@@ -1,30 +1,32 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faArrowLeft, faEllipsisH, faListUl, faLock, faPlus } from "@fal"
+import { faArrowLeft, faChevronRight, faEllipsisH, faListUl, faLock, faPlus } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
-import { flushAll, lock, newNote, page, select, state, type Flow, type Item } from "@/VerbaNotes/notesStore"
+import { flushAll, goTo, lock, newNote, page, select, state, type Flow, type Item } from "@/VerbaNotes/notesStore"
 
 const search = defineModel<string>("search", { required: true })
 const menu = ref<HTMLDetailsElement>()
 
 const linesOf = (item: Item) => item.note!.text.split("\n").map((line) => line.replace(/^- \[[ x]\] /, "").trim()).filter(Boolean)
 
-/* A secret note never shows a line of its text here, also not in place of a missing title. */
+const hasNotes = computed(() => state.items.some((item) => item.isHidden === state.isInHidden))
+
 const rows = computed(() => {
     const wanted = search.value.trim().toLocaleLowerCase()
 
     return state.items
-        .filter((item) => !wanted || (item.note && `${item.note.title}\n${item.note.secret ? "" : item.note.text}`.toLocaleLowerCase().includes(wanted)))
+        .filter((item) => item.isHidden === state.isInHidden)
+        .filter((item) => !wanted || (item.note && `${item.note.title}\n${item.note.text}`.toLocaleLowerCase().includes(wanted)))
         .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
         .map((item) => {
             if (!item.note) {
-                return { id: item.id, title: ctrans("This note cannot be opened"), preview: "", isSecret: false, date: dateOf(item.updatedAt) }
+                return { id: item.id, title: ctrans("This note cannot be opened"), preview: "", date: dateOf(item.updatedAt) }
             }
-            const lines = item.note.secret ? [] : linesOf(item)
+            const lines = item.isHidden ? [] : linesOf(item)
             const title = item.note.title.trim() || lines.shift() || ctrans("New note")
 
-            return { id: item.id, title, preview: lines[0] ?? "", isSecret: item.note.secret, date: dateOf(item.updatedAt) }
+            return { id: item.id, title, preview: lines[0] ?? "", date: dateOf(item.updatedAt) }
         })
 })
 
@@ -64,12 +66,15 @@ const actions: { flow: Flow; label: () => string }[] = [
 <template>
     <aside class="min-h-0 flex-col bg-[var(--desk-sidebar)] text-[var(--desk-text)]">
         <div class="shrink-0 space-y-2 border-b border-[var(--desk-border)] p-2">
-            <a :href="page.back_url" class="inline-flex items-center gap-x-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--desk-hover)]" @click.prevent="leave">
+            <button v-if="state.isInHidden" type="button" class="inline-flex items-center gap-x-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--desk-hover)]" @click="goTo(false)">
+                <FontAwesomeIcon :icon="faArrowLeft" fixed-width aria-hidden="true" />{{ ctrans("My notes") }}
+            </button>
+            <a v-else :href="page.back_url" class="inline-flex items-center gap-x-2 rounded-md px-2 py-1 text-sm hover:bg-[var(--desk-hover)]" @click.prevent="leave">
                 <FontAwesomeIcon :icon="faArrowLeft" fixed-width aria-hidden="true" />{{ ctrans("Back to Verba") }}
             </a>
             <div class="flex items-center justify-between px-2">
-                <h1 class="text-lg font-bold text-[var(--desk-strong)]">{{ ctrans("My notes") }}</h1>
-                <details ref="menu" class="relative">
+                <h1 class="text-lg font-bold text-[var(--desk-strong)]">{{ state.isInHidden ? ctrans("Hidden") : ctrans("My notes") }}</h1>
+                <details v-if="state.isInHidden" ref="menu" class="relative">
                     <summary class="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-md hover:bg-[var(--desk-hover)] [&::-webkit-details-marker]:hidden" :aria-label="ctrans('Menu')">
                         <FontAwesomeIcon :icon="faEllipsisH" fixed-width aria-hidden="true" />
                     </summary>
@@ -98,7 +103,8 @@ const actions: { flow: Flow; label: () => string }[] = [
                 </button>
             </div>
         </div>
-        <p v-if="!rows.length" class="p-4 text-center text-sm">{{ state.items.length ? ctrans("No notes found.") : ctrans("Nothing here yet.") }}</p>
+        <p v-if="state.moveError" class="px-4 pt-3 text-xs text-red-500" role="alert">{{ state.moveError }}</p>
+        <p v-if="!rows.length" class="flex-1 p-4 text-center text-sm">{{ hasNotes ? ctrans("No notes found.") : ctrans("Nothing here yet.") }}</p>
         <ul v-else class="min-h-0 flex-1 overflow-y-auto py-1">
             <li v-for="row in rows" :key="row.id">
                 <button
@@ -107,7 +113,6 @@ const actions: { flow: Flow; label: () => string }[] = [
                     :class="row.id === state.selectedId ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : 'hover:bg-[var(--desk-hover)]'"
                     @click="select(row.id)">
                     <span class="flex items-center gap-x-2 font-semibold">
-                        <FontAwesomeIcon v-if="row.isSecret" :icon="faLock" class="shrink-0 text-xs" fixed-width :aria-label="ctrans('Secret')" />
                         <span class="truncate">{{ row.title }}</span>
                     </span>
                     <span class="flex gap-x-2 text-xs opacity-80">
@@ -117,5 +122,10 @@ const actions: { flow: Flow; label: () => string }[] = [
                 </button>
             </li>
         </ul>
+        <button v-if="!state.isInHidden" type="button" class="flex shrink-0 items-center gap-x-2 border-t border-[var(--desk-border)] px-5 py-3 text-left text-sm font-semibold hover:bg-[var(--desk-hover)]" @click="goTo(true)">
+            <FontAwesomeIcon :icon="faLock" fixed-width aria-hidden="true" />
+            <span class="mr-auto">{{ ctrans("Hidden") }}</span>
+            <FontAwesomeIcon :icon="faChevronRight" class="text-xs" fixed-width aria-hidden="true" />
+        </button>
     </aside>
 </template>

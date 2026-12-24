@@ -178,12 +178,4 @@ class ManageStaffNoteKey
     {
         return $this->answer(['code' => 'changed', 'message' => __('Your notes changed on another device. Load them again.')], 409);
     }
-
-    /**
-     * @param array<string, mixed> $data
-     */
-    private function answer(array $data, int $status = 200): JsonResponse
-    {
-        return response()->json($data, $status)->header('Cache-Control', 'no-store, private');
-    }
 }

@@ -1,4 +1,13 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Een vergrendelde map voor wachtwoorden en andere geheimen. De notities erin worden op uw apparaat versleuteld, dus niemand op het werk kan ze openen, ook de ontwikkelaars niet.",
+    "Open the Hidden folder to put your note in it.": "Open de map Verborgen om uw notitie erin te zetten.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Deze notitie gaat open zonder uw wachtwoordzin en aiku kan haar dan lezen.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Als u de wachtwoordzin vergeet, is deze sleutel de enige weg terug. Verliest u beide, dan zijn uw verborgen notities voor iedereen verloren.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Elke verborgen notitie wordt voorgoed verwijderd. Typ DELETE om door te gaan.",
+    "Delete all hidden notes": "Alle verborgen notities verwijderen",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Wijzig alle wachtwoorden die in uw verborgen notities stonden, want een dief kan ze hebben gelezen.",
+    "Unhide": "Weer tonen",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Sommige notities zijn nog niet opgeslagen. Laat ze opslaan of kopieer wat u hebt getypt en probeer het opnieuw.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Als iemand anders uw wachtwoordzin kan kennen, gebruik dan ‘De sleutel van mijn notities opnieuw instellen’.",
     "Every note is deleted for good. Type DELETE to go on.": "Elke notitie wordt voorgoed verwijderd. Typ DELETE om door te gaan.",

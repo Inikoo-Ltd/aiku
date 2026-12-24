@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Folder terkunci untuk kata sandi dan rahasia lain. Catatannya dienkripsi di perangkat Anda, jadi tidak ada orang di kantor yang bisa membukanya, bahkan para insinyur.",
+    "Open the Hidden folder to put your note in it.": "Buka folder Tersembunyi untuk memasukkan catatan Anda.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Sampai sekarang aiku bisa membaca catatan ini. Jika berisi kata sandi, ganti kata sandi itu setelah menyembunyikan catatan.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Catatan ini akan terbuka tanpa frasa sandi Anda, dan aiku akan bisa membacanya.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Jika Anda lupa frasa sandi, kunci ini satu-satunya jalan kembali. Jika keduanya hilang, catatan tersembunyi Anda hilang bagi semua orang.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Semua catatan tersembunyi dihapus selamanya. Ketik DELETE untuk melanjutkan.",
+    "Delete all hidden notes": "Hapus semua catatan tersembunyi",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Ganti semua kata sandi yang Anda simpan di catatan tersembunyi, karena pencuri mungkin sudah membacanya.",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Beberapa catatan belum tersimpan. Tunggu sampai tersimpan atau salin yang Anda ketik, lalu coba lagi.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Jika orang lain mungkin mengetahui frasa sandi Anda, gunakan “Atur ulang kunci catatan saya”.",
     "Every note is deleted for good. Type DELETE to go on.": "Semua catatan dihapus selamanya. Ketik DELETE untuk melanjutkan.",

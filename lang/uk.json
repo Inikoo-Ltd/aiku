@@ -1,4 +1,13 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Замкнена папка для паролів та інших секретів. Її нотатки шифруються на вашому пристрої, тому ніхто на роботі не зможе їх відкрити, навіть розробники.",
+    "Open the Hidden folder to put your note in it.": "Відкрийте папку «Приховано», щоб покласти туди нотатку.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Ця нотатка відкриватиметься без парольної фрази, і aiku зможе її читати.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Якщо забудете парольну фразу, цей ключ — єдиний шлях назад. Якщо втратите обидва, приховані нотатки буде втрачено для всіх.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Усі приховані нотатки видаляються назавжди. Введіть DELETE, щоб продовжити.",
+    "Delete all hidden notes": "Видалити всі приховані нотатки",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Змініть усі паролі, які ви зберігали в прихованих нотатках, бо злодій міг їх прочитати.",
+    "Unhide": "Показати",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Деякі нотатки ще не збережено. Дочекайтеся збереження або скопіюйте набраний текст і спробуйте ще раз.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Якщо вашу парольну фразу може знати хтось інший, скористайтеся натомість «Скинути ключ моїх нотаток».",
     "Every note is deleted for good. Type DELETE to go on.": "Усі нотатки видаляються назавжди. Введіть DELETE, щоб продовжити.",

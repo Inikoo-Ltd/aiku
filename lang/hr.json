@@ -1,4 +1,13 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "Zaključana mapa za lozinke i druge tajne. Bilješke u njoj šifriraju se na vašem uređaju, pa ih nitko na poslu ne može otvoriti, čak ni programeri.",
+    "Open the Hidden folder to put your note in it.": "Otvorite mapu Skriveno da biste u nju stavili bilješku.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Ova će se bilješka otvarati bez vaše zaporke i aiku će je moći čitati.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Ako zaboravite zaporku, ovaj je ključ jedini put natrag. Ako izgubite oboje, vaše su skrivene bilješke izgubljene za sve.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Sve se skrivene bilješke trajno brišu. Upišite DELETE za nastavak.",
+    "Delete all hidden notes": "Izbriši sve skrivene bilješke",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Promijenite sve lozinke koje ste imali u skrivenim bilješkama jer ih je lopov mogao pročitati.",
+    "Unhide": "Prikaži",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Neke bilješke još nisu spremljene. Pričekajte da se spreme ili kopirajte upisano i pokušajte ponovno.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Ako netko drugi možda zna vašu zaporku, radije upotrijebite „Ponovno postavi ključ mojih bilješki“.",
     "Every note is deleted for good. Type DELETE to go on.": "Sve se bilješke trajno brišu. Upišite DELETE za nastavak.",

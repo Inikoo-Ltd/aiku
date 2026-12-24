@@ -35,14 +35,15 @@ const open = () => {
 </script>
 
 <template>
-    <h1 class="text-2xl font-bold text-[var(--desk-strong)]">{{ ctrans("My notes") }}</h1>
+    <h1 class="text-2xl font-bold text-[var(--desk-strong)]">{{ ctrans("Hidden") }}</h1>
+    <p v-if="state.toHide" class="text-sm">{{ ctrans("Open the Hidden folder to put your note in it.") }}</p>
     <p v-if="state.keyChanged" class="rounded-md border border-amber-500 p-3 text-sm text-amber-600" role="alert">
         {{ ctrans("Your notes key changed. If you did not do this, tell the engineers.") }}
     </p>
 
     <template v-if="!state.info?.exists">
         <Button v-if="state.keyChanged" type="tertiary" full :icon="faCheck" :label="ctrans('I did this myself')" :loading="busy" @click="run(startAgain)" />
-        <p v-if="!state.keyChanged">{{ ctrans("Notes and checklists only you can read. They are encrypted on your device, so nobody at work can open them, not even the engineers.") }}</p>
+        <p v-if="!state.keyChanged">{{ ctrans("A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.") }}</p>
         <Button v-if="!state.keyChanged" type="primary" full :icon="faPlus" :label="ctrans('Set up')" :loading="busy" @click="run(startSetup)" />
         <p v-if="error" class="text-xs text-red-500" role="alert">{{ error }}</p>
     </template>

@@ -1,4 +1,12 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "用于存放密码和其他秘密的加锁文件夹。其中的笔记在您的设备上加密，因此公司里任何人都无法打开，工程师也不行。",
+    "Open the Hidden folder to put your note in it.": "打开“已隐藏”文件夹，将笔记放入其中。",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "在此之前，aiku 可以读取这条笔记。如果其中有密码，请在隐藏笔记后更改该密码。",
+    "This note will open without your passphrase, and aiku will be able to read it.": "这条笔记将无需密码短语即可打开，aiku 也能读取它。",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "如果忘记密码短语，此密钥是唯一的找回途径。如果两者都丢失，任何人都无法再读取您的隐藏笔记。",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "所有隐藏笔记将被永久删除。输入 DELETE 以继续。",
+    "Delete all hidden notes": "删除所有隐藏笔记",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "请更改您保存在隐藏笔记中的所有密码，因为窃贼可能已经看过。",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "有些笔记尚未保存。请等待保存完成，或复制您输入的内容，然后重试。",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "如果其他人可能知道您的密码短语，请改用“重置我的笔记密钥”。",
     "Recipe to check": "待检查的配方",

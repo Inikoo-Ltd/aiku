@@ -9,6 +9,8 @@
 namespace App\Actions\Chat\Staff\Notes;
 
 use App\Models\Chat\StaffNoteKey;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 
 trait WithStaffNoteRules
@@ -83,5 +85,18 @@ trait WithStaffNoteRules
     protected static function keyForOwner(StaffNoteKey $key): array
     {
         return Arr::only($key->getAttributes(), ['key_id', 'revision', 'format', 'iterations', 'salt', 'passphrase_nonce', 'passphrase_wrapped_key', 'recovery_nonce', 'recovery_wrapped_key']);
+    }
+
+    protected function ensureProof(Request $request, ?StaffNoteKey $key): void
+    {
+        abort_unless($key && hash_equals($key->write_proof_hash, self::proofHash((string) $request->header('X-Notes-Proof'))), 403, __('Unlock your notes first.'));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    protected function answer(array $data, int $status = 200): JsonResponse
+    {
+        return response()->json($data, $status)->header('Cache-Control', 'no-store, private');
     }
 }

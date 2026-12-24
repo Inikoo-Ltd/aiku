@@ -1,4 +1,13 @@
 {
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": "En låst mapp för lösenord och andra hemligheter. Anteckningarna i den krypteras på din enhet, så ingen på jobbet kan öppna dem, inte ens utvecklarna.",
+    "Open the Hidden folder to put your note in it.": "Öppna mappen Dold för att lägga din anteckning i den.",
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Hittills har aiku kunnat läsa den här anteckningen. Om den innehåller ett lösenord, byt det när du har dolt anteckningen.",
+    "This note will open without your passphrase, and aiku will be able to read it.": "Den här anteckningen öppnas utan din lösenfras, och aiku kommer att kunna läsa den.",
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": "Om du glömmer lösenfrasen är den här nyckeln den enda vägen tillbaka. Förlorar du båda är dina dolda anteckningar borta för alla.",
+    "Every hidden note is deleted for good. Type DELETE to go on.": "Alla dolda anteckningar tas bort för gott. Skriv DELETE för att fortsätta.",
+    "Delete all hidden notes": "Ta bort alla dolda anteckningar",
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": "Byt alla lösenord som du hade i dina dolda anteckningar, för en tjuv kan ha läst dem.",
+    "Unhide": "Visa igen",
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Vissa anteckningar är inte sparade än. Låt dem sparas eller kopiera det du skrivit och försök igen.",
     "If somebody else may know your passphrase, use Reset my notes key instead.": "Om någon annan kan känna till din lösenfras, använd i stället ”Återställ nyckeln till mina anteckningar”.",
     "Every note is deleted for good. Type DELETE to go on.": "Alla anteckningar tas bort för gott. Skriv DELETE för att fortsätta.",

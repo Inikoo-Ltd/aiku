@@ -13,6 +13,8 @@ namespace Tests\Feature;
 use App\Events\StaffNotesChanged;
 use App\Models\Chat\StaffNote;
 use App\Models\Chat\StaffNoteKey;
+use App\Models\Chat\StaffPlainNote;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -88,7 +90,7 @@ test('a note is saved, refused when it changed elsewhere, deleted for good, and 
     ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0]), $id)->assertStatus(409)->assertJsonPath('data.ciphertext', $first['ciphertext']);
     ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => (string) Str::uuid(), 'base_version' => 1]), $id)->assertStatus(409);
     ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 1]), $id)->assertOk()->assertJsonPath('data.version', 2);
-    Event::assertDispatched(fn (StaffNotesChanged $event) => $event->userId === $this->me->id && $event->broadcastWith() === ['note_id' => $id, 'version' => 2, 'key_changed' => false]);
+    Event::assertDispatched(fn (StaffNotesChanged $event) => $event->userId === $this->me->id && $event->broadcastWith() === ['note_id' => $id, 'version' => 2, 'key_changed' => false, 'plain' => false]);
 
     $otherKeyId = ($this->setUpNotes)($this->other);
     ($this->call)('GET', 'index')->assertOk()->assertJsonCount(0, 'data');
@@ -156,7 +158,7 @@ test('an app confirms the password for its own sign-in only', function () {
 });
 
 test('the AI database logins can read neither the notes nor their keys', function () {
-    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys');
+    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes');
 });
 
 test('the notes page is its own document with a strict content security policy', function () {
@@ -170,4 +172,60 @@ test('the notes page is its own document with a strict content security policy',
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($policy)->toContain("default-src 'none'")->not->toContain('unsafe-eval')
         ->and($scripts[1])->toContain("'self'")->not->toContain('unsafe-inline');
+});
+
+test('a normal note needs no passphrase, keeps every space that was typed, is encrypted at rest and is never reachable by a colleague', function () {
+    $content = fn (string $text) => json_encode(['title' => '', 'text' => $text, 'later' => ['kept' => true]]);
+    $id      = strtolower((string) Str::ulid());
+    actingAs($this->me);
+
+    ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => $content("milk\n- [ ] ")], $id)->assertOk()->assertJsonPath('data.version', 1);
+    ($this->call)('GET', 'plain.index')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.content', $content("milk\n- [ ] "));
+    expect(DB::table('staff_plain_notes')->where('ulid', $id)->value('content'))->not->toContain('milk');
+
+    ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => $content('late')], $id)->assertStatus(409)->assertJsonPath('data.version', 1);
+    ($this->call)('PUT', 'plain.save', ['base_version' => 1, 'content' => $content('newer')], $id)->assertOk()->assertJsonPath('data.version', 2);
+    ($this->call)('PUT', 'plain.save', ['base_version' => 2, 'content' => $content(str_repeat('x', 65536))], $id)->assertUnprocessable();
+    ($this->call)('PUT', 'plain.save', ['base_version' => 2, 'content' => 'not json'], $id)->assertUnprocessable();
+    Event::assertDispatched(fn (StaffNotesChanged $event) => $event->broadcastWith() === ['note_id' => $id, 'version' => 2, 'key_changed' => false, 'plain' => true]);
+
+    actingAs($this->other);
+    ($this->call)('GET', 'plain.index')->assertOk()->assertJsonCount(0, 'data');
+    ($this->call)('GET', 'plain.show', [], $id)->assertNotFound();
+    ($this->call)('PUT', 'plain.save', ['base_version' => 2, 'content' => $content('mine now')], $id)->assertStatus(409)->assertJsonPath('data', null);
+    ($this->call)('DELETE', 'plain.delete', ['base_version' => 2], $id);
+    expect(StaffPlainNote::where('ulid', $id)->sole()->user_id)->toBe($this->me->id);
+
+    actingAs($this->me);
+    ($this->call)('DELETE', 'plain.delete', ['base_version' => 1], $id)->assertStatus(409);
+    ($this->call)('DELETE', 'plain.delete', ['base_version' => 2], $id)->assertOk();
+    expect(StaffPlainNote::where('ulid', $id)->exists())->toBeFalse();
+});
+
+test('hiding and unhiding move a note in one step, or change nothing', function () {
+    $keyId   = ($this->setUpNotes)($this->me);
+    $id      = strtolower((string) Str::ulid());
+    $content = json_encode(['title' => 'Router', 'text' => 'login']);
+    $places  = fn () => [StaffPlainNote::where('ulid', $id)->count(), StaffNote::where('ulid', $id)->count()];
+    $hide    = fn (int $version) => ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0, 'plain_base_version' => $version]), $id);
+    $unhide  = fn (int $version) => ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => $content, 'hidden_base_version' => $version], $id);
+
+    ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => $content], $id)->assertOk();
+    $hide(2)->assertStatus(409);
+    expect($places())->toBe([1, 0]);
+    $hide(1)->assertOk()->assertJsonPath('data.version', 2);
+    expect($places())->toBe([0, 1]);
+    Event::assertDispatched(fn (StaffNotesChanged $event) => $event->broadcastWith() === ['note_id' => $id, 'version' => null, 'key_changed' => false, 'plain' => true]);
+
+    $unhide(1)->assertStatus(409);
+    $proof       = $this->proof;
+    $this->proof = '';
+    $unhide(2)->assertForbidden();
+    expect($places())->toBe([0, 1]);
+    $this->proof = $proof;
+    $unhide(2)->assertOk()->assertJsonPath('data.version', 3);
+    expect($places())->toBe([1, 0]);
+
+    ($this->call)('DELETE', 'key.delete', ['key_id' => $keyId, 'delete_all_notes' => true])->assertOk();
+    expect($places())->toBe([1, 0]);
 });
