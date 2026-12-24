@@ -36,6 +36,9 @@ import AikuDock from "@/Components/Messaging/AikuDock.vue"
 import VOpsIcon from "@/Components/Messaging/VOpsIcon.vue"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import FooterLogout from "@/Components/Footer/FooterLogout.vue"
+import { isChristmasSeason } from "@/Composables/useSeason"
+import ChristmasTree from "@/Components/Seasonal/ChristmasTree.vue"
+import NativityScene from "@/Components/Seasonal/NativityScene.vue"
 import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import SidebarRecentCalls from "@/Layouts/Grp/SidebarRecentCalls.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
@@ -48,6 +51,7 @@ library.add(faBell, faBellSlash, faSirenOn, faCarBuilding, faHashtag, faLock, fa
 const openFullMessaging = () => router.visit(route("grp.chat.staff.index"))
 
 const layout = inject("layout", layoutStructure)
+const isChristmas = isChristmasSeason()
 const isInVerba = computed(() => (layout.currentRoute ?? "").startsWith("grp.chat.staff."))
 const { slackJoin } = useVerbaJoin()
 const outsideVerba = computed(() => !!slackJoin.value)
@@ -1028,6 +1032,10 @@ onUnmounted(() => {
 
         </template>
 
+        <div v-if="isChristmas" class="pointer-events-none flex shrink-0 items-end justify-center gap-x-3">
+            <NativityScene v-if="layout.messagingSidebar.show" class="block h-6" />
+            <ChristmasTree class="block" :class="isMicro ? 'h-6' : 'h-9'" />
+        </div>
         <div class="shrink-0 border-t border-[var(--chat-line)]">
             <ChangeBubble name="logout-moved-to-right-bar" released="2026-12-02" :text="ctrans('Log out has moved here, from the black bar at the bottom')">
                 <FooterLogout />
