@@ -132,3 +132,30 @@ test('a backorder is accepted on faire no earlier than its ship after date', fun
 
     Carbon\Carbon::setTestNow();
 });
+
+test('a copy of production reads faire but never changes it', function () {
+    Http::fake(fn () => Http::response(['id' => 'ok']));
+
+    $shop           = new Shop();
+    $shop->settings = ['faire' => ['access_token' => 'test-token']];
+
+    expect($shop->updateInventoryQuantity([['product_variant_id' => 'po_1', 'on_hand_quantity' => 5]])['success'])->toBeFalse()
+        ->and($shop->acceptFaireOrder('bo_1')['success'])->toBeFalse()
+        ->and($shop->cancelFaireOrder('bo_1')['success'])->toBeFalse()
+        ->and($shop->updateShippingFaireOrder('bo_1', [])['success'])->toBeFalse();
+    Http::assertNothingSent();
+
+    expect($shop->getFaireProduct('p_1'))->toBe(['id' => 'ok']);
+    Http::assertSentCount(1);
+});
+
+test('production changes the stock on faire', function () {
+    Http::fake(fn () => Http::response(['id' => 'ok']));
+    app()->detectEnvironment(fn () => 'production');
+
+    $shop           = new Shop();
+    $shop->settings = ['faire' => ['access_token' => 'test-token']];
+    $shop->updateInventoryQuantity([['product_variant_id' => 'po_1', 'on_hand_quantity' => 5]]);
+
+    Http::assertSent(fn ($request) => $request->method() === 'PATCH' && $request['inventories'][0]['on_hand_quantity'] === 5);
+});

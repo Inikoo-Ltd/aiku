@@ -2,6 +2,7 @@
 
 namespace App\Actions\Catalogue\Shop\Traits;
 
+use App\Actions\Dropshipping\PlatformOutboundGuard;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 
@@ -30,6 +31,13 @@ trait WithFaireApi
 
     protected function buildRequest(string $method, string $endpoint, array $params = [], array|null $data = [], $isFileDownload = false): array|string
     {
+        if ($method !== 'GET' && PlatformOutboundGuard::blocks('Faire', "$method $endpoint")) {
+            return [
+                'success' => false,
+                'error'   => 'Faire is changed only from production'
+            ];
+        }
+
         $this->initializeApi($isFileDownload);
 
         $url = $this->baseUrl.trim($endpoint, '/');
