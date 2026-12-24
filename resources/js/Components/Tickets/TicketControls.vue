@@ -214,6 +214,7 @@ const showQaTarget = computed(() => props.ticket.qa_status === "requested" || Bo
 const isReadyForQa = computed(() => !["open", "assigned"].includes(props.ticket.status))
 
 const canAskQa = computed(() => isReadyForQa.value && props.can_request_qa && props.ticket.qa_status !== "requested")
+const canWithdrawQa = computed(() => isReadyForQa.value && props.can_request_qa && ["requested", "checking"].includes(props.ticket.qa_status))
 
 // Asking for a check is a question, and a question with nothing said about what changed makes
 // QA guess. The note is optional, since sometimes the ticket already says it.
@@ -522,8 +523,8 @@ const saveDeployComment = () => {
                             <TicketQaTarget v-if="showQaTarget" class="-ml-3" :name="ticket.qa_user" :avatar="ticket.qa_user_avatar" size="sm" />
                         </span>
                         <button v-if="canAskQa" v-tooltip="ticket.qa_status ? ctrans('Ask QA to check again') : ctrans('Ask QA to check')" type="button" class="rounded-md p-1.5 text-amber-600 hover:bg-gray-100 active:!bg-gray-200 transition duration-200" @click="openQaRequest"><LoadingIcon v-if="isPending('qa:request')" /><FontAwesomeIcon v-else icon="fal fa-vial" fixed-width /></button>
-                        <button v-if="isReadyForQa && can_request_qa && ticket.qa_status === 'requested'" v-tooltip="ctrans('Withdraw QA request')" type="button" class="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 active:!bg-gray-200 transition duration-200" @click="update('qa_status', null, 'qa:withdraw')"><LoadingIcon v-if="isPending('qa:withdraw')" /><FontAwesomeIcon v-else icon="fal fa-times" fixed-width /></button>
-                        <span v-if="canGiveQaVerdict && (canAskQa || (isReadyForQa && can_request_qa && ticket.qa_status === 'requested'))" class="mx-1 h-5 w-px bg-gray-200" aria-hidden="true" />
+                        <button v-if="canWithdrawQa" v-tooltip="ctrans('Withdraw QA request')" type="button" class="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 active:!bg-gray-200 transition duration-200" @click="update('qa_status', null, 'qa:withdraw')"><LoadingIcon v-if="isPending('qa:withdraw')" /><FontAwesomeIcon v-else icon="fal fa-times" fixed-width /></button>
+                        <span v-if="canGiveQaVerdict && (canAskQa || canWithdrawQa)" class="mx-1 h-5 w-px bg-gray-200" aria-hidden="true" />
                         <Button
                             v-if="isReadyForQa && can_claim_qa"
                             type="secondary"

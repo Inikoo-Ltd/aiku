@@ -665,6 +665,36 @@ test('any checker can pick up a failed or passed QA check again, whoever gave th
     patch(route('grp.models.ticket.update', $skipped->id), ['qa_status' => 'checking'])->assertSessionHasErrors('qa_status');
 });
 
+test('the assignee can withdraw a QA check that a checker has already started, and the ticket goes back to working', function () {
+    Mail::fake();
+    Notification::fake();
+    $engineer = User::factory()->create(['group_id' => $this->group->id]);
+    $qa       = User::factory()->create(['group_id' => $this->group->id]);
+    setPermissionsTeamId($this->group->id);
+    $engineer->assignRole('help-desk-clerk');
+    $qa->assignRole('qa');
+
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Asked for QA too early']);
+    UpdateTicket::make()->action($ticket, ['assignee_id' => $engineer->id, 'status' => TicketStatusEnum::IN_PROGRESS->value]);
+
+    actingAs($engineer);
+    patch(route('grp.models.ticket.update', $ticket->id), ['qa_status' => 'requested'])->assertRedirect();
+
+    actingAs($qa);
+    patch(route('grp.models.ticket.update', $ticket->id), ['qa_status' => 'checking'])->assertRedirect();
+    expect($ticket->refresh()->qa_status)->toBe(TicketQaStatusEnum::CHECKING);
+
+    actingAs($engineer);
+    get(route('grp.tickets.show', $ticket->reference))->assertInertia(fn (AssertableInertia $page) => $page->where('can_request_qa', true));
+    patch(route('grp.models.ticket.update', $ticket->id), ['qa_status' => null])->assertRedirect()->assertSessionHasNoErrors();
+
+    $ticket->refresh();
+    expect($ticket->qa_status)->toBeNull()
+        ->and($ticket->qa_user_id)->toBeNull()
+        ->and($ticket->qa_requested_at)->toBeNull()
+        ->and($ticket->status)->toBe(TicketStatusEnum::IN_PROGRESS);
+});
+
 test('a checker claims a ticket, it leaves every other checker\'s QA list, and only they can give its verdict', function () {
     Mail::fake();
     Notification::fake();
