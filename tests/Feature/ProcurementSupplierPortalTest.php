@@ -598,14 +598,14 @@ function publishSupplierAgreement(object $test, bool $requiresReacceptance = tru
  */
 function acceptSupplierAgreement(object $test, string $token, \App\Models\SupplyChain\SupplierAgreementVersion $version, array $overrides = []): \Illuminate\Testing\TestResponse
 {
-    return $test->withHeaders(['CF-IPCountry' => 'ID', 'User-Agent' => 'PortalTest/1.0'])->post(route('grp.supplier_share.agreement.accept', $token), [
+    return $test->post(route('grp.supplier_share.agreement.accept', $token), [
         'supplier_agreement_version_id' => $version->id,
         'accept'                        => true,
         'supplier_legal_name'           => 'PT Kayu Indah',
         'authorised_person'             => 'Made Wira',
         'position'                      => 'Director',
         ...$overrides,
-    ]);
+    ], ['CF-IPCountry' => 'ID', 'User-Agent' => 'PortalTest/1.0']);
 }
 
 test('INI-238 a supervisor publishes the Supplier Agreement and the supplier accepts it in its portal, with the proof stored and never changed', function () {

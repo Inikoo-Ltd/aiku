@@ -246,7 +246,7 @@ test('mentions in a muted V·Desk or a muted Verba chat leave the Activity numbe
     $unread = fn () => \Pest\Laravel\actingAs($this->bob->fresh())->getJson(route('grp.chat.staff.activity.unread'))->assertOk()->json('unread');
     expect($unread())->toBe(2);
 
-    \Pest\Laravel\actingAs($this->bob)->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->general->id]])->assertSuccessful();
+    \Pest\Laravel\actingAs($this->bob->fresh())->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->general->id]])->assertSuccessful();
     expect($unread())->toBe(1)
         ->and(array_column($items(), 'is_unread'))->toBe([false, true]);
 
@@ -254,7 +254,7 @@ test('mentions in a muted V·Desk or a muted Verba chat leave the Activity numbe
     expect($unread())->toBe(0)
         ->and(array_column($items(), 'is_unread'))->toBe([false, false]);
 
-    \Pest\Laravel\actingAs($this->bob)->patchJson(route('grp.models.profile.update'), ['desk_muted' => []])->assertSuccessful();
+    \Pest\Laravel\actingAs($this->bob->fresh())->patchJson(route('grp.models.profile.update'), ['desk_muted' => []])->assertSuccessful();
     $chat->participants()->updateExistingPivot($this->bob->id, ['muted_at' => null]);
     expect($unread())->toBe(2)
         ->and(array_column($items(), 'is_unread'))->toBe([true, true]);
