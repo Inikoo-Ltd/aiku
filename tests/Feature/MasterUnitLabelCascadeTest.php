@@ -109,7 +109,7 @@ beforeEach(function () {
     $this->shop->updateQuietly([
         'master_shop_id' => $this->masterShop->id,
         'language_id'   => Language::where('code', 'en')->first()->id,
-        'settings'      => array_merge($this->shop->settings ?? [], ['catalog' => array_merge(data_get($this->shop->settings, 'catalog', []), ['product_follow_master' => false, 'family_follow_master' => false])]),
+        'settings'      => array_merge($this->shop->settings ?? [], ['preview_languages' => [], 'catalog' => array_merge(data_get($this->shop->settings, 'catalog', []), ['product_follow_master' => false, 'family_follow_master' => false])]),
     ]);
 
     $this->bottle = StoreTradeUnit::make()->action(group(), TradeUnit::factory()->definition())->id;
