@@ -26,6 +26,7 @@ import Modal from '@/Components/Utils/Modal.vue'
 import Popover from '@/Components/Popover.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import '@/Composables/Icon/ArtefactStateEnum'
+import { useLocaleStore } from '@/Stores/locale'
 
 library.add(faCheckSquare, faExclamationTriangle, faChevronDown, faTasks, faPencil, faPlus, faTimes, faCheck)
 
@@ -45,6 +46,7 @@ const props = defineProps<{
     setStepDevelopment?: { set_route: routeType, tasks: { value: number, label: string }[] }
 }>()
 
+const locale = useLocaleStore()
 const routeCurrent = route().current()
 const routeParams = route().params
 
@@ -323,7 +325,7 @@ const listContext = (() => {
 })()
 
 // The artefact page steps through this list with its filters and order, so it takes the list and its query string along
-function productionRoute(artefact: { slug: string }) {
+function productionRoute(artefact: { slug: string, recipe_doubts?: object | null }) {
     if (!listContext) {
         return
     }
@@ -336,6 +338,7 @@ function productionRoute(artefact: { slug: string }) {
             artefact: artefact.slug,
             list: listContext,
             list_query: usePage().url.split('?')[1] ?? '',
+            ...(artefact.recipe_doubts ? { tab: 'manufacture_tasks' } : {}),
         })
 }
 </script>
@@ -597,6 +600,24 @@ function productionRoute(artefact: { slug: string }) {
                     &rarr; {{ item.suggested_batch_size }}
                 </span>
             </span>
+            <span v-else class="text-gray-300">-</span>
+        </template>
+
+        <template #cell(open_job_orders)="{ item }">
+            <span :class="item.open_job_orders ? 'font-semibold text-amber-700' : 'text-gray-300'">{{ item.open_job_orders || '-' }}</span>
+        </template>
+        <template #cell(recipe_doubts)="{ item }">
+            <template v-if="item.recipe_doubts">
+                <div v-if="item.recipe_doubts.per_pack" class="whitespace-nowrap">{{ ctrans('Quantities per pack of :count, compare with :artefact', { count: item.recipe_doubts.per_pack.packed_in, artefact: item.recipe_doubts.per_pack.sibling }) }}</div>
+                <div v-if="item.recipe_doubts.high_cost" class="whitespace-nowrap">{{ ctrans('Materials cost :times times the stock value', { times: locale.number(Math.round(item.recipe_doubts.high_cost.materials / item.recipe_doubts.high_cost.stock * 10) / 10) }) }}</div>
+            </template>
+        </template>
+        <template #cell(recipe_materials_cost)="{ item }">
+            <span v-if="item.recipe_doubts?.high_cost">{{ locale.currencyFormatUnitCost(item.currency_code, item.recipe_doubts.high_cost.materials, 2) }}</span>
+            <span v-else class="text-gray-300">-</span>
+        </template>
+        <template #cell(recipe_stock_value)="{ item }">
+            <span v-if="item.recipe_doubts?.high_cost">{{ locale.currencyFormatUnitCost(item.currency_code, item.recipe_doubts.high_cost.stock, 2) }}</span>
             <span v-else class="text-gray-300">-</span>
         </template>
 

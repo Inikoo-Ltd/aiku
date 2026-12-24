@@ -2407,13 +2407,40 @@ test('INI-787 a recipe warns when its quantities are per pack or cost far more t
     $inKilos = $artefact('D-DRUM', 1, 5, ['drum' => 1.5]);
     $inDrums = $artefact('E-DRUM', 1, 5, ['drum' => 0.13]);
 
-    expect($doubts($perUnit))->toBe(['per_pack' => null, 'high_cost' => null])
-        ->and($doubts($perPack))->toBe(['per_pack' => ['packed_in' => 8, 'sibling' => $perUnit->code], 'high_cost' => null])
-        ->and($doubts($oneLine))->toBe(['per_pack' => null, 'high_cost' => null])
-        ->and($doubts($inKilos))->toBe(['per_pack' => null, 'high_cost' => ['materials' => 54.0, 'stock' => 5.0]])
-        ->and($doubts($inDrums))->toBe(['per_pack' => null, 'high_cost' => null]);
+    expect($doubts($perUnit))->toBe(['per_pack' => null, 'high_cost' => null, 'confirmed' => null])
+        ->and($doubts($perPack))->toBe(['per_pack' => ['packed_in' => 8, 'sibling' => $perUnit->code], 'high_cost' => null, 'confirmed' => null])
+        ->and($doubts($oneLine))->toBe(['per_pack' => null, 'high_cost' => null, 'confirmed' => null])
+        ->and($doubts($inKilos))->toBe(['per_pack' => null, 'high_cost' => ['materials' => 54.0, 'stock' => 5.0], 'confirmed' => null])
+        ->and($doubts($inDrums))->toBe(['per_pack' => null, 'high_cost' => null, 'confirmed' => null]);
 
-    $user = $this->guest->getUser();
+    $user    = $this->guest->getUser();
+    $toCheck = fn () => \App\Actions\Production\Artefact\GetArtefactRecipeDoubts::make()->toCheck('artefact_family_id', $family->id)->keys()->all();
+    expect($toCheck())->toEqualCanonicalizing([$perPack->id, $inKilos->id]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $inKilos->id, 'quantity' => 1]);
+    $number = \App\Actions\Production\Artefact\GetArtefactRecipeDoubts::make()->toCheck('production_id', $this->production->id)->count();
+    actingAs($user);
+    get(route('grp.org.productions.show.crafts.artefacts.index', [$this->organisation->slug, $this->production->slug, 'artefacts_elements[recipe]' => 'to_check']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('artefacts.data', $number)
+            ->where('artefacts.data.0.code', $inKilos->code)
+            ->where('artefacts.data.0.open_job_orders', 1)
+            ->where('artefacts.data.0.recipe_doubts.high_cost.materials', 54));
+    get(route('grp.org.productions.show.crafts.dashboard', [$this->organisation->slug, $this->production->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('recipesToCheck.number', $number)->where('recipesToCheck.number_on_open_jobs', 1));
+    get(route('grp.org.dashboard.show', [$this->organisation->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $page) => $page->where('recipesToCheck.0.number', $number)));
+
+    $confirm = fn (bool $areRight) => \Pest\Laravel\post(route('grp.models.artefact.recipe_quantities.confirm', [$perPack->id]), ['are_right' => $areRight])->assertRedirect();
+    $confirm(true);
+    expect($toCheck())->toBe([$inKilos->id])->and($doubts($perPack)['confirmed']['by'])->toBe($user->contact_name);
+    $confirm(false);
+    expect($toCheck())->toContain($perPack->id);
+    $confirm(true);
+    \App\Models\Production\RecipeStepRawMaterial::where('raw_material_id', $materials['citric']->id)->whereRelation('recipeStep', 'artefact_id', $perPack->id)->update(['quantity_per_unit' => 0.41]);
+    expect($toCheck())->toContain($perPack->id);
+
     $user->update(['can_use_mcp_production' => true]);
     $tool = fn (array $arguments) => \App\Mcp\Servers\AikuServer::actingAs($user)->tool(\App\Mcp\Tools\ProductionRecipeTool::class, ['production' => $this->production->slug, ...$arguments]);
     $tool(['artefacts' => [$perPack->code, $perUnit->code]])->assertOk()->assertSee('8 times those of '.$perUnit->code);

@@ -23,6 +23,7 @@ import CleanHandoverPanel, { type CleanHandoverData } from "@/Components/Procure
 import ShopMonthTarget from "@/Components/DataDisplay/Dashboard/ShopMonthTarget.vue"
 import CompetitorsSummaryLine from "@/Components/DataDisplay/Dashboard/CompetitorsSummaryLine.vue"
 import AgentDashboardPurchaseOrders, { type AgentDashboardPurchaseOrdersData } from "@/Components/Procurement/AgentDashboardPurchaseOrders.vue"
+import RecipesToCheckBanner, { type RecipesToCheck } from "@/Components/Production/RecipesToCheckBanner.vue"
 
 library.add(faTriangle, faChevronDown, faSortDown, faSortUp, faPlay, faSitemap)
 
@@ -33,6 +34,7 @@ const props = defineProps<{
 	agentPurchaseOrders?: AgentDashboardPurchaseOrdersData
 	productDevelopmentsWaiting?: ProductDevelopmentWaitingWidgetData | null
 	competitors?: object | null
+	recipesToCheck?: RecipesToCheck[] | null
 	salesTargets?: {
 		month: InstanceType<typeof ShopMonthTarget>["$props"]["monthTarget"]
 		year: InstanceType<typeof ShopMonthTarget>["$props"]["yearTarget"]
@@ -95,6 +97,10 @@ const onChangeDashboardTab = async (tabSlug: string): Promise<void> => {
 				</div>
 			</template>
 			<AgentDashboardPurchaseOrders v-if="props.agentPurchaseOrders" class="mx-4 mt-4" :data="props.agentPurchaseOrders" />
+		</Deferred>
+		<Deferred v-if="props.recipesToCheck !== null" data="recipesToCheck">
+			<template #fallback><span /></template>
+			<RecipesToCheckBanner v-for="recipes in props.recipesToCheck" :key="recipes.production" class="mx-4 mt-4" :data="recipes" :showProduction="(props.recipesToCheck?.length ?? 0) > 1" />
 		</Deferred>
 		<CleanHandoverPanel v-if="props.cleanHandover" class="mx-4 mt-4" :data="props.cleanHandover" />
 		<Deferred v-if="props.dashboard?.super_blocks?.length" data="salesTargets">

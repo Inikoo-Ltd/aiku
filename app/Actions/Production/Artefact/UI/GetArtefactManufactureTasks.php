@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\Artefact\UI;
 
+use App\Actions\Production\Artefact\ConfirmArtefactRecipeQuantities;
 use App\Actions\Production\Artefact\GetArtefactRecipeDoubts;
 use App\Actions\Production\Artefact\SetArtefactStepTarget;
 use App\Models\Production\Artefact;
@@ -115,6 +116,10 @@ class GetArtefactManufactureTasks
             'currency_code'       => $artefact->organisation->currency->code,
             'recipe'              => $recipe,
             'doubts'              => GetArtefactRecipeDoubts::run($artefact),
+            'confirm_quantities'  => ConfirmArtefactRecipeQuantities::canConfirm(request()->user(), $artefact) ? [
+                'name'       => 'grp.models.artefact.recipe_quantities.confirm',
+                'parameters' => [$artefact->id],
+            ] : null,
             'mix_batch_sizes_kg'  => $artefact->production->mixBatchSizesKg(),
             'first_open_day'      => SetArtefactStepTarget::firstOpenDay($artefact),
             'family_code'         => $artefact->artefactFamily?->code,

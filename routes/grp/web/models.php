@@ -744,6 +744,7 @@ use App\Actions\Production\Artefact\LaunchArtefact;
 use App\Actions\Production\Artefact\BranchArtefact;
 use App\Actions\Production\Artefact\MergeArtefactBranch;
 use App\Actions\Production\Artefact\CancelArtefactDevelopment;
+use App\Actions\Production\Artefact\ConfirmArtefactRecipeQuantities;
 use App\Actions\Production\Artefact\DecideArtefactDevelopmentReview;
 use App\Actions\Production\Artefact\StoreArtefactDevelopmentFeedback;
 use App\Actions\Production\Production\SetDevelopmentReviewSettings;
@@ -2114,6 +2115,8 @@ Route::delete('/artefact/{artefact:id}/recipe-step/{recipeStep:id}', DetachManuf
 Route::post('/artefact/{artefact:id}/manufacture-task/{manufactureTask:id}/tiers', SetManufactureStepTiers::class)->name('artefact.manufacture-task.tiers')->withoutScopedBindings();
 Route::post('/recipe-step/{recipeStep:id}/raw-material/attach', AttachRawMaterialToRecipeStep::class)->name('recipe-step.raw-material.attach')->withoutScopedBindings();
 Route::delete('/recipe-step/{recipeStep:id}/raw-material/{rawMaterial:id}', DetachRawMaterialFromRecipeStep::class)->name('recipe-step.raw-material.detach')->withoutScopedBindings();
+Route::post('/artefact/{artefact:id}/recipe-quantities/confirm', ConfirmArtefactRecipeQuantities::class)->name('artefact.recipe_quantities.confirm')->withoutScopedBindings();
+
 Route::post('/artefact/{artefact:id}/compliance-item', StoreArtefactComplianceItem::class)->name('artefact.compliance-item.store')->withoutScopedBindings();
 Route::patch('/compliance-item/{artefactComplianceItem:id}', UpdateArtefactComplianceItem::class)->name('artefact.compliance-item.update')->withoutScopedBindings();
 Route::delete('/compliance-item/{artefactComplianceItem:id}', DeleteArtefactComplianceItem::class)->name('artefact.compliance-item.delete')->withoutScopedBindings();

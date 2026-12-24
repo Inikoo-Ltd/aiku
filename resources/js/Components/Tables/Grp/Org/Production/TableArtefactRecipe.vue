@@ -83,7 +83,9 @@ const props = defineProps<{
         doubts: {
             per_pack: { packed_in: number, sibling: string } | null
             high_cost: { materials: number, stock: number } | null
+            confirmed: { by: string | null, at: string } | null
         }
+        confirm_quantities: routeType | null
         mix_batch_sizes_kg: number[]
         first_open_day: string
         family_code: string | null
@@ -125,6 +127,25 @@ const chosenWaitsFor = ref<Record<number, number[]>>({})
 const quantityDraft = ref<Record<string, number>>({})
 
 const locale = useLocaleStore()
+
+const isConfirming = ref(false)
+const confirmError = ref<string | null>(null)
+
+const confirmQuantities = (areRight: boolean) => {
+    if (!props.data.confirm_quantities) return
+
+    confirmError.value = null
+    router.post(
+        route(props.data.confirm_quantities.name, props.data.confirm_quantities.parameters),
+        { are_right: areRight },
+        {
+            preserveScroll: true,
+            onStart: () => isConfirming.value = true,
+            onFinish: () => isConfirming.value = false,
+            onError: (errors) => confirmError.value = Object.values(errors).join(' '),
+        }
+    )
+}
 
 const asMoney = (amount: number | string) => locale.currencyFormat(props.data.currency_code, amount)
 
@@ -468,7 +489,15 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
             <p v-if="data.doubts.high_cost">
                 {{ ctrans('The materials of one unit cost :materials, but one unit is worth :stock in stock. Enter each quantity for one unit, in the unit the material is kept in (for example drums, not kilos). If they are right, check the stock value.', { materials: locale.currencyFormatUnitCost(data.currency_code, data.doubts.high_cost.materials, 2), stock: locale.currencyFormatUnitCost(data.currency_code, data.doubts.high_cost.stock, 2) }) }}
             </p>
+            <div v-if="data.confirm_quantities" class="pt-1">
+                <Button type="tertiary" size="xs" :label="ctrans('Quantities are right')" :loading="isConfirming" @click="confirmQuantities(true)" />
+            </div>
+            <p v-if="confirmError" class="text-red-600">{{ confirmError }}</p>
         </div>
+        <p v-else-if="data.doubts.confirmed" class="text-sm text-gray-500">
+            {{ ctrans('Quantities confirmed by :name on :date', { name: data.doubts.confirmed.by ?? '-', date: useFormatTime(data.doubts.confirmed.at) }) }}
+            <button v-if="data.confirm_quantities" type="button" class="ml-1 underline underline-offset-2 hover:text-gray-700" :disabled="isConfirming" @click="confirmQuantities(false)">{{ ctrans('Undo') }}</button>
+        </p>
 
         <div v-if="!data.recipe.length" class="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-gray-400">
             {{ ctrans('No steps yet. Add the manufacture tasks needed to make this artefact.') }}
