@@ -6,13 +6,6 @@ over. Ordered; each block is a gate for the next.
 ## 1. Before the pilot — data
 
 - [ ] Deploy the manufacture module (migrations run with the deploy).
-- [ ] Aurora DDL in place on every Aurora database (done Aug 9 2026):
-      `aiku_id` on `Raw Material Dimension`, `aiku_job_order_id` on
-      `Purchase Order Dimension`.
-- [ ] Import, in this order (both idempotent, re-run safe):
-      `php artisan fetch:raw_materials aroma sk es aw`
-      `php artisan fetch:artefacts aroma sk es aw`
-- [ ] Optional, historic reporting only: `php artisan fetch:job_orders aroma`
 - [ ] Sanity check the counts: raw materials nearly all org-stock linked,
       artefacts carrying batch sizes, recipe rows in the thousands.
 

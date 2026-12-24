@@ -10,7 +10,6 @@
 namespace App\Actions\Maintenance\Web;
 
 use App\Actions\Traits\WithActionUpdate;
-use App\Actions\Traits\WithOrganisationSource;
 use App\Actions\Web\Webpage\DeleteWebpage;
 use App\Models\Web\Webpage;
 use Illuminate\Console\Command;
@@ -20,7 +19,6 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 class DeleteWebpageTypeOperations
 {
     use WithActionUpdate;
-    use WithOrganisationSource;
 
 
     /**

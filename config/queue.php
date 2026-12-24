@@ -86,15 +86,6 @@ return [
             'after_commit' => true,
         ],
 
-        'redis-aurora'       => [
-            'driver'       => 'redis',
-            'connection'   => 'horizon',
-            'queue'        => 'aurora',
-            'retry_after'  => 36060,
-            'block_for'    => null,
-            'after_commit' => true,
-        ],
-
         'redis-long-running' => [
             'driver'       => 'redis',
             'connection'   => 'horizon',

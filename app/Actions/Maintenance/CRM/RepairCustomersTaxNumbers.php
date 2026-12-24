@@ -12,7 +12,6 @@
 namespace App\Actions\Maintenance\CRM;
 
 use App\Actions\CRM\Customer\UpdateCustomer;
-use App\Actions\Traits\WithOrganisationSource;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use Illuminate\Console\Command;
@@ -23,7 +22,6 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 class RepairCustomersTaxNumbers
 {
     use AsAction;
-    use WithOrganisationSource;
 
     public function handle(Customer $customer): void
     {

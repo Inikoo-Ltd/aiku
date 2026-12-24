@@ -242,20 +242,6 @@ return [
             'balanceMaxShift' => 1,
             'balanceCooldown' => 3,
         ],
-        'aurora'               => [
-            'connection'      => 'redis-aurora',
-            'queue'           => ['aurora'],
-            'balance'         => 'auto',
-            'maxProcesses'    => 1,
-            'maxTime'         => 0,
-            'maxJobs'         => 0,
-            'memory'          => 1280,
-            'tries'           => 2,
-            'timeout'         => 36000,
-            'nice'            => 0,
-            'balanceMaxShift' => 1,
-            'balanceCooldown' => 3,
-        ],
         'sales'                => [
             'connection'      => 'redis',
             'queue'           => ['sales'],
@@ -603,9 +589,6 @@ return [
             'hydrators-slave-low-priority' => [
                 'maxProcesses' => env('HORIZON_HYDRATORS_SLAVE_LOW_PRIORITY_WORKERS', 2),
             ],
-            'aurora'               => [
-                'maxProcesses' => env('HORIZON_AURORA_WORKERS', 12),
-            ],
             'analytics'            => [
                 'maxProcesses' => env('HORIZON_ANALYTICS_WORKERS', 12),
             ],
@@ -699,18 +682,6 @@ return [
                 'timeout'         => 10800,
                 'nice'            => 0,
             ],
-            'redis-aurora' => [
-                'connection'      => 'redis-aurora',
-                'queue'           => ['aurora'],
-                'balance'         => false,
-                'maxProcesses'    => 1,
-                'maxTime'         => 0,
-                'maxJobs'         => 0,
-                'memory'          => 1280,
-                'tries'           => 2,
-                'timeout'         => 36000,
-                'nice'            => 0,
-            ],
             'redis-analytics' => [
                 'connection'      => 'redis-analytics',
                 'queue'           => ['analytics'],
@@ -737,7 +708,6 @@ return [
                 'tries'        => 3,
                 'timeout'      => match ($connection) {
                     'redis-long-running' => 10800,
-                    'redis-aurora'       => 36000,
                     'redis-analytics'    => 60,
                     default              => 3600,
                 },

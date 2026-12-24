@@ -8,7 +8,6 @@
 
 namespace App\Actions\Maintenance\Discounts;
 
-use App\Actions\Traits\WithOrganisationSource;
 use App\Enums\Discounts\Offer\OfferDurationEnum;
 use App\Enums\Discounts\Offer\OfferStateEnum;
 use App\Models\Catalogue\Shop;
@@ -20,7 +19,6 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 class FixOffersStatus
 {
     use AsAction;
-    use WithOrganisationSource;
 
     public string $commandSignature = 'repair:offers_status {shop}';
 

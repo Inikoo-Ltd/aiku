@@ -15,10 +15,8 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\SysAdmin\Organisation;
-use App\Transfers\AuroraOrganisationService;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -48,23 +46,6 @@ class RepairStuckFinalisedDeliveryNotes
     protected function fallbackDate(DeliveryNote $deliveryNote): string
     {
         return ($deliveryNote->finalised_at ? Carbon::parse($deliveryNote->finalised_at) : $deliveryNote->created_at)->toDateTimeString();
-    }
-
-    protected function auroraDispatchedAt(DeliveryNote $deliveryNote): ?string
-    {
-        $key = explode(':', (string)$deliveryNote->source_id)[1] ?? null;
-        if (!$key) {
-            return null;
-        }
-
-        $auroraDeliveryNote = DB::connection('aurora')->table('Delivery Note Dimension')
-            ->where('Delivery Note Key', $key)
-            ->first();
-
-        $date = $auroraDeliveryNote?->{'Delivery Note Date Dispatched Approved'}
-            ?? $auroraDeliveryNote?->{'Delivery Note Date Done Approved'};
-
-        return $date ? Carbon::parse($date)->toDateTimeString() : null;
     }
 
     protected function query(Organisation $organisation, ?string $warehouse, string $before)
@@ -98,8 +79,6 @@ class RepairStuckFinalisedDeliveryNotes
         $skipped   = 0;
 
         foreach ($organisations as $organisation) {
-            (new AuroraOrganisationService())->initialisation($organisation);
-
             foreach ($this->query($organisation, $command->option('warehouse'), $before)->get() as $deliveryNote) {
                 if (in_array($deliveryNote->reference, $exclude)) {
                     $command->warn("EXCLUDED $deliveryNote->reference");
@@ -131,15 +110,13 @@ class RepairStuckFinalisedDeliveryNotes
                     continue;
                 }
 
-                $auroraDate   = $this->auroraDispatchedAt($deliveryNote);
-                $dispatchedAt = $auroraDate ?? $this->fallbackDate($deliveryNote);
-                $source       = $auroraDate ? 'aurora' : 'aiku';
+                $dispatchedAt = $this->fallbackDate($deliveryNote);
 
                 $orderNote = $order->state == OrderStateEnum::DISPATCHED
                     ? "order $order->reference already dispatched"
                     : "order $order->reference dispatched too, backdated";
 
-                $command->line(($commit ? 'DISPATCHING ' : 'WOULD DISPATCH ')."$where $deliveryNote->reference ({$deliveryNote->type->value}) at $dispatchedAt [$source] — $orderNote");
+                $command->line(($commit ? 'DISPATCHING ' : 'WOULD DISPATCH ')."$where $deliveryNote->reference ({$deliveryNote->type->value}) at $dispatchedAt — $orderNote");
 
                 if ($commit) {
                     try {

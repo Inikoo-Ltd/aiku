@@ -10,7 +10,6 @@
 namespace App\Actions\Maintenance\Web;
 
 use App\Actions\Traits\WithActionUpdate;
-use App\Actions\Traits\WithOrganisationSource;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Enums\Web\Webpage\WebpageTypeEnum;
 use App\Models\Catalogue\Shop;
@@ -30,7 +29,6 @@ use stdClass;
 class RepairWebpageSeoImage
 {
     use WithActionUpdate;
-    use WithOrganisationSource;
     /**
      * @throws \Exception
      */

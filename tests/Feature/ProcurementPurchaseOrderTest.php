@@ -25,7 +25,6 @@ use App\Models\SupplyChain\AgentSupplierPurchaseOrder;
 use App\Models\SysAdmin\User;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionPriceQueryStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionQuantityQueryStateEnum;
-use App\Actions\Transfers\Aurora\RepairAuroraPurchaseOrderBuyers;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDelivery;
 use App\Actions\Procurement\PurchaseOrder\ImportPurchaseOrderTransactions;
 use App\Enums\Helpers\SerialReference\SerialReferenceModelEnum;
@@ -36,7 +35,6 @@ use App\Actions\GoodsIn\StockDelivery\DispatchStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateToReceived;
 use App\Actions\GoodsIn\StockDeliveryItem\StoreStockDeliveryItem;
-use App\Actions\Transfers\Aurora\FetchAuroraStockDeliveryItems;
 use App\Jobs\BoundedUniqueJobDecorator;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateCosts;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateItems;
@@ -1927,53 +1925,6 @@ test('an order is stamped online once all its products are placed and live, and 
     $purchaseOrder->updateQuietly(['online_at' => null]);
 })->depends('create purchase order through an agent');
 
-test('aurora purchase order buyers are filled from the Aurora main buyer', function (PurchaseOrder $purchaseOrder) {
-    $employee = StoreEmployee::make()->action($this->organisation, [
-        'worker_number'   => 'po-buyer',
-        'alias'           => 'po-buyer',
-        'contact_name'    => 'Po Buyer',
-        'state'           => EmployeeStateEnum::WORKING,
-        'type'            => EmployeeTypeEnum::EMPLOYEE,
-        'employment_type' => EmploymentTypeEnum::FULL_TIME,
-    ]);
-    $employee->updateQuietly(['source_id' => $this->organisation->id.':4242']);
-    $buyer = StoreUser::make()->action($employee, [
-        'username'       => 'po-buyer',
-        'password'       => Str::random(32),
-        'status'         => true,
-        'reset_password' => false,
-    ]);
-    $director = $this->adminGuest->getUser();
-
-    $purchaseOrder->updateQuietly(['buyer_id' => null, 'source_id' => $this->organisation->id.':9001']);
-
-    $repairFor = fn (int $staffKey) => new class ($staffKey, $director->username) extends RepairAuroraPurchaseOrderBuyers {
-        public function __construct(private readonly int $staffKey, private readonly string $directorUsername)
-        {
-        }
-
-        protected function auroraBuyers(Organisation $organisation): array
-        {
-            return ['9001' => ['staff_key' => $this->staffKey, 'name' => 'Someone']];
-        }
-
-        protected function auroraUserHandles(Organisation $organisation): array
-        {
-            return [77 => strtoupper($this->directorUsername)];
-        }
-    };
-
-    expect($repairFor(4242)->handle($this->organisation, dryRun: true)['filled'])->toBe(1)
-        ->and($purchaseOrder->fresh()->buyer_id)->toBeNull();
-
-    $repairFor(4242)->handle($this->organisation);
-    expect($purchaseOrder->fresh()->buyer_id)->toBe($buyer->id);
-
-    PurchaseOrder::whereKey($purchaseOrder->id)->update(['buyer_id' => null]);
-    $repairFor(77)->handle($this->organisation);
-    expect($purchaseOrder->fresh()->buyer_id)->toBe($director->id);
-})->depends('create purchase order independent supplier');
-
 test('update agent purchase order delivery estimate and deposit', function (PurchaseOrder $purchaseOrder) {
     $updated = UpdatePurchaseOrder::make()->action($purchaseOrder->refresh(), [
         'deposit_amount'          => 100.50,
@@ -3394,23 +3345,6 @@ test('stock delivery item without a supplier product shows the SKO code and name
 
     expect($row['code'])->toBe($stockDeliveryItem->orgStock->code)
         ->and($row['name'])->toBe($stockDeliveryItem->orgStock->name);
-})->depends('create supplier delivery items');
-
-test('aurora fetch moves an item to the stock delivery it now belongs to', function (StockDelivery $stockDelivery) {
-    $newStockDelivery = StoreStockDelivery::make()->action($stockDelivery->parent, [
-        'reference' => 'SP-01-1',
-        'date'      => date('Y-m-d')
-    ], strict: false);
-    $stockDeliveryItem = $stockDelivery->items()->first();
-
-    FetchAuroraStockDeliveryItems::make()->moveToStockDelivery($stockDeliveryItem, $newStockDelivery);
-
-    expect($stockDeliveryItem->refresh()->stock_delivery_id)->toBe($newStockDelivery->id)
-        ->and($newStockDelivery->items()->count())->toBe(1);
-
-    FetchAuroraStockDeliveryItems::make()->moveToStockDelivery($stockDeliveryItem, $stockDelivery);
-
-    expect($stockDeliveryItem->refresh()->stock_delivery_id)->toBe($stockDelivery->id);
 })->depends('create supplier delivery items');
 
 test('stock delivery hydrators queue once per delivery, not once for all deliveries', function (StockDelivery $stockDelivery) {

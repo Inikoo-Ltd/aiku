@@ -8,7 +8,6 @@
 
 namespace App\Actions\Maintenance\Discounts;
 
-use App\Actions\Traits\WithOrganisationSource;
 use App\Enums\Discounts\Offer\OfferDurationEnum;
 use App\Enums\Discounts\Offer\OfferStateEnum;
 use App\Models\Discounts\Offer;
@@ -18,7 +17,6 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 class FixDiscretionaryOffersStatus
 {
     use AsAction;
-    use WithOrganisationSource;
 
     public string $commandSignature = 'repair:discretionary_offers_status';
 

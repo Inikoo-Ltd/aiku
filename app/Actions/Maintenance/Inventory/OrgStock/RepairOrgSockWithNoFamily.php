@@ -10,7 +10,6 @@ namespace App\Actions\Maintenance\Inventory\OrgStock;
 
 use App\Actions\Inventory\OrgStock\AssociateOrgStockToOrgStockFamily;
 use App\Actions\Traits\WithActionUpdate;
-use App\Actions\Traits\WithOrganisationSource;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockFamily;
 use Illuminate\Console\Command;
@@ -20,7 +19,6 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 class RepairOrgSockWithNoFamily
 {
     use WithActionUpdate;
-    use WithOrganisationSource;
 
 
     public string $commandSignature = 'repair:org_stock_no_family  {--D|dry-run : Only print matched Part SKU without updating}';

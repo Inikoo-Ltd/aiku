@@ -11,7 +11,6 @@
 
 namespace App\Actions\Maintenance\CRM;
 
-use App\Actions\Traits\WithOrganisationSource;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use Illuminate\Console\Command;
@@ -23,7 +22,6 @@ use Laravel\Nightwatch\Facades\Nightwatch;
 class RepairDuplicatedCustomers
 {
     use AsAction;
-    use WithOrganisationSource;
 
     public function handle(Shop $shop): void
     {

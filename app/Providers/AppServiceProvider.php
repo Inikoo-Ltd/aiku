@@ -38,7 +38,6 @@ use App\Events\BroadcastPurchaseOrderLastEdited;
 use OwenIt\Auditing\Events\Audited;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\IOFactory;
-use Laravel\Nightwatch\Records\QueuedJob;
 use Laravel\Nightwatch\Records\OutgoingRequest;
 
 /**
@@ -161,21 +160,12 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(function (CommandStarting $event) {
             if (in_array($event->command, [
-                'fetch:orders',
-                'fetch:stock_movements',
-                'fetch:dispatched_emails',
-                'fetch:stock_locations',
-                'fetch:email_tracking_events',
                 'comms:archive_dispatched_emails',
                 'helpers:archive_audits',
                 'inertia:start-ssr --runtime bun'
             ])) {
                 Nightwatch::dontSample();
             }
-        });
-
-        Nightwatch::rejectQueuedJobs(function (QueuedJob $job) {
-            return $job->queue == 'aurora';
         });
 
         Nightwatch::rejectOutgoingRequests(fn (OutgoingRequest $request) => self::nightwatchSkipsOutgoingUrl($request->url));

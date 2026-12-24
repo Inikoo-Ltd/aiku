@@ -18,7 +18,6 @@ use App\Actions\Catalogue\Product\Hydrators\ProductHydrateMarketingDimensionFrom
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateMarketingWeightFromTradeUnits;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateProductVariants;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateHeathAndSafetyFromTradeUnits;
-use App\Actions\Catalogue\Product\Traits\WithProductOrgStocks;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateExclusiveProducts;
 use App\Actions\Discounts\Offer\UpdateProductCategoryOffersData;
 use App\Actions\OrgAction;
@@ -52,7 +51,6 @@ class StoreProduct extends OrgAction
 {
     use WithProductHydrators;
     use WithNoStrictRules;
-    use WithProductOrgStocks;
 
     private AssetStateEnum|null $state = null;
 
@@ -65,13 +63,9 @@ class StoreProduct extends OrgAction
         data_set($modelData, 'status', ProductStatusEnum::FOR_SALE, false);
         data_set($modelData, 'state', ProductStateEnum::ACTIVE, false);
 
-        $orgStocks  = null;
         $tradeUnits = null;
         if ($this->strict) {
             $tradeUnits = Arr::pull($modelData, 'trade_units', []);
-        } else {
-            //todo: remove this when total migration from aurora
-            $orgStocks = Arr::pull($modelData, 'org_stocks', []);
         }
 
 
@@ -106,7 +100,7 @@ class StoreProduct extends OrgAction
             data_set($modelData, 'is_description_extra_reviewed', true);
         }
 
-        $product = DB::transaction(function () use ($shop, $modelData, $orgStocks, $tradeUnits) {
+        $product = DB::transaction(function () use ($shop, $modelData, $tradeUnits) {
             /** @var Product $product */
             $product = $shop->products()->create($modelData);
             $product->stats()->create();
@@ -117,9 +111,6 @@ class StoreProduct extends OrgAction
 
             if ($tradeUnits) {
                 $product = SyncProductTradeUnits::run($product, $tradeUnits);
-            } elseif ($orgStocks) {
-                //todo: remove this when total migration from aurora
-                $product = $this->syncOrgStocksToBeDeleted($product, $orgStocks);
             }
 
 
@@ -317,8 +308,6 @@ class StoreProduct extends OrgAction
 
 
         if (!$this->strict) {
-            $rules['org_stocks'] = ['nullable', 'array'];
-
             $rules                              = $this->noStrictStoreRules($rules);
             $rules['historic_source_id']        = ['sometimes', 'required', 'string', 'max:255'];
             $rules['marketplace_second_id']     = ['sometimes', 'nullable', 'string'];

@@ -3298,64 +3298,6 @@ test('suppliers talk to procurement on WhatsApp: routed by phone, answered withi
     $this->organisation->update(['settings' => $originalSettings]);
 });
 
-test('a placed stock delivery costed in Aurora is marked as costed, one costed in aiku or not costed in Aurora is left alone', function () {
-    $repair = \App\Actions\Transfers\Aurora\RepairAuroraStockDeliveryCosting::make();
-    $token  = random_int(100000, 999999);
-
-    $deliveries = collect(['costed' => 1, 'open' => 2, 'aiku' => 3])->map(function (int $index, string $code) use ($token) {
-        $stockDelivery = createStockDeliveryWithItems($this, "AuCost-$code-$token", [5]);
-        $stockDelivery->updateQuietly([
-            'state'     => StockDeliveryStateEnum::PLACED,
-            'is_costed' => false,
-            'source_id' => $this->organisation->id.':'.($token * 10 + $index),
-        ]);
-
-        return $stockDelivery;
-    });
-    StoreStockDeliveryCost::make()->action($deliveries['aiku'], ['type' => StockDeliveryCostTypeEnum::EXTRA->value, 'label' => 'Port fee', 'amount' => 10, 'received_at' => now()]);
-    $deliveries['aiku']->updateQuietly(['is_costed' => false]);
-
-    $auroraStates = collect([
-        $token * 10 + 1 => 'InvoiceChecked',
-        $token * 10 + 2 => 'Placed',
-        $token * 10 + 3 => 'InvoiceChecked',
-    ]);
-
-    expect($repair->markCostedInAurora($this->organisation, $auroraStates, true))->toBe(1)
-        ->and($deliveries['costed']->fresh()->is_costed)->toBeFalse()
-        ->and($repair->markCostedInAurora($this->organisation, $auroraStates))->toBe(1)
-        ->and($deliveries['costed']->fresh()->is_costed)->toBeTrue()
-        ->and($deliveries['costed']->items()->where('is_costed', false)->count())->toBe(0)
-        ->and($deliveries['open']->fresh()->is_costed)->toBeFalse()
-        ->and($deliveries['aiku']->fresh()->is_costed)->toBeFalse();
-});
-
-test('the empty line costs of a stock delivery costed in Aurora are filled from Aurora, lines costed in aiku are left alone', function () {
-    $repair = \App\Actions\Transfers\Aurora\RepairAuroraStockDeliveryItemCosting::make();
-    $token  = random_int(100000, 999999);
-
-    $stockDelivery = createStockDeliveryWithItems($this, "AuLine-$token", [5, 3]);
-    $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::PLACED, 'is_costed' => true, 'source_id' => $this->organisation->id.':'.$token]);
-    [$empty, $costedInAiku] = $stockDelivery->items()->orderBy('id')->get()->all();
-    $empty->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 1), 'org_exchange' => 2, 'cost_items' => null, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 0]);
-    $costedInAiku->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 2), 'cost_items' => 7, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 7]);
-
-    $auroraLines = fn (array $deliveryKeys) => collect(in_array((string) $token, $deliveryKeys, true) ? [
-        $token * 10 + 1 => (object) ['items' => '100.004', 'extra' => '25.50'],
-        $token * 10 + 2 => (object) ['items' => '80.00', 'extra' => '9.00'],
-    ] : []);
-
-    expect($repair->fillFromAurora($this->organisation, $auroraLines, true))->toBe(['deliveries' => 1, 'lines' => 1, 'org_items' => 200.0, 'org_extra' => 51.0])
-        ->and($empty->fresh()->cost_items)->toBeNull()
-        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(1)
-        ->and((float) $empty->fresh()->cost_items)->toBe(100.0)
-        ->and((float) $empty->fresh()->cost_extra)->toBe(25.5)
-        ->and((float) $empty->fresh()->cost_total)->toBe(125.5)
-        ->and((float) $costedInAiku->fresh()->cost_items)->toBe(7.0)
-        ->and($costedInAiku->fresh()->cost_extra)->toBeNull()
-        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(0);
-});
-
 test('the purchase order PDF prints cancelled lines only on a cancelled order', function () {
     $orgAgent           = createFreshOrgAgent($this);
     [$live, $cancelled] = createAgentPurchaseOrders($this, $orgAgent, 2);

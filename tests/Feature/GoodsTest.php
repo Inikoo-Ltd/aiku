@@ -1556,82 +1556,6 @@ test('UI Show Trade Unit lists the tariff code per organisation', function () {
     });
 });
 
-test('repair fills and overwrites trade unit tariff codes from the latest Aurora history audit', function () {
-    [, $product] = createProduct($this->shop);
-    $tradeUnit   = $product->tradeUnits->first();
-    \App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit, ['tariff_code' => null]);
-    $tradeUnit->update(['source_id' => $this->organisation->id.':1', 'status' => \App\Enums\Goods\TradeUnit\TradeUnitStatusEnum::ACTIVE]);
-
-    $auditRow = fn (string $code, string $at) => [
-        'tags'           => '["goods"]',
-        'auditable_type' => 'TradeUnit',
-        'auditable_id'   => $tradeUnit->id,
-        'event'          => 'updated',
-        'old_values'     => '{}',
-        'new_values'     => json_encode(['tariff_code' => $code]),
-        'created_at'     => $at,
-        'updated_at'     => $at,
-    ];
-    \Illuminate\Support\Facades\DB::table('audits')->insert([$auditRow('1111110000', '2026-01-01'), $auditRow('2520100000', '2026-08-01')]);
-
-    $repair = \App\Actions\Goods\TradeUnit\RepairTradeUnitTariffCodesFromAurora::make();
-
-    $dryRun = $repair->handle();
-    expect($dryRun)->toHaveCount(1)
-        ->and($dryRun[0]['aurora'])->toBe('2520100000')
-        ->and($dryRun[0]['action'])->toBe('fill')
-        ->and($tradeUnit->fresh()->tariff_code)->toBeNull();
-
-    $repair->handle(fix: true);
-    expect($tradeUnit->fresh()->tariff_code)->toBe('2520100000');
-
-    \App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit, ['tariff_code' => '2842908080']);
-    expect($repair->handle())->toBeEmpty()
-        ->and($repair->handle(overwrite: true)[0]['action'])->toBe('overwrite');
-
-    $repair->handle(fix: true, overwrite: true);
-    expect($tradeUnit->fresh()->tariff_code)->toBe('2520100000')
-        ->and($product->fresh()->tariff_code)->toBe('2520100000');
-});
-
-test('fetching SKO tariff codes from Aurora fills the SKO and an empty trade unit code of the organisation that created it (HELP-4343)', function () {
-    $tradeUnit = createTradeUnits($this->group)[0];
-    \App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit, ['tariff_code' => null]);
-    $tradeUnit->update(['source_id' => $this->organisation->id.':72767']);
-    $orgStock = createOrgStocks($this->organisation, createStocks($this->group))[0];
-    $orgStock->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
-    $orgStock->update(['source_id' => $this->organisation->id.':72767', 'tariff_code' => null]);
-
-    $fetch = Mockery::mock(\App\Actions\Transfers\Aurora\FetchAuroraOrgStockTariffCodes::class)->makePartial();
-    $fetch->shouldReceive('getAuroraPartTariffCodes')->andReturn(['72767' => '4823 9085 90']);
-
-    expect(collect($fetch->handle($this->organisation))->pluck('target')->all())->toBe(['sko', 'trade unit'])
-        ->and($orgStock->refresh()->tariff_code)->toBeNull();
-
-    $fetch->handle($this->organisation, fix: true);
-    expect($orgStock->refresh()->tariff_code)->toBe('4823908590')
-        ->and($tradeUnit->refresh()->tariff_code)->toBe('4823908590')
-        ->and($fetch->handle($this->organisation))->toBeEmpty();
-
-    $orgStock->update(['tariff_code' => null]);
-    $fetch = Mockery::mock(\App\Actions\Transfers\Aurora\FetchAuroraOrgStockTariffCodes::class)->makePartial();
-    $fetch->shouldReceive('getAuroraPartTariffCodes')->andReturn(['72767' => "3307410000\u{00A0}"]);
-    $fetch->handle($this->organisation, fix: true);
-    expect($orgStock->refresh()->tariff_code)->toBe('3307410000');
-
-    $orgStock->update(['tariff_code' => null]);
-    $fetch = Mockery::mock(\App\Actions\Transfers\Aurora\FetchAuroraOrgStockTariffCodes::class)->makePartial();
-    $fetch->shouldReceive('getAuroraPartTariffCodes')->andReturn(['72767' => '711620800000']);
-    $fetch->handle($this->organisation, fix: true);
-    expect($orgStock->refresh()->tariff_code)->toBe('711620800000');
-
-    $orgStock->update(['tariff_code' => null]);
-    $fetch = Mockery::mock(\App\Actions\Transfers\Aurora\FetchAuroraOrgStockTariffCodes::class)->makePartial();
-    $fetch->shouldReceive('getAuroraPartTariffCodes')->andReturn(['72767' => '5055796597925']);
-    $fetch->handle($this->organisation, fix: true);
-    expect($orgStock->refresh()->tariff_code)->toBeNull();
-});
-
 test('tariff codes index lists rows and the export name is editable', function () {
     $tariffCode = \App\Models\Helpers\TariffCode::firstOrCreate(['hs_code' => '330741'], ['section' => 'VI', 'description' => 'Agarbatti and other odoriferous preparations which operate by burning', 'level' => 6]);
 
@@ -1642,8 +1566,6 @@ test('tariff codes index lists rows and the export name is editable', function (
     \Pest\Laravel\patch(route('grp.models.tariff_code.update', $tariffCode->id), ['name' => 'Incense'])->assertStatus(302);
 
     \App\Models\Helpers\TariffCode::firstOrCreate(['hs_code' => '3307410010'], ['section' => 'VI', 'description' => 'Agarbatti', 'level' => 10, 'parent_id' => $tariffCode->id, 'name' => 'Incense Sticks']);
-
-    $fetch = \App\Actions\Transfers\Aurora\FetchAuroraTariffCodeNames::make();
 
     \Pest\Laravel\patch(route('grp.models.tariff_code.update', $tariffCode->id), ['name_sk' => 'Kadidlo', 'name_es' => 'Incienso'])->assertStatus(302);
     \Pest\Laravel\patch(route('grp.models.tariff_code.update', $tariffCode->id), ['name_es' => null])->assertStatus(302);
@@ -1659,10 +1581,7 @@ test('tariff codes index lists rows and the export name is editable', function (
         ->and(\App\Models\Helpers\TariffCode::exportNameFor('3307 41 0099'))->toBe('Incense Sticks')
         ->and(\App\Models\Helpers\TariffCode::exportNameFor('3307490000'))->toBeNull()
         ->and(\App\Models\Helpers\TariffCode::exportNameFor('330741'))->toBe('Incense')
-        ->and(\App\Models\Helpers\TariffCode::exportNameFor('9999999999'))->toBeNull()
-        ->and($fetch->normaliseCode('902300000'))->toBe('0902300000')
-        ->and($fetch->normaliseCode('9021000'))->toBe('09021000')
-        ->and($fetch->normaliseCode('3406000000'))->toBe('3406000000');
+        ->and(\App\Models\Helpers\TariffCode::exportNameFor('9999999999'))->toBeNull();
 });
 
 describe('Product Command & Control extras', function () {
