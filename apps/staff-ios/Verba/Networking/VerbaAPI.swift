@@ -1250,8 +1250,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/leave"), method: .post, body: json(isRingTimeout ? ["reason": "ring_timeout"] : [:])))
     }
 
-    func pingCall(_ callUlid: String) async throws -> VerbaAPICall {
-        try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post), as: VerbaAPICallEnvelope.self).call
+    func pingCall(_ callUlid: String, quality: VerbaCallQualitySample?) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post, body: json(quality.map { ["quality": $0.fields] } ?? [:])), as: VerbaAPICallEnvelope.self).call
     }
 
     func inviteToCall(_ callUlid: String, userIDs: [Int]) async throws -> VerbaAPICall {

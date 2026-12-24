@@ -63,6 +63,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.put
 import java.util.concurrent.ConcurrentHashMap
 
@@ -160,7 +161,8 @@ suspend fun VerbaClient.leaveCall(callUlid: String, isRingTimeout: Boolean = fal
 
 suspend fun VerbaClient.declineCall(callUlid: String): GoodsOutResult<Unit> = send("calls/$callUlid/decline")
 
-suspend fun VerbaClient.pingCall(callUlid: String): GoodsOutResult<VerbaCallEnvelope> = postAs("calls/$callUlid/ping")
+suspend fun VerbaClient.pingCall(callUlid: String, quality: VerbaCallQualitySample?): GoodsOutResult<VerbaCallEnvelope> =
+    postAs("calls/$callUlid/ping", buildJsonObject { quality?.let { put("quality", VerbaJson.json.encodeToJsonElement(it)) } })
 
 suspend fun VerbaClient.joinMeeting(code: String): GoodsOutResult<VerbaCallJoin> = postAs("meetings/$code/join")
 
@@ -1271,10 +1273,12 @@ class VerbaCallEngine(
 
     private fun startPinging() {
         pingJob?.cancel()
+        val sampler = VerbaCallQualitySampler()
         pingJob = scope.launch {
             while (isActive) {
                 delay(PING_MILLIS)
-                when (val result = client.pingCall(callUlid)) {
+                val quality = room?.let { sampler.measure(it) }
+                when (val result = client.pingCall(callUlid, quality)) {
                     is GoodsOutResult.Loaded -> applyCall(result.value.call)
                     is GoodsOutResult.Forbidden, is GoodsOutResult.NotFound -> finish(wasUnanswered = false)
                     else -> Unit

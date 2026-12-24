@@ -1190,12 +1190,20 @@ final class VerbaCallCenter {
         pingTask?.cancel()
         let seconds = pingSeconds
         let api = api
+        let sampler = VerbaCallQualitySampler()
         pingTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(seconds))
+                let pingAt = ContinuousClock.now + .seconds(seconds)
+                try? await Task.sleep(until: pingAt - VerbaCallQualitySampler.wait)
+                guard !Task.isCancelled else { return }
+                var quality: VerbaCallQualitySample?
+                if let room = self?.room?.room {
+                    quality = await sampler.measure(room, until: pingAt)
+                }
+                try? await Task.sleep(until: pingAt)
                 guard !Task.isCancelled else { return }
                 do {
-                    let call = try await api.pingCall(ulid)
+                    let call = try await api.pingCall(ulid, quality: quality)
                     guard !Task.isCancelled else { return }
                     self?.apply(call)
                 } catch {
