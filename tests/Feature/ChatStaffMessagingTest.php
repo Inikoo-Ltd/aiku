@@ -156,6 +156,12 @@ describe('staff messaging', function () {
         $choose(['focus_until' => now()->addHour()->toIso8601String()]);
         expect($push())->toBe([]);
 
+        $ownClock = fn (int $hoursFromNow) => now()->setTimezone($this->otherUser->fresh()->timezone_name)->addHours($hoursFromNow)->format('H:i');
+        $choose(['quiet_hours' => ['from' => $ownClock(-1), 'to' => $ownClock(1)]]);
+        expect($push())->toBe([]);
+        $choose(['quiet_hours' => ['from' => $ownClock(1), 'to' => $ownClock(2)]]);
+        expect($push())->toHaveCount(2);
+
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['last_read_at' => now()->addSecond()]);
         $choose([]);
         expect($push())->toBe([]);
