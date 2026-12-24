@@ -1,5 +1,9 @@
 import { onBeforeUnmount, ref, watch, type Ref } from "vue"
 
+let startedInVerba = false
+window.addEventListener("dragstart", () => (startedInVerba = true), true)
+;["dragend", "pointerdown"].forEach((name) => window.addEventListener(name, () => (startedInVerba = false), true))
+
 export function useDropZone(canDropFiles: Ref<boolean>, addFiles: (files: FileList) => void) {
     const isDragging = ref(false)
     const stopDragging = () => {
@@ -7,7 +11,7 @@ export function useDropZone(canDropFiles: Ref<boolean>, addFiles: (files: FileLi
     }
 
     function onDragOver(event: DragEvent) {
-        isDragging.value = canDropFiles.value && !!event.dataTransfer?.types.includes("Files")
+        isDragging.value = !startedInVerba && canDropFiles.value && !!event.dataTransfer?.types.includes("Files")
     }
 
     function onDragLeave(event: DragEvent) {
@@ -19,7 +23,7 @@ export function useDropZone(canDropFiles: Ref<boolean>, addFiles: (files: FileLi
 
     function onDrop(event: DragEvent) {
         stopDragging()
-        if (canDropFiles.value && event.dataTransfer?.files.length) {
+        if (!startedInVerba && canDropFiles.value && event.dataTransfer?.files.length) {
             addFiles(event.dataTransfer.files)
         }
     }

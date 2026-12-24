@@ -600,7 +600,7 @@ function onRemind(target: ReminderTarget, when: "hour" | "tomorrow" | "choose") 
 
 const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value && !joinNotice.value?.isClosed)
 
-const { isDragging, onDragOver, onDragLeave, onDrop, stopDragging } = useDropZone(canDropFiles, (files) => composer.value?.addFiles(files))
+const { isDragging, onDragOver, onDragLeave, onDrop, stopDragging } = useDropZone(canDropFiles, (files) => composer.value?.dropFiles(files))
 
 function focusComposer(): boolean {
     if (chatView.value !== "messages" || !composer.value || writeBlockedReason.value) {

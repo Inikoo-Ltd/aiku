@@ -440,6 +440,7 @@ export interface SlackWrite {
     max_file_bytes?: number | null
     max_large_file_bytes?: number | null
     people?: { id: string, label: string, user_id?: number | null }[]
+    channels?: { id: string, label: string }[]
 }
 
 export interface DirectRoutePage {

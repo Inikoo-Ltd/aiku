@@ -84,6 +84,7 @@ Louis, 21 Dec 2026, after the review of that day (its section 1; the numbers are
 | M20 | "Translate messages into my language" (`chat_auto_translate`) | On: other people's messages show translated, "Show original" turns one back. Off: the original shows, "Show translation" turns one. Your own messages are never translated |
 | M21 | Copying a message and pasting it | Copy text copies the message as it shows (its lines, lists, bold and the rest, translated when the translation shows) as formatted text with a plain-text version. Pasting into the message box keeps the lines, lists and formatting; line breaks in copied message text stay line breaks |
 | M22 | Copy image | Copies the picture that was right-clicked, never simply the first one. From the message's ⋮ menu it is offered only when the message has one picture. The full-screen view offers it too (right-click, button, Ctrl+C or Cmd+C) and copies the picture shown. The person is told whether it worked (Louis, 23 Dec 2026) |
+| M23 | "Send pictures and files on drop" (`verba_send_on_drop`) | Web and Verba Desktop, as the phones have no drop. A chat kept in Verba: the drop is sent at once, with what is typed in the box; files that are too big or too many are left out, with the reason. A chat, V·Desk or thread that goes to Slack: the files always wait in the box, also with the setting on, as the web already did (INI-651, 23 Dec 2026) |
 
 ## Lists, unread counts, notifications and people: what every app does
 Louis, 21 Dec 2026, section 2 of the review of that day (the numbers are the review's). L1 and L17 were his choice when asked; the rest follows the web or an older rule. Every app does exactly this:
@@ -167,6 +168,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Remove a member, choose who may invite, change a V·Desk's photo | Android | None recorded |
 | A pencil on a chat with unsent text (Verba Desktop has it on every chat and on Home's people; the web only on V·Desks) | Web (Verbs, V·Ops), Android, iOS | None recorded. Found 23 Dec 2026 (INI-650) |
 | Custom emoji show as `:name:` | Android, iOS | None recorded |
+| Typing # in a chat that goes to Slack offers the V·Desks to name (`write.channels`) | Android, iOS | None recorded; found 23 Dec 2026 while adding it to Verba Desktop (INI-651) |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
 | Call quality figures (C22): the ping goes without them, so these people have no delay or loss in Verba stats | Android, iOS | Built for the web only (27 Nov 2026), then Verba Desktop. INI-786. Found 23 Dec 2026 |
 | Pictures and "Mute this ticket for me" when raising a ticket from a message | iOS | Left out on 21 Dec 2026; the form has the other fields |

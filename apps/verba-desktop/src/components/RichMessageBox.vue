@@ -120,14 +120,14 @@ function replaceBeforeCaret(length: number, text: string) {
     current.chain().focus().deleteRange({ from: Math.max(0, from - length), to: from }).insertContent(text).run()
 }
 
-function replaceBeforeCaretWithMention(length: number, id: string, label: string) {
+function replaceBeforeCaretWithMention(length: number, id: string, label: string, char: "@" | "#" = "@") {
     const current = editor.value
     if (!current) {
         return
     }
     const from = current.state.selection.from
     current.chain().focus().deleteRange({ from: Math.max(0, from - length), to: from }).insertContent([
-        { type: "mention", attrs: { id, label, mentionSuggestionChar: "@" } },
+        { type: "mention", attrs: { id, label, mentionSuggestionChar: char } },
         { type: "text", text: " " },
     ]).run()
 }

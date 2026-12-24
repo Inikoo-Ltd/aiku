@@ -17,7 +17,7 @@ const parent = ref<SlackMessage | null>(null)
 const composer = ref<InstanceType<typeof Composer> | null>(null)
 const canDropFiles = computed(() => props.mode === "thread" && !!props.threadTs && !props.writeBlockedReason)
 
-const { isDragging, onDragOver, onDragLeave, onDrop } = useDropZone(canDropFiles, (files) => composer.value?.addFiles(files))
+const { isDragging, onDragOver, onDragLeave, onDrop } = useDropZone(canDropFiles, (files) => composer.value?.dropFiles(files))
 const replies = ref<SlackMessage[]>([])
 const pins = ref<SlackMessage[]>([])
 

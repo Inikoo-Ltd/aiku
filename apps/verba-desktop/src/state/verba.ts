@@ -83,6 +83,7 @@ export interface DirectRoute {
     slackIds: Record<number, string>
     memberCount: number | null
     maxFileBytes: number | null
+    channels: { id: string, label: string }[]
 }
 
 interface Typist {
@@ -328,6 +329,7 @@ function keepDirectRoute(ulid: string, page: DirectRoutePage): DirectRoute {
         memberCount: write?.member_count ?? null,
         maxFileBytes: write?.max_file_bytes ? Math.max(write.max_file_bytes, write.max_large_file_bytes ?? 0) : null,
         slackIds: Object.fromEntries((write?.people ?? []).filter((person) => person.user_id).map((person) => [person.user_id, person.id])),
+        channels: write?.channels ?? [],
     }
     verba.directRoutes[ulid] = route
     return route
@@ -354,6 +356,10 @@ export async function slackChannelForSending(ulid: string): Promise<number | nul
     }
     return route.channelId
 }
+
+const CHANNEL_TOKEN = new RegExp(`${MENTION_MARK}#([A-Z0-9]+)${MENTION_MARK}`, "g")
+
+export const withChannelNames = (text: string, channels: { id: string, label: string }[] = []) => text.replace(CHANNEL_TOKEN, (_token, id: string) => `#${channels.find((channel) => channel.id === id)?.label ?? allDesks.value.find((desk) => desk.slack_id === id)?.name ?? id}`)
 
 export function slackTextOf(ulid: string, text: string): string {
     const slackIds = verba.directRoutes[ulid]?.slackIds ?? {}
@@ -1496,7 +1502,7 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
         conversation_ulid: target.ulid,
         user_id: verba.myId,
         user_name: verba.settings?.chat_name ?? session.user?.name ?? "",
-        body: outgoing.body?.trim() ?? "",
+        body: withChannelNames(outgoing.body?.trim() ?? "", verba.directRoutes[target.ulid]?.channels),
         reply_to: replyTo ? { id: replyTo.id, user_id: replyTo.user_id, user_name: replyTo.user_name, text: replyTo.body ?? "" } : null,
         created_at: new Date().toISOString(),
         local_state: "sending",
@@ -1553,7 +1559,7 @@ async function sendToSlackChannel(channelId: number, outgoing: OutgoingMessage, 
         ts: (Date.now() / 1000).toFixed(6),
         sent_at: new Date().toISOString(),
         author: { user_id: verba.myId, name: verba.settings?.chat_name ?? session.user?.name ?? "", avatar: avatarUrlOf(verba.myId) },
-        text: outgoing.voice ? `🎤 ${t("Voice message")}` : outgoing.body?.trim() ?? "",
+        text: outgoing.voice ? `🎤 ${t("Voice message")}` : withChannelNames(outgoing.body?.trim() ?? "", verba.slackHeaders[channelId]?.write?.channels),
         local_state: "sending",
         local_files: localFilesOf(outgoing),
     }
@@ -1646,7 +1652,7 @@ async function deliverLocal(localId: number, isRetry = false) {
             await sendToSlackChannel(slackChannelId, { ...pending.outgoing, body: slackTextOf(pending.ulid, pending.outgoing.body ?? "") }, isRetry)
             return
         }
-        const sent = await sendMessage(pending.ulid, { ...pending.outgoing, body: pending.outgoing.body?.replace(/<@(here|channel)>/g, "@$1") })
+        const sent = await sendMessage(pending.ulid, { ...pending.outgoing, body: withChannelNames(pending.outgoing.body ?? "", verba.directRoutes[pending.ulid]?.channels).replace(/<@(here|channel)>/g, "@$1") })
         pendingSends.delete(localId)
         dropLocal(localId, pending.ulid)
         receiveMessage(sent)

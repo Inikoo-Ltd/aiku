@@ -13,9 +13,9 @@ import { asksAboutEveryone, firstProblemOf, polishText, scheduleMessage, schedul
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { allDesks, activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, slackChannelForSending, slackTextOf, verba, verbaDmForDesk, directDeskOf, personName } from "../state/verba"
+import { allDesks, activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, sharesSlack, slackChannelForSending, slackTextOf, verba, verbaDmForDesk, directDeskOf, personName, withChannelNames } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
-import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
+import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faHashtag, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import EveryoneConfirmDialog from "./EveryoneConfirmDialog.vue"
@@ -111,6 +111,8 @@ function togglePanel(panel: "emoji" | "gif" | "format" | "later", event: MouseEv
 }
 const fileInput = ref<HTMLInputElement | null>(null)
 const mentionQuery = ref<string | null>(null)
+const channelQuery = ref<string | null>(null)
+const channelIndex = ref(0)
 const emojiQuery = ref<string | null>(null)
 const emojiIndex = ref(0)
 const emojiEntries = shallowRef<EmojiEntry[]>([])
@@ -217,6 +219,7 @@ watch(targetKey, (key, previousKey) => {
     files.value = heldFiles.get(key) ?? []
     problem.value = null
     openPanel.value = null
+    channelQuery.value = null
 })
 
 draft.value = keptDraftOf(targetKey.value)
@@ -244,7 +247,7 @@ const slackWrite = computed(() => {
     if (threadChannelId.value !== null || verba.active?.kind === "slack") {
         const channelId = threadChannelId.value ?? (verba.active?.kind === "slack" ? verba.active.id : 0)
         const write = verba.slackHeaders[channelId]?.write
-        return { memberCount: verba.slackHeaders[channelId]?.member_count ?? write?.member_count ?? null, maxFileBytes: write?.max_file_bytes ? Math.max(write.max_file_bytes, write.max_large_file_bytes ?? 0) : null }
+        return { memberCount: verba.slackHeaders[channelId]?.member_count ?? write?.member_count ?? null, maxFileBytes: write?.max_file_bytes ? Math.max(write.max_file_bytes, write.max_large_file_bytes ?? 0) : null, channels: write?.channels ?? [] }
     }
     return hasSlackLimit.value && activeConversation.value ? verba.directRoutes[activeConversation.value.ulid] ?? null : null
 })
@@ -309,6 +312,23 @@ const mentionChoices = computed<{ id: number | string, name: string, handle: str
     return [...everyone, ...inChat, ...others].slice(0, 7)
 })
 
+const channelChoices = computed(() => {
+    const wanted = channelQuery.value?.toLowerCase()
+    if (wanted === undefined) {
+        return []
+    }
+    return (slackWrite.value?.channels ?? []).filter((channel) => {
+        const name = channel.label.toLowerCase()
+        return name.startsWith(wanted) || name.split(/[\s_-]+/).some((word) => word.startsWith(wanted))
+    }).slice(0, 8)
+})
+
+function chooseChannel(channel: { id: string, label: string }) {
+    const query = channelQuery.value ?? ""
+    channelQuery.value = null
+    box.value?.replaceBeforeCaretWithMention(query.length + 1, channel.id, channel.label, "#")
+}
+
 function insertAtCaret(text: string) {
     if (box.value) {
         box.value.insertText(text)
@@ -363,6 +383,11 @@ function onInput() {
     const beforeCaret = box.value?.textBeforeCaret() ?? draft.value
     const match = /(?:^|\s)@([\p{L}\p{N}._-]*)$/u.exec(beforeCaret)
     mentionQuery.value = match ? match[1] : null
+    const channel = box.value?.isActive("codeBlock") ? null : /(?:^|\s)#([\p{L}\p{N}._-]*)$/u.exec(beforeCaret)
+    if (channelQuery.value !== (channel?.[1] ?? null)) {
+        channelIndex.value = 0
+    }
+    channelQuery.value = channel?.[1] ?? null
     void readEmojiQuery(beforeCaret)
 }
 
@@ -404,7 +429,7 @@ function labelOf(id: string): string {
         return id.slice(1)
     }
     if (id.startsWith("#")) {
-        return allDesks.value.find((desk) => desk.slack_id === id.slice(1))?.name ?? id.slice(1)
+        return slackWrite.value?.channels.find((channel) => channel.id === id.slice(1))?.label ?? allDesks.value.find((desk) => desk.slack_id === id.slice(1))?.name ?? id.slice(1)
     }
     if (!isVerba.value) {
         return slackPeople.value.find((person) => person.slack_id === id)?.name ?? id
@@ -432,6 +457,26 @@ function addFiles(incoming: FileList | File[]) {
     if (leftOut) {
         problem.value = tp("Up to :max files in one message, so 1 file was left out.", "Up to :max files in one message, so :count files were left out.", leftOut, { max: maxFiles.value })
     }
+}
+
+const sendsOnDrop = computed(() => {
+    const conversation = activeConversation.value
+    const staysInVerba = isVerba.value && !!conversation && (!!verba.replyTo || !sharesSlack(conversation) || verba.directRoutes[conversation.ulid]?.sendsTo === "aiku")
+    return staysInVerba && !!verba.settings?.verba_send_on_drop
+})
+
+function dropFiles(incoming: FileList) {
+    addFiles(incoming)
+    if (openPanel.value || document.querySelector(".dialog-backdrop")) {
+        return
+    }
+    if (!files.value.length || !sendsOnDrop.value) {
+        box.value?.focus()
+        return
+    }
+    const leftOut = problem.value
+    void send().catch(() => undefined)
+    void nextTick(() => (problem.value ??= leftOut))
 }
 
 function onPaste(event: ClipboardEvent) {
@@ -579,6 +624,22 @@ function onKey(event: KeyboardEvent): boolean {
             return true
         }
     }
+    if (channelChoices.value.length) {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            const count = channelChoices.value.length
+            channelIndex.value = (channelIndex.value + (event.key === "ArrowDown" ? 1 : count - 1)) % count
+            return true
+        }
+        if (event.key === "Enter" || event.key === "Tab") {
+            chooseChannel(channelChoices.value[channelIndex.value] ?? channelChoices.value[0])
+            return true
+        }
+        if (event.key === "Escape") {
+            event.stopPropagation()
+            channelQuery.value = null
+            return true
+        }
+    }
     if (mentionChoices.value.length && (event.key === "Enter" || event.key === "Tab")) {
         chooseMention(mentionChoices.value[0])
         return true
@@ -613,6 +674,9 @@ async function sendGif(url: string) {
     await send(url)
 }
 
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+onBeforeUnmount(() => clearTimeout(noticeTimer))
+
 async function sendLater(date: Date, notifyEveryone = false) {
     isChoosingTime.value = false
     openPanel.value = null
@@ -633,7 +697,7 @@ async function sendLater(date: Date, notifyEveryone = false) {
         if (slackChannelId !== null) {
             await scheduleSlackMessage(slackChannelId, wordsForSlack(text), serverDateTime(date), { notifyEveryone, threadTs: props.threadTs, alsoToChannel: !!props.threadTs && alsoToChannel.value, key })
         } else if (target.kind === "verba") {
-            await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id, key)
+            await scheduleMessage(target.ulid, withChannelNames(text, verba.directRoutes[target.ulid]?.channels), serverDateTime(date), verba.replyTo?.id, key)
         }
         scheduleKey.forget(sentFrom)
         if (!isGone && sentFrom === targetKey.value) {
@@ -646,7 +710,8 @@ async function sendLater(date: Date, notifyEveryone = false) {
             keepDraftText(sentFrom, withoutSent(draftTextOf(sentFrom), text))
         }
         notice.value = t("Scheduled for :day :hour.", { day: describeDay(date), hour: describeHour(date) })
-        setTimeout(() => (notice.value = null), 5000)
+        clearTimeout(noticeTimer)
+        noticeTimer = setTimeout(() => (notice.value = null), 5000)
     } catch (error) {
         if (asksAboutEveryone(error) && !notifyEveryone) {
             confirmingEveryone.value = () => void sendLater(date, true)
@@ -744,7 +809,7 @@ async function sendHeldVoice() {
 
 const secondsLeft = computed(() => MAX_VOICE_SECONDS - recordedSeconds.value)
 
-defineExpose({ addFiles, focus: () => box.value?.focus() })
+defineExpose({ dropFiles, focus: () => box.value?.focus() })
 </script>
 
 <template>
@@ -812,6 +877,9 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
                         <span class="emoji-glyph"><EmojiGlyph :emoji="withTone(entry, emojiPreferences.tone)" /></span>
                         <span class="emoji-code">:{{ entry.codes[0] ?? entry.name.replaceAll(" ", "_") }}:</span>
                     </button>
+                </div>
+                <div v-else-if="channelChoices.length" class="menu mentions" role="listbox">
+                    <button v-for="(channel, index) in channelChoices" :key="channel.id" type="button" role="option" class="mention-choice channel-choice" :class="{ active: index === channelIndex }" :aria-selected="index === channelIndex" @mousedown.prevent="chooseChannel(channel)" @mouseenter="channelIndex = index"><Icon :icon="faHashtag" /><span class="mention-name">{{ channel.label }}</span></button>
                 </div>
                 <div v-else-if="mentionChoices.length" class="menu mentions">
                     <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant)"><PersonAvatar :name="participant.name" :url="participant.userId ? avatarUrlOf(participant.userId) : typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="participant.userId ?? (typeof participant.id === 'number' ? participant.id : 0)" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}<template v-if="participant.detail"> · {{ participant.detail }}</template></span></button>
@@ -1153,7 +1221,8 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
     gap: 10px;
 }
 
-.emoji-choice.active {
+.emoji-choice.active,
+.channel-choice.active {
     background: var(--desk-accent);
     color: var(--desk-accent-text, #ffffff);
 }

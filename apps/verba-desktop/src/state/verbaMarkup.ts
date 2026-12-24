@@ -33,7 +33,7 @@ export type MentionMode = boolean | "verba"
 const mention = (node: DeskNode, tokens: MentionMode): string => {
     const char = node.attrs?.mentionSuggestionChar === "#" ? "#" : "@"
     const id = String(node.attrs?.id ?? "")
-    if (tokens === "verba") return char === "@" ? `<@${id.replace(/^!/, "")}>` : `${char}${node.attrs?.label ?? id}`
+    if (tokens === "verba" && char === "@") return `<@${id.replace(/^!/, "")}>`
     if (!tokens) return `${char}${node.attrs?.label ?? id}`
     return SEPARATOR + (id.startsWith("!") ? id : char + id) + SEPARATOR
 }
