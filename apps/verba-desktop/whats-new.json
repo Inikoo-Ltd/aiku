@@ -1,5 +1,33 @@
 [
     {
+        "version": "0.2.42",
+        "date": "2026-12-24",
+        "title": "Verba tells us when something breaks",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Problems get fixed sooner",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Problems report themselves.",
+                        "text": "When Verba crashes, gets no answer or loses its connection for a while, it sends a short report to the Aiku team. You do not need to do anything."
+                    }
+                ]
+            },
+            {
+                "heading": "Your messages stay private",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Only technical details.",
+                        "text": "A report says what went wrong, your Verba version, your type of computer and your user number. It is made to leave out what you write, names and files."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.41",
         "date": "2026-12-24",
         "title": "Chats and V·Desks open at once",
