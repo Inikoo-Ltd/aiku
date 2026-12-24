@@ -205,15 +205,49 @@ test('staff match a received e-invoice to a supplier of the organisation, or set
         ->and($received->match_data['decided_note'])->toBe('rent');
 });
 
-test('the accounts team lists received e-invoices and downloads them as received', function () {
+test('the accounts team lists and downloads stock documents, and every other received e-invoice only with sensitive information', function () {
     FetchReceivedEInvoices::run($this->organisation);
     $received = ReceivedEInvoice::where('provider_transaction_id', $this->transactionId)->firstOrFail();
-    actingAs(createAdminGuest($this->organisation->group)->getUser());
+    $admin    = createAdminGuest($this->organisation->group)->getUser();
+    actingAs($admin);
+
+    $stock    = receivedDocument($this->organisation, ['document_number' => 'STOCK-1', 'supplier_name' => 'Stock supplier', 'supplier_vat_number' => 'ESB00000091']);
+    $supplier = StoreSupplier::make()->action(parent: $this->organisation->group, modelData: Supplier::factory()->definition());
+    MatchReceivedEInvoice::make()->action($stock, ['match_state' => 'matched', 'supplier_id' => $supplier->id]);
+
+    expect($admin->canSeeSensitiveInformation($this->organisation))->toBeFalse();
+    get(route('grp.org.accounting.received_e_invoices.index', [$this->organisation->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('hiddenDocuments', fn ($hidden) => $hidden >= 1)
+            ->where('data.data', fn ($rows) => collect($rows)->contains('id', $stock->id) && !collect($rows)->contains('id', $received->id)));
+    get(route('grp.org.accounting.received_e_invoices.pdf', [$this->organisation->slug, $stock->id]))->assertNotFound();
+    get(route('grp.org.accounting.received_e_invoices.pdf', [$this->organisation->slug, $received->id]))->assertForbidden();
+    get(route('grp.org.accounting.received_e_invoices.xml', [$this->organisation->slug, $received->id]))->assertForbidden();
+    \Pest\Laravel\post(route('grp.models.org.received_e_invoice.vendor', [$this->organisation->id, $received->id]), ['name' => 'Landlord', 'category' => 'services'])->assertForbidden();
+    \Pest\Laravel\post(route('grp.models.org.received_e_invoice.match', [$this->organisation->id, $received->id]), ['match_state' => 'ignored'])->assertForbidden();
+    get(route('grp.org.accounting.received_e_invoices.carrier_lines', [$this->organisation->slug, $received->id]))->assertForbidden();
+
+    $landlord = receivedDocument($this->organisation, ['document_number' => 'RENT-1', 'supplier_name' => 'Landlord', 'supplier_vat_number' => 'ESB00000092']);
+    SetReceivedEInvoiceVendor::make()->action($landlord, ['name' => 'Landlord Ltd', 'category' => 'services']);
+    \Pest\Laravel\post(route('grp.models.org.received_e_invoice.vendor', [$this->organisation->id, $stock->id]), ['name' => 'Landlord Ltd', 'category' => 'suppliers'])->assertSessionHasErrors('name');
+    \Pest\Laravel\post(route('grp.models.org.received_e_invoice.vendor', [$this->organisation->id, $stock->id]), ['name' => 'New one', 'category' => 'services'])->assertSessionHasErrors('category');
+    expect($landlord->refresh()->bankPayee->category->value)->toBe('services')
+        ->and($landlord->canBeReadBy($admin))->toBeFalse();
+    get(route('grp.org.accounting.received_e_invoices.pdf', [$this->organisation->slug, $landlord->id]))->assertForbidden();
+    get(route('grp.org.accounting.running_costs.index', [$this->organisation->slug]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('vendorsHidden', true)->where('runningCosts.vendors', []));
+
+    \App\Actions\SysAdmin\User\UpdateUserSensitiveInformation::make()->handle($admin, ['organisation_id' => $this->organisation->id, 'can_see' => true]);
+    actingAs($admin->refresh());
+    get(route('grp.org.accounting.running_costs.index', [$this->organisation->slug]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('vendorsHidden', false));
 
     get(route('grp.org.accounting.received_e_invoices.index', [$this->organisation->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Org/Accounting/ReceivedEInvoices')
+            ->where('hiddenDocuments', 0)
             ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['id'] === $received->id && $row['document_number'] === 'FA2027000123' && $row['pdf_url'] !== null)));
 
     $xml = get(route('grp.org.accounting.received_e_invoices.xml', [$this->organisation->slug, $received->id]))->assertOk();

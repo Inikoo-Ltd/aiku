@@ -92,6 +92,47 @@ class JobPosition extends Model implements Auditable
         return 'slug';
     }
 
+    /**
+     * Permissions that make a position privileged, as a PostgreSQL and PCRE pattern: accounting, human resources
+     * (edit), sysadmin, financials and their supervisors. Organisation admin counts by its role name.
+     */
+    public const string PRIVILEGED_PERMISSIONS = '^(financials$|sysadmin(\\.|$)|accounting\\.|sensitive-information\\.|human-resources\\.[0-9]+(\\.edit)?$|org-supervisor\\.[0-9]+(\\.(accounting|human-resources))?$)';
+
+    /**
+     * Positions whose roles carry a privileged permission, or organisation admin. Read from the roles, which only the
+     * seeders write, never from the code or name of the position, which human resources can edit.
+     */
+    public function scopeWithPrivilegedPermissions(Builder $query): Builder
+    {
+        return $query->whereExists(fn ($query) => $query->selectRaw('1')
+            ->from('job_position_role')
+            ->join('roles', 'roles.id', '=', 'job_position_role.role_id')
+            ->whereColumn('job_position_role.job_position_id', 'job_positions.id')
+            ->where(fn ($query) => $query
+                ->whereRaw("roles.name ~ '^org-admin-[0-9]+$'")
+                ->orWhereExists(fn ($query) => $query->selectRaw('1')
+                    ->from('role_has_permissions')
+                    ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
+                    ->whereColumn('role_has_permissions.role_id', 'roles.id')
+                    ->whereRaw('permissions.name ~ ?', [self::PRIVILEGED_PERMISSIONS]))));
+    }
+
+    /**
+     * Positions only an access administrator gives or takes away: the ones with privileged permissions and every
+     * group position, which reaches all the organisations.
+     */
+    public function scopePrivileged(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $query) => $query
+            ->where('job_positions.scope', JobPositionScopeEnum::GROUP)
+            ->orWhere(fn (Builder $query) => $query->withPrivilegedPermissions()));
+    }
+
+    public function isPrivileged(): bool
+    {
+        return self::whereKey($this->id)->privileged()->exists();
+    }
+
     public function employees(): BelongsToMany
     {
         return $this->belongsToMany(Employee::class, 'employee_has_job_positions')

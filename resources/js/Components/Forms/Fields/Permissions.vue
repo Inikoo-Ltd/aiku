@@ -52,18 +52,7 @@ const props = defineProps<{
         }
         updatePseudoJobPositionsRoute: routeType
         updateOrganisationPermissionsRoute: routeType
-        itemised_bank_outgoing?: {
-            organisation_ids: number[]
-            available_in: number[]
-            can_edit: boolean
-            update_route: routeType
-        }
-        bank_balances_assistant?: {
-            organisation_ids: number[]
-            available_in: number[]
-            can_edit: boolean
-            update_route: routeType
-        }
+        notice?: string | null
     }
     updateRoute: routeType
 }>()
@@ -300,6 +289,9 @@ const organisationPositionCounts = ref({})
 
 <template>
     <div class="flex flex-col gap-y-6">
+        <p v-if="fieldData.notice" class="max-w-4xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            {{ fieldData.notice }}
+        </p>
         <div class="flex gap-x-2">
             <Fieldset :legend="ctrans('Group permissions')" class="w-full max-w-4xl">
                 <div>

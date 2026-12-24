@@ -11,3 +11,5 @@ paths:
 ## users.settings is readable: never store a secret in it
 2 Dec 2026. Raul needs full visibility of users, so users.settings left credential_columns once its only secret, the old Jira API token, was removed with the Jira import commands. Never write a password, key or token into users.settings again: put it in an encrypted column or config, and if one ever lands there, put the column back in credential_columns first.
 
+## A table leaves a tier's globs through not_<tier>
+23 Dec 2026. SyncMcpSqlRoles gives a tier every table its patterns match unless the table is in never or in the list named not_<tier> (not_base, not_procurement). To take a table out of a broad glob (supplier_* gave supplier_invoices to everybody who reads purchase orders), add it to not_<tier> and to the narrower tier that should read it (purchase_invoices: accounts, buyers, supply chain manager and administrators). Pay columns are in unrestricted_hidden_columns as well, because the unrestricted login is shared by the engineers.

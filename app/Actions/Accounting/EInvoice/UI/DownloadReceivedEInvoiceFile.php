@@ -48,6 +48,7 @@ class DownloadReceivedEInvoiceFile extends OrgAction
     {
         $this->initialisation($organisation, $request);
         abort_unless($receivedEInvoice->organisation_id === $organisation->id, 404);
+        abort_unless($receivedEInvoice->canBeReadBy($request->user()), 403);
 
         return $this->handle($receivedEInvoice, $format);
     }

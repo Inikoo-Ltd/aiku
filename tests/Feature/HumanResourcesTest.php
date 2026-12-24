@@ -6515,12 +6515,12 @@ test('human resources can edit the users and permissions of their employees in e
     get(route('grp.org.hr.employees.show.users.edit', [$this->organisation->slug, $employee->slug, $employeeUser->slug]))->assertOk();
 
     $this->patch(route('grp.models.user.group_permissions.update', [$employeeUser->id]), ['permissions' => [$groupJobPositionCode]])->assertRedirect();
-    $this->patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$employeeUser->id, $otherOrganisation->id]), ['permissions' => ['acc-m' => []]])->assertRedirect();
+    $this->patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$employeeUser->id, $otherOrganisation->id]), ['permissions' => ['acc-m' => [], 'buy' => []]])->assertRedirect();
     $this->patch(route('grp.models.user.update', [$employeeUser->id]), ['username' => 'renamed-by-hr-'.$employeeUser->id])->assertRedirect();
 
     $this->patch(route('grp.models.user.group_permissions.update', [$employeeUser->id]), ['permissions' => [$groupJobPositionCode, 'group-admin']])->assertRedirect();
-    expect($employeeUser->pseudoJobPositions()->where('scope', 'group')->pluck('code')->all())->toBe([$groupJobPositionCode])
-        ->and($employeeUser->pseudoJobPositions()->wherePivot('organisation_id', $otherOrganisation->id)->pluck('code')->all())->toBe(['acc-m'])
+    expect($employeeUser->pseudoJobPositions()->where('scope', 'group')->pluck('code')->all())->toBe([])
+        ->and($employeeUser->pseudoJobPositions()->wherePivot('organisation_id', $otherOrganisation->id)->pluck('code')->all())->toBe(['buy'])
         ->and($employeeUser->refresh()->username)->toBe('renamed-by-hr-'.$employeeUser->id);
 
     $this->patch(route('grp.models.user.group_permissions.update', [$hrUser->id]), ['permissions' => [$groupJobPositionCode]])->assertForbidden();
@@ -7732,8 +7732,16 @@ test('starting a cover leaves the absent employee\'s tasks and tickets alone and
     $task   = \App\Actions\Tasks\StoreStaffTask::run($absentUser, ['subject' => 'Count the shelf', 'assignee_id' => $absentUser->id]);
     $ticket = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Handover', 'assignee_id' => $absentUser->id]);
 
-    $leave = createEmployeeLeaveTabLeave($absent, today()->toDateString(), 3, LeaveStatusEnum::APPROVED, ['cover_employee_id' => $cover->id]);
+    $positions = JobPosition::where('organisation_id', $this->organisation->id)->whereIn('code', ['acc-m', 'buy'])->pluck('id');
+    \App\Actions\HumanResources\JobPosition\SyncEmployeeJobPositions::run($absent, $positions->mapWithKeys(fn (int $id) => [$id => []])->all());
+
+    $leave = createEmployeeLeaveTabLeave($absent, today()->toDateString(), 3, LeaveStatusEnum::APPROVED, ['cover_employee_id' => $cover->id, 'cover_has_permissions' => true]);
     \App\Actions\HumanResources\Leave\UpdateLeaveCover::make()->startCover($leave->fresh());
+
+    setPermissionsTeamId($this->group->id);
+    \App\Actions\SysAdmin\User\SyncRolesFromJobPositions::run($coverUser);
+    $rolesOf = fn (\App\Models\SysAdmin\User $user) => $user->refresh()->roles()->pluck('name')->implode(' ');
+    expect($rolesOf($coverUser))->toContain('procurement')->not->toContain('accounting');
 
     expect($task->collaborators()->pluck('users.id')->all())->not->toContain($coverUser->id)
         ->and($ticket->collaborators()->pluck('users.id')->all())->not->toContain($coverUser->id);

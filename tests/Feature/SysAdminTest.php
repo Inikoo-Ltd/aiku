@@ -2088,9 +2088,10 @@ test('UI sysadmin user show/edit/create/actions', function (User $user) {
     get(route('grp.sysadmin.users.edit', [$user]))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->has('formData.blueprint.permissions.fields.permissions.options.'.$user->getOrganisation()->slug.'.productions'));
 
-    $user->update(['can_use_mcp' => true]);
+    $colleague = StoreGuest::make()->action($user->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $colleague->update(['can_use_mcp' => true]);
     actingAs(createAdminGuest($user->group)->getUser());
-    get(route('grp.sysadmin.users.edit', [$user]))->assertOk()
+    get(route('grp.sysadmin.users.edit', [$colleague]))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->missing('formData.blueprint.0.fields.can_use_mcp_sql.boxed')
             ->where('formData.blueprint.0.fields.can_use_mcp_discontinue.boxed', true)
@@ -2103,7 +2104,6 @@ test('UI sysadmin user show/edit/create/actions', function (User $user) {
             ->has('formData.blueprint.0.fields.can_use_mcp_place_orders.help.items', 4)
             ->has('formData.blueprint.0.fields.can_use_mcp.help.note')
             ->missing('formData.blueprint.0.fields.can_use_mcp.boxed'));
-    $user->update(['can_use_mcp' => false]);
     actingAs($user);
 
     get(route('grp.sysadmin.users.show.actions.index', [$user]))->assertOk();
@@ -2224,9 +2224,10 @@ test('organisation and group hydrators run', function (Organisation $organisatio
     expect($organisation->fresh())->toBeInstanceOf(Organisation::class);
 })->depends('create organisation type shop', 'create group');
 
-test('update user group pseudo job positions', function (User $user) {
+test('update user group pseudo job positions', function (User $editor) {
     $this->withoutExceptionHandling();
-    actingAs($user);
+    actingAs(createAdminGuest($editor->group)->getUser());
+    $user = StoreGuest::make()->action($editor->group, array_merge(Guest::factory()->definition(), ['positions' => []]))->getUser();
 
     $code            = JobPosition::where('group_id', $user->group_id)->where('scope', 'group')->where('code', '!=', 'group-admin')->value('code');
     $groupPseudoCount = fn () => \Illuminate\Support\Facades\DB::table('user_has_pseudo_job_positions as p')

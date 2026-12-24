@@ -53,7 +53,7 @@ class SyncRolesFromJobPositions
             }
 
             foreach ($this->absentEmployeesCoveredWithPermissionsToday($employees->pluck('id')) as $absentEmployee) {
-                foreach ($absentEmployee->jobPositions as $jobPosition) {
+                foreach ($absentEmployee->jobPositions()->whereNotIn('job_positions.id', JobPosition::privileged()->select('job_positions.id'))->get() as $jobPosition) {
                     $roles = $this->getRoles($roles, $jobPosition);
                 }
             }

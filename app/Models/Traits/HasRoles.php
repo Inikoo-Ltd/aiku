@@ -176,7 +176,7 @@ trait HasRoles
     {
         if ($this->keptOutOfFinancialsAndSysadmin) {
             $permissions = array_values(array_filter($permissions, fn (mixed $permission): bool => !is_string($permission)
-                || !preg_match('/^(financials$|sysadmin(\.|$)|accounting\.|bank-outgoing-itemised\.|bank-balances-assistant\.|human-resources\.\d+(\.edit)?$|org-supervisor\.\d+\.(accounting|human-resources)$)/', $permission)));
+                || !preg_match('/^(financials$|sysadmin(\.|$)|accounting\.|sensitive-information\.|human-resources\.\d+(\.edit)?$|org-supervisor\.\d+\.(accounting|human-resources)$)/', $permission)));
         }
 
         $isAccounting = fn (mixed $permission): bool => is_string($permission)

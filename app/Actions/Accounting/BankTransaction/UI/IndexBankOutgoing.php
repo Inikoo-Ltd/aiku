@@ -149,7 +149,7 @@ class IndexBankOutgoing extends OrgAction
      */
     public static function itemisedOrganisations(Group $group, User $user): Collection
     {
-        return self::accountingOrganisations($group, $user)->filter(fn (Organisation $organisation) => $user->canSeeItemisedBankOutgoing($organisation))->values();
+        return self::accountingOrganisations($group, $user)->filter(fn (Organisation $organisation) => $user->canSeeSensitiveInformation($organisation))->values();
     }
 
     public function authorize(ActionRequest $request): bool
@@ -159,7 +159,7 @@ class IndexBankOutgoing extends OrgAction
         }
 
         return $this->asAction || ($this->organisationIds === null
-            ? $request->user()->canSeeItemisedBankOutgoing($this->organisation)
+            ? $request->user()->canSeeSensitiveInformation($this->organisation)
             : $this->organisationIds !== []);
     }
 

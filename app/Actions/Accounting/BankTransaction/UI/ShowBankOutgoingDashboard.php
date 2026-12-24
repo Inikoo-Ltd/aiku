@@ -29,7 +29,7 @@ class ShowBankOutgoingDashboard extends ShowBankIncomingDashboard
         $user = $request->user();
 
         $this->itemisedOrganisationIds = $this->groupIndex === null
-            ? ($user->canSeeItemisedBankOutgoing($this->organisation) ? [$this->organisation->id] : [])
+            ? ($user->canSeeSensitiveInformation($this->organisation) ? [$this->organisation->id] : [])
             : array_values(array_intersect($this->groupIndex->organisationIds ?? [], IndexBankOutgoing::itemisedOrganisations($this->group, $user)->pluck('id')->all()));
     }
 

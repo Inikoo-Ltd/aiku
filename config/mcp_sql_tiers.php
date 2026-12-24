@@ -25,7 +25,7 @@ return [
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
         'shipper_accounts', 'carrier_rate_cards', 'carrier_invoice_lines', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
-        'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids',
+        'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
 
@@ -111,28 +111,32 @@ return [
      * place of the name; the name of a line is looked up on screen by somebody allowed to see it. What the banks hold
      * (bank_balances) is read by no SQL login either: only through bank-balances-tool, by the people given it one by
      * one (Raul, 14 Dec 2026, HELP-5259). The masked view still gives every line with its amount, so the lines of a
-     * bank with its whole history in aiku add up to about what it holds.
+     * bank with its whole history in aiku add up to about what it holds. The invoices received (received_e_invoices,
+     * with the whole document) are read on screen only, by the people given the organisation's sensitive information
+     * (Raul, 23 Dec 2026).
      */
-    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids'],
+    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices'],
 
     /*
      * Other read only logins of the database that lose the tables above and credential_columns, besides the one of
      * unrestricted users.
      */
-    'other_read_only_logins' => ['claude_ro'],
+    'other_read_only_logins' => ['claude_ro', 'ro_devels'],
 
     /*
      * Read only logins that lose credential_columns and nothing else changes for them: the lists above also give a
      * login the masked bank view.
      */
-    'credentials_only_logins' => ['ro_devels'],
+    'credentials_only_logins' => [],
 
     /*
      * Columns the full read only login of unrestricted users (mcp_sql_unrestricted) cannot read either, besides
      * credential_columns: what staff wrote to each other. Ids, times, authors, members, channel names (private ones too) and counts stay readable for fixing things
-     * (Raul, 26 Nov 2026, INI-427; names and members confirmed 27 Nov, INI-435).
+     * (Raul, 26 Nov 2026, INI-427; names and members confirmed 27 Nov, INI-435). And what staff are paid: the login is
+     * shared by the engineers, who are not chosen one by one to read salaries (Raul, 23 Dec 2026).
      */
     'unrestricted_hidden_columns' => [
+        'employees'                  => ['salary', 'bank_account_name', 'bank_account_number'],
         'staff_messages'             => ['body', 'file', 'attachments'],
         'staff_message_schedules'    => ['text', 'failure_reason'],
         'staff_message_translations' => ['body'],
@@ -154,6 +158,13 @@ return [
         'user_*', 'employee_*', 'guest_*', '*_human_resources_stats', '*_accounting_stats', 'payment_*_stats',
         'org_payment_service_provider_stats', 'product_has_exclusive_customers', 'product_last_seens',
     ],
+
+    /*
+     * Tables the procurement globs (supplier_*, agent_*, stock_deliver*) would hand to everyone who reads purchase
+     * orders, that belong to purchase_invoices instead: what suppliers, agents and carriers invoice and what agents
+     * were paid (Raul, 23 Dec 2026).
+     */
+    'not_procurement' => ['supplier_invoices', 'agent_invoices', 'agent_monthly_invoices', 'agent_payments', 'stock_delivery_service_invoice*'],
 
     'tiers' => [
 
@@ -194,7 +205,7 @@ return [
          * Who the customers are: names, addresses, emails, conversations.
          */
         'customers' => [
-            'customers', 'customer_*', 'web_users', 'web_user_logins', 'web_user_requests', 'web_user_has_dispatched_emails',
+            'customers', 'customer_*', 'won_back_customer*', 'web_users', 'web_user_logins', 'web_user_requests', 'web_user_has_dispatched_emails',
             'addresses', 'model_has_addresses', 'model_has_fixed_addresses', 'email_addresses', 'prospects', 'prospect_has_dispatched_emails', 'appointment_types', 'appointment_type_user', 'appointment_type_dates', 'appointments', 'appointment_blocks',
             'product_has_exclusive_customers', 'product_last_seens', 'fulfilment_customers', 'ai_order_emails', 'luna_clients', 'subscriptions', 'subscription_events', 'preferred_shippings', 'tax_numbers',
         ],
@@ -223,6 +234,13 @@ return [
             'org_stock_discontinue_suggestions', 'procurement_notes',
         ],
 
+        /*
+         * Accounts, buyers and administrators: the tables of not_procurement.
+         */
+        'purchase_invoices' => [
+            'supplier_invoices', 'agent_invoices', 'agent_monthly_invoices', 'agent_payments', 'stock_delivery_service_invoice*',
+        ],
+
         'production' => [
             'productions', 'job_orders', 'job_order_*', 'manufacture_*', 'raw_materials', 'raw_material_stats', 'recipe_step_raw_materials',
             'artisan_assignments', 'artisan_exclusions', 'production_material_request*', 'production_drop_points',
@@ -233,13 +251,13 @@ return [
             'model_has_dispatched_emails', 'meta_tracking_events', 'whatsapp_*', 'traffic_source*', 'model_has_traffic_sources', 'seo_*', 'search_console_*', 'crux_records',
             'crawl*', 'google_ads_media_assets', 'google_tag_manager_*', 'websites', 'website_*', 'webpages', 'webpage_*', 'static_websites', 'static_website_*', 'static_webpages', 'web_block*', 'web_layout_templates',
             'model_has_web_blocks', 'model_has_contents', 'hosted_videos', 'banners', 'slides', 'snapshots', 'redirects', 'external_links', 'announcement*',
-            'marketing_*', 'customer_interests', 'customer_web_activities', 'customer_product_suggestions', 'ip_geolocations', 'search_logs', 'social_media_*',
+            'competitor*', 'marketing_*', 'customer_interests', 'customer_web_activities', 'customer_product_suggestions', 'ip_geolocations', 'search_logs', 'social_media_*',
         ],
 
         'finance' => [
             'payments', 'model_has_payments', 'payment_*', 'checkout_financial_actions', 'org_payment_service_provider*', 'credit_transactions', 'top_ups', 'top_up_*',
             'order_payment_api_points', 'adjustments', 'intrastat_*', '*_accounting_stats', 'invoice_transaction_date_repairs',
-            'invoice_e_invoice_transmissions', 'received_e_invoices', 'cost_of_goods_months', 'cross_dispatch_charges', 'cross_dispatch_credits',
+            'invoice_e_invoice_transmissions', 'cost_of_goods_months', 'cross_dispatch_charges', 'cross_dispatch_credits',
             'courier_invoices', 'courier_invoice_lines',
         ],
 
@@ -267,8 +285,8 @@ return [
      * with the group engineer and QA positions.
      */
     'positions' => [
-        'group-admin'    => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'hr'],
-        'sys-admin'      => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'hr'],
+        'group-admin'    => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'hr', 'purchase_invoices'],
+        'sys-admin'      => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'hr', 'purchase_invoices'],
         'gp-hd'          => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'hr', 'engineering'],
         'gp-hd-m'        => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'hr', 'engineering'],
         'gp-qa'          => ['sales', 'customers', 'feedback', 'warehouse', 'procurement', 'finance', 'marketing', 'engineering'],
@@ -276,20 +294,20 @@ return [
         'gp-wm'          => ['sales', 'marketing', 'customers', 'feedback', 'production'],
         'gp-md'          => ['sales', 'marketing', 'customers', 'feedback', 'production'],
         'gp-vw'          => ['sales', 'marketing', 'customers', 'feedback', 'production'],
-        'gp-sc'          => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
+        'gp-sc'          => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback', 'purchase_invoices'],
         'gp-sc-w'        => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-g'           => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-clk'         => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-m'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-s'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'gp-cpl-w'       => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
-        'org-admin'      => ['sales', 'customers', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'feedback', 'hr'],
+        'org-admin'      => ['sales', 'customers', 'warehouse', 'procurement', 'production', 'marketing', 'finance', 'feedback', 'hr', 'purchase_invoices'],
         'shop-admin'     => ['sales', 'customers', 'marketing', 'feedback'],
-        'acc-m'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
-        'acc-c'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
-        'acc-o'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
-        'acc-v'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing'],
-        'buy'            => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
+        'acc-m'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing', 'purchase_invoices'],
+        'acc-c'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing', 'purchase_invoices'],
+        'acc-o'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing', 'purchase_invoices'],
+        'acc-v'          => ['finance', 'sales', 'customers', 'feedback', 'hr', 'procurement', 'production', 'warehouse', 'payroll', 'marketing', 'purchase_invoices'],
+        'buy'            => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback', 'purchase_invoices'],
         'buy-v'          => ['procurement', 'warehouse', 'sales', 'customers', 'marketing', 'production', 'feedback'],
         'agt-m'          => ['procurement', 'warehouse', 'sales', 'feedback'],
         'agt-c'          => ['procurement', 'warehouse', 'sales', 'feedback'],
@@ -299,15 +317,15 @@ return [
         'cus-v'          => ['sales'],
         'shk-m'          => ['sales', 'marketing', 'customers', 'feedback', 'production'],
         'shk-c'          => ['sales', 'marketing', 'customers', 'feedback', 'production'],
-        'mrk-m'          => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'mrk-c'          => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'ppc-shop'       => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'ppc-m'          => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'ppc-c'          => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'seo-m'          => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'seo-c'          => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'social-m'       => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
-        'social-c'       => ['sales', 'customers', 'marketing', 'procurement', 'production', 'feedback'],
+        'mrk-m'          => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'mrk-c'          => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'ppc-shop'       => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'ppc-m'          => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'ppc-c'          => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'seo-m'          => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'seo-c'          => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'social-m'       => ['sales', 'customers', 'marketing', 'production', 'feedback'],
+        'social-c'       => ['sales', 'customers', 'marketing', 'production', 'feedback'],
         'dist-m'         => ['sales', 'warehouse', 'production'],
         'dist-v'         => ['warehouse', 'sales', 'production'],
         'dist-excp-pick' => ['warehouse', 'sales', 'production'],

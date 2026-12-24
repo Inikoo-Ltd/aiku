@@ -130,6 +130,7 @@ class IndexCarrierInvoiceLines extends OrgAction
     {
         $this->initialisation($organisation, $request);
         abort_unless($receivedEInvoice->organisation_id === $organisation->id, 404);
+        abort_unless($receivedEInvoice->canBeReadBy($request->user()), 403);
         $this->receivedEInvoice = $receivedEInvoice;
 
         return $this->handle($receivedEInvoice);

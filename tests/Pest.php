@@ -220,6 +220,10 @@ function createAdminGuest(Group $group): Guest
         }
     }
 
+    if ($guest?->getUser() && !$guest->getUser()->canGiveAccess()) {
+        \App\Actions\SysAdmin\User\UpdateUserAccessAdministrator::make()->handle($guest->getUser(), ['gives_access' => true]);
+    }
+
     return $guest;
 }
 

@@ -27,8 +27,8 @@ use Lorisleiva\Actions\ActionRequest;
  * costs. Given once per supplier VAT number in the organisation: every document of this organisation with that number,
  * received before or after, gets the same vendor; other organisations keep their own. A vendor typed here is a payee
  * of this organisation's invoices only (key invoice:{organisation}:{name}): it never matches a bank line, so it never
- * changes how Bank outgoing or Profit and loss classify payments. Who may see itemised Bank outgoing can instead pick
- * a payee this organisation's banks paid.
+ * changes how Bank outgoing or Profit and loss classify payments. Who may read the organisation's sensitive
+ * information can instead pick a payee its banks paid; everyone else works only on stock documents and stock vendors.
  */
 class SetReceivedEInvoiceVendor extends OrgAction
 {
@@ -71,6 +71,7 @@ class SetReceivedEInvoiceVendor extends OrgAction
                 if (!isset($modelData['category'])) {
                     throw ValidationException::withMessages(['category' => __('Choose what it is for')]);
                 }
+                $this->refuseTypedVendorOutsideStock($organisation, self::invoiceKey($organisation, $key), BankPayeeCategoryEnum::from($modelData['category']));
                 $payee = BankPayee::updateOrCreate(
                     ['group_id' => $organisation->group_id, 'key' => self::invoiceKey($organisation, $key)],
                     ['name' => $name, 'category' => BankPayeeCategoryEnum::from($modelData['category']), 'source' => 'invoice', 'created_by' => $this->user?->id]
@@ -97,23 +98,48 @@ class SetReceivedEInvoiceVendor extends OrgAction
         });
     }
 
+    /**
+     * Without the organisation's sensitive information a typed vendor is a stock vendor, and never one that already
+     * exists as anything else: filing a landlord as a supplier would open every document filed under it.
+     */
+    private function refuseTypedVendorOutsideStock(Organisation $organisation, string $key, BankPayeeCategoryEnum $category): void
+    {
+        if (!$this->user || $this->user->canSeeSensitiveInformation($organisation)) {
+            return;
+        }
+
+        if (!in_array($category, ReceivedEInvoice::STOCK_VENDOR_CATEGORIES, true)) {
+            throw ValidationException::withMessages(['category' => __('Choose what it is for')]);
+        }
+
+        $existing = BankPayee::where('group_id', $organisation->group_id)->where('key', $key)->first();
+        if ($existing && !in_array($existing->category, ReceivedEInvoice::STOCK_VENDOR_CATEGORIES, true)) {
+            throw ValidationException::withMessages(['name' => __('Choose a vendor')]);
+        }
+    }
+
     public static function invoiceKey(Organisation $organisation, string $key): string
     {
         return "invoice:$organisation->id:$key";
     }
 
     /**
-     * Anyone may pick a vendor already given to this organisation's documents or typed here; a payee this
-     * organisation's banks paid only who may see itemised Bank outgoing.
+     * A vendor already given to this organisation's documents or typed here can be picked, and a payee this
+     * organisation's banks paid only by who may read its sensitive information. Everyone else picks stock vendors only.
      */
     public static function canPick(BankPayee $payee, Organisation $organisation, ?User $user): bool
     {
+        $seesSensitive = !$user || $user->canSeeSensitiveInformation($organisation);
+        if (!$seesSensitive && !in_array($payee->category, ReceivedEInvoice::STOCK_VENDOR_CATEGORIES, true)) {
+            return false;
+        }
+
         if (!$user || str_starts_with($payee->key, "invoice:$organisation->id:")
             || ReceivedEInvoice::where('organisation_id', $organisation->id)->where('bank_payee_id', $payee->id)->exists()) {
             return true;
         }
 
-        return $user->canSeeItemisedBankOutgoing($organisation)
+        return $seesSensitive
             && DB::table('bank_transactions')->where('organisation_id', $organisation->id)->where('payee_key', $payee->key)->exists();
     }
 
@@ -140,6 +166,7 @@ class SetReceivedEInvoiceVendor extends OrgAction
         $this->user = $request->user();
         $this->initialisation($organisation, $request);
         abort_unless($receivedEInvoice->organisation_id === $organisation->id, 404);
+        abort_unless($receivedEInvoice->canBeReadBy($request->user()), 403);
 
         return $this->handle($receivedEInvoice, $this->validatedData);
     }

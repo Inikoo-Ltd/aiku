@@ -47,7 +47,7 @@ class GetAiAssistantAccess
             'can_use_mcp_customer_service' => $user->can_use_mcp && $user->can_use_mcp_customer_service,
             'can_use_mcp_settings'         => $user->can_use_mcp && $user->can_use_mcp_settings,
             'can_use_mcp_verba_as_me'      => $user->can_use_mcp && $user->can_use_mcp_verba_as_me,
-            'bank_balances_assistant'      => $user->can_use_mcp && $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT) !== [],
+            'bank_balances_assistant'      => $user->can_use_mcp && $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::SENSITIVE_INFORMATION) !== [],
         ];
 
         $abilities = [];

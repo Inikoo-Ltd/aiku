@@ -13,6 +13,8 @@
 #     rows with dispatched_email_id blanked, so procurement notes and agreed terms stay
 #   - bank_* and manufacture_payroll_adjustments, as the full dump does; agent_payments
 #     keep their rows with bank_transaction_id blanked
+#   - received_e_invoices, the invoices suppliers and contractors send: in production
+#     only people given sensitive information read them
 #   - what staff wrote to each other: staff_messages and slack_messages (with their
 #     reactions, translations, versions and files); conversations and channels stay
 #   - slack_connections, as the full dump does: it holds each person's own Slack token
@@ -48,7 +50,7 @@ EMPTY_TABLES=(
   location_org_stock_histories org_stock_histories
   dispatched_emails email_tracking_events email_copies mailshot_recipients
   mailshot_has_dispatched_emails customer_has_dispatched_emails ses_notifications notifications
-  manufacture_payroll_adjustments
+  manufacture_payroll_adjustments received_e_invoices
   staff_messages slack_messages staff_message_stories slack_message_versions slack_files
   slack_connections
   staff_message_schedules staff_message_reminders staff_message_links

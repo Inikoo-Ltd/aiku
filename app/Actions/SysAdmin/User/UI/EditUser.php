@@ -18,6 +18,7 @@ use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -109,7 +110,7 @@ class EditUser extends OrgAction
                                     ],
                                 ] : []),
                             ],
-                            ...($this->canChangeAiAssistantAccess($request->user()) ? [
+                            ...($this->canChangeAiAssistantAccess($request->user()) && $request->user()->id !== $user->id ? [
                                 "can_use_verba_ai" => [
                                     "type"        => "toggle",
                                     "icon"        => "fal fa-robot",
@@ -434,31 +435,62 @@ class EditUser extends OrgAction
                         "fields"  => [
                             "permissions" => [
                                 ...$this->getPermissionsFieldDefinition($user, $permissionsData, $request->user()),
-                                ...($request->user()->authTo('sysadmin.view') ? [
-                                    "itemised_bank_outgoing" => [
-                                        "organisation_ids" => $user->itemisedBankOutgoingOrganisationIds(),
-                                        "available_in"     => $user->group->organisations()->whereNot('type', OrganisationTypeEnum::AGENT)->pluck('id')->all(),
-                                        "can_edit"         => $request->user()->isGroupAdminThemselves(),
-                                        "update_route"     => [
-                                            "method"     => "patch",
-                                            "name"       => "grp.models.user.itemised_bank_outgoing.update",
-                                            "parameters" => [$user->id],
-                                        ],
-                                    ],
-                                    "bank_balances_assistant" => [
-                                        "organisation_ids" => $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT),
-                                        "available_in"     => $user->group->organisations()->whereNot('type', OrganisationTypeEnum::AGENT)->pluck('id')->all(),
-                                        "can_edit"         => $request->user()->isGroupAdminThemselves(),
-                                        "update_route"     => [
-                                            "method"     => "patch",
-                                            "name"       => "grp.models.user.bank_balances_assistant.update",
-                                            "parameters" => [$user->id],
-                                        ],
-                                    ],
-                                ] : []),
                             ],
                         ],
                     ],
+                    ...($request->user()->authTo('sysadmin.view') && !$user->is_bot ? [
+                        "access_administrator" => [
+                            "label"   => __("Giving access"),
+                            "title"   => __("Giving access"),
+                            "icon"    => "fal fa-user-shield",
+                            "current" => false,
+                            "fields"  => [
+                                "access_administrator" => [
+                                    "type"         => "accessAdministrator",
+                                    "label"        => __("Giving access"),
+                                    "noTitle"      => true,
+                                    "full"         => true,
+                                    "noSaveButton" => true,
+                                    "value"        => null,
+                                    "person"       => $user->contact_name ?? $user->username,
+                                    "gives_access" => $this->accessAdministrators($user)->contains('id', $user->id),
+                                    "holders"      => $this->accessAdministrators($user)->where('id', '!=', $user->id)->values()->all(),
+                                    "can_edit"     => $request->user()->canGiveAccess(),
+                                    "is_self"      => $request->user()->id === $user->id,
+                                    "update_route" => [
+                                        "method"     => "patch",
+                                        "name"       => "grp.models.user.access_administrator.update",
+                                        "parameters" => [$user->id],
+                                    ],
+                                ],
+                            ],
+                        ],
+                        "sensitive_information" => [
+                            "label"   => __("Sensitive information"),
+                            "title"   => __("Sensitive information"),
+                            "icon"    => "fal fa-user-lock",
+                            "current" => false,
+                            "fields"  => [
+                                "sensitive_information" => [
+                                    "type"          => "sensitiveInformation",
+                                    "label"         => __("Sensitive information"),
+                                    "noTitle"       => true,
+                                    "full"          => true,
+                                    "noSaveButton"  => true,
+                                    "value"         => null,
+                                    "person"        => $user->contact_name ?? $user->username,
+                                    "organisations" => $this->sensitiveInformationOrganisations($user),
+                                    "can_edit"      => $request->user()->isGroupAdminThemselves() && $request->user()->canGiveAccess(),
+                                    "is_self"       => $request->user()->id === $user->id,
+                                    "update_route"  => [
+                                        "method"     => "patch",
+                                        "name"       => "grp.models.user.sensitive_information.update",
+                                        "parameters" => [$user->id],
+                                    ],
+                                ],
+                            ],
+                        ],
+                    ] : []),
 
 
                 ],
@@ -477,6 +509,44 @@ class EditUser extends OrgAction
      *
      * @return array<string, array{title: string, items: array<int, string>, note: string}>
      */
+    /**
+     * Each organisation with whether this person was given its sensitive information and everybody else who was, so
+     * whoever gives it sees who already has that power.
+     *
+     * @return list<array{id: int, code: string, name: string, can_see: bool, holders: list<array{id: int, name: string, active: bool}>}>
+     */
+    private function sensitiveInformationOrganisations(User $user): array
+    {
+        $holders = DB::table('model_has_permissions')
+            ->join('permissions', 'permissions.id', '=', 'model_has_permissions.permission_id')
+            ->join('users', 'users.id', '=', 'model_has_permissions.model_id')
+            ->where('model_has_permissions.model_type', $user->getMorphClass())
+            ->where('permissions.scope_type', 'Organisation')
+            ->whereRaw('permissions.name = ? || permissions.scope_id', [OrganisationPermissionsEnum::SENSITIVE_INFORMATION->value.'.'])
+            ->where('users.group_id', $user->group_id)
+            ->whereNull('users.deleted_at')
+            ->orderByRaw('coalesce(users.contact_name, users.username)')
+            ->get(['permissions.scope_id', 'users.id', 'users.username', 'users.contact_name', 'users.status'])
+            ->groupBy('scope_id');
+
+        return $user->group->organisations()
+            ->whereNot('type', OrganisationTypeEnum::AGENT)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name'])
+            ->map(fn (Organisation $organisation) => [
+                'id'      => $organisation->id,
+                'code'    => $organisation->code,
+                'name'    => $organisation->name,
+                'can_see' => $holders->get($organisation->id, collect())->contains('id', $user->id),
+                'holders' => $holders->get($organisation->id, collect())
+                    ->where('id', '!=', $user->id)
+                    ->map(fn (object $holder) => ['id' => (int) $holder->id, 'name' => $holder->contact_name ?? $holder->username, 'active' => (bool) $holder->status])
+                    ->values()
+                    ->all(),
+            ])
+            ->all();
+    }
+
     private function hasLeft(User $user): bool
     {
         return !$user->status && Employee::where('user_id', $user->id)

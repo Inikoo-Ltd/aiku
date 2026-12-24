@@ -89,7 +89,7 @@ class SetBankPayeeCategory extends OrgAction
     public function authorize(ActionRequest $request): bool
     {
         return $this->authorizeAccountingEdit($request)
-            && ($this->asAction || $request->user()->canSeeItemisedBankOutgoing($this->organisation));
+            && ($this->asAction || $request->user()->canSeeSensitiveInformation($this->organisation));
     }
 
     public function asController(Organisation $organisation, ActionRequest $request): BankPayee

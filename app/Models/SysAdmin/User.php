@@ -237,14 +237,15 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     }
 
     /**
-     * The organisations whose payments out this person may read one by one, wages included. Only what was given to
-     * them personally counts: never a role, a leave cover or the permissions they borrow.
+     * The organisations whose sensitive information this person may read: payments out one by one with who was paid
+     * (wages included), what the banks hold, and the invoices received that are not stock. Only what was given to them
+     * personally counts: never a role, a leave cover or the permissions they borrow.
      *
      * @return array<int, int>
      */
-    public function itemisedBankOutgoingOrganisationIds(): array
+    public function sensitiveInformationOrganisationIds(): array
     {
-        return $this->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED);
+        return $this->personalOrganisationPermissionIds(OrganisationPermissionsEnum::SENSITIVE_INFORMATION);
     }
 
     /**
@@ -266,21 +267,49 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     }
 
     /**
-     * What the banks of an organisation hold is read through an AI assistant only by the people given it one by one,
-     * who also see it on the Cash page: no role, job position or SQL access carries it.
+     * Sensitive information of an organisation is read, on screen and through an AI assistant, only by the people
+     * given it one by one, on top of accounting view: no role, job position or SQL access carries it, and a group
+     * admin or an engineer has none of it unless given it too. Never a bot, whose login several people use.
      */
-    public function canReadBankBalancesThroughAssistant(Organisation $organisation): bool
+    public function canSeeSensitiveInformation(Organisation $organisation): bool
     {
         return $this->status
+            && !$this->is_bot
             && $this->authTo("accounting.$organisation->id.view")
-            && in_array($organisation->id, $this->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT), true);
+            && in_array($organisation->id, $this->sensitiveInformationOrganisationIds(), true);
     }
 
-    public function canSeeItemisedBankOutgoing(Organisation $organisation): bool
+    /**
+     * Access administrators are the people chosen one by one to give access: privileged job positions, the AI
+     * assistant switches, sensitive information, and how privileged people sign in. Only the permission given to them
+     * directly counts, never a role, a leave cover or the permissions they borrow, and never a bot. System
+     * administrators (sysadmin) keep the rest: who is active, names, lists and settings.
+     */
+    public function canGiveAccess(): bool
     {
-        return $this->status
-            && $this->authTo("accounting.$organisation->id.view")
-            && in_array($organisation->id, $this->itemisedBankOutgoingOrganisationIds(), true);
+        if (!$this->status || $this->is_bot || $this->permissionsLender() !== null) {
+            return false;
+        }
+
+        $this->bindPermissionsTeam();
+
+        return $this->permissions()->where('permissions.name', GroupPermissionsEnum::ACCESS_ADMINISTRATOR->value)->exists();
+    }
+
+    /**
+     * Holds, as an employee or directly, a position with privileged permissions: signing in as this person reaches
+     * money, staff records or administration.
+     */
+    public function holdsPositionWithPrivilegedPermissions(): bool
+    {
+        return $this->pseudoJobPositions()->withPrivilegedPermissions()->exists()
+            || JobPosition::withPrivilegedPermissions()->whereIn('job_positions.id', fn ($query) => $query
+                ->select('employee_has_job_positions.job_position_id')
+                ->from('employee_has_job_positions')
+                ->join('user_has_models', fn ($join) => $join
+                    ->on('user_has_models.model_id', '=', 'employee_has_job_positions.employee_id')
+                    ->where('user_has_models.model_type', 'Employee'))
+                ->where('user_has_models.user_id', $this->id))->exists();
     }
 
     /**
@@ -317,8 +346,10 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     }
 
     /**
-     * Whoever signs in as a group admin, or as somebody who reads wages (on screen or with unrestricted SQL), gets what
-     * they have: only they themselves and group admins change how they sign in or create an API token for them. Nothing is refused outside a request of a member of staff.
+     * Whoever signs in as somebody with a privileged position, an access administrator, or somebody who reads wages
+     * (on screen or with unrestricted SQL), gets what they have: only they themselves and access administrators change
+     * how they sign in, create an API token for them or bring their suspended login back. Suspending stays with system
+     * administrators, as a brake. Nothing is refused outside a request of a member of staff.
      *
      * @param iterable<User> $users
      * @param array<string, mixed> $modelData
@@ -326,15 +357,21 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     public static function refuseSignInTakeover(iterable $users, array $modelData): void
     {
         $editor = request()->user();
-        if (!$editor instanceof self || !Arr::hasAny($modelData, self::SIGN_IN_FIELDS) || $editor->isGroupAdminThemselves()) {
+        if (!$editor instanceof self || $editor->canGiveAccess()) {
             return;
         }
 
+        $changesSignIn = Arr::hasAny($modelData, self::SIGN_IN_FIELDS);
         foreach ($users as $user) {
+            if ($user->id === $editor->id || (!$changesSignIn && !(!$user->status && Arr::get($modelData, 'status')))) {
+                continue;
+            }
+
             abort_if(
-                $user->id !== $editor->id && ($user->holdsGroupAdminPosition() || $user->mcp_sql_unrestricted || $user->itemisedBankOutgoingOrganisationIds() !== []),
+                $user->mcp_sql_unrestricted || $user->sensitiveInformationOrganisationIds() !== [] || $user->holdsPositionWithPrivilegedPermissions()
+                    || $user->permissions()->where('permissions.name', GroupPermissionsEnum::ACCESS_ADMINISTRATOR->value)->exists(),
                 403,
-                __('Only group administrators can change how this person signs in')
+                __('Only access administrators can change how this person signs in')
             );
         }
     }

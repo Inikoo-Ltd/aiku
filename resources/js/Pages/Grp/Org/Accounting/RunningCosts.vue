@@ -16,10 +16,10 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faReceipt, faChartLine, faListUl, faArrowRight, faInboxIn, faTrophy } from "@fal"
+import { faReceipt, faChartLine, faListUl, faArrowRight, faInboxIn, faTrophy, faUserLock } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 
-library.add(faReceipt, faChartLine, faListUl, faArrowRight, faInboxIn, faTrophy)
+library.add(faReceipt, faChartLine, faListUl, faArrowRight, faInboxIn, faTrophy, faUserLock)
 
 type Line = "services" | "other" | "bank_fees" | "unassigned" | "tax" | "left_out" | "total"
 type Month = Record<Line, number> & { month: string; documents: number }
@@ -29,6 +29,7 @@ const props = defineProps<{
 	title: string
 	pageHead: PageHeadingTypes
 	documentsUrl: string
+	vendorsHidden: boolean
 	runningCosts: {
 		currency: string
 		months: Month[]
@@ -204,6 +205,10 @@ const topVendorAmount = computed(() => Math.max(...props.runningCosts.vendors.ma
 						</div>
 					</li>
 				</ol>
+				<div v-else-if="vendorsHidden" class="flex flex-col items-center gap-2 py-8 text-center text-sm text-gray-500">
+					<FontAwesomeIcon icon="fal fa-user-lock" class="text-2xl text-gray-300" aria-hidden="true" />
+					{{ ctrans("Vendor names are shown only to people given sensitive information for this organisation.") }}
+				</div>
 				<div v-else class="flex flex-col items-center gap-2 py-8 text-center text-sm text-gray-500">
 					<FontAwesomeIcon icon="fal fa-inbox-in" class="text-2xl text-gray-300" aria-hidden="true" />
 					{{ ctrans("No invoices received yet. Vendors forward their invoices to the accounts payable mailbox.") }}

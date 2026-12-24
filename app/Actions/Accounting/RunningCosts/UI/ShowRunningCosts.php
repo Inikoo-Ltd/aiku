@@ -46,6 +46,8 @@ class ShowRunningCosts extends OrgAction
 
     public function htmlResponse(array $runningCosts, ActionRequest $request): Response
     {
+        $vendorsHidden = !$request->user()->canSeeSensitiveInformation($this->organisation);
+
         return Inertia::render(
             'Org/Accounting/RunningCosts',
             [
@@ -55,7 +57,8 @@ class ShowRunningCosts extends OrgAction
                     'title' => __('Running costs'),
                     'icon'  => ['fal', 'fa-receipt'],
                 ],
-                'runningCosts' => $runningCosts,
+                'runningCosts'  => $vendorsHidden ? [...$runningCosts, 'vendors' => []] : $runningCosts,
+                'vendorsHidden' => $vendorsHidden,
                 'documentsUrl' => route('grp.org.accounting.received_e_invoices.index', [$this->organisation->slug]),
             ]
         );

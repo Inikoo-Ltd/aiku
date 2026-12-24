@@ -335,7 +335,7 @@ class UpdateEmployee extends OrgAction
             $rules['user_model_status'] = ['sometimes', 'boolean'];
         }
 
-        if (!$this->asAction && $this->employee->getUser()?->is(request()->user()) && !request()->user()->authTo('sysadmin.edit')) {
+        if (!$this->asAction && request()->user() && $this->employee->users()->whereKey(request()->user()->id)->exists()) {
             $rules['job_positions'] = ['prohibited'];
         }
 

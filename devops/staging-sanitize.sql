@@ -97,6 +97,24 @@ IF to_regclass('public.users') IS NOT NULL THEN
   EXECUTE 'UPDATE users SET google2fa_secret = NULL WHERE google2fa_secret IS NOT NULL';
 END IF;
 
+-- Sensitive information (Raul, 23 Dec 2026): who was paid what, wages included, what the banks hold and the
+-- invoices received are read in production only by people chosen one by one, so staging keeps none of it, as the
+-- developer dump (devops/postgres/aiku-dev-dump.sh). Plain DELETE, never TRUNCATE ... CASCADE: the tables that point
+-- at these (agent_payments, carrier_invoice_lines) keep their rows with the link blanked by their foreign keys.
+-- Bank connections stay, switched off and without credentials, so staging never reads a bank again.
+IF to_regclass('public.bank_transactions') IS NOT NULL THEN EXECUTE 'DELETE FROM bank_transactions'; END IF;
+IF to_regclass('public.bank_balances') IS NOT NULL THEN EXECUTE 'DELETE FROM bank_balances'; END IF;
+IF to_regclass('public.received_e_invoices') IS NOT NULL THEN EXECUTE 'DELETE FROM received_e_invoices'; END IF;
+IF to_regclass('public.bank_payee_tax_ids') IS NOT NULL THEN EXECUTE 'DELETE FROM bank_payee_tax_ids'; END IF;
+IF to_regclass('public.bank_payee_aliases') IS NOT NULL THEN EXECUTE 'DELETE FROM bank_payee_aliases'; END IF;
+IF to_regclass('public.bank_payees') IS NOT NULL THEN EXECUTE 'DELETE FROM bank_payees'; END IF;
+IF to_regclass('public.bank_connections') IS NOT NULL THEN
+  EXECUTE $q$UPDATE bank_connections SET credentials = NULL, sync_data = '{}'::jsonb, state = 'disabled'$q$;
+END IF;
+IF to_regclass('public.employees') IS NOT NULL THEN
+  EXECUTE $q$UPDATE employees SET salary = '{}'::jsonb, bank_account_name = NULL, bank_account_number = NULL$q$;
+END IF;
+
 -- Debug webhook capture table: may hold prod payloads/urls
 IF to_regclass('public.debug_webhooks') IS NOT NULL THEN EXECUTE 'TRUNCATE debug_webhooks'; END IF;
 

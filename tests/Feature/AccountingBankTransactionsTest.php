@@ -2661,7 +2661,7 @@ test('bank outgoing follows the payee: guessed from a name in aiku, else classif
         ->and($guessed->model_id)->toBe($supplier->id);
 
     $admin = createAdminGuest($group)->getUser();
-    allowItemisedBankOutgoing($admin, $this->organisation);
+    allowSensitiveInformation($admin, $this->organisation);
     actingAs($admin);
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     $props = fn (string $section, array $query = []) => get(route("grp.org.accounting.bank_outgoing.$section", [$this->organisation->slug, 'filter' => ['global' => 'Outgoing test'], ...$query]))
@@ -2724,7 +2724,7 @@ test('bank outgoing follows the payee: guessed from a name in aiku, else classif
     $viewer->refresh();
     actingAs($viewer);
     get(route('grp.org.accounting.bank_outgoing.suppliers', [$this->organisation->slug]))->assertForbidden();
-    allowItemisedBankOutgoing($viewer, $this->organisation);
+    allowSensitiveInformation($viewer, $this->organisation);
     get(route('grp.org.accounting.bank_outgoing.suppliers', [$this->organisation->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('canEdit', false));
@@ -2761,7 +2761,7 @@ test('group financials shows bank outgoing of the organisations the user may see
 
     $admin = createAdminGuest($group)->getUser();
     $admin->givePermissionTo('financials');
-    allowItemisedBankOutgoing($admin, $this->organisation, $otherOrganisation);
+    allowSensitiveInformation($admin, $this->organisation, $otherOrganisation);
     $admin->refresh();
     actingAs($admin);
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
@@ -2797,7 +2797,7 @@ test('group financials shows bank outgoing of the organisations the user may see
     post(route('grp.models.org.bank_payee.set', [$this->organisation->id]), ['payee_key' => $mine->refresh()->payee_key, 'category' => 'tax'])->assertForbidden();
 
     $restricted->givePermissionTo('financials');
-    allowItemisedBankOutgoing($restricted, $otherOrganisation);
+    allowSensitiveInformation($restricted, $otherOrganisation);
     $restricted->refresh();
     actingAs($restricted);
     expect($queue()->first()['lines'])->toBe(1)
@@ -3002,7 +3002,7 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
 
     $admin = createAdminGuest($group)->getUser();
     $admin->givePermissionTo('financials');
-    allowItemisedBankOutgoing($admin, $this->organisation);
+    allowSensitiveInformation($admin, $this->organisation);
     $admin->refresh();
     actingAs($admin);
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
@@ -3042,7 +3042,7 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
     setPermissionsTeamId($group->id);
     $editor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
     $editor->givePermissionTo(["accounting.{$this->organisation->id}.view", "accounting.{$this->organisation->id}.edit"]);
-    allowItemisedBankOutgoing($editor, $this->organisation);
+    allowSensitiveInformation($editor, $this->organisation);
     $editor->refresh();
     actingAs($editor);
     $employees = collect(get(route('grp.json.bank_payee.link_options', [$this->organisation->id]))->assertOk()->json())->where('type', 'Employee')->pluck('id');
@@ -3052,10 +3052,10 @@ test('bank outgoing: a transfer naming one of our orders is a customer refund, o
     expect($nameOnly->refresh()->out_category)->toBe('customer_refunds');
 });
 
-function allowItemisedBankOutgoing(\App\Models\SysAdmin\User $user, Organisation ...$organisations): void
+function allowSensitiveInformation(\App\Models\SysAdmin\User $user, Organisation ...$organisations): void
 {
     foreach ($organisations as $organisation) {
-        \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true]);
+        \App\Actions\SysAdmin\User\UpdateUserSensitiveInformation::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true]);
     }
     $user->refresh();
 }
@@ -3098,7 +3098,7 @@ test('payments out are read one by one only by those personally allowed, in that
     $accountant = $newUser();
     $accountant->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ACCOUNTING_SUPERVISOR, $this->organisation));
     $groupAdmin = createAdminGuest($group)->getUser();
-    \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($groupAdmin, ['organisation_id' => $this->organisation->id, 'can_see' => false]);
+    \App\Actions\SysAdmin\User\UpdateUserSensitiveInformation::make()->handle($groupAdmin, ['organisation_id' => $this->organisation->id, 'can_see' => false]);
 
     foreach ([$orgAdmin, $accountant, $groupAdmin] as $user) {
         actingAs($user->refresh());
@@ -3125,7 +3125,7 @@ test('payments out are read one by one only by those personally allowed, in that
     $holder = $newUser();
     $holder->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ACCOUNTING_SUPERVISOR, $this->organisation));
     $holder->givePermissionTo(['financials', "accounting.{$otherOrganisation->id}.view"]);
-    allowItemisedBankOutgoing($holder, $this->organisation);
+    allowSensitiveInformation($holder, $this->organisation);
     actingAs($holder);
     get(route('grp.org.accounting.bank_outgoing.staff', [$this->organisation->slug]))->assertOk();
     get(route('grp.org.accounting.bank_outgoing.staff', [$otherOrganisation->slug]))->assertForbidden();
@@ -3137,28 +3137,28 @@ test('payments out are read one by one only by those personally allowed, in that
     $borrower = $newUser();
     $borrower->borrowPermissionsFrom($holder);
     expect($borrower->authTo("accounting.{$this->organisation->id}.view"))->toBeTrue()
-        ->and($borrower->canSeeItemisedBankOutgoing($this->organisation))->toBeFalse();
+        ->and($borrower->canSeeSensitiveInformation($this->organisation))->toBeFalse();
 
     \App\Actions\SysAdmin\User\SyncRolesFromJobPositions::run($holder);
-    expect($holder->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([$this->organisation->id])
-        ->and($holder->canSeeItemisedBankOutgoing($this->organisation))->toBeFalse();
+    expect($holder->refresh()->sensitiveInformationOrganisationIds())->toBe([$this->organisation->id])
+        ->and($holder->canSeeSensitiveInformation($this->organisation))->toBeFalse();
     \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($holder);
     expect($holder->authorisedOrganisations()->pluck('organisations.id')->all())->not->toContain($this->organisation->id);
 
     $qa = $newUser();
     $qa->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN, $this->organisation), \App\Enums\SysAdmin\Authorisation\RolesEnum::QA->value);
-    allowItemisedBankOutgoing($qa, $this->organisation);
-    expect($qa->canSeeItemisedBankOutgoing($this->organisation))->toBeFalse();
+    allowSensitiveInformation($qa, $this->organisation);
+    expect($qa->canSeeSensitiveInformation($this->organisation))->toBeFalse();
 });
 
-test('only group admins themselves let somebody read payments out one by one, and nobody else can become one or sign in as one', function () {
+test('only group admins themselves give somebody sensitive information, never to themselves, and nobody else can become one or sign in as one', function () {
     $group = $this->organisation->group;
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     setPermissionsTeamId($group->id);
     $newUser    = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
     $groupAdmin = createAdminGuest($group)->getUser();
     $target     = $newUser();
-    $give       = fn () => \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true]);
+    $give       = fn () => \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true]);
 
     $orgAdmin = $newUser();
     $orgAdmin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN->value, $this->organisation));
@@ -3187,7 +3187,7 @@ test('only group admins themselves let somebody read payments out one by one, an
     actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
     $give()->assertForbidden();
     get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.can_edit', false));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.sensitive_information.fields.sensitive_information.can_edit', false));
     \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$sysadmin->id]), ['permissions' => ['group-admin']]);
     \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$sysadmin->id, $this->organisation->id]), ['permissions' => ['group-admin' => []]]);
     expect($sysadmin->refresh()->pseudoJobPositions()->where('code', 'group-admin')->exists())->toBeFalse();
@@ -3209,18 +3209,122 @@ test('only group admins themselves let somebody read payments out one by one, an
 
     actingAs($groupAdmin);
     get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.organisation_ids', [])
-            ->where('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing.can_edit', true));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.organisations', fn ($organisations) => collect($organisations)->firstWhere('id', $this->organisation->id)['can_see'] === false)
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.can_edit', true)
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.is_self', false)
+            ->missing('formData.blueprint.permissions.fields.permissions.itemised_bank_outgoing'));
     $give()->assertSessionHasNoErrors()->assertRedirect();
-    expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([$this->organisation->id])
-        ->and($target->audits()->where('event', 'itemised_bank_outgoing')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
+    expect($target->refresh()->sensitiveInformationOrganisationIds())->toBe([$this->organisation->id])
+        ->and($target->audits()->where('event', 'sensitive_information')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
+
+    \App\Actions\SysAdmin\User\UpdateUserSensitiveInformation::make()->handle($groupAdmin, ['organisation_id' => $this->organisation->id, 'can_see' => false]);
+    \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$groupAdmin->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true])->assertForbidden();
+    expect($groupAdmin->refresh()->sensitiveInformationOrganisationIds())->not->toContain($this->organisation->id);
+    $holdersShown = fn ($organisations) => collect(collect($organisations)->firstWhere('id', $this->organisation->id)['holders'])->pluck('id')->all();
+    get(route('grp.sysadmin.users.edit', [$groupAdmin]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.is_self', true)
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.organisations', fn ($organisations) => in_array($target->id, $holdersShown($organisations), true)));
+    get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.organisations', fn ($organisations) => !in_array($target->id, $holdersShown($organisations), true)
+                && collect($organisations)->firstWhere('id', $this->organisation->id)['can_see'] === true));
 
     actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
     \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['email' => 'takeover@example.com'])->assertForbidden();
 
     actingAs($groupAdmin);
-    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => false])->assertSessionHasNoErrors();
-    expect($target->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
+    \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$target->id]), ['organisation_id' => $this->organisation->id, 'can_see' => false])->assertSessionHasNoErrors();
+    expect($target->refresh()->sensitiveInformationOrganisationIds())->toBe([]);
+});
+
+test('only access administrators give privileged positions, nobody changes their own access, and only they make another access administrator', function () {
+    $group        = $this->organisation->group;
+    $organisation = $this->organisation;
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    app()->instance('group', $group);
+    setPermissionsTeamId($group->id);
+    $newUser    = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $position   = fn (string $code) => \App\Models\HumanResources\JobPosition::where('organisation_id', $organisation->id)->where('code', $code)->firstOrFail();
+    $groupCode  = \App\Models\HumanResources\JobPosition::where('group_id', $group->id)->where('scope', 'group')->where('code', 'gp-g')->value('code');
+    $holds      = fn (\App\Models\SysAdmin\User $user) => $user->pseudoJobPositions()->pluck('code')->sort()->values()->all();
+    $asSysadmin = fn (\App\Models\SysAdmin\User $sysadmin) => actingAsUserWithOnlyPermissions($sysadmin, ['sysadmin', 'sysadmin.view', 'sysadmin.edit']);
+
+    $holder   = createAdminGuest($group)->getUser();
+    $sysadmin = $newUser();
+    $target   = $newUser();
+    $ordinary = $newUser();
+
+    expect($holder->canGiveAccess())->toBeTrue()
+        ->and($position('acc-m')->isPrivileged())->toBeTrue()
+        ->and($position('hr-m')->isPrivileged())->toBeTrue()
+        ->and($position('buy')->isPrivileged())->toBeFalse()
+        ->and(\App\Models\HumanResources\JobPosition::where('group_id', $group->id)->where('code', 'gp-g')->firstOrFail()->isPrivileged())->toBeTrue();
+
+    $asSysadmin($sysadmin);
+    expect($sysadmin->canGiveAccess())->toBeFalse();
+    \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$target->id, $organisation->id]), ['permissions' => ['acc-m' => [], 'buy' => []]]);
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$target->id]), ['permissions' => [$groupCode]]);
+    expect($holds($target->refresh()))->toBe(['buy']);
+    \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$sysadmin->id, $organisation->id]), ['permissions' => ['buy' => []]])->assertSessionHasErrors('error_in_models');
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$sysadmin->id]), ['permissions' => [$groupCode]])->assertSessionHasErrors('error_in_models');
+    get(route('grp.sysadmin.users.edit', [$target]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.permissions.fields.permissions.notice', fn ($notice) => str_contains((string) $notice, 'access administrators'))
+            ->where('formData.blueprint.access_administrator.fields.access_administrator.can_edit', false)
+            ->where('formData.blueprint.access_administrator.fields.access_administrator.holders', fn ($holders) => collect($holders)->contains('id', $holder->id)));
+    \Pest\Laravel\patch(route('grp.models.user.access_administrator.update', [$target->id]), ['gives_access' => true])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp' => true])->assertForbidden();
+
+    actingAs($holder);
+    \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$target->id, $organisation->id]), ['permissions' => ['acc-m' => [], 'buy' => []]])->assertSessionHasNoErrors()->assertRedirect();
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$target->id]), ['permissions' => [$groupCode]])->assertSessionHasNoErrors();
+    expect($holds($target->refresh()))->toBe(['acc-m', 'buy', 'gp-g']);
+    \Pest\Laravel\patch(route('grp.models.user.access_administrator.update', [$holder->id]), ['gives_access' => false])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$holder->id]), ['can_use_mcp' => true])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['can_use_mcp' => true])->assertSessionHasNoErrors();
+    expect($target->refresh()->can_use_mcp)->toBeTrue();
+
+    $asSysadmin($sysadmin);
+    \Pest\Laravel\patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$target->id, $organisation->id]), ['permissions' => ['dist-m' => []]]);
+    \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$target->id]), ['permissions' => []]);
+    expect($holds($target->refresh()))->toContain('acc-m', 'gp-g')->not->toContain('buy');
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['email' => 'takeover@example.com'])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$ordinary->id]), ['email' => 'ordinary-'.$ordinary->id.'@example.com'])->assertSessionHasNoErrors();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['status' => false])->assertSessionHasNoErrors();
+    expect($target->refresh()->status)->toBeFalse();
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['status' => true, 'reason' => 'back'])->assertForbidden();
+    expect($target->refresh()->status)->toBeFalse();
+
+    actingAs($holder);
+    \Pest\Laravel\patch(route('grp.models.user.update', [$target->id]), ['status' => true, 'reason' => 'back'])->assertSessionHasNoErrors();
+    \Pest\Laravel\patch(route('grp.models.user.access_administrator.update', [$target->id]), ['gives_access' => true])->assertSessionHasNoErrors();
+    expect($target->refresh()->status)->toBeTrue()
+        ->and($target->canGiveAccess())->toBeTrue()
+        ->and($target->audits()->where('event', 'access_administrator')->where('user_id', $holder->id)->exists())->toBeTrue();
+
+    $borrower = $newUser();
+    $borrower->borrowPermissionsFrom($target);
+    $bot = $newUser();
+    $bot->update(['is_bot' => true]);
+    \Pest\Laravel\patch(route('grp.models.user.access_administrator.update', [$bot->id]), ['gives_access' => true])->assertForbidden();
+    expect($borrower->refresh()->canGiveAccess())->toBeFalse();
+
+    \App\Actions\SysAdmin\User\UpdateUserAccessAdministrator::make()->handle($holder, ['gives_access' => false]);
+    actingAs($holder->refresh());
+    \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$ordinary->id]), ['organisation_id' => $organisation->id, 'can_see' => true])->assertForbidden();
+    \App\Actions\SysAdmin\User\UpdateUserAccessAdministrator::make()->handle($holder, ['gives_access' => true]);
+
+    $this->artisan('user:access-administrator', ['username' => $target->username, '--remove' => true])->assertSuccessful();
+    expect($target->refresh()->canGiveAccess())->toBeFalse();
+
+    $imported                        = \App\Actions\HumanResources\Employee\StoreEmployee::make();
+    $imported->ordinaryPositionsOnly = true;
+    $employee                        = $imported->action($organisation, array_merge(\App\Models\HumanResources\Employee::factory()->definition(), [
+        'positions' => [['slug' => $position('acc-m')->slug, 'scopes' => []], ['slug' => $position('buy')->slug, 'scopes' => []]],
+    ]));
+    expect($employee->jobPositions()->pluck('code')->all())->toBe(['buy']);
 });
 
 test('read only logins see payees as numbers, whatever the category, and money received in full; the payment is found on screen by its id', function () {
@@ -3294,7 +3398,7 @@ test('read only logins see payees as numbers, whatever the category, and money r
 
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     $admin = createAdminGuest($group)->getUser();
-    allowItemisedBankOutgoing($admin, $this->organisation);
+    allowSensitiveInformation($admin, $this->organisation);
     actingAs($admin);
     $found = get(route('grp.org.accounting.bank_outgoing.staff', [$this->organisation->slug, 'filter' => ['global' => "#$wage->id"]]))->assertOk()->viewData('page')['props']['data']['data'];
     expect(collect($found)->pluck('id')->all())->toBe([$wage->id]);
@@ -3322,7 +3426,7 @@ test('a bot signed in to the screens has no financials, sysadmin or way to chang
     get(route('grp.financials.dashboard'))->assertForbidden();
     get(route('grp.org.accounting.dashboard', [$this->organisation->slug]))->assertForbidden();
     get(route('grp.sysadmin.dashboard'))->assertForbidden();
-    \Pest\Laravel\patch(route('grp.models.user.itemised_bank_outgoing.update', [$person->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true])->assertForbidden();
+    \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$person->id]), ['organisation_id' => $this->organisation->id, 'can_see' => true])->assertForbidden();
     \Pest\Laravel\patch(route('grp.models.user.group_permissions.update', [$person->id]), ['permissions' => []])->assertForbidden();
     post(route('grp.models.user.borrow_permissions', [$person->id]))->assertForbidden();
     get(route('grp.dashboard.show'))->assertOk();
@@ -3338,7 +3442,7 @@ test('a bot signed in to the screens has no financials, sysadmin or way to chang
         ->and($fresh()->authTo($accounting))->toBeTrue()
         ->and($fresh()->authTo('financials'))->toBeTrue()
         ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue()
-        ->and($person->refresh()->itemisedBankOutgoingOrganisationIds())->toBe([]);
+        ->and($person->refresh()->sensitiveInformationOrganisationIds())->toBe([]);
 
     actingAs($person);
     get(route('grp.financials.dashboard'))->assertOk();
@@ -3354,11 +3458,10 @@ test('a bot signed in to the screens has no financials, sysadmin or way to chang
         ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue();
 });
 
-test('bank balances are read through an assistant only by the people given them one by one, organisation by organisation', function () {
+test('bank balances are read through an assistant only by the people given sensitive information one by one, organisation by organisation', function () {
     $group = $this->organisation->group;
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     setPermissionsTeamId($group->id);
-    $permission = \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT;
     $newUser    = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
     $role       = fn (\App\Enums\SysAdmin\Authorisation\RolesEnum $role, Organisation $organisation) => \App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName($role->value, $organisation);
     $asks       = fn (\App\Models\SysAdmin\User $user, Organisation $organisation, array $arguments = []) => \App\Mcp\Servers\AikuServer::actingAs($user)->tool(\App\Mcp\Tools\BankBalancesTool::class, ['organisation' => $organisation->slug, ...$arguments]);
@@ -3391,7 +3494,7 @@ test('bank balances are read through an assistant only by the people given them 
     $accountant->givePermissionTo("accounting.$given->id.view");
     $asks($accountant, $given)->assertHasErrors();
 
-    $give     = fn () => \Pest\Laravel\patch(route('grp.models.user.bank_balances_assistant.update', [$accountant->id]), ['organisation_id' => $given->id, 'can_see' => true]);
+    $give     = fn () => \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$accountant->id]), ['organisation_id' => $given->id, 'can_see' => true]);
     $orgAdmin = $newUser();
     $orgAdmin->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN, $notGiven));
     actingAs($orgAdmin->refresh());
@@ -3399,12 +3502,12 @@ test('bank balances are read through an assistant only by the people given them 
 
     actingAs($groupAdmin);
     get(route('grp.sysadmin.users.edit', [$accountant]))->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.bank_balances_assistant.organisation_ids', [])
-            ->where('formData.blueprint.permissions.fields.permissions.bank_balances_assistant.can_edit', true));
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.organisations', fn ($organisations) => collect($organisations)->firstWhere('id', $given->id)['can_see'] === false)
+            ->where('formData.blueprint.sensitive_information.fields.sensitive_information.can_edit', true));
     $give()->assertSessionHasNoErrors()->assertRedirect();
-    expect($accountant->refresh()->personalOrganisationPermissionIds($permission))->toBe([$given->id])
-        ->and($accountant->itemisedBankOutgoingOrganisationIds())->toBe([])
-        ->and($accountant->audits()->where('event', 'bank_balances_assistant')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
+    expect($accountant->refresh()->sensitiveInformationOrganisationIds())->toBe([$given->id])
+        ->and($accountant->audits()->where('event', 'sensitive_information')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
 
     $today = now()->toDateString();
     $asks($accountant, $given)->assertOk()
@@ -3421,27 +3524,27 @@ test('bank balances are read through an assistant only by the people given them 
     $borrower = $newUser();
     $borrower->borrowPermissionsFrom($accountant);
     expect($borrower->authTo("accounting.$given->id.view"))->toBeTrue()
-        ->and($accountant->canReadBankBalancesThroughAssistant($given))->toBeTrue()
-        ->and($borrower->canReadBankBalancesThroughAssistant($given))->toBeFalse();
+        ->and($accountant->canSeeSensitiveInformation($given))->toBeTrue()
+        ->and($borrower->canSeeSensitiveInformation($given))->toBeFalse();
 
     $onlyGiven = $newUser();
-    \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($onlyGiven, ['organisation_id' => $given->id, 'can_see' => true], $permission);
+    \App\Actions\SysAdmin\User\UpdateUserSensitiveInformation::make()->handle($onlyGiven, ['organisation_id' => $given->id, 'can_see' => true]);
     \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($onlyGiven);
     expect($onlyGiven->authorisedOrganisations()->pluck('organisations.id')->all())->not->toContain($given->id);
     $asks($onlyGiven->refresh(), $given)->assertHasErrors(['Reading bank balances is not enabled for this user']);
 
     actingAs($groupAdmin);
-    \Pest\Laravel\patch(route('grp.models.user.bank_balances_assistant.update', [$accountant->id]), ['organisation_id' => $given->id, 'can_see' => false])->assertSessionHasNoErrors()->assertRedirect();
-    expect($accountant->refresh()->personalOrganisationPermissionIds($permission))->toBe([]);
+    \Pest\Laravel\patch(route('grp.models.user.sensitive_information.update', [$accountant->id]), ['organisation_id' => $given->id, 'can_see' => false])->assertSessionHasNoErrors()->assertRedirect();
+    expect($accountant->refresh()->sensitiveInformationOrganisationIds())->toBe([]);
     $asks($accountant, $given)->assertHasErrors();
 });
 
-test('bank lines with who was paid reach an assistant only with itemised payments and bank data both given for that organisation', function () {
+test('bank lines with who was paid reach an assistant only with sensitive information given for that organisation', function () {
     $group = $this->organisation->group;
     setPermissionsTeamId($group->id);
     $newUser = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
-    $grant   = function (\App\Models\SysAdmin\User $user, Organisation $organisation, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum $permission) {
-        \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true], $permission);
+    $grant   = function (\App\Models\SysAdmin\User $user, Organisation $organisation) {
+        \App\Actions\SysAdmin\User\UpdateUserSensitiveInformation::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true]);
     };
     $asks = fn (\App\Models\SysAdmin\User $user, Organisation $organisation, array $arguments = []) => \App\Mcp\Servers\AikuServer::actingAs($user->refresh())->tool(\App\Mcp\Tools\BankTransactionsTool::class, ['organisation' => $organisation->slug, ...$arguments]);
 
@@ -3483,11 +3586,9 @@ test('bank lines with who was paid reach an assistant only with itemised payment
     $accountant = $newUser();
     $accountant->givePermissionTo("accounting.$given->id.view");
     $accountant->givePermissionTo("accounting.$notGiven->id.view");
-    $grant($accountant, $given, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED);
     $asks($accountant, $given)->assertHasErrors();
 
-    $grant($accountant, $given, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT);
-    $grant($accountant, $notGiven, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT);
+    $grant($accountant, $given);
     $asks($accountant, $notGiven)->assertHasErrors(['may not read the bank lines']);
 
     $asks($accountant, $given, ['search' => 'aw india', 'direction' => 'out'])->assertOk()

@@ -16,6 +16,7 @@ enum GroupPermissionsEnum: string
     case SYSADMIN = 'sysadmin';
     case SYSADMIN_EDIT = 'sysadmin.edit';
     case SYSADMIN_VIEW = 'sysadmin.view';
+    case ACCESS_ADMINISTRATOR = 'access-administrator';
 
 
     case GROUP_WEBMASTER = 'group-webmaster';

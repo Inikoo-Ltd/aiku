@@ -1156,6 +1156,19 @@ test('supply chain manager creates and edits an agent system user', function (Ag
     ])->assertForbidden();
     actingAs($this->adminGuest->getUser());
 
+    $manager = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($agent->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    actingAsUserWithOnlyPermissions($manager, ['supply-chain']);
+    expect($manager->canGiveAccess())->toBeFalse();
+    $this->post(route('grp.models.agent.system_user.store', [$agent->id]), [
+        'username' => 'agentboss', 'contact_name' => 'Agent Boss', 'password' => 'secret', 'position' => 'agt-m',
+    ])->assertForbidden();
+    $this->post(route('grp.models.agent.system_user.store', [$agent->id]), [
+        'username' => 'agentclerk', 'contact_name' => 'Agent Clerk', 'password' => 'secret', 'position' => 'agt-c',
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    expect(User::where('username', 'agentboss')->exists())->toBeFalse()
+        ->and(User::where('username', 'agentclerk')->exists())->toBeTrue();
+    actingAs($this->adminGuest->getUser());
+
     $this->patch(route('grp.models.agent.system_user.update', [$agent->id, $user->id]), [
         'contact_name' => 'Agent Pal Renamed',
         'password'     => 'second-secret',

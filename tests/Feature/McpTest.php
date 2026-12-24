@@ -3597,7 +3597,7 @@ describe('sql tiers', function () {
             ->pluck('table_name')
             ->reject(fn (string $table) => $matches($table, $policy['never']))
             ->reject(fn (string $table) => collect($policy['tiers'])->contains(
-                fn (array $patterns, string $tier) => $matches($table, $patterns) && ($tier !== 'base' || !$matches($table, $policy['not_base']))
+                fn (array $patterns, string $tier) => $matches($table, $patterns) && !$matches($table, $policy["not_$tier"] ?? [])
             ))
             ->values()
             ->all();
@@ -3686,6 +3686,12 @@ describe('sql tiers', function () {
                 ->and($can($unrestricted, 'bank_balances', 'amount'))->toBeFalse()
                 ->and($can($other, 'bank_balances', 'amount'))->toBeFalse()
                 ->and($can($tiers, 'bank_balances', 'amount'))->toBeFalse()
+                ->and($can($unrestricted, 'received_e_invoices', 'id'))->toBeFalse()
+                ->and($can($other, 'received_e_invoices', 'id'))->toBeFalse()
+                ->and($can($tiers, 'received_e_invoices', 'id'))->toBeFalse()
+                ->and($can($unrestricted, 'employees', 'salary'))->toBeFalse()
+                ->and($can($unrestricted, 'employees', 'bank_account_number'))->toBeFalse()
+                ->and($can($unrestricted, 'employees', 'contact_name'))->toBeTrue()
                 ->and($can($other, 'organisations', 'name'))->toBeTrue()
                 ->and($can($other, 'shops', 'name'))->toBeFalse()
                 ->and($can($other, 'staff_messages', 'body'))->toBeTrue()
@@ -3749,6 +3755,18 @@ describe('sql tiers', function () {
 
         $sales = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'sales']));
         expect($sales->select('SELECT id FROM invoices LIMIT 1'))->toBeArray();
+
+        $procurement = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'procurement']));
+        expect($procurement->select('SELECT id FROM purchase_orders LIMIT 1'))->toBeArray()
+            ->and(fn () => $procurement->select('SELECT id FROM supplier_invoices LIMIT 1'))->toThrow(QueryException::class, 'permission denied')
+            ->and(fn () => $procurement->select('SELECT id FROM agent_payments LIMIT 1'))->toThrow(QueryException::class, 'permission denied')
+            ->and(config('mcp_sql_tiers.positions.mrk-m'))->not->toContain('procurement')
+            ->and(config('mcp_sql_tiers.positions.buy-v'))->not->toContain('purchase_invoices');
+
+        $purchaseInvoices = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'purchase_invoices']));
+        expect($purchaseInvoices->select('SELECT id FROM supplier_invoices LIMIT 1'))->toBeArray();
+        $marketing = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'marketing']));
+        expect($marketing->select('SELECT id FROM competitors LIMIT 1'))->toBeArray();
     });
 
     test('chat settings are readable without the keys kept beside them', function () {
