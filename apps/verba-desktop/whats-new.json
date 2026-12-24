@@ -1,5 +1,41 @@
 [
     {
+        "version": "0.2.41",
+        "date": "2026-12-24",
+        "title": "Chats and V·Desks open at once",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Speed",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "No more waiting for V·Desks.",
+                        "text": "A V·Desk you opened before shows its messages at once, also after you restart Verba. New messages follow a moment later."
+                    },
+                    {
+                        "lead": "Recent chats are ready.",
+                        "text": "Verba prepares your 20 most recent chats and V·Desks when it starts, so they open without loading."
+                    }
+                ]
+            },
+            {
+                "heading": "Your messages stay private",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Encrypted on your computer.",
+                        "text": "Saved messages cannot be read outside Verba, and signing out deletes them. On a shared computer, always sign out."
+                    },
+                    {
+                        "lead": "Gone when you leave.",
+                        "text": "When you leave a chat or lose access to it, its saved messages are deleted from your computer."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.40",
         "date": "2026-12-24",
         "title": "A cleaner left rail",
