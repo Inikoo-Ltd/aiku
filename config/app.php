@@ -314,6 +314,7 @@ return [
             'secret_key'      => env('CHECKOUT_COM_SECRET_KEY'),
             'payment_channel' => env('CHECKOUT_COM_PAYMENT_CHANNEL'),
             'webhook_key'     => env('LOCAL_CHECKOUT_COM_WEBHOOK_KEY'),
+            'webhook_signature_key' => env('LOCAL_CHECKOUT_COM_WEBHOOK_SIGNATURE_KEY'),
         ],
     ],
     'mobile_app_keys' => array_values(array_filter(array_map('trim', explode(',', (string) env('MOBILE_APP_KEYS', ''))))),

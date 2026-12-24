@@ -2166,3 +2166,187 @@ test('a second card payment captured on an order already paid in full alerts sta
         ->and($paidTwiceAlerts()->first()->getParameters()[1])->toContain(route('grp.org.accounting.payments.show', [$order->organisation->slug, Payment::where('reference', 'pay_test_paid_twice')->value('id')]))
         ->and($order->payments()->count())->toBe(2);
 });
+
+function postSignedCheckoutComWebhook($group, array $keys, string $body, ?string $signedBody = null, string $query = '')
+{
+    $group->update(['settings' => array_merge($group->settings ?? [], ['checkout_com' => ['webhook_auth' => $keys]])]);
+
+    return test()->call('POST', route('webhooks.checkout_com_payment').$query, [], [], [], [
+        'CONTENT_TYPE'            => 'application/json',
+        'HTTP_AUTHORIZATION'      => 'auth-key',
+        'HTTP_X_AIKU_GROUP_ULID'  => $group->ulid,
+        'HTTP_CKO_SIGNATURE'      => hash_hmac('sha256', $signedBody ?? $body, 'signature-key'),
+    ], $body);
+}
+
+test('the webhook only accepts a body signed by Checkout.com and never stores its authorization key', function () {
+    $keys = ['production' => ['authorization' => 'auth-key', 'signature' => 'signature-key']];
+    $body = '{"id":"evt_signed","type":"payment_pending","data":{"id":"pay_signed","amount":1000,"note":"caf\u00e9 / x"}}';
+
+    postSignedCheckoutComWebhook($this->group, $keys, str_replace('1000', '9000', $body), $body)->assertStatus(400)->assertJson(['error' => 'Invalid signature']);
+    postSignedCheckoutComWebhook($this->group, ['production' => ['authorization' => 'auth-key']], $body)->assertStatus(400);
+    postSignedCheckoutComWebhook($this->group, ['production' => ['authorization' => 'auth-key', 'signature' => 'other'], 'sandbox' => ['authorization' => 'sandbox-auth', 'signature' => 'signature-key']], $body)->assertStatus(400);
+    expect($this->group->paymentGatewayLogs()->where('gateway_id', 'evt_signed')->exists())->toBeFalse();
+
+    postSignedCheckoutComWebhook($this->group, $keys, $body, null, '?forged=1')->assertOk();
+
+    $paymentGatewayLog = $this->group->paymentGatewayLogs()->where('gateway_id', 'evt_signed')->sole();
+    expect($paymentGatewayLog->data['headers'])->toHaveKey('cko-signature')->not->toHaveKey('authorization')
+        ->and($paymentGatewayLog->payload)->not->toHaveKey('forged')
+        ->and($paymentGatewayLog->payload['data']['amount'])->toBe(1000);
+});
+
+function checkoutApiException(?int $httpStatusCode): Checkout\CheckoutApiException
+{
+    $exception                = new Checkout\CheckoutApiException('no answer');
+    $exception->error_details = [];
+    $exception->http_metadata = $httpStatusCode ? new Checkout\HttpMetadata('', $httpStatusCode, [], '1.1') : null;
+
+    return $exception;
+}
+
+function orderWithTwoSavedCards($test): Order
+{
+    GetCurrencyExchange::shouldRun()->andReturn(1);
+
+    list($order) = createOrderWithCheckoutApiPoint($test->customer, $test->product, createCheckoutPaymentAccountShop($test->organisation, $test->shop));
+    $order->update(['total_amount' => 19.88]);
+    DB::table('customers')->where('id', $test->customer->id)->update(['balance' => 0]);
+    $test->customer->mitSavedCard()->delete();
+    createMitSavedCard($test->customer, 1);
+    createMitSavedCard($test->customer, 2);
+
+    return $order->refresh();
+}
+
+test('a saved card charge without a clear answer never charges the next card', function (?int $httpStatusCode) {
+    $order = orderWithTwoSavedCards($this);
+
+    App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock()
+        ->shouldReceive('requestMitPayment')
+        ->once()
+        ->andThrow(checkoutApiException($httpStatusCode));
+
+    App\Actions\Retina\Dropshipping\Orders\PayOrderAsync::run($order);
+
+    expect($order->refresh()->data)->toHaveKey('unanswered_card_charge_at')
+        ->and($order->payments()->count())->toBe(0);
+})->with(['connection lost' => null, 'server error' => 502, 'same charge in progress' => 409]);
+
+test('a pending saved card charge never charges the next card', function () {
+    $order = orderWithTwoSavedCards($this);
+
+    App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock()
+        ->shouldReceive('requestMitPayment')
+        ->once()
+        ->andReturn(['id' => 'pay_mit_pending', 'status' => 'Pending', 'amount' => 1988]);
+
+    App\Actions\Retina\Dropshipping\Orders\PayOrderAsync::run($order);
+
+    expect($order->refresh()->payments()->count())->toBe(0);
+});
+
+test('a saved card charge Checkout.com refuses goes on to the next card', function () {
+    $order = orderWithTwoSavedCards($this);
+    $calls = 0;
+
+    App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock()
+        ->shouldReceive('requestMitPayment')
+        ->twice()
+        ->andReturnUsing(function ($secretKey, $request) use (&$calls) {
+            throw_if(++$calls == 1, checkoutApiException(422));
+
+            return ['id' => 'pay_mit_after_refusal', 'status' => 'Authorized', 'approved' => true, 'amount' => $request->amount, 'source' => ['type' => 'card']];
+        });
+
+    App\Actions\Retina\Dropshipping\Orders\PayOrderAsync::run($order);
+
+    expect((float)$order->refresh()->payment_amount)->toBe(19.88)
+        ->and($order->data)->not->toHaveKey('unanswered_card_charge_at');
+});
+
+test('an order with an unanswered charge is looked up before it is charged again, and a charge that went through is recorded', function () {
+    $order = orderWithTwoSavedCards($this);
+    $card  = $this->customer->mitSavedCard()->orderBy('priority')->first();
+    $keys  = [];
+    $found = ['data' => []];
+
+    $payOrderWithMitCard = App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock();
+    $payOrderWithMitCard->shouldReceive('getCheckOutPaymentsByReference')->andReturnUsing(function () use (&$found) {
+        return $found;
+    });
+    $payOrderWithMitCard->shouldReceive('requestMitPayment')->andReturnUsing(function ($secretKey, $request, $idempotencyKey) use (&$keys) {
+        $keys[] = $idempotencyKey;
+        throw checkoutApiException(null);
+    });
+
+    $pay    = fn () => App\Actions\Retina\Dropshipping\Orders\PayOrderAsync::run($order->refresh());
+    $charge = fn (string $status, int $orderId) => ['id' => 'pay_mit_found', 'status' => $status, 'amount' => 1988, 'source' => ['type' => 'card'], 'metadata' => ['operation' => 'mit', 'order_id' => $orderId]];
+
+    $pay();
+    $pay();
+    expect($keys)->toHaveCount(1);
+
+    $this->travel(11)->minutes();
+    $found = ['error' => true];
+    $pay();
+    expect($keys)->toHaveCount(1);
+
+    $found = ['data' => [$charge('Captured', $order->id + 1), $charge('Declined', $order->id)]];
+    $pay();
+    expect($keys)->toHaveCount(2)->and($keys[1])->toBe($keys[0]);
+
+    $this->travel(11)->minutes();
+    $found = ['data' => [$charge('Captured', $order->id)]];
+    $pay();
+    $pay();
+    expect($keys)->toHaveCount(2)
+        ->and((float)$order->refresh()->payment_amount)->toBe(19.88)
+        ->and($order->payments()->count())->toBe(1);
+});
+
+test('only a decline of the same card gives its next charge a new idempotency key', function () {
+    $order = orderWithTwoSavedCards($this);
+    [$firstCard, $secondCard] = $this->customer->mitSavedCard()->orderBy('priority')->get()->all();
+    $firstCard->update(['data' => ['payment' => ['source' => ['id' => 'src_first']]]]);
+    $secondCard->update(['data' => ['payment' => ['source' => ['id' => 'src_second']]]]);
+
+    $payOrderWithMitCard = App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock();
+    $payOrderWithMitCard->shouldReceive('requestMitPayment')
+        ->andReturn(['id' => 'pay_mit_first_declined', 'status' => 'Declined', 'approved' => false, 'amount' => 0, 'source' => ['id' => 'src_first', 'type' => 'card']]);
+
+    $firstKey  = $payOrderWithMitCard->idempotencyKey($order, $firstCard, 1988);
+    $secondKey = $payOrderWithMitCard->idempotencyKey($order, $secondCard, 1988);
+    $payOrderWithMitCard->handle($order, $firstCard);
+
+    expect($payOrderWithMitCard->idempotencyKey($order, $firstCard, 1988))->not->toBe($firstKey)
+        ->and($payOrderWithMitCard->idempotencyKey($order, $secondCard, 1988))->toBe($secondKey);
+});
+
+test('a card is only saved by an approved check of that same card', function () {
+    $mitSavedCard = createMitSavedCard($this->customer, 9);
+    $mitSavedCard->update(['state' => App\Enums\Accounting\MitSavedCard\MitSavedCardStateEnum::IN_PROCESS, 'payment_account_shop_id' => createCheckoutPaymentAccountShop($this->organisation, $this->shop)->id]);
+
+    $checkoutComPayment = [];
+    App\Actions\Accounting\MitSavedCard\WebHooks\CheckoutComMitSavedCardSuccess::partialMock()
+        ->shouldReceive('getCheckOutPayment')
+        ->andReturnUsing(function () use (&$checkoutComPayment) {
+            return $checkoutComPayment;
+        });
+
+    $save = function (string $ulid, bool $approved) use ($mitSavedCard, &$checkoutComPayment) {
+        $checkoutComPayment = [
+            'id'       => 'pay_save_card',
+            'approved' => $approved,
+            'source'   => ['id' => 'src_card', 'last4' => '4242', 'scheme' => 'Visa', 'expiry_year' => 2030, 'expiry_month' => 6],
+            'metadata' => ['mit_saved_card_ulid' => $ulid],
+        ];
+
+        return App\Actions\Accounting\MitSavedCard\WebHooks\CheckoutComMitSavedCardSuccess::run($mitSavedCard->fresh(), ['cko-payment-id' => 'pay_save_card'])->state;
+    };
+
+    expect($save('another-card', true))->toBe(App\Enums\Accounting\MitSavedCard\MitSavedCardStateEnum::ERROR)
+        ->and($save($mitSavedCard->ulid, false))->toBe(App\Enums\Accounting\MitSavedCard\MitSavedCardStateEnum::ERROR)
+        ->and($mitSavedCard->fresh()->data)->not->toHaveKey('payment')
+        ->and($save($mitSavedCard->ulid, true))->toBe(App\Enums\Accounting\MitSavedCard\MitSavedCardStateEnum::SUCCESS);
+});

@@ -197,7 +197,7 @@ class ProcessCheckoutComPaymentGatewayLog
      * also nudge the order out of submitted. Outside the payment transaction on purpose: the
      * payment record must survive even when warehouse routing fails.
      */
-    private function sendLatePaidOrderToWarehouse(Order $order): void
+    public function sendLatePaidOrderToWarehouse(Order $order): void
     {
         $order->refresh();
 

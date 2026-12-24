@@ -22,7 +22,9 @@ use Lorisleiva\Actions\ActionRequest;
 
 class CheckoutComMitSavedCardSuccess extends RetinaWebhookAction
 {
-    use WithCheckoutCom;
+    use WithCheckoutCom {
+        getCheckOutPayment as public;
+    }
     use withCheckoutComMitSavedCardWebhook;
 
 
@@ -37,6 +39,10 @@ class CheckoutComMitSavedCardSuccess extends RetinaWebhookAction
             return $this->processError($mitSavedCard, $payment);
         }
 
+        /** The payment id comes from the browser: only an approved check of this very card may save it */
+        if (Arr::get($payment, 'metadata.mit_saved_card_ulid') != $mitSavedCard->ulid || !Arr::get($payment, 'approved')) {
+            return $this->processError($mitSavedCard, ['message' => 'The payment is not an approved check of this card']);
+        }
 
         return UpdateMitSavedCard::make()->asAction(
             $mitSavedCard,

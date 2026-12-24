@@ -2961,6 +2961,61 @@ test('an eBay order we cannot charge gets the on-hold notice and not an order co
     SendNewOrderEmailToCustomer::assertNotPushed();
 });
 
+test('an eBay order whose card charge was never answered gets the on-hold notice an hour later, and not once it is paid', function () {
+    Queue::fake();
+    $ebayUser = ebayChannel($this);
+    listedEbayPortfolio($this, $ebayUser);
+    $ebayUser->customer->mitSavedCard()->create([
+        'group_id'                => $ebayUser->customer->group_id,
+        'organisation_id'         => $ebayUser->customer->organisation_id,
+        'shop_id'                 => $ebayUser->customer->shop_id,
+        'payment_account_shop_id' => 1,
+        'ulid'                    => (string) Str::ulid(),
+        'state'                   => 'success',
+        'token'                   => 'tok_unanswered',
+        'priority'                => 1,
+    ]);
+    App\Actions\Retina\Dropshipping\Orders\PayOrderWithMitCard::partialMock()->shouldReceive('handle')->once()->andReturn(['status' => 'unknown']);
+    $ebayOrder = ebayOrder();
+    fakeEbay($this, ['/sell/fulfillment/v1/order' => ['orders' => [$ebayOrder], 'total' => 1]]);
+
+    FetchEbayUserOrders::run($ebayUser);
+    $ebayUser->customer->mitSavedCard()->delete();
+
+    $order = Order::where('platform_order_id', $ebayOrder['orderId'])->firstOrFail();
+    expect($order->state)->toBe(OrderStateEnum::SUBMITTED);
+    SendChannelOrderOnHoldEmail::assertPushed(1);
+    SendChannelOrderOnHoldEmail::assertPushed(fn ($action, $arguments, $job) => $arguments[0] === $order->id && $job->delay?->isAfter(now()->addMinutes(59)));
+
+    SeedShopOutboxes::run($this->shop);
+    $order->update(['pay_status' => OrderPayStatusEnum::PAID]);
+    expect(SendChannelOrderOnHoldEmail::make()->handle($order->id))->toBeNull()
+        ->and($order->dispatchedEmails()->count())->toBe(0);
+});
+
+test('an eBay order paid by the webhook while it is being submitted still goes to the warehouse', function () {
+    Queue::fake();
+    $ebayUser = ebayChannel($this);
+    listedEbayPortfolio($this, $ebayUser);
+    $markPaid = fn (Order $order) => Order::whereKey($order->id)->update(['pay_status' => OrderPayStatusEnum::PAID]);
+    App\Actions\Retina\Dropshipping\Orders\PayOrderAsync::shouldRun()->once()->andReturnUsing(
+        fn (Order $order) => $order->update(['pay_status' => OrderPayStatusEnum::UNPAID, 'data' => array_merge((array) $order->data, ['unanswered_card_charge_at' => now()->toIso8601String()])])
+    );
+    App\Actions\Ordering\Order\UpdateState\SubmitOrder::partialMock()->shouldReceive('action')->once()->andReturnUsing(function (Order $order) use ($markPaid) {
+        $order->update(['state' => OrderStateEnum::SUBMITTED]);
+        $markPaid($order);
+
+        return $order;
+    });
+    App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::shouldRun()->once();
+    $ebayOrder = ebayOrder();
+    fakeEbay($this, ['/sell/fulfillment/v1/order' => ['orders' => [$ebayOrder], 'total' => 1]]);
+
+    FetchEbayUserOrders::run($ebayUser);
+
+    SendChannelOrderOnHoldEmail::assertNotPushed();
+});
+
 test('the on-hold notice goes out through the seeded channel_order_on_hold outbox in the shop language', function () {
     /** Seeding is idempotent: the first pass creates the outbox and its email from the dataset
      * template, the second sees a blade email in place and activates it, as it does for every shop. */

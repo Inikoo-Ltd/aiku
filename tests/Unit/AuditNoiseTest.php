@@ -16,6 +16,7 @@ it('skips credential keys from custom audits', function (string $key, bool $skip
     ['settings.kiosk.user_pin', true],
     ['settings.kiosk.pincode', true],
     ['settings.checkout_com.webhook_auth.production.authorization', true],
+    ['settings.checkout_com.webhook_auth.production.signature', true],
     ['settings.letter_of_authorisation.signature_media_id', false],
 ]);
 

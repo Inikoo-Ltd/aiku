@@ -9,6 +9,7 @@
 
 namespace App\Actions\Ordering\Order\Traits;
 
+use App\Actions\Accounting\Payment\CheckoutCom\ProcessCheckoutComPaymentGatewayLog;
 use App\Actions\DevOps\SendDeveloperAlert;
 use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
 use App\Actions\Ordering\Order\UpdateState\SubmitOrder;
@@ -55,6 +56,8 @@ trait WithPayAndSubmitOrder
             } catch (Exception $e) {
                 Sentry::captureException($e);
             }
+
+            $order->refresh();
         }
 
         try {
@@ -63,6 +66,11 @@ trait WithPayAndSubmitOrder
             $this->alertPaidOrderNotSubmitted($order, $e);
 
             throw $e;
+        }
+
+        /** The webhook of an unanswered charge can record the payment while the order is being submitted, too late for the submit and too early to send it itself */
+        if (data_get($order->data, 'unanswered_card_charge_at')) {
+            ProcessCheckoutComPaymentGatewayLog::make()->sendLatePaidOrderToWarehouse($order);
         }
 
         $this->tellCustomerWeCouldNotTakePayment($order);
@@ -93,6 +101,8 @@ trait WithPayAndSubmitOrder
      * A platform order is placed without the customer watching, so an order we cannot charge would
      * otherwise stop dead without anyone outside this building knowing (HELP-3116). Only channel
      * orders: on a manual order the customer is at the checkout and sees the failure themselves.
+     * When Checkout.com never answered, the money may have been taken, so the email waits an hour for
+     * the webhook to say so, and is not sent if the order was charged by then (INI-785).
      */
     protected function tellCustomerWeCouldNotTakePayment(Order $order): void
     {
@@ -100,7 +110,9 @@ trait WithPayAndSubmitOrder
             return;
         }
 
-        SendChannelOrderOnHoldEmail::dispatch($order->id);
+        $chargeMayStillArrive = data_get($order->data, 'unanswered_card_charge_at');
+
+        SendChannelOrderOnHoldEmail::dispatch($order->id)->delay($chargeMayStillArrive ? now()->addHour() : null);
     }
 
     /**
