@@ -80,6 +80,10 @@ const props = defineProps<{
         artefact_name: string
         currency_code: string
         recipe: RecipeRow[]
+        doubts: {
+            per_pack: { packed_in: number, sibling: string } | null
+            high_cost: { materials: number, stock: number } | null
+        }
         mix_batch_sizes_kg: number[]
         first_open_day: string
         family_code: string | null
@@ -455,6 +459,16 @@ function detachRawMaterial(stepId: number, rawMaterialId: number) {
         <p class="text-sm text-gray-500">
             {{ ctrans('The steps an artisan follows to make one artefact, in the order they are done.') }}
         </p>
+
+        <div v-if="data.doubts.per_pack || data.doubts.high_cost" role="alert" class="space-y-1 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p class="font-medium">{{ ctrans('Check the raw material quantities') }}</p>
+            <p v-if="data.doubts.per_pack">
+                {{ ctrans('Most are :count times those of :artefact, and one SKO packs :count. Enter what one unit uses, not the whole pack.', { count: data.doubts.per_pack.packed_in, artefact: data.doubts.per_pack.sibling }) }}
+            </p>
+            <p v-if="data.doubts.high_cost">
+                {{ ctrans('The materials of one unit cost :materials, but one unit is worth :stock in stock. Enter each quantity for one unit, in the unit the material is kept in (for example drums, not kilos). If they are right, check the stock value.', { materials: locale.currencyFormatUnitCost(data.currency_code, data.doubts.high_cost.materials, 2), stock: locale.currencyFormatUnitCost(data.currency_code, data.doubts.high_cost.stock, 2) }) }}
+            </p>
+        </div>
 
         <div v-if="!data.recipe.length" class="rounded-lg border border-dashed border-gray-300 px-4 py-10 text-center text-gray-400">
             {{ ctrans('No steps yet. Add the manufacture tasks needed to make this artefact.') }}

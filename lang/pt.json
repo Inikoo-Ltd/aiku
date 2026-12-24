@@ -1,4 +1,7 @@
 {
+    "Check the raw material quantities": "Verifique as quantidades de matérias-primas",
+    "Most are :count times those of :artefact, and one SKO packs :count. Enter what one unit uses, not the whole pack.": "A maioria é :count vezes as de :artefact, e um SKO contém :count. Introduza o que uma unidade usa, não a embalagem inteira.",
+    "The materials of one unit cost :materials, but one unit is worth :stock in stock. Enter each quantity for one unit, in the unit the material is kept in (for example drums, not kilos). If they are right, check the stock value.": "Os materiais de uma unidade custam :materials, mas uma unidade vale :stock em stock. Introduza cada quantidade para uma unidade, na unidade em que o material é guardado (por exemplo, bidões, não quilos). Se estiverem certas, verifique o valor do stock.",
     "Pages whose webmaster score reached 100 for the first time this month. A page counts once, ever.": "Páginas cuja pontuação do webmaster chegou a 100 pela primeira vez este mês. Cada página conta uma única vez.",
     "now :score": "agora :score",
     "+:count other checks": "+:count outras verificações",

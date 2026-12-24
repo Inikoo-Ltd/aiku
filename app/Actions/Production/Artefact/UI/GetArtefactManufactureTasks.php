@@ -8,6 +8,7 @@
 
 namespace App\Actions\Production\Artefact\UI;
 
+use App\Actions\Production\Artefact\GetArtefactRecipeDoubts;
 use App\Actions\Production\Artefact\SetArtefactStepTarget;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
@@ -113,6 +114,7 @@ class GetArtefactManufactureTasks
             'artefact_name'       => $artefact->name,
             'currency_code'       => $artefact->organisation->currency->code,
             'recipe'              => $recipe,
+            'doubts'              => GetArtefactRecipeDoubts::run($artefact),
             'mix_batch_sizes_kg'  => $artefact->production->mixBatchSizesKg(),
             'first_open_day'      => SetArtefactStepTarget::firstOpenDay($artefact),
             'family_code'         => $artefact->artefactFamily?->code,
