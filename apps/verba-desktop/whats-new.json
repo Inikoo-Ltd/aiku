@@ -1,5 +1,37 @@
 [
     {
+        "version": "0.2.38",
+        "date": "2026-12-24",
+        "title": "Know why a message cannot be sent",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Direct messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "A clear next step.",
+                        "text": "If you must connect your account before you can write to colleagues, the chat now says so and has a button that takes you there, instead of an error."
+                    },
+                    {
+                        "lead": "Ready when you come back.",
+                        "text": "Once you have connected, return to Verba and the message box is there again, with what you had typed."
+                    }
+                ]
+            },
+            {
+                "heading": "Unread counts",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Muted chats no longer count.",
+                        "text": "Activity leaves out the chats and V·Desks you muted, and the number changes as soon as you mute or unmute one."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.37",
         "date": "2026-12-23",
         "title": "Leave a chat, and one menu for every chat",
