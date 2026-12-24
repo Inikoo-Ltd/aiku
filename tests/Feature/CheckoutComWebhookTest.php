@@ -943,12 +943,29 @@ test('partial card payment settles remainder with balance without float precisio
         ->and((float)$order->payment_amount)->toBe(19.88);
 });
 
-test('a card payment left short because the balance checkout counted on was spent elsewhere alerts staff', function () {
+function openCheckoutPageWithoutCheckoutCom(Order $order, PaymentAccountShop $paymentAccountShop, OrderPaymentApiPoint $orderPaymentApiPoint): void
+{
+    $paymentAccountShop->update(['show_in_checkout' => true]);
+
+    $cardForm = Mockery::mock(App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopCheckoutComData::class)->makePartial();
+    $cardForm->shouldReceive('getCheckoutApi')->andReturn(null);
+    app()->instance(App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopCheckoutComData::class, $cardForm);
+
+    App\Actions\Retina\GetRetinaPaymentMethods::run($order, $orderPaymentApiPoint);
+}
+
+test('a card payment that leaves the order short alerts staff with the cause it can prove', function (string $key, ?array $checkoutOpenedWith, array $said, array $notSaid) {
     GetCurrencyExchange::shouldRun()->andReturn(1);
     Illuminate\Support\Facades\Queue::fake();
 
     $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
     list($order, $orderPaymentApiPoint) = createOrderWithCheckoutApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    if ($checkoutOpenedWith) {
+        $order->update(['total_amount' => $checkoutOpenedWith['total']]);
+        DB::table('customers')->where('id', $this->customer->id)->update(['balance' => $checkoutOpenedWith['balance']]);
+        openCheckoutPageWithoutCheckoutCom($order->refresh(), $paymentAccountShop, $orderPaymentApiPoint);
+    }
 
     $order->update(['total_amount' => 27.35]);
     DB::table('customers')->where('id', $this->customer->id)->update(['balance' => 0]);
@@ -956,24 +973,72 @@ test('a card payment left short because the balance checkout counted on was spen
     ProcessCheckoutComPaymentGatewayLog::partialMock()
         ->shouldReceive('getCheckOutPayment')
         ->andReturn([
-            'id'     => 'pay_test_left_short',
+            'id'     => 'pay_test_left_short_'.$key,
             'status' => 'Captured',
             'amount' => 2218,
             'source' => ['type' => 'card'],
         ]);
 
     $paymentGatewayLog = $this->group->paymentGatewayLogs()->create([
-        'payload' => fakeCheckoutComWebhookPayload('payment_captured', 'evt_test_left_short', 'pay_test_left_short', $orderPaymentApiPoint, 2218),
+        'payload' => fakeCheckoutComWebhookPayload('payment_captured', 'evt_test_left_short_'.$key, 'pay_test_left_short_'.$key, $orderPaymentApiPoint, 2218),
         'gateway' => 'checkout-com',
     ]);
 
     PreProcessCheckoutComPaymentGatewayLog::run($paymentGatewayLog);
 
+    $alerts = Illuminate\Support\Facades\Queue::pushed(
+        Lorisleiva\Actions\Decorators\JobDecorator::class,
+        fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class) && $job->getParameters()[0] === '🪙 **Card paid order left short** 🪙'
+    );
+
     expect((float)$order->refresh()->payment_amount)->toBe(22.18)
-        ->and(Illuminate\Support\Facades\Queue::pushed(
-            Lorisleiva\Actions\Decorators\JobDecorator::class,
-            fn ($job) => $job->decorates(App\Actions\DevOps\SendDeveloperAlert::class) && $job->getParameters()[0] === '🪙 **Card paid order left short** 🪙'
-        ))->toHaveCount(1);
+        ->and($alerts)->toHaveCount(1)
+        ->and($alerts->first()->getParameters()[1])->toContain('short 5.17', ...$said)->not->toContain(...$notSaid)
+        ->and(App\Actions\Accounting\OrderPaymentApiPoint\GetOrderPaymentApiPointIsCurrent::make()->handle($orderPaymentApiPoint->refresh())['current'])->toBeTrue();
+})->with([
+    'the balance checkout counted on was spent elsewhere' => [
+        'balance', ['total' => 27.35, 'balance' => 5.17],
+        ['the balance checkout counted on was spent elsewhere', 'Settle it for the customer'], ['went up', 'either'],
+    ],
+    'the amount to pay went up after the card form was opened' => [
+        'rise', ['total' => 22.18, 'balance' => 0],
+        ['the amount to pay went up from 22.18 to 27.35', 'The customer owes the difference'], ['balance', 'either'],
+    ],
+    'a form whose price was not kept' => [
+        'unknown', null,
+        ['either the amount to pay went up', 'Check which before settling it'], ['The customer owes', 'Settle it for the customer'],
+    ],
+]);
+
+test('an open card form is told when the amount it was opened for is no longer the amount to pay', function () {
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    list($order, $orderPaymentApiPoint) = createOrderWithCheckoutApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    DB::table('customers')->where('id', $this->customer->id)->update(['balance' => 0]);
+    $order->update(['total_amount' => 106.58]);
+
+    $isCurrent = fn () => App\Actions\Accounting\OrderPaymentApiPoint\GetOrderPaymentApiPointIsCurrent::make()
+        ->handle(OrderPaymentApiPoint::find($orderPaymentApiPoint->id))['current'];
+
+    expect($isCurrent())->toBeTrue();
+
+    openCheckoutPageWithoutCheckoutCom($order->refresh(), $paymentAccountShop, $orderPaymentApiPoint);
+
+    expect($orderPaymentApiPoint->refresh()->data)
+        ->toMatchArray(['priced' => ['card' => 106.58, 'total' => 106.58], 'payment_methods' => ['checkout' => $paymentAccountShop->id]])
+        ->and($isCurrent())->toBeTrue();
+
+    $order->update(['total_amount' => 127.90]);
+    expect($isCurrent())->toBeFalse();
+
+    $order->update(['total_amount' => 106.58]);
+    expect($isCurrent())->toBeTrue();
+
+    DB::table('customers')->where('id', $this->customer->id)->update(['balance' => 10]);
+    expect($isCurrent())->toBeFalse();
+
+    App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::make()->rememberPendingPayment($orderPaymentApiPoint->refresh(), 'pay_test_being_confirmed');
+    expect($isCurrent())->toBeTrue();
 });
 
 test('settling with zero balance creates no payment record', function () {

@@ -111,14 +111,53 @@ const reloadIfSessionStale = () => {
         window.location.reload()
     }
 }
+
+const formOrderPaymentApiPoint = props.data.order_payment_api_point
+const MOUNT_RELOAD_AT_KEY = "checkout-card-form-reloaded-on-mount-at"
+const MOUNT_RELOAD_ONCE_PER_MS = 60 * 1000
+const checkFormPrice = async (isMountCheck: boolean) => {
+    if (document.visibilityState !== "visible" || paymentResponseId.value) {
+        return
+    }
+
+    try {
+        const response = await axios.get(route("retina.webhooks.checkout_com.order_payment_current", {
+            orderPaymentApiPoint: formOrderPaymentApiPoint,
+        }))
+        if (response.data.current !== false || paymentResponseId.value) {
+            return
+        }
+        if (isMountCheck) {
+            if (Date.now() - Number(sessionStorage.getItem(MOUNT_RELOAD_AT_KEY)) < MOUNT_RELOAD_ONCE_PER_MS) {
+                return
+            }
+            sessionStorage.setItem(MOUNT_RELOAD_AT_KEY, String(Date.now()))
+        }
+        window.location.reload()
+    } catch (error) {
+        console.error("Card form price check failed:", error)
+    }
+}
+const reloadIfPriceChanged = () => checkFormPrice(false)
+const reloadIfRestoredFromHistory = (event: PageTransitionEvent) => {
+    if (event.persisted) {
+        reloadIfPriceChanged()
+    }
+}
+watch(() => props.data.order_payment_api_point, reloadIfPriceChanged)
+
 onUnmounted(() => {
     clearInterval(staleSessionCheck)
     document.removeEventListener("visibilitychange", reloadIfSessionStale)
+    document.removeEventListener("visibilitychange", reloadIfPriceChanged)
+    window.removeEventListener("pageshow", reloadIfRestoredFromHistory)
 })
 
 onMounted(async () => {
     staleSessionCheck = setInterval(reloadIfSessionStale, 60 * 1000)
     document.addEventListener("visibilitychange", reloadIfSessionStale)
+    document.addEventListener("visibilitychange", reloadIfPriceChanged)
+    window.addEventListener("pageshow", reloadIfRestoredFromHistory)
 
     const pendingPaymentId = props.data.pending_payment_id || usePage().props?.flash?.pending_cko_payment_id
     if (pendingPaymentId) {
@@ -127,6 +166,8 @@ onMounted(async () => {
         hitWebhookAfterSuccess(pendingPaymentId)
         return
     }
+
+    checkFormPrice(true)
 
     try {
         const checkout = await loadCheckoutWebComponents({
