@@ -5,7 +5,7 @@ import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import IconField from "primevue/iconfield";
 import InputIcon from "primevue/inputicon";
-import InputNumber from "primevue/inputnumber";
+import InputNumber from "@/Components/Pure/InputNumber.vue";
 import InputText from "primevue/inputtext";
 import InputGroup from "primevue/inputgroup";
 import InputGroupAddon from "primevue/inputgroupaddon";
@@ -363,14 +363,14 @@ onUnmounted(() => {
   box-shadow: none !important;
 }
 
-.custom-input-number :deep(.p-inputnumber) {
-  --p-inputnumber-button-width: 35px;
+.custom-input-number :deep(.app-input-number) {
+  --app-input-number-button-width: 35px;
   height: 35px;
 }
 
 .custom-button {
-  width: var(--p-inputnumber-button-width, 35px);
-  height: var(--p-inputnumber-button-width, 35px);
+  width: var(--app-input-number-button-width, 35px);
+  height: var(--app-input-number-button-width, 35px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -380,8 +380,8 @@ onUnmounted(() => {
 }
 
 /* InputNumber customization */
-.custom-input-number :deep(.p-inputnumber) {
-  --p-inputnumber-button-width: 35px;
+.custom-input-number :deep(.app-input-number) {
+  --app-input-number-button-width: 35px;
   height: 35px;
 }
 

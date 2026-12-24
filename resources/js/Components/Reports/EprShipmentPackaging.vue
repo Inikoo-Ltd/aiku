@@ -10,7 +10,7 @@ import { router } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTrashAlt, faPencil, faPlus } from "@fal"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -68,7 +68,7 @@ const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]
 			</div>
 			<Select v-model="form.material_category" :options="materialOptions" optionLabel="label" optionValue="value" class="!w-44" :class="fieldFocusClass" :pt="{ label: { class: '!py-1 !text-xs' } }" :aria-label="ctrans('Material')" />
 			<div>
-				<InputNumber v-model="form.weight_g" :minFractionDigits="0" :maxFractionDigits="3" suffix=" g" :placeholder="ctrans('Weight of one unit')" :pt="{ pcInputText: { root: { class: '!w-36 !py-1 !text-xs' } } }" :class="fieldFocusClass" :invalid="!!errors.weight_g" />
+				<InputNumber v-model="form.weight_g" :minFractionDigits="0" :maxFractionDigits="3" suffix=" g" :placeholder="ctrans('Weight of one unit')" :class="fieldFocusClass" :invalid="!!errors.weight_g" inputClass="!w-36 !py-1 !text-xs" />
 				<div v-if="errors.weight_g" class="mt-1 text-xs text-red-600">{{ errors.weight_g }}</div>
 			</div>
 			<Button type="tertiary" size="xs" :icon="['fal', 'plus']" :label="ctrans('Save')" :loading="saving" :disabled="!form.code || !form.weight_g" @click="save" />

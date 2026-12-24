@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import Checkbox from "primevue/checkbox"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import SelectButton from "primevue/selectbutton"
 import Textarea from "primevue/textarea"

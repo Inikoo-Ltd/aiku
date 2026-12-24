@@ -10,7 +10,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faPlus, faTrashAlt, faTimes, faCheck } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from 'primevue/select'
 import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'

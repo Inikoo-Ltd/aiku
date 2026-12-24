@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, toRefs, inject } from 'vue'
 import Slider from 'primevue/slider'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { ctrans } from '@/Composables/useTrans'
 
@@ -109,8 +109,8 @@ function updateSingleField(field: string, value: number | null) {
 </template>
 
 <style scoped>
-.p-inputnumber,
-.p-inputnumber-input {
+.app-input-number,
+.app-input-number-input {
   width: 100% !important;
   box-sizing: border-box;
 }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
-import { InputNumber } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { router } from '@inertiajs/vue3'
 import { ref, watch } from 'vue'
 import { debounce, get, set } from 'lodash-es'

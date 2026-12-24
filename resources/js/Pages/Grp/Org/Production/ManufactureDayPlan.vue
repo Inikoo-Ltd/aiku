@@ -10,7 +10,7 @@ import { computed, ref, watch } from "vue"
 import draggable from "vuedraggable"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -266,8 +266,7 @@ function saveSettings(modelData: { releases_by_day_plan?: boolean, productive_mi
                     :min="1"
                     :max="12"
                     :maxFractionDigits="2"
-                    :pt="{ pcInputText: { root: { class: '!w-16 !py-0.5 !text-xs !text-right' } } }"
-                    @input="(event: InputNumberInputEvent) => (productiveHours = typeof event.value === 'number' ? event.value : null)" />
+                    inputClass="!w-16 !py-0.5 !text-xs !text-right" />
             </label>
             <Button v-if="productiveHours && Math.round(productiveHours * 60) !== settings.productive_minutes" type="tertiary" size="xxs" :label="ctrans('Save')" :disabled="processing" @click="saveSettings({ productive_minutes: Math.round(productiveHours * 60) })">
                 <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>

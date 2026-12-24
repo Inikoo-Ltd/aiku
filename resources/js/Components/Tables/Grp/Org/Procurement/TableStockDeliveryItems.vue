@@ -27,7 +27,7 @@ import { faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faClipboardLi
 import { faCommentAltExclamation as fasCommentAltExclamation } from '@fas'
 import { faExclamationCircle, faSpinner } from '@fas'
 import ConfirmPopup from 'primevue/confirmpopup'
-import InputNumber, { type InputNumberInputEvent } from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from 'primevue/checkbox'
 import Select from 'primevue/select'
 import { Dialog } from 'primevue'
@@ -1668,7 +1668,6 @@ async function savePackedInside(item: any, outerItemId: number | null) {
             <InputNumber
                 v-model="newUnitQuantity"
                 inputId="new-unit-quantity"
-                @input="(event: InputNumberInputEvent) => (newUnitQuantity = typeof event.value === 'number' ? event.value : null)"
                 :min="0"
                 :maxFractionDigits="3"
                 suffix=" u."

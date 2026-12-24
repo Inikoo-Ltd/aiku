@@ -3,7 +3,8 @@ import { offerEndAt } from "@/Composables/useOffers"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { ref, computed, watch } from 'vue'
-import { InputNumber, RadioButton } from 'primevue'
+import { RadioButton } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { ctrans } from '@/Composables/useTrans'

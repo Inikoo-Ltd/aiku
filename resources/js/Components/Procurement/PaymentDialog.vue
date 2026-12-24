@@ -9,7 +9,7 @@ import { ref, computed, watch } from "vue"
 import Dialog from "primevue/dialog"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import FileUpload from "primevue/fileupload"
@@ -92,7 +92,7 @@ const submit = () => {
 		<div class="space-y-3">
 			<label class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
-				<InputNumber v-model="form.amount" mode="currency" :currency="currency" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+				<InputNumber v-model="form.amount" mode="currency" :currency="currency" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 			</label>
 			<label class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Date the payment was sent") }} <span class="text-red-500">*</span></span>

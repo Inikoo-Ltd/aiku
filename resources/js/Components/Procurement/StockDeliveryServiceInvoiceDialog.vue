@@ -6,7 +6,7 @@ import Dialog from "primevue/dialog"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import MultiSelect from "primevue/multiselect"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -196,11 +196,11 @@ const save = () => {
 			</label>
 			<label class="block">
 				<span class="text-gray-600">{{ ctrans("Total") }} <span class="text-red-500">*</span></span>
-				<InputNumber v-model="form.total_amount" mode="currency" :currency="currencyCode || 'EUR'" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthPt" :invalid="Boolean(errors.total_amount)" />
+				<InputNumber v-model="form.total_amount" mode="currency" :currency="currencyCode || 'EUR'" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :invalid="Boolean(errors.total_amount)" inputClass="!w-full" />
 			</label>
 			<label v-if="isForeignCurrency" class="block sm:col-span-2">
 				<span class="text-gray-600">{{ ctrans("Exchange rate to the organisation currency") }}</span>
-				<InputNumber v-model="form.exchange" :minFractionDigits="2" :maxFractionDigits="6" :min="0" :placeholder="ctrans('Leave empty to use today\'s rate')" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthPt" />
+				<InputNumber v-model="form.exchange" :minFractionDigits="2" :maxFractionDigits="6" :min="0" :placeholder="ctrans('Leave empty to use today\'s rate')" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 			</label>
 
 			<div class="sm:col-span-2">
@@ -213,7 +213,7 @@ const save = () => {
 				<div v-if="isHandSplit" class="mt-2 space-y-1.5">
 					<div v-for="id in form.stock_delivery_ids" :key="id" class="flex items-center justify-between gap-3">
 						<span class="text-gray-700">{{ referenceOf(id) }}</span>
-						<InputNumber v-model="form.amounts[id]" mode="currency" :currency="currencyCode || 'EUR'" :min="0" class="w-40" :class="fieldFocusClass" :pt="fullWidthPt" />
+						<InputNumber v-model="form.amounts[id]" mode="currency" :currency="currencyCode || 'EUR'" :min="0" class="w-40" :class="fieldFocusClass" inputClass="!w-full" />
 					</div>
 					<p class="text-right text-xs" :class="handSplitBalanced ? 'text-green-700' : 'text-amber-700'">
 						{{ ctrans("Allocated :allocated of :total", { allocated: locale.currencyFormat(currencyCode, handSplitTotal), total: locale.currencyFormat(currencyCode, form.total_amount ?? 0) }) }}

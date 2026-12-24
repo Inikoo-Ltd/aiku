@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Checkbox from "primevue/checkbox"
@@ -119,9 +119,8 @@ function cancelLine() {
                         :min="0"
                         :maxFractionDigits="3"
                         :placeholder="ctrans('Qty')"
-                        :pt="{ pcInputText: { root: { class: '!w-24 !py-1 !text-sm !text-right' } } }"
-                        :aria-label="ctrans('Quantity')"
-                        @input="(event: InputNumberInputEvent) => (quantity = typeof event.value === 'number' ? event.value : null)" />
+                        inputClass="!w-24 !py-1 !text-sm !text-right"
+                        :aria-label="ctrans('Quantity')" />
                     <Select v-model="unit" :options="units" optionLabel="label" optionValue="value" class="w-40" :disabled="(item?.delivered_skos ?? 0) > 0" :pt="{ label: { class: '!py-1 !text-sm' } }" :aria-label="ctrans('Unit')" />
                 </div>
                 <div v-if="errors.requested_quantity || errors.requested_unit" class="mt-1 text-xs text-red-600">{{ errors.requested_quantity ?? errors.requested_unit }}</div>

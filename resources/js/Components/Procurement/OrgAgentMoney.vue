@@ -10,7 +10,7 @@ import { router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -428,12 +428,12 @@ const pay = () => {
 				</label>
 				<label v-if="data.client_rate" class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount sent (:currency)", { currency: data.client_currency_code }) }}</span>
-					<InputNumber v-model="form.original_amount" mode="currency" :currency="data.client_currency_code" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<InputNumber v-model="form.original_amount" mode="currency" :currency="data.client_currency_code" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 				</label>
 			</div>
 			<label class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Amount the agent receives (:currency)", { currency: toPayCurrency }) }} <span class="text-red-500">*</span></span>
-				<InputNumber v-model="form.amount" :min="0" :max="data.to_pay.amount" :minFractionDigits="0" :maxFractionDigits="2" :prefix="`${toPayCurrency} `" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+				<InputNumber v-model="form.amount" :min="0" :max="data.to_pay.amount" :minFractionDigits="0" :maxFractionDigits="2" :prefix="`${toPayCurrency} `" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 			</label>
 			<div class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Bank statement") }} <span class="text-red-500">*</span></span>

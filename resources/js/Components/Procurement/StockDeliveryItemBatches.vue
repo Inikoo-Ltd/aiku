@@ -11,7 +11,7 @@ import { notify } from "@kyvg/vue3-notification"
 import Dialog from "primevue/dialog"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -211,7 +211,7 @@ function formatDate(iso: string | null) {
 				<div v-for="(row, index) in rows" :key="index" class="grid grid-cols-[1fr_9rem_6rem_2rem] gap-2 items-center">
 					<InputText v-model="row.code" size="small" :class="fieldFocusClass" :disabled="row.placed > 0" :aria-label="ctrans('Batch code')" />
 					<DatePicker v-model="row.expiry" dateFormat="dd/mm/yy" placeholder="dd/mm/yyyy" showIcon iconDisplay="input" size="small" inputClass="!w-full !py-1 !text-xs" :aria-label="ctrans('Best-before')" />
-					<InputNumber v-model="row.quantity" :min="row.placed" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full !text-right' } } }" :aria-label="ctrans('SKOs')" />
+					<InputNumber v-model="row.quantity" :min="row.placed" :maxFractionDigits="4" size="small" :class="fieldFocusClass" :aria-label="ctrans('SKOs')" inputClass="!w-full !text-right" />
 					<button
 						v-if="row.placed <= 0"
 						type="button"

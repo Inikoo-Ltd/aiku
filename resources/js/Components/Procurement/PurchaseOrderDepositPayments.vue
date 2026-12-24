@@ -3,7 +3,8 @@ import { ref, computed } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import FileUpload from "primevue/fileupload"
@@ -431,20 +432,20 @@ const undoPayment = () => {
 				</label>
 				<label v-if="isSentInOtherCurrency" class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount sent") }} <span class="text-red-500">*</span></span>
-					<InputNumber :modelValue="form.original_amount" @update:modelValue="onSentAmountTyped" @input="(event: InputNumberInputEvent) => onSentAmountTyped(typedValue(event))" v-bind="locale.currencyInputOptions(sentCurrency?.code)" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+					<InputNumber :modelValue="form.original_amount" @update:modelValue="onSentAmountTyped" @input="(event: InputNumberInputEvent) => onSentAmountTyped(typedValue(event))" v-bind="locale.currencyInputOptions(sentCurrency?.code)" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 				</label>
 				<div class="block text-sm">
 					<div class="flex gap-2">
 						<label class="min-w-0 flex-1">
 							<span class="text-gray-600" v-tooltip="isSentInOtherCurrency ? ctrans('What the payment is worth in the currency of the order: this is what is taken off what is left to pay') : undefined">{{ isSentInOtherCurrency ? ctrans("Counts on the order as") : ctrans("Amount") }} <span class="text-red-500">*</span></span>
-							<InputNumber :modelValue="form.amount" @update:modelValue="onAmountTyped" @input="(event: InputNumberInputEvent) => onAmountTyped(typedValue(event))" v-bind="locale.currencyInputOptions(payments.currency_code)" :min="0" :max="payments.left" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+							<InputNumber :modelValue="form.amount" @update:modelValue="onAmountTyped" @input="(event: InputNumberInputEvent) => onAmountTyped(typedValue(event))" v-bind="locale.currencyInputOptions(payments.currency_code)" :min="0" :max="payments.left" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 						</label>
 						<label v-if="canPayByPercent" class="w-28 shrink-0">
 							<span class="text-gray-600" v-tooltip="ctrans('Percentage of the total to pay (:total): the price of the products, without extra costs, shipping or duties, not of what is left to pay', { total: String(money(payments.total)) })">
 								{{ ctrans("% of total") }}
 								<FontAwesomeIcon icon="fal fa-info-circle" class="text-gray-400" aria-hidden="true" />
 							</span>
-							<InputNumber :modelValue="percent" @update:modelValue="onPercentTyped" @input="(event: InputNumberInputEvent) => onPercentTyped(typedValue(event))" suffix="%" :min="0" :max="maxPercent" :minFractionDigits="0" :maxFractionDigits="2" class="mt-1 w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!w-full' } } }" />
+							<InputNumber :modelValue="percent" @update:modelValue="onPercentTyped" @input="(event: InputNumberInputEvent) => onPercentTyped(typedValue(event))" suffix="%" :min="0" :max="maxPercent" :minFractionDigits="0" :maxFractionDigits="2" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 						</label>
 					</div>
 					<span class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-gray-400">

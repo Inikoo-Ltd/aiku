@@ -14,7 +14,7 @@ import { useLocaleStore } from '@/Stores/locale'
 import { ctrans } from '@/Composables/useTrans'
 import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from 'primevue/select'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'

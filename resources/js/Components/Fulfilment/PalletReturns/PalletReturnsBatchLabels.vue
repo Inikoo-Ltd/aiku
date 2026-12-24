@@ -4,7 +4,7 @@ import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faTags, faFilePdf, faCheck, faExclamationTriangle, faMinusCircle } from "@fal"
@@ -137,7 +137,6 @@ function openPdf() {
                         :max="100"
                         :maxFractionDigits="2"
                         class="mt-1 w-full"
-                        @input="(event: InputNumberInputEvent) => (weight = typeof event.value === 'number' ? event.value : null)"
                         @blur="loadPlan"
                     />
                     <span class="mt-1 block text-xs text-gray-500">{{ ctrans("Used only for returns with no parcel weight yet.") }}</span>

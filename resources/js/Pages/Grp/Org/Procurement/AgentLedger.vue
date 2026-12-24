@@ -12,7 +12,7 @@ import RemoveStockDeliveryAttachmentDialog from "@/Components/Procurement/Remove
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Dialog from "primevue/dialog"
 import FileUpload from "primevue/fileupload"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
@@ -583,13 +583,13 @@ const confirmRemove = (row: EntryRow) => {
 				</label>
 				<label class="block text-sm">
 					<span class="text-gray-600">{{ ctrans("Amount") }} <span class="text-red-500">*</span></span>
-					<InputNumber v-model="entry.amount" v-bind="locale.currencyInputOptions(form.currency_code)" :min="0" :disabled="!!editing" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+					<InputNumber v-model="entry.amount" v-bind="locale.currencyInputOptions(form.currency_code)" :min="0" :disabled="!!editing" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 					<span v-if="editing" class="mt-1 block text-xs text-gray-400">{{ ctrans("To change the amount, remove the line and record it again.") }}</span>
 				</label>
 			</div>
 			<label v-if="!editing && selectedType?.value === 'transfer_received' && selectedClient" class="block text-sm">
 				<span class="text-gray-600">{{ ctrans("Amount the client sent (:currency)", { currency: selectedClient.currency_code }) }}</span>
-				<InputNumber v-model="entry.original_amount" v-bind="locale.currencyInputOptions(selectedClient.currency_code)" :min="0" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+				<InputNumber v-model="entry.original_amount" v-bind="locale.currencyInputOptions(selectedClient.currency_code)" :min="0" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 			</label>
 			<label class="block text-sm">
 				<span class="text-gray-600">{{ selectedType?.needs_order ? ctrans("Supplier order") : ctrans("Supplier order (optional)") }} <span v-if="selectedType?.needs_order" class="text-red-500">*</span></span>
@@ -651,7 +651,7 @@ const confirmRemove = (row: EntryRow) => {
 	<Dialog v-if="form" v-model:visible="isFeeOpen" modal :header="ctrans('Agent fee for :client', { client: feeWallet?.code ?? '' })" :style="{ width: '24rem', maxWidth: 'calc(100vw - 2rem)' }">
 		<label class="block text-sm">
 			<span class="text-gray-600">{{ ctrans("Share of the goods of each container (empty is 2%)") }}</span>
-			<InputNumber v-model="feePercentage" :min="0" :max="100" :maxFractionDigits="2" suffix="%" class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthInput" />
+			<InputNumber v-model="feePercentage" :min="0" :max="100" :maxFractionDigits="2" suffix="%" class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 		</label>
 		<AgentFeeCalculationInfo :items="agent_fee_explained" class="mt-3" />
 		<p v-if="feeError" class="mt-2 text-xs text-red-600">{{ feeError }}</p>
@@ -736,8 +736,7 @@ const confirmRemove = (row: EntryRow) => {
 					suffix="%"
 					:placeholder="`${clientFee(supplierFeeWallet)}%`"
 					:disabled="!supplierFeeSupplierId"
-					:class="fieldFocusClass"
-					:pt="fullWidthInput" />
+					:class="fieldFocusClass" inputClass="!w-full" />
 			</div>
 			<p class="mt-2 text-xs text-gray-400">{{ ctrans("Empty follows each client's agent fee. A supplier's fee applies to every client that buys from it.") }}</p>
 			<p v-if="supplierFeeError" class="mt-2 text-xs text-red-600">{{ supplierFeeError }}</p>

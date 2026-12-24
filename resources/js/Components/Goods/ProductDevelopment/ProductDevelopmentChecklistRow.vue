@@ -9,7 +9,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import type { RequestPayload } from "@inertiajs/core"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Textarea from "primevue/textarea"
 import Select from "primevue/select"

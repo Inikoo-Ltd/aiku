@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from 'primevue/button'
 

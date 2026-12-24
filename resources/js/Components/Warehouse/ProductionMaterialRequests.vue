@@ -8,7 +8,7 @@
 import { router, usePage } from "@inertiajs/vue3"
 import { reactive, ref, watch } from "vue"
 import Dialog from "primevue/dialog"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Table from "@/Components/Table/Table.vue"

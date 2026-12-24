@@ -9,7 +9,8 @@
 import { computed, reactive, ref } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
@@ -344,8 +345,7 @@ const firstError = computed(() => Object.values(errors.value)[0] ?? null)
 								size="small"
 								inputClass="!w-24 text-right"
 								:class="fieldFocusClass"
-								:invalid="!!lineError(line, 'units')"
-								@input="(event: InputNumberInputEvent) => (answers[line.supplier_product_id].units = typeof event.value === 'number' ? event.value : null)" />
+								:invalid="!!lineError(line, 'units')" />
 							<span v-else class="whitespace-nowrap tabular-nums text-gray-700">{{ locale.number(plannedUnits(line)) }}</span>
 						</td>
 						<td class="px-3 py-2">

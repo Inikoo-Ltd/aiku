@@ -8,7 +8,7 @@ import { router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from 'primevue/textarea'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'

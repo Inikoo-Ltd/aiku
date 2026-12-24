@@ -10,7 +10,7 @@ import { computed, ref, watch } from "vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import Dialog from "primevue/dialog"
 import MultiSelect from "primevue/multiselect"
@@ -550,7 +550,7 @@ function savePaidTime() {
             <div class="flex flex-wrap items-end gap-3">
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('Round a late clock in to (minutes)') }}</span>
-                    <InputNumber v-model="roundingMinutes" :min="1" :max="60" :disabled="!insideShiftOnly" :invalid="!!paidTimeErrors.rounding_minutes" :pt="{ pcInputText: { root: { class: '!w-24 !text-right' } } }" />
+                    <InputNumber v-model="roundingMinutes" :min="1" :max="60" :disabled="!insideShiftOnly" :invalid="!!paidTimeErrors.rounding_minutes" inputClass="!w-24 !text-right" />
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('From') }}</span>
@@ -594,7 +594,7 @@ function savePaidTime() {
             <div class="flex flex-wrap items-end gap-3">
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('Minutes either way') }}</span>
-                    <InputNumber v-model="toleranceMinutes" :min="0" :max="240" :invalid="!!toleranceErrors.tolerance_minutes" :pt="{ pcInputText: { root: { class: '!w-24 !text-right' } } }" />
+                    <InputNumber v-model="toleranceMinutes" :min="0" :max="240" :invalid="!!toleranceErrors.tolerance_minutes" inputClass="!w-24 !text-right" />
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('From') }}</span>
@@ -705,7 +705,7 @@ function savePaidTime() {
             <div class="flex flex-wrap items-end gap-3">
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans('TOIL hours per overtime hour') }}</span>
-                    <InputNumber v-model="toilRatio" :min="0.5" :max="3" :minFractionDigits="1" :maxFractionDigits="2" :disabled="!toil.can_set_ratio" :invalid="!!toilErrors.toil_ratio" :pt="{ pcInputText: { root: { class: '!w-24 !text-right' } } }" />
+                    <InputNumber v-model="toilRatio" :min="0.5" :max="3" :minFractionDigits="1" :maxFractionDigits="2" :disabled="!toil.can_set_ratio" :invalid="!!toilErrors.toil_ratio" inputClass="!w-24 !text-right" />
                 </label>
                 <Button v-if="toil.can_set_ratio" type="tertiary" :label="ctrans('Save ratio')" :loading="processing" :disabled="toilRatio === null || toilRatio === toil.ratio" @click="saveToilRatio">
                     <template #icon><FontAwesomeIcon :icon="['fal', 'check']" class="text-green-600" fixed-width aria-hidden="true" /></template>
@@ -740,7 +740,7 @@ function savePaidTime() {
                     </label>
                     <label class="flex flex-col gap-1">
                         <span class="text-xs text-gray-500">{{ ctrans('Hours') }} <span class="text-red-500">*</span></span>
-                        <InputNumber v-model="toilHours" :min="0.25" :max="100" :minFractionDigits="0" :maxFractionDigits="2" :invalid="!!toilErrors.hours" :pt="{ pcInputText: { root: { class: '!w-20 !text-right' } } }" />
+                        <InputNumber v-model="toilHours" :min="0.25" :max="100" :minFractionDigits="0" :maxFractionDigits="2" :invalid="!!toilErrors.hours" inputClass="!w-20 !text-right" />
                     </label>
                 </div>
                 <label class="flex flex-col gap-1">

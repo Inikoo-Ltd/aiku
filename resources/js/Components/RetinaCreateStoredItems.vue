@@ -18,7 +18,8 @@
   import { faTrashAlt, faExclamationTriangle } from "@far"
   import { faAsterisk } from "@fas"
   import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-  import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+  import InputNumber from "@/Components/Pure/InputNumber.vue"
+  import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
   import LoadingIcon from "./Utils/LoadingIcon.vue"
   import PureInput from "@/Components/Pure/PureInput.vue"
 
@@ -405,7 +406,8 @@
   </template>
 
   <style scoped>
-  :deep(.p-inputtext) {
+  :deep(.p-inputtext),
+  :deep(.app-input-number-input) {
       padding: 0.5rem;
       font-size: 0.875rem;
       border: 1px solid transparent;
@@ -416,19 +418,24 @@
       text-align: center;
   }
 
-  :deep(.p-inputtext:enabled:hover) {
+  :deep(.p-inputtext:enabled:hover),
+  :deep(.app-input-number-input:enabled:hover) {
       border: 1px solid transparent;
       border-bottom: 1px solid rgb(192, 192, 192);
   }
 
-  :deep(.p-inputtext:enabled:focus) {
+  :deep(.p-inputtext:enabled:focus),
+  :deep(.app-input-number-input:enabled:focus) {
       border: 1px solid transparent;
       border-bottom: 1px solid rgb(192, 192, 192);
   }
 
   .units-per-carton :deep(.p-inputtext),
+  .units-per-carton :deep(.app-input-number-input),
   .units-per-carton :deep(.p-inputtext:enabled:hover),
-  .units-per-carton :deep(.p-inputtext:enabled:focus) {
+  .units-per-carton :deep(.app-input-number-input:enabled:hover),
+  .units-per-carton :deep(.p-inputtext:enabled:focus),
+  .units-per-carton :deep(.app-input-number-input:enabled:focus) {
       width: 100%;
       padding: 0.5rem 0.75rem;
       border: 1px solid rgb(209, 213, 219);

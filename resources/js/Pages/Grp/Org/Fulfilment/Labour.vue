@@ -13,8 +13,7 @@ import Select from "primevue/select"
 import MultiSelect from "primevue/multiselect"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
-import type { InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -433,7 +432,6 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
                     :max="9999"
                     :maxFractionDigits="2"
                     fluid
-                    @input="(event: InputNumberInputEvent) => (chargeForm.quantity = typeof event.value === 'number' ? event.value : null)"
                 />
                 <div v-if="chargeForm.errors.quantity" class="mt-1 text-xs text-red-600">{{ chargeForm.errors.quantity }}</div>
             </div>

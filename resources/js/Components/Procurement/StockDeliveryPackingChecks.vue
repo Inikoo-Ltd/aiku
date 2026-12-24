@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { reactive, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Select from "primevue/select"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faWeight, faExclamationTriangle, faPlus } from "@fal"

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -73,7 +73,6 @@ const submit = () => {
 					:min="0"
 					:useGrouping="false"
 					inputClass="!w-20 !text-center"
-					@input="(event: InputNumberInputEvent) => (quantities[type.id] = typeof event.value === 'number' ? event.value : null)"
 				/>
 			</div>
 			<div v-if="errors.length" class="text-xs text-red-500">

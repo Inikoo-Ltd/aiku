@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { Head, Link, router } from "@inertiajs/vue3"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import { ref, computed } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -524,9 +524,7 @@ const prepare = () => {
                                 :min="1"
                                 :maxFractionDigits="0"
                                 :placeholder="ctrans('No limit')"
-                                :class="fieldFocusClass"
-                                :pt="{ pcInputText: { root: { class: '!w-32 !py-1 text-sm' } } }"
-                            />
+                                :class="fieldFocusClass" inputClass="!w-32 !py-1 text-sm" />
                         </label>
 
                         <div class="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">

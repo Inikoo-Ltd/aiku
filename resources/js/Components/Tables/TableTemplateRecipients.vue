@@ -34,7 +34,8 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import MultiselectTagsInfiniteScroll from '@/Components/Forms/Fields/MultiselectTagsInfiniteScroll.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { Button as ButtonPrime, InputNumber, InputText, RadioButton } from 'primevue'
+import { Button as ButtonPrime, InputText, RadioButton } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
@@ -638,7 +639,7 @@ watch(
                     <div v-if="filter.config.options?.amount_range" class="grid grid-cols-2 gap-2 mt-2">
                         <InputNumber :min="0" v-model="filter.value.amount_range.min" placeholder="Minimum amount"
                             mode="currency" currency="GBP" locale="en-GB" class="w-full" inputClass="w-full"
-                            :class="{ 'p-invalid': isAmountRangeInvalid(filter) }"
+                            :invalid="isAmountRangeInvalid(filter)"
                             :max="filter.value.amount_range.max ?? undefined" />
                         <InputNumber v-model="filter.value.amount_range.max" placeholder="Maximum amount"
                             mode="currency" currency="GBP" locale="en-GB" class="w-full" inputClass="w-full"
@@ -847,7 +848,8 @@ watch(
 }
 
 .filter-card :deep(.p-calendar-input),
-.filter-card :deep(.p-inputtext) {
+.filter-card :deep(.p-inputtext),
+.filter-card :deep(.app-input-number-input) {
     width: 100% !important;
 }
 </style>

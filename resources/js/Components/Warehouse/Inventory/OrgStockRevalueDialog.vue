@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -91,7 +91,6 @@ function submit() {
                     :min="0"
                     :class="fieldFocusClass"
                     fluid
-                    @input="(event: InputNumberInputEvent) => (costPerSku = typeof event.value === 'number' ? event.value : null)"
                 />
             </label>
 

@@ -15,7 +15,7 @@ import { set, get } from 'lodash-es'
 library.add(faExclamationCircle, faCheckCircle, faPlus, faMinus, faSpinnerThird, faCopy)
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import { InputNumber } from "primevue"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{

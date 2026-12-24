@@ -9,7 +9,7 @@ import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import AutoComplete from "primevue/autocomplete"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import Checkbox from "primevue/checkbox"
@@ -194,7 +194,7 @@ function send() {
                                 :min="0"
                                 :maxFractionDigits="3"
                                 :placeholder="ctrans('Qty')"
-                                :pt="{ pcInputText: { root: { class: '!w-20 !py-1 !text-sm !text-right' } } }"
+                                inputClass="!w-20 !py-1 !text-sm !text-right"
                                 :aria-label="ctrans('Quantity')" />
 
                             <Select v-model="line.requested_unit" :options="units" optionLabel="label" optionValue="value" class="w-36" :pt="{ label: { class: '!py-1 !text-sm' } }" :aria-label="ctrans('Unit')" />

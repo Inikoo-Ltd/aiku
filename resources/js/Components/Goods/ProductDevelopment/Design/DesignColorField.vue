@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import DesignHexInput from "@/Components/Goods/ProductDevelopment/Design/DesignHexInput.vue"
 import { ctrans } from "@/Composables/useTrans"

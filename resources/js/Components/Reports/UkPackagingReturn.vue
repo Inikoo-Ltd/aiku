@@ -11,7 +11,7 @@ import axios from "axios"
 import Dialog from "primevue/dialog"
 import EprFreezeButton from "@/Components/Reports/EprFreezeButton.vue"
 import Select from "primevue/select"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import InputText from "primevue/inputtext"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
@@ -351,7 +351,7 @@ const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(und
 					</div>
 					<label class="space-y-1">
 						<span class="text-xs text-gray-500">{{ ctrans("Weight") }} <span class="text-red-500">*</span></span>
-						<InputNumber v-model="line.kg" :maxFractionDigits="3" suffix=" kg" class="w-full" :class="fieldFocusClass" :pt="{ pcInputText: { root: { class: '!py-1 !text-xs w-full' } } }" :invalid="!!errors.kg" />
+						<InputNumber v-model="line.kg" :maxFractionDigits="3" suffix=" kg" class="w-full" :class="fieldFocusClass" :invalid="!!errors.kg" inputClass="!py-1 !text-xs w-full" />
 					</label>
 					<label class="space-y-1 col-span-2">
 						<span class="text-xs text-gray-500">{{ ctrans("Notes (e.g. waste transfer note number)") }}</span>

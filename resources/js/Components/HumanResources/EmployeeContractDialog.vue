@@ -3,7 +3,8 @@ import { computed, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import Select from "primevue/select"
 import Textarea from "primevue/textarea"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -245,8 +246,7 @@ watch(
 					showButtons
 					fluid
 					:invalid="!!errors.annual_leave_days"
-					:class="fieldFocusClass"
-					@input="(event: InputNumberInputEvent) => (form.annual_leave_days = typeof event.value === 'number' ? event.value : null)" />
+					:class="fieldFocusClass" />
 				<p v-if="errors.annual_leave_days" class="mt-1 text-sm text-red-500">{{ errors.annual_leave_days }}</p>
 				<p v-else-if="annualLeaveRule?.hint" class="mt-1 text-xs text-gray-500">{{ annualLeaveRule.hint }}</p>
 			</div>

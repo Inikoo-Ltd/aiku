@@ -12,7 +12,7 @@ import { routeType } from "@/types/route"
 import { inject, ref } from "vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { notify } from "@kyvg/vue3-notification"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import FlashNotification from "@/Components/UI/FlashNotification.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
@@ -99,7 +99,7 @@ const isCustom = ref(false)
 
         <div class="grid md:grid-cols-2 gap-y-4 md:gap-y-0 gap-x-8">
             <!-- Section: Current balance -->
-            <dl class="relative isolate bg-indigo-50 border border-indigo-200 rounded shadow px-4 py-5 sm:p-6 overflow-hidden grid items-center">
+            <dl class="relative isolate bg-[var(--app-accent-soft)] border border-[var(--app-accent-muted)] rounded shadow px-4 py-5 sm:p-6 overflow-hidden grid items-center">
                 <div class="-z-10 absolute  top-1/2 -translate-y-1/2 transform-gpu blur-2xl" aria-hidden="true">
                     <div class="aspect-[577/310] w-[36.0625rem] bg-gradient-to-r from-[#ff80b5] to-[#9089fc] opacity-30"
                          style="clip-path: polygon(74.8% 41.9%, 97.2% 73.2%, 100% 34.9%, 92.5% 0.4%, 87.5% 0%, 75% 28.6%, 58.5% 54.6%, 50.1% 56.8%, 46.9% 44%, 48.3% 17.4%, 24.7% 53.9%, 0% 27.9%, 11.9% 74.2%, 24.9% 54.1%, 68.6% 100%, 74.8% 41.9%)" />
@@ -110,7 +110,7 @@ const isCustom = ref(false)
                 </dt>
 
                 <dd class="mt-1 flex items-baseline justify-between md:block lg:flex">
-                    <div class="flex items-baseline text-2xl font-semibold text-indigo-600">
+                    <div class="flex items-baseline text-2xl font-semibold text-[var(--app-accent)]">
                         {{ locale.currencyFormat(currency.code, balance) }}
                     </div>
                 </dd>
@@ -161,25 +161,25 @@ const isCustom = ref(false)
 
                     <div class="flex flex-wrap gap-2 sm:gap-x-4">
                         <button :disabled="isCustom" @click="amount = 20"
-                                :class="amount === 20 ? 'bg-indigo-500 text-white disabled:text-gray-500' : 'bg-white text-gray-500'"
+                                :class="amount === 20 ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] disabled:text-gray-500' : 'bg-white text-gray-500'"
                                 class="h-12 disabled:bg-gray-200 flex-grow w-fit cursor-pointer border border-gray-300 rounded-md flex items-center justify-center px-4 font-bold">
                             {{ locale.currencyFormat(currency.code, 20) }}
                         </button>
 
                         <button :disabled="isCustom" @click="amount = 50"
-                                :class="amount === 50 ? 'bg-indigo-500 text-white disabled:text-gray-500' : 'bg-white text-gray-500'"
+                                :class="amount === 50 ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] disabled:text-gray-500' : 'bg-white text-gray-500'"
                                 class="h-12 disabled:bg-gray-200 flex-grow w-fit cursor-pointer border border-gray-300 rounded-md flex items-center justify-center px-4 font-bold">
                             {{ locale.currencyFormat(currency.code, 50) }}
                         </button>
 
                         <button :disabled="isCustom" @click="amount = 100"
-                                :class="amount === 100 ? 'bg-indigo-500 text-white disabled:text-gray-500' : 'bg-white text-gray-500'"
+                                :class="amount === 100 ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] disabled:text-gray-500' : 'bg-white text-gray-500'"
                                 class="h-12 disabled:bg-gray-200 flex-grow w-fit cursor-pointer border border-gray-300 rounded-md flex items-center justify-center px-4 font-bold">
                             {{ locale.currencyFormat(currency.code, 100) }}
                         </button>
 
                         <button :disabled="isCustom" @click="amount = 200"
-                                :class="amount === 200 ? 'bg-indigo-500 text-white disabled:text-gray-500' : 'bg-white text-gray-500'"
+                                :class="amount === 200 ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] disabled:text-gray-500' : 'bg-white text-gray-500'"
                                 class="h-12 disabled:bg-gray-200 flex-grow w-fit cursor-pointer border border-gray-300 rounded-md flex items-center justify-center px-4 font-bold">
                             {{ locale.currencyFormat(currency.code, 200) }}
                         </button>
@@ -188,7 +188,7 @@ const isCustom = ref(false)
                     </div>
 
                     <div @click="isCustom = !isCustom"
-                         :class="isCustom ? 'bg-indigo-500 text-white' : 'bg-white text-gray-500'"
+                         :class="isCustom ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)]' : 'bg-white text-gray-500'"
                          class="h-12 flex-grow w-fit cursor-pointer border border-gray-300 rounded-md flex items-center justify-center px-4 font-bold">
                         {{ ctrans("Custom amount") }}
                     </div>

@@ -6,7 +6,8 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import RunExpiryInput, { expiryFromMonths, toIsoDate, type PeriodAfterOpeningOption, type RunShelfLife } from "@/Components/Production/RunExpiryInput.vue"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
+import type { InputNumberInputEvent } from "@/Composables/numberInputValue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -270,7 +271,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                 <div v-if="line.artefact.on_board" class="text-xs text-amber-700">{{ line.artefact.on_board === 1 ? ctrans("Already on the board once") : ctrans("Already on the board :count times", { count: String(line.artefact.on_board) }) }}</div>
                                 <div v-if="line.artefact.stock_available" class="text-xs text-amber-700">{{ ctrans(":count SKOs in stock now", { count: useLocaleStore().number(line.artefact.stock_available) }) }}</div>
                             </td>
-                            <td class="pt-1.5"><InputNumber v-model="line.quantity" :min="1" :useGrouping="false" :aria-label="ctrans('SKOs')" :pt="{ root: { class: 'w-24' }, pcInputText: { root: { class: '!w-24 !py-0.5' } } }" /></td>
+                            <td class="pt-1.5"><InputNumber v-model="line.quantity" :min="1" :useGrouping="false" :aria-label="ctrans('SKOs')" class="w-24" inputClass="!w-24 !py-0.5" /></td>
                             <td class="pt-1.5 text-right tabular-nums text-gray-600">{{ units(line) !== null ? useLocaleStore().number(units(line) as number) : "—" }}</td>
                             <td class="pt-1.5 text-right">
                                 <button type="button" class="text-gray-400 hover:text-red-600" :title="ctrans('Remove')" @click="form.lines.splice(index, 1)">
@@ -324,7 +325,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                     </div>
                                     <div v-for="(source, sourceIndex) in line.repack_sources" :key="sourceIndex" class="mt-1 flex items-center gap-2">
                                         <Select v-model="source.org_stock_id" @change="source.quantity = 1" :options="sourceOptions(line, source)" optionLabel="label" optionValue="value" filter showClear :placeholder="ctrans('Nothing: made from the recipe')" :pt="{ root: { class: 'min-w-0 flex-1 !py-0.5 !text-xs' } }" />
-                                        <InputNumber v-if="source.org_stock_id" v-model="source.quantity" @input="(event: InputNumberInputEvent) => (source.quantity = typeof event.value === 'number' ? event.value : 0)" :min="0.001" :max="1000" :maxFractionDigits="3" :useGrouping="false" :aria-label="ctrans('Pieces of it for each piece made')" :title="ctrans('Pieces of it for each piece made')" :pt="{ root: { class: 'w-16' }, pcInputText: { root: { class: '!w-16 !py-0.5 !text-xs' } } }" />
+                                        <InputNumber v-if="source.org_stock_id" v-model="source.quantity" @input="(event: InputNumberInputEvent) => (source.quantity = typeof event.value === 'number' ? event.value : 0)" :min="0.001" :max="1000" :maxFractionDigits="3" :useGrouping="false" :aria-label="ctrans('Pieces of it for each piece made')" :title="ctrans('Pieces of it for each piece made')" class="w-16" inputClass="!w-16 !py-0.5 !text-xs" />
                                         <button v-if="line.repack_sources.length > 1" type="button" class="text-gray-400 hover:text-red-600" :title="ctrans('Remove')" @click="line.repack_sources.splice(sourceIndex, 1)">
                                             <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />
                                         </button>

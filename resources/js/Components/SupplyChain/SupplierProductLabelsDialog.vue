@@ -11,7 +11,7 @@ import axios from "axios"
 import { useLocalStorage } from "@vueuse/core"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from "primevue/checkbox"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -49,7 +49,6 @@ const props = withDefaults(defineProps<{
 const visible = defineModel<boolean>("visible", { default: false })
 
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
-const fullWidthPt = { pcInputText: { root: { class: "!w-full" } } }
 
 const layout: any = inject("layout", {})
 const lastUsed = useLocalStorage<{
@@ -187,7 +186,7 @@ const printLabels = () => {
 				</label>
 				<label class="block">
 					<span class="text-xs font-semibold text-gray-600">{{ ctrans("Copies per product") }}</span>
-					<InputNumber v-model="copies" :min="1" :max="plan.max_copies" showButtons class="mt-1 w-full" :class="fieldFocusClass" :pt="fullWidthPt" />
+					<InputNumber v-model="copies" :min="1" :max="plan.max_copies" showButtons class="mt-1 w-full" :class="fieldFocusClass" inputClass="!w-full" />
 				</label>
 			</div>
 

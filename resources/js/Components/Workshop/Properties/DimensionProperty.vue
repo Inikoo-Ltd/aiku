@@ -7,7 +7,8 @@ import { faLink, faUnlink } from "@fal"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { get, set } from 'lodash-es'
-import { InputNumber, Slider } from 'primevue'
+import { Slider } from 'primevue'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import PureInputNumber from '@/Components/Pure/PureInputNumber.vue'
 
 library.add(faBorderTop, faBorderLeft, faBorderBottom, faBorderRight, faBorderOuter, faLink, faUnlink, faArrowsAltV, faArrowsH)
