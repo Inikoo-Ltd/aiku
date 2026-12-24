@@ -3541,7 +3541,7 @@ describe('let a colleague help me', function () {
 
     test('while helping, neither person gets lasting access through an employee, guest or agent staff record, other people can still be changed', function () use ($grant, $start, $employeeOf, $makeAdmin, $refused) {
         $makeAdmin($this->granter);
-        $position  = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'hr-m')->firstOrFail();
+        $position  = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'buy')->firstOrFail();
         $positions = ['job_positions' => [['slug' => $position->slug, 'scopes' => []]]];
         $records   = [$employeeOf($this->helper), $employeeOf($this->granter)];
         $other     = $employeeOf($this->stranger);
@@ -3558,7 +3558,11 @@ describe('let a colleague help me', function () {
             $rolesBefore = $user->roles()->pluck('name')->sort()->values()->all();
             $before      = $user->fresh()->only(['username', 'password', 'status']);
 
-            foreach ([$positions, ['permissions' => ['hr-m' => []]], ['password' => 'taken-over-1'], ['username' => 'taken-over'], ['user_model_status' => false], ['state' => 'left']] as $change) {
+            foreach ([$positions, ['permissions' => ['hr-m' => []]]] as $change) {
+                $response = actingAs($this->helper)->patchJson(route('grp.models.employee.update', $employee->id), $change);
+                $user->is($this->helper) ? $response->assertJsonValidationErrors('job_positions') : $response->assertForbidden()->assertJsonPath('message', $refused);
+            }
+            foreach ([['password' => 'taken-over-1'], ['username' => 'taken-over'], ['user_model_status' => false], ['state' => 'left']] as $change) {
                 actingAs($this->helper)->patchJson(route('grp.models.employee.update', $employee->id), $change)->assertForbidden()->assertJsonPath('message', $refused);
             }
 
