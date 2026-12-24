@@ -67,9 +67,6 @@ use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransactionChargeAmount;
 use App\Actions\Ordering\Transaction\UpdateTransactionDiscretionaryDiscount;
-use App\Actions\Ordering\Transaction\UpdateTransactionUnits;
-use App\Actions\Retina\Dropshipping\Orders\DeleteOrderAddressCollection;
-use App\Actions\Retina\Dropshipping\Orders\StoreOrderAddressCollection;
 use Illuminate\Support\Facades\Route;
 use App\Actions\Chat\ChatSession\StartCustomerEmailChat;
 use App\Actions\Ordering\Order\UpdateState\UpdateOrderDiscretionaryDiscount;
@@ -80,7 +77,6 @@ Route::name('transaction.')->prefix('transaction/{transaction:id}')->middleware(
     Route::delete('', DeleteTransaction::class)->name('delete');
     Route::patch('', UpdateTransaction::class)->name('update')->withTrashed();
     Route::patch('update-quantity-ordered', UpdateTransactionProductQuantityOrdered::class)->name('update_quantity_ordered');
-    Route::patch('units', UpdateTransactionUnits::class)->name('update_units');
     Route::patch('update-discretionary-discount', UpdateTransactionDiscretionaryDiscount::class)->name('update_discretionary_discount');
     Route::patch('remove-discount', RemoveTransactionDiscount::class)->name('remove_discount');
     Route::patch('update-charge-amount', UpdateTransactionChargeAmount::class)->name('update_charge_amount');
@@ -123,9 +119,6 @@ Route::name('order.')->prefix('order/{order:id}')->middleware([EnsureNotHandledI
     Route::patch('remove-discount', RemoveOrderDiscount::class)->name('discount.removal');
     Route::post('add-voucher', AddVoucherToOrder::class)->name('add_voucher');
     Route::post('remove-voucher', RemoveVoucherFromOrder::class)->name('remove_voucher');
-
-    Route::post('add-collection', StoreOrderAddressCollection::class)->name('basket.collection.store');
-    Route::delete('delete-collection', DeleteOrderAddressCollection::class)->name('basket.collection.delete');
 
     Route::post('export-proof', AttachOrderExportProof::class)->name('export_proof.attach');
 

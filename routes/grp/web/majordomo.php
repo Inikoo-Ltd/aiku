@@ -7,19 +7,15 @@
  */
 
 use App\Actions\Helpers\Redirects\RedirectAgentLink;
-use App\Actions\Helpers\Redirects\RedirectAgentSupplierPurchaseOrderLink;
 use App\Actions\Helpers\Redirects\RedirectAssetLink;
 use App\Actions\Helpers\Redirects\RedirectCollectionLink;
 use App\Actions\Helpers\Redirects\RedirectCollectionsInProductCategoryLink;
-use App\Actions\Helpers\Redirects\RedirectCustomersInShopFromDashboard;
 use App\Actions\Helpers\Redirects\RedirectDeletedInvoicesInShopLink;
 use App\Actions\Helpers\Redirects\RedirectDeliveryNotesLink;
 use App\Actions\Helpers\Redirects\RedirectEmployeeLink;
 use App\Actions\Helpers\Redirects\RedirectInvoiceInAccounting;
 use App\Actions\Helpers\Redirects\RedirectInvoicesInCustomerLink;
-use App\Actions\Helpers\Redirects\RedirectInvoicesInShopFromDashboard;
 use App\Actions\Helpers\Redirects\RedirectInvoicesInShopLink;
-use App\Actions\Helpers\Redirects\RedirectMailshotWorkshopLink;
 use App\Actions\Helpers\Redirects\RedirectMasterCollectionLink;
 use App\Actions\Helpers\Redirects\RedirectMasterProductCategoryLink;
 use App\Actions\Helpers\Redirects\RedirectMasterProductLink;
@@ -84,7 +80,6 @@ Route::get('redirect-supplier-product/{supplierProduct:id}', RedirectSupplierPro
 Route::get('redirect-purchase-order/{purchaseOrder:id}', RedirectPurchaseOrderLink::class)->name('redirect_purchase_order');
 Route::get('redirect-stock-delivery/{stockDelivery:id}', RedirectStockDeliveryLink::class)->name('redirect_stock_delivery');
 Route::get('redirect-agent/{agent:id}', RedirectAgentLink::class)->name('redirect_agent');
-Route::get('redirect-agent-supplier-purchase-order/{agentSupplierPurchaseOrder:id}', RedirectAgentSupplierPurchaseOrderLink::class)->name('redirect_agent_supplier_purchase_order');
 Route::get('redirect-prospect/{prospect:id}', RedirectProspectLink::class)->name('redirect_prospect');
 Route::get('redirect-charge/{charge:id}', RedirectChargeLink::class)->name('redirect_charge');
 Route::get('redirect-service/{service:id}', RedirectServiceLink::class)->name('redirect_service');
@@ -101,8 +96,6 @@ Route::get('redirect-whatsapp-message/{metaChatMessage:id}', RedirectMetaChatMes
 Route::get('redirect-org-stock/{orgStock:id}/to-products-index', [RedirectOrgStockLink::class, 'toProductsIndex'])->name('redirect_org_stock.to_products_index');
 
 
-Route::get('redirect-invoices-from-dashboard/{shop:id}', RedirectInvoicesInShopFromDashboard::class)->name('redirect_invoices_from_dashboard');
-Route::get('redirect-customers-from-dashboard/{shop:id}', RedirectCustomersInShopFromDashboard::class)->name('redirect_customers_from_dashboard');
 Route::get('redirect-shops-from-dashboard/{shop:id}', RedirectShopInShopFromDashboard::class)->name('redirect_shops_from_dashboard');
 
 Route::get('redirect-portfolio-item/{portfolio:id}', RedirectPortfolioItemLink::class)->name('redirect_portfolio_item');
@@ -125,8 +118,6 @@ Route::get('redirect-outbox-workshop/{outbox:id}', RedirectOutboxWorkShopLink::c
 
 Route::get('redirect-order/{order:id}', RedirectOrder::class)->name('redirect_order');
 
-
-Route::get('redirect-mailshot-workshop/{mailshot:id}', RedirectMailshotWorkshopLink::class)->name('redirect_mailshot_workshop');
 
 Route::get('redirect-pallet-delivery/{palletDelivery:id}', RedirectPalletDelivery::class)->name('redirect_pallet_delivery');
 Route::get('redirect-stored-item-audit/{storedItemAudit:id}', RedirectStoredItemAudit::class)->name('redirect_stored_item_audit');

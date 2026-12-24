@@ -51,7 +51,6 @@ use App\Actions\Catalogue\Collection\Json\GetWebpagesInCollection;
 use App\Actions\Catalogue\Product\Json\GetAllTradeUnitsInProduct;
 use App\Actions\Catalogue\Product\Json\GetExternalProductTradeUnits;
 use App\Actions\Catalogue\Product\Json\GetLastOrderedProducts;
-use App\Actions\Catalogue\Product\Json\GetOrderCharges;
 use App\Actions\Catalogue\Product\Json\GetOrderProducts;
 use App\Actions\Catalogue\Product\Json\GetOrderProductsForModification;
 use App\Actions\Ordering\Order\Json\GetOrderServices;
@@ -208,7 +207,6 @@ use App\Actions\Web\Webpage\Json\GetBlogAuthors;
 use App\Actions\Web\Webpage\Json\GetBlogWebpages;
 use App\Actions\Web\Webpage\Json\GetWebpageSnapshotsComparison;
 use App\Actions\Web\Webpage\Json\GetBlogProductCarouselPreview;
-use App\Actions\Web\Webpage\Json\GetWebpagesForCollection;
 use App\Actions\Web\Webpage\UI\GetWebpagesForWorkshopSelect;
 use App\Actions\Web\Website\GetWebsiteCloudflareUniqueVisitors;
 use App\Actions\Web\Website\Analytics\GetLiveVisitorTrail;
@@ -273,7 +271,6 @@ Route::get('shop/{shop:id}/voucher-customer-list-preview', GetVoucherCustomerLis
 
 Route::get('shop/{shop}/department-and-sub-departments', GetDepartmentAndSubDepartments::class)->name('shop.department_and_sub_departments');
 
-Route::get('shop/{shop}/collection/{collection}/webpages-for-collection', GetWebpagesForCollection::class)->name('shop.collection.webpages');
 Route::get('shop/{shop}/website/{website}/blog-webpages', GetBlogWebpages::class)->name('shop.website.blog_webpages');
 Route::get('shop/{shop}/blog-authors', GetBlogAuthors::class)->name('shop.blog_authors');
 Route::get('shop/{shop:id}/families', GetFamiliesInShop::class)->name('shop.families');
@@ -325,7 +322,6 @@ Route::get('delivery-recent-uploads/{palletDelivery:id}', IndexRecentPalletDeliv
 Route::get('order-transaction-recent-uploads/{order:id}', IndexRecentOrderTransactionUploads::class)->name('order.transaction.recent_uploads');
 
 Route::get('order/{order:id}/products', GetOrderProducts::class)->name('order.products');
-Route::get('order/{order:id}/charges', GetOrderCharges::class)->name('order.charges');
 Route::get('order/{order:id}/services', GetOrderServices::class)->name('order.services');
 Route::get('order/{order:id}/products-for-modify', GetOrderProductsForModification::class)->name('order.products_for_modify');
 Route::get('organisation/{organisation}/shippers', GetShippers::class)->name('shippers.index');

@@ -76,12 +76,6 @@ class StoreModelHasContent extends OrgAction
         return $this->handle($product, $this->validatedData);
     }
 
-    public function inProductCategory(ProductCategory $productCategory, ActionRequest $request): ModelHasContent
-    {
-        $this->initialisationFromShop($productCategory->shop, $request);
-        return $this->handle($productCategory, $this->validatedData);
-    }
-
     public function jsonResponse(ModelHasContent $modelHasContent)
     {
         return ModelHasContentsResource::make($modelHasContent);
