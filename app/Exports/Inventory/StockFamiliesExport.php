@@ -35,7 +35,7 @@ class StockFamiliesExport implements FromQuery, WithMapping, ShouldAutoSize, Wit
     {
         return [
             $row->id,
-            $row->slug,
+            $row->code,
             $row->state->value,
             $row->name,
             $row->created_at
@@ -46,8 +46,8 @@ class StockFamiliesExport implements FromQuery, WithMapping, ShouldAutoSize, Wit
     {
         return [
             '#',
-            'Slug',
-            'Value',
+            'Code',
+            'Status',
             'Name',
             'Created At'
         ];

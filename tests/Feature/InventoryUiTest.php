@@ -888,13 +888,15 @@ test('stock families export has the families of the organisation in inventory an
 
     $csv = get(route('grp.org.warehouses.show.inventory.org_stock_families.export', [$this->organisation->slug, createWarehouse()->slug, 'type' => 'csv']))->assertOk()->getFile()->getContent();
 
-    expect($csv)->toContain('"'.$stockFamily->slug.'"')
-        ->not->toContain('"'.$otherStockFamily->slug.'"');
+    expect($csv)->toContain('"#","Code","Status","Name","Created At"')
+        ->toContain('"'.$stockFamily->code.'"')
+        ->not->toContain('"'.$stockFamily->slug.'"')
+        ->not->toContain('"'.$otherStockFamily->code.'"');
 
     $groupCsv = get(route('grp.goods.stock-families.export', ['type' => 'csv']))->assertOk()->getFile()->getContent();
 
-    expect($groupCsv)->toContain('"'.$stockFamily->slug.'"')
-        ->toContain('"'.$otherStockFamily->slug.'"');
+    expect($groupCsv)->toContain('"'.$stockFamily->code.'"')
+        ->toContain('"'.$otherStockFamily->code.'"');
 });
 
 test('inventory pages and exports only open records of the organisation of the warehouse in the address', function () {
