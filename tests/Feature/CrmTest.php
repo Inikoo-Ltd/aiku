@@ -5253,3 +5253,125 @@ test('the google ads connect link carries a state only aiku can issue', function
         ->and($userId)->not->toBeNull()
         ->and(auth()->id())->toBe($userId);
 });
+
+test('customers won back and new customers are counted per month and the month is locked', function () {
+    $refresh  = \App\Actions\CRM\WonBackCustomer\RefreshWonBackCustomers::make();
+    $timezone = $this->organisation->timezone->name;
+    $customer = fn (array $data = []) => tap(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()), fn (Customer $customer) => $customer->updateQuietly(['is_staff' => false, ...$data]));
+    $order    = function (Customer $customer, string $at, float $net, string $state = 'dispatched') use ($timezone): int {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, ['reference' => 'WB'.\Illuminate\Support\Str::random(10)]);
+        DB::table('orders')->where('id', $order->id)->update(['submitted_at' => \Illuminate\Support\Carbon::parse($at, $timezone)->utc(), 'state' => $state, 'org_net_amount' => $net]);
+
+        return $order->id;
+    };
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2031-05-20 12:00', $timezone));
+
+    $wonBack = $customer();
+    $order($wonBack, '2030-11-10 10:00', 20);
+    $order($wonBack, '2031-04-01 10:00', 300, 'cancelled');
+    $counted = $order($wonBack, '2031-05-09 10:00', 150);
+    $order($wonBack, '2031-05-11 10:00', 400);
+
+    $tooSoon = $customer();
+    $order($tooSoon, '2030-11-11 10:00', 200);
+    $order($tooSoon, '2031-05-09 10:00', 200);
+
+    $small = $customer();
+    $order($small, '2030-01-01 10:00', 200);
+    $order($small, '2031-05-09 10:00', 149.99);
+
+    $staff = $customer(['is_staff' => true]);
+    $order($staff, '2030-01-01 10:00', 200);
+    $order($staff, '2031-05-09 10:00', 200);
+
+    $new = $customer();
+    $order($new, '2031-05-01 00:30', 200);
+
+    $previousMonth = $customer();
+    $order($previousMonth, '2031-04-30 23:30', 200);
+
+    $moved = $customer(['email' => 'moved-shopper@example.com']);
+    $order($moved, '2031-04-15 10:00', 200);
+    $movedTo = $customer();
+    DB::table('customers')->where('id', $movedTo->id)->update(['email' => 'Moved-Shopper@example.com']);
+    $order($movedTo, '2031-05-09 10:00', 200);
+
+    $refresh->handle($this->organisation, \Illuminate\Support\Carbon::parse('2031-05-01'));
+
+    $month = \App\Models\CRM\WonBackCustomerMonth::where('shop_id', $this->shop->id)->where('month', '2031-05-01')->sole();
+    expect($month->customers()->where('is_new', false)->pluck('order_id')->all())->toBe([$counted])
+        ->and($month->customers()->where('is_new', false)->sole()->days_since_previous)->toBe(180)
+        ->and($month->customers()->where('is_new', true)->pluck('customer_id')->all())->toBe([$new->id])
+        ->and([$month->number_won_back, $month->number_new, $month->locked_at])->toBe([1, 1, null]);
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2031-06-03 23:59', $timezone));
+    $refresh->handle($this->organisation, \Illuminate\Support\Carbon::parse('2031-05-01'));
+    expect($month->refresh()->locked_at)->toBeNull();
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2031-06-04 00:01', $timezone));
+    $refresh->handle($this->organisation, \Illuminate\Support\Carbon::parse('2031-05-01'));
+    expect($month->refresh()->locked_at)->not->toBeNull();
+
+    DB::table('orders')->where('id', $counted)->update(['state' => 'cancelled']);
+    $refresh->handle($this->organisation, \Illuminate\Support\Carbon::parse('2031-05-01'));
+    expect($month->refresh()->number_won_back)->toBe(1)
+        ->and($month->customers()->where('is_new', false)->pluck('order_id')->all())->toBe([$counted]);
+
+    DB::table('orders')->where('customer_id', $wonBack->id)->where('org_net_amount', 400)->update(['state' => 'cancelled']);
+    $order($wonBack, '2031-06-02 10:00', 500);
+    DB::table('orders')->where('customer_id', $new->id)->update(['submitted_at' => \Illuminate\Support\Carbon::parse('2031-06-02 10:00', $timezone)->utc()]);
+    $lateReturn = $customer();
+    $order($lateReturn, '2030-01-01 10:00', 200);
+    $order($lateReturn, '2031-06-02 10:00', 200);
+    $refresh->handle($this->organisation, \Illuminate\Support\Carbon::parse('2031-05-01'));
+    $june = \App\Models\CRM\WonBackCustomerMonth::where('shop_id', $this->shop->id)->where('month', '2031-06-01')->sole();
+    expect($june->customers()->whereIn('customer_id', [$wonBack->id, $new->id, $lateReturn->id])->pluck('customer_id')->all())->toBe([$lateReturn->id]);
+
+    $parameters = [$this->organisation->slug, $this->shop->slug];
+    $this->withoutVite();
+    $this->get(route('grp.org.shops.show.dashboard.customers_won_back', [...$parameters, 'month' => '2031-05']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Reports/WonBackCustomers')
+            ->where('selectedMonth', '2031-05')
+            ->where('months', fn ($months) => collect($months)->firstWhere('month', '2031-05')['is_locked'] === true)
+            ->has('data.data', 1)
+            ->where('data.data.0.days_since_previous', 180));
+    $this->get(route('grp.org.reports.customers-won-back', [$this->organisation->slug, 'year' => 2031]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Org/Reports/WonBackCustomersReport')
+            ->where('data.data', fn ($shops) => (int) collect($shops)->firstWhere('slug', $this->shop->slug)['month_5'] === 1));
+
+    DB::table('shops')->where('id', $this->shop->id)->update(['state' => 'closed']);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2031-07-04 00:01', $timezone));
+    $refresh->handle($this->organisation, \Illuminate\Support\Carbon::parse('2031-05-01'));
+    expect($june->refresh()->locked_at)->not->toBeNull();
+    DB::table('shops')->where('id', $this->shop->id)->update(['state' => 'open']);
+
+    $outsider = new class () extends \App\Models\SysAdmin\User {
+        public bool $seesShop = false;
+
+        public function canSeeShop(\App\Models\Catalogue\Shop $shop): bool
+        {
+            return $this->seesShop;
+        }
+
+        public function authTo(string|array $permission): bool
+        {
+            return false;
+        }
+    };
+    $page    = \App\Actions\CRM\WonBackCustomer\UI\IndexWonBackCustomers::make();
+    $request = \Lorisleiva\Actions\ActionRequest::create('/');
+    $request->setUserResolver(fn () => $outsider);
+    (function () use ($request, $outsider) {
+        $this->shop         = \App\Models\Catalogue\Shop::first();
+        $this->organisation = $this->shop->organisation;
+        expect($this->authorize($request))->toBeFalse();
+        $outsider->seesShop = true;
+        expect($this->authorize($request))->toBeTrue()
+            ->and($this->canSeeCustomers($request))->toBeFalse();
+    })->call($page);
+
+    $this->travelBack();
+});

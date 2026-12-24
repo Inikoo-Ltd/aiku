@@ -92,6 +92,16 @@ class GetShopNavigation
                             "parameters" => [$shop->organisation->slug, $shop->slug],
                         ],
                     ],
+                    !in_array($shop->type, [ShopTypeEnum::FULFILMENT, ShopTypeEnum::DIGITAL_AGENCY], true) ? [
+                        "label"   => __("Won back"),
+                        "tooltip" => __("Customers won back"),
+                        "icon"    => ["fal", "fa-user-check"],
+                        "root"    => "grp.org.shops.show.dashboard.customers_won_back",
+                        "route"   => [
+                            "name"       => "grp.org.shops.show.dashboard.customers_won_back",
+                            "parameters" => [$shop->organisation->slug, $shop->slug],
+                        ],
+                    ] : null,
                     [
                         "label"   => __("Changelogs"),
                         "tooltip" => __("Changelogs"),

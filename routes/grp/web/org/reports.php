@@ -21,6 +21,7 @@ use App\Actions\Accounting\Reports\MontanaInvoices\ExportMontanaInvoices;
 use App\Actions\Accounting\Reports\MontanaInvoices\UI\IndexMontanaInvoicesReport;
 use App\Actions\Accounting\Reports\SageInvoices\ExportSageInvoices;
 use App\Actions\Accounting\Reports\SageInvoices\UI\IndexSageInvoicesReport;
+use App\Actions\CRM\WonBackCustomer\UI\IndexWonBackCustomersReport;
 use App\Actions\Dispatching\Reports\IndexPackerPerformanceReport;
 use App\Actions\Dispatching\Reports\IndexPickerPerformanceReport;
 use App\Actions\Dispatching\Reports\IndexShipmentDeliveryTypeReport;
@@ -74,6 +75,8 @@ Route::get('/uk-manufacturing-survey/export', ExportUkManufacturingSurvey::class
 
 Route::get('/customer-credit', IndexCustomerCredit::class)->name('customer-credit');
 Route::get('/customer-credit/export', ExportCustomerCredit::class)->name('customer-credit.export');
+
+Route::get('/customers-won-back', IndexWonBackCustomersReport::class)->name('customers-won-back');
 
 Route::get('/cogs', IndexCostOfGoodsSoldReport::class)->name('cogs');
 Route::get('/cogs/export', ExportCostOfGoodsSold::class)->name('cogs.export');
