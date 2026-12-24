@@ -95,7 +95,7 @@ class IndexSupplierPlanReviews extends OrgAction
                 ->column(key: 'code', label: __('Supplier'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'name', label: __('Name'), sortable: true, searchable: true)
                 ->column(key: 'state', label: __('Status'), canBeHidden: false)
-                ->column(key: 'requested_at', label: __('Asked'), canBeHidden: false, sortable: true)
+                ->column(key: 'requested_at', label: __('Asked on'), canBeHidden: false, sortable: true)
                 ->column(key: 'respond_by', label: __('Answer by'), sortable: true)
                 ->column(key: 'buyer', label: __('Buyer'))
                 ->column(key: 'published_at', label: __('Last published'), sortable: true)

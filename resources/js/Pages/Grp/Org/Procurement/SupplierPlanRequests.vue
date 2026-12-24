@@ -58,7 +58,7 @@ const stateClass: Record<Row["state"], string> = {
 		<FontAwesomeIcon icon="fal fa-info-circle" class="mt-0.5 shrink-0 text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 		<div class="space-y-1">
 			<p class="font-medium text-gray-800">{{ ctrans("Suppliers asking our buyer to review their plan for next orders") }}</p>
-			<p>{{ ctrans("Click Review to check the system estimate of each product, accept or change it, and publish the answer the supplier sees on its page. Publishing never creates a purchase order.") }}</p>
+			<p>{{ ctrans("Click Review plan to check the system estimate of each product, accept or change it, and publish the answer the supplier sees on its page. Publishing never creates a purchase order.") }}</p>
 		</div>
 	</div>
 	<Table :resource="data">
@@ -86,7 +86,7 @@ const stateClass: Record<Row["state"], string> = {
 		</template>
 		<template #cell(action)="{ item }: { item: Row }">
 			<Link :href="route(item.route.name, item.route.parameters)">
-				<Button type="tertiary" size="xs" :label="item.state === 'awaiting_review' ? ctrans('Review') : ctrans('Open')" data-track="action:supplier_plan_review_open">
+				<Button type="tertiary" size="xs" :label="item.state === 'awaiting_review' ? ctrans('Review plan') : ctrans('View')" data-track="action:supplier_plan_review_open">
 					<template #icon><FontAwesomeIcon icon="fal fa-calendar-check" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
 				</Button>
 			</Link>

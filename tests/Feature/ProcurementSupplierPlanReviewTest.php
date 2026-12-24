@@ -13,6 +13,7 @@ use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Actions\Procurement\SupplierPlanReview\GetSupplierPlanReviews;
 use App\Actions\Procurement\SupplierPlanReview\StoreSupplierPlanVersion;
+use App\Actions\SupplyChain\SupplierAgreement\AcceptSupplierAgreement;
 use App\Actions\SupplyChain\SupplierShareLink\RequestSupplierPortalPlanReview;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\UI\GetSupplierPortalDetails;
@@ -27,8 +28,12 @@ use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\SupplierPlanReview;
 use App\Models\Procurement\SupplierPlanVersion;
 use App\Models\SupplyChain\SupplierShareLink;
+use App\Models\SupplyChain\SupplierAgreementVersion;
+use App\Models\SupplyChain\SupplierPortalContact;
 use App\Models\SysAdmin\Guest;
+use App\Notifications\SupplierPlanReviewedNotification;
 use App\Notifications\SupplierPlanReviewNotification;
+use Illuminate\Notifications\AnonymousNotifiable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -213,4 +218,39 @@ test('INI-277 the supplier page lists the buyer and the purchasing contacts set 
 
     $contacts = GetSupplierPortalDetails::make()->purchasingContacts($orgSupplier->supplier)->pluck('user_id')->sort()->values()->all();
     expect($contacts)->toBe(collect([$this->adminGuest->getUser()->id, $colleague->id])->sort()->values()->all());
+});
+
+test('INI-277 the supplier reads the answer in the language it accepted our agreement in, else in the one of its country, never in the language of the buyer who published', function () {
+    [$orgSupplier] = planReviewFixture($this);
+    $supplier      = $orgSupplier->supplier;
+    $supplier->address->updateQuietly(['country_code' => 'ID']);
+    SupplierPortalContact::where('supplier_id', $supplier->id)->delete();
+    SupplierPortalContact::create(['group_id' => $supplier->group_id, 'supplier_id' => $supplier->id, 'email' => 'supplier@example.com']);
+    Notification::fake();
+
+    app()->setLocale('sk');
+    StoreSupplierPlanVersion::make()->action($orgSupplier, ['decision' => 'reviewed', 'publish' => true], $this->adminGuest->getUser());
+
+    Notification::assertSentTo(
+        new AnonymousNotifiable(),
+        SupplierPlanReviewedNotification::class,
+        fn (SupplierPlanReviewedNotification $notification) => $notification->locale === 'id' && str_contains($notification->title, 'telah meninjau rencana')
+    );
+    expect(app()->getLocale())->toBe('sk');
+
+    foreach (['id' => 2, 'en' => 1] as $locale => $daysAgo) {
+        $agreement = SupplierAgreementVersion::create(['group_id' => $supplier->group_id, 'version' => 280 - $daysAgo, 'title' => 'Agreement', 'body' => 'Text', 'state' => 'draft']);
+        $this->travel(-$daysAgo)->days();
+        AcceptSupplierAgreement::make()->handle($supplier, $agreement, ['supplier_legal_name' => 'Supplier', 'authorised_person' => 'Person', 'position' => 'Owner', 'locale' => $locale]);
+        $this->travelBack();
+    }
+    Notification::fake();
+    StoreSupplierPlanVersion::make()->action($orgSupplier, ['decision' => 'deferred', 'supplier_message' => 'Later', 'publish' => true], $this->adminGuest->getUser());
+
+    Notification::assertSentTo(
+        new AnonymousNotifiable(),
+        SupplierPlanReviewedNotification::class,
+        fn (SupplierPlanReviewedNotification $notification) => $notification->locale === 'en' && str_contains($notification->title, 'deferred its review of your plan for next orders')
+    );
+    app()->setLocale('en');
 });
