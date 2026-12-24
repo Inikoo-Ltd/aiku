@@ -17,19 +17,18 @@ import VOpsIcon from "./VOpsIcon.vue"
 
 interface RailItem {
     label: string
-    short: string
     section: Section
     icon: IconDefinition
     activeIcon: IconDefinition
 }
 
 const items: RailItem[] = [
-    { label: phrase("Home"), short: phrase("Home"), section: "home", icon: faHomeAlt, activeIcon: faHomeAltSolid },
-    { label: phrase("V·Ops"), short: phrase("V·Ops"), section: "ops", icon: faShoppingCart, activeIcon: faShoppingCartSolid },
-    { label: phrase("Verbs"), short: phrase("Verbs"), section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
-    { label: phrase("V·Desks"), short: phrase("Desks"), section: "desks", icon: faHashtag, activeIcon: faHashtagSolid },
-    { label: phrase("Activity"), short: phrase("Activity"), section: "activity", icon: faBell, activeIcon: faBellSolid },
-    { label: phrase("Calls"), short: phrase("Calls"), section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
+    { label: phrase("Home"), section: "home", icon: faHomeAlt, activeIcon: faHomeAltSolid },
+    { label: phrase("V·Ops"), section: "ops", icon: faShoppingCart, activeIcon: faShoppingCartSolid },
+    { label: phrase("Verbs"), section: "verbs", icon: faComments, activeIcon: faCommentsSolid },
+    { label: phrase("V·Desks"), section: "desks", icon: faHashtag, activeIcon: faHashtagSolid },
+    { label: phrase("Activity"), section: "activity", icon: faBell, activeIcon: faBellSolid },
+    { label: phrase("Calls"), section: "calls", icon: faPhone, activeIcon: faPhoneSolid },
 ]
 
 const isAlertsOpen = computed(() => verba.section === "alerts")
@@ -127,28 +126,26 @@ function choose(action: () => unknown) {
             type="button"
             class="rail-item"
             :class="{ active: item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) }"
-            :title="t(item.label)"
             :aria-label="t(item.label)"
             @click="verba.section = item.section"
             @contextmenu.prevent="openSectionMenu(item, $event)"
         >
             <span class="rail-icon"><VOpsIcon v-if="item.section === 'ops'" :solid="verba.section === 'ops'" /><Icon v-else :icon="item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) ? item.activeIcon : item.icon" /></span>
-            <span>{{ t(item.short) }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
             <span v-else-if="item.section === 'desks' && hasUnreadDesks" class="alert-dot quiet" aria-hidden="true" />
+            <span class="rail-tip" aria-hidden="true">{{ t(item.label) }}</span>
         </button>
         <button
             v-if="alertsFeed"
             type="button"
             class="rail-item"
             :class="{ active: isAlertsOpen }"
-            :title="hasUnreadAlerts ? t('Alerts: something needs a look') : t('Alerts')"
             :aria-label="t('Alerts')"
             @click="openAlerts"
         >
             <span class="rail-icon"><Icon :icon="isAlertsOpen ? faSirenSolid : faSiren" /></span>
-            <span>{{ t("Alerts") }}</span>
             <span v-if="hasUnreadAlerts" class="alert-dot" aria-hidden="true" />
+            <span class="rail-tip" aria-hidden="true">{{ hasUnreadAlerts ? t("Alerts: something needs a look") : t("Alerts") }}</span>
         </button>
         <span class="spacer" />
         <button type="button" class="mode-toggle" :class="colourMode" :title="colourMode === 'dark' ? t('Light mode') : t('Dark mode')" :aria-label="colourMode === 'dark' ? t('Light mode') : t('Dark mode')" @click="setColourMode(colourMode === 'dark' ? 'light' : 'dark')">
@@ -156,7 +153,7 @@ function choose(action: () => unknown) {
             <Icon :icon="faMoon" class="mode-icon moon" />
         </button>
         <button ref="meButton" type="button" class="me" :aria-expanded="isMenuOpen" :aria-label="t('You: :name', { name: session.user?.name ?? '' })" @click="openMeMenu">
-            <PersonAvatar :name="session.user?.name ?? ''" :url="avatarUrlOf(session.user?.id)" :colour-id="session.user?.id ?? 0" :size="36" />
+            <PersonAvatar :name="session.user?.name ?? ''" :url="avatarUrlOf(session.user?.id)" :colour-id="session.user?.id ?? 0" :size="24" :radius="6" />
             <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
         </button>
         <FloatingLayer v-if="sectionMenu" :point="sectionMenu.point" @close="sectionMenu = null">
@@ -198,33 +195,29 @@ function choose(action: () => unknown) {
 
 <style scoped>
 .rail {
-    width: 68px;
+    width: 56px;
     flex: none;
     background: var(--desk-rail);
     color: var(--desk-text);
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4px;
+    gap: 6px;
     padding: 10px 0 12px;
 }
 
 .rail-item {
     position: relative;
-    width: 56px;
-    height: 52px;
+    flex: none;
+    width: 40px;
+    height: 40px;
     border: 0;
     border-radius: 10px;
+    padding: 0;
     background: transparent;
     color: inherit;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    font-size: 10px;
-    line-height: 12px;
-    font-weight: 700;
+    display: grid;
+    place-items: center;
     transition: background 0.15s, color 0.15s;
 }
 
@@ -240,8 +233,8 @@ function choose(action: () => unknown) {
 }
 
 .rail-icon {
-    width: 24px;
-    height: 24px;
+    width: 20px;
+    height: 20px;
     display: grid;
     place-items: center;
     font-size: 20px;
@@ -255,30 +248,74 @@ function choose(action: () => unknown) {
     shape-rendering: geometricPrecision;
 }
 
+.rail-tip {
+    position: absolute;
+    left: calc(100% + 14px);
+    top: 50%;
+    z-index: 40;
+    transform: translateY(-50%);
+    padding: 6px 10px;
+    border-radius: 7px;
+    background: #1b1420;
+    color: #ffffff;
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s var(--ease-out), visibility 0s 0.12s;
+}
+
+.rail-tip::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    transform: translateY(-50%) rotate(45deg);
+}
+
+.rail-item:not(.active):hover .rail-tip,
+.rail-item:not(.active):focus-visible .rail-tip {
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 3s;
+}
+
 .rail-item:active .rail-icon {
     transform: scale(0.92);
 }
 
 .badge {
     position: absolute;
-    top: 2px;
-    right: 6px;
+    top: 3px;
+    left: 22px;
+    box-sizing: border-box;
+    min-width: 14px;
+    padding: 0 4px;
+    border-radius: 999px;
     background: var(--desk-badge);
+    box-shadow: 0 0 0 2px var(--desk-rail);
     color: #ffffff;
     font-size: 10px;
+    line-height: 14px;
     font-weight: 900;
-    border-radius: 999px;
-    padding: 0 5px;
+    text-align: center;
 }
 
 .alert-dot {
     position: absolute;
-    top: 7px;
-    right: 15px;
-    width: 9px;
-    height: 9px;
+    top: 6px;
+    left: 25px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: #e01e5a;
+    background: var(--desk-badge);
     box-shadow: 0 0 0 2px var(--desk-rail);
     animation: alert-pulse 1.8s ease-in-out infinite;
 }
@@ -431,9 +468,10 @@ function choose(action: () => unknown) {
 
 .mode-toggle {
     position: relative;
-    width: 36px;
-    height: 36px;
-    margin-bottom: 8px;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    margin-bottom: 6px;
     border: 0;
     border-radius: 999px;
     background: transparent;
@@ -456,7 +494,7 @@ function choose(action: () => unknown) {
     position: absolute;
     inset: 0;
     margin: auto;
-    font-size: 17px;
+    font-size: 16px;
     transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease;
 }
 
@@ -509,9 +547,9 @@ function choose(action: () => unknown) {
 
 .status-emoji {
     position: absolute;
-    right: -6px;
-    bottom: -6px;
-    font-size: 14px;
+    right: -5px;
+    bottom: -5px;
+    font-size: 12px;
     line-height: 1;
 }
 </style>
