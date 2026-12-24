@@ -7,7 +7,8 @@ import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } f
 import { dayOf, relativeAgo } from "../state/messageText"
 import { memberEventText } from "../state/memberEvents"
 import AikuDeskPeopleView from "./AikuDeskPeopleView.vue"
-import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isQuiet, presenceClass, isStarred, loadOlderMessages, otherParticipant, remind, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
+import { deskKeyOf } from "../state/localStore"
+import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isQuiet, presenceClass, isStarred, loadOlderMessages, otherParticipant, remind, SAVED_DESK_CURSOR, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
@@ -372,7 +373,8 @@ type SlackRowMessage = (typeof verba.slackMessages)[number][number]
 const slackTimeOf = (message: SlackRowMessage) => message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()
 
 const activeLoadKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? `v:${verba.active.ulid}` : `s:${verba.active.id}`) : ""))
-const isFetchingNewerNow = computed(() => verba.active?.kind === "verba" && !!verba.fetchingNewer[verba.active.ulid])
+const activeStoreKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : deskKeyOf(verba.active.id)) : ""))
+const isFetchingNewerNow = computed(() => !!verba.fetchingNewer[activeStoreKey.value])
 const isFetchingNewer = ref(false)
 let fetchingNoticeTimer: ReturnType<typeof setTimeout> | undefined
 watch(isFetchingNewerNow, (isFetching) => {
@@ -443,7 +445,7 @@ const rows = computed<Row[]>(() => {
         const oldestVerba = verbaMessages.find((message) => message.id > 0)
         const horizon = Math.max(
             verba.hasOlder[target.ulid] !== false && oldestVerba ? new Date(oldestVerba.created_at ?? 0).getTime() : -Infinity,
-            desk && verba.slackCursor[desk.id] ? new Date(slackTimeOf(slackMessages[0])).getTime() : -Infinity,
+            desk && verba.slackCursor[desk.id] && verba.slackCursor[desk.id] !== SAVED_DESK_CURSOR ? new Date(slackTimeOf(slackMessages[0])).getTime() : -Infinity,
         )
         const timeOfVerba = (message: Message) => (message.id < 0 ? Infinity : new Date(message.created_at ?? 0).getTime())
         const merged: Row[] = []
@@ -693,7 +695,7 @@ defineExpose({ focusComposer })
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" :name="title" :team="activeConversation.team" /></div>
             </Transition>
 
-            <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
+            <p v-if="chatView === 'messages' && verba.savedOnly[activeStoreKey]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
                 <div v-if="activeFailure && !isActiveLoading && !rows.length && verba.active?.kind === 'verba'" class="empty-chat">

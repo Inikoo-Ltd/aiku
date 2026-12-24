@@ -67,6 +67,10 @@ Problems show in the terminal and in `verba.log` in Verba Local's log folder; ai
 - Queries name their columns (no `SELECT *`, no `INSERT` without a column list), so extra columns from newer builds are ignored, and rows written by older builds read fine.
 - The file is only deleted when SQLite reports it corrupt or not a database (`is_unreadable`). Any other error leaves it alone; Verba runs without saved chats for that session.
 - Stored values are read defensively: sealed rows that cannot be opened are forgotten for that chat, preference values are checked and fall back to defaults. A changed value format gets a new key; old keys are never reused for another meaning.
+- What is kept is L23 in `../../.ai/rules/verba-platforms.md`. A Verba chat's key is its ULID with the message id; a Slack channel's is `slack:<channel id>` with the Slack `ts` in microseconds (`slackOrderOf`). Only `src/state/localStore.ts` talks to the store, and its reads and writes run one after another, so a deletion never overtakes a write.
+- What is stored must reach from the newest message back without a hole: a newest page that does not join the stored rows replaces them (`storeNewestMessages`, `storeNewestDeskMessages`). `slackCursor` `"saved"` marks a V·Desk that still shows only its stored copy.
+- `fetchRecentChats` writes to the store only. Never call `loadDesk`, `openConversation` or `loadFirstPage` there: they mark chats read.
+- Signing out stops Verba and closes the store before the vault is emptied (`whenClearingSession`). Anything that writes to the vault or the store must stop there, or it creates a new key after sign-out.
 - A store failure never stops the app: every call is caught on both sides, and `localStorage` `verba.store.off = "1"` switches the store off.
 - `store::tests` proves this (new file, first schema, a newer build's file, opening again, damaged file). A schema change adds a test for its step and must pass `cargo test --lib store::tests`.
 
@@ -112,7 +116,7 @@ The decisions are M1 to M22 in `../../.ai/rules/verba-platforms.md`. Where they 
 
 ## Lists, counts and pop-ups
 
-The decisions are L1 to L21 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+The decisions are L1 to L23 in `../../.ai/rules/verba-platforms.md`. Where they live here:
 
 - The unread number comes from `badgeOf` (Verba chats, aiku's `badge_count`) and `badgeOfDesk` (Slack) in `src/state/verba.ts`; never add up `unread_count` for a badge.
 - `sectionOfConversation` says where a chat is listed; every named chat is a V·Desk (`isNamedDesk`).

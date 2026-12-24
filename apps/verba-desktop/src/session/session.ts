@@ -72,7 +72,9 @@ async function keepSignedIn(token: string, user: SignedInUser) {
 
 async function clearSession() {
     useBearerToken(null)
+    const isClosed = closeSession().catch(() => undefined)
     await forgetSecret("session-token")
+    await isClosed
     await emptyVault()
     await forgetCallsOfThisPerson()
     forgetRememberedSidebarTheme()
@@ -83,6 +85,12 @@ async function clearSession() {
 async function forgetCallsOfThisPerson() {
     localStorage.removeItem("verba.made-meetings")
     await forgetCallBackground().catch(() => undefined)
+}
+
+let closeSession = async () => undefined as void
+
+export function whenClearingSession(task: () => Promise<void>) {
+    closeSession = task
 }
 
 const beforeSignOut: Array<() => Promise<void>> = []

@@ -5,6 +5,7 @@ const KEY_BYTES = 32
 const NONCE_BYTES = 12
 
 let vaultKey: Promise<CryptoKey> | null = null
+let timesEmptied = 0
 
 const CHUNK_BYTES = 0x8000
 
@@ -32,6 +33,7 @@ function currentVaultKey(): Promise<CryptoKey> {
 }
 
 export async function keepEncrypted(name: string, value: unknown) {
+    const emptiedBefore = timesEmptied
     try {
         const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
         const plaintext = new TextEncoder().encode(JSON.stringify(value))
@@ -39,7 +41,9 @@ export async function keepEncrypted(name: string, value: unknown) {
         const sealed = new Uint8Array(nonce.length + ciphertext.length)
         sealed.set(nonce)
         sealed.set(ciphertext, nonce.length)
-        localStorage.setItem(STORAGE_PREFIX + name, toBase64(sealed))
+        if (emptiedBefore === timesEmptied) {
+            localStorage.setItem(STORAGE_PREFIX + name, toBase64(sealed))
+        }
     } catch {
         localStorage.removeItem(STORAGE_PREFIX + name)
     }
@@ -65,6 +69,7 @@ export async function readEncrypted<T>(name: string): Promise<T | null> {
 }
 
 export async function emptyVault() {
+    timesEmptied++
     Object.keys(localStorage)
         .filter((key) => key.startsWith(STORAGE_PREFIX))
         .forEach((key) => localStorage.removeItem(key))
@@ -72,9 +77,9 @@ export async function emptyVault() {
     await forgetSecret("local-data-key")
 }
 
-export async function seal(value: unknown): Promise<string> {
+export async function sealText(text: string): Promise<string> {
     const nonce = crypto.getRandomValues(new Uint8Array(NONCE_BYTES))
-    const plaintext = new TextEncoder().encode(JSON.stringify(value))
+    const plaintext = new TextEncoder().encode(text)
     const ciphertext = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, await currentVaultKey(), plaintext))
     const sealed = new Uint8Array(nonce.length + ciphertext.length)
     sealed.set(nonce)

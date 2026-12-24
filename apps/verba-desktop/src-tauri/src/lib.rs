@@ -265,6 +265,8 @@ pub fn run() {
             store::store_read,
             store::store_write,
             store::store_forget_chat,
+            store::store_chats,
+            store::store_opened,
             store::store_get_preference,
             store::store_set_preference,
             store::store_erase,

@@ -20,7 +20,7 @@ import TitleBar from "./components/TitleBar.vue"
 import VerbaRail from "./components/VerbaRail.vue"
 import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
-import { resumeSession, session, whenSigningOut } from "./session/session"
+import { resumeSession, session, whenClearingSession, whenSigningOut } from "./session/session"
 import { orderedRows } from "./state/sidebar"
 import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startChatWith, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 import { getCurrentWindow } from "@tauri-apps/api/window"
@@ -41,6 +41,7 @@ import { answerIncoming, declineIncoming } from "./state/calls"
 import { showWhatsNewAfterUpdate } from "./state/whatsNew"
 
 whenSigningOut(hangUpCallWindow)
+whenClearingSession(stopVerba)
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
