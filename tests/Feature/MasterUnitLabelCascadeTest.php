@@ -6,6 +6,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Catalogue\ProductCategory\StoreProductCategoryWebpage;
 use App\Actions\Catalogue\Product\AskShopkeeperToReviewMasterText;
 use App\Actions\Catalogue\Product\FillShopProductTranslations;
 use App\Actions\Catalogue\TextVersion\CheckCatalogueTextVersions;
@@ -2205,4 +2206,74 @@ test('a master text whose translation fails is not saved over the shop text, and
 
     expect($this->product->refresh()->description)->toBe($english)
         ->and($this->product->data['needs_local_check'] ?? [])->toBe([]);
+});
+
+test('a shop that follows the master fetches the FAQ and meta description it lacks, translated, and keeps an FAQ of its own', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [], 'data' => []]);
+    $masterFaq = [['question' => 'Where do you ship?', 'answer' => 'To every country']];
+    $this->masterFamily->updateQuietly(['faq' => $masterFaq, 'meta_description' => 'Soaps of every scent']);
+
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    $webpage->updateQuietly(['description' => null]);
+    $family->updateQuietly(['description' => 'alter Text', 'is_description_reviewed' => false]);
+    $this->masterFamily->updateQuietly(['description' => 'New english description']);
+
+    expect(SyncShopTextsFromMaster::make()->missingFields($family->refresh()))->toBe(['faq', 'meta_description']);
+
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => str_replace(['Where do you ship?', 'Soaps of every scent'], ['Wohin?', 'Seifen'], $text));
+    SyncShopTextsFromMaster::run($this->shop->refresh(), 'family', onlyMissing: true);
+
+    expect($family->refresh()->faq)->toEqual([['question' => 'Wohin?', 'answer' => 'To every country']])
+        ->and($webpage->fresh()->description)->toBe('Seifen')
+        ->and($family->description)->toBe('alter Text')
+        ->and(SyncShopTextsFromMaster::make()->missingFields($family))->toBe([]);
+
+    $family->updateQuietly(['faq' => [['question' => 'Eigene Frage', 'answer' => 'Eigene Antwort']]]);
+    SyncTextFromMaster::run($family->refresh(), ['faq']);
+
+    expect($family->refresh()->faq[0]['question'])->toBe('Eigene Frage');
+
+    $family->updateQuietly(['faq' => $masterFaq]);
+    expect(SyncShopTextsFromMaster::make()->missingFields($family->refresh()))->toContain('faq');
+
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'en')->first()->id]);
+    $family->updateQuietly(['faq' => []]);
+    SyncShopTextsFromMaster::run($this->shop->refresh(), 'family');
+
+    expect($family->refresh()->faq)->toHaveCount(1)
+        ->and($family->description)->toBe('alter Text');
+});
+
+test('an FAQ whose translation fails is never shown in English on a shop page that had none', function (?string $reply) {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'de')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [], 'data' => []]);
+    $this->masterFamily->updateQuietly(['faq' => [['question' => 'Where do you ship?', 'answer' => 'To every country']]]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $reply ?? $text);
+
+    CascadeMasterProductCategoryFaqToChildren::run($this->masterFamily->refresh());
+    expect($family->refresh()->faq)->toBe([])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true]);
+
+    SyncTextFromMaster::run($family, ['faq']);
+    expect($family->refresh()->faq)->toBe([])
+        ->and($family->data['needs_local_check'])->toBe(['faq' => true]);
+})->with(['the text comes back in english' => null, 'the reply is cut short' => '[{"question":"Wohin', 'the keys are translated' => '[{"Frage":"Wohin?","Antwort":"Alle"}]']);
+
+test('adding a master family to a shop that has it already keeps the FAQ of the shop', function () {
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'faq' => [['question' => 'Eigene Frage', 'answer' => 'Eigene Antwort']]]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+
+    StoreFamilyFromMasterFamily::make()->updateFoundFamily($family->refresh(), ['faq' => [['question' => 'Master question', 'answer' => 'Master answer']]], false);
+
+    expect($family->refresh()->faq[0]['question'])->toBe('Eigene Frage');
 });

@@ -131,6 +131,21 @@ class SyncTextFromMaster
             }
         }
 
+        if ($model instanceof ProductCategory && in_array('faq', $fields) && self::needsMasterFaq($model)) {
+            $faq           = json_encode($master->faq);
+            $translatedFaq = $translate('faq', $faq);
+            if ($translatedFaq === null) {
+                $plainBrief    = GetCatalogueTranslationBrief::run($language, $model, $model->shop, false);
+                $translatedFaq = Translate::run($faq, $english, $language, 'catalogue', throwOnFailure: true, brief: $plainBrief);
+            }
+            $decodedFaq = self::cameBackInEnglish($faq, $translatedFaq, $language) ? null : json_decode($translatedFaq, true);
+            if (self::hasQuestions($decodedFaq)) {
+                $modelData['faq'] = $decodedFaq;
+            } else {
+                $localCheck['faq'] = true;
+            }
+        }
+
         $webpageData = [];
         if ($model->webpage) {
             if (in_array('meta_description', $fields) && filled($master->meta_description)) {
@@ -156,6 +171,23 @@ class SyncTextFromMaster
         }
 
         self::flagLocalCheck($model, $fields, $localCheck);
+    }
+
+    /**
+     * The master has questions and the shop has none, or still the master's English ones. Saves of a
+     * FAQ are not audited, so any other FAQ of the shop may be a person's and is left alone.
+     */
+    public static function needsMasterFaq(ProductCategory $category): bool
+    {
+        $masterFaq = $category->masterProductCategory?->faq;
+
+        return self::hasQuestions($masterFaq)
+            && (!self::hasQuestions($category->faq) || ($category->faq == $masterFaq && $category->shop->language->code !== 'en'));
+    }
+
+    public static function hasQuestions(mixed $faq): bool
+    {
+        return collect($faq)->contains(fn (mixed $item) => is_array($item) && filled($item['question'] ?? null));
     }
 
     /**

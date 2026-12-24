@@ -24,7 +24,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * setting on only changed what later master edits do, so pages translated before stayed as they
  * were. Only texts a master change flagged for review (never set means nobody knows who wrote it),
  * or still word for word the master's English, are queued
- * for translation: text a person checked or ever saved by hand is left alone.
+ * for translation: text a person checked or ever saved by hand is left alone. A FAQ or a meta
+ * description the master has and the shop page lacks is fetched too (HELP-5390).
  */
 class SyncShopTextsFromMaster
 {
@@ -32,21 +33,18 @@ class SyncShopTextsFromMaster
 
     public const array TYPES = ['product', 'family', 'sub_department', 'department'];
 
-    public string $commandSignature = 'catalogue:sync_texts_from_master {shop} {type : product, family, sub_department or department} {--dry-run}';
+    public string $commandSignature = 'catalogue:sync_texts_from_master {shop} {type : product, family, sub_department or department} {--missing : only the FAQ and meta description a page lacks} {--dry-run}';
 
     public string $jobQueue = 'translate-model';
 
-    public function handle(Shop $shop, string $type, bool $dryRun = false): int
+    public function handle(Shop $shop, string $type, bool $dryRun = false, bool $onlyMissing = false): int
     {
-        if ($shop->language->code === 'en') {
-            return 0;
-        }
+        $skipsTexts = $onlyMissing || $shop->language->code === 'en';
+        $queued     = 0;
 
-        $queued = 0;
-
-        $this->models($shop, $type)->chunkById(200, function (Collection $models) use ($dryRun, &$queued) {
+        $this->models($shop, $type)->chunkById(200, function (Collection $models) use ($dryRun, $skipsTexts, &$queued) {
             foreach ($models as $model) {
-                $fields = $this->outOfDateFields($model);
+                $fields = [...($skipsTexts ? [] : $this->outOfDateFields($model)), ...$this->missingFields($model)];
                 if (!$fields) {
                     continue;
                 }
@@ -66,14 +64,14 @@ class SyncShopTextsFromMaster
             return Product::where('shop_id', $shop->id)
                 ->whereNotNull('master_product_id')
                 ->where('state', '!=', ProductStateEnum::DISCONTINUED)
-                ->with('masterProduct');
+                ->with(['masterProduct', 'webpage']);
         }
 
         return ProductCategory::where('shop_id', $shop->id)
             ->where('type', $type)
             ->whereNotNull('master_product_category_id')
             ->where('state', '!=', ProductCategoryStateEnum::DISCONTINUED)
-            ->with('masterProductCategory');
+            ->with(['masterProductCategory', 'webpage']);
     }
 
     /**
@@ -95,6 +93,22 @@ class SyncShopTextsFromMaster
         return $fields ? array_values(array_diff($fields, TranslateFromMaster::make()->fieldsSavedByPeople($model))) : [];
     }
 
+    /**
+     * @return array<int, string>
+     */
+    public function missingFields(Product|ProductCategory $model): array
+    {
+        $master = $model instanceof Product ? $model->masterProduct : $model->masterProductCategory;
+        if (!$master) {
+            return [];
+        }
+
+        return array_keys(array_filter([
+            'faq'              => $model instanceof ProductCategory && SyncTextFromMaster::needsMasterFaq($model),
+            'meta_description' => $model->webpage && blank($model->webpage->description) && filled($master->meta_description),
+        ]));
+    }
+
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
@@ -107,7 +121,7 @@ class SyncShopTextsFromMaster
         }
 
         $shop   = Shop::where('slug', $command->argument('shop'))->firstOrFail();
-        $queued = $this->handle($shop, $type, (bool) $command->option('dry-run'));
+        $queued = $this->handle($shop, $type, (bool) $command->option('dry-run'), (bool) $command->option('missing'));
 
         $command->info(($command->option('dry-run') ? 'Would queue ' : 'Queued ').$queued." $type pages of $shop->slug");
 

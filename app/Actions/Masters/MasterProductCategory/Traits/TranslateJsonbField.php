@@ -44,6 +44,14 @@ trait TranslateJsonbField
 
         $decodedField = json_decode($translatedField, true);
 
+        if ($fieldName === 'faq' && SyncTextFromMaster::hasQuestions($field)
+            && (!SyncTextFromMaster::hasQuestions($decodedField) || SyncTextFromMaster::cameBackInEnglish($text, $translatedField, $shopLanguage))) {
+            SyncTextFromMaster::flagLocalCheck($productCategory, ['faq'], ['faq' => true]);
+            $shopFaq = $productCategory->faq;
+
+            return $shopFaq && $shopFaq != $field ? $shopFaq : [];
+        }
+
         return is_array($decodedField) ? $decodedField : $field;
     }
 }
