@@ -7,11 +7,23 @@ use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
+use RuntimeException;
 
 class UpdateFaireProductInventoryQuantity extends OrgAction
 {
     public string $jobQueue = 'hydrators-slave';
-    public int $jobTries = 1;
+    public int $jobTries = 7;
+
+    /**
+     * Faire refuses updates above its rate limit, and a bulk stock change goes over it. The random part spreads the retries.
+     *
+     * @return array<int, int>
+     */
+    public function getJobBackoff(): array
+    {
+        return array_map(fn (int $seconds) => $seconds + random_int(0, $seconds), [30, 60, 120, 300, 600, 1200]);
+    }
 
     public function handle(Product $product): void
     {
@@ -34,7 +46,15 @@ class UpdateFaireProductInventoryQuantity extends OrgAction
             ]
         ];
 
-        $shop->updateInventoryQuantity($inventories);
+        $response = $shop->updateInventoryQuantity($inventories);
+
+        if (Arr::get($response, 'success') === false && Arr::has($response, 'status')) {
+            throw new RuntimeException("Faire refused the stock of product $product->slug: HTTP {$response['status']} ".json_encode($response['error']));
+        }
+
+        if ($refusals = Arr::get($response, 'bulk_validation_errors')) {
+            throw new RuntimeException("Faire refused the stock of product $product->slug: ".json_encode($refusals));
+        }
     }
 
     public string $commandSignature = 'faire:inventory {model}';
@@ -45,8 +65,8 @@ class UpdateFaireProductInventoryQuantity extends OrgAction
         if ($shop) {
             $command->info("Updating inventory for shop $shop->name");
             foreach ($shop->products as $product) {
-                $command->info("Updating inventory for product $product->code");
-                $this->handle($product);
+                $command->info("Queueing inventory update for product $product->code");
+                static::dispatch($product);
             }
 
             return 0;

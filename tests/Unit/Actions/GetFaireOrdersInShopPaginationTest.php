@@ -159,3 +159,29 @@ test('production changes the stock on faire', function () {
 
     Http::assertSent(fn ($request) => $request->method() === 'PATCH' && $request['inventories'][0]['on_hand_quantity'] === 5);
 });
+
+test('a stock update faire refuses fails the job so it is sent again, and one blocked outside production does not', function () {
+    Http::fakeSequence()->push(['message' => 'Too many requests'], 429)
+        ->push(['inventories' => [], 'bulk_validation_errors' => ['po_1' => [['error_code' => 'NOT_FOUND']]]])
+        ->push(['inventories' => ['po_1' => []], 'bulk_validation_errors' => []]);
+
+    $shop           = new Shop();
+    $shop->settings = ['faire' => ['access_token' => 'test-token']];
+    $product        = new App\Models\Catalogue\Product();
+    $product->forceFill(['slug' => 'soap', 'marketplace_id' => 'po_1', 'state' => App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE, 'available_quantity' => 3, 'units' => 6]);
+    $product->setRelation('shop', $shop);
+    $action = App\Actions\Catalogue\Shop\External\Faire\UpdateFaireProductInventoryQuantity::make();
+
+    $action->handle($product);
+    Http::assertNothingSent();
+
+    app()->detectEnvironment(fn () => 'production');
+    expect(fn () => $action->handle($product))->toThrow(RuntimeException::class, 'HTTP 429')
+        ->and(fn () => $action->handle($product))->toThrow(RuntimeException::class, 'NOT_FOUND');
+
+    $action->handle($product);
+    Http::assertSentCount(3);
+    Http::assertSent(fn ($request) => $request['inventories'][0]['on_hand_quantity'] == 18);
+
+    expect($action->jobTries)->toBe(count($action->getJobBackoff()) + 1);
+});

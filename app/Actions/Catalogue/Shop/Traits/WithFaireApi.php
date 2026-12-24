@@ -60,6 +60,7 @@ trait WithFaireApi
 
         return [
             'success' => false,
+            'status'  => $response->status(),
             'error'   => $response->json()
         ];
     }

@@ -35,9 +35,14 @@ class GetFaireProducts extends OrgAction
 {
     public const float MIN_LIVE_RATIO = 0.75;
 
+    public const float MAX_RATE_DRIFT = 0.1;
+
     public string $commandSignature = 'faire:products {shop} {min_hours?}';
 
     public $jobQueue = 'long-running';
+
+    /** @var array<int, string> */
+    private array $updateErrors = [];
 
     public function handle(Shop $shop, array $modelData, ?Command $command = null): void
     {
@@ -85,8 +90,12 @@ class GetFaireProducts extends OrgAction
         } while (count($fetchedProducts) === $limit);
 
 
+        $this->updateErrors = [];
         foreach ($faireProducts as $faireProduct) {
             $this->upsertFaireProduct($shop, $faireProduct, $command);
+        }
+        if ($this->updateErrors) {
+            Sentry::captureMessage('Faire products sync could not save '.count($this->updateErrors)." products ($shop->slug), the last one: ".last($this->updateErrors));
         }
 
         if (!$filters && !$fetchFailed && $faireProducts) {
@@ -215,13 +224,17 @@ class GetFaireProducts extends OrgAction
                     try {
                         $caseSizeChanged = (float) $product->units != (float) $faireProduct['unit_multiplier'];
                         $republished     = $product->state === ProductStateEnum::DISCONTINUED ? $this->getRepublishedStateData($product) : [];
-                        UpdateProduct::make()->action($product, [
+                        $prices          = Arr::get($variant, 'prices') ?? [];
+                        $samePrices      = !$caseSizeChanged && Arr::get($product->data, 'faire.prices') == $prices;
+                        $rrp             = $this->extractFairePrice($shop, $prices, 'retail_price', savedAmount: $samePrices ? (float) $product->rrp : null);
+                        $price           = $this->extractFairePrice($shop, $prices, 'wholesale_price', $faireProduct['unit_multiplier'], $samePrices ? (float) $product->price : null);
+                        $product         = UpdateProduct::make()->action($product, [
                             ...$republished,
                             'code'                  => $faireSKU,
                             'name'                  => $faireProduct['name'].' - '.$variant['name'],
                             'description'           => $faireProduct['description'],
-                            'rrp'                   => $this->extractFaireRetailPrices($shop, Arr::get($variant, 'prices')),
-                            'price'                 => $faireProduct['unit_multiplier'] * $this->extractFaireCostPrices($shop, Arr::get($variant, 'prices')),
+                            ...($rrp === null ? [] : ['rrp' => $rrp]),
+                            ...($price === null ? [] : ['price' => $price]),
                             'units'                 => $faireProduct['unit_multiplier'],
                             'marketplace_second_id' => $faireProduct['id'],
                             'data'                  => [
@@ -231,7 +244,11 @@ class GetFaireProducts extends OrgAction
                         if ($caseSizeChanged && $product->tradeUnits()->exists()) {
                             $product->updateQuietly(['units_review' => FlagFaireCaseSizeMismatch::BUCKET]);
                         }
+                        if (Arr::get($variant, 'available_quantity', 0) > $product->available_quantity * $product->units) {
+                            UpdateFaireProductInventoryQuantity::dispatch($product);
+                        }
                     } catch (Exception $e) {
+                        $this->updateErrors[] = $product->slug.': '.$e->getMessage();
                         $command?->error("Product update failed: ".$faireProduct['name'].' - '.$variant['name'].' '.$e->getMessage());
                     }
                 } else {
@@ -240,8 +257,8 @@ class GetFaireProducts extends OrgAction
                             'code'                  => $faireSKU,
                             'name'                  => $faireProduct['name'].' - '.$variant['name'],
                             'description'           => $faireProduct['description'],
-                            'rrp'                   => $this->extractFaireRetailPrices($shop, Arr::get($variant, 'prices')),
-                            'price'                 => $faireProduct['unit_multiplier'] * $this->extractFaireCostPrices($shop, Arr::get($variant, 'prices')),
+                            'rrp'                   => $this->extractFairePrice($shop, Arr::get($variant, 'prices') ?? [], 'retail_price'),
+                            'price'                 => $this->extractFairePrice($shop, Arr::get($variant, 'prices') ?? [], 'wholesale_price', $faireProduct['unit_multiplier']),
                             'unit'                  => 'Piece',
                             'units'                 => $faireProduct['unit_multiplier'],
                             'is_main'               => true,
@@ -257,6 +274,7 @@ class GetFaireProducts extends OrgAction
                         SetTradeUnitsForFaireShops::run($product);
                         $command?->info("Product added: ".$product->slug);
                     } catch (Exception|Throwable $e) {
+                        $this->updateErrors[] = $faireSKU.': '.$e->getMessage();
                         $command?->error("Product creation failed: ".$faireProduct['name'].' - '.$variant['name'].' '.$e->getMessage());
                     }
                 }
@@ -264,46 +282,31 @@ class GetFaireProducts extends OrgAction
         }
     }
 
-    public function extractFaireRetailPrices(Shop $shop, array $prices): float
+    /**
+     * A listing sold only outside the shop's currency (SKFE's dollar listings) is converted. While Faire's own prices stay
+     * the same, the saved amount ($savedAmount) is kept until it is more than MAX_RATE_DRIFT away: orders save the price the
+     * buyer paid, at Faire's own exchange rate of that day.
+     * Null when Faire gives no price or there is no exchange rate.
+     *
+     * @param array<int, array<string, mixed>> $prices
+     */
+    public function extractFairePrice(Shop $shop, array $prices, string $priceType, float $multiplier = 1, ?float $savedAmount = null): ?float
     {
-        $found         = false;
-        $rrp           = Arr::get($prices, '0.retail_price.amount_minor');
-        $faireCurrency = Arr::get($prices, '0.retail_price.currency');
-
-        foreach ($prices as $price) {
-            if (Arr::get($price, 'retail_price.currency') === $shop->currency->code) {
-                $found = true;
-                $rrp   = Arr::get($price, 'retail_price.amount_minor');
-            }
+        $price = collect($prices)->last(fn (array $price) => Arr::get($price, "$priceType.currency") === $shop->currency->code);
+        if ($price) {
+            return $multiplier * Arr::get($price, "$priceType.amount_minor") / 100;
         }
 
-        if (!$found) {
-            $currency = Currency::where('code', $faireCurrency)->first();
-            $rrp      = GetCurrencyExchange::run($currency, $shop->currency);
+        $amount       = Arr::get($prices, "0.$priceType.amount_minor");
+        $currency     = Currency::where('code', Arr::get($prices, "0.$priceType.currency"))->first();
+        $exchangeRate = $currency ? GetCurrencyExchange::run($currency, $shop->currency) : null;
+        if ($amount === null || !$exchangeRate) {
+            return null;
         }
 
-        return $rrp / 100;
-    }
+        $converted = $multiplier * $amount / 100 * $exchangeRate;
 
-    public function extractFaireCostPrices(Shop $shop, array $prices): float
-    {
-        $found         = false;
-        $cost          = Arr::get($prices, '0.wholesale_price.amount_minor');
-        $faireCurrency = Arr::get($prices, '0.wholesale_price.currency');
-
-        foreach ($prices as $price) {
-            if (Arr::get($price, 'wholesale_price.currency') === $shop->currency->code) {
-                $found = true;
-                $cost  = Arr::get($price, 'wholesale_price.amount_minor');
-            }
-        }
-
-        if (!$found) {
-            $currency = Currency::where('code', $faireCurrency)->first();
-            $cost     = GetCurrencyExchange::run($currency, $shop->currency);
-        }
-
-        return $cost / 100;
+        return $savedAmount && abs($savedAmount - $converted) <= $converted * self::MAX_RATE_DRIFT ? $savedAmount : $converted;
     }
 
     public function asCommand(Command $command): void

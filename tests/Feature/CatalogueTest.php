@@ -2700,6 +2700,62 @@ test('faire discontinue is skipped when faire returns far fewer live products th
         ->and($products->every(fn ($product) => $product->refresh()->state !== \App\Enums\Catalogue\Product\ProductStateEnum::DISCONTINUED))->toBeTrue();
 });
 
+test('a faire listing priced only in another currency is converted, and keeps its price while only the exchange rate drifts', function () {
+    $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
+        'type'   => ShopTypeEnum::EXTERNAL->value,
+        'engine' => \App\Enums\Catalogue\Shop\ShopEngineEnum::FAIRE->value,
+    ]));
+    $product = StoreProduct::make()->action($faireShop, array_merge(Product::factory()->definition(), ['price' => 10, 'marketplace_id' => 'variant_dollar']));
+
+    $foreign = $faireShop->currency->code === 'USD' ? 'GBP' : 'USD';
+    $rateKey = "current-currency-exchange:$foreign-{$faireShop->currency->code}";
+    $sync    = function (float $rate, int $wholesale, int $units = 96) use ($faireShop, $product, $foreign, $rateKey) {
+        \Illuminate\Support\Facades\Cache::put($rateKey, $rate);
+        \App\Actions\Catalogue\Shop\External\Faire\GetFaireProducts::make()->upsertFaireProduct($faireShop, ['id' => 'product_1', 'name' => 'Bottle', 'description' => 'Glass', 'lifecycle_state' => 'PUBLISHED', 'unit_multiplier' => $units, 'variants' => [
+            ['id' => 'variant_dollar', 'sku' => $product->code, 'name' => 'default', 'lifecycle_state' => 'PUBLISHED', 'prices' => [['retail_price' => ['currency' => $foreign, 'amount_minor' => 52], 'wholesale_price' => ['currency' => $foreign, 'amount_minor' => $wholesale]]]],
+        ]]);
+
+        return (float) $product->refresh()->price;
+    };
+
+    try {
+        expect($sync(0.86, 26))->toBe(21.47)
+            ->and((float) $product->rrp)->toBe(0.45)
+            ->and((float) $product->units)->toBe(96.0)
+            ->and($sync(0.87, 26))->toBe(21.47)
+            ->and($sync(1, 26))->toBe(24.96)
+            ->and($sync(1, 27))->toBe(25.92)
+            ->and($sync(1, 27, 100))->toBe(27.0);
+    } finally {
+        \Illuminate\Support\Facades\Cache::forget($rateKey);
+    }
+});
+
+test('the faire sync sends the stock again only when faire shows more than aiku, so it never raises it', function () {
+    $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
+        'type'   => ShopTypeEnum::EXTERNAL->value,
+        'engine' => \App\Enums\Catalogue\Shop\ShopEngineEnum::FAIRE->value,
+    ]));
+    $product = StoreProduct::make()->action($faireShop, array_merge(Product::factory()->definition(), ['price' => 10, 'marketplace_id' => 'variant_stock']));
+    $product->updateQuietly(['state' => \App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE, 'available_quantity' => 8, 'units' => 2]);
+
+    $assertPushes = function (int $times, ?int $stockOnFaire, int $units) use ($faireShop, $product) {
+        \Illuminate\Support\Facades\Queue::fake();
+        \App\Actions\Catalogue\Shop\External\Faire\GetFaireProducts::make()->upsertFaireProduct($faireShop, ['id' => 'product_1', 'name' => 'Pouch', 'description' => 'Bag', 'lifecycle_state' => 'PUBLISHED', 'unit_multiplier' => $units, 'variants' => [
+            ['id' => 'variant_stock', 'sku' => $product->code, 'name' => 'default', 'lifecycle_state' => 'PUBLISHED', 'available_quantity' => $stockOnFaire, 'prices' => [['retail_price' => ['currency' => $faireShop->currency->code, 'amount_minor' => 300], 'wholesale_price' => ['currency' => $faireShop->currency->code, 'amount_minor' => 100]]]],
+        ]]);
+
+        \App\Actions\Catalogue\Shop\External\Faire\UpdateFaireProductInventoryQuantity::assertPushed($times);
+    };
+
+    $assertPushes(1, 17, 2);
+    $assertPushes(0, 16, 2);
+    $assertPushes(0, 10, 2);
+    $assertPushes(0, null, 2);
+    $assertPushes(0, 16, 4);
+    $assertPushes(1, 16, 1);
+});
+
 test('a packing slip faire refuses is retried, and the last refusal is reported without failing the job', function () {
     $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
         'type'   => ShopTypeEnum::EXTERNAL->value,
