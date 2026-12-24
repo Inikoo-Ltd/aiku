@@ -2,9 +2,11 @@ import { getVersion } from "@tauri-apps/api/app"
 import { invoke } from "@tauri-apps/api/core"
 import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 import { appKey, mobileApiUrl } from "../config"
+import { reportTrouble, routeOf } from "../desktop/troubleReports"
 
 const REQUEST_TIMEOUT_MS = 30_000
 const UPLOAD_TIMEOUT_MS = 180_000
+const SLEPT_AFTER_MS = 5_000
 
 export class ApiError extends Error {
     constructor(public readonly status: number, public readonly body: Record<string, unknown>) {
@@ -84,11 +86,12 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
     const url = `${mobileApiUrl}/${path.replace(/^\/+/, "")}`
     const timeoutMs = body instanceof FormData ? UPLOAD_TIMEOUT_MS : REQUEST_TIMEOUT_MS
     const controller = new AbortController()
+    const startedAt = Date.now()
     let timer: ReturnType<typeof setTimeout> | undefined
     const tooSlow = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
             controller.abort()
-            reportSlowRequest(method, path, timeoutMs)
+            reportSlowRequest(method, path, timeoutMs, Date.now() - startedAt)
             reject(new ApiError(408, {}))
         }, timeoutMs)
     })
@@ -102,6 +105,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
         if (error instanceof ApiError) {
             throw error
         }
+        reportTrouble(`aiku could not be reached: ${method} ${routeOf(path)}`)
         throw new AikuUnreachable()
     } finally {
         clearTimeout(timer)
@@ -118,8 +122,11 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
     return parsed as T
 }
 
-function reportSlowRequest(method: string, path: string, timeoutMs: number) {
+function reportSlowRequest(method: string, path: string, timeoutMs: number, waitedMs: number) {
     void invoke("report_problem", { message: `${method} ${path} gave no answer within ${timeoutMs / 1000}s` }).catch(() => undefined)
+    if (waitedMs < timeoutMs + SLEPT_AFTER_MS) {
+        reportTrouble(`No answer in ${timeoutMs / 1000} seconds: ${method} ${routeOf(path)}`)
+    }
 }
 
 function safeJson(text: string): Record<string, unknown> {

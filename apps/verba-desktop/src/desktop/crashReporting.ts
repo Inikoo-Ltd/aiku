@@ -74,6 +74,7 @@ export function startCrashReporting() {
         environment: import.meta.env.DEV ? "local" : "production",
         initialScope: { tags: { window: windowRole, side: "window" } },
         maxBreadcrumbs: 0,
+        attachStacktrace: false,
         enhanceFetchErrorMessages: false,
         dataCollection: { userInfo: false, cookies: false, httpHeaders: false, httpBodies: [], urlQueryParams: false },
         defaultIntegrations: false,
@@ -84,7 +85,7 @@ export function startCrashReporting() {
             httpContextIntegration(),
             ...(windowRole === "main" ? [browserSessionIntegration({ lifecycle: "page" })] : []),
         ],
-        beforeSend: (event, hint) => (isExpected(hint.originalException) || !isWithinLimit() ? null : withoutPrivateData(event)),
+        beforeSend: (event, hint) => (isExpected(hint.originalException) || (event.level !== "warning" && !isWithinLimit()) ? null : withoutPrivateData(event)),
     })
     watch(
         () => session.user?.id ?? null,
