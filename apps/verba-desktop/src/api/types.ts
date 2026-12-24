@@ -338,8 +338,7 @@ export interface SlackMessage {
 export interface SlackBookmark {
     id: string | number
     title: string
-    link: string
-    emoji?: string | null
+    url: string | null
 }
 
 export interface SlackSearchHit {

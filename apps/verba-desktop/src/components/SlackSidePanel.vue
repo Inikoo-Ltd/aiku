@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue"
 import type { SlackMessage } from "../api/types"
 import { firstProblemOf, loadSlackPins, loadSlackThread } from "../api/verba"
 import { faTimes } from "../icons"
 import { t, tp } from "../i18n"
-import { openSlackThread, refreshSlackChannel, slackLiveTicks } from "../state/verba"
+import { openSlackThread, refreshSlackChannel, slackLiveTicks, verba } from "../state/verba"
 import { useDropZone } from "../state/dropZone"
 import Composer from "./Composer.vue"
 import Icon from "./Icon.vue"
 import SlackMessageItem from "./SlackMessageItem.vue"
 
-const props = defineProps<{ channelId: number, mode: "thread" | "pins", threadTs?: string | null, writeBlockedReason?: string | null }>()
+const props = defineProps<{ channelId: number, mode: "thread" | "pins", threadTs?: string | null, focusReply?: { ts: string } | null, writeBlockedReason?: string | null }>()
 const emit = defineEmits<{ close: [], edit: [message: SlackMessage], remove: [message: SlackMessage], forward: [message: SlackMessage], versions: [message: SlackMessage], jump: [ts: string], person: [userId: number], record: [kind: "task" | "ticket" | "add", message: SlackMessage], remind: [message: SlackMessage, when: "hour" | "tomorrow" | "choose"] }>()
 
 const parent = ref<SlackMessage | null>(null)
@@ -30,8 +30,27 @@ function keepUpdated(updated: SlackMessage) {
 }
 const nextCursor = ref<string | null>(null)
 const problem = ref<string | null>(null)
+const content = ref<HTMLElement | null>(null)
+const MAX_PAGES_TO_REPLY = 40
+let loadedThread: string | null = null
+let lastLoad: Promise<void> = Promise.resolve()
+let isReloadWaiting = false
 
-async function load(more = false) {
+function load(more = false) {
+    return (lastLoad = lastLoad.then(() => loadNow(more)))
+}
+
+async function reloadOnce() {
+    if (isReloadWaiting) {
+        return
+    }
+    isReloadWaiting = true
+    await lastLoad
+    isReloadWaiting = false
+    await load()
+}
+
+async function loadNow(more: boolean) {
     problem.value = null
     try {
         if (props.mode === "pins") {
@@ -41,15 +60,52 @@ async function load(more = false) {
         if (!props.threadTs) {
             return
         }
-        const page = await loadSlackThread(props.channelId, props.threadTs, more ? nextCursor.value : null)
-        if (page.parent) {
-            parent.value = page.parent
+        const { channelId, threadTs } = props
+        const thread = `${channelId}:${threadTs}`
+        const isSameThread = loadedThread === thread
+        if (more && (!isSameThread || !nextCursor.value)) {
+            return
         }
-        replies.value = more ? [...replies.value, ...page.replies] : page.replies
-        nextCursor.value = page.next_cursor
+        const wasComplete = isSameThread && !nextCursor.value
+        const lastShownTs = isSameThread ? Number(replies.value.at(-1)?.ts ?? 0) : 0
+        const loaded: SlackMessage[] = []
+        let cursor = more ? nextCursor.value : null
+        let newParent: SlackMessage | null = null
+        do {
+            const page = await loadSlackThread(channelId, threadTs, cursor)
+            if (channelId !== props.channelId || threadTs !== props.threadTs) {
+                return
+            }
+            newParent = page.parent ?? newParent
+            loaded.push(...page.replies)
+            cursor = page.next_cursor
+        } while (!more && cursor && (wasComplete || Number(loaded.at(-1)?.ts ?? 0) < lastShownTs))
+        parent.value = newParent ?? parent.value
+        replies.value = more ? [...replies.value, ...loaded] : loaded
+        nextCursor.value = cursor
+        loadedThread = thread
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
+}
+
+async function showFocusedReply() {
+    const target = props.focusReply
+    if (!target || problem.value) {
+        return
+    }
+    for (let page = 0; page < MAX_PAGES_TO_REPLY && nextCursor.value && !replies.value.some((reply) => reply.ts === target.ts); page += 1) {
+        await load(true)
+        if (problem.value || props.focusReply !== target) {
+            return
+        }
+    }
+    if (props.focusReply !== target || !replies.value.some((reply) => reply.ts === target.ts)) {
+        return
+    }
+    verba.highlightedSlackTs = target.ts
+    await nextTick()
+    content.value?.querySelector(`[data-slack-ts="${target.ts}"]`)?.scrollIntoView({ block: "center" })
 }
 
 async function onThreadSent() {
@@ -57,12 +113,15 @@ async function onThreadSent() {
     await refreshSlackChannel(props.channelId)
 }
 
-watch(() => [props.channelId, props.mode, props.threadTs], () => void load(), { immediate: true })
+watch(() => [props.channelId, props.mode, props.threadTs, props.focusReply], async () => {
+    await load()
+    await showFocusedReply()
+}, { immediate: true })
 
 let liveTimer: ReturnType<typeof setTimeout> | undefined
 watch(() => slackLiveTicks[props.channelId], () => {
     clearTimeout(liveTimer)
-    liveTimer = setTimeout(() => void load(), 400)
+    liveTimer = setTimeout(() => void reloadOnce(), 400)
 })
 watch(() => (props.mode === "thread" && props.threadTs ? { channelId: props.channelId, ts: props.threadTs } : null), (thread) => (openSlackThread.value = thread), { immediate: true })
 onBeforeUnmount(() => {
@@ -79,7 +138,7 @@ defineExpose({ reload: () => load() })
             <strong>{{ mode === "thread" ? t("Thread") : t("Pinned (:count)", { count: pins.length }) }}</strong>
             <button type="button" class="icon-button" :aria-label="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
         </header>
-        <div class="content">
+        <div ref="content" class="content">
             <p v-if="problem" class="problem">{{ problem }}</p>
             <template v-if="mode === 'thread'">
                 <SlackMessageItem v-if="parent" :message="parent" :channel-id="channelId" in-thread @updated="keepUpdated" @edit="emit('edit', $event)" @remove="emit('remove', $event)" @forward="emit('forward', $event)" @versions="emit('versions', $event)" @person="emit('person', $event)" @record="(kind, message) => emit('record', kind, message)" @remind="(message, when) => emit('remind', message, when)" />

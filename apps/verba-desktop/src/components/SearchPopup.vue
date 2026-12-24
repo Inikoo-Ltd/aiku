@@ -18,6 +18,7 @@ import {
     sectionOfConversation,
     jumpToMessage,
     jumpToSlackMessage,
+    jumpToSlackReply,
     openTarget,
     otherParticipant,
     startChatWith,
@@ -267,7 +268,11 @@ const messageRows = computed<Row[]>(() => {
         icon: faHashtag,
         go: async () => {
             verba.section = directDeskIds.value.has(hit.channel.id) ? "verbs" : "desks"
-            await jumpToSlackMessage(hit.channel.id, hit.ts)
+            if (hit.is_reply && hit.thread_ts) {
+                await jumpToSlackReply(hit.channel.id, hit.thread_ts, hit.ts)
+            } else {
+                await jumpToSlackMessage(hit.channel.id, hit.ts)
+            }
         },
     } as Row }))
     return [...verbaRows, ...deskRows].sort((first, second) => second.at.localeCompare(first.at)).slice(0, HITS_SHOWN * 2).map((entry) => entry.row)

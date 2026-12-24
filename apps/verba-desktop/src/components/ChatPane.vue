@@ -79,7 +79,7 @@ const forwardingSlack = ref<{ channelId: number, ts: string } | null>(null)
 const recording = ref<{ kind: "task" | "ticket" | "add", source: MessageSource, messageId: number } | null>(null)
 const remindingAt = ref<ReminderTarget | null>(null)
 const toast = ref<string | null>(null)
-const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
+const slackPanel = ref<{ mode: "thread" | "pins", ts?: string, focusReply?: { ts: string } } | null>(null)
 const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
 const messageDialog = ref<{ mode: "edit" | "remove", message: Message } | null>(null)
 const isDeskMenuOpen = ref(false)
@@ -231,6 +231,17 @@ const title = computed(() => (activeConversation.value ? conversationTitle(activ
 const slackHeader = computed(() => (verba.active?.kind === "slack" ? verba.slackHeaders[verba.active.id] ?? null : null))
 const pairedDesk = computed(() => directDeskOf(activeConversation.value))
 const slackChannelId = computed(() => (verba.active?.kind === "slack" ? verba.active.id : slackChannelOf(activeConversation.value) ?? null))
+
+watch(() => verba.slackReplyToOpen, (reply) => {
+    if (!reply) {
+        return
+    }
+    verba.slackReplyToOpen = null
+    if (reply.channelId === slackChannelId.value) {
+        slackPanel.value = { mode: "thread", ts: reply.threadTs, focusReply: { ts: reply.ts } }
+    }
+}, { immediate: true })
+
 const sendsToSlack = computed(() => goesToSlack(activeConversation.value) && !verba.replyTo)
 
 const directPersonId = computed<number | null>(() => {
@@ -289,7 +300,7 @@ const subtitle = computed(() => {
         if (conversation.team) {
             return t("V·Team")
         }
-        if (conversation.context_label) {
+        if (conversation.context_type) {
             return t("V·Ops chat")
         }
         if (conversation.type === "dm") {
@@ -663,7 +674,7 @@ defineExpose({ focusComposer })
                 </template>
             </header>
             <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" :aria-label="t('Bookmarks')">
-                <button v-for="bookmark in slackHeader.bookmarks" :key="bookmark.id" type="button" class="bookmark" :title="bookmark.link" @click="openUrl(bookmark.link)" @contextmenu.prevent="removeBookmark(bookmark.id)">
+                <button v-for="bookmark in slackHeader.bookmarks" :key="bookmark.id" type="button" class="bookmark" :title="bookmark.url ?? undefined" @click="bookmark.url && openUrl(bookmark.url)" @contextmenu.prevent="removeBookmark(bookmark.id)">
                     <Icon :icon="faBookmark" /> {{ bookmark.title }}
                 </button>
             </nav>
@@ -773,6 +784,7 @@ defineExpose({ focusComposer })
             :channel-id="slackChannelId"
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
+            :focus-reply="slackPanel.focusReply"
             :write-blocked-reason="writeBlockedReason"
             @dragover="stopDragging"
             @close="slackPanel = null"

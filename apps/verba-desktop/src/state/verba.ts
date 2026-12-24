@@ -119,6 +119,7 @@ export const verba = reactive({
     replyTo: null as Message | null,
     highlightedMessageId: null as number | null,
     highlightedSlackTs: null as string | null,
+    slackReplyToOpen: null as { channelId: number, threadTs: string, ts: string } | null,
     activityUnread: 0,
     missedCalls: 0,
     myStatusEmoji: null as string | null,
@@ -1443,6 +1444,11 @@ export async function jumpToMessage(messageId: number) {
         }
     }
     verba.highlightedMessageId = messageId
+}
+
+export async function jumpToSlackReply(channelId: number, threadTs: string, ts: string) {
+    await jumpToSlackMessage(channelId, threadTs)
+    verba.slackReplyToOpen = { channelId, threadTs, ts }
 }
 
 export async function jumpToSlackMessage(channelId: number, ts: string) {
