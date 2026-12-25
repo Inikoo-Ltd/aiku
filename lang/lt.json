@@ -38483,5 +38483,6 @@
     "width": "plotis",
     "workshop": "redaktorius",
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} Kartu pasikeis ir 1 parduotuvės prekė, kuri laikosi šio etalono.|[2,*] Kartu pasikeis ir šio etalono besilaikančios parduotuvių prekės: :count.",
-    "Yes": "Taip"
+    "Yes": "Taip",
+    "Public channels": "Vieši kanalai"
 }

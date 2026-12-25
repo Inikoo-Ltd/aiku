@@ -38882,5 +38882,6 @@
     "Click again to reset": "Натисніть ще раз, щоб скинути",
     "Could not reset the passkeys": "Не вдалося скинути ключі доступу",
     "Sign in with passkey": "Увійти за допомогою ключа доступу",
-    "Could not sign in with passkey": "Не вдалося увійти за допомогою ключа доступу"
+    "Could not sign in with passkey": "Не вдалося увійти за допомогою ключа доступу",
+    "Public channels": "Публічні канали"
 }

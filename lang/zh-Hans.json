@@ -40699,5 +40699,6 @@
     "Get cited in more AI Overviews of the keywords the site ranks for. Now: :score of 100.": "争取在该站点有排名的关键词的更多 AI Overview 中被引用。当前：:score/100。",
     "Review the referring domains outside our group that look toxic: :share% of them.": "检查集团以外疑似有害的引荐域名：占其中的 :share%。",
     "Repair or redirect the pages that broken backlinks point to. Broken backlinks: :count.": "修复或重定向失效反向链接所指向的页面。失效反向链接：:count。",
-    "Compliance has to sign off again: something changed after its OK": "合规需要重新签批：其确认后有内容发生变化"
+    "Compliance has to sign off again: something changed after its OK": "合规需要重新签批：其确认后有内容发生变化",
+    "Public channels": "公开频道"
 }

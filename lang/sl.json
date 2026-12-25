@@ -38483,5 +38483,6 @@
     "Could not reset the passkeys": "Ključev za dostop ni bilo mogoče ponastaviti",
     "Sign in with passkey": "Prijava s ključem za dostop",
     "Exit": "Izhod",
-    "Could not sign in with passkey": "Prijava s ključem za dostop ni uspela"
+    "Could not sign in with passkey": "Prijava s ključem za dostop ni uspela",
+    "Public channels": "Javni kanali"
 }

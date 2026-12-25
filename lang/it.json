@@ -39210,5 +39210,6 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "La tua impronta, il tuo volto o il blocco schermo. Bastano dieci secondi.",
     "Reset passkeys": "Reimposta passkey",
     "Click again to reset": "Clicca di nuovo per reimpostare",
-    "Could not reset the passkeys": "Impossibile reimpostare le passkey"
+    "Could not reset the passkeys": "Impossibile reimpostare le passkey",
+    "Public channels": "Canali pubblici"
 }

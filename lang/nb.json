@@ -38483,5 +38483,6 @@
     "width": "bredde",
     "workshop": "editor",
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} 1 butikkprodukt som følger denne masteren, endres sammen med den.|[2,*] :count butikkprodukter som følger denne masteren, endres sammen med den.",
-    "Yes": "Ja"
+    "Yes": "Ja",
+    "Public channels": "Offentlige kanaler"
 }

@@ -38997,5 +38997,6 @@
     "Click again to reset": "Kattintson újra az alaphelyzetbe állításhoz",
     "Could not reset the passkeys": "Nem sikerült alaphelyzetbe állítani az azonosítókulcsokat",
     "Sign in with passkey": "Bejelentkezés azonosítókulccsal",
-    "Could not sign in with passkey": "Nem sikerült bejelentkezni az azonosítókulccsal"
+    "Could not sign in with passkey": "Nem sikerült bejelentkezni az azonosítókulccsal",
+    "Public channels": "Nyilvános csatornák"
 }

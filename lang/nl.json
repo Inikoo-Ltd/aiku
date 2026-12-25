@@ -39064,5 +39064,6 @@
     "Click again to reset": "Klik nogmaals om te resetten",
     "Could not reset the passkeys": "De passkeys konden niet worden gereset",
     "Sign in with passkey": "Inloggen met passkey",
-    "Could not sign in with passkey": "Inloggen met passkey is mislukt"
+    "Could not sign in with passkey": "Inloggen met passkey is mislukt",
+    "Public channels": "Openbare kanalen"
 }

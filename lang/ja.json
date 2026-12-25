@@ -38718,5 +38718,6 @@
     "Could not reset the passkeys": "パスキーをリセットできませんでした",
     "Sign in with passkey": "パスキーでサインイン",
     "Exit": "終了",
-    "Could not sign in with passkey": "パスキーでサインインできませんでした"
+    "Could not sign in with passkey": "パスキーでサインインできませんでした",
+    "Public channels": "公開チャンネル"
 }

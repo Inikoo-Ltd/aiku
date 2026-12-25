@@ -40086,5 +40086,6 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "आपका फ़िंगरप्रिंट, चेहरा या स्क्रीन लॉक। इसमें दस सेकंड लगते हैं।",
     "Reset passkeys": "पासकी रीसेट करें",
     "Click again to reset": "रीसेट करने के लिए फिर क्लिक करें",
-    "Could not reset the passkeys": "पासकी रीसेट नहीं हो सकीं"
+    "Could not reset the passkeys": "पासकी रीसेट नहीं हो सकीं",
+    "Public channels": "सार्वजनिक चैनल"
 }

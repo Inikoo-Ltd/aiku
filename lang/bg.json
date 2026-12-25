@@ -39010,5 +39010,6 @@
     "Click again to reset": "Щракнете отново за нулиране",
     "Could not reset the passkeys": "Passkey ключовете не можаха да бъдат нулирани",
     "Sign in with passkey": "Вход с passkey",
-    "Could not sign in with passkey": "Неуспешен вход с passkey"
+    "Could not sign in with passkey": "Неуспешен вход с passkey",
+    "Public channels": "Публични канали"
 }

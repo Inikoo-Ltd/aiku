@@ -39031,5 +39031,6 @@
     "Your fingerprint, face or screen lock. It takes ten seconds.": "Ditt fingeravtryck, ansikte eller skärmlås. Det tar tio sekunder.",
     "Reset passkeys": "Återställ nycklar",
     "Click again to reset": "Klicka igen för att återställa",
-    "Could not reset the passkeys": "Det gick inte att återställa nycklarna"
+    "Could not reset the passkeys": "Det gick inte att återställa nycklarna",
+    "Public channels": "Offentliga kanaler"
 }

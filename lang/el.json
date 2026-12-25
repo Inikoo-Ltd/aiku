@@ -38483,5 +38483,6 @@
     "width": "πλάτος",
     "workshop": "εργαλείο σχεδίασης",
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} Το 1 προϊόν καταστήματος που ακολουθεί αυτό το master αλλάζει μαζί του.|[2,*] Τα :count προϊόντα καταστημάτων που ακολουθούν αυτό το master αλλάζουν μαζί του.",
-    "Yes": "Ναι"
+    "Yes": "Ναι",
+    "Public channels": "Δημόσια κανάλια"
 }

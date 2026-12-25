@@ -38989,5 +38989,6 @@
     "Click again to reset": "Kliknite ponovno za poništavanje",
     "Could not reset the passkeys": "Nije moguće poništiti pristupne ključeve",
     "Sign in with passkey": "Prijava pristupnim ključem",
-    "Could not sign in with passkey": "Prijava pristupnim ključem nije uspjela"
+    "Could not sign in with passkey": "Prijava pristupnim ključem nije uspjela",
+    "Public channels": "Javni kanali"
 }

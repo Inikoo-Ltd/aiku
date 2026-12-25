@@ -38483,5 +38483,6 @@
     "width": "leveys",
     "workshop": "editori",
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} 1 tätä masteria noudattava kaupan tuote muuttuu sen mukana.|[2,*] :count tätä masteria noudattavaa kaupan tuotetta muuttuu sen mukana.",
-    "Yes": "Kyllä"
+    "Yes": "Kyllä",
+    "Public channels": "Julkiset kanavat"
 }
