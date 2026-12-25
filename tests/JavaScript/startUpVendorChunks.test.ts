@@ -109,8 +109,14 @@ test("no source file imports the whole lodash package", () => {
 	assert.deepEqual(offenders, [])
 })
 
+const datePickerCode = /Components\/Pure\/PureDatePicker\.vue$|^@vuepic\/vue-datepicker(?!\/dist\/main\.css$)(?:\/|$)/
+
 test("the staff app does not load the date picker at start-up", () => {
-	assert.equal(staticImportChain("app-grp.js", /Components\/Pure\/PureDatePicker\.vue$|^@vuepic\/vue-datepicker$/), null)
+	assert.equal(staticImportChain("app-grp.js", datePickerCode), null)
+})
+
+test("a table does not load the date picker until a date filter needs it", () => {
+	assert.equal(staticImportChain("Components/Table/Table.vue", datePickerCode), null)
 })
 
 const settle = () => new Promise((resolve) => setImmediate(resolve))
