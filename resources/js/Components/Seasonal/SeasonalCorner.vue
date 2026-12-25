@@ -35,6 +35,10 @@ import MidAutumnMooncake from "@/Components/Seasonal/MidAutumnMooncake.vue"
 import DashainKite from "@/Components/Seasonal/DashainKite.vue"
 import TiharGarland from "@/Components/Seasonal/TiharGarland.vue"
 import DiwaliLamp from "@/Components/Seasonal/DiwaliLamp.vue"
+import RepublicDayTrails from "@/Components/Seasonal/RepublicDayTrails.vue"
+import MidsummerMaypole from "@/Components/Seasonal/MidsummerMaypole.vue"
+import FerragostoUmbrella from "@/Components/Seasonal/FerragostoUmbrella.vue"
+import LuciaCrown from "@/Components/Seasonal/LuciaCrown.vue"
 
 const props = defineProps<{
     wide: boolean
@@ -77,6 +81,10 @@ const drawings: Record<string, Component> = {
     "dashain": DashainKite,
     "tihar": TiharGarland,
     "diwali": DiwaliLamp,
+    "republic-day": RepublicDayTrails,
+    "swedish-midsummer": MidsummerMaypole,
+    "ferragosto": FerragostoUmbrella,
+    "lucia": LuciaCrown,
 }
 
 const occasions = computed(() => seasonalOccasionsOn(props.date).filter((key) => key in drawings))

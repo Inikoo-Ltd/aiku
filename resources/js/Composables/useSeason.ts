@@ -11,14 +11,17 @@ const yearlyOccasions: { key: string, from: string, to: string, leadDays?: numbe
     { key: "st-george", from: "04-23", to: "04-23" },
     { key: "freedom-day", from: "04-25", to: "04-25" },
     { key: "witches-night", from: "04-30", to: "04-30" },
+    { key: "republic-day", from: "06-02", to: "06-02" },
     { key: "midsummer", from: "06-23", to: "06-24" },
     { key: "yorkshire-day", from: "08-01", to: "08-01" },
+    { key: "ferragosto", from: "08-15", to: "08-15" },
     { key: "st-stephen", from: "08-20", to: "08-20" },
     { key: "ukraine-independence", from: "08-24", to: "08-24" },
     { key: "mexico-independence", from: "09-15", to: "09-16" },
     { key: "halloween", from: "10-31", to: "10-31" },
     { key: "day-of-the-dead", from: "11-01", to: "11-02" },
     { key: "bonfire-night", from: "11-05", to: "11-05" },
+    { key: "lucia", from: "12-13", to: "12-13" },
 ]
 
 const datedOccasions: Record<string, [string, string][]> = {
@@ -37,6 +40,7 @@ const datedOccasions: Record<string, [string, string][]> = {
         ["2029-03-11", "2029-03-11"], ["2029-05-06", "2029-05-06"], ["2029-05-10", "2029-05-10"],
     ],
     "dragon-boat": [["2027-06-09", "2027-06-09"], ["2028-05-28", "2028-05-28"], ["2029-06-16", "2029-06-16"]],
+    "swedish-midsummer": [["2027-06-25", "2027-06-26"], ["2028-06-23", "2028-06-24"], ["2029-06-22", "2029-06-23"]],
     "mid-autumn": [["2027-09-15", "2027-09-15"], ["2028-10-03", "2028-10-03"], ["2029-09-22", "2029-09-22"]],
     "dashain": [["2027-10-07", "2027-10-10"], ["2028-09-25", "2028-09-28"], ["2029-10-13", "2029-10-16"]],
     "tihar": [["2027-10-27", "2027-10-31"], ["2028-10-15", "2028-10-19"], ["2029-11-04", "2029-11-08"]],
