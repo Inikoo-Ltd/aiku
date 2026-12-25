@@ -296,6 +296,38 @@ struct ClockingTests {
         #expect(store.location == .needed)
     }
 
+    @Test("A reload on return to the app the next day shows the new day and never empties the screen")
+    func reloadingTheNextDayMovesToday() async {
+        let answer = OSAllocatedUnfairLock(initialState: status())
+        var clocking = service()
+        clocking.status = { answer.withLock { $0 } }
+        let store = ClockingStore(service: clocking, clock: { nowAt1415 })
+        await store.load()
+        #expect(store.today.date == "2026-11-11")
+        #expect(store.isClockedIn)
+
+        answer.withLock {
+            $0 = ClockingStatusResponse(
+                employee: .init(id: 5, name: "Artha", organisation: .init(id: 1, code: "aw", name: "AW UK")),
+                timezone: "Europe/London",
+                status: "clocked_out",
+                since: nil,
+                today: ClockingTimesheetResponse(date: "2026-11-12", firstClockIn: nil, lastClockOut: nil, workingSeconds: 0, breaksSeconds: 0),
+                sessions: [],
+                methods: ["qr_code", "pin"],
+                code: "4829",
+                hasShifts: false,
+                canEditNotes: true
+            )
+        }
+        await store.load()
+
+        #expect(store.hasLoaded)
+        #expect(store.today.date == "2026-11-12")
+        #expect(!store.isClockedIn)
+        #expect(store.pastDays.map(\.date).contains("2026-11-05"))
+    }
+
     @Test("Signing out forgets the location that was found")
     func resetForgetsTheLocation() {
         let store = ClockingStore(service: service(), clock: { nowAt1415 })

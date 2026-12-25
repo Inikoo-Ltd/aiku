@@ -30,6 +30,7 @@ struct HiruMainView: View {
             }
         }
         .task { await inbox.refreshUnread() }
+        .reloadOnReturnToApp { await ClockingStore.shared.load() }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await inbox.refreshUnread() }
