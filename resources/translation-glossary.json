@@ -26515,5 +26515,35 @@
     },
     "et": {
         "This will overwrite :count products dimensions, are you sure want to continue ?": "See kirjutab üle :count toote mõõdud. Kas soovite kindlasti jätkata?"
+    },
+    "ar": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "سيؤدي هذا إلى استبدال أبعاد المنتجات وعددها :count، هل أنت متأكد من المتابعة؟"
+    },
+    "he": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "המידות של המוצרים יוחלפו (מוצרים: :count). להמשיך?"
+    },
+    "ko": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "상품 :count개의 치수를 덮어씁니다. 계속하시겠습니까?"
+    },
+    "th": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "การดำเนินการนี้จะเขียนทับขนาดของสินค้า :count รายการ แน่ใจหรือไม่ว่าต้องการดำเนินการต่อ?"
+    },
+    "ru": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Это перезапишет габариты товаров (всего: :count), вы уверены, что хотите продолжить?"
+    },
+    "ur": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "اس سے منتخب پروڈکٹس (:count) کی پیمائش بدل دی جائے گی، کیا آپ واقعی جاری رکھنا چاہتے ہیں؟"
+    },
+    "vi": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Thao tác này sẽ ghi đè kích thước của :count sản phẩm, bạn có chắc chắn muốn tiếp tục không?"
+    },
+    "bn": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "এতে :countটি পণ্যের মাপ প্রতিস্থাপিত হবে, আপনি কি নিশ্চিত যে চালিয়ে যেতে চান?"
+    },
+    "zh-Hant": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "這將覆寫 :count 款商品的尺寸，確定要繼續嗎？"
+    },
+    "ms": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Ini akan menulis ganti dimensi :count produk, adakah anda pasti mahu meneruskan?"
     }
 }

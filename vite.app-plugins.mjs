@@ -5,6 +5,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import rtlcss from "rtlcss";
 
 /*
  * The lang/*.json files hold translations for every app (grp backoffice included).
@@ -151,6 +152,14 @@ export const FA_COMMONJS_OPTIONS = {
  * per whole package made the first load carry what any page used from it (every date-fns
  * locale, the datatable and datepicker styles) as soon as the layout used any part of it.
  */
+// A date language only reached through import() must stay out of the one-chunk-per-package date-fns file every page downloads.
+export const isOnDemandDateLocale = (id, { getModuleInfo }) => {
+    const [, folder, locale] = id.match(/^(.*node_modules\/date-fns\/locale\/)([^/.]+)(?:\/|\.js$)/) ?? [];
+    const info = locale && locale !== "_lib" ? getModuleInfo(`${folder}${locale}.js`) : null;
+
+    return !!info && info.importers.length === 0 && info.dynamicImporters.length > 0;
+};
+
 export const startUpVendorChunks = (excluded = []) => {
     let loadedOnStart = null;
 
@@ -279,6 +288,49 @@ export const mediapipeVisionWasm = () => {
             }
             for (const file of files) {
                 this.emitFile({ type: "asset", fileName: `assets/${buildFolder}/${file}`, source: fs.readFileSync(path.join(sourceDirectory, file)) });
+            }
+        },
+    };
+};
+
+/*
+ * Right-to-left languages (Arabic, INI-790) load a mirrored twin of every stylesheet:
+ * x.css -> x.rtl.css, every left/right rule flipped. The twins are written beside the
+ * finished files once the bundle is on disk, so the manifest and every file the other
+ * languages load stay byte for byte what they were. The page picks the twins itself
+ * (resources/views/partials/rtl-stylesheets.blade.php).
+ */
+// Tailwind keeps sideways moves, turns and slants in custom properties, which rtlcss leaves alone.
+const mirrorTailwindTransforms = (css) =>
+    css.replace(/(--tw-(?:translate-x|rotate|skew-x):\s*)([^;}]+)/g, (declaration, property, value) => {
+        const amount = value.trim();
+        if (/^-?0[a-z%]*$/.test(amount)) {
+            return declaration;
+        }
+        if (amount.startsWith("-")) {
+            return property + amount.slice(1);
+        }
+        return property + (/^[\d.]/.test(amount) ? `-${amount}` : `calc(-1 * (${amount}))`);
+    });
+
+export const rtlStylesheetTwins = () => {
+    let isSsrBuild = false;
+
+    return {
+        name: "rtl-stylesheet-twins",
+        apply: "build",
+        configResolved(config) {
+            isSsrBuild = Boolean(config.build.ssr);
+        },
+        writeBundle(options, bundle) {
+            if (isSsrBuild) {
+                return;
+            }
+            for (const fileName of Object.keys(bundle)) {
+                if (fileName.endsWith(".css")) {
+                    const file = path.join(options.dir, fileName);
+                    fs.writeFileSync(file.replace(/\.css$/, ".rtl.css"), mirrorTailwindTransforms(rtlcss.process(fs.readFileSync(file, "utf8"))));
+                }
             }
         },
     };

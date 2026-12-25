@@ -920,6 +920,10 @@ if (!function_exists('getIsoLocale')) {
         $normalized = str_replace(['-', '_'], '', $normalized);
         $lang       = substr($normalized, 0, 2);
 
+        if (str_starts_with($normalized, 'zhhant')) {
+            return 'zh-TW';
+        }
+
         $map = [
             'bg' => 'bg-BG',
             'en' => 'en-GB',
@@ -956,13 +960,15 @@ if (!function_exists('getIsoLocale')) {
             'zh' => 'zh-CN',
             'ja' => 'ja-JP',
             'ko' => 'ko-KR',
-            'ar' => 'ar-SA',
+            'ar' => 'ar-u-nu-latn',
+            'ur' => 'ur-PK-u-nu-latn',
+            'bn' => 'bn-BD-u-nu-latn',
             'he' => 'he-IL',
             'hi' => 'hi-IN',
             'id' => 'id-ID',
             'ms' => 'ms-MY',
             'vi' => 'vi-VN',
-            'th' => 'th-TH',
+            'th' => 'th-TH-u-ca-gregory',
         ];
 
         return $map[$lang] ?? $languageCode;

@@ -1613,6 +1613,9 @@ test('web user locale keeps the old behaviour until the list is saved, then igno
     runWebUserLocale($this->website, [], '/app/login?locale='.$otherCode);
     expect(app()->getLocale())->toBe($shopCode);
 
+    runWebUserLocale($this->website, ['aiku_guest_locale' => 'ar']);
+    expect(app()->getLocale())->toBe($shopCode);
+
     $webUser = createWebUser(createCustomer($this->shop));
     $webUser->update(['language_id' => Language::where('code', $otherCode)->value('id')]);
     actingAs($webUser, 'retina');
@@ -1711,6 +1714,33 @@ test('a website visitor in another language gets the translated product and cate
 
     request()->attributes->remove('website_translation_locale');
     expect(\App\Helpers\WebsiteLanguage::webpageText($webpage, 'title'))->toBe('Lavender oil');
+});
+
+test('only a right to left language gets a mirrored page: the direction and the twin stylesheets loader', function () {
+    Http::fake();
+    enableShopLanguages($this->shop, [$this->shop->language->code]);
+    $shop = $this->shop->fresh();
+    $shop->update(['settings' => array_merge($shop->settings, ['preview_languages' => [Language::where('code', 'ar')->value('id')]])]);
+    [, $product] = createProduct($this->shop);
+    $familyPage = 'http://'.$this->website->domain.'/catalogue/family/'.$product->family->slug;
+
+    $ownLanguage = $this->withoutVite()->get($familyPage)->assertOk()->getContent();
+    $arabic = $this->withoutVite()->get($familyPage.'?locale=ar')->assertOk()->getContent();
+
+    expect(\App\Helpers\WebsiteLanguage::isRightToLeft('ar'))->toBeTrue()
+        ->and(\App\Helpers\WebsiteLanguage::isRightToLeft('he'))->toBeTrue()
+        ->and(\App\Helpers\WebsiteLanguage::isRightToLeft('ur'))->toBeTrue()
+        ->and(\App\Helpers\WebsiteLanguage::isRightToLeft($this->shop->language->code))->toBeFalse()
+        ->and($arabic)->toContain('<html class="h-full" lang="ar" dir="rtl">')
+        ->and($arabic)->toContain("replace(/\\.css$/, '.rtl.css')")
+        ->and($ownLanguage)->toContain('<html class="h-full" lang="'.$this->shop->language->code.'">')
+        ->and($ownLanguage)->not->toContain('dir="rtl"')
+        ->and($ownLanguage)->not->toContain('.rtl.css');
+
+    $login = 'http://'.$this->website->domain.'/app/login';
+
+    expect($this->withoutVite()->get($login.'?locale=ar')->assertOk()->getContent())->toContain('lang="ar" dir="rtl">')
+        ->and($this->withoutVite()->get($login.'?locale='.$this->shop->language->code)->assertOk()->getContent())->not->toContain('dir="rtl"');
 });
 
 test('preview languages work in the website address and for staff customers, never in the language switch or for other customers', function () {

@@ -41,6 +41,16 @@ class LanguageSeeder extends Seeder
             'lt',
             'nb',
             'et',
+            'ar',
+            'he',
+            'ko',
+            'th',
+            'zh-Hant',
+            'ru',
+            'vi',
+            'ms',
+            'ur',
+            'bn',
         ];
 
         // Map of native/original names for key languages we support by default
@@ -69,6 +79,16 @@ class LanguageSeeder extends Seeder
             'lt'      => 'Lietuvių',
             'nb'      => 'Norsk bokmål',
             'et'      => 'Eesti',
+            'ar'      => 'العربية',
+            'he'      => 'עברית',
+            'ko'      => '한국어',
+            'th'      => 'ไทย',
+            'zh-Hant' => '繁體中文',
+            'ru'      => 'Русский',
+            'vi'      => 'Tiếng Việt',
+            'ms'      => 'Bahasa Melayu',
+            'ur'      => 'اردو',
+            'bn'      => 'বাংলা',
         ];
 
         // languages.json is the list POEditor returns from https://api.poeditor.com/v2/languages/available
@@ -94,6 +114,14 @@ class LanguageSeeder extends Seeder
             'sv'      => 'se.png',
             'uk'      => 'ua.png',
             'zh-Hans' => 'cn.png',
+            'ar'      => 'ae.png',
+            'he'      => 'il.png',
+            'ko'      => 'kr.png',
+            'zh-Hant' => 'tw.png',
+            'vi'      => 'vn.png',
+            'ms'      => 'my.png',
+            'ur'      => 'pk.png',
+            'bn'      => 'bd.png',
         ];
 
         foreach ($languages as $language) {

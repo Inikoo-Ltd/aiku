@@ -11,6 +11,7 @@ import { createSSRApp, h } from "vue";
 import { createInertiaApp, router } from "@inertiajs/vue3";
 import { ZiggyVue, route as ziggyRoute } from "ziggy-js";
 import { i18nVue, loadLanguageAsync } from "laravel-vue-i18n";
+import { loadDateLocale } from "@/Composables/loadDateLocale";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 
@@ -166,7 +167,7 @@ createInertiaApp(
         }).
         use(i18nVue, irisI18nOptions(irisLocale, localeMessages));
 
-      await loadLanguageAsync(irisLocale);
+      await Promise.all([loadLanguageAsync(irisLocale), loadDateLocale(irisLocale)]);
 
       app.mount(el);
 

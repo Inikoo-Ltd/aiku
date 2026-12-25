@@ -55,6 +55,9 @@ class DetectLanguageWithJev
         'BG' => ['bg'], 'UA' => ['uk'], 'HU' => ['hu'], 'PL' => ['pl'], 'RO' => ['ro'], 'MD' => ['ro'],
         'CZ' => ['cs'], 'SK' => ['sk'], 'HR' => ['hr'], 'BA' => ['hr'], 'SI' => ['sl'], 'GR' => ['el'],
         'DK' => ['da'], 'NO' => ['nb'], 'LT' => ['lt'], 'LV' => ['lv'], 'EE' => ['et'],
+        'SA' => ['ar'], 'AE' => ['ar', 'en'], 'QA' => ['ar', 'en'], 'KW' => ['ar', 'en'], 'BH' => ['ar', 'en'], 'OM' => ['ar', 'en'],
+        'EG' => ['ar'], 'JO' => ['ar'], 'MA' => ['ar', 'fr'], 'IL' => ['he', 'en'], 'KR' => ['ko'], 'TH' => ['th'], 'TW' => ['zh-Hant'],
+        'HK' => ['zh-Hant', 'en'], 'RU' => ['ru'], 'VN' => ['vi'], 'MY' => ['ms', 'en'], 'PK' => ['ur', 'en'], 'BD' => ['bn'],
     ];
 
     /**

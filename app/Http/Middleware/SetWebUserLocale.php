@@ -38,7 +38,7 @@ class SetWebUserLocale
 
         $isAllowed = $webUser ? $shop->offersLanguageTo($webUser->customer, $locale) : $shop->showsWebsiteIn($locale);
 
-        if (!is_string($locale) || ($shop->restrictsLanguages() && !$isAllowed)) {
+        if (!is_string($locale) || (($shop->restrictsLanguages() || WebsiteLanguage::isRightToLeft($locale)) && !$isAllowed)) {
             $locale = $shop->language->code;
         }
 

@@ -37,7 +37,7 @@ const props = defineProps<{
     inTopBar?: boolean
 }>()
 
-const countryOfLanguage: Record<string, string> = { en: "gb", "en-gb": "gb", cs: "cz", sv: "se", uk: "ua", da: "dk", el: "gr", et: "ee", sl: "si", ja: "jp", nb: "no", hi: "in", ne: "np", "zh-hans": "cn" }
+const countryOfLanguage: Record<string, string> = { en: "gb", "en-gb": "gb", cs: "cz", sv: "se", uk: "ua", da: "dk", el: "gr", et: "ee", sl: "si", ja: "jp", nb: "no", hi: "in", ne: "np", "zh-hans": "cn", ar: "ae", he: "il", ko: "kr", "zh-hant": "tw", vi: "vn", ms: "my", ur: "pk", bn: "bd" }
 const flagUrl = (code: string) => `/flags/${countryOfLanguage[code.toLowerCase()] ?? code.toLowerCase()}.png`
 const languageLabel = (code: string) => {
     const language = props.languages.find((option) => option.code === code)

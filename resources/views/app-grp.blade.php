@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="h-full text-[12px] lg:text-[16px]" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html class="h-full text-[12px] lg:text-[16px]" lang="{{ str_replace('_', '-', app()->getLocale()) }}"{!! \App\Helpers\WebsiteLanguage::isRightToLeft() ? ' dir="rtl"' : '' !!}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -64,7 +64,14 @@
     @else
         @routes('grp')
     @endif
+@if(\App\Helpers\WebsiteLanguage::isRightToLeft() && (!Vite::useHotFile('grp.hot')->isRunningHot() || is_file(public_path('grp/manifest.json'))))
+@include('partials.rtl-stylesheets', [
+    'buildDirectory' => 'grp',
+    'entryPoints' => ['resources/js/app-grp.js'],
+])
+@else
     {{Vite::useHotFile('grp.hot')->useBuildDirectory('grp')->withEntryPoints(['resources/js/app-grp.js'])}}
+@endif
     @inertiaHead
 
 

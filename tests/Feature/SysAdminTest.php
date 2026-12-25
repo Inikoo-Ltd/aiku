@@ -466,6 +466,32 @@ test('locale follows the users saved language, not a stale session value', funct
     $user->update(['language_id' => $english->id]);
 })->depends('SetUserAuthorisedModels command');
 
+test('the back office page is right to left only for a user whose language is written that way', function (User $user) {
+    $ownLanguageId = $user->language_id;
+    app()->instance('group', $user->group);
+    setPermissionsTeamId($user->group_id);
+
+    try {
+        $user->update(['language_id' => \App\Models\Helpers\Language::where('code', 'ar')->value('id')]);
+        $arabic = $this->actingAs($user->fresh())->withoutVite()->get(route('grp.profile.edit'))->assertOk()->getContent();
+    } finally {
+        $user->update(['language_id' => $ownLanguageId]);
+    }
+    $ownLanguage = $this->actingAs($user->fresh())->withoutVite()->get(route('grp.profile.edit'))->assertOk()->getContent();
+
+    expect($arabic)->toContain('lang="ar" dir="rtl"')
+        ->and($arabic)->toContain("replace(/\\.css$/, '.rtl.css')")
+        ->and($ownLanguage)->not->toContain('dir="rtl"')
+        ->and($ownLanguage)->not->toContain('.rtl.css')
+        ->and(getIsoLocale('ar'))->toBe('ar-u-nu-latn')
+        ->and(getIsoLocale('ur'))->toBe('ur-PK-u-nu-latn')
+        ->and(getIsoLocale('bn'))->toBe('bn-BD-u-nu-latn')
+        ->and(getIsoLocale('th'))->toBe('th-TH-u-ca-gregory')
+        ->and(getIsoLocale('zh-Hant'))->toBe('zh-TW')
+        ->and(getIsoLocale('zh-Hans'))->toBe('zh-CN')
+        ->and(getIsoLocale('de'))->toBe('de-DE');
+})->depends('SetUserAuthorisedModels command');
+
 test('user timezone falls back to the organisation they work for', function (User $user) {
     $organisation = $user->authorisedOrganisations()->first();
     $employee     = Employee::factory()->create([

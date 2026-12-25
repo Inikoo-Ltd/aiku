@@ -29,6 +29,14 @@ class TranslationsCheck extends Command
         'ja' => '\p{Han}\p{Hiragana}\p{Katakana}',
         'uk' => '\p{Cyrillic}',
         'bg' => '\p{Cyrillic}',
+        'ru' => '\p{Cyrillic}',
+        'ar' => '\p{Arabic}',
+        'ur' => '\p{Arabic}',
+        'he' => '\p{Hebrew}',
+        'ko' => '\p{Hangul}',
+        'th' => '\p{Thai}',
+        'bn' => '\p{Bengali}',
+        'zh-Hant' => '\p{Han}',
     ];
 
     protected $signature = 't:check {locales?* : Locales to check, default all} {--sample=3 : Examples to show per issue}';

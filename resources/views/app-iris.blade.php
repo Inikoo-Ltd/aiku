@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="h-full" lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html class="h-full" lang="{{ str_replace('_', '-', app()->getLocale()) }}"{!! \App\Helpers\WebsiteLanguage::isRightToLeft() ? ' dir="rtl"' : '' !!}>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -98,10 +98,18 @@
 
     <!-- Scripts -->
     <!-- SSR: add Tailwind -->
+@if(\App\Helpers\WebsiteLanguage::isRightToLeft() && (!Vite::useHotFile('iris.hot')->isRunningHot() || is_file(public_path('iris/manifest.json'))))
+@include('partials.rtl-stylesheets', [
+    'buildDirectory' => 'iris',
+    'stylesheets' => ['resources/css/app.css'],
+    'entryPoints' => ['resources/js/app-iris.js'],
+])
+@else
     <link rel="stylesheet"
           href="{{ Vite::useHotFile('iris.hot')->useBuildDirectory('iris')->asset('resources/css/app.css') }}">
 
     {{ Vite::useHotFile('iris.hot')->useBuildDirectory('iris')->withEntryPoints(['resources/js/app-iris.js']) }}
+@endif
 @php
     /*
      * The app blocks its mount on the active locale chunk so nothing is ever painted in the

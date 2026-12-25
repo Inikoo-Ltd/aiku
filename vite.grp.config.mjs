@@ -8,7 +8,7 @@ import { defineConfig, loadEnv } from "vite";
 import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
-import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, FA_COMMONJS_OPTIONS, langFilter, serverPlainStrings, startUpVendorChunks, mediapipeVisionWasm } from "./vite.app-plugins.mjs";
+import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, FA_COMMONJS_OPTIONS, langFilter, serverPlainStrings, startUpVendorChunks, mediapipeVisionWasm, rtlStylesheetTwins } from "./vite.app-plugins.mjs";
 import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -50,7 +50,8 @@ export default ({ mode }) => {
         langFilter(grpModuleGraph, serverPlainStrings()),
         englishOverridesOnly(),
         faPerIconImports(),
-        mediapipeVisionWasm()
+        mediapipeVisionWasm(),
+        rtlStylesheetTwins()
       ],
       resolve: {
         alias: {

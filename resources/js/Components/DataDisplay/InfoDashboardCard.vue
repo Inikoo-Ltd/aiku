@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { ro } from "date-fns/locale"
+import { ro } from "date-fns/locale/ro"
 import { Link } from "@inertiajs/vue3"
 
 // Props for dynamic behavior

@@ -1,15 +1,37 @@
 import { format, formatDuration, intervalToDuration, addSeconds, formatDistanceToNow,
     formatDistanceToNowStrict, startOfDay, isPast, parseISO, isAfter, differenceInDays  } from 'date-fns'
 import { formatInTimeZone } from 'date-fns-tz'
-import { zhCN, enUS, enGB, fr, de, id, ja, sk, es, bg, cs, hi, hr, hu, it, nl, pl, pt, ro, sv, tr, uk } from 'date-fns/locale'
+import { zhCN } from 'date-fns/locale/zh-CN'
+import { enUS } from 'date-fns/locale/en-US'
+import { enGB } from 'date-fns/locale/en-GB'
+import { fr } from 'date-fns/locale/fr'
+import { de } from 'date-fns/locale/de'
+import { id } from 'date-fns/locale/id'
+import { ja } from 'date-fns/locale/ja'
+import { sk } from 'date-fns/locale/sk'
+import { es } from 'date-fns/locale/es'
+import { bg } from 'date-fns/locale/bg'
+import { cs } from 'date-fns/locale/cs'
+import { hi } from 'date-fns/locale/hi'
+import { hr } from 'date-fns/locale/hr'
+import { hu } from 'date-fns/locale/hu'
+import { it } from 'date-fns/locale/it'
+import { nl } from 'date-fns/locale/nl'
+import { pl } from 'date-fns/locale/pl'
+import { pt } from 'date-fns/locale/pt'
+import { ro } from 'date-fns/locale/ro'
+import { sv } from 'date-fns/locale/sv'
+import { tr } from 'date-fns/locale/tr'
+import { uk } from 'date-fns/locale/uk'
 import { getActiveLanguage } from 'laravel-vue-i18n'
 import { ne } from '@/Composables/nepaliDateLocale'
 import { ctrans } from '@/Composables/useTrans'
+import { shallowReactive } from 'vue'
 
-export const localesCode: any = {
+export const localesCode: any = shallowReactive({
     zhCN, enUS, enGB, fr, de, id, ja, sk, es,
     'zh-Hans': zhCN, en: enGB, bg, cs, hi, hr, hu, it, ne, nl, pl, pt, ro, sv, tr, uk,
-}
+})
 
 export interface OptionsTime {
     formatTime?: string
@@ -20,10 +42,18 @@ export interface OptionsTime {
 }
 
 
+// Inside a right-to-left line a date that starts with its day and holds Latin month names reads back to front.
 export const useFormatTime = (dateIso: string | Date | undefined, OptionsTime?: OptionsTime) => {
+    const text = formatTime(dateIso, OptionsTime)
+
+    return typeof document !== 'undefined' && document.documentElement.dir === 'rtl' && /^\d.*[A-Za-z]/.test(text) ? `\u200E${text}` : text
+}
+
+const formatTime = (dateIso: string | Date | undefined, OptionsTime?: OptionsTime) => {
     if (!dateIso) return '-'  // If the provided data date is null
 
     let tempLocaleCode = OptionsTime?.localeCode ?? getActiveLanguage()
+    tempLocaleCode = tempLocaleCode.replace('_', '-')
     tempLocaleCode = tempLocaleCode === 'zh-Hans' ? 'zhCN' : tempLocaleCode
     if (!localesCode[tempLocaleCode]) {
         tempLocaleCode = 'enGB'
@@ -53,6 +83,7 @@ export const useRangeFromNow = (dateIso: string | Date, OptionsTime?: OptionsTim
     if (!dateIso) return '-'  // If the provided data date is null
 
     let tempLocaleCode = OptionsTime?.localeCode ?? getActiveLanguage()
+    tempLocaleCode = tempLocaleCode.replace('_', '-')
     tempLocaleCode = tempLocaleCode === 'zh-Hans' ? 'zhCN' : tempLocaleCode
     if (!localesCode[tempLocaleCode]) {
         tempLocaleCode = 'enGB'

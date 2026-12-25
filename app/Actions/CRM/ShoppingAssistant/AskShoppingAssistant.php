@@ -183,6 +183,16 @@ class AskShoppingAssistant
         'lt' => 'formally, with "jūs"',
         'nb' => 'with "du"',
         'et' => 'formally, with "teie"',
+        'ar' => 'in Modern Standard Arabic, with the masculine singular ("طلبك")',
+        'he' => 'with the plural "אתם", never a gendered singular',
+        'ko' => 'in 합니다체, as "고객님", never "당신"',
+        'th' => 'with "คุณ", without ครับ or ค่ะ',
+        'zh-Hant' => 'formally, with "您", in the Traditional Chinese of Taiwan',
+        'ru' => 'formally, with "вы" in lower case',
+        'vi' => 'with "bạn"',
+        'ms' => 'with "anda"',
+        'ur' => 'formally, with "آپ"',
+        'bn' => 'formally, with "আপনি"',
     ];
 
     private const string NUMBER_PATTERN = '/\d+(?:[.,]\d+)?/';

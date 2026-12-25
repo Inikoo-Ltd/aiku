@@ -12,7 +12,7 @@ import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import tailwindcss from 'tailwindcss';
 import { analyzer } from 'vite-bundle-analyzer'
-import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles } from "./vite.app-plugins.mjs";
+import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, rtlStylesheetTwins, isOnDemandDateLocale } from "./vite.app-plugins.mjs";
 import { createRequire } from "node:module";
 
 /* A plain import would be inlined by the esbuild pass vite runs over this config, breaking
@@ -50,7 +50,8 @@ export default defineConfig(({ isSsrBuild }) =>
           }),
       withSharedLangFiles(i18n()),
       langFilter(irisModuleGraph),
-      faPerIconImports()
+      faPerIconImports(),
+      rtlStylesheetTwins()
      // , analyzer()
     ],
     ssr    : {
@@ -85,8 +86,8 @@ export default defineConfig(({ isSsrBuild }) =>
       commonjsOptions: FA_COMMONJS_OPTIONS,
       rollupOptions: {
         output: {
-          manualChunks(id) {
-            if (id.includes("node_modules") && !id.includes('sentry') && !id.includes('node_modules/primevue/')) {
+          manualChunks(id, meta) {
+            if (id.includes("node_modules") && !id.includes('sentry') && !id.includes('node_modules/primevue/') && !isOnDemandDateLocale(id, meta)) {
               return id.toString().
                 split("node_modules/")[1].split(
                 "/")[0].toString();

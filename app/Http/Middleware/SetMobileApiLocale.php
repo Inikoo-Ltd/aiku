@@ -9,6 +9,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Helpers\WebsiteLanguage;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\AcceptHeader;
@@ -66,12 +67,15 @@ class SetMobileApiLocale
     }
 
     /**
+     * The staff apps have no right-to-left layout, so the customer languages written that way are left out (INI-790).
+     *
      * @return array<string, string>
      */
     public static function supportedLocales(): array
     {
         return self::$supportedLocales ??= collect(glob(lang_path('*.json')) ?: [])
             ->map(fn (string $path) => basename($path, '.json'))
+            ->reject(fn (string $locale) => WebsiteLanguage::isRightToLeft($locale))
             ->mapWithKeys(fn (string $locale) => [strtolower($locale) => $locale])
             ->all();
     }

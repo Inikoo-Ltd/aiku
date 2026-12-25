@@ -141,7 +141,10 @@ test("every plural key gives Slovak its three forms and falls back to English", 
 	assert.deepEqual(pluralKeys.filter((key) => english[key] !== key || (key in slovak && slovak[key].split("|").length !== 3)), [])
 
 	const placeholders = (text: string) => [...new Set(text.match(/(?<![A-Za-z]):[a-z_]+/g) ?? [])].sort().join()
-	const formsByLocale: Record<string, number> = { cs: 3, hr: 3, lt: 3, lv: 3, pl: 3, ro: 3, sk: 3, sl: 4, uk: 3 }
+	const formsByLocale: Record<string, number> = { ar: 6, cs: 3, hr: 3, lt: 3, lv: 3, pl: 3, ro: 3, ru: 3, sk: 3, sl: 4, uk: 3 }
+	// Arabic writes none, one and two as words, and Hebrew one, so those forms may leave the number out.
+	const formsSpelledOut: Record<string, number> = { ar: 3, he: 1 }
+	const withoutNumber = (key: string) => key.replace(/:(count|number|progress)\b/g, "")
 
 	for (const name of languageFiles.filter((name) => name !== "en.json" && !name.startsWith("php_") && name !== "texts_to_translate.json")) {
 		const locale = name.replace(/\.json$/, "")
@@ -149,7 +152,7 @@ test("every plural key gives Slovak its three forms and falls back to English", 
 		assert.ok(strings[":count unit|:count units"], name)
 		const offenders = pluralKeys.filter((key) => key in strings).filter((key) => {
 			const forms = strings[key].split("|")
-			return forms[0] === "" || forms.length > (formsByLocale[locale] ?? 2) || forms.some((form) => placeholders(form) !== placeholders(key))
+			return forms[0] === "" || forms.length > (formsByLocale[locale] ?? 2) || forms.some((form, index) => placeholders(form) !== placeholders(key) && (index >= (formsSpelledOut[locale] ?? 0) || placeholders(form) !== placeholders(withoutNumber(key))))
 		})
 		assert.deepEqual(offenders, [], name)
 	}
@@ -336,4 +339,22 @@ test("manufacture floor strings keep their placeholders in the languages artisan
 	}
 
 	assert.equal(JSON.parse(readFileSync(join(langDirectory, "ro.json"), "utf8"))["Show"], "Afișează")
+})
+
+test("every language shows dates in its own words, and the newer ones download them only when needed", () => {
+	const source = readFileSync(join(root, "resources", "js", "Composables", "useFormatTime.ts"), "utf8")
+	const startUp = source.match(/shallowReactive\(\{([\s\S]*?)\}\)/)?.[1] ?? ""
+	const loader = readFileSync(join(root, "resources", "js", "Composables", "loadDateLocale.ts"), "utf8")
+	const onDemand = loader.match(/const lazyLocales[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? ""
+	const keysOf = (block: string) => [...block.matchAll(/(?:^|[\s,])'?([A-Za-z-]+)'?(?=\s*[:,]|\s*$)/gm)].map(([, key]) => key)
+	const known = new Set([...keysOf(startUp), ...keysOf(onDemand)])
+	const languages = languageFiles
+		.map((name) => name.replace(/\.json$/, ""))
+		.filter((locale) => !locale.startsWith("php_") && locale !== "texts_to_translate")
+
+	assert.deepEqual(languages.filter((locale) => !known.has(locale)), ["ur"])
+	const wholeLocalePackage = filesUnder(join(root, "resources", "js")).filter((path) => /from ['"]date-fns\/locale['"]/.test(readFileSync(path, "utf8")))
+	assert.deepEqual(wholeLocalePackage, [], "importing date-fns/locale as a whole puts every on-demand language back in the start-up download")
+	assert.doesNotMatch(source, /loadDateLocale/, "the widgets import useFormatTime and are built as one file: it must not reach the on-demand languages")
+	assert.equal(keysOf(onDemand).filter((locale) => !loader.includes(`import('date-fns/locale/${locale === "zh-Hant" ? "zh-TW" : locale}')`)).length, 0)
 })

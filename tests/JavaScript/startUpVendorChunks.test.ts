@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFile
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { langFilter, startUpVendorChunks } from "../../vite.app-plugins.mjs"
+import { isOnDemandDateLocale, langFilter, rtlStylesheetTwins, startUpVendorChunks } from "../../vite.app-plugins.mjs"
 import { lazyComponent } from "../../resources/js/Composables/lazyComponent.ts"
 
 const graph: Record<string, { isEntry?: boolean, importedIds: string[] }> = {
@@ -152,4 +152,47 @@ test("a lazy component whose download fails is tried again, three times at most"
 
 	await failed
 	assert.equal(downloads, 3)
+})
+
+test("every built stylesheet gets a mirrored twin beside it and nothing else changes", () => {
+	const dir = mkdtempSync(join(tmpdir(), "rtl-twins-"))
+	const css =
+		".pl-4{padding-left:1rem}.pr-2{padding-right:.5rem}.left-0{left:0}.text-left{text-align:left}" +
+		"*{--tw-translate-x: 0;--tw-rotate: 0}.-translate-x-1\\/2{--tw-translate-x: -50%}.translate-x-full{--tw-translate-x: 100%}" +
+		".rotate-90{--tw-rotate: 90deg}.translate-x-\\[var\\(--w\\)\\]{--tw-translate-x: var(--w)}.translate-y-2{--tw-translate-y: .5rem}"
+	writeFileSync(join(dir, "app-abc.css"), css)
+	writeFileSync(join(dir, "app-abc.js"), "export default 1")
+	const bundle = { "app-abc.css": {}, "app-abc.js": {} }
+
+	const serverBuild = rtlStylesheetTwins()
+	serverBuild.configResolved({ build: { ssr: true } })
+	serverBuild.writeBundle({ dir }, bundle)
+	assert.deepEqual(readdirSync(dir).sort(), ["app-abc.css", "app-abc.js"])
+
+	const browserBuild = rtlStylesheetTwins()
+	browserBuild.configResolved({ build: { ssr: false } })
+	browserBuild.writeBundle({ dir }, bundle)
+
+	assert.deepEqual(readdirSync(dir).sort(), ["app-abc.css", "app-abc.js", "app-abc.rtl.css"])
+	assert.equal(readFileSync(join(dir, "app-abc.css"), "utf8"), css)
+	assert.equal(
+		readFileSync(join(dir, "app-abc.rtl.css"), "utf8"),
+		".pl-4{padding-right:1rem}.pr-2{padding-left:.5rem}.left-0{right:0}.text-left{text-align:right}" +
+			"*{--tw-translate-x: 0;--tw-rotate: 0}.-translate-x-1\\/2{--tw-translate-x: 50%}.translate-x-full{--tw-translate-x: -100%}" +
+			".rotate-90{--tw-rotate: -90deg}.translate-x-\\[var\\(--w\\)\\]{--tw-translate-x: calc(-1 * (var(--w)))}.translate-y-2{--tw-translate-y: .5rem}"
+	)
+})
+
+test("a date language loaded on demand stays out of the date-fns file every page downloads", () => {
+	const modules: Record<string, { importers: string[]; dynamicImporters: string[] }> = {
+		"/app/node_modules/date-fns/locale/ar.js": { importers: [], dynamicImporters: ["/app/resources/js/Composables/loadDateLocale.ts"] },
+		"/app/node_modules/date-fns/locale/de.js": { importers: ["/app/resources/js/Composables/useFormatTime.ts"], dynamicImporters: [] },
+	}
+	const meta = { getModuleInfo: (id: string) => modules[id] ?? null }
+	const onDemand = (path: string) => isOnDemandDateLocale(`/app/node_modules/${path}`, meta)
+
+	assert.deepEqual(
+		["date-fns/locale/ar.js", "date-fns/locale/ar/_lib/localize.js", "date-fns/locale/de.js", "date-fns/locale/de/_lib/localize.js", "date-fns/locale/_lib/buildLocalizeFn.js", "date-fns/format.js", "vue/index.js"].map(onDemand),
+		[true, true, false, false, false, false, false],
+	)
 })

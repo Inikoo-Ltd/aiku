@@ -26,6 +26,16 @@ final class WebsiteLanguage
 
     private const array FAQ_TEXT_KEYS = ['question', 'answer'];
 
+    private const array RIGHT_TO_LEFT_LOCALES = ['ar', 'he', 'ur'];
+
+    /**
+     * The customer pages and the back office mirror their whole layout for these languages (INI-790); every other language is untouched.
+     */
+    public static function isRightToLeft(?string $locale = null): bool
+    {
+        return in_array($locale ?? app()->getLocale(), self::RIGHT_TO_LEFT_LOCALES, true);
+    }
+
     public static function set(Shop $shop, string $locale): void
     {
         request()->attributes->set(self::REQUEST_KEY, $locale === $shop->language->code ? null : $locale);

@@ -11,6 +11,7 @@ import { createApp, h } from "vue";
 import { createInertiaApp, router } from "@inertiajs/vue3";
 import { ZiggyVue } from "ziggy-js";
 import { i18nVue } from "laravel-vue-i18n";
+import { loadDateLocale } from "@/Composables/loadDateLocale";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import FloatingVue from "floating-vue";
@@ -204,6 +205,7 @@ createInertiaApp(
         }).
         use(i18nVue, {
           resolve: async (lang) => {
+            loadDateLocale(lang);
             const languages = import.meta.glob(
               "../../lang/*.json");
             return await languages[`../../lang/${lang}.json`]();

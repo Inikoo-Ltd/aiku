@@ -9,7 +9,7 @@ import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
 import { fileURLToPath, URL } from "node:url";
-import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, mediapipeVisionWasm } from "./vite.app-plugins.mjs";
+import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, mediapipeVisionWasm, rtlStylesheetTwins, isOnDemandDateLocale } from "./vite.app-plugins.mjs";
 import path from "node:path";
 import { analyzer } from 'vite-bundle-analyzer'
 import tailwindcss from 'tailwindcss';
@@ -51,6 +51,7 @@ export default defineConfig(
       withSharedLangFiles(i18n()),
       langFilter(retinaModuleGraph),
       faPerIconImports(),
+      rtlStylesheetTwins(),
       mediapipeVisionWasm()
        //, analyzer()
     ],
@@ -82,9 +83,9 @@ export default defineConfig(
       commonjsOptions: FA_COMMONJS_OPTIONS,
       rollupOptions: {
         output: {
-          manualChunks(id) {
+          manualChunks(id, meta) {
             if (id.includes("node_modules") &&
-              !id.includes("sentry") && !id.includes("node_modules/primevue/")) {
+              !id.includes("sentry") && !id.includes("node_modules/primevue/") && !isOnDemandDateLocale(id, meta)) {
               return id.toString().
                 split("node_modules/")[1].split(
                 "/")[0].toString();

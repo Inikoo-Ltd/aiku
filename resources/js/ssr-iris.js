@@ -19,6 +19,7 @@ import Aura from "@primevue/themes/aura"
 import { definePreset } from "@primevue/themes"
 import { i18nVue } from "laravel-vue-i18n"
 import { ctrans } from "@/Composables/useTrans"
+import { loadDateLocale } from "@/Composables/loadDateLocale"
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations"
 import IrisLayout from "@/Layouts/Iris.vue"
 import cluster from "node:cluster"
@@ -97,6 +98,7 @@ const startServer = () => createServer(
 	async (page) => {
 		const irisLocale = normalizeLocale(page.props?.iris?.locale)
 		const irisLocaleMessages = await loadLocaleMessages(irisLocale)
+		await loadDateLocale(irisLocale)
 
 		const ssrContext = {}
 		let appHtml = ""

@@ -172,5 +172,12 @@ export const useLocaleStore = defineStore("locale", () => {
 
 	}
 
-	return { language, locale_iso, languageOptions, number, numberShort, currencySymbolNarrow, currencyFormat, currencyFormatRrp, currencyFormatUnitCost, unitCostInputOptions, currencyInputOptions, CurrencyShort, currencySymbol, languageAssetsOptions  }
+	// Inside a right-to-left line an amount that starts with a sign or a currency symbol shows it at the wrong end.
+	const keepOrder = <Arguments extends unknown[], Result>(format: (...parameters: Arguments) => Result) => (...parameters: Arguments): Result => {
+		const text = format(...parameters)
+
+		return (typeof text === "string" && typeof document !== "undefined" && document.documentElement.dir === "rtl" ? `\u200E${text}` : text) as Result
+	}
+
+	return { language, locale_iso, languageOptions, number: keepOrder(number), numberShort: keepOrder(numberShort), currencySymbolNarrow, currencyFormat: keepOrder(currencyFormat), currencyFormatRrp: keepOrder(currencyFormatRrp), currencyFormatUnitCost: keepOrder(currencyFormatUnitCost), unitCostInputOptions, currencyInputOptions, CurrencyShort: keepOrder(CurrencyShort), currencySymbol, languageAssetsOptions  }
 })
