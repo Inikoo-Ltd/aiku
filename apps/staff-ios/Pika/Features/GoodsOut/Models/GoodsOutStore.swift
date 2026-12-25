@@ -285,6 +285,10 @@ final class GoodsOutStore {
         listQuery.apply(filter)
     }
 
+    var selectedNoteIDs: [Int] {
+        listResults.map(\.reference).filter(selectedForSession.contains).compactMap(noteID(for:))
+    }
+
     func toggleSessionSelection(_ reference: String) {
         if selectedForSession.contains(reference) {
             selectedForSession.remove(reference)

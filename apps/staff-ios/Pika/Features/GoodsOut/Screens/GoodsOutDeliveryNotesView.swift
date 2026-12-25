@@ -8,6 +8,7 @@ struct GoodsOutDeliveryNotesView: View {
     @Bindable private var store = GoodsOutStore.shared
     @State private var isFiltering = false
     @State private var hasAppliedInitialTab = false
+    @State private var isCreatingSession = false
 
     var body: some View {
         Group {
@@ -212,12 +213,25 @@ struct GoodsOutDeliveryNotesView: View {
     @ViewBuilder
     private var sessionFooter: some View {
         let count = store.selectedForSession.count
-        AikuButton(L10n.format("Create picking session from %lld selected", count), kind: .secondary) {
-            store.selectedForSession = []
-            toasts.show(L10n.format("%lld delivery notes ready for a picking session", count), tone: .info)
-            router.open(DispatchRoute.pickingSessions)
+        AikuButton(L10n.format("Create picking session from %lld selected", count), kind: .secondary, isLoading: isCreatingSession) {
+            Task { await createPickingSession() }
         }
         .accessibilityIdentifier("goodsOut.createPickingSession")
+    }
+
+    private func createPickingSession() async {
+        guard !isCreatingSession, let warehouseID = store.warehouseID else { return }
+        isCreatingSession = true
+        defer { isCreatingSession = false }
+        switch await PickingSessionsStore.shared.createSession(deliveryNoteIDs: store.selectedNoteIDs, in: warehouseID) {
+        case .success(let session):
+            store.selectedForSession = []
+            toasts.show(L10n.format("Picking session %@ created", session.reference))
+            router.open(DispatchRoute.pickingSessionID(id: session.id))
+            await store.loadList()
+        case .failure(let failure):
+            toasts.show(failure.message, tone: .danger)
+        }
     }
 }
 
