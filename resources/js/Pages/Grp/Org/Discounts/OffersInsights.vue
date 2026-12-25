@@ -298,7 +298,7 @@ const offerRoute = (offer: { slug: string }, extraParams?: {}) => {
                 v-tooltip="kpi.tooltip"
                 class="flex items-start gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-shadow hover:shadow-md">
                 <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg"
-                    :style="{ backgroundColor: `color-mix(in srgb, ${kpi.color} 12%, white)`, color: kpi.color }">
+                    :style="{ backgroundColor: `color-mix(in srgb, ${kpi.color} 12%, var(--tone-canvas, white))`, color: kpi.color }">
                     <FontAwesomeIcon :icon="kpi.icon" class="text-lg" fixed-width aria-hidden="true" />
                 </div>
                 <div class="min-w-0">

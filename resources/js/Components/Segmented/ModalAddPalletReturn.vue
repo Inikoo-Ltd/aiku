@@ -275,7 +275,7 @@ const onSelectAttach = (attachRoute: routeType, idPallet: number, item: {}) => {
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	background-color: #f5f5f5;
+	background-color: theme('backgroundColor.neutral.100');
 	border-radius: 4px;
 }
 

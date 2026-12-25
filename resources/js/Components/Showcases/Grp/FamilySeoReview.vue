@@ -222,7 +222,7 @@ const faqParts = [
                         <div class="flex min-w-0 flex-col gap-1">
                             <span class="text-xs font-medium text-gray-600">{{ ctrans("Current") }}</span>
                             <div v-if="isFilled(field.current) && field.is_html" v-html="field.current"
-                                class="max-h-64 overflow-auto break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1" />
+                                class="max-h-64 overflow-auto break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 authored" />
                             <div v-else-if="isFilled(field.current)" class="whitespace-pre-line break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700">{{ field.current }}</div>
                             <div v-else class="rounded bg-gray-50 px-3 py-2 text-sm italic text-gray-400">{{ ctrans("Empty") }}</div>
                             <p v-if="seoFieldLength(field.key, field.current)" class="text-xs" :class="seoFieldLength(field.key, field.current)!.isOver ? 'text-red-600' : 'text-gray-400'">{{ seoFieldLength(field.key, field.current)!.text }}</p>
@@ -257,7 +257,7 @@ const faqParts = [
                         <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
                             <div class="flex min-w-0 flex-col gap-1">
                                 <span class="text-xs font-medium text-gray-600">{{ ctrans("Current") }}</span>
-                                <div v-if="isFilled(item[part.key])" v-html="item[part.key]" class="break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700" />
+                                <div v-if="isFilled(item[part.key])" v-html="item[part.key]" class="break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700 authored" />
                                 <div v-else class="rounded bg-gray-50 px-3 py-2 text-sm italic text-gray-400">{{ ctrans("Empty") }}</div>
                             </div>
                             <div class="flex min-w-0 flex-col gap-1">

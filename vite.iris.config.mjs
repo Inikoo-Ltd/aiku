@@ -12,7 +12,7 @@ import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import tailwindcss from 'tailwindcss';
 import { analyzer } from 'vite-bundle-analyzer'
-import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, rtlStylesheetTwins, isOnDemandDateLocale } from "./vite.app-plugins.mjs";
+import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, rtlStylesheetTwins, isOnDemandDateLocale, withoutDarkView } from "./vite.app-plugins.mjs";
 import { createRequire } from "node:module";
 
 /* A plain import would be inlined by the esbuild pass vite runs over this config, breaking
@@ -30,6 +30,7 @@ export default defineConfig(({ isSsrBuild }) =>
       }
     },
     plugins: [
+      withoutDarkView(),
       laravel({
                 hotFile       : "public/iris.hot",
                 buildDirectory: "iris",

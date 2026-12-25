@@ -1,7 +1,7 @@
 ---
 title: Make aiku your own
 summary: Your profile is yours to shape - a photo, a nickname, your language and timezone, a colour theme you actually like, and the security that keeps it all safe.
-date: 2026-08-31
+date: 2026-12-25
 tags: profile, getting-started
 category: profile
 help_routes: grp.profile
@@ -37,6 +37,7 @@ The same Edit profile page holds two extra layers of security. Both are optional
 The **Preferences** button opens your personal settings:
 
 - **Language** - aiku speaks several languages; pick the one you think in and the whole interface follows.
+- **Light or dark** - aiku can be light or dark. **Same as my device** is where you start: aiku follows the light or dark setting of your computer or phone, and changes with it. Pick **Light** or **Dark** to keep one whatever the device does. In dark the pages turn dark and the left menu grey, with a thin strip in your organisation's colour so you still see where you are; charts stay readable, and a preview of a web page, an email or a label keeps its real colours. The same three choices sit on your profile page, to the right of your name, for a quick change. It is yours only: nobody else's view changes, and neither do the shops your customers see.
 - **Theme color** - a row of ready-made colour schemes shown as little previews. Click one and the app changes instantly, for you only. Working in two organisations in two browser tabs? Give each a different theme and you will never confirm something in the wrong one.
 - **Chat panel color** - the staff chat panel has its own colour choice, separate from the main theme.
 - **Hide logo** - a toggle to tuck the logo away if you prefer a quieter screen.
@@ -47,7 +48,7 @@ The **Preferences** button opens your personal settings:
 <ul>
 <li><b>Open your profile:</b> click your <b>avatar in the top-right corner</b> of any page.</li>
 <li><b>Photo, nickname, email, password, 2FA, passkeys:</b> profile → <b>Edit profile</b>.</li>
-<li><b>Language, theme colour, printer, timezone:</b> profile → <b>Preferences</b>.</li>
+<li><b>Language, light or dark, theme colour, printer, timezone:</b> profile → <b>Preferences</b>.</li>
 <li><b>Your to-dos, notifications, timesheets and history:</b> the tabs across the top of the profile page.</li>
 </ul>
 </aside>

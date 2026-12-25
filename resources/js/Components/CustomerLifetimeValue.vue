@@ -389,7 +389,7 @@ const predictedStartPosition = computed(() => {
                         left: block.left + '%',
                         width: block.width + '%',
                         opacity: block.predicted ? 0.6 : 1,
-                        background: block.predicted ? '#ffffff' : `linear-gradient(to right, 
+                        background: block.predicted ? 'var(--tone-canvas, #ffffff)' : `linear-gradient(to right, 
                             #A3FFC3,
                             #EBE571 ${block.valuePercent}%,
                             #FF8B42`

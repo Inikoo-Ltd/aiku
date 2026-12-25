@@ -246,7 +246,7 @@ const pickTemplate = async (template: { code: string }) => {
 	</PageHeading>
 
 	<div class="h-[84vh] flex border-t border-gray-200">
-		<aside v-if="hasTemplate && isSideEditorOpen" class="w-80 shrink-0 flex flex-col bg-[#F9F9F9] border-r border-gray-300">
+		<aside v-if="hasTemplate && isSideEditorOpen" class="w-80 shrink-0 flex flex-col bg-[#F9F9F9] night:bg-gray-50 border-r border-gray-300">
 			<div class="h-9 shrink-0 pl-3 pr-1.5 flex items-center justify-between border-b border-gray-300 bg-gray-50 text-sm">
 				<div class="flex items-center gap-2 font-semibold">
 					<FontAwesomeIcon :icon="faBars" fixed-width aria-hidden="true" />
@@ -285,7 +285,7 @@ const pickTemplate = async (template: { code: string }) => {
 			</div>
 		</aside>
 
-		<aside v-else-if="hasTemplate" class="w-10 shrink-0 flex flex-col items-center bg-[#F9F9F9] border-r border-gray-300">
+		<aside v-else-if="hasTemplate" class="w-10 shrink-0 flex flex-col items-center bg-[#F9F9F9] night:bg-gray-50 border-r border-gray-300">
 			<button type="button" class="h-9 w-full border-b border-gray-300 bg-gray-50 text-gray-500 hover:text-gray-700"
 				v-tooltip="ctrans('Expand editor')" @click="isSideEditorOpen = true">
 				<FontAwesomeIcon :icon="faChevronDoubleRight" fixed-width aria-hidden="true" />

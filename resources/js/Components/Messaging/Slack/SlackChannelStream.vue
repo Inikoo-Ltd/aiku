@@ -560,7 +560,7 @@ const updateListing = (isListed: boolean) => {
                         <FontAwesomeIcon icon="fal fa-users" fixed-width aria-hidden="true" />{{ channel.member_count }}
                     </button>
                     <Button v-if="!isVerbaPhone && canBookmark" type="tertiary" size="xs" v-tooltip.bottom="ctrans('Add a bookmark')" class="[&>span]:max-lg:hidden shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" :aria-label="ctrans('Add a bookmark')" @click="openBookmark(null)">
-                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)]" fixed-width aria-hidden="true" /></template>
+                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)] night:text-[color:var(--vx-head-accent,var(--tone-ink-body))]" fixed-width aria-hidden="true" /></template>
                     </Button>
                     <ChatStatsButton :url="route('grp.chat.staff.slack.stats', { slackChannel: channel.id })" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" button-class="text-[var(--vx-head-muted,#616061)] hover:bg-black/5" />
                     <ChatWallpaperButton :slack-channel-id="channel.id" :for-name="channel.is_direct || channel.is_private ? channel.name : '#' + (channel.name ?? '')" :wallpaper="channel.wallpaper" :is-set="!!channel.wallpaper_is_set" @saved="onWallpaperSaved" />
@@ -606,7 +606,7 @@ const updateListing = (isListed: boolean) => {
                         <ScrollFadeArrow direction="right" tone="verba" :visible="canScrollRight" @click="scrollBy(1)" />
                     </div>
                     <Button v-if="isVerbaPhone && canBookmark" type="tertiary" size="xs" class="shrink-0 whitespace-nowrap !border-[color:var(--vx-heat-2,#d1d5db)] !text-[color:var(--vx-head-text,#374151)] hover:!bg-[var(--vx-heat-1,#e5e7eb)]" :label="ctrans('Add a bookmark')" :aria-label="ctrans('Add a bookmark')" @click="openBookmark(null)">
-                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)]" fixed-width aria-hidden="true" /></template>
+                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[color:var(--vx-head-accent,#374151)] night:text-[color:var(--vx-head-accent,var(--tone-ink-body))]" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>
                 <div class="verba-head-tabs flex items-center gap-x-1 px-3" role="tablist" :aria-label="ctrans('Channel views')">
@@ -691,12 +691,12 @@ const updateListing = (isListed: boolean) => {
                 :label="newBelow === 1 ? ctrans('1 new message') : ctrans(':count new messages', { count: String(newBelow) })"
                 @click="scrollToBottom" />
             <SlackDirectGapsNotice v-if="channel.direct_gaps && activeTab === 'messages'" :key="channel.id" :channel-id="channel.id" :gaps="channel.direct_gaps" />
-            <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
-            <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
+            <p v-if="channel.brought_by && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] night:border-gray-200 px-5 py-2 text-xs text-[#616061] night:text-gray-500">{{ ctrans("This channel is now in Verba, brought by :name", { name: channel.brought_by }) }}</p>
+            <div v-if="channel.is_private && !channel.is_direct && channel.is_listed !== null && channel.is_listed !== undefined && activeTab === 'messages'" class="flex shrink-0 items-center gap-x-3 border-t border-[#dddddd] night:border-gray-200 px-5 py-2 text-xs text-[#616061] night:text-gray-500">
                 <ToggleSwitch input-id="slack-channel-listed" :model-value="!!channel.is_listed" :disabled="isSavingListing" class="shrink-0" @update:model-value="updateListing" />
                 <label for="slack-channel-listed" class="cursor-pointer">{{ channel.is_listed ? ctrans("Shown in V·Desks: everyone can see this channel's name and ask to join. Its messages stay for members only.") : ctrans("Show this channel's name in V·Desks, so others can ask to join. Its messages stay for members only.") }}</label>
             </div>
-            <p v-if="channel.is_private && !channel.is_direct && !write && !channel.is_archived && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] px-5 py-3 text-xs text-[#616061]">{{ ctrans("You can only read this private channel here. Reply in Slack.") }}</p>
+            <p v-if="channel.is_private && !channel.is_direct && !write && !channel.is_archived && activeTab === 'messages'" class="shrink-0 border-t border-[#dddddd] night:border-gray-200 px-5 py-3 text-xs text-[#616061] night:text-gray-500">{{ ctrans("You can only read this private channel here. Reply in Slack.") }}</p>
             <StaffOutsideHoursNotice v-if="write && channel.other_user_id && activeTab === 'messages'" :user-id="channel.other_user_id" :name="channel.name ?? ''" />
             <SlackMessageComposer v-if="write" v-show="activeTab === 'messages'" ref="channelComposer" :channel-id="channel.id" :write="write" :live-channel="liveChannel" :placeholder="channel.is_private ? ctrans('Message :name', { name: channel.name ?? '' }) : ctrans('Message #:channel', { channel: channel.name ?? '' })" @sent="onSent" />
         </div>

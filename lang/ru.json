@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Светлая или темная",
+    "Same as my device": "Как на моем устройстве",
+    "Light": "Светлая",
+    "Dark": "Темная",
+    "Same as my device follows the light or dark setting of your computer or phone": "«Как на моем устройстве» — используется светлая или темная тема в соответствии с настройкой вашего компьютера или телефона",
+    "The view could not be changed": "Не удалось изменить внешний вид",
     "Every note is deleted for good. Type DELETE to go on.": "Все заметки будут удалены навсегда. Введите DELETE, чтобы продолжить.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "Смените все пароли, которые хранились в заметках: вор мог их прочитать.",
     "Secret": "Секретно",

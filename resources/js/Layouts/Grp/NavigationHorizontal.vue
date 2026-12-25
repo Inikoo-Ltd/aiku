@@ -5,6 +5,7 @@
   -->
 
 <script setup lang='ts'>
+import { menuTheme } from '@/Composables/useNavigationTheme'
 import NavigationSimple from '@/Layouts/Grp/NavigationSimple.vue'
 import { Navigation } from '@/types/Navigation'
 import { Link } from '@inertiajs/vue3'
@@ -187,14 +188,14 @@ const toggleExpanded = () => {
 <template>
     <div v-if="isShowHorizontal()" class="relative isolate ring-1 ring-white/20 rounded transition-all"
         :class="layout.leftSidebar.show ? 'px-1' : 'px-0'"
-        :style="{ 'box-shadow': `0 0 0 1px ${layout.app.navigation_theme[1]}55` }">
+        :style="{ 'box-shadow': `0 0 0 1px ${menuTheme(layout.app.navigation_theme)[1]}55` }">
         <span v-if="false" class="text-white">
             {{ previousNavigation() }}
         </span>
 
         <!-- Label: Icon shops/warehouses and slug -->
         <div v-if="!!currentNavigation()" class="relative w-full flex justify-between items-end pt-2 pl-2 pr-0.5 pb-2 cursor-pointer rounded hover:bg-white/5"
-            :style="{ color: layout.app.navigation_theme[1] + '99' }"
+            :style="{ color: menuTheme(layout.app.navigation_theme)[1] + '99' }"
             role="button"
             tabindex="0"
             :aria-expanded="isExpanded"

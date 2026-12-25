@@ -8,7 +8,7 @@ import { defineConfig } from "vite";
 import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
-import { withSharedLangFiles } from "./vite.app-plugins.mjs";
+import { withSharedLangFiles, withoutDarkView } from "./vite.app-plugins.mjs";
 import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 
@@ -21,6 +21,7 @@ export default defineConfig(
       }
     },
     plugins: [
+      withoutDarkView(),
       laravel({
                 hotFile       : "public/aiku-public.hot",
                 buildDirectory: "aiku-public",

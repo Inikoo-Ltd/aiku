@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import { isDark } from "@/Composables/isDark"
+import { menuStripColour, menuTheme } from "@/Composables/useNavigationTheme"
 import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 import { Link, router } from "@inertiajs/vue3"
@@ -203,8 +205,9 @@ const label = {
                     <div v-if="!layoutStore.user?.settings?.hide_logo" class="verba-full-hidden overflow-hidden relative flex flex-1 items-center justify-center md:justify-start transition-all duration-300 ease-in-out"
                          :class="[layoutStore.leftSidebar.show ? 'md:w-48 md:pr-4' : 'md:w-12']"
                          :style="{
-                            'background-color': layoutStore.app.navigation_theme[0],
-                            'color': layoutStore.app.navigation_theme[1],
+                            'background-color': menuTheme(layoutStore.app.navigation_theme)[0],
+                            'color': menuTheme(layoutStore.app.navigation_theme)[1],
+                            'box-shadow': isDark ? `inset 3px 0 0 ${menuStripColour(layoutStore.app.navigation_theme, layoutStore.app.theme)}` : undefined,
                             'border-bottom': `1px solid ${layoutStore.app.navigation_theme[2]}3F`
                         }"
                     >

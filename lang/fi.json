@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Vaalea vai tumma",
+    "Same as my device": "Sama kuin laitteessani",
+    "Light": "Vaalea",
+    "Dark": "Tumma",
+    "Same as my device follows the light or dark setting of your computer or phone": "”Sama kuin laitteessani” noudattaa tietokoneesi tai puhelimesi vaalean tai tumman tilan asetusta",
+    "The view could not be changed": "Ulkoasua ei voitu muuttaa",
     "Every note is deleted for good. Type DELETE to go on.": "Kaikki muistiinpanot poistetaan lopullisesti. Jatka kirjoittamalla DELETE.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "Vaihda muistiinpanoissa säilyttämäsi salasanat, koska varas on voinut lukea ne.",
     "Secret": "Salainen",

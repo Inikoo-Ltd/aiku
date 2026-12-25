@@ -124,7 +124,7 @@ const isCurrent = (segment: JourneySegment) => ["on_track", "at_risk", "overdue"
 
 const cellClass: Record<JourneySegment["state"], string> = {
     done: "border-emerald-300 bg-emerald-50 text-emerald-900",
-    skipped: "border-emerald-200 bg-[#f4fbf8] text-emerald-700",
+    skipped: "border-emerald-200 bg-[#f4fbf8] night:bg-emerald-50 text-emerald-700",
     untracked: "border-dashed border-gray-200 bg-white text-gray-400",
     on_track: "border-2 border-[var(--app-accent)] bg-white text-gray-900",
     at_risk: "border-2 border-amber-400 bg-amber-50 text-gray-900",
@@ -542,7 +542,7 @@ function isMarkable(segment: JourneySegment): boolean {
     right: 0;
     height: 2px;
     transform: translateY(-50%);
-    background: #d1d5db;
+    background: theme('backgroundColor.gray.300');
 }
 
 .journey-link-active::after {
@@ -551,7 +551,7 @@ function isMarkable(segment: JourneySegment): boolean {
     top: 0;
     width: 12px;
     height: 12px;
-    background-color: #6b7280;
+    background-color: theme('backgroundColor.gray.500');
     mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M4 1.5l4.5 4.5L4 10.5' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     mask-size: 12px 12px;
     animation: journey-link-travel 3s ease-in-out infinite;

@@ -286,11 +286,11 @@ const formatTotal = (key: keyof typeof series) =>
 	--tw-ring-color: var(--series-color);
 }
 .series-toggle:hover {
-	background-color: color-mix(in srgb, var(--series-color) 8%, white);
+	background-color: color-mix(in srgb, var(--series-color) 8%, var(--tone-canvas, white));
 	box-shadow: 0 2px 6px color-mix(in srgb, var(--series-color) 25%, transparent);
 }
 .series-toggle:active {
-	background-color: color-mix(in srgb, var(--series-color) 16%, white);
+	background-color: color-mix(in srgb, var(--series-color) 16%, var(--tone-canvas, white));
 	transform: scale(0.99);
 }
 .series-toggle.is-on {

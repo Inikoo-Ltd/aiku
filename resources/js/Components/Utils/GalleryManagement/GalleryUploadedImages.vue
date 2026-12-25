@@ -214,7 +214,7 @@ onMounted(() => {
                             @click="() => toggleImageSelection(option.id)"
                             @dblclick="() => { if (maxSelected === 1) { selectedIdImages = [option.id]; submitSelectedImages() } }"
                         >
-                            <div class="relative bg-[repeating-conic-gradient(#f3f4f6_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px]">
+                            <div class="relative bg-[repeating-conic-gradient(#f3f4f6_0%_25%,#ffffff_0%_50%)] night:bg-[repeating-conic-gradient(var(--tone-fill)_0%_25%,var(--tone-canvas)_0%_50%)] bg-[length:16px_16px]">
                                 <Image :src="option.preview ?? option.thumbnail" :alt="option.alt || option.name || option.slug" class="block w-full" :style="{ height: 'auto', width: '100%', display: 'block' }" />
                                 <div v-if="selectedIdImages.includes(option.id)" class="absolute inset-0 bg-blue-500/20" />
                                 <FontAwesomeIcon v-if="selectedIdImages.includes(option.id)" icon="fas fa-check-circle" class="absolute right-1.5 top-1.5 rounded-full bg-white text-lg text-blue-500" fixed-width aria-hidden="true" />

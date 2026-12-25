@@ -1,0 +1,123 @@
+/*
+ * Dark view of the back office (INI-791): rules that only apply under html.dark and belong to no
+ * single component. Imported by app-grp.js only: app.css is shared with the shops, the customer
+ * area and the widgets, and nothing of the dark view may reach their stylesheets.
+ */
+
+html.dark {
+    --vx-head-bg: #1b1d21 !important;
+    --vx-head-text: #e9ebee !important;
+    --vx-head-muted: #969ca7 !important;
+    --vx-head-line: #2f3238 !important;
+    --vx-soft: #202328 !important;
+    --vx-heat-panel: #202328 !important;
+    --vx-heat-0: color-mix(in srgb, var(--vx-head-accent, #969ca7) 12%, #23262b) !important;
+    --vx-heat-1: color-mix(in srgb, var(--vx-head-accent, #969ca7) 24%, #2b2e34) !important;
+    --vx-heat-2: color-mix(in srgb, var(--vx-head-accent, #969ca7) 45%, #3b3f47) !important;
+    --vx-heat-3: color-mix(in srgb, var(--vx-head-accent, #969ca7) 75%, #3b3f47) !important;
+    --vx-heat-4: var(--vx-head-accent, #c9cdd4) !important;
+    --vx-own-bubble: color-mix(in srgb, var(--vx-head-accent, var(--app-accent)) 24%, #1b1d21) !important;
+}
+
+html.dark .verba-own-bubble {
+    color: var(--vx-own-bubble-text, var(--tone-ink));
+}
+
+html.dark .desk-editor .desk-mention:not(.is-outside) {
+    color: #62a9e6;
+}
+
+html.dark .chat-jump-highlight {
+    background-color: rgb(253 224 71 / 0.16);
+    box-shadow: 0 0 0 4px rgb(253 224 71 / 0.16);
+}
+
+.dark .multiselect, .dark .multiselect-dropdown {
+  --ms-bg: var(--tone-canvas);
+  --ms-bg-disabled: var(--tone-fill);
+  --ms-border-color: var(--tone-line-strong);
+  --ms-dropdown-bg: var(--tone-subtle);
+  --ms-dropdown-border-color: var(--tone-line-strong);
+  --ms-option-bg-pointed: var(--tone-fill-strong);
+  --ms-option-color-pointed: var(--tone-ink);
+  --ms-option-bg-disabled: var(--tone-subtle);
+  --ms-option-color-disabled: var(--tone-ink-faint);
+  --ms-group-label-bg: var(--tone-fill);
+  --ms-group-label-color: var(--tone-ink-body);
+  --ms-group-label-bg-pointed: var(--tone-fill-strong);
+  --ms-group-label-color-pointed: var(--tone-ink);
+  --ms-empty-color: var(--tone-ink-soft);
+  --ms-clear-color-hover: var(--tone-ink);
+}
+.dark .multiselect { color: var(--tone-ink-body); }
+.dark .vue-tel-input, .dark .vti__dropdown-list { border-color: var(--tone-line-strong); }
+.dark .vti__dropdown-list { background: var(--tone-subtle); }
+.dark .vti__dropdown:hover, .dark .vti__dropdown.open, .dark .vti__dropdown-item.highlighted { background: var(--tone-fill-strong); }
+.dark .vti__input { background: transparent; color: var(--tone-ink); }
+.dark .dp--theme-light {
+  --dp-background-color: var(--tone-canvas);
+  --dp-text-color: var(--tone-ink-body);
+  --dp-hover-color: var(--tone-fill-strong);
+  --dp-hover-text-color: var(--tone-ink);
+  --dp-secondary-color: var(--tone-ink-faint);
+  --dp-border-color: var(--tone-line-strong);
+  --dp-menu-border-color: var(--tone-line-strong);
+  --dp-border-color-hover: var(--tone-ink-faint);
+  --dp-border-color-focus: var(--tone-ink-faint);
+  --dp-disabled-color: var(--tone-fill);
+  --dp-disabled-color-text: var(--tone-ink-faint);
+  --dp-icon-color: var(--tone-ink-faint);
+  --dp-scroll-bar-background: var(--tone-fill);
+  --dp-scroll-bar-color: var(--tone-line-strong);
+}
+
+html.dark .buttonPrimary { border-color: color-mix(in srgb, var(--theme-color-4-ink, var(--theme-color-4)) 80%, transparent); }
+html.dark .buttonSecondary {
+  background-color: color-mix(in srgb, var(--theme-color-4-ink, var(--theme-color-4)) 16%, transparent) !important;
+  border-color: color-mix(in srgb, var(--theme-color-4-ink, var(--theme-color-4)) 53%, transparent);
+  color: var(--theme-color-4-ink, var(--theme-color-4)) !important;
+}
+html.dark .buttonSecondary:hover { background-color: color-mix(in srgb, var(--theme-color-4-ink, var(--theme-color-4)) 26%, transparent) !important; }
+html.dark .dp--menu.app-date-picker-menu {
+  --dp-background-color: var(--tone-subtle);
+  --dp-secondary-color: var(--tone-ink-faint);
+  --dp-icon-color: var(--tone-ink-faint);
+  --dp-disabled-color: var(--tone-fill);
+  --dp-disabled-color-text: var(--tone-ink-faint);
+}
+html.dark .multiselect .multiselect-option.is-pointed:not(.is-selected) { color: var(--tone-ink) !important; }
+html.dark .segmented-toggle .p-togglebutton-checked .p-togglebutton-content { background-color: var(--tone-line-strong); }
+html.dark .snow-pile { opacity: 0.3; }
+html.dark .dateColumnToggle button:not(.active) { color: var(--theme-color-4-ink, var(--theme-color-4)); }
+
+.dark .authored:not(.tone-light, .tone-light *) [style*="color"],
+.dark .authored:not(.tone-light, .tone-light *) [style*="background"],
+.dark .authored:not(.tone-light, .tone-light *) font[color],
+.dark .authored:not(.tone-light, .tone-light *) [bgcolor] {
+  color: inherit !important;
+  background-color: transparent !important;
+}
+
+.dark .text-\[var\(--theme-color-0\)\]:not(.tone-light, .tone-light *),
+.dark .hover\:text-\[var\(--theme-color-0\)\]:hover:not(.tone-light, .tone-light *) { color: var(--theme-color-0-ink, var(--theme-color-0)); }
+.dark .text-\[var\(--theme-color-4\)\]:not(.tone-light, .tone-light *),
+.dark .hover\:text-\[var\(--theme-color-4\)\]:hover:not(.tone-light, .tone-light *),
+.dark .focus\:text-\[var\(--theme-color-4\)\]:focus:not(.tone-light, .tone-light *),
+.dark .group:hover .group-hover\:text-\[var\(--theme-color-4\)\]:not(.tone-light, .tone-light *) { color: var(--theme-color-4-ink, var(--theme-color-4)); }
+.dark .border-\[var\(--theme-color-0\)\]:not(.tone-light, .tone-light *),
+.dark .hover\:border-\[var\(--theme-color-0\)\]:hover:not(.tone-light, .tone-light *),
+.dark .focus\:border-\[var\(--theme-color-0\)\]:focus:not(.tone-light, .tone-light *),
+.dark .focus-within\:border-\[var\(--theme-color-0\)\]:focus-within:not(.tone-light, .tone-light *) { border-color: var(--theme-color-0-ink, var(--theme-color-0)); }
+.dark .border-\[var\(--theme-color-4\)\]:not(.tone-light, .tone-light *),
+.dark .hover\:border-\[var\(--theme-color-4\)\]:hover:not(.tone-light, .tone-light *),
+.dark .focus\:border-\[var\(--theme-color-4\)\]:focus:not(.tone-light, .tone-light *) { border-color: var(--theme-color-4-ink, var(--theme-color-4)); }
+.dark .ring-\[var\(--theme-color-0\)\]:not(.tone-light, .tone-light *),
+.dark .hover\:ring-\[var\(--theme-color-0\)\]:hover:not(.tone-light, .tone-light *),
+.dark .focus\:ring-\[var\(--theme-color-0\)\]:focus:not(.tone-light, .tone-light *),
+.dark .focus-visible\:ring-\[var\(--theme-color-0\)\]:focus-visible:not(.tone-light, .tone-light *) { --tw-ring-color: var(--theme-color-0-ink, var(--theme-color-0)); }
+.dark .ring-\[var\(--theme-color-4\)\]:not(.tone-light, .tone-light *),
+.dark .focus\:ring-\[var\(--theme-color-4\)\]:focus:not(.tone-light, .tone-light *) { --tw-ring-color: var(--theme-color-4-ink, var(--theme-color-4)); }
+.dark .focus\:outline-\[var\(--theme-color-0\)\]:focus:not(.tone-light, .tone-light *),
+.dark .focus-visible\:outline-\[var\(--theme-color-0\)\]:focus-visible:not(.tone-light, .tone-light *) { outline-color: var(--theme-color-0-ink, var(--theme-color-0)); }
+.dark .outline-\[var\(--theme-color-4\)\]:not(.tone-light, .tone-light *),
+.dark .hover\:outline-\[var\(--theme-color-4\)\]:hover:not(.tone-light, .tone-light *) { outline-color: var(--theme-color-4-ink, var(--theme-color-4)); }

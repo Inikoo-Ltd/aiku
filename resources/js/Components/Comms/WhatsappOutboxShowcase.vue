@@ -227,7 +227,7 @@ const save = (changes: Record<string, unknown>) => {
 
                     <div v-if="data.template" class="mt-4">
                         <div class="mb-1 text-xs font-medium text-gray-500">{{ ctrans("Preview") }}</div>
-                        <div class="max-w-md whitespace-pre-line rounded-lg bg-[#dcf8c6] px-3 py-2 text-sm text-gray-800 shadow-sm">{{ data.template.body ?? data.template.name }}</div>
+                        <div class="tone-light max-w-md whitespace-pre-line rounded-lg bg-[#dcf8c6] px-3 py-2 text-sm text-gray-800 shadow-sm">{{ data.template.body ?? data.template.name }}</div>
                         <div v-if="data.template.tags.length" class="mt-2 flex flex-wrap gap-1 text-xs text-gray-500">
                             <span v-for="(tag, index) in data.template.tags" :key="index" class="whitespace-nowrap rounded bg-gray-100 px-1.5 py-0.5">
                                 {{ placeholder(index) }} = {{ tag }}

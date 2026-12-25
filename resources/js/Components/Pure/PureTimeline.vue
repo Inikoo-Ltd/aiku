@@ -40,7 +40,7 @@ const compIndexCurrent = computed(() => {
                 <SwiperSlide>
                     <!-- Section: Title -->
                     <div class="w-fit mx-auto text-xxs md:text-xs text-center"
-                        :class="step.timestamp || state == step.key ? 'text-[#888] ' : 'text-gray-300'">
+                        :class="step.timestamp || state == step.key ? 'text-[#888] night:text-gray-500 ' : 'text-gray-300'">
                         {{ step.label }}
                     </div>
 
@@ -51,7 +51,7 @@ const compIndexCurrent = computed(() => {
                             <div class="w-full rounded items-center align-middle align-center flex-1 px-3">
                                 <div class="w-full py-[2px] rounded"
                                     :style="{
-                                        backgroundColor: step.current ? color : `color-mix(in srgb, ${color}, 75% white)`
+                                        backgroundColor: step.current ? color : `color-mix(in srgb, ${color}, 75% var(--tone-canvas, white))`
                                     }"
                                 />
                             </div>
@@ -64,8 +64,8 @@ const compIndexCurrent = computed(() => {
                                 step.icon ? 'h-8' : 'h-3'
                             ]"
                             :style="{
-                                backgroundColor: stepIndex <= compIndexCurrent ? color : '#fff',
-                                color: stepIndex <= compIndexCurrent ? `color-mix(in srgb, ${color}, 80% white)` : color,
+                                backgroundColor: stepIndex <= compIndexCurrent ? color : 'var(--tone-canvas, #fff)',
+                                color: stepIndex <= compIndexCurrent ? `color-mix(in srgb, ${color}, 80% var(--tone-canvas, white))` : color,
                                 border: stepIndex <= compIndexCurrent ? undefined : `1px solid #d1d5db`
                             }"
                         >
@@ -75,7 +75,7 @@ const compIndexCurrent = computed(() => {
 
                     <!-- Step: Description -->
                     <div v-tooltip="useFormatTime(step.timestamp, { formatTime: 'hms' })"
-                        class="text-xxs md:text-xs text-[#555] text-center select-none">
+                        class="text-xxs md:text-xs text-[#555] night:text-gray-600 text-center select-none">
                         {{ useFormatTime(step.timestamp) }}
                     </div>
                 </SwiperSlide>

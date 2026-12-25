@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ref, onBeforeMount } from 'vue'
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue'
 import RentalTable from '@/Components/Rental/Table.vue'
@@ -139,7 +140,7 @@ const onSavedAgreement = (updateAll: boolean) => {
                 <div class="space-x-8">
                     <Tab v-for="tab in tabs" as="template" :key="tab.key" v-slot="{ selected }">
                         <button
-                            :style="selected ? { color: layout.app.theme[0], borderBottomColor: layout.app.theme[0] } : {}"
+                            :style="selected ? { color: themeInk(layout.app.theme[0]), borderBottomColor: themeInk(layout.app.theme[0]) } : {}"
                             :class="[
                                 'whitespace-nowrap border-b-2 py-1.5 px-1 text-sm font-medium focus:ring-0 focus:outline-none',
                                 selected

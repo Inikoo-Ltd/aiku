@@ -162,7 +162,7 @@ const stateClasses: Record<string, string> = {
                     </h3>
                     <div
                         v-if="payment_account_shop.pastpay.invoice_footer"
-                        class="mt-2 rounded-md border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700 prose prose-sm max-w-none"
+                        class="mt-2 rounded-md border border-gray-200 bg-gray-50 p-4 text-sm text-gray-700 prose prose-sm max-w-none authored"
                         v-html="payment_account_shop.pastpay.invoice_footer" />
                     <p v-else class="mt-2 text-sm text-red-500 italic">{{ ctrans("No invoice footer defined") }}</p>
                     <p class="mt-1.5 text-xs text-gray-400">{{ ctrans("This text is printed at the bottom of invoices paid with PastPay.") }}</p>

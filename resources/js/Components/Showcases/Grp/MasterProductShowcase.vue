@@ -771,7 +771,7 @@ const isModalProductForSale = ref(false)
 				<FontAwesomeIcon
 					icon="fal fa-edit"
 					class="hover:cursor-pointer hover:opacity-80"
-					style="color: var(--theme-color-0);"
+					style="color: var(--theme-color-0-ink, var(--theme-color-0));"
 					v-tooltip="ctrans('Click to edit For Sale status')"
 					v-on:click="editRoute()" fixed-width
 				/>

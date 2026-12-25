@@ -13,6 +13,7 @@ import { fileURLToPath, URL } from "node:url"
 import tailwindNesting from "tailwindcss/nesting/index.js"
 import tailwindcss from "tailwindcss"
 import autoprefixer from "autoprefixer"
+import { withoutDarkView } from "./vite.app-plugins.mjs"
 
 const browserDefaultRootFontSizeInPixels = 16
 
@@ -42,6 +43,7 @@ export default defineConfig({
         "process.env.NODE_ENV": JSON.stringify("production"),
     },
     plugins: [
+        withoutDarkView(),
         vue({
             template: {
                 transformAssetUrls: {

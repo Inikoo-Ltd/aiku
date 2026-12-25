@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ctrans } from '@/Composables/useTrans'
 import { ref, reactive, inject } from 'vue'
 import { Popover, PopoverButton, PopoverPanel, Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/vue'
@@ -61,10 +62,10 @@ onMounted(() => {
 
 <style scope lang="scss">
 .textprimary {
-    color: v-bind('layout.app.theme[0]')
+    color: v-bind('themeInk(layout.app.theme[0])')
 }
 .bgprimary {
-    background-color: v-bind('layout.app.theme[0] + "22"');
+    background-color: v-bind('themeInk(layout.app.theme[0]) + "22"');
 
 }
 </style>

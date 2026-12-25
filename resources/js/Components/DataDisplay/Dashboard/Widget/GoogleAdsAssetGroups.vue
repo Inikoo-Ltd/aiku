@@ -58,9 +58,9 @@ const money = (value: number) => locale.currencyFormat(props.currency, value)
 const enumLabel = (value: string | null) => (value ? value.replace(/_/g, " ").toLowerCase() : "")
 
 const strengthClass = (strength: string | null) => {
-    if (strength === "POOR") return "bg-[#fdeaea] text-[#d03b3b]"
-    if (strength === "EXCELLENT" || strength === "GOOD") return "bg-[#eaf5ea] text-[#006300]"
-    if (strength === "AVERAGE") return "bg-amber-50 text-[#a15c00]"
+    if (strength === "POOR") return "bg-[#fdeaea] night:bg-red-50 text-[#d03b3b] night:text-red-600"
+    if (strength === "EXCELLENT" || strength === "GOOD") return "bg-[#eaf5ea] night:bg-green-50 text-[#006300] night:text-green-700"
+    if (strength === "AVERAGE") return "bg-amber-50 text-[#a15c00] night:text-amber-700"
     return "bg-gray-100 text-gray-500"
 }
 
@@ -89,7 +89,7 @@ const groups = computed(() => props.assetGroups)
                 <span class="capitalize text-gray-500">{{ enumLabel(group.status) }}</span>
                 <span
                     v-if="group.primary_status && group.primary_status !== 'ELIGIBLE'"
-                    class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] capitalize text-[#a15c00]">
+                    class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] capitalize text-[#a15c00] night:text-amber-700">
                     {{ enumLabel(group.primary_status) }}
                 </span>
                 <span class="rounded px-1.5 py-0.5 text-[11px] capitalize" :class="strengthClass(group.ad_strength)">
@@ -120,7 +120,7 @@ const groups = computed(() => props.assetGroups)
                 </div>
                 <div>
                     <div class="text-gray-500">{{ ctrans("ROAS") }}</div>
-                    <div class="tabular-nums" :class="group.metrics.roas === null ? 'text-gray-400' : group.metrics.roas >= 1 ? 'text-[#006300]' : 'text-[#d03b3b]'">
+                    <div class="tabular-nums" :class="group.metrics.roas === null ? 'text-gray-400' : group.metrics.roas >= 1 ? 'text-[#006300] night:text-green-700' : 'text-[#d03b3b] night:text-red-600'">
                         {{ group.metrics.roas === null ? "—" : group.metrics.roas.toFixed(2) + "×" }}
                     </div>
                 </div>

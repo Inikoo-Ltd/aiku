@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Hele või tume",
+    "Same as my device": "Nagu minu seadmes",
+    "Light": "Hele",
+    "Dark": "Tume",
+    "Same as my device follows the light or dark setting of your computer or phone": "Valik „Nagu minu seadmes“ järgib teie arvuti või telefoni heleda või tumeda välimuse seadet",
+    "The view could not be changed": "Välimust ei õnnestunud muuta",
     "Every note is deleted for good. Type DELETE to go on.": "Kõik märkmed kustutatakse jäädavalt. Jätkamiseks tippige DELETE.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "Muutke kõik paroolid, mida hoidsite oma märkmetes, sest varas võis neid lugeda.",
     "Secret": "Salajane",

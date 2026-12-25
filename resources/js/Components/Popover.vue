@@ -77,11 +77,11 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       leave-to-class="opacity-0 scale-95"
     >
       <PopoverPanel v-slot="{ open, close }" ref="panelPopover"
-        :class="[`absolute z-50 mt-3 transform bg-white border border-gray-200 rounded-md shadow-md  ${position} ${width}`, fitViewport ? '' : 'py-3 px-4', arrow === 'right' ? 'rounded-tr-none' : '']" >
+        :class="[`absolute z-50 mt-3 transform bg-white border border-gray-200 night:border-gray-300 rounded-md shadow-md  ${position} ${width}`, fitViewport ? '' : 'py-3 px-4', arrow === 'right' ? 'rounded-tr-none' : '']" >
         <svg v-if="arrow === 'right'" aria-hidden="true" width="11" height="11" viewBox="0 0 11 11"
           class="pointer-events-none absolute -right-[11px] -top-px z-10 overflow-visible">
-          <path d="M0 0 H11 L1 10 H0 Z" fill="#ffffff" />
-          <path d="M0 0.5 H10 L0.5 10" fill="none" stroke="#e5e7eb" stroke-width="1" />
+          <path d="M0 0 H11 L1 10 H0 Z" fill="#ffffff" class="night:fill-[var(--tone-canvas)]" />
+          <path d="M0 0.5 H10 L0.5 10" fill="none" stroke="#e5e7eb" stroke-width="1" class="night:stroke-[color:var(--tone-line-strong)]" />
         </svg>
         <template v-if="fitViewport">
           <div ref="_scroller" class="overflow-y-auto rounded-md px-4 py-3" @scroll.passive="updateArrows">

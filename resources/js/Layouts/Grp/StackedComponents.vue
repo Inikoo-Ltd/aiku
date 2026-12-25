@@ -52,7 +52,7 @@ const getTranslateX = (listLength: number, idxComponent: number) => {
 
                     <!-- Panel -->
                     <div class="py-6 z-20 absolute h-screen w-10/12 transition-all overflow-y-auto overscroll-contain" :style="{
-                        backgroundColor: '#fff',
+                        backgroundColor: 'var(--tone-canvas, #fff)',
                         transform: `translateX(${getTranslateX(layout.stackedComponents.length, idxComponent)}px)`
                     }">
                         <!-- Button: close -->

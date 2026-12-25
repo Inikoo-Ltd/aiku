@@ -170,7 +170,7 @@ const changeValue = (async () => {
       </div>
         <div class="p-3 rounded-md border bg-white flex gap-3 items-start">
           <div class="h-6 w-6 flex items-center justify-center
-           rounded-md bg-indigo-100 text-[#4B0082] shrink-0">
+           rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0">
           <FontAwesomeIcon
             :icon="faOctopusDeploy"
             v-tooltip="ctrans(':_fieldName of the Master', {_fieldName: capitalizeFirstLetter(props.fieldName)})"
@@ -181,7 +181,7 @@ const changeValue = (async () => {
           {{ props.fieldData.main }}
         </div>
           <div class="h-6 w-6 flex items-center justify-center
-           rounded-md bg-indigo-100 text-[#4B0082] shrink-0">
+           rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0">
           <FontAwesomeIcon
             :icon="faArrowToRight"
             v-tooltip="ctrans(':_fieldName of the Master', {_fieldName: capitalizeFirstLetter(props.fieldName)})"

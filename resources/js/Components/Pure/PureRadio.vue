@@ -2,6 +2,7 @@
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { RadioGroup, RadioGroupLabel, RadioGroupOption, RadioGroupDescription } from '@headlessui/vue'
 import { inject } from 'vue'
+import { themeInk } from '@/Composables/useNavigationTheme'
 const props = defineProps<{
     // modelValue: any
     mode?: string
@@ -104,7 +105,7 @@ const layout = inject('layout', layoutStructure)
                         type="radio"
                         class="h-4 w-4 border-gray-300 focus:ring-0 focus:outline-none focus:ring-transparent cursor-pointer"
                         :style="{
-                            color: layout?.app?.theme?.[0] || '#4F46E5'
+                            color: themeInk(layout?.app?.theme?.[0] || '#4F46E5')
                         }"
                     />
                     <slot name="label" :label="option.label" :option="option" :index="index">

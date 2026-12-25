@@ -198,7 +198,7 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 .org-node {
 	width: 100%;
 	height: 100%;
-	background: white;
+	background: var(--tone-canvas, white);
 	border-radius: 10px;
 	box-shadow:
 		0 1px 3px rgba(0, 0, 0, 0.1),
@@ -226,7 +226,7 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 .org-title {
 	font-size: 15px;
 	font-weight: 700;
-	color: #111827;
+	color: var(--tone-ink, #111827);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -235,14 +235,14 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 .org-subtitle {
 	margin-top: 4px;
 	font-size: 12px;
-	color: #6b7280;
+	color: var(--tone-ink-soft, #6b7280);
 }
 
 .org-connector {
 	width: 2px;
 	height: 14px;
 	margin: 10px auto 12px;
-	background: #cbd5e1;
+	background: theme('backgroundColor.slate.300');
 	border-radius: 999px;
 }
 
@@ -256,21 +256,21 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 	align-items: center;
 	gap: 8px;
 	padding: 8px;
-	background: #f9fafb;
-	border: 1px solid #e5e7eb;
+	background: var(--tone-subtle, #f9fafb);
+	border: 1px solid var(--tone-line, #e5e7eb);
 	border-radius: 7px;
 	cursor: pointer;
 	transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
 .employee-card:hover {
-	background: #f3f4f6;
-	border-color: #d1d5db;
+	background: var(--tone-fill, #f3f4f6);
+	border-color: var(--tone-line-strong, #d1d5db);
 }
 
 .employee-card.is-focused {
 	border-color: #6366f1;
-	background: #eef2ff;
+	background: theme('backgroundColor.indigo.50');
 }
 
 .employee-avatar,
@@ -286,7 +286,7 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 }
 
 .employee-avatar-placeholder {
-	background: #e0e7ff;
+	background: theme('backgroundColor.indigo.100');
 	color: #4f46e5;
 	display: flex;
 	align-items: center;
@@ -302,7 +302,7 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 .employee-name {
 	font-size: 13px;
 	font-weight: 600;
-	color: #1f2937;
+	color: theme('textColor.gray.800');
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -310,7 +310,7 @@ const handleEmployeeKeydown = (e: KeyboardEvent, employee: OrgNodeData) => {
 
 .employee-role {
 	font-size: 11px;
-	color: #6b7280;
+	color: var(--tone-ink-soft, #6b7280);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;

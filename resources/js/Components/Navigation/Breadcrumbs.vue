@@ -5,6 +5,8 @@
   -  Version 4.0
   -->
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
+import { isDark } from "@/Composables/isDark"
 import { ref, computed, onMounted } from "vue"
 import { Link, router, usePage } from "@inertiajs/vue3"
 import { Menu, MenuButton, MenuItems, MenuItem } from "@headlessui/vue"
@@ -436,10 +438,10 @@ const removeBookmark = (bookmarkToRemove: Bookmark) => {
 
 <style lang="scss" scope>
 .breadcrumbSection {
-    color: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 90%, white)`') !important;
+    color: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 90%, white)`') !important;
 
     &:hover {
-        color: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 85%, black)`') !important;
+        color: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 85%, ${isDark ? "white" : "black"})`') !important;
     }
 }
 

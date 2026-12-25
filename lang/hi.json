@@ -1,4 +1,10 @@
 {
+    "Light or dark": "लाइट या डार्क",
+    "Same as my device": "मेरे डिवाइस जैसा",
+    "Light": "लाइट",
+    "Dark": "डार्क",
+    "Same as my device follows the light or dark setting of your computer or phone": "“मेरे डिवाइस जैसा” आपके कंप्यूटर या फ़ोन की लाइट या डार्क सेटिंग के अनुसार चलता है",
+    "The view could not be changed": "रूप-रंग बदला नहीं जा सका",
     "This is not a valid Slovak DIČ. Please check the number.": "यह मान्य स्लोवाक DIČ नहीं है। कृपया नंबर जाँचें।",
     "Document removed successfully": "दस्तावेज़ सफलतापूर्वक हटाया गया",
     "Document attached successfully": "दस्तावेज़ सफलतापूर्वक संलग्न किया गया",

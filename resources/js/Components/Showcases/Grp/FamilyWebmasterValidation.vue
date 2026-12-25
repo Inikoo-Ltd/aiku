@@ -158,7 +158,7 @@ const validate = () => router.post(
                                             <span class="text-xs font-medium text-gray-600">{{ row.is_code ? ctrans("Current custom JSON-LD") : ctrans("Current") }}</span>
                                             <pre v-if="row.is_code && isFilled(row.current)" class="m-0 max-h-64 overflow-auto rounded bg-gray-50 px-3 py-2 font-mono text-xs leading-5 text-gray-700">{{ row.current }}</pre>
                                             <div v-else-if="isFilled(row.current) && row.is_html" v-html="row.current"
-                                                class="max-h-64 overflow-auto break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1" />
+                                                class="max-h-64 overflow-auto break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 authored" />
                                             <div v-else-if="isFilled(row.current)" class="whitespace-pre-line break-words rounded bg-gray-50 px-3 py-2 text-sm text-gray-700">{{ row.current }}</div>
                                             <div v-else class="rounded bg-gray-50 px-3 py-2 text-sm italic text-gray-400">
                                                 {{ task.is_new ? ctrans("Not on the page yet") : row.is_code ? ctrans("No custom structured data") : ctrans("Empty") }}
@@ -173,7 +173,7 @@ const validate = () => router.post(
                                             </template>
                                             <pre v-else-if="row.is_code" class="m-0 max-h-64 overflow-auto rounded bg-[var(--app-accent-soft)] px-3 py-2 font-mono text-xs leading-5 text-gray-800">{{ row.suggestion }}</pre>
                                             <div v-else-if="isFilled(row.suggestion) && row.is_html" v-html="row.suggestion"
-                                                class="max-h-64 overflow-auto break-words rounded bg-[var(--app-accent-soft)] px-3 py-2 text-sm text-gray-800 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1" />
+                                                class="max-h-64 overflow-auto break-words rounded bg-[var(--app-accent-soft)] px-3 py-2 text-sm text-gray-800 [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 authored" />
                                             <div v-else-if="isFilled(row.suggestion)" class="max-h-64 overflow-auto whitespace-pre-line break-words rounded bg-[var(--app-accent-soft)] px-3 py-2 text-sm text-gray-800">{{ row.suggestion }}</div>
                                             <div v-else class="rounded border border-dashed border-gray-300 px-3 py-2 text-sm text-gray-500">{{ ctrans("No change suggested") }}</div>
                                             <p v-if="seoFieldLength(task.card, row.input && !task.is_done ? drafts[task.key][row.input] : row.suggestion)" class="text-xs"

@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Φωτεινό ή σκούρο",
+    "Same as my device": "Όπως η συσκευή μου",
+    "Light": "Φωτεινό",
+    "Dark": "Σκούρο",
+    "Same as my device follows the light or dark setting of your computer or phone": "Η επιλογή «Όπως η συσκευή μου» ακολουθεί τη ρύθμιση φωτεινής ή σκούρας εμφάνισης του υπολογιστή ή του τηλεφώνου σας",
+    "The view could not be changed": "Δεν ήταν δυνατή η αλλαγή της εμφάνισης",
     "Every note is deleted for good. Type DELETE to go on.": "Όλες οι σημειώσεις διαγράφονται οριστικά. Πληκτρολογήστε DELETE για να συνεχίσετε.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "Αλλάξτε όλους τους κωδικούς πρόσβασης που είχατε στις σημειώσεις σας, επειδή ίσως τους έχει διαβάσει κάποιος κλέφτης.",
     "Secret": "Μυστική",

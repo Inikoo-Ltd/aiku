@@ -15,6 +15,7 @@ import { faCheckCircle, faExclamationTriangle } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
 import { useFormatTime, useRangeFromNow } from "@/Composables/useFormatTime"
+import { isDark } from "@/Composables/isDark"
 
 type Warning = { type: string; since?: string | null; working_hours?: number | null; command?: string; started_at?: string | null; error?: string | null; count?: number }
 type Run = { command: string; scheduled_at: string; status: string; started_at: string | null; finished_at: string | null; error: string | null; totals: Record<string, number | string> | null }
@@ -141,16 +142,16 @@ const writingChart = computed(() => ({
     ],
 }))
 
-const writingChartOptions = {
+const writingChartOptions = computed(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: "index", intersect: false },
-    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, color: "#4b5563" } } },
+    plugins: { legend: { position: "bottom", labels: { boxWidth: 12, color: isDark.value ? "#c9cdd4" : "#4b5563" } } },
     scales: {
-        x: { grid: { display: false }, ticks: { color: "#6b7280", maxRotation: 0 } },
-        y: { beginAtZero: true, grid: { color: "#f3f4f6" }, ticks: { color: "#6b7280", precision: 0 } },
+        x: { grid: { display: false }, ticks: { color: isDark.value ? "#969ca7" : "#6b7280", maxRotation: 0 } },
+        y: { beginAtZero: true, grid: { color: isDark.value ? "#2f3238" : "#f3f4f6" }, ticks: { color: isDark.value ? "#969ca7" : "#6b7280", precision: 0 } },
     },
-}
+}))
 
 const totalsText = (totals: Record<string, number | string> | null) =>
     totals ? Object.entries(totals).map(([key, value]) => `${key.replace(/_/g, " ")}: ${typeof value === "number" ? number(value) : value}`).join(" · ") : ""

@@ -613,7 +613,7 @@ watch(() => model.value, async (newValue) => {
 <style scoped>
 :deep(.p-datatable-tbody > tr.row-unavailable),
 :deep(.p-datatable-tbody > tr.row-unavailable > td) {
-	background-color: #fee2e2 !important;
+	background-color: theme('backgroundColor.red.100') !important;
 }
 
 .p-datatable .p-datatable-loading-overlay {
@@ -639,7 +639,7 @@ watch(() => model.value, async (newValue) => {
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	background-color: #f5f5f5;
+	background-color: theme('backgroundColor.neutral.100');
 	border-radius: 4px;
 }
 

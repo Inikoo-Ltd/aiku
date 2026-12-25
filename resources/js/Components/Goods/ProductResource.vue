@@ -817,14 +817,14 @@ const getIcon = (type?: string) => {
 
 :deep(.p-accordionheader) {
     padding: 10px 0;
-    background: #f8fafc;
+    background: theme('backgroundColor.slate.50');
     border-radius: 0.5rem;
     border: none;
-    background-color: #ffffff;
+    background-color: var(--tone-canvas, #ffffff);
 }
 
 :deep(.p-accordionheader:hover) {
-    background: #e2e8f0;
+    background: theme('backgroundColor.slate.200');
 }
 
 :deep(.p-accordioncontent-content) {

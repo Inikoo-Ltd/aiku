@@ -631,6 +631,6 @@ function productionRoute(artefact: { slug: string, recipe_doubts?: object | null
 
 <style scoped>
 .bulk-action-current {
-    color: var(--theme-color-4);
+    color: var(--theme-color-4-ink, var(--theme-color-4));
 }
 </style>

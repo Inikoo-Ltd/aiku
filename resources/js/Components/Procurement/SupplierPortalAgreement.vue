@@ -87,7 +87,7 @@ function submit() {
 			</div>
 		</div>
 
-		<div class="supplier-agreement-body max-h-[60vh] overflow-y-auto border-y border-gray-100 px-4 py-3 text-sm text-gray-700" v-html="agreement.version.body_html"></div>
+		<div class="supplier-agreement-body max-h-[60vh] overflow-y-auto border-y border-gray-100 px-4 py-3 text-sm text-gray-700 authored" v-html="agreement.version.body_html"></div>
 		<p class="px-4 pt-2 text-xs text-gray-400">{{ ctrans("The agreement is in English. The English text is the one you accept.") }}</p>
 
 		<form v-if="agreement.must_accept" class="flex flex-col gap-3 px-4 py-4 text-sm" @submit.prevent="submit">
@@ -133,7 +133,7 @@ function submit() {
 .supplier-agreement-body :deep(h3) {
 	margin: 1rem 0 0.25rem;
 	font-weight: 600;
-	color: #111827;
+	color: var(--tone-ink, #111827);
 }
 .supplier-agreement-body :deep(p) {
 	margin: 0 0 0.5rem;

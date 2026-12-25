@@ -138,7 +138,7 @@ const validate = () => router.post(route(props.review.validate_route.name, props
                                 :class="{ 'font-mono text-xs': task.field.group === 'structured_data' || task.field.field === 'url' }"
                             >
                                 <template v-if="task.field.current">
-                                    <div v-if="isHtml(task.field)" class="whitespace-normal [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5" v-html="task.field.current" />
+                                    <div v-if="isHtml(task.field)" class="whitespace-normal [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5 authored" v-html="task.field.current" />
                                     <template v-else>{{ task.field.current }}</template>
                                 </template>
                                 <span v-else class="italic text-gray-400">{{ ctrans("Empty") }}</span>
@@ -156,7 +156,7 @@ const validate = () => router.post(route(props.review.validate_route.name, props
                                 class="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-[var(--app-accent-soft)] px-3 py-2 text-sm text-gray-800"
                                 :class="{ 'font-mono text-xs': task.field.group === 'structured_data' || task.field.field === 'url' }"
                             >
-                                <div v-if="isHtml(task.field)" class="whitespace-normal [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5" v-html="task.value" />
+                                <div v-if="isHtml(task.field)" class="whitespace-normal [&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5 authored" v-html="task.value" />
                                 <template v-else>{{ task.value }}</template>
                             </div>
                             <p v-if="seoFieldLength(task.field.field, task.isImplemented ? task.value : drafts[task.key])" class="mt-1 text-xs" :class="seoFieldLength(task.field.field, task.isImplemented ? task.value : drafts[task.key])!.isOver ? 'text-red-600' : 'text-gray-400'">{{ seoFieldLength(task.field.field, task.isImplemented ? task.value : drafts[task.key])!.text }}</p>

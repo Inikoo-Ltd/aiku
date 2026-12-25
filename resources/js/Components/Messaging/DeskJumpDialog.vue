@@ -117,7 +117,7 @@ const onKeydown = (event: KeyboardEvent) => {
         :style="{ width: '38rem', marginTop: '12vh' }"
         :breakpoints="{ '640px': '94vw' }"
         :pt="{ content: { class: '!p-0 overflow-hidden rounded-lg' } }">
-        <div class="font-desk text-[15px] text-[#1d1c1d]">
+        <div class="font-desk text-[15px] text-[#1d1c1d] night:text-gray-900">
             <div class="flex items-center gap-x-2 border-b border-gray-200 px-4 py-3">
                 <FontAwesomeIcon icon="fal fa-search" class="text-gray-500" fixed-width aria-hidden="true" />
                 <InputText
@@ -137,7 +137,7 @@ const onKeydown = (event: KeyboardEvent) => {
                     role="option"
                     :aria-selected="index === activeIndex"
                     class="flex h-9 w-full items-center gap-x-2.5 px-4 text-left"
-                    :class="index === activeIndex ? 'bg-[#f2e9f2] text-[#39063a]' : ''"
+                    :class="index === activeIndex ? 'bg-[#f2e9f2] night:bg-[#62a9e6]/15 text-[#39063a] night:text-gray-900' : ''"
                     @mousemove="activeIndex = index"
                     @click="choose(target)">
                     <FontAwesomeIcon v-if="target.kind === 'channel'" icon="fal fa-hashtag" class="shrink-0" fixed-width aria-hidden="true" />

@@ -1,8 +1,8 @@
 ---
 title: Haz aiku tuyo
 summary: Tu perfil es tuyo para configurarlo como quieras - una foto, un apodo, tu idioma y zona horaria, un tema de color que de verdad te guste, y la seguridad que lo mantiene todo a salvo.
-date: 2026-08-31
-source_date: 2026-08-31
+date: 2026-12-25
+source_date: 2026-12-25
 tags: profile, getting-started
 category: profile
 ---
@@ -37,6 +37,7 @@ La misma página de Edit profile guarda dos capas extra de seguridad. Ambas son 
 El botón **Preferences** abre tus ajustes personales:
 
 - **Language** - aiku habla varios idiomas; elige aquel en el que piensas y toda la interfaz te sigue.
+- **Light or dark** - aiku puede verse en claro o en oscuro. **Same as my device** es la opción de partida: aiku sigue el modo claro u oscuro de tu ordenador o de tu teléfono y cambia con él. Elige **Light** o **Dark** para dejar uno fijo, haga lo que haga el dispositivo. En oscuro las páginas se oscurecen y el menú de la izquierda pasa a gris, con una franja fina del color de tu organización para que sigas viendo dónde estás; los gráficos se siguen leyendo bien, y la vista previa de una página web, de un email o de una etiqueta conserva sus colores reales. Las mismas tres opciones están en tu página de perfil, a la derecha de tu nombre, para cambiar rápido. Es solo tuyo: no cambia la vista de nadie más, ni las tiendas que ven tus clientes.
 - **Theme color** - una fila de combinaciones de color ya hechas, mostradas como pequeñas vistas previas. Pulsa una y la app cambia al instante, solo para ti. ¿Trabajas en dos organizaciones en dos pestañas del navegador? Dale a cada una un tema distinto y nunca confirmarás algo en la que no toca.
 - **Chat panel color** - el panel de chat de plantilla tiene su propia elección de color, aparte del tema principal.
 - **Hide logo** - un interruptor para esconder el logo si prefieres una pantalla más tranquila.
@@ -47,7 +48,7 @@ El botón **Preferences** abre tus ajustes personales:
 <ul>
 <li><b>Abrir tu perfil:</b> pulsa tu <b>avatar en la esquina superior derecha</b> de cualquier página.</li>
 <li><b>Foto, apodo, email, contraseña, 2FA, passkeys:</b> perfil → <b>Edit profile</b>.</li>
-<li><b>Idioma, color del tema, impresora, zona horaria:</b> perfil → <b>Preferences</b>.</li>
+<li><b>Idioma, claro u oscuro, color del tema, impresora, zona horaria:</b> perfil → <b>Preferences</b>.</li>
 <li><b>Tus tareas, notificaciones, partes de horas e historial:</b> las pestañas en la parte superior de la página de perfil.</li>
 </ul>
 </aside>

@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
+use App\Helpers\NightStylesheets;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -1503,6 +1505,72 @@ describe('staff messaging chat theme', function () {
         actingAs($this->user)
             ->patchJson(route('grp.models.profile.update'), ['chat_theme' => 'not-a-theme'])
             ->assertStatus(422);
+    });
+
+    test('user can set appearance to dark and light keeping other settings', function () {
+        $this->user->update(['settings' => [...$this->user->settings ?? [], 'chat_theme' => 'nord']]);
+
+        foreach (['dark', 'light'] as $appearance) {
+            actingAs($this->user->fresh())
+                ->patchJson(route('grp.models.profile.update'), ['appearance' => $appearance])
+                ->assertOk();
+
+            expect(Arr::get($this->user->fresh()->settings, 'appearance'))->toBe($appearance)
+                ->and(Arr::get($this->user->fresh()->settings, 'chat_theme'))->toBe('nord');
+        }
+    });
+
+    test('invalid appearance is rejected and not stored', function () {
+        $this->user->update(['settings' => Arr::except($this->user->settings ?? [], 'appearance')]);
+
+        actingAs($this->user)
+            ->patchJson(route('grp.models.profile.update'), ['appearance' => 'sepia'])
+            ->assertStatus(422);
+
+        expect(Arr::has($this->user->fresh()->settings, 'appearance'))->toBeFalse();
+    });
+
+    test('back office page prints the appearance choice only for signed-in staff', function () {
+        $this->withoutVite();
+        $this->user->update(['settings' => Arr::except($this->user->settings ?? [], 'appearance')]);
+
+        $this->get(route('grp.login.show'))->assertOk()->assertDontSee('data-appearance', false);
+
+        actingAs($this->user->fresh())->get(route('grp.chat.staff.settings.index'))->assertOk()->assertSee('data-appearance="system"', false);
+
+        $this->user->update(['settings' => [...$this->user->settings, 'appearance' => 'dark']]);
+
+        actingAs($this->user->fresh())->get(route('grp.chat.staff.settings.index'))->assertOk()->assertSee('data-appearance="dark"', false)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.user.settings.appearance', 'dark'));
+
+        foreach (['Web/PreviewWorkshop', 'Chat/StaffMeeting', 'SupplyChain/SupplierShare', 'SysAdmin/ResetUserPassword'] as $pageWithItsOwnLook) {
+            $printed = Inertia::render($pageWithItsOwnLook)->rootView('app-grp')->toResponse(request())->getContent();
+
+            expect($printed)->toContain(str_replace('/', '\\/', $pageWithItsOwnLook))->not->toContain('data-appearance');
+        }
+    });
+
+    test('only a page known to be dark is sent the dark stylesheets', function () {
+        $correctedInThePage = 'document.write(';
+        $settingsPage = fn (string $appearance, ?string $device = null) => actingAs(tap($this->user->fresh())->update(['settings' => [...$this->user->fresh()->settings, 'appearance' => $appearance]]))
+            ->withHeaders($device ? ['Cookie' => 'other=1; '.NightStylesheets::DEVICE_COOKIE.'='.$device] : [])
+            ->get(route('grp.chat.staff.settings.index'))->assertOk();
+
+        $settingsPage('system')->assertSee($correctedInThePage, false)->assertSee(NightStylesheets::DEVICE_COOKIE, false);
+        $settingsPage('system', 'light')->assertSee($correctedInThePage, false);
+        $settingsPage('system', 'dark')->assertDontSee($correctedInThePage, false);
+        $settingsPage('dark')->assertDontSee($correctedInThePage, false);
+        $settingsPage('light', 'dark')->assertDontSee($correctedInThePage, false);
+
+        expect(NightStylesheets::wanted('dark', null))->toBeTrue()
+            ->and(NightStylesheets::wanted('system', 'a=b; '.NightStylesheets::DEVICE_COOKIE.'=dark'))->toBeTrue()
+            ->and(NightStylesheets::wanted('system', NightStylesheets::DEVICE_COOKIE.'=light'))->toBeFalse()
+            ->and(NightStylesheets::wanted('system', null))->toBeFalse()
+            ->and(NightStylesheets::wanted('light', NightStylesheets::DEVICE_COOKIE.'=dark'))->toBeFalse()
+            ->and(NightStylesheets::wanted(null, NightStylesheets::DEVICE_COOKIE.'=dark'))->toBeFalse()
+            ->and(NightStylesheets::tags('<link rel="preload" as="style" href="/grp/assets/app-1.css" /><link rel="stylesheet" href="/grp/assets/app-1.css" /><link rel="modulepreload" href="/grp/assets/app-1.js" />'))
+            ->toBe('<link rel="preload" as="style" href="/grp/assets/app-1.night.css" /><link rel="stylesheet" href="/grp/assets/app-1.night.css" /><link rel="modulepreload" href="/grp/assets/app-1.js" />')
+            ->and(NightStylesheets::tags('<link rel="stylesheet" href="/grp/assets/app-1.night.css" />'))->toBe('<link rel="stylesheet" href="/grp/assets/app-1.night.css" />');
     });
 
     test('each person chooses their own alert sounds, which reach the layout', function () {

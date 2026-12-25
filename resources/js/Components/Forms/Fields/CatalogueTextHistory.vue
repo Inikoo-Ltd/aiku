@@ -78,10 +78,10 @@ const restore = async (version: Version) => {
                     <span v-if="version.is_current" class="whitespace-nowrap rounded border border-green-200 bg-green-50 px-1.5 py-0.5 text-green-700">{{ ctrans("Current") }}</span>
                     <Button v-else type="tertiary" icon="fal fa-undo" :label="ctrans('Restore')" size="xs" :loading="restoringId === version.id" @click="restore(version)" />
                 </div>
-                <div class="whitespace-pre-wrap break-words text-gray-700" v-html="version.text || '—'" />
+                <div class="whitespace-pre-wrap break-words text-gray-700 authored" v-html="version.text || '—'" />
                 <div v-if="version.master_text" class="mt-2 border-t pt-2">
                     <div class="mb-1 text-xs text-gray-500">{{ ctrans("Original master text") }}</div>
-                    <div class="whitespace-pre-wrap break-words text-gray-500" v-html="version.master_text" />
+                    <div class="whitespace-pre-wrap break-words text-gray-500 authored" v-html="version.master_text" />
                 </div>
             </li>
         </ol>

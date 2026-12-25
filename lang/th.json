@@ -1,4 +1,10 @@
 {
+    "Light or dark": "สว่างหรือมืด",
+    "Same as my device": "เหมือนอุปกรณ์ของฉัน",
+    "Light": "สว่าง",
+    "Dark": "มืด",
+    "Same as my device follows the light or dark setting of your computer or phone": "“เหมือนอุปกรณ์ของฉัน” จะใช้โหมดสว่างหรือมืดตามการตั้งค่าของคอมพิวเตอร์หรือโทรศัพท์ของคุณ",
+    "The view could not be changed": "ไม่สามารถเปลี่ยนรูปลักษณ์ได้",
     "Every note is deleted for good. Type DELETE to go on.": "โน้ตทุกรายการจะถูกลบถาวร พิมพ์ DELETE เพื่อดำเนินการต่อ",
     "Change any passwords you kept in your notes, because a thief may have read them.": "กรุณาเปลี่ยนรหัสผ่านทั้งหมดที่เก็บไว้ในโน้ต เพราะมิจฉาชีพอาจอ่านไปแล้ว",
     "Secret": "รหัสลับ",

@@ -41,7 +41,7 @@ function onQuantityChange(event: Event) {
 
 <template>
 	<div
-		class="cursor-pointer rounded border border-gray-200 bg-white px-2 py-1.5 text-left text-xs transition hover:border-indigo-300 dark:border-gray-700 dark:bg-gray-900"
+		class="cursor-pointer rounded border border-gray-200 bg-white px-2 py-1.5 text-left text-xs transition hover:border-indigo-300"
 		@click="emit('open', $event)">
 		<div class="flex items-center gap-1.5">
 			<span class="font-medium">{{ item.stock_code }}</span>

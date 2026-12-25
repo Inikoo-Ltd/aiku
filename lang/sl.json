@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Svetlo ali temno",
+    "Same as my device": "Enako kot moja naprava",
+    "Light": "Svetlo",
+    "Dark": "Temno",
+    "Same as my device follows the light or dark setting of your computer or phone": "Možnost »Enako kot moja naprava« sledi svetli ali temni nastavitvi vašega računalnika ali telefona",
+    "The view could not be changed": "Videza ni bilo mogoče spremeniti",
     "This is not a valid Slovak DIČ. Please check the number.": "To ni veljavna slovaška številka DIČ. Preverite številko.",
     "Tax number": "Davčna številka",
     "From": "Od",

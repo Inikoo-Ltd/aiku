@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { inject } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faDesktop, faMobileAndroidAlt, faTabletAndroidAlt } from "@fal"
@@ -67,7 +68,7 @@ const layout = inject("layout", layoutStructure)
 }
 
 .unselected-bg:hover {
-    color: v-bind('layout?.app?.theme?.[0]') !important;
+    color: v-bind('themeInk(layout?.app?.theme?.[0])') !important;
 }
 </style>
 

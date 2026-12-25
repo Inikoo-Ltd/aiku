@@ -177,7 +177,7 @@ const countWords = (value?: string | null) => {
 
           <!-- Icon -->
           <div class="h-6 w-6 flex items-center justify-center
-           rounded-md bg-indigo-100 text-[#4B0082] shrink-0 mt-1">
+           rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0 mt-1">
             <FontAwesomeIcon :icon="faOctopusDeploy" v-tooltip="ctrans(':_fieldName of the Master', {_fieldName: capitalizeFirstLetter(props.fieldName)})"
               class="h-3.5 w-3.5" fixed-width />
           </div>
@@ -185,13 +185,13 @@ const countWords = (value?: string | null) => {
           <!-- Content -->
           <EditorV2 v-if="fieldData.main" v-model="fieldData.main" :toggle="fieldData.toggle" class="text-sm text-gray-700 whitespace-pre-wrap leading-6 flex-1 bg-gray-50 p-4 rounded-md border" :editable="false">
             <template #editor-content="{ editor }">
-              <EditorContent :editor="editor" class="focus:outline-none text-sm text-gray-700 whitespace-pre-wrap leading-6 min-h-[5rem]" :readonly="true"/>
+              <EditorContent :editor="editor" class="focus:outline-none text-sm text-gray-700 whitespace-pre-wrap leading-6 min-h-[5rem] tone-light night:bg-white night:text-gray-900" :readonly="true"/>
             </template>
           </EditorV2>
-          <div v-else class="text-sm text-gray-700 whitespace-pre-wrap leading-6 flex-1 bg-gray-50 p-4 rounded-md border"
+          <div v-else class="text-sm text-gray-700 whitespace-pre-wrap leading-6 flex-1 bg-gray-50 p-4 rounded-md border authored"
             v-html="fieldData.main" />
           <div class="h-6 w-6 flex items-center justify-center
-           rounded-md bg-indigo-100 text-[#4B0082] shrink-0 mt-1">
+           rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0 mt-1">
             <FontAwesomeIcon :icon="faOctopusDeploy" v-tooltip="ctrans(':_fieldName of the Master', {_fieldName: capitalizeFirstLetter(props.fieldName)})"
               class="h-3.5 w-3.5" fixed-width />
           </div>
@@ -211,7 +211,7 @@ const countWords = (value?: string | null) => {
                 <EditorV2 v-model="props.form[props.fieldName]" :key="key" :toggle="fieldData.toggle" :routeGetInternalLink="fieldData.routeGetInternalLink">
                   <template #editor-content="{ editor }">
                     <EditorContent :editor="editor" class="focus:outline-none text-sm text-gray-700
-                 whitespace-pre-wrap leading-6 min-h-[5rem]" />
+                 whitespace-pre-wrap leading-6 min-h-[5rem] tone-light night:bg-white night:text-gray-900" />
                     <EditorWritingQualityCheck :editor="editor" context="product_description" class="mt-2 border-t pt-2" />
                   </template>
                 </EditorV2>

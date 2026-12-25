@@ -204,7 +204,7 @@ const money = (value: number, currency?: string) => locale.currencyFormat(curren
 const share = (value: number) => (Number.isInteger(value) ? locale.number(value) : value.toFixed(1))
 
 const roasClass = (roas: number | null) =>
-    roas === null ? "text-gray-400" : roas >= 1 ? "text-[#006300]" : "text-[#d03b3b]"
+    roas === null ? "text-gray-400" : roas >= 1 ? "text-[#006300] night:text-green-700" : "text-[#d03b3b] night:text-red-600"
 
 const enumLabel = (value: string | null) => (value ? value.replace(/_/g, " ").toLowerCase() : null)
 
@@ -308,9 +308,9 @@ const impressionShareRows = computed(() => {
 /* Google's own rating, shown in Google's own words. Only Poor is coloured as a problem: Average is a
    fair description of a working ad, and colouring it red would send people rewriting ads that earn. */
 const strengthClass = (strength: string | null) => {
-    if (strength === "POOR") return "bg-[#fdeaea] text-[#d03b3b]"
-    if (strength === "EXCELLENT" || strength === "GOOD") return "bg-[#eaf5ea] text-[#006300]"
-    if (strength === "AVERAGE") return "bg-amber-50 text-[#a15c00]"
+    if (strength === "POOR") return "bg-[#fdeaea] night:bg-red-50 text-[#d03b3b] night:text-red-600"
+    if (strength === "EXCELLENT" || strength === "GOOD") return "bg-[#eaf5ea] night:bg-green-50 text-[#006300] night:text-green-700"
+    if (strength === "AVERAGE") return "bg-amber-50 text-[#a15c00] night:text-amber-700"
     return "bg-gray-100 text-gray-500"
 }
 
@@ -413,10 +413,10 @@ const notServingReasons = computed(() =>
                 <div class="flex justify-between gap-3">
                     <dt class="text-gray-500">{{ ctrans("Status") }}</dt>
                     <dd class="text-right">
-                        <span :class="campaign.primary_status === 'ELIGIBLE' ? 'text-[#006300]' : 'text-gray-700'">
+                        <span :class="campaign.primary_status === 'ELIGIBLE' ? 'text-[#006300] night:text-green-700' : 'text-gray-700'">
                             {{ capitalize(enumLabel(campaign.primary_status ?? campaign.status) ?? "—") }}
                         </span>
-                        <span v-if="notServingReasons.length" class="mt-0.5 block text-[#a15c00]">
+                        <span v-if="notServingReasons.length" class="mt-0.5 block text-[#a15c00] night:text-amber-700">
                             {{ notServingReasons.join(", ") }}
                         </span>
                     </dd>
@@ -638,7 +638,7 @@ const notServingReasons = computed(() =>
                 </div>
                 <div>
                     <div class="text-xs text-gray-500">{{ ctrans("Revenue") }}</div>
-                    <div class="text-lg tabular-nums text-[#006300]">
+                    <div class="text-lg tabular-nums text-[#006300] night:text-green-700">
                         {{ money(attribution.revenue, campaign.shop_currency) }}
                     </div>
                 </div>
@@ -697,7 +697,7 @@ const notServingReasons = computed(() =>
                  pausing and copying but not creating otherwise reads as unfinished rather than decided. -->
             <p class="mt-1 max-w-3xl text-xs text-gray-600">
                 {{ ctrans("You can pause an ad here, add headlines to it, and copy it into a variant to test. Writing a brand new ad from scratch is done in Google Ads, because that is where you get its strength scored as you type, headlines pinned to positions, and a preview of how it looks before it runs. Aiku would give you text boxes and no feedback.") }}
-                <span v-if="adsNeedingVariants" class="mt-1 block text-[#a15c00]">
+                <span v-if="adsNeedingVariants" class="mt-1 block text-[#a15c00] night:text-amber-700">
                     {{ ctrans(":count ad group(s) here run a single ad, so Google has nothing to rotate it against.", { count: String(adsNeedingVariants) }) }}
                 </span>
             </p>
@@ -739,7 +739,7 @@ const notServingReasons = computed(() =>
                                 </span>
                                 <span
                                     v-if="ad.approval_status && ad.approval_status !== 'APPROVED'"
-                                    class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] capitalize text-[#a15c00]">
+                                    class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] capitalize text-[#a15c00] night:text-amber-700">
                                     {{ enumLabel(ad.approval_status) }}
                                 </span>
                             </span>
@@ -826,7 +826,7 @@ const notServingReasons = computed(() =>
                     <span
                         v-for="(keyword, i) in group.negative_keywords"
                         :key="keyword.id ?? i"
-                        class="rounded bg-[#fdeaea] px-2 py-0.5 text-[#d03b3b] line-through"
+                        class="rounded bg-[#fdeaea] night:bg-red-50 px-2 py-0.5 text-[#d03b3b] night:text-red-600 line-through"
                         :title="enumLabel(keyword.match_type) ?? ''">
                         {{ keyword.text }}
                     </span>
@@ -871,7 +871,7 @@ const notServingReasons = computed(() =>
                         <span
                             v-for="exclusion in typeExclusions"
                             :key="exclusion.id ?? exclusion.label ?? ''"
-                            class="rounded bg-[#fdeaea] px-2 py-0.5 text-[#d03b3b] line-through">
+                            class="rounded bg-[#fdeaea] night:bg-red-50 px-2 py-0.5 text-[#d03b3b] night:text-red-600 line-through">
                             {{ criterionLabel(exclusion) }}
                         </span>
                     </dd>

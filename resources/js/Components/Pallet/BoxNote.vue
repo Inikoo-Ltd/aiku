@@ -60,7 +60,7 @@ const onSubmitNote = () => {
     )   
 }
 
-const fallbackColor = '#374151'  // Color
+const fallbackColor = 'var(--tone-ink-body, #374151)'  // Color
 const fallbackAccentColor = '#9ca3af'
 
 const isFilled = computed(() => !!props.noteData.note?.trim() || !!props.noteData.pdf_preview)
@@ -68,17 +68,17 @@ const canAddNote = computed(() => !isFilled.value && !!props.noteData.editable)
 
 const accentColor = computed(() => useBasicColor(props.noteData.bgColor) || props.noteData.bgColor || fallbackAccentColor)
 const strongAccentColor = computed(() => `color-mix(in srgb, ${accentColor.value} 85%, black)`)
-const filledHeaderTextColor = '#111827'
+const filledHeaderTextColor = 'var(--tone-ink, #111827)'
 const headerTextColor = computed(() => props.noteData.textColor || (isFilled.value ? filledHeaderTextColor : fallbackColor))
 
 const boxStyle = computed(() => ({
-    backgroundColor: isFilled.value ? `color-mix(in srgb, ${accentColor.value} 20%, white)` : '#ffffff',
+    backgroundColor: isFilled.value ? `color-mix(in srgb, ${accentColor.value} 20%, var(--tone-canvas, white))` : 'var(--tone-canvas, #ffffff)',
     color: fallbackColor,
     border: isFilled.value ? `1px solid ${strongAccentColor.value}` : `1px dashed ${accentColor.value}`
 }))
 
 const headerStyle = computed(() => ({
-    backgroundColor: `color-mix(in srgb, ${accentColor.value} ${isFilled.value ? 60 : 25}%, white)`,
+    backgroundColor: `color-mix(in srgb, ${accentColor.value} ${isFilled.value ? 60 : 25}%, var(--tone-canvas, white))`,
     color: props.noteData.color || headerTextColor.value
 }))
 

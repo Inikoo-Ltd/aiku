@@ -597,7 +597,7 @@ const onSave = async (presetValue: string) => {
                         v-else
                         @click="openEditor(item, field)"
                         class="rich-preview min-h-[1.5rem] max-h-24 cursor-text overflow-y-auto text-sm text-gray-700">
-                        <div v-if="previewHtml(item, field)" v-html="previewHtml(item, field)" />
+                        <div class="authored" v-if="previewHtml(item, field)" v-html="previewHtml(item, field)" />
                         <span v-else class="text-gray-300">{{ ctrans('Click to write') }}</span>
                     </div>
                 </div>

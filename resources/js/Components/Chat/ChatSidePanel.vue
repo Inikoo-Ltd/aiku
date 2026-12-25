@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
 import { ref, type Ref, inject, onMounted, watch, computed, nextTick } from "vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -817,12 +818,12 @@ onMounted(async () => {
 
 <style scoped>
 .tab-active {
-	color: v-bind("layout?.app?.theme[4]") !important;
-	border-bottom: 2px solid v-bind("layout?.app?.theme[4]") !important;
+	color: v-bind("themeInk(layout?.app?.theme[4])") !important;
+	border-bottom: 2px solid v-bind("themeInk(layout?.app?.theme[4])") !important;
 	font-weight: 600;
 }
 
 .tab-inactive {
-	color: #6b7280;
+	color: var(--tone-ink-soft, #6b7280);
 }
 </style>

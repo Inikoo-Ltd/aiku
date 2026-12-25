@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Jasny czy ciemny",
+    "Same as my device": "Tak jak na moim urządzeniu",
+    "Light": "Jasny",
+    "Dark": "Ciemny",
+    "Same as my device follows the light or dark setting of your computer or phone": "Opcja „Tak jak na moim urządzeniu” korzysta z ustawienia jasnego lub ciemnego wyglądu Twojego komputera lub telefonu",
+    "The view could not be changed": "Nie udało się zmienić wyglądu",
     "The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.": "Nie udało się wczytać miniatury filmu. Użyj linku do YouTube lub przesłanego filmu albo prześlij miniaturę.",
     "No SKO barcode yet, please contact the buyer": "Brak jeszcze kodu kreskowego SKO, proszę skontaktować się z kupującym",
     "This charge can no longer be changed here. Please contact us.": "Tej opłaty nie można już tutaj zmienić. Skontaktuj się z nami.",

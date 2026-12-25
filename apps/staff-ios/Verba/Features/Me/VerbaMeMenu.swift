@@ -86,8 +86,8 @@ struct VerbaMeMenu: View {
                 }
             }
             VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "moon", title: theme.mode == .dark ? "Light mode" : "Dark mode") {
-                theme.mode = theme.mode == .dark ? .light : .dark
+            VerbaSheetRow(systemImage: "moon", title: theme.isDark ? "Light mode" : "Dark mode") {
+                theme.mode = theme.isDark ? .light : .dark
             }
             VerbaSheetRow(systemImage: "gearshape", title: "Settings") {
                 tabs.showsMeMenu = false

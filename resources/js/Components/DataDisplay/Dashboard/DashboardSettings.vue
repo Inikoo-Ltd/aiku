@@ -404,23 +404,23 @@ const updateTopCustomersLimit = (value: number) => {
 
 <style scoped>
 .dashboard-accent {
-    background-color: #fff;
-    color: rgb(17 24 39);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(209 213 219);
+    background-color: var(--tone-canvas, #fff);
+    color: var(--tone-ink, rgb(17 24 39));
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--tone-line-strong, rgb(209 213 219));
 }
 
 .dashboard-accent-soft {
-    background-color: rgb(229 231 235);
-    color: rgb(55 65 81);
+    background-color: var(--tone-fill-strong, rgb(229 231 235));
+    color: var(--tone-ink-body, rgb(55 65 81));
 }
 
 .dashboard-accent-text {
-    color: rgb(55 65 81);
+    color: var(--tone-ink-body, rgb(55 65 81));
 }
 
 .dashboard-settings-panel {
-    background-color: rgb(249 250 251);
-    border-color: rgb(229 231 235);
+    background-color: var(--tone-subtle, rgb(249 250 251));
+    border-color: var(--tone-line, rgb(229 231 235));
 }
 
 .dashboard-settings-panel::before {

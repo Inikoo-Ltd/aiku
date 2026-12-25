@@ -171,7 +171,7 @@ const post = () => {
                                 :class="{ 'font-mono text-xs': field.field === 'url' }"
                             >
                                 <template v-if="field.current">
-                                    <div v-if="isHtml(field)" class="[&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5" v-html="field.current" />
+                                    <div v-if="isHtml(field)" class="[&_h1]:text-lg [&_h1]:font-semibold [&_h2]:text-base [&_h2]:font-semibold [&_h3]:font-semibold [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-1 [&_ul]:list-disc [&_ul]:pl-5 authored" v-html="field.current" />
                                     <template v-else>{{ field.current }}</template>
                                 </template>
                                 <span v-else class="italic text-gray-400">{{ ctrans("Empty") }}</span>

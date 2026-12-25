@@ -282,7 +282,7 @@ onMounted(() => {
 	<Head :title="title" />
 
 	<!-- Data-only version -->
-	<div v-if="isDataOnly" class="data-only-print">
+	<div v-if="isDataOnly" class="tone-light data-only-print">
 		<section class="leave-data-section">
 			<div
 				v-for="employee in employeesWithLanes"
@@ -334,10 +334,10 @@ onMounted(() => {
 	</div>
 
 	<!-- Full version -->
-	<div v-else class="min-h-screen bg-[#F3F4F6] print:bg-white">
+	<div v-else class="min-h-screen bg-gray-100 print:bg-white">
 		<div class="mx-auto max-w-[1400px] px-4 py-6 print:max-w-none print:px-0 print:py-0">
 			<div
-				class="rounded-2xl bg-white p-6 shadow-sm print:rounded-none print:p-0 print:shadow-none">
+				class="tone-light rounded-2xl bg-white p-6 shadow-sm print:rounded-none print:p-0 print:shadow-none">
 				<header class="border-b border-[#D6D6D6] pb-5">
 					<p class="text-[20px] font-bold text-[#111111]">
 						{{ organisation.name }}

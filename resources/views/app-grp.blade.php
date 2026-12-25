@@ -1,9 +1,18 @@
 <!DOCTYPE html>
-<html class="h-full text-[12px] lg:text-[16px]" lang="{{ str_replace('_', '-', app()->getLocale()) }}"{!! \App\Helpers\WebsiteLanguage::isRightToLeft() ? ' dir="rtl"' : '' !!}>
+@php
+    $appearance = auth('web')->check() && ! preg_match('#^(Web/Preview|Auth/|Chat/StaffMeeting|SupplyChain/Supplier(PortalLogin|Share)|SysAdmin/(Login|Requires2FA|ResetUserPassword))#', $page['component'] ?? '') ? auth('web')->user()->appearance() : null;
+    $isRightToLeft = \App\Helpers\WebsiteLanguage::isRightToLeft();
+    $usesTheBuild = ! Vite::useHotFile('grp.hot')->isRunningHot();
+    $nightStylesheets = $usesTheBuild && ! $isRightToLeft && \App\Helpers\NightStylesheets::wanted($appearance, request()->header('cookie'));
+@endphp
+<html class="h-full text-[12px] lg:text-[16px]" lang="{{ str_replace('_', '-', app()->getLocale()) }}"{!! \App\Helpers\WebsiteLanguage::isRightToLeft() ? ' dir="rtl"' : '' !!}@if($appearance) data-appearance="{{ $appearance }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
     <meta name="theme-color" content="#f9fafb">
+    @if($appearance)
+        <script>(function(){var r=document.documentElement,a=r.dataset.appearance,m=window.matchMedia('(prefers-color-scheme: dark)').matches,c='{{ \App\Helpers\NightStylesheets::DEVICE_COOKIE }}='+(m?'dark':'light');if(document.cookie.indexOf(c)<0){document.cookie=c+';path=/;max-age=31536000;samesite=lax';}if(a==='dark'||(a==='system'&&m)){r.classList.add('dark');var t=document.querySelector('meta[name="theme-color"]');if(t){t.setAttribute('content','#202328');}}})();</script>
+    @endif
     <title data-inertia>{{ $socialMeta['title'] ?? config('app.name', 'Aiku') }}</title>
     @isset($socialMeta)
         <meta name="description" content="{{ $socialMeta['description'] }}">
@@ -64,13 +73,20 @@
     @else
         @routes('grp')
     @endif
-@if(\App\Helpers\WebsiteLanguage::isRightToLeft() && (!Vite::useHotFile('grp.hot')->isRunningHot() || is_file(public_path('grp/manifest.json'))))
+@if($isRightToLeft && ($usesTheBuild || is_file(public_path('grp/manifest.json'))))
 @include('partials.rtl-stylesheets', [
     'buildDirectory' => 'grp',
     'entryPoints' => ['resources/js/app-grp.js'],
 ])
+@elseif($nightStylesheets)
+    {{-- A copy of the Vite helper, as for right to left: the shared one would announce the light stylesheets in the Link header. --}}
+    {!! \App\Helpers\NightStylesheets::tags((clone app(\Illuminate\Foundation\Vite::class))->useHotFile(public_path('grp/dark-pages-use-the-build'))->useBuildDirectory('grp')->withEntryPoints(['resources/js/app-grp.js'])->toHtml()) !!}
 @else
     {{Vite::useHotFile('grp.hot')->useBuildDirectory('grp')->withEntryPoints(['resources/js/app-grp.js'])}}
+    @if($appearance === 'system' && $usesTheBuild && ! $isRightToLeft)
+        {{-- A dark device the server has not seen yet: its stylesheets are put in place before the first paint. --}}
+        <script>(function(){if(!document.documentElement.classList.contains('dark')){return;}[].slice.call(document.querySelectorAll('link[rel="stylesheet"][href*="/grp/assets/"]')).forEach(function(l){document.write('<link rel="stylesheet" href="'+l.href.replace(/\.css$/,'.night.css')+'">');l.parentNode.removeChild(l);});})();</script>
+    @endif
 @endif
     @inertiaHead
 

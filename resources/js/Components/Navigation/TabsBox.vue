@@ -2,6 +2,7 @@
     TODO: Icon loading is unlimited if change tabs is failed
 -->
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { inject, ref, watch } from "vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faInfoCircle, faPallet, faCircle } from '@fas'
@@ -100,9 +101,9 @@ const renderLabelBasedOnType = (label?: string | number, type?: string, options?
                     flexBasis: 0,
                     flexShrink: 0,
                     minWidth: 'max-content',
-                    backgroundColor: box.tabs.length === 1 && box.tabs[0].tab_slug === currentTab ? layoutStore.app.theme[4] + '22' : 'transparent',
-                    color: box.tabs.length === 1 && box.tabs[0].tab_slug === currentTab ? layoutStore.app.theme[4] : 'inherit',
-                    borderColor: box.tabs.some(tab => tab.tab_slug === currentTab) ? layoutStore.app.theme[4] : 'inherit'
+                    backgroundColor: box.tabs.length === 1 && box.tabs[0].tab_slug === currentTab ? themeInk(layoutStore.app.theme[4]) + '22' : 'transparent',
+                    color: box.tabs.length === 1 && box.tabs[0].tab_slug === currentTab ? themeInk(layoutStore.app.theme[4]) : 'inherit',
+                    borderColor: box.tabs.some(tab => tab.tab_slug === currentTab) ? themeInk(layoutStore.app.theme[4]) : 'inherit'
                 }"
             >
                 <!-- Title -->
@@ -113,7 +114,7 @@ const renderLabelBasedOnType = (label?: string | number, type?: string, options?
                 
                 <div class="flex gap-x-4 justify-evenly">
                     <div v-for="tab in box.tabs" class="flex flex-col items-center rounded-md px-1 pb-0.5"
-                        :style="box.tabs.length > 1 && tab.tab_slug === currentTab ? { backgroundColor: layoutStore.app.theme[4] + '22', color: layoutStore.app.theme[4], boxShadow: 'inset 0 0 0 1px ' + layoutStore.app.theme[4] } : {}"
+                        :style="box.tabs.length > 1 && tab.tab_slug === currentTab ? { backgroundColor: themeInk(layoutStore.app.theme[4]) + '22', color: themeInk(layoutStore.app.theme[4]), boxShadow: 'inset 0 0 0 1px ' + themeInk(layoutStore.app.theme[4]) } : {}"
                     >
                         <div
                             @click="onChangeTab(tab.tab_slug)"

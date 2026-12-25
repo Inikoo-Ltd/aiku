@@ -16,6 +16,8 @@ import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { ctrans } from "@/Composables/useTrans"
 import { isNavigationActive } from "@/Composables/useUrl"
 import { useChatRoute } from "@/Composables/useChatRoute"
+import { isDark } from "@/Composables/isDark"
+import { menuStripColour, menuTheme } from "@/Composables/useNavigationTheme"
 import { Link, usePage } from "@inertiajs/vue3"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
@@ -113,7 +115,7 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
         class="fixed top-0 md:flex md:flex-col md:inset-y-0 h-full transition-all duration-300 ease-in-out"
         :style="{
 			paddingBottom: navigationPaddingBottom,
-			'background-color': layout.app.navigation_theme[0],
+			'background-color': menuTheme(layout.app.navigation_theme)[0],
 			color: layout.app.navigation_theme[2],
 		}"
         :class="[
@@ -121,6 +123,11 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 			layout.hasTopBanner ? 'mt-11 lg:mt-16' : 'mt-11 lg:mt-10',
 		]"
         id="leftSidebar">
+        <div
+            v-if="isDark"
+            class="pointer-events-none absolute inset-y-0 left-0 z-10 w-[3px]"
+            :style="{ backgroundColor: menuStripColour(layout.app.navigation_theme, layout.app.theme) }"
+            aria-hidden="true" />
         <template v-if="isChristmas">
             <Snowfall :count="16" :max-size="14" :pile="layout.hasTopBanner ? 'h-6 min-w-[12rem] bottom-16 lg:bottom-[84px]' : 'h-6 min-w-[12rem] bottom-16 lg:bottom-[60px]'" />
         </template>
@@ -131,8 +138,8 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
             :class="layout.hasTopBanner ? 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-4rem)]' : 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-2.5rem)]'"
             :title="layout.leftSidebar.show ? 'Collapse the bar' : 'Expand the bar'"
             :style="{
-				'background-color': `color-mix(in srgb, ${layout.app.navigation_theme[0]} 85%, black)`,
-				color: layout.app.navigation_theme[1],
+				'background-color': `color-mix(in srgb, ${menuTheme(layout.app.navigation_theme)[0]} 85%, black)`,
+				color: menuTheme(layout.app.navigation_theme)[1],
 			}">
             <div
                 class="flex items-center justify-center transition-all duration-300 ease-in-out"
@@ -193,7 +200,7 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
                     <span
                         v-if="link.count && layout.leftSidebar.show"
                         class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-xs font-semibold leading-none tabular-nums"
-                        :style="{ color: layout.app.navigation_theme[0] }">
+                        :style="{ color: isDark ? 'var(--tone-ink)' : layout.app.navigation_theme[0] }">
                         {{ link.count }}
                     </span>
                 </Link>

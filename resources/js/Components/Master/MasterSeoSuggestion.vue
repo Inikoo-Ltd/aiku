@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { computed, inject, toRef } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -18,7 +19,7 @@ const props = withDefaults(defineProps<{
 })
 
 const layout = inject('layout', layoutStructure)
-const primaryColor = computed(() => layout.app.theme[4])
+const primaryColor = computed(() => themeInk(layout.app.theme[4]))
 
 const { shops, isLoading, error, selectedShopId, selectedShop, fetchShops } = useMasterShopsContent(
     toRef(() => props.data?.id)

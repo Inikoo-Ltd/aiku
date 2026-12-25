@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Ljust eller mörkt",
+    "Same as my device": "Samma som min enhet",
+    "Light": "Ljust",
+    "Dark": "Mörkt",
+    "Same as my device follows the light or dark setting of your computer or phone": "”Samma som min enhet” följer inställningen för ljust eller mörkt på din dator eller telefon",
+    "The view could not be changed": "Det gick inte att ändra utseendet",
     "This is not a valid Slovak DIČ. Please check the number.": "Det här är inte ett giltigt slovakiskt DIČ. Kontrollera numret.",
     "Small differences settled by the shop, not charged to the customer": "Små differenser som butiken har reglerat, debiteras inte kunden",
     "on": "på",

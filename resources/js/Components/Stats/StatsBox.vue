@@ -92,7 +92,7 @@ const saveEditable = () => {
                 :class="[stat.metaRight?.route?.name ? 'cursor-pointer' : 'cursor-default', stat.metaRight.customClass]"
                 @click.prevent="false"
                 :style="{
-                    background: `color-mix(in srgb, white 90%, ${stat.color})`,
+                    background: `color-mix(in srgb, var(--tone-canvas, white) 90%, ${stat.color})`,
                     border: `1px solid ${stat.color}`,
                     color: `color-mix(in srgb, black 20%, ${stat.color})`
                 }"
@@ -129,7 +129,7 @@ const saveEditable = () => {
             class="text-base rounded absolute top-6 right-5 px-2 flex gap-x-1.5 items-center font-normal"
             :class="stat.editable.readonly ? 'cursor-default' : 'cursor-pointer hover:brightness-95'"
             :style="{
-                background: `color-mix(in srgb, white 90%, ${stat.color})`,
+                background: `color-mix(in srgb, var(--tone-canvas, white) 90%, ${stat.color})`,
                 border: `1px solid ${stat.color}`,
                 color: `color-mix(in srgb, black 20%, ${stat.color})`
             }"

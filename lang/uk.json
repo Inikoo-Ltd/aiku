@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Світла чи темна",
+    "Same as my device": "Як на моєму пристрої",
+    "Light": "Світла",
+    "Dark": "Темна",
+    "Same as my device follows the light or dark setting of your computer or phone": "«Як на моєму пристрої» — використовується світла або темна тема відповідно до налаштування вашого комп'ютера чи телефону",
+    "The view could not be changed": "Не вдалося змінити зовнішній вигляд",
     "This is not a valid Slovak DIČ. Please check the number.": "Це недійсний словацький DIČ. Будь ласка, перевірте номер.",
     "When": "Коли",
     "Add-ons": "Доповнення",

@@ -1,4 +1,10 @@
 {
+    "Light or dark": "淺色或深色",
+    "Same as my device": "與我的裝置相同",
+    "Light": "淺色",
+    "Dark": "深色",
+    "Same as my device follows the light or dark setting of your computer or phone": "「與我的裝置相同」會依照您電腦或手機的淺色或深色設定",
+    "The view could not be changed": "無法變更外觀",
     "Every note is deleted for good. Type DELETE to go on.": "所有筆記將永久刪除。請輸入 DELETE 以繼續。",
     "Change any passwords you kept in your notes, because a thief may have read them.": "請變更您存放在筆記中的所有密碼，因為竊取者可能已經看過。",
     "Secret": "機密",

@@ -53,7 +53,7 @@ const groups = computed(() =>
                             :key="criterion.id ?? criterion.label ?? ''"
                             class="rounded px-2 py-0.5"
                             :class="[
-                                criterion.negative ? 'bg-[#fdeaea] text-[#d03b3b] line-through' : 'bg-gray-100 text-gray-700',
+                                criterion.negative ? 'bg-[#fdeaea] night:bg-red-50 text-[#d03b3b] night:text-red-600 line-through' : 'bg-gray-100 text-gray-700',
                                 criterion.status === 'PAUSED' ? 'opacity-50' : '',
                             ]"
                             :title="criterion.negative ? ctrans('Excluded') : criterion.status === 'PAUSED' ? ctrans('Paused') : ''">

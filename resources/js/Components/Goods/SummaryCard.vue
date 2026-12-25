@@ -7,12 +7,12 @@
 <style scoped>
 .summaryCard :deep(.p-accordion) {
 	margin: 0 -1rem;
-	border-top: 1px solid #e5e7eb;
+	border-top: 1px solid var(--tone-line, #e5e7eb);
 }
 
 .summaryCard :deep(.p-accordionpanel) {
 	border-width: 0 0 1px 0;
-	border-color: #e5e7eb;
+	border-color: var(--tone-line, #e5e7eb);
 }
 
 .summaryCard :deep(.p-accordionpanel:last-child) {

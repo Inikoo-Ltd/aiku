@@ -282,7 +282,7 @@ const hours = (value: number | null | undefined) => locale.number(Math.round((va
 const hoursChange = (metric: Metric | null | undefined) => {
     if (!metric || metric.previous === null || metric.previous === undefined || (!metric.previous && !metric.value)) return null
     const delta = Math.round((metric.value - metric.previous) * 10) / 10
-    return { text: (delta >= 0 ? "+" : "") + hours(delta) + " h", cls: delta === 0 ? "text-gray-500" : delta > 0 ? "text-[#006300]" : "text-[#d03b3b]" }
+    return { text: (delta >= 0 ? "+" : "") + hours(delta) + " h", cls: delta === 0 ? "text-gray-500" : delta > 0 ? "text-[#006300] night:text-green-700" : "text-[#d03b3b]" }
 }
 
 const change = (metric: Metric | null | undefined, better: "up" | "down" | "none" = "up", points = false) => {
@@ -303,7 +303,7 @@ const change = (metric: Metric | null | undefined, better: "up" | "down" | "none
         direction = Math.sign(delta)
     }
     const improved = better === "up" ? direction > 0 : direction < 0
-    const cls = direction === 0 || better === "none" ? "text-gray-500" : improved ? "text-[#006300]" : "text-[#d03b3b]"
+    const cls = direction === 0 || better === "none" ? "text-gray-500" : improved ? "text-[#006300] night:text-green-700" : "text-[#d03b3b]"
     return { text, cls }
 }
 
@@ -556,7 +556,7 @@ const engagementRows = computed(() => [
     {
         label: ctrans("Difference"),
         value: (aovDifference.value > 0 ? "+" : "") + money(aovDifference.value),
-        valueClass: aovDifference.value > 0 ? "text-[#006300]" : aovDifference.value < 0 ? "text-[#d03b3b]" : "",
+        valueClass: aovDifference.value > 0 ? "text-[#006300] night:text-green-700" : aovDifference.value < 0 ? "text-[#d03b3b]" : "",
         change: null,
     },
     { label: ctrans("Families ordered for the first time"), value: locale.number(kpi("new_families").value), change: change(kpis.value.new_families) },

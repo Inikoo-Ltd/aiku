@@ -244,7 +244,7 @@ function prePick(lines: { id: number; quantity?: number; cancel_shortfall?: bool
 
 	<div class="mx-4 mt-3 text-sm">
 		<div
-			class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 dark:border-gray-700 dark:bg-gray-900">
+			class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5">
 			<div
 				v-for="(group, key) in filters"
 				:key="key"

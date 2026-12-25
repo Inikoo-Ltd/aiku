@@ -1,4 +1,10 @@
 {
+    "Light or dark": "ライトまたはダーク",
+    "Same as my device": "デバイスと同じ",
+    "Light": "ライト",
+    "Dark": "ダーク",
+    "Same as my device follows the light or dark setting of your computer or phone": "「デバイスと同じ」は、お使いのコンピューターや電話のライト／ダーク設定に合わせます",
+    "The view could not be changed": "外観を変更できませんでした",
     "This is not a valid Slovak DIČ. Please check the number.": "これは有効なスロバキアの DIČ ではありません。番号をご確認ください。",
     "Tax number": "税番号",
     "From": "から",

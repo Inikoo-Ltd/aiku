@@ -31,6 +31,8 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "primevue/dialog"
 import { setColorStyleRoot } from "@/Composables/useApp"
+import { isDark } from "@/Composables/isDark"
+import { menuTheme, themeInk, useThemeInkVariables } from "@/Composables/useNavigationTheme"
 import { startOrderAlerts, startWorkAlerts } from "@/Composables/useNotificationSound"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 import StackedComponents from "@/Layouts/Grp/StackedComponents.vue"
@@ -145,6 +147,10 @@ if (!isEmbedded) reportOldVerbaWebApp()
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
+useThemeInkVariables(() => layout.app?.theme)
+watch(isDark, (dark) => {
+    if (dark) import("@/Composables/useChartTone")
+}, { immediate: true })
 
 const isDesktop = useMediaQuery("(min-width: 1024px)")
 const isTablet = useMediaQuery("(min-width: 768px)")
@@ -647,7 +653,7 @@ const safeTheme = computed(() => {
 
 .navigation {
     @apply hover:bg-gray-300/40 py-2 rounded font-semibold transition-all duration-0 ease-out;
-    color: v-bind("layout?.app?.navigation_theme[1]");
+    color: v-bind("menuTheme(layout?.app?.navigation_theme)[1]");
 }
 
 .subNavActive {
@@ -685,12 +691,12 @@ const safeTheme = computed(() => {
 
 .primaryLink {
     background: v-bind(
-        '`linear-gradient(to top, ${safeTheme[6]}, ${safeTheme[6] + "77"})`'
+        '`linear-gradient(to top, ${safeTheme[6] + (isDark ? "77" : "")}, ${safeTheme[6] + (isDark ? "44" : "77")})`'
     );
 
     &:hover,
     &:focus {
-        color: v-bind("`${safeTheme[7]}`");
+        color: v-bind("isDark ? 'var(--tone-ink)' : safeTheme[7]");
     }
 
     @apply focus:ring-0 focus:outline-none focus:border-none
@@ -709,7 +715,7 @@ const safeTheme = computed(() => {
 
     &:hover,
     &:focus {
-        color: v-bind("`${safeTheme[7]}`");
+        color: v-bind("isDark ? 'var(--tone-ink)' : safeTheme[7]");
     }
 
     @apply focus:ring-0 focus:outline-none focus:border-none
@@ -741,8 +747,8 @@ const safeTheme = computed(() => {
     background: v-bind(
         '`linear-gradient(to top, ${safeTheme[0]}, ${safeTheme[0] + "AA"})`'
     );
-    color: v-bind("`${safeTheme[0]}`");
-    border: v-bind('`2px solid ${safeTheme[0] + "99"}`') !important;
+    color: v-bind("themeInk(safeTheme[0])");
+    border: v-bind('`2px solid ${themeInk(safeTheme[0]) + "99"}`') !important;
 
     &:hover,
     &:focus {
@@ -773,6 +779,6 @@ const safeTheme = computed(() => {
 }
 
 .text-primary {
-    color: var(--theme-color-4);
+    color: var(--theme-color-4-ink, var(--theme-color-4));
 }
 </style>

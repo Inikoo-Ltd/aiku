@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Claro u oscuro",
+    "Same as my device": "Igual que mi dispositivo",
+    "Light": "Claro",
+    "Dark": "Oscuro",
+    "Same as my device follows the light or dark setting of your computer or phone": "«Igual que mi dispositivo» sigue el ajuste claro u oscuro de su ordenador o teléfono",
+    "The view could not be changed": "No se ha podido cambiar la apariencia",
     "The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.": "No se pudo cargar la miniatura del vídeo. Use un enlace de YouTube o un vídeo subido, o suba una miniatura.",
     "This charge can no longer be changed here. Please contact us.": "Este cargo ya no se puede cambiar aquí. Por favor, contáctenos.",
     "Failed to create the SKO": "No se pudo crear el SKO",

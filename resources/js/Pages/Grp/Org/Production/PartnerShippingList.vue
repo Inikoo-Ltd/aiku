@@ -729,19 +729,19 @@ function jobOrderHref(item: { job_order_slug: string }) {
             <div
                 v-for="(lane, laneIndex) in mixLanes"
                 :key="lane.label"
-                class="flex min-w-0 flex-1 flex-col rounded-lg border bg-gray-50 transition dark:bg-gray-800"
-                :class="mixDropTarget(laneIndex) ? 'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)]' : 'border-gray-200 dark:border-gray-700'"
+                class="flex min-w-0 flex-1 flex-col rounded-lg border bg-gray-50 transition"
+                :class="mixDropTarget(laneIndex) ? 'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)]' : 'border-gray-200'"
                 @dragover="mixDropTarget(laneIndex) ? $event.preventDefault() : null"
                 @drop.prevent="onMixDrop(laneIndex, $event)">
                 <div class="flex items-center gap-2 px-3 py-2 font-medium">
                     <span>{{ lane.label }}</span>
-                    <span class="ml-auto rounded-full bg-white px-2 text-xs text-gray-500 dark:bg-gray-900">{{ lane.items.length }}</span>
+                    <span class="ml-auto rounded-full bg-white px-2 text-xs text-gray-500">{{ lane.items.length }}</span>
                 </div>
                 <div class="flex max-h-[70vh] flex-col gap-1.5 overflow-y-auto px-2 pb-2">
                     <div
                         v-for="item in lane.items"
                         :key="item.id"
-                        class="rounded border border-gray-200 bg-white px-2 py-1.5 text-xs dark:border-gray-700 dark:bg-gray-900"
+                        class="rounded border border-gray-200 bg-white px-2 py-1.5 text-xs"
                         :class="laneIndex === MIX_LANE_NEEDED ? 'cursor-grab active:cursor-grabbing' : ''"
                         :draggable="laneIndex === MIX_LANE_NEEDED"
                         @dragstart="dragging = [item]"
@@ -771,7 +771,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
         </div>
     </div>
 
-    <div v-if="artisanWorkload && groupBy === 'maker'" class="mx-4 mt-5 rounded-lg border border-gray-200 px-4 py-3 dark:border-gray-700">
+    <div v-if="artisanWorkload && groupBy === 'maker'" class="mx-4 mt-5 rounded-lg border border-gray-200 px-4 py-3">
         <div class="mb-2 flex items-center gap-2 text-sm text-gray-500">
             <span>{{ ctrans("Open job orders per artisan") }} <span class="text-gray-400">· {{ ctrans("everyone should have at least two") }}</span></span>
             <button v-if="artisanWorkload.some(artisan => artisan.hidden)" type="button" class="ml-auto text-xs text-gray-400 hover:text-[var(--app-accent)]" @click="showHiddenArtisans = !showHiddenArtisans">
@@ -799,7 +799,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
 
     <Teleport to="body">
         <div v-if="pendingFirst" class="fixed inset-0 z-40" @click="pendingItems = []" />
-        <div v-if="pendingFirst" class="fixed z-50 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900" :class="simpleBoard && pickerMode === 'prepare' ? 'w-96' : 'w-80'" :style="{ left: pickerPosition.x + 'px', top: pickerPosition.y + 'px', maxHeight: `calc(100vh - ${pickerPosition.y + 8}px)` }">
+        <div v-if="pendingFirst" class="fixed z-50 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl" :class="simpleBoard && pickerMode === 'prepare' ? 'w-96' : 'w-80'" :style="{ left: pickerPosition.x + 'px', top: pickerPosition.y + 'px', maxHeight: `calc(100vh - ${pickerPosition.y + 8}px)` }">
             <div v-if="pendingItems.length === 1" class="mb-1.5 font-medium">{{ pendingFirst.stock_code }} <span class="font-normal text-gray-500">{{ pendingFirst.stock_name }}</span></div>
             <div v-else class="mb-1.5 font-medium">{{ ctrans(":count cards", { count: pendingItems.length }) }}</div>
 
@@ -951,7 +951,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
         @onClose="isCreatingJobOrder = false; jobOrderPrefill = null" />
 
     <div v-if="groupBy === 'board' && groups" class="mx-4 mt-4 text-sm">
-        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 dark:border-gray-700 dark:bg-gray-900">
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5">
             <div v-for="(label, key) in { source: ctrans('Source'), family: ctrans('Category'), requester: ctrans('Requester'), priority: ctrans('Urgency') }" :key="key" class="flex flex-wrap items-center gap-1.5">
                 <span class="mr-1 text-xs font-medium uppercase tracking-wide text-gray-400">{{ label }}</span>
                 <button
@@ -999,8 +999,8 @@ function jobOrderHref(item: { job_order_slug: string }) {
                 <span class="rounded-full px-1.5 text-xs tabular-nums" :class="boardFilters.artisan.length ? 'bg-white/20' : 'bg-white text-gray-500'">{{ boardFilters.artisan.length || boardFilterOptions.artisan.length }}</span>
             </button>
             <div v-if="artisanMenuOpen" class="fixed inset-0 z-30" @click="artisanMenuOpen = false" />
-            <div v-if="artisanMenuOpen" class="absolute left-0 top-8 z-40 w-64 rounded-lg border border-gray-200 bg-white p-1.5 shadow-xl dark:border-gray-700 dark:bg-gray-900">
-                <label v-for="option in boardFilterOptions.artisan" :key="option.value" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-50 dark:hover:bg-gray-800">
+            <div v-if="artisanMenuOpen" class="absolute left-0 top-8 z-40 w-64 rounded-lg border border-gray-200 bg-white p-1.5 shadow-xl">
+                <label v-for="option in boardFilterOptions.artisan" :key="option.value" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 hover:bg-gray-50">
                     <input type="checkbox" :checked="boardFilters.artisan.includes(option.value)" @change="toggleBoardFilter('artisan', option.value)" />
                     <span class="flex h-6 w-6 items-center justify-center rounded-full bg-gray-200 text-[10px] font-semibold text-gray-600">{{ initials(option.value) }}</span>
                     <span class="truncate">{{ option.value }}</span>
@@ -1027,7 +1027,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
     <Dialog v-model:visible="customerDialogOpen" modal dismissableMask :header="ctrans('Customers')" :style="{ width: '28rem' }" :pt="{ header: { class: '!py-2 !px-4' }, content: { class: '!px-4 !pb-3' } }">
         <InputText v-model="customerSearch" :placeholder="ctrans('Search')" class="mb-2 w-full" size="small" autofocus />
         <div class="max-h-96 overflow-y-auto">
-            <label v-for="option in customerOptionsShown" :key="option.value" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50 dark:hover:bg-gray-800">
+            <label v-for="option in customerOptionsShown" :key="option.value" class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-gray-50">
                 <Checkbox :modelValue="boardFilters.requester.includes(option.value)" binary @update:modelValue="toggleBoardFilter('requester', option.value)" />
                 <span class="truncate">{{ option.value }}</span>
                 <span class="ml-auto text-xs tabular-nums text-gray-400">{{ option.count }}</span>
@@ -1059,7 +1059,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
         </Link>
     </div>
 
-    <div v-if="groupBy === 'board' && showTrialRuns && trialRuns?.runs.length" class="mx-4 mt-3 overflow-x-auto rounded-lg border border-pink-300 bg-white text-sm dark:bg-gray-900">
+    <div v-if="groupBy === 'board' && showTrialRuns && trialRuns?.runs.length" class="mx-4 mt-3 overflow-x-auto rounded-lg border border-pink-300 bg-white text-sm">
         <table class="min-w-full">
             <thead class="whitespace-nowrap bg-pink-100 text-left text-xs font-medium uppercase tracking-wide text-pink-800">
                 <tr>
@@ -1073,7 +1073,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
                 </tr>
             </thead>
             <tbody class="divide-y divide-pink-100">
-                <tr v-for="run in trialRuns.runs" :key="run.id" class="bg-pink-50 align-top dark:bg-pink-950/30">
+                <tr v-for="run in trialRuns.runs" :key="run.id" class="bg-pink-50 align-top">
                     <td class="whitespace-nowrap px-3 py-2">
                         <Link :href="jobOrderHref({ job_order_slug: run.slug })" class="font-medium text-gray-800 hover:underline">{{ run.reference }}</Link>
                         <div v-if="run.created_at" class="text-xs text-gray-400">{{ useFormatTime(run.created_at) }}</div>
@@ -1118,7 +1118,7 @@ function jobOrderHref(item: { job_order_slug: string }) {
     </div>
     <Teleport to="body">
         <div v-if="trialPicking" class="fixed inset-0 z-40" @click="trialPicking = null" />
-        <div v-if="trialPicking" class="fixed z-50 w-80 rounded-lg border border-pink-300 bg-white p-3 text-xs shadow-xl dark:bg-gray-900" :style="{ left: trialPickerPosition.x + 'px', top: trialPickerPosition.y + 'px' }">
+        <div v-if="trialPicking" class="fixed z-50 w-80 rounded-lg border border-pink-300 bg-white p-3 text-xs shadow-xl" :style="{ left: trialPickerPosition.x + 'px', top: trialPickerPosition.y + 'px' }">
             <div class="mb-2 font-semibold text-gray-700">{{ trialPicking.awaiting_release ? ctrans("Who makes :reference? It is released to the floor", { reference: trialPicking.reference }) : ctrans("Who makes :reference?", { reference: trialPicking.reference }) }}</div>
             <ArtisanPicker :artisans="artisanWorkload ?? []" :default-maker="trialPicking.proposed_artisan ? { maker_id: trialPicking.proposed_artisan.id, maker: trialPicking.proposed_artisan.name } : null" @pick="assignTrialRun" />
         </div>
@@ -1130,14 +1130,14 @@ function jobOrderHref(item: { job_order_slug: string }) {
         <template v-for="(lane, laneIndex) in filteredGroups" :key="lane.label">
         <div
             v-if="isLaneShown(laneIndex)"
-            class="flex min-w-0 flex-1 flex-col rounded-lg border bg-gray-50 transition dark:bg-gray-800"
-            :class="dropTarget(laneIndex) ? 'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)]' : 'border-gray-200 dark:border-gray-700'"
+            class="flex min-w-0 flex-1 flex-col rounded-lg border bg-gray-50 transition"
+            :class="dropTarget(laneIndex) ? 'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)]' : 'border-gray-200'"
             @dragover="dropTarget(laneIndex) ? $event.preventDefault() : null"
             @drop.prevent="onDrop(laneIndex, $event)">
             <div class="flex items-center gap-2 px-3 py-2 font-medium">
                 <span>{{ lane.label }}</span>
                 <button v-if="selectedLane === laneIndex && selectedCards.length" type="button" class="rounded-full bg-[var(--app-accent)] px-2 text-xs font-normal text-[var(--app-accent-text)]" :title="ctrans('Click to clear selection, drag any selected card to move them all')" @click="selectedCards = []">{{ selectedCards.length }} {{ ctrans("selected") }} ×</button>
-                <span class="ml-auto rounded-full bg-white px-2 text-xs text-gray-500 dark:bg-gray-900">{{ lane.items.length }}</span>
+                <span class="ml-auto rounded-full bg-white px-2 text-xs text-gray-500">{{ lane.items.length }}</span>
             </div>
             <div class="px-2 pb-2">
                 <InputText v-model="laneSearch[laneIndex]" type="search" size="small" fluid :placeholder="ctrans('Search')" data-track="filter:to-produce-lane-search" />
@@ -1146,10 +1146,10 @@ function jobOrderHref(item: { job_order_slug: string }) {
                 <div
                     v-for="item in lane.items"
                     :key="item.id"
-                    class="rounded border bg-white px-2 py-1.5 text-xs transition dark:bg-gray-900"
+                    class="rounded border bg-white px-2 py-1.5 text-xs transition"
                     :class="[
                         isDraggable(item, laneIndex) ? 'cursor-grab select-none active:cursor-grabbing' : '',
-                        selectedCards.includes(item.id) ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent)] dark:bg-indigo-950' : 'border-gray-200 dark:border-gray-700',
+                        selectedCards.includes(item.id) ? 'border-[var(--app-accent)] bg-[var(--app-accent-soft)] ring-1 ring-[var(--app-accent)]' : 'border-gray-200',
                     ]"
                     :draggable="isDraggable(item, laneIndex)"
                     @click="isDraggable(item, laneIndex) ? toggleCard(item, laneIndex) : null"
@@ -1166,13 +1166,13 @@ function jobOrderHref(item: { job_order_slug: string }) {
                         </span>
                         <span
                             v-if="item.state === 'ordered'"
-                            class="rounded bg-gray-100 px-1 font-normal text-gray-500 dark:bg-gray-800"
+                            class="rounded bg-gray-100 px-1 font-normal text-gray-500"
                             :title="ctrans('Its order has already gone to the warehouse. The job stays on the board until it is received into stock')">
                             {{ ctrans("Order sent") }}
                         </span>
                         <span
                             v-if="item.is_hitchhiker"
-                            class="rounded bg-gray-100 px-1 font-normal text-gray-500 dark:bg-gray-800"
+                            class="rounded bg-gray-100 px-1 font-normal text-gray-500"
                             :title="ctrans('Under a batch of :batch units, waiting for another order to ride with', { batch: item.batch_size ?? 0 })">
                             {{ ctrans("hitchhiking") }}
                         </span>
@@ -1328,14 +1328,14 @@ function jobOrderHref(item: { job_order_slug: string }) {
                 {{ group.items.length }} {{ group.label }}
             </button>
         </div>
-        <div v-for="group in groups.filter(group => !hiddenGroups.includes(group.label))" :key="group.label" class="rounded-lg border border-gray-200 dark:border-gray-700">
-            <div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-2 font-medium dark:border-gray-700 dark:bg-gray-800">
+        <div v-for="group in groups.filter(group => !hiddenGroups.includes(group.label))" :key="group.label" class="rounded-lg border border-gray-200">
+            <div class="flex items-center justify-between border-b border-gray-200 bg-gray-50 px-4 py-2 font-medium">
                 <span>{{ group.label }}</span>
                 <span class="text-gray-500">{{ group.items.length }} {{ ctrans("lines") }}</span>
             </div>
             <table class="w-full text-sm">
                 <tbody>
-                    <tr v-for="item in group.items" :key="item.id" class="border-b border-gray-100 last:border-0 dark:border-gray-800">
+                    <tr v-for="item in group.items" :key="item.id" class="border-b border-gray-100 last:border-0">
                         <td class="w-36 px-4 py-1.5">
                             <div class="flex items-center gap-2">
                                 <input v-if="item.state === 'open'" type="checkbox" :checked="item.id in selected" @change="toggle(item)" />

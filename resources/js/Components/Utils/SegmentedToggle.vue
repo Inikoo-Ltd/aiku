@@ -44,14 +44,14 @@ const model = defineModel<T | T[]>()
 	gap: 2px;
 	padding: 2px;
 	border-radius: 0.375rem;
-	background-color: rgb(243 244 246);
+	background-color: var(--tone-fill, #f3f4f6);
 }
 .segmented-toggle :deep(.p-togglebutton) {
 	padding: 0;
 	border: 0;
 	border-radius: 0.25rem;
 	background: transparent;
-	color: rgb(75 85 99);
+	color: theme('textColor.gray.600');
 	font-size: 0.8125rem;
 	line-height: 1.25rem;
 	transition: background-color 0.15s, color 0.15s;
@@ -63,29 +63,29 @@ const model = defineModel<T | T[]>()
 	box-shadow: none;
 }
 .segmented-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
-	background-color: rgb(229 231 235);
-	color: rgb(17 24 39);
+	background-color: var(--tone-fill-strong, #e5e7eb);
+	color: var(--tone-ink, #111827);
 }
 .segmented-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):active) {
-	background-color: rgb(209 213 219);
+	background-color: theme('backgroundColor.gray.300');
 }
 .segmented-toggle :deep(.p-togglebutton-checked) {
 	font-weight: 600;
 }
 .segmented-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
 	background-color: #fff;
-	color: rgb(17 24 39);
-	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(209 213 219);
+	color: var(--tone-ink, #111827);
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--tone-line-strong, #d1d5db);
 }
 .segmented-toggle :deep(.p-togglebutton-checked .p-togglebutton-content svg) {
-	color: rgb(22 163 74);
+	color: theme('textColor.green.600');
 }
 .segmented-toggle-count {
 	min-width: 1.25rem;
 	padding: 0 0.375rem;
 	border-radius: 9999px;
-	background-color: rgb(229 231 235);
-	color: rgb(55 65 81);
+	background-color: var(--tone-fill-strong, #e5e7eb);
+	color: var(--tone-ink-body, #374151);
 	font-size: 0.6875rem;
 	font-weight: 600;
 	line-height: 1.125rem;
@@ -112,26 +112,26 @@ const model = defineModel<T | T[]>()
 	color: inherit;
 }
 .segmented-toggle :deep(.p-togglebutton:focus-visible) {
-	outline: 2px solid rgb(156 163 175);
+	outline: 2px solid var(--tone-ink-faint, #9ca3af);
 	outline-offset: 1px;
 }
 .segmented-toggle :deep(.p-togglebutton-content:has([data-tone="gray"])) {
-	--tone-soft-text: rgb(55 65 81);
-	--tone-text: rgb(107 114 128);
+	--tone-soft-text: theme('textColor.gray.700');
+	--tone-text: theme('textColor.gray.500');
 	--tone-bg: rgb(107 114 128);
 	--tone-bg-strong: rgb(75 85 99);
 	--tone-on: #fff;
 }
 .segmented-toggle :deep(.p-togglebutton-content:has([data-tone="emerald"])) {
-	--tone-soft-text: rgb(4 120 87);
-	--tone-text: rgb(5 150 105);
+	--tone-soft-text: theme('textColor.emerald.700');
+	--tone-text: theme('textColor.emerald.600');
 	--tone-bg: rgb(16 185 129);
 	--tone-bg-strong: rgb(5 150 105);
 	--tone-on: #fff;
 }
 .segmented-toggle :deep(.p-togglebutton-content:has([data-tone="amber"])) {
-	--tone-soft-text: rgb(180 83 9);
-	--tone-text: rgb(217 119 6);
+	--tone-soft-text: theme('textColor.amber.700');
+	--tone-text: theme('textColor.amber.600');
 	--tone-bg: rgb(251 191 36);
 	--tone-bg-strong: rgb(245 158 11);
 	--tone-on: rgb(69 26 3);
@@ -143,8 +143,8 @@ const model = defineModel<T | T[]>()
 	--tone-on: var(--app-accent-text);
 }
 .segmented-toggle :deep(.p-togglebutton-content:has([data-tone="red"])) {
-	--tone-soft-text: rgb(185 28 28);
-	--tone-text: rgb(220 38 38);
+	--tone-soft-text: theme('textColor.red.700');
+	--tone-text: theme('textColor.red.600');
 	--tone-bg: rgb(220 38 38);
 	--tone-bg-strong: rgb(185 28 28);
 	--tone-on: #fff;
@@ -161,15 +161,15 @@ const model = defineModel<T | T[]>()
 }
 /* Soft: the tone only tints the chosen option and the counts, for quiet filters */
 .segmented-toggle-soft :deep(.p-togglebutton:not(.p-togglebutton-checked) .p-togglebutton-content:has([data-tone])) {
-	color: rgb(75 85 99);
+	color: theme('textColor.gray.600');
 }
 .segmented-toggle-soft :deep(.p-togglebutton-checked .p-togglebutton-content:has([data-tone])) {
-	background-color: color-mix(in srgb, var(--tone-bg) 14%, #fff);
+	background-color: color-mix(in srgb, var(--tone-bg) 14%, var(--tone-canvas, #fff));
 	color: var(--tone-soft-text);
 	box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone-bg) 35%, transparent);
 }
 .segmented-toggle-soft :deep(.p-togglebutton-checked:hover .p-togglebutton-content:has([data-tone])) {
-	background-color: color-mix(in srgb, var(--tone-bg) 20%, #fff);
+	background-color: color-mix(in srgb, var(--tone-bg) 20%, var(--tone-canvas, #fff));
 }
 .segmented-toggle-soft :deep(.p-togglebutton-content:has([data-tone])) .segmented-toggle-count {
 	background-color: color-mix(in srgb, var(--tone-bg) 16%, transparent);

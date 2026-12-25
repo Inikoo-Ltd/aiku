@@ -1,5 +1,6 @@
 import { computed, type CSSProperties } from "vue"
 import { usePage } from "@inertiajs/vue3"
+import { isDark as isDarkView } from "@/Composables/isDark"
 
 export type ChatWallpaper = { pattern: string | null; colour: string | null }
 
@@ -53,8 +54,19 @@ export const tileStyle = (pattern: string | null | undefined): CSSProperties => 
 
 export const hasWallpaper = (wallpaper: ChatWallpaper | null | undefined) => !!(wallpaper?.pattern || wallpaper?.colour)
 
+const darkWallpaperStyle = ({ pattern, colour }: ChatWallpaper): CSSProperties => {
+    const url = tileUrl(pattern)
+    const tile = tileStyle(pattern)
+    return {
+        backgroundColor: colour ? `color-mix(in srgb, ${colour} 10%, #1b1d21)` : "#1b1d21",
+        ...tile,
+        ...(url && !isCoverPattern(pattern) ? { backgroundImage: Array(3).fill(tile.backgroundImage).join(", ") } : {}),
+    }
+}
+
 export const wallpaperStyle = (wallpaper: ChatWallpaper | null | undefined): CSSProperties => {
     if (!hasWallpaper(wallpaper)) return {}
+    if (isDarkView.value) return darkWallpaperStyle(wallpaper!)
     return {
         backgroundColor: isCoverPattern(wallpaper!.pattern) ? "#fbf7ee" : wallpaper!.colour ?? "#ffffff",
         ...tileStyle(wallpaper!.pattern),

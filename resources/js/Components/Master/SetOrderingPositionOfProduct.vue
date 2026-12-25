@@ -408,13 +408,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKey))
 
 .drag-ghost {
     opacity: 0.3;
-    background: #e5e7eb;
-    border: 2px dashed #9ca3af;
+    background: var(--tone-fill-strong, #e5e7eb);
+    border: 2px dashed theme('borderColor.gray.400');
     border-radius: 8px;
 }
 
 .drag-chosen {
-    background: #f9fafb;
+    background: var(--tone-subtle, #f9fafb);
 }
 
 .sortable-ghost {

@@ -421,7 +421,7 @@ const openAutoFill = (bucket: CoverBucket, rank: string | null = null) => {
                                 :fill="tonePalette[segment.bucket.tone].hex"
                                 stroke="white"
                                 stroke-width="2"
-                                class="cursor-pointer transition-opacity hover:opacity-75"
+                                class="night:stroke-[var(--tone-canvas)] cursor-pointer transition-opacity hover:opacity-75"
                                 @click="router.visit(bucketRoute(segment.bucket.bucket))"
                             />
                         </svg>

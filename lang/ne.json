@@ -1,4 +1,10 @@
 {
+    "Light or dark": "उज्यालो वा अँध्यारो",
+    "Same as my device": "मेरो उपकरण जस्तै",
+    "Light": "उज्यालो",
+    "Dark": "अँध्यारो",
+    "Same as my device follows the light or dark setting of your computer or phone": "“मेरो उपकरण जस्तै” ले तपाईंको कम्प्युटर वा फोनको उज्यालो वा अँध्यारो सेटिङ पछ्याउँछ",
+    "The view could not be changed": "रूपरंग परिवर्तन गर्न सकिएन",
     "This is not a valid Slovak DIČ. Please check the number.": "यो मान्य स्लोभाक DIČ होइन। कृपया नम्बर जाँच्नुहोस्।",
     "Document removed successfully": "कागजात सफलतापूर्वक हटाइयो",
     "Document attached successfully": "कागजात सफलतापूर्वक संलग्न गरियो",

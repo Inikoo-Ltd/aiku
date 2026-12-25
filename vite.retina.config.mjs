@@ -9,7 +9,7 @@ import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
 import { fileURLToPath, URL } from "node:url";
-import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, mediapipeVisionWasm, rtlStylesheetTwins, isOnDemandDateLocale } from "./vite.app-plugins.mjs";
+import { langFilter, faPerIconImports, FA_COMMONJS_OPTIONS, withSharedLangFiles, mediapipeVisionWasm, rtlStylesheetTwins, isOnDemandDateLocale, withoutDarkView } from "./vite.app-plugins.mjs";
 import path from "node:path";
 import { analyzer } from 'vite-bundle-analyzer'
 import tailwindcss from 'tailwindcss';
@@ -33,6 +33,7 @@ export default defineConfig(
       }
     },
     plugins: [
+      withoutDarkView(),
       laravel({
                 hotFile       : "public/retina.hot",
                 buildDirectory: "retina",

@@ -387,14 +387,14 @@ const locale = inject('locale', aikuLocaleStructure)
         </template>
 
         <template #cell(picker_name)="{ item: palletReturn }">
-            <span v-if="palletReturn.picker_name" class="inline-flex items-center px-2 py-0.5 bg-[#e0e7ff] text-gray-700">
+            <span v-if="palletReturn.picker_name" class="inline-flex items-center px-2 py-0.5 bg-[#e0e7ff] night:bg-indigo-100 text-gray-700">
                 {{ palletReturn.picker_name }}
             </span>
             <span v-else class="text-gray-400">-</span>
         </template>
 
         <template #cell(packer_name)="{ item: palletReturn }">
-            <span v-if="palletReturn.packer_name" class="inline-flex items-center px-2 py-0.5   bg-[#e0e7ff] text-gray-700">
+            <span v-if="palletReturn.packer_name" class="inline-flex items-center px-2 py-0.5   bg-[#e0e7ff] night:bg-indigo-100 text-gray-700">
                 {{ palletReturn.packer_name }}
             </span>
             <span v-else class="text-gray-400">-</span>

@@ -63,7 +63,7 @@ export const elementName = (element: string) => {
 }
 export const change = (current: number, previous: number | null | undefined) => previous ? Math.round((current - previous) / previous * 100) : null
 
-export const heatZero = "#e5e7eb"
+export const heatZero = "var(--tone-fill-strong, #e5e7eb)"
 export const heatRamp = ["#ccfbf1", "#5eead4", "#14b8a6", "#0f766e", "#134e4a"]
 export const heatColour = (value: number, max: number) => value > 0 && max > 0 ? heatRamp[Math.max(0, Math.min(4, Math.ceil(value / max * 5) - 1))] : heatZero
 export const emptyCell = { boxShadow: `inset 0 0 0 1px ${heatZero}` }

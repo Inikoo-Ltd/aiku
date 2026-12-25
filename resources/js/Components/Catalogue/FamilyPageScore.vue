@@ -201,7 +201,7 @@ const crawlTooltip = computed(() => [
             <div class="grid grid-cols-2 gap-4 border-t border-gray-100 bg-gray-50 px-4 py-5 sm:grid-cols-3 lg:grid-cols-4">
                 <div v-for="score in data.scores" :key="score.key" class="flex flex-col items-center text-center">
                     <svg viewBox="0 0 64 64" class="size-16" role="img" :aria-label="ctrans(':area: :score out of 10', { area: score.label, score: score.score })">
-                        <circle cx="32" cy="32" :r="RING_RADIUS" fill="#fff" stroke="#e5e7eb" stroke-width="5" />
+                        <circle cx="32" cy="32" :r="RING_RADIUS" fill="#fff" stroke="#e5e7eb" stroke-width="5" class="night:fill-[var(--tone-canvas)] night:stroke-[var(--tone-line)]" />
                         <circle
                             cx="32" cy="32" :r="RING_RADIUS" fill="none" stroke-width="5" stroke-linecap="round" transform="rotate(-90 32 32)"
                             :stroke="scoreColor(score.score).stroke"

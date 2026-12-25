@@ -85,7 +85,7 @@ const zoneLabel = (element: DesignElement) => element.label || (element.zone ===
 </script>
 
 <template>
-    <div class="absolute inset-0 overflow-hidden" :style="{ background: paintCss(face.background.color, '#ffffff') }">
+    <div class="tone-light absolute inset-0 overflow-hidden" :style="{ background: paintCss(face.background.color, '#ffffff') }">
         <img v-if="backgroundUrl && backgroundImageStyle" :src="backgroundUrl" alt="" class="pointer-events-none absolute max-w-none select-none" :style="backgroundImageStyle" draggable="false" />
         <div v-for="element in face.elements" :key="element.id" class="absolute" :style="boxStyle(element)" :data-element="element.id">
             <div v-if="element.type === 'text'" class="h-full w-full overflow-hidden whitespace-pre-wrap break-words" :style="textStyle(element)">{{ element.text }}</div>

@@ -1610,7 +1610,7 @@ const describeFailure = async (error: any): Promise<string> => {
 
                     <template v-if="isIconItem(selectedItem)">
                         <div class="flex flex-wrap gap-1" role="list" :aria-label="ctrans('Icons on the label')">
-                            <img v-for="uri in iconUris(selectedItem)" :key="uri" :src="uri" alt="" role="listitem" class="h-8 w-8 rounded border border-gray-200 bg-white p-0.5" />
+                            <img v-for="uri in iconUris(selectedItem)" :key="uri" :src="uri" alt="" role="listitem" class="tone-light h-8 w-8 rounded border border-gray-200 bg-white p-0.5" />
                         </div>
                         <label class="flex items-center gap-1 text-xs text-gray-500">
                             {{ ctrans("Height") }}
@@ -1905,7 +1905,7 @@ const describeFailure = async (error: any): Promise<string> => {
                     aria-describedby="artefact-label-preview-hint"
                     @wheel="onPreviewWheel">
                     <div
-                        class="relative mx-auto bg-white shadow-sm"
+                        class="tone-light relative mx-auto bg-white shadow-sm"
                         role="group"
                         :aria-label="ctrans(':orientation A4 sheet, :count labels of :width × :height mm', {
                             orientation: orientation === 'portrait' ? ctrans('Vertical') : ctrans('Horizontal'),

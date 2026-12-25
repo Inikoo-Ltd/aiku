@@ -8,7 +8,7 @@ import { applySidebarTheme } from "../theme/themes"
 import { ui } from "../state/ui"
 import { isStillAhead, myLiveStatus, reloadMyPresence, saveMyPresence, verba } from "../state/verba"
 import { faArchive, faBell, faCheck, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
-import { colourMode, setColourMode } from "../theme/colourMode"
+import { colourChoice, setColourMode } from "../theme/colourMode"
 import { canZoomIn, canZoomOut, resetZoom, zoomIn, zoomLevel, zoomOut } from "../desktop/zoom"
 import { bubbleSwatchOf, wallpaperStyleFor, wallpaperSwatchOf } from "../theme/wallpaper"
 import AppearancePreview from "./AppearancePreview.vue"
@@ -290,8 +290,9 @@ onMounted(async () => {
             <AppearancePreview />
             <h3>{{ t("Theme") }}</h3>
             <div class="chips appearance">
-                <button type="button" :class="{ chosen: colourMode === 'light' }" @click="setColourMode('light')"><Icon :icon="faSun" /> {{ t("Light") }}</button>
-                <button type="button" :class="{ chosen: colourMode === 'dark' }" @click="setColourMode('dark')"><Icon :icon="faMoon" /> {{ t("Dark") }}</button>
+                <button type="button" :class="{ chosen: colourChoice === 'system' }" @click="setColourMode('system')">{{ t("Same as my device") }}</button>
+                <button type="button" :class="{ chosen: colourChoice === 'light' }" @click="setColourMode('light')"><Icon :icon="faSun" /> {{ t("Light") }}</button>
+                <button type="button" :class="{ chosen: colourChoice === 'dark' }" @click="setColourMode('dark')"><Icon :icon="faMoon" /> {{ t("Dark") }}</button>
             </div>
             <h3>{{ t("Text and screen size") }}</h3>
             <div class="zoom-row">

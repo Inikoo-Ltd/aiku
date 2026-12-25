@@ -140,7 +140,7 @@ const onClick = (event: MouseEvent) => {
             </span>
             <span v-else class="flex h-full w-full items-center justify-center bg-[var(--desk-chip)] font-bold text-[var(--desk-strong)]" :class="isPerson ? 'rounded-full text-[10px]' : 'rounded-md text-xs'">{{ initials() }}</span>
             <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
-            <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-0.5 -left-0.5 flex h-3 w-3 items-center justify-center rounded-sm bg-white text-[8px] text-[#4A154B] ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
+            <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-0.5 -left-0.5 flex h-3 w-3 items-center justify-center rounded-sm bg-white text-[8px] text-[#4A154B] night:text-gray-900 ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
                 <FontAwesomeIcon icon="fab fa-slack" fixed-width aria-hidden="true" />
             </span>
             <span v-if="hasMutedBell" class="absolute -left-1 -top-1 z-[1] flex h-3.5 w-3.5 items-center justify-center rounded-full bg-[var(--desk-sidebar)] text-[8px] text-[var(--desk-text)]" :aria-label="ctrans('Muted')">
@@ -173,7 +173,7 @@ const onClick = (event: MouseEvent) => {
                     <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
                 </span>
                 <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
-                <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-1 -left-1 flex h-2.5 w-2.5 items-center justify-center rounded-sm bg-white text-[7px] text-[#4A154B] ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
+                <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-1 -left-1 flex h-2.5 w-2.5 items-center justify-center rounded-sm bg-white text-[7px] text-[#4A154B] night:text-gray-900 ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
                     <FontAwesomeIcon icon="fab fa-slack" fixed-width aria-hidden="true" />
                 </span>
             </span>

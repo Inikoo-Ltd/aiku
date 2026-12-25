@@ -556,7 +556,7 @@ const variableToken = (index: number) => `{{${index + 1}}}`
 
 // Accent colours come from the tenant theme (the layout exposes them as CSS variables),
 // so the page follows whatever palette the workspace uses instead of a hardcoded brand.
-const themeText = { color: "var(--theme-color-4)" }
+const themeText = { color: "var(--theme-color-4-ink, var(--theme-color-4))" }
 
 const themeActiveCard = {
     borderColor: "var(--theme-color-4)",

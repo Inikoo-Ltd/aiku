@@ -272,7 +272,7 @@ watch(selectedLang, (val) => {
     </PageHeading>
 
     <div class="h-[84vh] flex">
-        <aside v-if="usedTemplates && isSideEditorOpen" class="w-80 shrink-0 bg-[#F9F9F9] flex flex-col border-r border-gray-300">
+        <aside v-if="usedTemplates && isSideEditorOpen" class="w-80 shrink-0 bg-[#F9F9F9] night:bg-gray-50 flex flex-col border-r border-gray-300">
             <div class="pl-3 pr-1.5 h-9 bg-gray-50 flex items-center justify-between gap-2 border-b border-gray-300 text-sm">
                 <div class="flex items-center gap-2 font-semibold">
                     <FontAwesomeIcon :icon="faLineColumns" fixed-width aria-hidden="true" />
@@ -295,7 +295,7 @@ watch(selectedLang, (val) => {
             </div>
         </aside>
 
-        <aside v-else-if="usedTemplates" class="w-10 shrink-0 bg-[#F9F9F9] flex flex-col items-center border-r border-gray-300">
+        <aside v-else-if="usedTemplates" class="w-10 shrink-0 bg-[#F9F9F9] night:bg-gray-50 flex flex-col items-center border-r border-gray-300">
             <button type="button" class="h-9 w-full border-b border-gray-300 bg-gray-50 text-gray-500 hover:text-gray-700"
                 v-tooltip="ctrans('Expand editor')" @click="isSideEditorOpen = true">
                 <FontAwesomeIcon :icon="faChevronDoubleRight" fixed-width aria-hidden="true" />

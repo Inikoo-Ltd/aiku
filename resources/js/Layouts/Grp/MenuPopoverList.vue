@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { router } from "@inertiajs/vue3"
 import { MenuItem } from '@headlessui/vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -187,7 +188,7 @@ const navigateToShoware = (showare: typeof sortedShowareList.value[number]) => {
 .navigationDropdownActive {
     @apply rounded-r cursor-pointer;
     // border-left: v-bind('`3px solid ${layout.app.theme[0]}`');
-    background-color: v-bind('`${layout.app.theme[0]}22`');
-    color: v-bind('`${layout.app.theme[0]}`');
+    background-color: v-bind('`${themeInk(layout.app.theme[0])}22`');
+    color: v-bind('themeInk(layout.app.theme[0])');
 }
 </style>

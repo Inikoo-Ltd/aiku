@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { computed, inject, ref } from 'vue'
 import { TabGroup, TabList, Tab, TabPanels, TabPanel } from '@headlessui/vue'
@@ -133,7 +134,7 @@ const beforeSubmitImage = (files) => {
             <TabList class="flex shrink-0 flex-wrap gap-x-1 border-b border-gray-200">
                 <Tab as="template" v-slot="{ selected }" v-for="tab in visibleTabs" :key="tab.key">
                     <button type="button"
-                        :style="selected ? { color: layout.app.theme[0], borderBottomColor: layout.app.theme[0] } : {}"
+                        :style="selected ? { color: themeInk(layout.app.theme[0]), borderBottomColor: themeInk(layout.app.theme[0]) } : {}"
                         class="-mb-px flex items-center gap-x-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-0"
                         :class="selected ? '' : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'">
                         <FontAwesomeIcon v-if="tab.icon" :icon="tab.icon" fixed-width aria-hidden="true" />

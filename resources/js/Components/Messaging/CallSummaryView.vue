@@ -209,11 +209,11 @@ const playFrom = (seconds: number) => {
 
 <style scoped>
 .call-summary {
-    --summary-text: var(--desk-text, #4b5563);
-    --summary-strong: var(--desk-strong, #111827);
-    --summary-border: var(--desk-border, #e5e7eb);
+    --summary-text: var(--desk-text, theme('textColor.gray.600'));
+    --summary-strong: var(--desk-strong, var(--tone-ink, #111827));
+    --summary-border: var(--desk-border, var(--tone-line, #e5e7eb));
     --summary-card: var(--desk-card, transparent);
-    --summary-chip: var(--desk-chip, #f3f4f6);
-    --summary-chip-strong: var(--desk-chip-strong, #e5e7eb);
+    --summary-chip: var(--desk-chip, var(--tone-fill, #f3f4f6));
+    --summary-chip-strong: var(--desk-chip-strong, var(--tone-fill-strong, #e5e7eb));
 }
 </style>

@@ -387,15 +387,15 @@ const confirmDelete = async () => {
 <template>
     <div v-if="isGone" class="hidden" />
 
-    <div v-else-if="shown.is_system" class="flex items-baseline gap-x-2 py-0.5 pl-11 text-xs text-[#616061]">
+    <div v-else-if="shown.is_system" class="flex items-baseline gap-x-2 py-0.5 pl-11 text-xs text-[#616061] night:text-gray-500">
         <span class="min-w-0 break-words"><SlackNodes :nodes="inlineNodes(shown.nodes)" :channel-links="channelLinks" /></span>
-        <span class="shrink-0 text-xs text-[#616061]">{{ time(shown.sent_at) }}</span>
-        <FontAwesomeIcon v-if="inDirectChat" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061]" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
+        <span class="shrink-0 text-xs text-[#616061] night:text-gray-500">{{ time(shown.sent_at) }}</span>
+        <FontAwesomeIcon v-if="inDirectChat" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061] night:text-gray-500" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
     </div>
 
-    <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d]" :class="[onRight && 'flex-row-reverse', continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed]' : bubble ? '' : 'hover:bg-black/[0.03]']">
+    <div v-else class="group relative flex gap-x-2 px-1 text-[#1d1c1d] night:text-gray-900" :class="[onRight && 'flex-row-reverse', continues ? 'py-0.5' : 'mt-2 pt-1 pb-0.5', shown.is_pinned ? 'bg-[#fef9ed] night:bg-amber-50' : bubble ? '' : 'hover:bg-black/[0.03]']">
         <div v-if="!mini" class="w-9 shrink-0">
-            <span v-if="shown.is_deleted && !continues" class="flex h-9 w-9 items-center justify-center rounded-[22%] bg-[#f8f8f8] text-[#616061]">
+            <span v-if="shown.is_deleted && !continues" class="flex h-9 w-9 items-center justify-center rounded-[22%] bg-[#f8f8f8] night:bg-gray-100 text-[#616061] night:text-gray-500">
                 <FontAwesomeIcon icon="fal fa-comment-dots" fixed-width aria-hidden="true" />
             </span>
             <StaffProfileTrigger v-else-if="!continues" :user-id="profileUserId">
@@ -404,39 +404,39 @@ const confirmDelete = async () => {
                     <StaffPresenceDot v-if="!shown.author.is_bot" class="absolute -bottom-0.5 -right-0.5" :user-id="shown.author.user_id" />
                 </span>
             </StaffProfileTrigger>
-            <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
+            <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] night:text-gray-500 opacity-0 group-hover:opacity-100" :class="onRight ? 'text-left' : 'text-right'">{{ time(shown.sent_at) }}</span>
         </div>
         <div class="min-w-0 leading-[1.46668]" :class="[mini ? 'text-sm' : 'text-[15px]', bubble ? [mini ? 'max-w-full' : (inDirectChat ? bubble === 'theirs' : onRight) ? 'max-w-[85%] md:max-w-[min(85%,calc(100%_-_17rem))]' : 'max-w-[85%]', 'rounded-lg px-3 py-1.5 shadow-sm', bubble === 'mine' ? 'verba-own-bubble bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))]' : onWallpaper ? 'bg-white' : 'bg-gray-100'] : 'flex-1']">
             <template v-if="shown.is_deleted">
                 <div class="flex flex-wrap items-baseline gap-x-1.5">
-                    <span class="italic text-[#616061]">{{ ctrans("This message was deleted.") }}</span>
-                    <span class="text-xs text-[#616061]">{{ time(shown.sent_at) }}</span>
+                    <span class="italic text-[#616061] night:text-gray-500">{{ ctrans("This message was deleted.") }}</span>
+                    <span class="text-xs text-[#616061] night:text-gray-500">{{ time(shown.sent_at) }}</span>
                 </div>
             </template>
             <template v-else>
                 <button
                     v-if="shown.is_broadcast && shown.thread_ts && !inThread"
                     type="button"
-                    class="flex items-center gap-1 text-xs text-[#616061] hover:underline"
+                    class="flex items-center gap-1 text-xs text-[#616061] night:text-gray-500 hover:underline"
                     @click="emit('openThread', shown.thread_ts)">
                     <FontAwesomeIcon icon="fal fa-reply" fixed-width aria-hidden="true" />{{ ctrans("Replied to a thread") }}
                 </button>
                 <div v-if="!continues" class="flex flex-wrap items-baseline gap-x-1.5">
                     <StaffProfileTrigger v-if="!mini" :user-id="profileUserId">
-                        <span class="font-black" :class="[shown.author.name ? 'text-[#1d1c1d]' : 'italic text-[#616061]', profileUserId && 'hover:underline']">{{ authorName(shown) }}</span>
+                        <span class="font-black" :class="[shown.author.name ? 'text-[#1d1c1d] night:text-gray-900' : 'italic text-[#616061] night:text-gray-500', profileUserId && 'hover:underline']">{{ authorName(shown) }}</span>
                     </StaffProfileTrigger>
                     <StaffStatusEmoji v-if="!mini && !shown.author.is_bot" :user-id="shown.author.user_id" />
                     <span v-if="shown.author.is_bot" class="inline-flex items-center gap-0.5 rounded bg-gray-200 px-1 text-xxs font-medium uppercase text-gray-600">
                         <FontAwesomeIcon icon="fal fa-robot" fixed-width aria-hidden="true" />{{ ctrans("Bot") }}
                     </span>
-                    <span class="text-xs text-[#616061] hover:underline" v-tooltip="useFormatTime(shown.sent_at, { formatTime: 'hm' })">{{ time(shown.sent_at) }}</span>
+                    <span class="text-xs text-[#616061] night:text-gray-500 hover:underline" v-tooltip="useFormatTime(shown.sent_at, { formatTime: 'hm' })">{{ time(shown.sent_at) }}</span>
                     <FontAwesomeIcon v-if="shown.client_status === 'sending'" icon="fal fa-clock" v-tooltip="ctrans('Sending')" class="shrink-0 self-center text-xxs text-gray-400" fixed-width role="img" :aria-label="ctrans('Sending')" />
-                    <FontAwesomeIcon v-else-if="inDirectChat && !shown.client_status" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061]" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
+                    <FontAwesomeIcon v-else-if="inDirectChat && !shown.client_status" :icon="faSlack" v-tooltip="ctrans('In Slack too')" class="shrink-0 self-center text-xs text-[#616061] night:text-gray-500" fixed-width role="img" :aria-label="ctrans('In Slack too')" />
                 </div>
                 <div v-if="shown.is_pinned" class="flex items-center gap-1 text-xxs font-medium text-amber-700">
                     <FontAwesomeIcon icon="fal fa-thumbtack" fixed-width aria-hidden="true" />{{ ctrans("Pinned") }}
                 </div>
-                <div v-if="shown.is_broadcast && inThread" class="flex items-center gap-1 text-xs text-[#616061]">
+                <div v-if="shown.is_broadcast && inThread" class="flex items-center gap-1 text-xs text-[#616061] night:text-gray-500">
                     <FontAwesomeIcon icon="fal fa-reply" fixed-width aria-hidden="true" />{{ ctrans("Also sent to the channel") }}
                 </div>
 
@@ -464,15 +464,15 @@ const confirmDelete = async () => {
                     </div>
                 </div>
 
-                <p v-else-if="shown.is_gap" class="italic text-[#616061]">
+                <p v-else-if="shown.is_gap" class="italic text-[#616061] night:text-gray-500">
                     {{ gapLabel }}
                 </p>
 
-                <div v-else class="text-[#1d1c1d]" :class="shown.is_edited && '[&>p:last-of-type]:inline'">
+                <div v-else class="text-[#1d1c1d] night:text-gray-900" :class="shown.is_edited && '[&>p:last-of-type]:inline'">
                     <img v-if="gifUrl" :src="gifUrl" alt="GIF" class="max-h-[240px] max-w-full rounded" loading="lazy" />
                     <SlackNodes v-else :nodes="shown.nodes" :channel-links="channelLinks" />
                     <SlackMessageVersions v-if="shown.is_edited && shown.versions_url" :url="shown.versions_url" :channel-links="channelLinks" />
-                    <span v-else-if="shown.is_edited" class="ml-1 text-xs text-[#616061]" v-tooltip="ctrans('Edited in Slack')">({{ ctrans("edited") }})</span>
+                    <span v-else-if="shown.is_edited" class="ml-1 text-xs text-[#616061] night:text-gray-500" v-tooltip="ctrans('Edited in Slack')">({{ ctrans("edited") }})</span>
                 </div>
                 <div v-if="shown.client_status === 'failed'" class="mt-0.5 flex items-center gap-x-1.5 text-xs text-red-600" role="alert">
                     <FontAwesomeIcon icon="fal fa-exclamation-circle" fixed-width aria-hidden="true" />{{ ctrans("Not sent") }}
@@ -494,8 +494,8 @@ const confirmDelete = async () => {
                         :aria-pressed="canReact ? isMine(reaction.name) : undefined"
                         class="inline-flex h-6 items-center gap-x-1 rounded-xl border px-1.5 text-xs"
                         :class="[
-                            isMine(reaction.name) ? 'border-[#1d9bd1] bg-[#e8f5fa] text-[#1264a3]' : 'border-transparent bg-[#1d1c1d0f] text-[#1d1c1d]',
-                            canReact ? 'cursor-pointer hover:border-[#1d1c1d80] hover:bg-white' : 'cursor-default',
+                            isMine(reaction.name) ? 'border-[#1d9bd1] bg-[#e8f5fa] night:bg-[#62a9e6]/15 text-[#1264a3] night:text-[#62a9e6]' : 'border-transparent bg-[#1d1c1d0f] night:bg-[rgb(233_235_238/0.10)] text-[#1d1c1d] night:text-gray-900',
+                            canReact ? 'cursor-pointer hover:border-[#1d1c1d80] night:hover:border-[rgb(233_235_238/0.40)] hover:bg-white' : 'cursor-default',
                         ]"
                         @click="onChip(reaction)">
                         <span v-if="reaction.unicode">{{ reaction.unicode }}</span>
@@ -506,7 +506,7 @@ const confirmDelete = async () => {
                     <button
                         v-if="canReact"
                         type="button"
-                        class="inline-flex h-6 items-center rounded-xl border border-transparent bg-[#1d1c1d0f] px-1.5 text-xs text-[#616061] opacity-0 hover:border-[#1d1c1d80] hover:bg-white group-hover:opacity-100 focus:opacity-100"
+                        class="inline-flex h-6 items-center rounded-xl border border-transparent bg-[#1d1c1d0f] night:bg-[rgb(233_235_238/0.10)] px-1.5 text-xs text-[#616061] night:text-gray-500 opacity-0 hover:border-[#1d1c1d80] night:hover:border-[rgb(233_235_238/0.40)] hover:bg-white group-hover:opacity-100 focus:opacity-100"
                         :aria-label="ctrans('Add reaction')"
                         v-tooltip="ctrans('Add reaction')"
                         @click="openPicker">
@@ -517,20 +517,20 @@ const confirmDelete = async () => {
                 <p v-if="error" class="mt-1 text-xs text-red-600">{{ error }}</p>
                 <p v-if="showConnect && write?.reason" class="mt-1 text-xs text-gray-600">
                     {{ write.reason }}
-                    <a v-if="write.connect_url" :href="write.connect_url" class="ml-1 font-medium text-[#1264a3] hover:underline">{{ ctrans("Connect Slack") }}</a>
+                    <a v-if="write.connect_url" :href="write.connect_url" class="ml-1 font-medium text-[#1264a3] night:text-[#62a9e6] hover:underline">{{ ctrans("Connect Slack") }}</a>
                 </p>
             </template>
 
             <button
                 v-if="shown.reply_count && !inThread"
                 type="button"
-                class="mt-1 flex max-w-full items-center gap-x-1.5 rounded-lg border border-transparent p-1 -ml-1 text-[13px] hover:border-[#1d1c1d21] hover:bg-white"
+                class="mt-1 flex max-w-full items-center gap-x-1.5 rounded-lg border border-transparent p-1 -ml-1 text-[13px] hover:border-[#1d1c1d21] night:hover:border-[rgb(233_235_238/0.10)] hover:bg-white"
                 @click="emit('openThread', shown.ts)">
                 <span v-if="shown.reply_users.length" class="flex shrink-0 -space-x-1">
                     <TicketUserAvatar v-for="(person, personIndex) in shown.reply_users" :key="personIndex" :name="person.name" :avatar="person.avatar" size="sm" square class="ring-1 ring-white" />
                 </span>
-                <span class="whitespace-nowrap font-bold text-[#1264a3] hover:underline">{{ shown.reply_count === 1 ? ctrans("1 reply") : ctrans(":count replies", { count: String(shown.reply_count) }) }}</span>
-                <span v-if="shown.latest_reply_at" class="truncate text-[#616061]">{{ ctrans("Last reply :time", { time: useFormatTime(shown.latest_reply_at, { formatTime: "short-datetime" }) }) }}</span>
+                <span class="whitespace-nowrap font-bold text-[#1264a3] night:text-[#62a9e6] hover:underline">{{ shown.reply_count === 1 ? ctrans("1 reply") : ctrans(":count replies", { count: String(shown.reply_count) }) }}</span>
+                <span v-if="shown.latest_reply_at" class="truncate text-[#616061] night:text-gray-500">{{ ctrans("Last reply :time", { time: useFormatTime(shown.latest_reply_at, { formatTime: "short-datetime" }) }) }}</span>
             </button>
         </div>
 

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
+import { isDark } from "@/Composables/isDark"
 import { inject, onMounted, onUnmounted, ref } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -63,8 +65,8 @@ const isUserMac = navigator.platform.includes('Mac')  // To check the user's Ope
             class="border border-gray-300 rounded appearance-none inline pl-8 lg:pl-[90px] w-0 text-sm leading-none transition-[width] placeholder:text-gray-400 placeholder:italic ring-0 ring-transparent focus:ring-0 focus:ring-transparent focus:border-[var(--app-accent)] cursor-text"
             :class="[querySearch ? 'w-full pr-8' : 'pr-1 group-focus-within:w-full']"
             :style="{
-                backgroundColor: querySearch ? layout?.app?.theme[4] + '33' : '#fff',
-                color: querySearch ? `color-mix(in srgb, ${layout?.app?.theme[4]} 50%, black)` : '#000'
+                backgroundColor: querySearch ? layout?.app?.theme[4] + '33' : 'var(--tone-canvas, #fff)',
+                color: querySearch ? `color-mix(in srgb, ${themeInk(layout?.app?.theme[4])} 50%, ${isDark ? 'white' : 'black'})` : isDark ? 'var(--tone-ink)' : '#000'
             }"
         >
 

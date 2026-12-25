@@ -29,7 +29,7 @@ const languageOptions = computed(() => codes.value.map(code => ({ label: props.f
         <InputText v-if="!fieldData.html" v-model="form[fieldName][activeCode]" :lang="activeCode" class="w-full" />
         <Editor v-else :key="activeCode" v-model="form[fieldName][activeCode]" :toggle="['bold', 'italic', 'underline', 'bulletList', 'orderedList', 'customLink', 'undo', 'redo', 'clear']">
             <template #editor-content="{ editor }">
-                <div :lang="activeCode" class="rounded-lg border border-gray-300 p-3 focus-within:border-[var(--app-accent)]">
+                <div :lang="activeCode" class="rounded-lg border border-gray-300 p-3 focus-within:border-[var(--app-accent)] tone-light night:bg-white night:text-gray-900">
                     <EditorContent :editor="editor" class="min-h-[120px] focus:outline-none" />
                 </div>
             </template>

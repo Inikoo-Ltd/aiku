@@ -525,6 +525,13 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
         return $this->contact_name ?? $this->username;
     }
 
+    public function appearance(): string
+    {
+        $appearance = Arr::get($this->settings, 'appearance');
+
+        return in_array($appearance, ['light', 'dark'], true) ? $appearance : 'system';
+    }
+
     public function chatName(): string
     {
         return $this->nickname ?: ($this->contact_name ?: $this->username);

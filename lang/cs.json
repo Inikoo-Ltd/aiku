@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Světlý, nebo tmavý",
+    "Same as my device": "Stejně jako moje zařízení",
+    "Light": "Světlý",
+    "Dark": "Tmavý",
+    "Same as my device follows the light or dark setting of your computer or phone": "Volba „Stejně jako moje zařízení“ se řídí světlým nebo tmavým nastavením vašeho počítače nebo telefonu",
+    "The view could not be changed": "Vzhled se nepodařilo změnit",
     "This is not a valid Slovak DIČ. Please check the number.": "Toto není platné slovenské DIČ. Zkontrolujte prosím číslo.",
     "The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.": "Náhled videa se nepodařilo načíst. Použijte odkaz na YouTube nebo nahrané video, nebo nahrajte náhled.",
     "Only agents of this shop can send its emails": "E-maily tohoto obchodu mohou odesílat jen jeho zástupci",

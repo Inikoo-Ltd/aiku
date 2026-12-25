@@ -59,7 +59,7 @@ const selectedNoteType = ref<string | null>(null)
 
 // Fallback colors
 const fallbackBgColor = '#f9fafb'
-const fallbackColor = '#374151'
+const fallbackColor = 'var(--tone-ink-body, #374151)'
 
 // Function to check if a specific note exists and is not empty
 const hasNote = (noteContent: string) => {

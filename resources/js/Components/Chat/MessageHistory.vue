@@ -271,9 +271,9 @@ onMounted(async () => {
 	border: v-bind("`1px solid color-mix(in srgb, ${layout?.app?.theme[4]} 80%, black)`");
 }
 .agent-bubble {
-	background-color: #f3f4f6;
-	color: #1f2937;
-	border: 1px solid #e5e7eb;
+	background-color: var(--tone-fill, #f3f4f6);
+	color: theme('textColor.gray.800');
+	border: 1px solid var(--tone-line, #e5e7eb);
 }
 .system-bubble {
 	background-color: #fef3c7;

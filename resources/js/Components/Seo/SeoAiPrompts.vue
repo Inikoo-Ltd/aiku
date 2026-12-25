@@ -295,7 +295,7 @@ const promptMarket = (prompt: Prompt) => {
 .seo-ai-answer :deep(h4) {
     margin: 1rem 0 0.5rem;
     font-weight: 600;
-    color: #111827;
+    color: var(--tone-ink, #111827);
 }
 
 .seo-ai-answer :deep(p) {
@@ -327,7 +327,7 @@ const promptMarket = (prompt: Prompt) => {
 
 .seo-ai-answer :deep(th),
 .seo-ai-answer :deep(td) {
-    border: 1px solid #e5e7eb;
+    border: 1px solid var(--tone-line, #e5e7eb);
     padding: 0.25rem 0.5rem;
     text-align: left;
 }

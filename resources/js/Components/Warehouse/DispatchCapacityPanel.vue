@@ -59,7 +59,7 @@ const signed = (value: number) => (value > 0 ? "+" : "") + value
 <template>
     <section class="rounded-lg bg-white shadow ring-1 ring-gray-200">
         <header class="flex flex-wrap items-baseline justify-between gap-2 px-4 pt-4">
-            <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-200">{{ ctrans("Staffing: dispatch capacity") }}</h3>
+            <h3 class="text-sm font-semibold text-gray-700">{{ ctrans("Staffing: dispatch capacity") }}</h3>
             <span class="text-xs text-gray-500">
                 <span v-if="rows[0]?.as_of" class="font-medium text-amber-700">{{ ctrans("Nothing dispatched since :date, showing the days up to then.", { date: useFormatTime(rows[0].as_of) }) }}</span>
                 {{ ctrans("Orders and replacements per working day over the last 7 days; what one picker or packer does over the last 28 days. Fulfilment returns are not counted.") }}
@@ -72,7 +72,7 @@ const signed = (value: number) => (value > 0 ? "+" : "") + value
             <div
                 v-for="row in rows"
                 :key="row.warehouse_id + row.stream"
-                class="rounded-md border border-gray-200 px-3 py-2 dark:border-gray-700"
+                class="rounded-md border border-gray-200 px-3 py-2"
             >
                 <div class="flex items-center justify-between gap-2">
                     <div class="truncate text-sm">
@@ -100,7 +100,7 @@ const signed = (value: number) => (value > 0 ? "+" : "") + value
                     </div>
                 </dl>
 
-                <div v-if="row.status === 'at_capacity'" class="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-600 dark:border-gray-800 dark:text-gray-300">
+                <div v-if="row.status === 'at_capacity'" class="mt-2 border-t border-gray-100 pt-2 text-xs text-gray-600">
                     {{ row.gap_per_day > 0
                         ? ctrans("Not over yet, but orders arrive :gap a day faster than they leave.", { gap: Math.round(row.gap_per_day) })
                         : ctrans("Keeping up, with no room to spare.") }}
@@ -108,8 +108,8 @@ const signed = (value: number) => (value > 0 ? "+" : "") + value
                         ? ctrans("If it gets worse, add pickers first: :pick late orders wait to be picked, :pack to be packed.", { pick: row.late_to_pick, pack: row.late_to_pack })
                         : ctrans("If it gets worse, add packers first: :pack late orders wait to be packed, :pick to be picked.", { pick: row.late_to_pick, pack: row.late_to_pack }) }}
                 </div>
-                <div v-if="row.status === 'over'" class="mt-2 border-t border-gray-100 pt-2 text-xs dark:border-gray-800">
-                    <div class="text-gray-600 dark:text-gray-300">
+                <div v-if="row.status === 'over'" class="mt-2 border-t border-gray-100 pt-2 text-xs">
+                    <div class="text-gray-600">
                         {{ row.bottleneck === "picking"
                             ? ctrans("Late orders are waiting for pickers: :pick to pick, :pack to pack.", { pick: row.late_to_pick, pack: row.late_to_pack })
                             : ctrans("Late orders are waiting for packers: :pack to pack, :pick to pick.", { pick: row.late_to_pick, pack: row.late_to_pack }) }}

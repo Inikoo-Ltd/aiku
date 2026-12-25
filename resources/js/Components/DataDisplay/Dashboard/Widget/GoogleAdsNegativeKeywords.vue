@@ -121,8 +121,8 @@ const remove = (keyword: { id: string; text: string }) =>
                 @click="add" />
         </form>
 
-        <p v-if="errors.text" class="mt-1 text-xs text-[#d03b3b]">{{ errors.text }}</p>
-        <p v-if="errors.criterion_id" class="mt-1 text-xs text-[#d03b3b]">{{ errors.criterion_id }}</p>
+        <p v-if="errors.text" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errors.text }}</p>
+        <p v-if="errors.criterion_id" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errors.criterion_id }}</p>
 
         <div v-if="negativeKeywords.length" class="mt-4">
             <label for="gads-negative-filter" class="sr-only">{{ ctrans("Search excluded terms") }}</label>
@@ -147,7 +147,7 @@ const remove = (keyword: { id: string; text: string }) =>
                         v-if="canEdit"
                         type="button"
                         :disabled="busy"
-                        class="rounded px-1.5 py-0.5 text-[#d03b3b] underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50"
+                        class="rounded px-1.5 py-0.5 text-[#d03b3b] night:text-red-600 underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50"
                         @click="remove(keyword)">
                         {{ ctrans("Remove") }}
                     </button>

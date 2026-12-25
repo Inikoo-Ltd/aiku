@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Svetlý alebo tmavý",
+    "Same as my device": "Rovnako ako moje zariadenie",
+    "Light": "Svetlý",
+    "Dark": "Tmavý",
+    "Same as my device follows the light or dark setting of your computer or phone": "Voľba „Rovnako ako moje zariadenie“ sa riadi svetlým alebo tmavým nastavením vášho počítača alebo telefónu",
+    "The view could not be changed": "Vzhľad sa nepodarilo zmeniť",
     "The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.": "Miniatúru videa sa nepodarilo načítať. Použite odkaz na YouTube alebo nahrané video, prípadne nahrajte miniatúru.",
     "This charge can no longer be changed here. Please contact us.": "Tento poplatok tu už nie je možné zmeniť. Kontaktujte nás, prosím.",
     "Failed to create the SKO": "Nepodarilo sa vytvoriť SKO",

@@ -150,7 +150,7 @@ const errorFor = (key: string): string | undefined => problems.value[key] ?? for
 
 const fieldClass = (key: string) =>
     errorFor(key)
-        ? "border-[#d03b3b] focus:border-[#d03b3b] focus:ring-[#d03b3b]"
+        ? "border-[#d03b3b] night:border-red-400 focus:border-[#d03b3b] night:focus:border-red-400 focus:ring-[#d03b3b]"
         : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-500"
 
 /* A message from the last save stops being true the moment the field is changed. */
@@ -312,7 +312,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm"
                         :class="fieldClass('name')"
                         @input="clearServerErrors('name')" />
-                    <p v-if="errorFor('name')" id="c-name-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("name") }}</p>
+                    <p v-if="errorFor('name')" id="c-name-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("name") }}</p>
                 </div>
 
                 <div>
@@ -328,7 +328,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm tabular-nums"
                         :class="fieldClass('budget_amount')"
                         @input="clearServerErrors('budget_amount')" />
-                    <p v-if="errorFor('budget_amount')" id="c-budget-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("budget_amount") }}</p>
+                    <p v-if="errorFor('budget_amount')" id="c-budget-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("budget_amount") }}</p>
                 </div>
 
                 <div v-if="isSearch || isDisplay">
@@ -346,7 +346,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm tabular-nums"
                         :class="fieldClass('max_cpc')"
                         @input="clearServerErrors('max_cpc')" />
-                    <p v-if="errorFor('max_cpc')" id="c-cpc-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("max_cpc") }}</p>
+                    <p v-if="errorFor('max_cpc')" id="c-cpc-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("max_cpc") }}</p>
                 </div>
 
                 <div v-if="isDemandGen">
@@ -362,7 +362,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm tabular-nums"
                         :class="fieldClass('target_cpa')"
                         @input="clearServerErrors('target_cpa')" />
-                    <p v-if="errorFor('target_cpa')" id="c-cpa-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("target_cpa") }}</p>
+                    <p v-if="errorFor('target_cpa')" id="c-cpa-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("target_cpa") }}</p>
                 </div>
 
                 <div class="sm:col-span-2">
@@ -377,7 +377,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm"
                         :class="fieldClass('final_url')"
                         @input="clearServerErrors('final_url')" />
-                    <p v-if="errorFor('final_url')" id="c-url-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("final_url") }}</p>
+                    <p v-if="errorFor('final_url')" id="c-url-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("final_url") }}</p>
                 </div>
 
                 <div>
@@ -408,7 +408,7 @@ const toggleImage = (role: string, id: number) => {
                 <div v-if="!isSearch" class="sm:col-span-2">
                     <label for="c-business" class="flex justify-between text-xs text-gray-500">
                         {{ ctrans("Business name") }}
-                        <span class="tabular-nums" :class="form.business_name.length > 25 ? 'text-[#d03b3b]' : 'text-gray-400'">{{ form.business_name.length }}/25</span>
+                        <span class="tabular-nums" :class="form.business_name.length > 25 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-400'">{{ form.business_name.length }}/25</span>
                     </label>
                     <input
                         id="c-business"
@@ -419,7 +419,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm"
                         :class="fieldClass('business_name')"
                         @input="clearServerErrors('business_name')" />
-                    <p v-if="errorFor('business_name')" id="c-business-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("business_name") }}</p>
+                    <p v-if="errorFor('business_name')" id="c-business-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("business_name") }}</p>
                 </div>
             </div>
         </section>
@@ -432,8 +432,8 @@ const toggleImage = (role: string, id: number) => {
 
             <Button v-if="can_edit" class="mt-4" :label="ctrans('Save the campaign')" :loading="form.processing" :disabled="hasProblems" size="s" @click="save" />
 
-            <p v-if="hasProblems" class="mt-3 text-xs text-[#d03b3b]">{{ ctrans("Fix what is marked in red to save.") }}</p>
-            <p v-else-if="form.recentlySuccessful" class="mt-3 text-xs text-[#006300]">{{ ctrans("Saved.") }}</p>
+            <p v-if="hasProblems" class="mt-3 text-xs text-[#d03b3b] night:text-red-600">{{ ctrans("Fix what is marked in red to save.") }}</p>
+            <p v-else-if="form.recentlySuccessful" class="mt-3 text-xs text-[#006300] night:text-green-700">{{ ctrans("Saved.") }}</p>
 
             <div v-if="missing.length" class="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-600">
                 <p class="text-gray-500">{{ ctrans("Still needed before Google will accept it") }}</p>
@@ -441,7 +441,7 @@ const toggleImage = (role: string, id: number) => {
                     <li v-for="item in missing" :key="item">{{ item }}</li>
                 </ul>
             </div>
-            <p v-else class="mt-4 border-t border-gray-100 pt-3 text-xs text-[#006300]">
+            <p v-else class="mt-4 border-t border-gray-100 pt-3 text-xs text-[#006300] night:text-green-700">
                 {{ ctrans("Everything Google needs is here. Review it next, from the button at the top.") }}
             </p>
         </section>
@@ -478,7 +478,7 @@ const toggleImage = (role: string, id: number) => {
                 <div v-if="needsLongHeadline">
                     <label for="c-long" class="flex justify-between text-xs text-gray-500">
                         {{ ctrans("Long headline") }}
-                        <span class="tabular-nums" :class="form.long_headline.length > 90 ? 'text-[#d03b3b]' : 'text-gray-400'">{{ form.long_headline.length }}/90</span>
+                        <span class="tabular-nums" :class="form.long_headline.length > 90 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-400'">{{ form.long_headline.length }}/90</span>
                     </label>
                     <input
                         id="c-long"
@@ -489,7 +489,7 @@ const toggleImage = (role: string, id: number) => {
                         class="mt-1 w-full rounded-md text-sm"
                         :class="fieldClass('long_headline')"
                         @input="clearServerErrors('long_headline')" />
-                    <p v-if="errorFor('long_headline')" id="c-long-error" class="mt-1 text-xs text-[#d03b3b]">{{ errorFor("long_headline") }}</p>
+                    <p v-if="errorFor('long_headline')" id="c-long-error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ errorFor("long_headline") }}</p>
                 </div>
 
                 <template v-if="isSearch">
@@ -553,7 +553,7 @@ const toggleImage = (role: string, id: number) => {
             </div>
 
             <input ref="fileInput" type="file" accept="image/jpeg,image/png" class="hidden" @change="upload" />
-            <p v-if="uploadError" class="mt-2 text-xs text-[#d03b3b]">{{ uploadError }}</p>
+            <p v-if="uploadError" class="mt-2 text-xs text-[#d03b3b] night:text-red-600">{{ uploadError }}</p>
 
             <Deferred data="images">
                 <template #fallback>
@@ -567,7 +567,7 @@ const toggleImage = (role: string, id: number) => {
                         <div class="flex flex-wrap items-baseline justify-between gap-2">
                             <span class="text-xs font-medium text-gray-700">
                                 {{ role.label }}
-                                <span class="font-normal" :class="(form[role.key] as number[]).length ? 'text-gray-500' : 'text-[#a15c00]'">
+                                <span class="font-normal" :class="(form[role.key] as number[]).length ? 'text-gray-500' : 'text-[#a15c00] night:text-amber-700'">
                                     · {{ (form[role.key] as number[]).length }} {{ ctrans("chosen") }}
                                 </span>
                             </span>

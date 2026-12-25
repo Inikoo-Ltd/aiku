@@ -159,16 +159,16 @@ const amount = (ribbon: JourneyRibbon): string => (ribbon.amount !== null && rib
 	position: sticky;
 	left: 0;
 	z-index: 2;
-	background-color: white;
-	box-shadow: 2px 0 0 #e5e7eb;
+	background-color: var(--tone-canvas, white);
+	box-shadow: 2px 0 0 var(--tone-line, #e5e7eb);
 }
 
 .stages-table thead th {
-	box-shadow: inset 0 -2px 0 #d1d5db;
+	box-shadow: inset 0 -2px 0 var(--tone-line-strong, #d1d5db);
 }
 
 .stages-table thead th:first-child {
 	z-index: 3;
-	box-shadow: inset 0 -2px 0 #d1d5db, 2px 0 0 #e5e7eb;
+	box-shadow: inset 0 -2px 0 var(--tone-line-strong, #d1d5db), 2px 0 0 var(--tone-line, #e5e7eb);
 }
 </style>

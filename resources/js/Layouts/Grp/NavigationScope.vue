@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { menuTheme } from '@/Composables/useNavigationTheme'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { computed, inject, onMounted, onUnmounted, watch } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -71,7 +72,7 @@ const numberFor = (nav: Navigation): number | null => {
         xstyle="{ 'box-shadow': `0 0 0 1px ${layout.app.navigation_theme[1]}55` }">
         <button type="button"
             class="w-full flex items-center pt-2 pl-2.5 pr-1.5 pb-2 gap-x-1.5 cursor-pointer rounded hover:bg-white/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-white/40"
-            :style="{ color: layout.app.navigation_theme[1] + '99' }"
+            :style="{ color: menuTheme(layout.app.navigation_theme)[1] + '99' }"
             :aria-expanded="isExpanded"
             :title="isExpanded ? ctrans('Collapse') : ctrans('Expand')"
             @click="toggleExpanded">

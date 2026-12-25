@@ -1123,7 +1123,7 @@ const onSaveSplitBoxes = async () => {
         withScrollArrows
         :rowColorFunction="(item) => {
             if (item.is_dirty) {
-                return '!bg-[#fff6db]'
+                return '!bg-[#fff6db] night:!bg-amber-50'
             }
             if (parseFloat(item.quantity_picked) > parseFloat(item.quantity_required)) {
                 return '!bg-[#f5463d66]'

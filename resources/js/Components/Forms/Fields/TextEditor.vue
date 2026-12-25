@@ -29,7 +29,7 @@ const props = defineProps<{
   <div class="">
     <Editor v-model="form[fieldName]" :toggle="fieldData.toggle" :uploadImageRoute="fieldData.uploadImageRoute" :routeGetInternalLink="fieldData.routeGetInternalLink">
       <template #editor-content="{ editor }">
-        <div class="editor-wrapper h-full border-2 border-gray-300 rounded-lg p-3 shadow-sm focus-within:border-[var(--theme-color-0)]">
+        <div class="editor-wrapper h-full border-2 border-gray-300 rounded-lg p-3 shadow-sm focus-within:border-[var(--theme-color-0)] tone-light night:bg-white night:text-gray-900">
           <EditorContent :editor="editor" class="editor-content focus:outline-none" />
         </div>
         <EditorWritingQualityCheck v-if="!fieldData?.readonly" :editor="editor" :context="fieldData?.writingCheckContext ?? 'web_content'" class="mt-2" />

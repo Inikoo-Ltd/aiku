@@ -92,11 +92,11 @@ const imageRoles = computed(() =>
 const verdictStyle = computed(() => {
     switch (props.verdict.status) {
         case "accepted":
-            return { icon: "fal fa-check-circle", box: "bg-green-50 ring-green-200", text: "text-[#006300]" }
+            return { icon: "fal fa-check-circle", box: "bg-green-50 ring-green-200", text: "text-[#006300] night:text-green-700" }
         case "refused":
-            return { icon: "fal fa-times-circle", box: "bg-red-50 ring-red-200", text: "text-[#d03b3b]" }
+            return { icon: "fal fa-times-circle", box: "bg-red-50 ring-red-200", text: "text-[#d03b3b] night:text-red-600" }
         default:
-            return { icon: "fal fa-exclamation-triangle", box: "bg-amber-50 ring-amber-200", text: "text-[#a15c00]" }
+            return { icon: "fal fa-exclamation-triangle", box: "bg-amber-50 ring-amber-200", text: "text-[#a15c00] night:text-amber-700" }
     }
 })
 </script>

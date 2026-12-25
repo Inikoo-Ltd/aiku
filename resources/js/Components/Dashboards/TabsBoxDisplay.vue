@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { inject, ref, computed } from "vue"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
@@ -245,8 +246,8 @@ const clickVisitRoute = (visitRoute: {
                 class="rounded-md px-3 2xl:px-4 relative border w-full md:w-auto md:min-w-fit md:flex-none xl:flex-auto xl:basis-auto xl:min-w-fit flex flex-col py-2 select-none transition-all duration-200"
                 :style="{
                   backgroundColor: box.tabs.some(tab => tab.tab_slug === props.current) ? layoutStore.app.theme[4] + '22' : 'transparent',
-                  color: box.tabs.some(tab => tab.tab_slug === props.current) ? layoutStore.app.theme[4] : 'inherit',
-                  borderColor: box.tabs.some(tab => tab.tab_slug === props.current) ? layoutStore.app.theme[4] : 'inherit'
+                  color: box.tabs.some(tab => tab.tab_slug === props.current) ? themeInk(layoutStore.app.theme[4]) : 'inherit',
+                  borderColor: box.tabs.some(tab => tab.tab_slug === props.current) ? themeInk(layoutStore.app.theme[4]) : 'inherit'
                 }"
             >
                 <div class="text-center mb-2 text-[10px] 2xl:text-xs font-semibold whitespace-nowrap">
@@ -388,7 +389,7 @@ const clickVisitRoute = (visitRoute: {
                 class="rounded-lg border shadow-sm overflow-hidden select-none flex-none min-w-[16rem]"
                 :style="{
                   backgroundColor: box.tabs.some(tab => tab.tab_slug === props.current) ? layoutStore.app.theme[4] + '11' : 'transparent',
-                  borderColor: box.tabs.some(tab => tab.tab_slug === props.current) ? layoutStore.app.theme[4] + '44' : 'inherit'
+                  borderColor: box.tabs.some(tab => tab.tab_slug === props.current) ? themeInk(layoutStore.app.theme[4]) + '44' : 'inherit'
                 }"
             >
                 <!-- Box Header -->
@@ -422,13 +423,13 @@ const clickVisitRoute = (visitRoute: {
                                     v-if="tab.icon_data"
                                     :data="tab.icon_data"
                                     class="text-lg"
-                                    :style="tab.tab_slug === props.current ? { color: layoutStore.app.theme[4] } : {}"
+                                    :style="tab.tab_slug === props.current ? { color: themeInk(layoutStore.app.theme[4]) } : {}"
                                 />
                                 <FontAwesomeIcon
                                     v-else
                                     :icon="tab.icon"
                                     class="text-lg"
-                                    :style="tab.tab_slug === props.current ? { color: layoutStore.app.theme[4] } : {}"
+                                    :style="tab.tab_slug === props.current ? { color: themeInk(layoutStore.app.theme[4]) } : {}"
                                     fixed-width
                                     aria-hidden="true"
                                 />
@@ -438,7 +439,7 @@ const clickVisitRoute = (visitRoute: {
                                 <div class="flex items-center justify-center gap-1">
                                     <div
                                         class="text-xl font-semibold tabular-nums mb-1 whitespace-nowrap"
-                                        :style="tab.tab_slug === props.current ? { color: layoutStore.app.theme[4] } : {}"
+                                        :style="tab.tab_slug === props.current ? { color: themeInk(layoutStore.app.theme[4]) } : {}"
                                     >
                                         {{ renderLabelBasedOnType(tab.value, tab.type, { currency_code: box.currency_code }) }}
                                     </div>

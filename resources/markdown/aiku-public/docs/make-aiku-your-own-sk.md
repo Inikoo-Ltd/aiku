@@ -1,8 +1,8 @@
 ---
 title: Prispôsobte si aiku
 summary: Váš profil je len váš - fotka, prezývka, jazyk a časové pásmo, farebná téma, ktorá sa vám páči, a zabezpečenie, ktoré to všetko chráni.
-date: 2026-08-31
-source_date: 2026-08-31
+date: 2026-12-25
+source_date: 2026-12-25
 tags: profile, getting-started
 category: profile
 ---
@@ -37,6 +37,7 @@ Tá istá stránka Edit profile obsahuje dve ďalšie vrstvy zabezpečenia. Obe 
 Tlačidlo **Preferences** otvára vaše osobné nastavenia:
 
 - **Language** - aiku hovorí niekoľkými jazykmi; vyberte si ten, v ktorom rozmýšľate, a celé rozhranie sa mu prispôsobí.
+- **Light or dark** - aiku môže byť svetlé alebo tmavé. **Same as my device** je východisková voľba: aiku sa riadi svetlým alebo tmavým režimom vášho počítača či telefónu a mení sa spolu s ním. Vyberte **Light** alebo **Dark**, ak chcete jeden režim natrvalo, nech zariadenie robí čokoľvek. V tmavom režime stránky stmavnú a ľavé menu zosivie, s tenkým pásikom vo farbe vašej organizácie, aby ste stále videli, kde ste; grafy zostávajú čitateľné a náhľad webovej stránky, emailu či štítku si zachová skutočné farby. Tie isté tri voľby nájdete na stránke profilu, napravo od svojho mena, na rýchlu zmenu. Je to len vaše: nikomu inému sa zobrazenie nezmení a nezmenia sa ani obchody, ktoré vidia vaši zákazníci.
 - **Theme color** - rad hotových farebných schém zobrazených ako malé náhľady. Kliknite na jednu a aplikácia sa okamžite zmení, len pre vás. Pracujete v dvoch organizáciách v dvoch kartách prehliadača? Dajte každej inú tému a nikdy si nepotvrdíte niečo v tej nesprávnej.
 - **Chat panel color** - panel interného chatu má vlastnú voľbu farby, oddelenú od hlavnej témy.
 - **Hide logo** - prepínač, ktorým logo schováte, ak preferujete tichšiu obrazovku.
@@ -47,7 +48,7 @@ Tlačidlo **Preferences** otvára vaše osobné nastavenia:
 <ul>
 <li><b>Otvoriť profil:</b> kliknite na <b>avatar vpravo hore</b> na ktorejkoľvek stránke.</li>
 <li><b>Fotka, prezývka, email, heslo, 2FA, passkeys:</b> profil → <b>Edit profile</b>.</li>
-<li><b>Jazyk, farba témy, tlačiareň, časové pásmo:</b> profil → <b>Preferences</b>.</li>
+<li><b>Jazyk, svetlé alebo tmavé, farba témy, tlačiareň, časové pásmo:</b> profil → <b>Preferences</b>.</li>
 <li><b>Vaše úlohy, notifikácie, výkazy a história:</b> karty hore na stránke profilu.</li>
 </ul>
 </aside>

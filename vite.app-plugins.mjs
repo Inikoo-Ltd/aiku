@@ -4,7 +4,9 @@
  */
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import postcss from "postcss";
 import rtlcss from "rtlcss";
 
 /*
@@ -335,3 +337,175 @@ export const rtlStylesheetTwins = () => {
         },
     };
 };
+
+/*
+ * Dark view of the back office (INI-791). tailwind.grp.config.js writes every colour with its
+ * light and its dark value, rgb(var(--_l,<light>)var(--_d,<dark>)/<alpha>), which makes the
+ * stylesheet bigger and slower to apply for every page, dark or not. So the build keeps what
+ * it wrote as x.night.css and puts back in x.css what Tailwind itself would have written:
+ * the light value alone, and no rule that needs html.dark. A light page loads the same
+ * stylesheet as before the dark view existed; only a dark page loads the twins
+ * (resources/views/app-grp.blade.php for the first paint, useAppearance.ts afterwards).
+ * Must come after rtlStylesheetTwins in a config: the right-to-left twins are made from the
+ * stylesheet that still carries both values, so a right-to-left page can be dark as it is.
+ */
+const TWO_VALUES = /rgb\(var\(--_l,\s*(\d+) (\d+) (\d+)\)\s*var\(--_d,[^()]*\)\s*\/\s*((?:[^()]|\([^()]*\))*)\)/g;
+const SWITCHES = new Set(["--_l", "--_d", "--_zl", "--_zd"]);
+const TONES = "canvas|subtle|fill-strong|fill|line-strong|line|ink-body|ink-soft|ink-faint|ink";
+const TONE_WITH_LIGHT_VALUE = new RegExp(`(?<!\\[[^\\s[\\]]*)var\\(--tone-(?:${TONES})\\s*,\\s*((?:[^()]|\\([^()]*\\))*)\\)`, "g");
+const INK_WITH_LIGHT_VALUE = /(?<!\[[^\s[\]]*)var\(--theme-color-\d-ink\s*,\s*((?:[^()]|\([^()]*\))*)\)/g;
+const lightValueOnly = (value) => value.replace(TONE_WITH_LIGHT_VALUE, (wrapped, light) => light.trim()).replace(INK_WITH_LIGHT_VALUE, (wrapped, light) => light.trim());
+const LEFT_OVER = new RegExp(`--_(?:l|d|zl|zd)\\b|var\\(--tone-(?:${TONES})\\s*\\)`);
+
+const hexPair = (amount) => Math.round(amount).toString(16).padStart(2, "0");
+
+/* The notation the same colour has when Tailwind writes it alone: the minifier turns a plain
+ * alpha into hex and leaves a custom property as it finds it. */
+const lightValue = (isCustomProperty) => (both, red, green, blue, alpha) => {
+    const amount = /^[\d.]+%?$/.test(alpha) ? parseFloat(alpha) / (alpha.endsWith("%") ? 100 : 1) : null;
+    if (amount === null || (isCustomProperty && amount !== 1)) {
+        return `rgb(${red} ${green} ${blue}${isCustomProperty ? " / " : "/"}${alpha})`;
+    }
+    const pairs = [red, green, blue, ...(amount === 1 ? [] : [amount * 255])].map(hexPair);
+
+    return `#${pairs.every((pair) => pair[0] === pair[1]) ? pairs.map((pair) => pair[0]).join("") : pairs.join("")}`;
+};
+
+/* :not(), :has() and a list of alternatives prove nothing, so they are dropped before looking;
+ * a rule kept by mistake only costs bytes, one dropped by mistake would change a light page. */
+const needsDark = (selector) => {
+    let rest = selector;
+    for (let reduced; (reduced = rest.replace(/:([\w-]+)\(([^()]*)\)/, (pseudo, name, inner) => ((name === "is" || name === "where") && !inner.includes(",") ? ` ${inner} ` : " "))) !== rest;) {
+        rest = reduced;
+    }
+
+    return /(^|[^\\])\.dark(?![\w\\-])/.test(rest);
+};
+
+export const lightStylesheet = (css) => {
+    const root = postcss.parse(css);
+    root.walkRules((rule) => {
+        if (rule.selectors.every(needsDark)) {
+            rule.remove();
+        }
+    });
+    root.walkDecls((declaration) => {
+        if (SWITCHES.has(declaration.prop)) {
+            declaration.remove();
+        } else if (/--_l|--tone-|-ink\b/.test(declaration.value)) {
+            declaration.value = lightValueOnly(declaration.value.replace(TWO_VALUES, lightValue(declaration.prop.startsWith("--"))));
+        }
+    });
+    for (let emptied = true; emptied;) {
+        emptied = false;
+        root.walk((node) => {
+            if ((node.type === "rule" || node.type === "atrule") && node.nodes && node.nodes.length === 0) {
+                node.remove();
+                emptied = true;
+            }
+        });
+    }
+    const light = root.toString();
+    if (LEFT_OVER.test(light)) {
+        throw new Error("night-stylesheet-twins: a colour kept both its values, or a --tone-* variable has no light value (write var(--tone-line, #e5e7eb)), so light pages would show it wrong. The build is stopped; see lightStylesheet in vite.app-plugins.mjs.");
+    }
+
+    return light;
+};
+
+export const nightStylesheetTwins = () => {
+    let isSsrBuild = false;
+
+    return {
+        name: "night-stylesheet-twins",
+        apply: "build",
+        configResolved(config) {
+            isSsrBuild = Boolean(config.build.ssr);
+        },
+        writeBundle(options, bundle) {
+            if (isSsrBuild) {
+                return;
+            }
+            for (const fileName of Object.keys(bundle)) {
+                if (fileName.endsWith(".css")) {
+                    const file = path.join(options.dir, fileName);
+                    const night = fs.readFileSync(file, "utf8");
+                    fs.writeFileSync(file.replace(/\.css$/, ".night.css"), night);
+                    fs.writeFileSync(file, lightStylesheet(night));
+                }
+            }
+        },
+    };
+};
+
+/*
+ * The dark view is the back office's alone (INI-791), but the back office shares components
+ * with the shops, the customer area and the widgets. Their builds read those files without it,
+ * so that what they ship is what they shipped before it existed: no night: class and no zone
+ * class, a tone or an ink as the light value written with it, themeInk() as the colour it was
+ * given, and isDark as false with its dark branch cut where the cut cannot change the meaning.
+ * isDark used any other way than isDark.value or "isDark ? dark : light" is left whole, import
+ * included. An import that goes leaves its line empty, so the source maps still point at the
+ * right line. A <style> block asked for on its own, as a hot update does, is read the way its
+ * component was, or the names Vue gives its v-bind() values would no longer match.
+ *
+ * It is text that is rewritten, in every file of every customer app, so each rule leaves alone
+ * what it cannot be sure of: night:… goes only when it is a class the back office's Tailwind
+ * writes a rule for (an object key, an event name or a sentence with "night:" in it stays), a
+ * tone inside a Tailwind class stays because Tailwind reads the file as written and the class
+ * and its rule must keep the same name, a method called themeInk on something else stays, and
+ * a dark branch is cut only where the whole condition is isDark.
+ */
+const NIGHT_TOKEN = "night:(?:\\[[^\\s\\]]*\\]|[^\\s\"'`;[\\]])+";
+const NIGHT_CLASS = new RegExp(`[ \\t]${NIGHT_TOKEN}|(?<=^|["'\`\\n])${NIGHT_TOKEN}[ \\t]?`, "g");
+let backOfficeClasses;
+const isBackOfficeClass = (name) => {
+    if (!backOfficeClasses) {
+        const require = createRequire(import.meta.url);
+        backOfficeClasses = require("tailwindcss/lib/lib/setupContextUtils").createContext(require("tailwindcss/resolveConfig")(require("./tailwind.grp.config.js")));
+    }
+
+    return backOfficeClasses.getClassOrder([name])[0][1] !== null;
+};
+const withoutNightClasses = (text) => text.replace(NIGHT_CLASS, (found) => (isBackOfficeClass(found.trim()) ? "" : found));
+const ZONE_CLASS = /[ \t](?:tone-light|tone-dark|authored)(?=$|[\s'`])|(?<=^|['`\n])(?:tone-light|tone-dark|authored)(?:[ \t]|(?=$|['`]))/g;
+const CLASS_ATTRIBUTE = /(\s:?class=")([^"]*)"/g;
+const THEME_INK = /(?<![.\w$])themeInk\(([^(),]+)(?:,\s*[\d.]+)?\)/g;
+const THEME_INK_IMPORT = /^[ \t]*import \{ themeInk \} from ["'][^"']*\/useNavigationTheme(?:\.ts)?["'];?[ \t]*$/m;
+const IS_DARK_IMPORT = /^[ \t]*import \{ isDark(?: as (\w+))? \} from ["'][^"']*\/isDark(?:\.ts)?["'];?[ \t]*$/m;
+const DARK_BRANCH = /(?<=(?:[(:,{"`]|(?<![=!<>])=|\$\{|=>|\breturn)\s*)false \? (?:'[^'\n]*'|"[^"\n]*"|[\w.]+\((?:[^()\n]|\([^()\n]*\))*\)) : /g;
+const QUOTED_IN_TEMPLATE = /\$\{'([^'`${}\n]*)'\}|\$\{"([^"`${}\n]*)"\}/g;
+
+export const withoutDarkView = () => ({
+    name: "without-dark-view",
+    enforce: "pre",
+    transform(code, id) {
+        const [file, query] = id.split("?");
+        const isStyleBlock = query !== undefined && /(?:^|&)vue&type=style\b/.test(query);
+        if (!/\/resources\/(?:js|css)\/.+\.(?:vue|ts|js|css)$/.test(file) || (query !== undefined && !isStyleBlock && !file.endsWith(".css"))) {
+            return null;
+        }
+        const component = isStyleBlock ? fs.readFileSync(file, "utf8") : code;
+        const isDark = component.match(IS_DARK_IMPORT)?.[1] ?? (IS_DARK_IMPORT.test(component) ? "isDark" : null);
+        const isDarkCanGo = isDark !== null && !new RegExp(`(?<![.\\w$])${isDark}\\b(?!\\.value\\b| \\?)`).test(component.replace(IS_DARK_IMPORT, ""));
+        let light = code
+            .replace(CLASS_ATTRIBUTE, (attribute, opening, classes) => {
+                const kept = withoutNightClasses(classes).replace(ZONE_CLASS, "");
+
+                return kept.trim() === "" && kept !== classes && opening.trim() === 'class="' ? "" : `${opening}${kept}"`;
+            });
+        light = lightValueOnly(withoutNightClasses(light)).replace(THEME_INK, (call, colour) => (/^[\w$.?[\]]+$/.test(colour.trim()) ? colour.trim() : `(${colour})`));
+        if (light.match(/\bthemeInk\b/g)?.length === 1) {
+            light = light.replace(THEME_INK_IMPORT, "");
+        }
+        if (isDarkCanGo) {
+            light = light
+                .replace(IS_DARK_IMPORT, "")
+                .replace(new RegExp(`(?<![.\\w$])${isDark}\\b(?:\\.value\\b)?`, "g"), "false")
+                .replace(DARK_BRANCH, "")
+                .replace(QUOTED_IN_TEMPLATE, "$1$2");
+        }
+
+        return light === code ? null : { code: light, map: null };
+    },
+});

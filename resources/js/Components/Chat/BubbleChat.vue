@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { inject, computed, ref, onMounted, onUnmounted, watch } from "vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { readsLanguage } from "@/Composables/useChatTranslation"
@@ -1571,7 +1572,7 @@ watch(selectedLanguage, async (val) => {
 }
 
 .mail-card-own {
-    border-left: 3px solid v-bind("layout.app.theme[4]");
+    border-left: 3px solid v-bind("themeInk(layout.app.theme[4])");
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
 }

@@ -57,7 +57,7 @@ task('deploy:check-fe-changes', function () {
         $changedFiles = 'resources'; // force detection
     }
 
-    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'deploy/precompress-assets.mjs', 'tailwind.config', 'postcss.config', 'tsconfig.json', 'public/chat-widget', 'public/appointment-widget'];
+    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'deploy/precompress-assets.mjs', 'tailwind.', 'postcss.config', 'tsconfig.json', 'public/chat-widget', 'public/appointment-widget'];
     $frontEndChanged = false;
     foreach ($triggerFiles as $triggerFile) {
         if (str_contains($changedFiles, $triggerFile)) {

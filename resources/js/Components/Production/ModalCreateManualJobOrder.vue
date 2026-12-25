@@ -241,8 +241,8 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                 <div class="font-medium">{{ ctrans("Products to make") }} <span class="text-red-500">*</span> <span class="font-normal text-gray-400">· {{ ctrans("in SKOs, as the board counts them") }}</span></div>
                 <div class="relative mt-1">
                     <InputText v-model="search" type="search" :disabled="!options" :placeholder="options ? ctrans('Search product code or name') : ctrans('Loading products…')" :pt="inputPt" />
-                    <div v-if="matches.length" class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900">
-                        <button v-for="artefact in matches" :key="artefact.id" type="button" class="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-gray-50 dark:hover:bg-gray-800" @click="addLine(artefact)">
+                    <div v-if="matches.length" class="absolute z-10 mt-1 max-h-64 w-full overflow-y-auto rounded border border-gray-200 bg-white shadow-lg">
+                        <button v-for="artefact in matches" :key="artefact.id" type="button" class="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-gray-50" @click="addLine(artefact)">
                             <span class="whitespace-nowrap font-medium">{{ artefact.code }}</span>
                             <span class="truncate text-gray-600">{{ artefact.name }}</span>
                         </button>
@@ -263,7 +263,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                             <th class="w-8" />
                         </tr>
                     </thead>
-                    <tbody v-for="(line, index) in form.lines" :key="line.artefact.id" class="border-t border-gray-100 dark:border-gray-800">
+                    <tbody v-for="(line, index) in form.lines" :key="line.artefact.id" class="border-t border-gray-100">
                         <tr class="align-top">
                             <td class="pt-1.5">
                                 <div><span class="whitespace-nowrap font-medium">{{ line.artefact.code }}</span> <span class="text-gray-600">{{ line.artefact.name }}</span></div>
@@ -305,7 +305,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                                 <button v-show="!line.repack" type="button" class="mt-1.5 text-xs text-gray-500 hover:text-gray-700 hover:underline" @click="line.repack = true">
                                     {{ ctrans("Repack from stock / only some steps") }}
                                 </button>
-                                <div v-show="line.repack" class="mt-1.5 rounded border border-gray-200 p-2 text-xs dark:border-gray-700">
+                                <div v-show="line.repack" class="mt-1.5 rounded border border-gray-200 p-2 text-xs">
                                     <div class="flex items-center justify-between">
                                         <span class="text-gray-500">{{ ctrans("Steps in this job") }}</span>
                                         <button type="button" class="text-gray-400 hover:text-red-600" :title="ctrans('Use the whole recipe')" @click="line.repack = false; line.repack_sources = [{ org_stock_id: null, quantity: 1 }]; line.steps = (line.artefact.steps ?? []).map(step => step.id)">
@@ -340,7 +340,7 @@ const smallInputPt = { root: { class: "w-full min-w-0 !py-0.5 !text-xs" } }
                         </tr>
                     </tbody>
                     <tfoot>
-                        <tr class="border-t border-gray-200 font-medium dark:border-gray-700">
+                        <tr class="border-t border-gray-200 font-medium">
                             <td class="py-1.5" colspan="2">{{ ctrans("Total") }}<span v-if="totalKilos" class="font-normal text-gray-500"> · {{ useLocaleStore().number(Math.round(totalKilos * 10) / 10) }} kg</span></td>
                             <td class="py-1.5 text-right tabular-nums">{{ useLocaleStore().number(totalUnits) }}</td>
                             <td />

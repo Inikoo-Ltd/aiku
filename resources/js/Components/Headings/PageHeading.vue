@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import ActionWithReason from "@/Components/Utils/ActionWithReason.vue"
 import { Link, usePage } from "@inertiajs/vue3"
 import AgentOrganisationSelector from "@/Components/Procurement/AgentOrganisationSelector.vue"
@@ -516,7 +517,7 @@ const setError = (e) => {
 								:class="[(action.button?.length || 0) > 1 ? '' : '']"
 								:style="{
 									border: isButtonGroupWithBorder
-										? `1px solid ${action?.button?.length > 1 ? layout?.app?.theme[4] + '88' : 'transparent'}`
+										? `1px solid ${action?.button?.length > 1 ? themeInk(layout?.app?.theme[4]) + '88' : 'transparent'}`
 										: '',
 								}">
 								<slot

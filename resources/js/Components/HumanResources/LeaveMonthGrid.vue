@@ -115,7 +115,7 @@ const holidayLabel = (date: string): string | undefined => props.grid.days.find(
 								{{ cellLabel(cell) }}
 							</div>
 						</td>
-						<td v-else-if="cell.kind === 'weekend'" class="h-8 bg-gray-400 text-center text-gray-200" aria-hidden="true">×</td>
+						<td v-else-if="cell.kind === 'weekend'" class="h-8 bg-gray-400 text-center text-gray-200 night:bg-gray-200 night:text-gray-500" aria-hidden="true">×</td>
 						<td v-else-if="cell.kind === 'holiday'" class="h-8 bg-red-100" :title="holidayLabel(cell.date)" />
 						<td v-else class="h-8 bg-gray-100" />
 					</template>
@@ -133,7 +133,7 @@ const holidayLabel = (date: string): string | undefined => props.grid.days.find(
 				{{ ctrans("Public holiday") }}
 			</span>
 			<span class="inline-flex items-center gap-1.5">
-				<span class="h-4 w-5 bg-gray-400 text-center text-[10px] leading-4 text-gray-200" aria-hidden="true">×</span>
+				<span class="h-4 w-5 bg-gray-400 text-center text-[10px] leading-4 text-gray-200 night:bg-gray-200 night:text-gray-500" aria-hidden="true">×</span>
 				{{ ctrans("Weekend") }}
 			</span>
 			<span class="inline-flex items-center gap-1.5">

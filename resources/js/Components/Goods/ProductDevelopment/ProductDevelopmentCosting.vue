@@ -325,7 +325,7 @@ function setApproval(approved: boolean) {
                             <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Total cost") }}</th>
                             <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Margin %") }}</th>
                             <th class="px-1.5 py-2 text-right font-medium">{{ ctrans("Wholesale price") }}</th>
-                            <th class="sticky right-0 shadow-[inset_1px_0_0_#e5e7eb] bg-gray-50 px-1.5 py-2 text-right font-medium">{{ ctrans("RRP") }}</th>
+                            <th class="sticky right-0 shadow-[inset_1px_0_0_#e5e7eb] night:shadow-[inset_1px_0_0_var(--tone-line)] bg-gray-50 px-1.5 py-2 text-right font-medium">{{ ctrans("RRP") }}</th>
                         </tr>
                     </thead>
                     <tbody v-for="sku in data.skus" :key="sku.id" class="border-t border-gray-100 align-top">
@@ -386,7 +386,7 @@ function setApproval(approved: boolean) {
                                 </template>
                                 <span v-else class="text-gray-400">—</span>
                             </td>
-                            <td class="sticky right-0 shadow-[inset_1px_0_0_#e5e7eb] bg-white whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
+                            <td class="sticky right-0 shadow-[inset_1px_0_0_#e5e7eb] night:shadow-[inset_1px_0_0_var(--tone-line)] bg-white whitespace-nowrap px-1.5 py-2 text-right tabular-nums">
                                 <div class="inline-flex items-start justify-end gap-1">
                                     <div>
                                         <template v-if="sku.rrp.amount !== null">

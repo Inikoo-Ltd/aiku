@@ -600,7 +600,7 @@ function sendOne(row: Row) {
 
 	<div class="mx-4 mt-4 text-sm">
 		<div
-			class="flex items-start gap-4 rounded-lg border border-gray-200 bg-white px-4 py-2.5 dark:border-gray-700 dark:bg-gray-900">
+			class="flex items-start gap-4 rounded-lg border border-gray-200 bg-white px-4 py-2.5">
 			<div class="flex-1 space-y-2">
 				<div v-for="(group, key) in filters" :key="key" class="flex items-center gap-3">
 					<span
@@ -659,7 +659,7 @@ function sendOne(row: Row) {
 
 	<div
 		v-if="selectedCount"
-		class="sticky top-0 z-10 mx-4 mt-3 flex items-center justify-between rounded-lg border border-gray-200 border-l-4 border-l-[var(--app-accent)] bg-white px-4 py-2 text-sm text-gray-700 shadow-sm dark:bg-gray-900">
+		class="sticky top-0 z-10 mx-4 mt-3 flex items-center justify-between rounded-lg border border-gray-200 border-l-4 border-l-[var(--app-accent)] bg-white px-4 py-2 text-sm text-gray-700 shadow-sm">
 		<span>{{ ctrans(":count selected", { count: selectedCount }) }}</span>
 		<Button
 			type="white-w-outline"
@@ -887,7 +887,7 @@ function sendOne(row: Row) {
 		<div v-if="picking" class="fixed inset-0 z-40" @click="picking = null" />
 		<div
 			v-if="picking"
-			class="fixed z-50 w-80 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl dark:bg-gray-900"
+			class="fixed z-50 w-80 overflow-y-auto rounded-lg border border-[var(--app-accent-muted)] bg-white p-3 text-xs shadow-xl"
 			:style="{ left: picking.x + 'px', top: picking.y + 'px', maxHeight: `calc(100vh - ${picking.y + 8}px)` }">
 			<div class="mb-1.5 font-medium">
 				{{ picking.card.stock_code }}

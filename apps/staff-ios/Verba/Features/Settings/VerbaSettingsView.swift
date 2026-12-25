@@ -657,7 +657,8 @@ private struct VerbaAppearanceSettings: View {
         VerbaAppearancePreview()
         VerbaSettingsHeading(title: "Theme")
         FlowLayout(spacing: 6, lineSpacing: 6) {
-            VerbaChoiceChip(title: "Light", isOn: theme.mode != .dark, systemImage: "sun.max") { theme.mode = .light }
+            VerbaChoiceChip(title: "System", isOn: theme.mode == .system, systemImage: "iphone") { theme.mode = .system }
+            VerbaChoiceChip(title: "Light", isOn: theme.mode == .light, systemImage: "sun.max") { theme.mode = .light }
             VerbaChoiceChip(title: "Dark", isOn: theme.mode == .dark, systemImage: "moon") { theme.mode = .dark }
         }
         VerbaSettingsHeading(title: "Sidebar colour")

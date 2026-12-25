@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { routeType } from "@/types/route"
 import { Link } from "@inertiajs/vue3"
 import { inject, ref } from "vue"
@@ -158,8 +159,8 @@ const isSubNavActive = (subNav: SubNav) => {
 // }
 
 .tabSubNavActive {
-    border-bottom: v-bind('`1px solid ${layout.app.theme[0]}`');
-    color: v-bind('`${layout?.app?.theme[0]}`') !important;
+    border-bottom: v-bind('`1px solid ${themeInk(layout.app.theme[0])}`');
+    color: v-bind('`${themeInk(layout?.app?.theme[0])}`') !important;
 }
 
 .tabSubNav {
@@ -172,8 +173,8 @@ const isSubNavActive = (subNav: SubNav) => {
 }
 
 .anchorSubnavActive {
-    background: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 15%, transparent)`') !important;
-    color: v-bind('`${layout?.app?.theme[0]}`') !important;
+    background: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 15%, transparent)`') !important;
+    color: v-bind('`${themeInk(layout?.app?.theme[0])}`') !important;
     outline: none !important;
     position: sticky;
     left: 0;
@@ -184,16 +185,16 @@ const isSubNavActive = (subNav: SubNav) => {
 .anchorSubnavActive:focus:after,
 .anchorSubnavActive:focus,
 .anchorSubnavActive:hover {
-    background: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 30%, transparent)`') !important;
+    background: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 30%, transparent)`') !important;
 }
 
 .anchorSubnavActive:hover:after {
-    background: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 18%, transparent)`') !important;
+    background: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 18%, transparent)`') !important;
 }
 
 .anchorSubnavActive:after,
 .anchorSubnavActive:before {
-    // background: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 15%, transparent)`') !important;
+    // background: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 15%, transparent)`') !important;
     bottom: 0;
     clip-path: polygon(50% 50%, -50% -50%, 0 100%);
     content: "";
@@ -205,7 +206,7 @@ const isSubNavActive = (subNav: SubNav) => {
 }
 
 .anchorSubnavActive:before {
-    background: v-bind('`color-mix(in srgb, ${layout?.app?.theme[0]} 15%, transparent)`') !important;
+    background: v-bind('`color-mix(in srgb, ${themeInk(layout?.app?.theme[0])} 15%, transparent)`') !important;
 }
 
 .anchorSubnavNotActive {

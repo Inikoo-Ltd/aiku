@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Gaišs vai tumšs",
+    "Same as my device": "Kā manā ierīcē",
+    "Light": "Gaišs",
+    "Dark": "Tumšs",
+    "Same as my device follows the light or dark setting of your computer or phone": "“Kā manā ierīcē” atbilst jūsu datora vai tālruņa gaišā vai tumšā režīma iestatījumam",
+    "The view could not be changed": "Izskatu neizdevās mainīt",
     "This is not a valid Slovak DIČ. Please check the number.": "Šis nav derīgs Slovākijas DIČ. Lūdzu, pārbaudiet numuru.",
     "Tax number": "Nodokļu maksātāja numurs",
     "Page not found": "Lapa nav atrasta",

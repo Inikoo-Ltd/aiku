@@ -254,7 +254,7 @@ const midpoint = (edge: { from: { x: number; y: number }; to: { x: number; y: nu
 
                 <!-- Quantity, always visible; the units edge names its unit underneath -->
                 <g :transform="`translate(${midpoint(edge).x}, ${midpoint(edge).y})`">
-                    <circle r="13" fill="white" :stroke="edge.partial ? '#d97706' : (edge.accent ?? '#e2e8f0')" stroke-width="1" />
+                    <circle r="13" fill="white" class="night:fill-[var(--tone-canvas)]" :stroke="edge.partial ? '#d97706' : (edge.accent ?? '#e2e8f0')" stroke-width="1" />
                     <text text-anchor="middle" dominant-baseline="central" class="text-[11px] font-bold"
                         :fill="edge.partial ? '#d97706' : (edge.accent ?? '#64748b')">{{ edge.value }}</text>
                     <!-- Beside the bubble, except on the horizontal edge where the line would strike it through -->
@@ -280,7 +280,7 @@ const midpoint = (edge: { from: { x: number; y: number }; to: { x: number; y: nu
                 { at: SKO, label: 'SKO', title: ctrans('Org stock'), dy: 36, color: '#0d9488', textColor: '#0d9488' },
                 { at: P, label: 'P', title: ctrans('Product'), dy: 36, color: '#94a3b8', textColor: '#64748b' },
             ]" :key="corner.label">
-                <circle :cx="corner.at.x" :cy="corner.at.y" r="14" fill="#f8fafc" :stroke="corner.color" stroke-width="1.5" />
+                <circle :cx="corner.at.x" :cy="corner.at.y" r="14" fill="#f8fafc" class="night:fill-[var(--tone-subtle)]" :stroke="corner.color" stroke-width="1.5" />
                 <circle :cx="corner.at.x" :cy="corner.at.y" r="3" :fill="corner.color" />
                 <text :x="corner.at.x" :y="corner.at.y + corner.dy" text-anchor="middle"
                     :fill="corner.textColor" class="text-[13px] font-medium">

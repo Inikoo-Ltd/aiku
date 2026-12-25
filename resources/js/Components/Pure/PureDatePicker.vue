@@ -518,13 +518,13 @@ defineExpose({
 	--dp-primary-text-color: var(--app-accent-text, #fff);
 	--dp-primary-disabled-color: var(--app-accent-muted, #d1d5db);
 	--dp-highlight-color: var(--app-accent-soft, #f3f4f6);
-	--dp-hover-color: #f3f4f6;
-	--dp-hover-text-color: #111827;
-	--dp-text-color: #374151;
-	--dp-border-color: #e5e7eb;
-	--dp-menu-border-color: #e5e7eb;
+	--dp-hover-color: var(--tone-fill, #f3f4f6);
+	--dp-hover-text-color: var(--tone-ink, #111827);
+	--dp-text-color: var(--tone-ink-body, #374151);
+	--dp-border-color: var(--tone-line, #e5e7eb);
+	--dp-menu-border-color: var(--tone-line, #e5e7eb);
 	--dp-range-between-dates-background-color: var(--app-accent-soft, #f3f4f6);
-	--dp-range-between-dates-text-color: #111827;
+	--dp-range-between-dates-text-color: var(--tone-ink, #111827);
 	--dp-range-between-border-color: var(--app-accent-soft, #f3f4f6);
 	box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }

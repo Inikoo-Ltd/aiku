@@ -1,4 +1,10 @@
 {
+    "Light or dark": "হালকা বা গাঢ়",
+    "Same as my device": "আমার ডিভাইসের মতো",
+    "Light": "হালকা",
+    "Dark": "গাঢ়",
+    "Same as my device follows the light or dark setting of your computer or phone": "“আমার ডিভাইসের মতো” আপনার কম্পিউটার বা ফোনের হালকা বা গাঢ় সেটিং অনুসরণ করে",
+    "The view could not be changed": "চেহারা পরিবর্তন করা যায়নি",
     "Every note is deleted for good. Type DELETE to go on.": "সব নোট স্থায়ীভাবে মুছে যাবে। চালিয়ে যেতে DELETE টাইপ করুন।",
     "Change any passwords you kept in your notes, because a thief may have read them.": "আপনার নোটে যেসব পাসওয়ার্ড রেখেছিলেন সেগুলো পরিবর্তন করুন, কারণ কোনো চোর হয়তো সেগুলো পড়ে ফেলেছে।",
     "Secret": "গোপন",

@@ -152,7 +152,7 @@ const useFormatTime = (dateIso: string | Date, OptionsTime?: OptionsTime) => {
                 <SwiperSlide>
                     <!-- Section: Title -->
                     <div class="w-fit mx-auto text-xxs md:text-xs text-center whitespace-nowrap truncate max-w-full px-2"
-                        :class="step.timestamp || state == step.key ? 'text-[#888] ' : 'text-gray-300'">
+                        :class="step.timestamp || state == step.key ? 'text-[#888] night:text-gray-500 ' : 'text-gray-300'">
                         <FontAwesomeIcon v-if="step.icon" :icon='step.icon' class='text-sm' fixed-width aria-hidden='true' />
                         {{ step.label }}
                     </div>
@@ -182,7 +182,7 @@ const useFormatTime = (dateIso: string | Date, OptionsTime?: OptionsTime) => {
 
                     <!-- Step: Description -->
                     <div v-tooltip="step.timestamp ? useFormatTimeComposables(step.timestamp, { formatTime: 'PPPPpp' }) : undefined"
-                        class="text-xxs md:text-xs text-[#555] text-center select-none">
+                        class="text-xxs md:text-xs text-[#555] night:text-gray-600 text-center select-none">
                         <template v-if="step.timestamp">
                             <FontAwesomeIcon v-if="step.timestamp_icon" v-tooltip="step.timestamp_tooltip"
                                 :icon="step.timestamp_icon" class="mr-1 text-xs text-gray-400" fixed-width aria-hidden="true" />

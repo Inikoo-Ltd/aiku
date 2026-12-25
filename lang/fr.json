@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Clair ou sombre",
+    "Same as my device": "Comme mon appareil",
+    "Light": "Clair",
+    "Dark": "Sombre",
+    "Same as my device follows the light or dark setting of your computer or phone": "« Comme mon appareil » suit le réglage clair ou sombre de votre ordinateur ou de votre téléphone",
+    "The view could not be changed": "Impossible de modifier l'apparence",
     "This is not a valid Slovak DIČ. Please check the number.": "Ce DIČ slovaque n'est pas valide. Veuillez vérifier le numéro.",
     "The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.": "La miniature de la vidéo n'a pas pu être chargée. Utilisez un lien YouTube ou une vidéo importée, ou importez une miniature.",
     "Only agents of this shop can send its emails": "Seuls les agents de cette boutique peuvent envoyer ses e-mails",

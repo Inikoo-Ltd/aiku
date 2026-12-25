@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Светла или тъмна",
+    "Same as my device": "Като на моето устройство",
+    "Light": "Светла",
+    "Dark": "Тъмна",
+    "Same as my device follows the light or dark setting of your computer or phone": "„Като на моето устройство“ следва настройката за светла или тъмна тема на вашия компютър или телефон",
+    "The view could not be changed": "Изгледът не можа да бъде променен",
     "This is not a valid Slovak DIČ. Please check the number.": "Това не е валиден словашки DIČ. Моля, проверете номера.",
     "Small differences settled by the shop, not charged to the customer": "Малки разлики, уредени от магазина, без да се начисляват на клиента",
     "on": "върху",

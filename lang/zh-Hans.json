@@ -1,4 +1,10 @@
 {
+    "Light or dark": "浅色或深色",
+    "Same as my device": "与我的设备相同",
+    "Light": "浅色",
+    "Dark": "深色",
+    "Same as my device follows the light or dark setting of your computer or phone": "“与我的设备相同”会跟随您电脑或手机的浅色或深色设置",
+    "The view could not be changed": "无法更改外观",
     "The video thumbnail could not be loaded. Use a YouTube link or an uploaded video, or upload a thumbnail.": "无法加载视频缩略图。请使用 YouTube 链接或已上传的视频，或上传一张缩略图。",
     "This charge can no longer be changed here. Please contact us.": "此费用已无法在此处更改。请联系我们。",
     "Failed to create the SKO": "创建 SKO 失败",

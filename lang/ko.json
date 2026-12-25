@@ -1,4 +1,10 @@
 {
+    "Light or dark": "라이트 또는 다크",
+    "Same as my device": "내 기기 설정과 동일",
+    "Light": "라이트",
+    "Dark": "다크",
+    "Same as my device follows the light or dark setting of your computer or phone": "‘내 기기 설정과 동일’을 선택하면 컴퓨터나 휴대전화의 라이트 또는 다크 설정을 따릅니다",
+    "The view could not be changed": "화면 모양을 변경하지 못했습니다",
     "Every note is deleted for good. Type DELETE to go on.": "모든 메모가 영구 삭제됩니다. 계속하려면 DELETE 단어를 입력하세요.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "메모에 보관한 비밀번호는 도둑이 읽었을 수 있으므로 모두 변경하세요.",
     "Secret": "비밀",

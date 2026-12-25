@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
+import { isDark } from "@/Composables/isDark"
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -34,7 +36,7 @@ const loadingTab = ref<string | null>(null)
 const canScrollLeft = ref(false)
 const canScrollRight = ref(false)
 
-const accentColor = computed(() => layout.app?.theme?.[0] ?? fallbackAccentColor)
+const accentColor = computed(() => themeInk(layout.app?.theme?.[0] ?? fallbackAccentColor))
 
 const orderedTabs = computed(() => {
     const tabs = Object.entries(props.navigation ?? {}).map(([slug, tab]) => ({ slug, tab }))
@@ -98,7 +100,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-    <div class="relative border-b border-gray-200" :style="{ '--tabs-accent': accentColor }">
+    <div class="relative border-b border-gray-200" :style="{ '--tabs-accent': accentColor, '--tabs-hover': isDark ? accentColor : `color-mix(in srgb, ${accentColor} 80%, black)` }">
         <button v-if="canScrollLeft" type="button" @click="scrollTabs(-1)" :aria-label="ctrans('Scroll tabs left')"
             class="absolute left-0 inset-y-0 z-10 flex w-10 items-center justify-start pl-2 text-gray-500 bg-gradient-to-r from-white via-white/90 to-transparent">
             <FontAwesomeIcon icon="fal fa-chevron-left" class="text-sm" fixed-width aria-hidden="true" />
@@ -150,7 +152,7 @@ onBeforeUnmount(() => {
 
     &:hover {
         border-color: color-mix(in srgb, var(--tabs-accent) 60%, transparent);
-        color: color-mix(in srgb, var(--tabs-accent) 80%, black);
+        color: var(--tabs-hover);
     }
 }
 

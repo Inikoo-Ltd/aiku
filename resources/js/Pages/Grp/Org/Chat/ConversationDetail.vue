@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ctrans } from "@/Composables/useTrans"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
 import { stripPictureTokens } from "@/Composables/useWhatsappMarkup"
@@ -142,8 +143,8 @@ const baseUrl = layout?.appUrl ?? ''
 // Theme colors (fallback to previous green so look is preserved if no theme)
 const themePrimary = computed<string>(() => layout?.app?.theme?.[0] ?? '#16a34a')
 const themePrimaryText = computed<string>(() => layout?.app?.theme?.[1] ?? '#ffffff')
-const avatarStyle = computed(() => ({ backgroundColor: themePrimary.value + '1A', color: themePrimary.value }))
-const badgeStyle = computed(() => ({ backgroundColor: themePrimary.value + '1A', color: themePrimary.value }))
+const avatarStyle = computed(() => ({ backgroundColor: themePrimary.value + '1A', color: themeInk(themePrimary.value) }))
+const badgeStyle = computed(() => ({ backgroundColor: themePrimary.value + '1A', color: themeInk(themePrimary.value) }))
 const agentBubbleStyle = computed(() => ({ backgroundColor: themePrimary.value, color: themePrimaryText.value }))
 
 const showContactDetail = ref(true)
@@ -322,7 +323,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
             </div>
 
             <!-- Messages Area -->
-            <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-[#f0f4f8]">
+            <div class="flex-1 overflow-y-auto px-4 py-4 space-y-3 bg-[#f0f4f8] night:bg-gray-50">
                 <template v-for="msg in messages" :key="msg.id">
                     <div
                         v-if="!msg.is_system && !msg.is_ai"
@@ -358,7 +359,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                         target="_blank"
                                         class="flex items-center gap-x-2 text-sm underline mt-1"
                                         :class="isFromAgent(msg) ? 'text-white/90' : ''"
-                                        :style="!isFromAgent(msg) ? { color: themePrimary } : {}"
+                                        :style="!isFromAgent(msg) ? { color: themeInk(themePrimary) } : {}"
                                     >
                                         <FontAwesomeIcon :icon="['fal', 'fa-paperclip']" fixed-width />
                                         <span>{{ attachment.file_name || 'Download file' }}</span>
@@ -461,7 +462,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                             :class="activeTab === tab.key
                                 ? 'border-b-2'
                                 : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'"
-                            :style="activeTab === tab.key ? { color: themePrimary, borderBottomColor: themePrimary } : {}"
+                            :style="activeTab === tab.key ? { color: themeInk(themePrimary), borderBottomColor: themeInk(themePrimary) } : {}"
                             @click="activeTab = tab.key"
                         >
                             {{ tab.label }}

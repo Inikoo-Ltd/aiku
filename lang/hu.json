@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Világos vagy sötét",
+    "Same as my device": "Ugyanaz, mint az eszközömön",
+    "Light": "Világos",
+    "Dark": "Sötét",
+    "Same as my device follows the light or dark setting of your computer or phone": "„Ugyanaz, mint az eszközömön”: a számítógépe vagy telefonja világos vagy sötét beállítását követi",
+    "The view could not be changed": "A megjelenést nem sikerült módosítani",
     "This is not a valid Slovak DIČ. Please check the number.": "Ez nem érvényes szlovák DIČ. Kérjük, ellenőrizze a számot.",
     "Small differences settled by the shop, not charged to the customer": "Az üzlet által rendezett kisebb különbözetek, amelyeket nem számítunk fel az ügyfélnek",
     "on": "alap:",

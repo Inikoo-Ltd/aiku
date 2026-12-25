@@ -1,4 +1,10 @@
 {
+    "Light or dark": "فاتح أم داكن",
+    "Same as my device": "مثل جهازي",
+    "Light": "فاتح",
+    "Dark": "داكن",
+    "Same as my device follows the light or dark setting of your computer or phone": "يتبع «مثل جهازي» إعداد المظهر الفاتح أو الداكن في الكمبيوتر أو الهاتف لديك",
+    "The view could not be changed": "تعذّر تغيير المظهر",
     "Every note is deleted for good. Type DELETE to go on.": "سيتم حذف كل الملاحظات نهائيًا. اكتب DELETE للمتابعة.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "غيّر أي كلمات مرور حفظتها في ملاحظاتك، فقد يكون لص قد قرأها.",
     "Secret": "سرية",

@@ -94,7 +94,7 @@ onMounted(() => {
 	border: 0;
 	border-radius: 0.375rem;
 	background: transparent;
-	color: rgb(75 85 99);
+	color: theme('textColor.gray.600');
 	font-size: inherit;
 	line-height: 1.25rem;
 	opacity: 1;
@@ -110,18 +110,18 @@ onMounted(() => {
 	padding: 0.25rem 0.5rem;
 }
 .interval-toggle :deep(.p-togglebutton:not(.p-togglebutton-checked):hover) {
-	background-color: rgb(243 244 246);
+	background-color: var(--tone-fill, rgb(243 244 246));
 }
 .interval-toggle :deep(.p-togglebutton-checked) {
 	font-weight: 600;
 }
 .interval-toggle :deep(.p-togglebutton-checked .p-togglebutton-content) {
-	background-color: #fff;
-	color: rgb(17 24 39);
-	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(209 213 219);
+	background-color: var(--tone-canvas, #fff);
+	color: var(--tone-ink, rgb(17 24 39));
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px var(--tone-line-strong, rgb(209 213 219));
 }
 .interval-toggle :deep(.p-togglebutton:focus-visible) {
-	outline: 2px solid rgb(156 163 175);
+	outline: 2px solid theme('borderColor.gray.400');
 	outline-offset: 1px;
 }
 </style>

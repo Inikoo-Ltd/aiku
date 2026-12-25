@@ -1654,7 +1654,7 @@ onMounted(async () => {
 
         <div class="flex flex-col" id="content-editor-container">
             <slot name="editor-content" :editor="editorInstance" :onEditorClick="onEditorClick">
-                <EditorContent @click.stop="onEditorClick" :editor="editorInstance" />
+                <EditorContent class="tone-light night:bg-white night:text-gray-900" @click.stop="onEditorClick" :editor="editorInstance" />
             </slot>
             <p v-if="pasteWithFormattingError" class="mt-1 text-xs text-red-500" role="alert">{{ pasteWithFormattingError }}</p>
         </div>

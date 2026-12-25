@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ref, inject, onMounted, onUnmounted, computed, watch, nextTick, Ref } from 'vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -1167,7 +1168,7 @@ const showBlockVisibilityOptions = computed(
 
 <style scoped>
 .text-theme {
-	color: v-bind('layout?.app?.theme[4]') !important;
+	color: v-bind('themeInk(layout?.app?.theme[4])') !important;
 }
 
 .bg-theme {
@@ -1175,7 +1176,7 @@ const showBlockVisibilityOptions = computed(
 }
 
 .border-theme {
-	border-color: v-bind('layout?.app?.theme[4]') !important;
+	border-color: v-bind('themeInk(layout?.app?.theme[4])') !important;
 }
 
 .ghost {

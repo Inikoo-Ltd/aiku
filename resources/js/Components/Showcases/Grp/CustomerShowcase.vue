@@ -939,7 +939,7 @@ const submitNote = async () => {
                                 </span>
                             </div>
                             <div class="text-xs text-gray-500 font-medium mt-0.5 truncate">{{ offer.label }}</div>
-                            <div class="mt-1.5 flex items-center gap-1.5" style="font-size: 10px; color: #9ca3af;">
+                            <div class="mt-1.5 flex items-center gap-1.5" style="font-size: 10px; color: var(--tone-ink-faint, #9ca3af);">
                                 <span class="font-mono">{{ offer.code }}</span>
                                 <template v-if="offer.start_at || offer.end_at">
                                     <span>·</span>

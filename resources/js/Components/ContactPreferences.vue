@@ -4,6 +4,7 @@
   -->
 
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ref, computed, inject } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faCheck, faTimes, faPencil, faEnvelope, faPhone, faMapMarkerAlt, faBan, faUndo } from '@fas'
@@ -290,7 +291,7 @@ defineExpose({
 
                     <!-- Pencil Edit Button -->
                     <button v-if="editable" @click="undoDontContact" class="ml-2 p-1"
-                        :style="{ color: layout?.app?.theme?.[0] || '#6366f1' }"
+                        :style="{ color: themeInk(layout?.app?.theme?.[0] || '#6366f1') }"
                         v-tooltip="ctrans('Edit Contact Preferences')">
                         <FontAwesomeIcon :icon="faPencil" class="text-sm" fixed-width />
                     </button>
@@ -332,10 +333,10 @@ defineExpose({
 
 /* Hover effects */
 .hover\:bg-gray-50:hover {
-    background-color: #f9fafb;
+    background-color: var(--tone-subtle, #f9fafb);
 }
 
 .hover\:bg-gray-100:hover {
-    background-color: #f3f4f6;
+    background-color: var(--tone-fill, #f3f4f6);
 }
 </style>

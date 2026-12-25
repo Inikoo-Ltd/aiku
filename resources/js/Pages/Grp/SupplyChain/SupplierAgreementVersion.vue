@@ -154,7 +154,7 @@ function publish() {
 			<p v-if="version.change_summary && !can_edit" class="mb-3 rounded bg-gray-50 px-3 py-2 text-xs">{{ ctrans("What changed") }}: {{ version.change_summary }}</p>
 			<h2 class="mb-2 text-base font-semibold text-gray-900">{{ can_edit ? form.title : version.title }}</h2>
 			<p v-if="can_edit" class="mb-2 text-xs text-gray-400">{{ ctrans("Preview of the last saved text") }}</p>
-			<div class="supplier-agreement-body" v-html="version.body_html"></div>
+			<div class="supplier-agreement-body authored" v-html="version.body_html"></div>
 			<p v-if="version.body_hash" class="mt-4 break-all font-mono text-[10px] text-gray-400">SHA-256 {{ version.body_hash }}</p>
 		</section>
 	</div>
@@ -166,7 +166,7 @@ function publish() {
 .supplier-agreement-body :deep(h3) {
 	margin: 1rem 0 0.25rem;
 	font-weight: 600;
-	color: #111827;
+	color: var(--tone-ink, #111827);
 }
 .supplier-agreement-body :deep(p) {
 	margin: 0 0 0.5rem;

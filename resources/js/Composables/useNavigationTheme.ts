@@ -4,6 +4,9 @@
  * the rest is derived here, keeping the same slot order the app themes use.
  */
 
+import { watchEffect } from "vue"
+import { isDark } from "@/Composables/isDark"
+
 const HEX_COLOUR = /^#[0-9a-f]{6}$/i
 
 type Rgb = { r: number, g: number, b: number }
@@ -67,4 +70,31 @@ export const buildNavigationTheme = (colour?: string | null): string[] | null =>
         mix(text, background, 0.35),
         activeBackground,
     ]
+}
+
+const DARK_CANVAS = '#1b1d21'
+const DARK_MENU = '#202328'
+const DARK_MENU_TEXT = '#c9cdd4'
+
+export const themeInk = (colour: string, minimum = 4.5) => {
+    if (!isDark.value || !HEX_COLOUR.test(colour ?? '')) {
+        return colour
+    }
+
+    let weight = 0
+    while (weight < 1 && contrast(mix(colour, '#ffffff', weight), DARK_CANVAS) < minimum) {
+        weight += 0.05
+    }
+
+    return mix(colour, '#ffffff', Math.min(weight, 1))
+}
+
+export const menuTheme = (theme: string[]) => (isDark.value ? [DARK_MENU, DARK_MENU_TEXT, ...theme.slice(2)] : theme)
+
+export const menuStripColour = (navigationTheme: string[], appTheme: string[]) =>
+    [navigationTheme[0], navigationTheme[2], appTheme[4]].find(colour => HEX_COLOUR.test(colour ?? '') && contrast(colour, DARK_MENU) > 1.6)
+    ?? themeInk(navigationTheme[0])
+
+export const useThemeInkVariables = (theme: () => string[] | undefined) => {
+    watchEffect(() => (theme() ?? []).slice(0, 6).forEach((colour, index) => document.documentElement.style.setProperty(`--theme-color-${index}-ink`, themeInk(colour))))
 }

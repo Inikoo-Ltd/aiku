@@ -509,6 +509,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 
 	// Create a hidden container to render the HTML
 	const container = document.createElement('div');
+	container.classList.add('tone-light');
 	container.innerHTML = htmlContent;
 	container.style.position = 'fixed';
 	container.style.left = '-9999px';
@@ -548,7 +549,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 <template>
 	<div class="relative">
 	<Transition name="fade">
-		<div v-if="isBoxStatsLoading" class="absolute inset-0 bg-white/60 dark:bg-gray-900/60 flex items-center justify-center z-10 pointer-events-none">
+		<div v-if="isBoxStatsLoading" class="absolute inset-0 bg-white/60 flex items-center justify-center z-10 pointer-events-none">
 			<FontAwesomeIcon icon="fad fa-spinner-third" class="animate-spin text-2xl text-gray-400" fixed-width aria-hidden="true" />
 		</div>
 	</Transition>

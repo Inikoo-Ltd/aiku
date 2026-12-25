@@ -147,7 +147,7 @@ defineExpose({ addFaq })
                     <template #editor-content="{ editor }">
                         <EditorContent
                             :editor="editor"
-                            class="min-h-[5rem] whitespace-pre-wrap text-sm leading-6 text-gray-700 focus:outline-none"
+                            class="min-h-[5rem] whitespace-pre-wrap text-sm leading-6 text-gray-700 focus:outline-none tone-light night:bg-white night:text-gray-900"
                         />
                     </template>
                 </EditorV2>

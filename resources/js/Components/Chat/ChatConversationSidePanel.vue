@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import AuraAvatar from "@/Components/Chat/Agent/AuraAvatar.vue"
 import { faAddressCard as farAddressCard, faComments as farComments, faTicket as farTicket, faChartBar as farChartBar, faStream as farStream, faHistory as farHistory } from "@far"
 import { ref, computed, inject, onMounted, watch } from 'vue'
@@ -181,6 +182,7 @@ const updatePriority = async (value: string) => {
 const layout: any = inject('layout', {})
 const baseUrl = layout?.appUrl ?? ''
 const themePrimary = computed<string>(() => layout?.app?.theme?.[0] ?? '#16a34a')
+const themePrimaryInk = computed<string>(() => themeInk(themePrimary.value))
 
 const activeTab = ref<SidePanelTab>(props.initialTab ?? 'profile')
 const isCopied = ref(false)
@@ -940,7 +942,7 @@ const copyChatId = async () => {
                     v-tooltip="activeTab === tab.key ? undefined : tab.label" :aria-label="tab.label"
                     class="flex flex-1 items-center justify-center gap-1 px-1 py-2.5 font-medium transition-colors whitespace-nowrap"
                     :class="activeTab === tab.key ? 'border-b-2' : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'"
-                    :style="activeTab === tab.key ? { color: themePrimary, borderBottomColor: themePrimary } : {}"
+                    :style="activeTab === tab.key ? { color: themePrimaryInk, borderBottomColor: themePrimaryInk } : {}"
                     @click="activeTab = tab.key">
                     <FontAwesomeIcon :icon="tab.icon" class="text-[12px]" fixed-width aria-hidden="true" />
                     <span v-if="activeTab === tab.key">{{ tab.label }}</span>
@@ -963,7 +965,7 @@ const copyChatId = async () => {
                             <a v-if="!session.is_guest && customerProfile.profile_url"
                                 :href="customerProfile.profile_url" target="_blank" rel="noopener"
                                 class="inline-flex items-center gap-1 hover:underline"
-                                :style="{ color: themePrimary }">
+                                :style="{ color: themePrimaryInk }">
                                 {{ session.contact_name || '-' }}
                                 <FontAwesomeIcon :icon="['fal', 'fa-external-link-alt']" class="text-[10px]" fixed-width />
                             </a>
@@ -984,13 +986,13 @@ const copyChatId = async () => {
                     <div v-if="!session.is_guest && customerProfile.email" class="grid grid-cols-3 gap-2 items-start">
                         <div class="text-gray-500 text-xs">{{ ctrans("Email") }}</div>
                         <div class="col-span-2 text-xs font-medium text-gray-800 break-all">
-                            <a :href="`mailto:${customerProfile.email}`" class="hover:underline" :style="{ color: themePrimary }">{{ customerProfile.email }}</a>
+                            <a :href="`mailto:${customerProfile.email}`" class="hover:underline" :style="{ color: themePrimaryInk }">{{ customerProfile.email }}</a>
                         </div>
                     </div>
                     <div v-if="session.is_guest && session.guest_email" class="grid grid-cols-3 gap-2 items-start">
                         <div class="text-gray-500 text-xs">{{ ctrans("Email") }}</div>
                         <div class="col-span-2 text-xs font-medium text-gray-800 break-all">
-                            <a :href="`mailto:${session.guest_email}`" class="hover:underline" :style="{ color: themePrimary }">{{ session.guest_email }}</a>
+                            <a :href="`mailto:${session.guest_email}`" class="hover:underline" :style="{ color: themePrimaryInk }">{{ session.guest_email }}</a>
                         </div>
                     </div>
                     <div v-if="customerProfile.company_name" class="grid grid-cols-3 gap-2 items-start">
@@ -1006,7 +1008,7 @@ const copyChatId = async () => {
                         <div class="col-span-2">
                             <button type="button" :disabled="!!whatsappCall || isWhatsappCallBusy"
                                 class="inline-flex items-center gap-1 text-[11px] font-medium rounded border px-1.5 py-0.5 transition-colors disabled:opacity-60 hover:bg-gray-50"
-                                :style="{ color: themePrimary, borderColor: themePrimary }"
+                                :style="{ color: themePrimaryInk, borderColor: themePrimaryInk }"
                                 @click="startWhatsappCall">
                                 <FontAwesomeIcon :icon="['fal', 'fa-phone']" class="text-[9px]" fixed-width />
                                 {{ ctrans("WhatsApp call") }}
@@ -1031,7 +1033,7 @@ const copyChatId = async () => {
                             <div class="flex items-center gap-2 pt-0.5">
                                 <button type="button" :disabled="isSyncing"
                                     class="font-medium rounded border px-1.5 py-0.5 bg-white hover:bg-gray-50 disabled:opacity-60"
-                                    :style="{ color: themePrimary, borderColor: themePrimary }"
+                                    :style="{ color: themePrimaryInk, borderColor: themePrimaryInk }"
                                     @click="answerSuggestion(true)">
                                     {{ ctrans("Confirm") }}
                                 </button>
@@ -1049,7 +1051,7 @@ const copyChatId = async () => {
                         <div class="col-span-2">
                             <button type="button" :disabled="isSyncing"
                                 class="inline-flex items-center gap-1 text-[11px] font-medium rounded border px-1.5 py-0.5 transition-colors disabled:opacity-60 hover:bg-gray-50"
-                                :style="{ color: themePrimary, borderColor: themePrimary }"
+                                :style="{ color: themePrimaryInk, borderColor: themePrimaryInk }"
                                 @click="syncGuest">
                                 <FontAwesomeIcon :icon="['fal', 'fa-link']" class="text-[9px]" fixed-width />
                                 {{ isSyncing ? ctrans('Finding…') : ctrans('Find account') }}
@@ -1058,7 +1060,7 @@ const copyChatId = async () => {
                             <div v-if="showCustomerPicker" class="mt-1.5 rounded border border-gray-200 p-1.5 space-y-1.5">
                                 <input type="text"
                                     class="w-full text-xs rounded border border-gray-200 px-1.5 py-1 focus:outline-none"
-                                    :style="{ borderColor: themePrimary }"
+                                    :style="{ borderColor: themePrimaryInk }"
                                     :placeholder="ctrans('Customer name, reference or email')"
                                     :value="customerQuery"
                                     @input="searchCustomerCandidates(($event.target as HTMLInputElement).value)" />
@@ -1193,21 +1195,21 @@ const copyChatId = async () => {
                     <div v-for="order in customerProfile.last_orders" v-else :key="order.reference"
                         class="flex items-center gap-2 text-xs">
                         <a v-if="order.url" :href="order.url" target="_blank" rel="noopener"
-                            class="font-medium hover:underline" :style="{ color: themePrimary }">{{ order.reference }}</a>
+                            class="font-medium hover:underline" :style="{ color: themePrimaryInk }">{{ order.reference }}</a>
                         <span v-else class="font-medium text-gray-800">{{ order.reference }}</span>
                         <span class="text-gray-500">{{ order.state }}</span>
                         <button v-if="order.add_items" type="button" class="font-medium hover:underline"
-                            :style="{ color: themePrimary }" @click="orderTakingItems = order">
+                            :style="{ color: themePrimaryInk }" @click="orderTakingItems = order">
                             + {{ ctrans("Add items") }}
                         </button>
                         <button v-else-if="order.follow_up" type="button" class="font-medium hover:underline disabled:opacity-50"
-                            :style="{ color: themePrimary }" :disabled="orderBeingFollowedUp === order.reference"
+                            :style="{ color: themePrimaryInk }" :disabled="orderBeingFollowedUp === order.reference"
                             v-tooltip="ctrans('Already picked: the extra items go on a new order the warehouse sends in the same parcel')"
                             @click="createFollowUpOrder(order)">
                             + {{ ctrans("Follow-up order") }}
                         </button>
                         <button v-if="order.payment_link" type="button" class="font-medium hover:underline disabled:opacity-50"
-                            :style="{ color: themePrimary }" :disabled="orderGettingPaymentLink === order.reference"
+                            :style="{ color: themePrimaryInk }" :disabled="orderGettingPaymentLink === order.reference"
                             v-tooltip="ctrans('Create a card payment link for what this order still owes and copy it')"
                             @click="createPaymentLink(order)">
                             {{ ctrans("Payment link") }}
@@ -1233,7 +1235,7 @@ const copyChatId = async () => {
                         {{ ctrans("Marketing emails in the last 30 days") }}: {{ customerProfile.subscriptions.marketing_emails_last_30_days.length }}<template v-if="customerProfile.subscriptions.marketing_emails_last_30_days.length">, {{ ctrans("last on") }} {{ formatStatDate(customerProfile.subscriptions.marketing_emails_last_30_days[0].sent_at) }}</template>
                     </p>
                     <button v-if="subscribedChannels.length && customerProfile.subscriptions.unsubscribe" type="button"
-                        class="font-medium hover:underline disabled:opacity-50" :style="{ color: themePrimary }"
+                        class="font-medium hover:underline disabled:opacity-50" :style="{ color: themePrimaryInk }"
                         :disabled="isUnsubscribing" @click="unsubscribeFromMarketing">
                         {{ isUnsubscribing ? ctrans("Unsubscribing…") : ctrans("Unsubscribe from everything") }}
                     </button>

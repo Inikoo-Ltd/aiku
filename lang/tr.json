@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Açık veya koyu",
+    "Same as my device": "Cihazımla aynı",
+    "Light": "Açık",
+    "Dark": "Koyu",
+    "Same as my device follows the light or dark setting of your computer or phone": "“Cihazımla aynı” seçeneği, bilgisayarınızın veya telefonunuzun açık ya da koyu ayarını izler",
+    "The view could not be changed": "Görünüm değiştirilemedi",
     "This is not a valid Slovak DIČ. Please check the number.": "Bu geçerli bir Slovak DIČ değil. Lütfen numarayı kontrol edin.",
     "The client's delivery address is required: send an \"address\" object with address_line_1, locality, postal_code and country_code.": "Müşterinin teslimat adresi zorunludur: address_line_1, locality, postal_code ve country_code içeren bir \"address\" nesnesi gönderin.",
     "The country is required. Send address.country_code with the ISO code of the country, two letters (GB) or three letters (GBR).": "Ülke zorunludur. address.country_code alanını ülkenin ISO koduyla gönderin; iki harf (GB) veya üç harf (GBR).",

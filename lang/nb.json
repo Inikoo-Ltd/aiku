@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Lyst eller mørkt",
+    "Same as my device": "Samme som enheten min",
+    "Light": "Lyst",
+    "Dark": "Mørkt",
+    "Same as my device follows the light or dark setting of your computer or phone": "«Samme som enheten min» følger innstillingen for lyst eller mørkt på datamaskinen eller telefonen din",
+    "The view could not be changed": "Utseendet kunne ikke endres",
     "Every note is deleted for good. Type DELETE to go on.": "Alle notater slettes for godt. Skriv DELETE for å fortsette.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "Bytt alle passord du har lagret i notatene dine, for en tyv kan ha lest dem.",
     "Secret": "Hemmelig",

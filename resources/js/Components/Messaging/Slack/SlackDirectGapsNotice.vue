@@ -54,7 +54,7 @@ const ask = async (userId: number) => {
 </script>
 
 <template>
-    <div class="shrink-0 space-y-2 border-t border-[#dddddd] px-5 py-2 text-xs text-[#616061]">
+    <div class="shrink-0 space-y-2 border-t border-[#dddddd] night:border-gray-200 px-5 py-2 text-xs text-[#616061] night:text-gray-500">
         <div v-if="gaps.mine" class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span class="min-w-0 flex-1">{{ gaps.workspace ? ctrans("Your messages from :workspace are not in Verba yet.", { workspace: gaps.workspace }) : ctrans("Your messages are not in Verba yet.") }}</span>
             <Button

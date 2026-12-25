@@ -646,4 +646,8 @@ const save = (confirmOpenJobs = false) => {
     background-color: color-mix(in srgb, var(--theme-color-4) 10%, white);
     box-shadow: inset 3px 0 0 var(--theme-color-4);
 }
+
+:global(html.dark .theme-soft) {
+	color: var(--theme-color-4-ink);
+}
 </style>

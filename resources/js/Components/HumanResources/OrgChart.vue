@@ -1080,10 +1080,10 @@ const zoomOut = () => {
 	position: relative;
 	width: 100%;
 	height: 600px;
-	background: #f9fafb;
+	background: var(--tone-subtle, #f9fafb);
 	border-radius: 12px;
 	overflow: hidden;
-	border: 1px solid #e5e7eb;
+	border: 1px solid var(--tone-line, #e5e7eb);
 }
 
 .org-chart-wrapper,
@@ -1099,7 +1099,7 @@ const zoomOut = () => {
 	z-index: 10;
 	display: flex;
 	gap: 8px;
-	background: white;
+	background: var(--tone-canvas, white);
 	padding: 8px;
 	border-radius: 8px;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -1113,7 +1113,7 @@ const zoomOut = () => {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	background: white;
+	background: var(--tone-canvas, white);
 	padding: 8px;
 	border-radius: 8px;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
@@ -1124,11 +1124,11 @@ const zoomOut = () => {
 	width: 230px;
 	max-width: 36vw;
 	padding: 8px 10px;
-	border: 1px solid #d1d5db;
+	border: 1px solid var(--tone-line-strong, #d1d5db);
 	border-radius: 6px;
 	font-size: 13px;
-	color: #111827;
-	background: white;
+	color: var(--tone-ink, #111827);
+	background: var(--tone-canvas, white);
 	outline: none;
 	user-select: text;
 	-webkit-user-select: text;
@@ -1141,8 +1141,8 @@ const zoomOut = () => {
 
 .search-btn {
 	border: none;
-	background: #f3f4f6;
-	color: #374151;
+	background: var(--tone-fill, #f3f4f6);
+	color: var(--tone-ink-body, #374151);
 	border-radius: 6px;
 	padding: 8px 10px;
 	font-size: 12px;
@@ -1152,7 +1152,7 @@ const zoomOut = () => {
 }
 
 .search-btn:hover:not(:disabled) {
-	background: #e5e7eb;
+	background: var(--tone-fill-strong, #e5e7eb);
 }
 
 .search-btn:disabled {
@@ -1161,7 +1161,7 @@ const zoomOut = () => {
 }
 
 .search-find-btn {
-	background: #dbeafe;
+	background: theme('backgroundColor.blue.100');
 	color: #1e40af;
 }
 
@@ -1170,7 +1170,7 @@ const zoomOut = () => {
 }
 
 .search-clear-btn {
-	background: #fee2e2;
+	background: theme('backgroundColor.red.100');
 	color: #b91c1c;
 }
 
@@ -1180,7 +1180,7 @@ const zoomOut = () => {
 
 .search-count {
 	font-size: 12px;
-	color: #6b7280;
+	color: var(--tone-ink-soft, #6b7280);
 	min-width: 40px;
 	text-align: right;
 }
@@ -1189,7 +1189,7 @@ const zoomOut = () => {
 	width: 36px;
 	height: 36px;
 	border: none;
-	background: #f3f4f6;
+	background: var(--tone-fill, #f3f4f6);
 	border-radius: 6px;
 	cursor: pointer;
 	display: flex;
@@ -1199,13 +1199,13 @@ const zoomOut = () => {
 }
 
 .control-btn:hover {
-	background: #e5e7eb;
+	background: var(--tone-fill-strong, #e5e7eb);
 }
 
 .control-btn svg {
 	width: 20px;
 	height: 20px;
-	color: #4b5563;
+	color: theme('textColor.gray.600');
 }
 
 .org-chart-container {
@@ -1229,7 +1229,7 @@ const zoomOut = () => {
 
 .connector-line {
 	fill: none;
-	stroke: #d1d5db;
+	stroke: var(--tone-line-strong, #d1d5db);
 	stroke-width: 2;
 }
 
@@ -1240,11 +1240,11 @@ const zoomOut = () => {
 	z-index: 10;
 	display: flex;
 	gap: 16px;
-	background: white;
+	background: var(--tone-canvas, white);
 	padding: 8px 16px;
 	border-radius: 8px;
 	font-size: 12px;
-	color: #6b7280;
+	color: var(--tone-ink-soft, #6b7280);
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 

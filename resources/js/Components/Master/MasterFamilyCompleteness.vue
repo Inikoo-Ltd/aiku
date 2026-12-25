@@ -79,9 +79,9 @@ const missingItems = computed(() => props.data.items.filter(item => !item.is_com
         <div class="mt-2 flex items-center gap-3">
             <svg viewBox="0 0 200 110" class="w-24 shrink-0" role="img" :aria-label="ctrans(':score out of 100', { score: data.score })">
                 <path v-for="band in gaugeBands" :key="band.from" :d="gaugeArc(band.from, band.to)" :stroke="band.color" stroke-width="22" fill="none" />
-                <line x1="100" y1="100" :x2="needleTip.x" :y2="needleTip.y" stroke="#1f2937" stroke-width="5" stroke-linecap="round" />
-                <circle cx="100" cy="100" r="7" fill="#1f2937" />
-                <circle :cx="marker.x" :cy="marker.y" r="9" fill="#fff" stroke="#1f2937" stroke-width="4" />
+                <line x1="100" y1="100" :x2="needleTip.x" :y2="needleTip.y" stroke="#1f2937" stroke-width="5" stroke-linecap="round" class="night:stroke-[var(--tone-ink)]" />
+                <circle cx="100" cy="100" r="7" fill="#1f2937" class="night:fill-[var(--tone-ink)]" />
+                <circle :cx="marker.x" :cy="marker.y" r="9" fill="#fff" stroke="#1f2937" stroke-width="4" class="night:fill-[var(--tone-canvas)] night:stroke-[var(--tone-ink)]" />
             </svg>
             <div class="min-w-0">
                 <div class="flex items-baseline gap-1">

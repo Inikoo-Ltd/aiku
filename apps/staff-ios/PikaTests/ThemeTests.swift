@@ -57,7 +57,7 @@ struct ThemeTests {
 
         let store = ThemeStore(defaults: defaults)
         #expect(store.theme == .deepSea)
-        #expect(store.mode == .light)
+        #expect(store.mode == .system)
 
         store.theme = .ukAw
         store.mode = .dark

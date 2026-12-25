@@ -13,6 +13,7 @@ import ScreenWarning from "@/Components/Utils/ScreenWarning.vue"
 import { watercolourBackground } from "@/Composables/useWatercolourBackground"
 import { Head } from "@inertiajs/vue3"
 import AuthQuote from "@/Components/Auth/AuthQuote.vue"
+import { useLightOnly } from "@/Composables/useAppearance"
 
 provide('layout', useLayoutStore())
 
@@ -24,6 +25,8 @@ const layout = useLayoutStore()
 const publicSiteUrl = typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname.replace(/^app\./, '')}` : '/'
 
 const background = watercolourBackground()
+
+useLightOnly()
 </script>
 
 <template>

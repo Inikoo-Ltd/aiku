@@ -124,6 +124,20 @@ class EditProfileSettings
                         "label"  => __("Appearance"),
                         "icon"   => "fal fa-paint-brush",
                         "fields" => [
+                            "appearance" => [
+                                "type"        => "radio",
+                                "mode"        => "card",
+                                "columns"     => 3,
+                                "valueProp"   => "value",
+                                "label"       => __("Light or dark"),
+                                "information" => __("Same as my device follows the light or dark setting of your computer or phone"),
+                                "value"       => Arr::get($user->settings, 'appearance') ?? 'system',
+                                "options"     => [
+                                    ['value' => 'system', 'title' => __('Same as my device')],
+                                    ['value' => 'light', 'title' => __('Light')],
+                                    ['value' => 'dark', 'title' => __('Dark')],
+                                ],
+                            ],
                             "app_theme" => [
                                 "type"  => "app_theme",
                                 "label" => __("Theme color"),

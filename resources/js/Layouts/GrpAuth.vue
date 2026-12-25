@@ -16,6 +16,7 @@ import AuthMascotFooter from "@/Components/Auth/AuthMascotFooter.vue"
 import AuthQuote from "@/Components/Auth/AuthQuote.vue"
 import { resetAppTitleSuffix, useAppTitleSuffix } from "@/Composables/useAppTitle"
 import { isChristmasSeason } from "@/Composables/useSeason"
+import { useLightOnly } from "@/Composables/useAppearance"
 import Snowfall from "@/Components/Seasonal/Snowfall.vue"
 import SantaHat from "@/Components/Seasonal/SantaHat.vue"
 
@@ -33,6 +34,8 @@ const layout = useLayoutStore()
 const publicSiteUrl = typeof window !== 'undefined' ? `${window.location.protocol}//${window.location.hostname.replace(/^app\./, '')}` : '/'
 
 const background = watercolourBackground()
+
+useLightOnly()
 
 const isChristmas = isChristmasSeason()
 

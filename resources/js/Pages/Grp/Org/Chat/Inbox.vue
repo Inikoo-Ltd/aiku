@@ -4153,7 +4153,7 @@ onUnmounted(() => {
                         :class="isStatusOn(capsule.key)
                             ? 'bg-white shadow-sm font-semibold border-transparent'
                             : 'border-gray-200 text-gray-500 hover:text-gray-700'"
-                        :style="isStatusOn(capsule.key) ? { color: 'var(--theme-color-4)', borderColor: 'var(--theme-color-4)' } : {}"
+                        :style="isStatusOn(capsule.key) ? { color: 'var(--theme-color-4-ink, var(--theme-color-4))', borderColor: 'var(--theme-color-4-ink, var(--theme-color-4))' } : {}"
                         @click="toggleStatus(capsule.key)">
                         {{ capsule.label }}
                         <span v-if="capsule.count"

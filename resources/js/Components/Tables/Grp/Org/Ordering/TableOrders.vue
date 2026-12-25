@@ -456,7 +456,7 @@ const setNewMarkerDate = (newVal: Date) => {
                         ? ctrans(':done of :total picked lines packed', { done: order.warehouse_progress.lines_handled, total: order.warehouse_progress.lines })
                         : ctrans(':done of :total lines dealt with by the picker', { done: order.warehouse_progress.lines_handled, total: order.warehouse_progress.lines })"
                     class="flex items-center gap-1.5 whitespace-nowrap tabular-nums text-gray-600">
-                    <div class="h-1.5 w-16 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700">
+                    <div class="h-1.5 w-16 overflow-hidden rounded-full bg-gray-200">
                         <div class="h-full rounded-full transition-all"
                             :class="progressPercentage(order) === 100 ? 'bg-green-500' : 'bg-green-400'"
                             :style="{ width: progressPercentage(order) + '%' }" />

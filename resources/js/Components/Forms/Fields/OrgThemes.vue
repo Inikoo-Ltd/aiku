@@ -107,7 +107,7 @@ const onChangeColour = (organisationId: number, picked: ColorValue) => {
             >
                 <span
                     aria-hidden="true"
-                    :class="isEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-50'"
+                    :class="isEnabled ? 'translate-x-6 bg-white' : 'translate-x-0 bg-gray-50 night:bg-gray-400'"
                     class="pointer-events-none h-full w-1/2 transform rounded-full shadow-lg ring-0 transition"
                 />
             </Switch>
@@ -135,7 +135,7 @@ const onChangeColour = (organisationId: number, picked: ColorValue) => {
                         <div
                             class="h-9 w-16 flex items-center justify-center rounded ring-1 ring-gray-300 hover:ring-2 hover:ring-gray-500 cursor-pointer text-[11px] font-semibold"
                             :style="{
-                                backgroundColor: navigationTheme(organisation.id)?.[0] ?? '#f3f4f6',
+                                backgroundColor: navigationTheme(organisation.id)?.[0] ?? 'var(--tone-fill, #f3f4f6)',
                                 color: navigationTheme(organisation.id)?.[1] ?? '#9ca3af',
                             }"
                         >

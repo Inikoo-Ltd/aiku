@@ -445,6 +445,6 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
 
 <style scoped>
 .spreadsheet-preview :deep(table) { border-collapse: collapse; }
-.spreadsheet-preview :deep(td) { border: 1px solid rgb(229 231 235); padding: 0.25rem 0.5rem; white-space: nowrap; color: rgb(31 41 55); }
-.spreadsheet-preview :deep(tr:first-child td) { background: rgb(249 250 251); font-weight: 600; }
+.spreadsheet-preview :deep(td) { border: 1px solid var(--tone-line, rgb(229 231 235)); padding: 0.25rem 0.5rem; white-space: nowrap; color: theme('textColor.gray.800'); }
+.spreadsheet-preview :deep(tr:first-child td) { background: var(--tone-subtle, rgb(249 250 251)); font-weight: 600; }
 </style>

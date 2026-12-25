@@ -193,7 +193,7 @@ const hasDateFilter = computed(() => /between(%5B|\[)/.test(usePage().url))
         <h2 class="text-lg font-semibold">{{ stageLabels[currentTab] }}</h2>
         <span class="text-sm text-gray-500">{{ stageDescriptions[currentTab] }}</span>
     </div>
-    <div v-if="backlog_filters" class="mx-4 mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm dark:border-gray-700 dark:bg-gray-900">
+    <div v-if="backlog_filters" class="mx-4 mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm">
         <div v-for="group in filterGroups" :key="group.key" class="flex flex-wrap items-center gap-1.5">
             <span class="mr-1 text-xs font-medium uppercase tracking-wide text-gray-400">{{ group.label }}</span>
             <button

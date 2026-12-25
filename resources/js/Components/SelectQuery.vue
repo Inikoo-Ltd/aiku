@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
+import { isDark } from "@/Composables/isDark"
 import Multiselect from "@vueform/multiselect"
 import "@vueform/multiselect/themes/default.css"
 import { ref, onMounted, onUnmounted, inject, computed } from "vue"
@@ -323,7 +325,7 @@ defineExpose({
 
 :deep(.multiselect-option.is-pointed) {
   background-color: v-bind("layout?.app?.theme[4] + '15'") !important;
-  color: v-bind("`color-mix(in srgb, ${layout?.app?.theme[4]} 50%, black)`") !important;
+  color: v-bind("`color-mix(in srgb, ${themeInk(layout?.app?.theme[4])} 50%, ${isDark ? 'white' : 'black'})`") !important;
 }
 
 :deep(.multiselect-option.is-disabled) {

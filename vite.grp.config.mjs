@@ -8,10 +8,13 @@ import { defineConfig, loadEnv } from "vite";
 import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
-import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, FA_COMMONJS_OPTIONS, langFilter, serverPlainStrings, startUpVendorChunks, mediapipeVisionWasm, rtlStylesheetTwins } from "./vite.app-plugins.mjs";
+import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, FA_COMMONJS_OPTIONS, langFilter, serverPlainStrings, startUpVendorChunks, mediapipeVisionWasm, rtlStylesheetTwins, nightStylesheetTwins } from "./vite.app-plugins.mjs";
 import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import { createRequire } from "node:module";
+import tailwindcss from "tailwindcss";
+import tailwindcssNesting from "tailwindcss/nesting";
+import autoprefixer from "autoprefixer";
 
 /* A plain import would be inlined by the esbuild pass vite runs over this config, breaking
  * the helper's own require calls. */
@@ -51,7 +54,8 @@ export default ({ mode }) => {
         englishOverridesOnly(),
         faPerIconImports(),
         mediapipeVisionWasm(),
-        rtlStylesheetTwins()
+        rtlStylesheetTwins(),
+        nightStylesheetTwins()
       ],
       resolve: {
         alias: {
@@ -96,6 +100,13 @@ export default ({ mode }) => {
         }
       },
       css  : {
+        postcss: {
+          plugins: [
+            tailwindcssNesting,
+            tailwindcss({ config: "tailwind.grp.config.js" }),
+            autoprefixer
+          ]
+        },
         preprocessorOptions: {
           scss: {
             silenceDeprecations: ["legacy-js-api"]

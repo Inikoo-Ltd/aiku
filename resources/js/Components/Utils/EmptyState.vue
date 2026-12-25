@@ -32,7 +32,7 @@ const isLoading = ref(false)
 
 <template>
     <div class="text-center border-gray-200 p-14">
-        <h3 v-if="data?.title" class="text-lg font-light text-[#4b525b] tracking-wide pb-2">{{ data?.title || ctrans("No records found") }}</h3>
+        <h3 v-if="data?.title" class="text-lg font-light text-[#4b525b] night:text-gray-600 tracking-wide pb-2">{{ data?.title || ctrans("No records found") }}</h3>
         <p v-if="data?.description" class="text-sm text-gray-500 inline-block">{{ data?.description }}</p>
 
         <!-- <div v-html="box" /> -->

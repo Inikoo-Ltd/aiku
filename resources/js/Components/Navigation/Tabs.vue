@@ -8,6 +8,8 @@
     TODO: Icon loading is unlimited if change tabs is failed
 -->
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
+import { isDark } from "@/Composables/isDark"
 import { inject, nextTick, onMounted, ref, watch } from "vue"
 import { FontAwesomeIcon, FontAwesomeLayers } from "@fortawesome/vue-fontawesome"
 import { faClock as falClock, faPencil as falPencil, faCoins as falCoins } from "@fal"
@@ -443,15 +445,15 @@ const placeMobileTabOptions = () => {
 .tabNavigation {
 	@apply transition-all duration-75;
 	border-bottom: v-bind("`2px solid transparent`");
-	color: v-bind("`${layoutStore.app.theme[0]}99`");
+	color: v-bind("isDark ? 'var(--tone-ink-soft)' : `${layoutStore.app.theme[0]}99`");
 
 	& > :not(.tabIconKeepsColour) {
 		filter: saturate(0);
 	}
 
 	&:hover {
-		border-bottom: v-bind("`2px solid ${layoutStore.app.theme[0]}AA`");
-		color: v-bind("`${layoutStore.app.theme[0]}AA`");
+		border-bottom: v-bind("`2px solid ${themeInk(layoutStore.app.theme[0])}AA`");
+		color: v-bind("isDark ? 'var(--tone-ink)' : `${layoutStore.app.theme[0]}AA`");
 
 		& > :not(.tabIconKeepsColour) {
 			filter: saturate(0.85);
@@ -460,7 +462,7 @@ const placeMobileTabOptions = () => {
 }
 
 .tabNavigationActive {
-	border-bottom: v-bind("`2px solid ${layoutStore.app.theme[0]}`");
-	color: v-bind("layoutStore.app.theme[0]");
+	border-bottom: v-bind("`2px solid ${themeInk(layoutStore.app.theme[0])}`");
+	color: v-bind("themeInk(layoutStore.app.theme[0], 7)");
 }
 </style>

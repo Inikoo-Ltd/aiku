@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { computed, inject, ref } from "vue";
 import { useFormatTime } from "@/Composables/useFormatTime";
 import CustomerShowcaseStats from "@/Components/Showcases/Grp/CustomerShowcaseStats.vue";
@@ -457,7 +458,7 @@ const isModalBalanceIncrease = ref(false)
           <div
             class="pl-2 leading-none text-lg"
             :style="{
-							borderLeft: `4px solid ${layout.app.theme[0]}`,
+							borderLeft: `4px solid ${themeInk(layout.app.theme[0])}`,
 						}">
             <div class="block text-lg font-semibold">{{ ctrans("Current Bill") }}</div>
             <div class="text-sm flex items-center gap-x-1">

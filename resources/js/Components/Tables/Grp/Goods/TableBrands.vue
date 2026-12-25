@@ -43,7 +43,7 @@ defineProps<{
             <div class="flex gap-2 justify-end">
                 <Link
                     :href="route('grp.trade_units.brands.edit', brand.slug)"
-                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    class="text-gray-400 hover:text-gray-600"
                 >
                     <FontAwesomeIcon :icon="faPencil" fixed-width aria-hidden="true" />
                 </Link>

@@ -1,4 +1,10 @@
 {
+    "Light or dark": "Sáng hoặc tối",
+    "Same as my device": "Giống thiết bị của tôi",
+    "Light": "Sáng",
+    "Dark": "Tối",
+    "Same as my device follows the light or dark setting of your computer or phone": "“Giống thiết bị của tôi” làm theo cài đặt sáng hoặc tối trên máy tính hoặc điện thoại của bạn",
+    "The view could not be changed": "Không thể thay đổi giao diện",
     "Every note is deleted for good. Type DELETE to go on.": "Mọi ghi chú sẽ bị xóa vĩnh viễn. Nhập DELETE để tiếp tục.",
     "Change any passwords you kept in your notes, because a thief may have read them.": "Đổi mọi mật khẩu bạn đã lưu trong ghi chú, vì kẻ trộm có thể đã đọc chúng.",
     "Secret": "Bí mật",

@@ -377,7 +377,7 @@ const prepare = () => {
                                         :fill="segment.slice.fill"
                                         stroke="white"
                                         stroke-width="2"
-                                        class="transition-opacity hover:opacity-75"
+                                        class="night:stroke-[var(--tone-canvas)] transition-opacity hover:opacity-75"
                                         :class="{ 'cursor-pointer': segment.slice.href }"
                                         @click="segment.slice.href && router.visit(segment.slice.href)"
                                     />

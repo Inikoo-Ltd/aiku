@@ -24,7 +24,7 @@
     }
 
     html.verba-phone #topbar_grp :is(.border-b, .border-gray-300) {
-        border-color: #e5e7eb;
+        border-color: var(--tone-line, #e5e7eb);
     }
 
     html.verba-phone .verba-brand {
@@ -50,7 +50,7 @@
         width: 40px;
         min-height: 43px;
         padding: 0;
-        color: #6b7280;
+        color: var(--tone-ink-soft, #6b7280);
         justify-content: center;
     }
 
@@ -160,14 +160,14 @@
         min-height: 42px;
         justify-content: center;
         padding-inline: 0.25rem;
-        color: #6b7280;
+        color: var(--tone-ink-soft, #6b7280);
         box-shadow: none;
         background: transparent;
         border-radius: 0.5rem;
     }
 
     html.verba-phone .verba-topright button:active {
-        background: #e5e7eb;
+        background: var(--tone-fill-strong, #e5e7eb);
     }
 
     html.verba-phone .verba-topright button > svg {
@@ -232,7 +232,7 @@
         height: 50px;
         padding: 0.25rem 0;
         position: relative;
-        border-color: #e5e7eb;
+        border-color: var(--tone-line, #e5e7eb);
         border-radius: 0.75rem;
     }
 
@@ -584,4 +584,8 @@
     html.verba-phone.verba-nav-shown:has(.desk-palette) body {
         background: var(--vx-sidebar, #3f0e40);
     }
+}
+
+html.dark .verba-brand span {
+    color: var(--tone-ink);
 }

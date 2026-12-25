@@ -1,4 +1,6 @@
 <script setup lang='ts'>
+import { themeInk } from "@/Composables/useNavigationTheme"
+import { isDark } from "@/Composables/isDark"
 import { inject, computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { useTruncate } from '@/Composables/useTruncate'
@@ -406,12 +408,12 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                             item.slug == layout.currentParams?.organisation
                                 ? {
                                     backgroundColor: `color-mix(in srgb, ${themeColor} 40%, transparent)`,
-                                    color: `color-mix(in srgb, ${themeColor} 80%, black)`,
+                                    color: `color-mix(in srgb, ${themeInk(themeColor)} 80%, ${isDark ? 'white' : 'black'})`,
                                 }
                                 : hoveredOrgSlug === item.slug && hasShopsOrFulfilments(item)
                                     ? {
                                         backgroundColor: `color-mix(in srgb, ${themeColor} 15%, transparent)`,
-                                        color: `color-mix(in srgb, ${themeColor} 80%, black)`,
+                                        color: `color-mix(in srgb, ${themeInk(themeColor)} 80%, ${isDark ? 'white' : 'black'})`,
                                     }
                                     : {},
                             { borderLeft: `5px solid ${getOrganisationColour(item.slug) ?? 'transparent'}` }
@@ -433,7 +435,7 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                         v-if="hasShopsOrFulfilments(item)"
                         icon="fal fa-chevron-right"
                         class="text-xs flex-shrink-0 transition-colors"
-                        :style="hoveredOrgSlug === item.slug && item.slug != layout.currentParams?.organisation ? { color: themeColor } : {}"
+                        :style="hoveredOrgSlug === item.slug && item.slug != layout.currentParams?.organisation ? { color: themeInk(themeColor) } : {}"
                         :class="item.slug == layout.currentParams?.organisation ? 'opacity-70' : hoveredOrgSlug === item.slug ? '' : 'text-gray-400'"
                         fixed-width aria-hidden="true"
                     />
@@ -491,7 +493,7 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                         ]"
                         :style="shop.slug === layout.organisationsState?.[hoveredOrgSlug]?.currentShop && layout.organisationsState?.[hoveredOrgSlug]?.currentType === 'shop' ? {
                             backgroundColor: `color-mix(in srgb, ${themeColor} 20%, transparent)`,
-                            color: `color-mix(in srgb, ${themeColor} 80%, black)`,
+                            color: `color-mix(in srgb, ${themeInk(themeColor)} 80%, ${isDark ? 'white' : 'black'})`,
                         } : {}"
                     >
                         <div class="flex flex-col">
@@ -520,7 +522,7 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                         ]"
                         :style="fulfilment.slug === layout.organisationsState?.[hoveredOrgSlug]?.currentFulfilment && layout.organisationsState?.[hoveredOrgSlug]?.currentType === 'fulfilment' ? {
                             backgroundColor: `color-mix(in srgb, ${themeColor} 20%, transparent)`,
-                            color: `color-mix(in srgb, ${themeColor} 80%, black)`,
+                            color: `color-mix(in srgb, ${themeInk(themeColor)} 80%, ${isDark ? 'white' : 'black'})`,
                         } : {}"
                     >
                         <div class="font-semibold">{{ fulfilment.label }}</div>
@@ -546,7 +548,7 @@ const navigateToSubOrg = (sub: typeof sortedShowareList.value[number], typeSub: 
                         ]"
                         :style="warehouse.slug === layout.organisationsState?.[hoveredOrgSlug]?.currentWarehouse ? {
                             backgroundColor: `color-mix(in srgb, ${themeColor} 20%, transparent)`,
-                            color: `color-mix(in srgb, ${themeColor} 80%, black)`,
+                            color: `color-mix(in srgb, ${themeInk(themeColor)} 80%, ${isDark ? 'white' : 'black'})`,
                         } : {}"
                     >
                         <div class="font-semibold">{{ warehouse.label }}</div>

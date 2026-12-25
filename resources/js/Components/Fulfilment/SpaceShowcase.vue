@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { Link } from '@inertiajs/vue3'
@@ -29,7 +30,7 @@ const layout = inject('layout', layoutStructure)
 <template>
     <div class="px-6">
         <div class="max-w-xl mt-6 grid grid-cols-1 gap-x-6 gap-y-8 xl:gap-x-8 h-fit ">
-            <div class="w-full overflow-hidden rounded-xl" :style="{ border: `2px solid ${layout.app?.theme?.[0]}88`}">
+            <div class="w-full overflow-hidden rounded-xl" :style="{ border: `2px solid ${themeInk(layout.app?.theme?.[0])}88`}">
                 <div class=" flex flex-col justify-center gap-x-4 border-b border-gray-900/5 bg-gray-50 p-6">
                     <div class="font-bold">
                         {{ data.reference }}

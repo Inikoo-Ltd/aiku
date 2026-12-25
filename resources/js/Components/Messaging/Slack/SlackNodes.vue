@@ -23,9 +23,9 @@ const inherited = computed(() => ({ channelLinks: props.channelLinks, tone: prop
 
 const TONES = {
     desk: {
-        link: "break-all text-[#1264a3] hover:underline",
-        reference: "whitespace-nowrap text-[#1264a3] hover:underline",
-        person: "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]",
+        link: "break-all text-[#1264a3] night:text-[#62a9e6] hover:underline",
+        reference: "whitespace-nowrap text-[#1264a3] night:text-[#62a9e6] hover:underline",
+        person: "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3] night:text-[#62a9e6]",
         code: "rounded border border-gray-200 bg-gray-50 px-1 font-mono text-[0.85em] text-red-700",
         pre: "border border-gray-200 bg-gray-50 text-gray-800",
         quote: "border-gray-300 text-gray-700",
@@ -107,7 +107,7 @@ const isHexColour = (colour: unknown) => typeof colour === "string" && /^#[0-9a-
             v-else-if="node.type === 'channel' && channelLinks?.[node.id]"
             :href="route('grp.chat.staff.slack.show', channelLinks[node.id])"
             preserve-state
-            class="rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3] hover:underline">#{{ node.name ?? ctrans("unknown") }}</Link>
+            class="rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3] night:text-[#62a9e6] hover:underline">#{{ node.name ?? ctrans("unknown") }}</Link>
         <span v-else-if="node.type === 'channel'" class="rounded bg-gray-100 px-0.5 font-medium text-gray-600">#{{ node.name ?? (node.is_private ? ctrans("private channel") : ctrans("unknown")) }}</span>
         <span v-else-if="node.type === 'group'" class="rounded bg-gray-100 px-0.5 font-medium text-gray-700">{{ node.label ?? "@" + ctrans("group") }}</span>
         <span v-else-if="node.type === 'broadcast'" class="rounded bg-amber-100 px-0.5 font-medium text-amber-800">@{{ node.range }}</span>

@@ -2,6 +2,7 @@
 import codemirrorPkg from 'vue-codemirror'
 import { json } from "@codemirror/lang-json"
 import { computed } from 'vue'
+import { isDark } from '@/Composables/isDark'
 
 const props = defineProps<{
   form?: Record<string, any>
@@ -37,7 +38,7 @@ const codeValue = computed({
         :style="{
           height: '500px',
           textOverflow: 'ellipsis',
-          border: '1px solid #ddd'
+          border: `1px solid ${isDark ? 'var(--tone-line)' : '#ddd'}`
         }"
         :autofocus="true"
         :indent-with-tab="true"

@@ -157,7 +157,7 @@ const trendBars = computed(() => {
         <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div v-for="(kpi, idxKpi) in kpis" :key="idxKpi" class="flex items-start gap-4 rounded-md border border-gray-200 bg-white p-4">
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md"
-                    :style="{ backgroundColor: `color-mix(in srgb, ${kpi.color} 12%, white)`, color: kpi.color }">
+                    :style="{ backgroundColor: `color-mix(in srgb, ${kpi.color} 12%, var(--tone-canvas, white))`, color: kpi.color }">
                     <FontAwesomeIcon :icon="kpi.icon" fixed-width aria-hidden="true" />
                 </div>
                 <div class="min-w-0">
