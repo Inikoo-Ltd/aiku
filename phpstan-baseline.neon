@@ -391,12 +391,6 @@ parameters:
 			path: app/Actions/CRM/Customer/HydrateCustomersClv.php
 
 		-
-			message: '#^Anonymous function has an unused use \$bar\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/CRM/Customer/Hydrators/CustomerHydrateAddressCoordinates.php
-
-		-
 			message: '#^Variable \$firstName on left side of \?\? always exists and is not nullable\.$#'
 			identifier: nullCoalesce.variable
 			count: 2
@@ -1717,12 +1711,6 @@ parameters:
 			path: app/Actions/Helpers/GoogleDrive/UploadFileGoogleDrive.php
 
 		-
-			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
-			identifier: larastan.noEnvCallsOutsideOfConfig
-			count: 2
-			path: app/Actions/Helpers/Imap/ImapResearch.php
-
-		-
 			message: '#^Method App\\Actions\\Helpers\\Snapshot\\ApplyWebsiteMenuSnapshot\:\:handle\(\) invoked with 2 parameters, 1 required\.$#'
 			identifier: arguments.count
 			count: 2
@@ -2467,34 +2455,10 @@ parameters:
 			path: app/Actions/UI/Dashboards/ShowGroupDashboard.php
 
 		-
-			message: '#^Event class App\\Events\\BroadcastUserNotification constructor invoked with 3 parameters in App\\Events\\BroadcastUserNotification\:\:dispatch\(\), 4 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: app/Actions/UI/SendNotification.php
-
-		-
 			message: '#^Anonymous function has an unused use \$parent\.$#'
 			identifier: closure.unusedUse
 			count: 1
 			path: app/Actions/Web/Announcement/UI/IndexAnnouncements.php
-
-		-
-			message: '#^Call to static method all\(\) on an unknown class App\\Models\\Portfolio\\PortfolioWebsite\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Banner/FetchBannerAnalytics.php
-
-		-
-			message: '#^Call to static method run\(\) on an unknown class App\\Actions\\Google\\Analytics\\GetAnalytics\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Banner/FetchBannerAnalytics.php
-
-		-
-			message: '#^Call to static method where\(\) on an unknown class App\\Models\\Portfolio\\Banner\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Actions/Web/Banner/FetchBannerAnalytics.php
 
 		-
 			message: '#^Anonymous function has an unused use \$parent\.$#'
