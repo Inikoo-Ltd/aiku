@@ -176,7 +176,7 @@ return [
             'groups', 'organisations', 'shops', 'warehouses', 'warehouse_areas', 'countries', 'country_*', 'currencies', 'currency_exchanges',
             'languages', 'timezones', 'tax_categories', 'tags', 'model_has_tags', 'translation_*',
             'products', 'product_*', 'assets', 'asset_*', 'historic_asset*', 'variants', 'variant_*', 'bundles', 'bundle_items', 'services', 'charges', 'charge_stats', 'rentals',
-            'collections', 'collection_*', 'model_has_collections', 'brands', 'brand_*', 'model_has_brands', 'new_products', 'catalogue_*',
+            'collections', 'collection_*', 'model_has_collections', 'brands', 'brand_*', 'model_has_brands', 'catalogue_*',
             'master_*', 'model_has_master_collections',
             'trade_units', 'trade_unit*', 'model_has_trade_units', 'ingredients', 'tariff_codes', 'barcodes', 'model_has_barcodes',
             'stocks', 'stock_families', 'stock_family_*', 'stock_stats', 'stock_time_series*', 'stock_has_supplier_products',
@@ -207,7 +207,7 @@ return [
         'customers' => [
             'customers', 'customer_*', 'won_back_customer*', 'web_users', 'web_user_logins', 'web_user_requests', 'web_user_has_dispatched_emails',
             'addresses', 'model_has_addresses', 'model_has_fixed_addresses', 'email_addresses', 'prospects', 'prospect_has_dispatched_emails', 'appointment_types', 'appointment_type_user', 'appointment_type_dates', 'appointments', 'appointment_blocks',
-            'product_has_exclusive_customers', 'product_last_seens', 'fulfilment_customers', 'ai_order_emails', 'luna_clients', 'subscriptions', 'subscription_events', 'preferred_shippings', 'tax_numbers',
+            'product_has_exclusive_customers', 'product_last_seens', 'fulfilment_customers', 'ai_order_emails', 'subscriptions', 'subscription_events', 'preferred_shippings', 'tax_numbers',
         ],
 
         /*
@@ -221,7 +221,7 @@ return [
         'warehouse' => [
             'addresses', 'model_has_addresses', 'model_has_fixed_addresses',
             'locations', 'location_*', 'org_stock_movements*', 'org_stock_movement_batches', 'org_stock_histories*', 'org_stock_audit*',
-            'organisation_stock_histor*', 'group_stock_histories', 'lost_and_found_stocks', 'stock_transfers', 'debug_stock_updates', 'stock_value_findings',
+            'organisation_stock_histor*', 'group_stock_histories', 'lost_and_found_stocks', 'debug_stock_updates', 'stock_value_findings',
             'pickings', 'picking_*', 'packings', 'packing_benches', 'picked_bay*', 'trolleys', 'sowings', 'shipments', 'model_has_shipments',
             'shippers', 'shipping_*', 'fulfilments', 'fulfilment_*', 'pallet*', 'stored_item*', 'spaces',
             'recurring_bill*', 'model_has_recurring_bills', 'rental_agreement*', 'batch_codes', 'serial_references', 'scanner_ips',
@@ -274,7 +274,7 @@ return [
             'users', 'user_*', 'admins', 'roles', 'role_*', 'permissions', 'model_has_permissions', 'model_has_roles', 'job_position_role',
             'audits', 'failed_jobs', 'job_exceptions', 'job_statistics', 'queue_statistics', 'queries', 'query_has_models', 'scheduled_task_logs',
             'deployments', 'app_deployments', 'ci_runs', 'ci_metric_snapshots', 'committers', 'servers', 'server_metric*', 'disaster_recovery_rehearsals', 'debug_webhooks', 'payment_gateway_logs',
-            'fetch*', 'chunks', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
+            'fetch*', 'uploads', 'upload_records', 'mcp_*', 'ai_usages', 'notifications', 'retina_api_requests', 'aiku_*',
             'staff_conversations', 'staff_conversation_participants', 'staff_conversation_events', 'staff_app_devices', 'staff_team_referendums', 'staff_team_referendum_options', 'staff_calls', 'staff_call_participants', 'staff_call_invites', 'staff_meetings', 'staff_help_grants', 'verba_questions', 'verba_agents', 'staff_alerts', 'e_invoice_api_calls', 'mobile_offline_*',
             'model_has_attachments', 'external_subscriber_*', 'web_vital_samples', 'rail_usage', 'ui_usage', 'ui_usage_hours', 'aura_button_usage', 'verba_join_usage', 'restricted_country_region_logs', 'subscription_events',
         ],
