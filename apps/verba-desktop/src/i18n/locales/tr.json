@@ -1443,5 +1443,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Bazı notlar henüz kaydedilmedi. Kaydedilmelerini bekleyin ya da yazdıklarınızı kopyalayın, sonra tekrar deneyin.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Bu not parola cümleniz olmadan açılacak ve aiku onu okuyabilecek.",
     "Unhide": "Göster",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "aiku şimdiye kadar bu notu okuyabiliyordu. İçinde bir parola varsa notu gizledikten sonra o parolayı değiştirin."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "aiku şimdiye kadar bu notu okuyabiliyordu. İçinde bir parola varsa notu gizledikten sonra o parolayı değiştirin.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun."
 }

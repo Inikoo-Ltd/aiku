@@ -36,10 +36,6 @@ struct VerbaNotesView: View {
             Task { await store.start(userID: userID) }
         }
         .onDisappear { store.leave() }
-        .alert(L10n.text("Open the Hidden folder with Face ID or your device code next time?"), isPresented: Binding(get: { store.offersToKeep && scenePhase == .active }, set: { _ in })) {
-            Button(L10n.text("Yes")) { store.keepOnDevice() }
-            Button(L10n.text("Not now"), role: .cancel) { store.declineToKeep() }
-        }
     }
 
     private var needsFolder: Bool {
@@ -67,7 +63,7 @@ struct VerbaNotesView: View {
             if store.isInHidden, store.isUnlocked, store.screen == .list {
                 Menu {
                     Button(L10n.text("Lock now"), systemImage: "lock") { store.lock() }
-                    Button(L10n.text("Change passphrase"), systemImage: "key") { store.changePassphraseFromMenu() }
+                    Button(L10n.text(store.hasOnlyThisPhone ? "Save my 7 words" : "Change passphrase"), systemImage: "key") { Task { await store.changePassphraseFromMenu() } }
                     Button(L10n.text("Reset my notes key"), systemImage: "arrow.triangle.2.circlepath") { Task { await store.resetFromMenu() } }
                     Button(L10n.text("Start over"), systemImage: "trash", role: .destructive) { store.askStartOver() }
                 } label: {
@@ -266,48 +262,58 @@ struct VerbaNotesLocked: View {
         if store.canUseDeviceUnlock, !usesSecret {
             VerbaNotesTitle("Hidden")
             VerbaPrimaryButton(title: "Unlock", systemImage: "faceid") { Task { await store.unlockWithDevice() } }
-            VerbaSecondaryButton(title: "Use the passphrase") { usesSecret = true }
+            if !store.hasOnlyThisPhone {
+                VerbaSecondaryButton(title: "Use the passphrase") { usesSecret = true }
+            }
         } else {
+            VerbaNotesBody("Did you set up Hidden on your phone? Open it there and tap Save my 7 words.")
             VerbaNotesUnlockFields(button: "Unlock") { secret in
                 Task { await store.unlock(with: secret) }
             }
         }
-        Button(L10n.text("I lost both")) { store.askStartOver() }
-            .font(.system(size: 14))
-            .foregroundStyle(VerbaColor.muted)
-            .frame(minHeight: 44)
+        if !store.hasOnlyThisPhone {
+            Button(L10n.text("I lost both")) { store.askStartOver() }
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(minHeight: 44)
+        }
     }
 }
 
 struct VerbaNotesChoose: View {
-    @State private var words = VerbaPassphrase.sevenWords()
     @State private var typed = ""
     private var store: VerbaNotesStore { VerbaNotesStore.shared }
+    private var isBackup: Bool { store.isBackup }
 
     var body: some View {
-        VerbaNotesTitle("Your notes passphrase")
-        if store.purpose == .change {
+        VerbaNotesTitle(isBackup ? "Save my 7 words" : "Your notes passphrase")
+        if store.purpose == .change, !store.hasOnlyThisPhone {
             VerbaNotesBody("If somebody else may know your passphrase, use Reset my notes key instead.")
         }
-        VerbaNotesBody("You need it on every new device. aiku cannot reset it.")
-        Text(verbatim: words)
+        VerbaNotesBody(isBackup ? "With these words you can open Hidden on another device. Keep them somewhere safe." : "You need it on every new device. aiku cannot reset it.")
+        Text(verbatim: store.words)
             .font(.system(size: 20, weight: .semibold, design: .monospaced))
             .foregroundStyle(VerbaColor.text)
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 8))
-        VerbaSecondaryButton(title: "New words", systemImage: "arrow.clockwise") {
-            words = VerbaPassphrase.sevenWords()
-            typed = ""
+        if isBackup {
+            VerbaSecondaryButton(title: "Copy", systemImage: "doc.on.doc") { VerbaNotesClipboard.copy(store.words) }
+            VerbaPrimaryButton(title: "I have saved them") { Task { await store.saveWords() } }
+        } else {
+            VerbaSecondaryButton(title: "New words", systemImage: "arrow.clockwise") {
+                store.makeNewWords()
+                typed = ""
+            }
+            VerbaNotesSecretField(title: "Type it once more", value: $typed, contentType: .newPassword)
+                .onSubmit(submit)
+            VerbaPrimaryButton(title: "Continue", action: submit)
         }
-        VerbaNotesSecretField(title: "Type it once more", value: $typed, contentType: .newPassword)
-            .onSubmit(submit)
-        VerbaPrimaryButton(title: "Continue", action: submit)
     }
 
     private func submit() {
         if !typed.isEmpty {
-            Task { await store.choose(words, typed: typed) }
+            Task { await store.choose(typed: typed) }
         }
     }
 }

@@ -1443,5 +1443,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Sommige notities zijn nog niet opgeslagen. Laat ze opslaan of kopieer wat u hebt getypt en probeer het opnieuw.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Deze notitie gaat open zonder uw wachtwoordzin en aiku kan haar dan lezen.",
     "Unhide": "Weer tonen",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’."
 }

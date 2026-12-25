@@ -1423,5 +1423,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "まだ保存されていないメモがあります。保存を待つか、入力した内容をコピーしてから、もう一度お試しください。",
     "This note will open without your passphrase, and aiku will be able to read it.": "このメモはパスフレーズなしで開くようになり、aiku が読めるようになります。",
     "Unhide": "再表示",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "これまで aiku はこのメモを読むことができました。パスワードが含まれている場合は、メモを非表示にしたあとで変更してください。"
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "これまで aiku はこのメモを読むことができました。パスワードが含まれている場合は、メモを非表示にしたあとで変更してください。",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "スマートフォンで「非表示」を設定しましたか？そちらで開いて「7つの単語を保存」をタップしてください。"
 }

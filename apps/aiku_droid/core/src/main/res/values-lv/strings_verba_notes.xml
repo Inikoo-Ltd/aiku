@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Līdz šim aiku varēja lasīt šo piezīmi. Ja tajā ir parole, nomainiet to pēc piezīmes paslēpšanas.</string>
     <string name="notes_unhide_warning">Šī piezīme atvērsies bez jūsu paroles frāzes, un aiku varēs to lasīt.</string>
     <string name="notes_not_moved">Neizdevās. Mēģiniet vēlreiz.</string>
+    <string name="notes_save_words">Saglabāt manus 7 vārdus</string>
+    <string name="notes_save_words_hint">Ar šiem vārdiem varat atvērt “Paslēpts” citā ierīcē. Glabājiet tos drošā vietā.</string>
+    <string name="notes_words_saved">Vārdi ir saglabāti</string>
+    <string name="notes_only_here">Šīs piezīmes var atvērt tikai šis tālrunis. Ja to pazaudēsiet, izdzēsīsiet tā saturu, noņemsiet tā ekrāna bloķēšanu vai izdzēsīsiet Verba, neviens tās nevarēs atgūt. Uz jaunu tālruni tās netiek pārnestas.</string>
+    <string name="notes_words_on_phone">Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”.</string>
 </resources>

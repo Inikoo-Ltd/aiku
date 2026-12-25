@@ -1463,5 +1463,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Há notas que ainda não foram guardadas. Deixe-as guardar ou copie o que escreveu e tente novamente.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Esta nota abrirá sem a sua frase-passe e o aiku poderá lê-la.",
     "Unhide": "Mostrar",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Até agora o aiku podia ler esta nota. Se contiver uma palavra-passe, altere-a depois de ocultar a nota."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Até agora o aiku podia ler esta nota. Se contiver uma palavra-passe, altere-a depois de ocultar a nota.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Configurou Oculto no telemóvel? Abra-o lá e toque em “Guardar as minhas 7 palavras”."
 }

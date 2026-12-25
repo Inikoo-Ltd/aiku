@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки.</string>
     <string name="notes_unhide_warning">Ця нотатка відкриватиметься без парольної фрази, і aiku зможе її читати.</string>
     <string name="notes_not_moved">Не вдалося. Спробуйте ще раз.</string>
+    <string name="notes_save_words">Зберегти мої 7 слів</string>
+    <string name="notes_save_words_hint">З цими словами ви відкриєте «Приховано» на іншому пристрої. Зберігайте їх у надійному місці.</string>
+    <string name="notes_words_saved">Слова збережено</string>
+    <string name="notes_only_here">Ці нотатки може відкрити лише цей телефон. Якщо ви його загубите, зітрете, приберете його блокування екрана або видалите Verba, їх ніхто не поверне. На новий телефон вони не переносяться.</string>
+    <string name="notes_words_on_phone">Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів».</string>
 </resources>

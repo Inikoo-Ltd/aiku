@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Indtil nu har aiku kunnet læse denne note. Hvis den indeholder en adgangskode, så skift den adgangskode, når du har skjult noten.</string>
     <string name="notes_unhide_warning">Denne note vil kunne åbnes uden din adgangssætning, og aiku vil kunne læse den.</string>
     <string name="notes_not_moved">Det virkede ikke. Prøv igen.</string>
+    <string name="notes_save_words">Gem mine 7 ord</string>
+    <string name="notes_save_words_hint">Med disse ord kan du åbne Skjult på en anden enhed. Opbevar dem et sikkert sted.</string>
+    <string name="notes_words_saved">Jeg har gemt dem</string>
+    <string name="notes_only_here">Kun denne telefon kan åbne disse noter. Hvis du mister den, nulstiller den, fjerner skærmlåsen eller sletter Verba, kan ingen få dem tilbage. De flyttes ikke med til en ny telefon.</string>
+    <string name="notes_words_on_phone">Har du sat Skjult op på din telefon? Åbn den der, og tryk på “Gem mine 7 ord”.</string>
 </resources>

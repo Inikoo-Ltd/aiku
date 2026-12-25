@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Until now aiku could read this note. If it holds a password, change that password after hiding the note.</string>
     <string name="notes_unhide_warning">This note will open without your passphrase, and aiku will be able to read it.</string>
     <string name="notes_not_moved">That did not work. Try again.</string>
+    <string name="notes_save_words">Save my 7 words</string>
+    <string name="notes_save_words_hint">With these words you can open Hidden on another device. Keep them somewhere safe.</string>
+    <string name="notes_words_saved">I have saved them</string>
+    <string name="notes_only_here">Only this phone can open these notes. If you lose it, erase it, remove its screen lock or delete Verba, nobody can get them back. They do not move to a new phone.</string>
+    <string name="notes_words_on_phone">Did you set up Hidden on your phone? Open it there and tap Save my 7 words.</string>
 </resources>

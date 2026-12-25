@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">अहिलेसम्म aiku ले यो नोट पढ्न सक्थ्यो। यसमा पासवर्ड छ भने नोट लुकाएपछि त्यो पासवर्ड बदल्नुहोस्।</string>
     <string name="notes_unhide_warning">यो नोट तपाईंको पासफ्रेजबिना खुल्नेछ र aiku ले यसलाई पढ्न सक्नेछ।</string>
     <string name="notes_not_moved">भएन। फेरि प्रयास गर्नुहोस्।</string>
+    <string name="notes_save_words">मेरा ७ शब्द सुरक्षित गर्नुहोस्</string>
+    <string name="notes_save_words_hint">यी शब्दहरूले तपाईं अर्को उपकरणमा \"लुकाइएको\" खोल्न सक्नुहुन्छ। सुरक्षित ठाउँमा राख्नुहोस्।</string>
+    <string name="notes_words_saved">मैले सुरक्षित गरें</string>
+    <string name="notes_only_here">यी नोटहरू यही फोनले मात्र खोल्न सक्छ। फोन हरायो, मेटाउनुभयो, यसको स्क्रिन लक हटाउनुभयो वा Verba मेटाउनुभयो भने कसैले पनि फिर्ता ल्याउन सक्दैन। यी नयाँ फोनमा सर्दैनन्।</string>
+    <string name="notes_words_on_phone">के तपाईंले \"लुकाइएको\" आफ्नो फोनमा सेट गर्नुभएको थियो? त्यहाँ खोलेर \"मेरा ७ शब्द सुरक्षित गर्नुहोस्\" मा थिच्नुहोस्।</string>
 </resources>

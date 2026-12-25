@@ -43,6 +43,8 @@ struct VerbaNotesList: View {
             .refreshable { await store.refresh(isHidden: store.isInHidden) }
             if !store.isInHidden {
                 hiddenRow
+            } else if store.hasOnlyThisPhone {
+                backupNote
             }
         }
         .padding(14)
@@ -50,6 +52,19 @@ struct VerbaNotesList: View {
             Button(L10n.text("Delete"), role: .destructive) { Task { await store.delete(id) } }
             Button(L10n.text("Cancel"), role: .cancel) {}
         }
+    }
+
+    private var backupNote: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L10n.text("Only this phone can open these notes. If you lose it, erase it, remove its passcode or delete Verba, nobody can get them back. They do not move to a new phone."))
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+            Button(L10n.text("Save my 7 words")) { Task { await store.changePassphraseFromMenu() } }
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(VerbaColor.text)
+                .frame(minHeight: 44)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var hiddenRow: some View {

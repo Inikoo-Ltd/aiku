@@ -57,7 +57,6 @@ beforeEach(function () {
 test('the locked notes key is given only after the aiku password, wrong guesses are limited, and it is made once', function () {
     actingAs($this->me);
     ($this->call)('GET', 'key.show')->assertOk()->assertJson(['exists' => false, 'is_open' => false, 'key' => null]);
-    ($this->call)('POST', 'key.store', ($this->newKey)())->assertStatus(423);
     ($this->call)('POST', 'key.open', ['password' => 'wrong'])->assertUnprocessable();
 
     $keyId = ($this->setUpNotes)($this->me);
@@ -72,6 +71,44 @@ test('the locked notes key is given only after the aiku password, wrong guesses 
         ($this->call)('POST', 'key.open', ['password' => 'wrong'])->assertUnprocessable();
     }
     ($this->call)('POST', 'key.open', ['password' => 'new-password'])->assertUnprocessable();
+});
+
+test('the first key needs no password, and everything after it still does', function () {
+    actingAs($this->me);
+    $key = ($this->newKey)();
+    ($this->call)('POST', 'key.store', $key)->assertOk()->assertJson(['exists' => true, 'key_id' => $key['key_id'], 'is_open' => false]);
+    ($this->call)('POST', 'key.store', ($this->newKey)())->assertStatus(409);
+    ($this->call)('PATCH', 'key.passphrase', [...($this->newKey)(), 'key_id' => $key['key_id'], 'revision' => 1])->assertStatus(423);
+    ($this->call)('POST', 'key.reset', [...($this->newKey)(), 'old_key_id' => $key['key_id'], 'old_revision' => 1, 'notes' => []])->assertStatus(423);
+    ($this->call)('DELETE', 'key.delete', ['key_id' => $key['key_id'], 'delete_all_notes' => true])->assertStatus(423);
+    expect(StaffNoteKey::where('user_id', $this->me->id)->sole()->key_id)->toBe($key['key_id']);
+});
+
+test('a phone that has the notes key saves its words without the password, and can do nothing more with it', function () {
+    actingAs($this->me);
+    $key   = ($this->newKey)();
+    $proof = $key['write_proof'];
+    ($this->call)('POST', 'key.store', $key)->assertOk()->assertJsonPath('is_open', false);
+    ($this->call)('GET', 'key.show')->assertOk()->assertJsonPath('is_open', false)->assertJsonPath('key.revision', 1);
+
+    $words       = [...($this->newKey)(), 'key_id' => $key['key_id'], 'revision' => 1];
+    $this->proof = $proof;
+    ($this->call)('PATCH', 'key.passphrase', $words)->assertOk()->assertJsonPath('is_open', false)->assertJsonPath('key.revision', 2)->assertJsonPath('key.salt', $words['salt']);
+
+    $reset       = [...($this->newKey)(), 'old_key_id' => $key['key_id'], 'old_revision' => 2, 'notes' => []];
+    $this->proof = $proof;
+    ($this->call)('POST', 'key.reset', $reset)->assertStatus(423);
+    ($this->call)('DELETE', 'key.delete', ['key_id' => $key['key_id'], 'delete_all_notes' => true])->assertStatus(423);
+
+    foreach (['', ($this->random)(32)] as $wrongProof) {
+        $this->proof = $wrongProof;
+        ($this->call)('GET', 'key.show')->assertOk()->assertJsonPath('key', null);
+        ($this->call)('PATCH', 'key.passphrase', [...$words, 'revision' => 2])->assertStatus(423);
+    }
+
+    actingAs($this->other);
+    $this->proof = $proof;
+    ($this->call)('GET', 'key.show')->assertOk()->assertJson(['exists' => false, 'key' => null]);
 });
 
 test('a weak iteration count, an upper case id and a note over the limit are refused', function () {

@@ -58,6 +58,7 @@ data class NotesState(
     val isKeyChanged: Boolean = false,
     val canUseDevice: Boolean = false,
     val canOfferToKeep: Boolean = false,
+    val isTheOnlyPlace: Boolean = false,
     val isInHidden: Boolean = false,
     val isListFailed: Boolean = false,
     val toHide: String? = null,
@@ -152,6 +153,7 @@ class NotesController(
     private var isWritingKey = false
     var newKey: NewKey? = null
     var isNewKeyForReset = false
+    private var isJustEntered = false
     private var handOff: Job? = null
     var isConfirmingDevice = false
         set(value) {
@@ -160,14 +162,8 @@ class NotesController(
         }
 
     fun belongTo(userId: Long?) {
-        if (userId == null) {
-            vault.drop()
-        }
         if (userId == personId) {
             return
-        }
-        if (personId != null) {
-            vault.drop()
         }
         personId = userId
         newKey = null
@@ -204,16 +200,21 @@ class NotesController(
     suspend fun goTo(isInHidden: Boolean) {
         closeNote()
         if (!isInHidden) {
+            isJustEntered = false
             newKey = null
             mutableState.update { it.copy(isInHidden = false, toHide = null, moved = null, generation = it.generation + 1) }
             return
         }
+        isJustEntered = !state.value.isUnlocked
         mutableState.update { it.copy(isInHidden = true, moved = null) }
         load()
     }
 
+    fun takeJustEntered(): Boolean = isJustEntered.also { isJustEntered = false }
+
     fun leave() {
         closeNote()
+        isJustEntered = false
         newKey = null
         lock()
         mutableState.update { it.copy(isInHidden = false, toHide = null, moved = null) }
@@ -304,7 +305,7 @@ class NotesController(
     private fun noteOf(data: JsonObject, isHidden: Boolean): StoredNote? =
         runCatching { if (isHidden) json.decodeFromJsonElement<SealedNote>(data) else json.decodeFromJsonElement<PlainNote>(data) }.getOrNull()
 
-    private suspend fun fetchKey(): NotesKeyInfo? = call("GET", "key")?.takeIf { it.status == 200 }?.let { read<NotesKeyInfo>(it.body) }
+    private suspend fun fetchKey(proof: String? = this.proof): NotesKeyInfo? = call("GET", "key", proof = proof)?.takeIf { it.status == 200 }?.let { read<NotesKeyInfo>(it.body) }
 
     suspend fun comeBack() {
         refresh(normal)
@@ -336,20 +337,27 @@ class NotesController(
         val known = vault.knownKeyId(info.userId)
         val shown = state.value.info
         val isChanged = known != null && known != info.keyId
-        if (isChanged) {
-            vault.drop()
-        }
         if ((shown?.keyId != null && shown.keyId != info.keyId) || (isChanged && dataKey != null)) {
             newKey = null
             forgetHidden()
-            vault.drop()
             mutableState.update { it.copy(isUnlocked = false, generation = it.generation + 1) }
             publish()
         }
         mutableState.update {
-            it.copy(info = info, isLoadFailed = false, isKeyChanged = isChanged, canUseDevice = info.keyId != null && vault.holds(info.userId, info.keyId))
+            it.copy(
+                info = info,
+                isLoadFailed = false,
+                isKeyChanged = isChanged,
+                canUseDevice = info.keyId != null && vault.holds(info.userId, info.keyId),
+                isTheOnlyPlace = isTheOnlyPlace(info.userId, info.keyId),
+            )
         }
     }
+
+    private fun isTheOnlyPlace(userId: Long, keyId: String?) = keyId != null && vault.holds(userId, keyId) && vault.isTheOnlyPlace(userId, keyId)
+
+    private fun keyBehind(secret: NoteSecret, locked: LockedKey, userId: Long): ByteArray =
+        if (secret == NoteSecret.OnThisPhone) dataKey?.copyOf() ?: throw WrongSecret() else NoteCrypto.openKey(locked, secret, userId)
 
     suspend fun confirmPassword(password: String): NotesResult {
         val answer = call("POST", "key/open", buildJsonObject { put("password", password) }) ?: return NotesResult.Offline
@@ -377,7 +385,7 @@ class NotesController(
         val locked = info.key ?: return NotesResult.Offline
         val generation = state.value.generation
         val key = try {
-            withContext(heavy) { NoteCrypto.openKey(locked, secret, info.userId) }
+            withContext(heavy) { keyBehind(secret, locked, info.userId) }
         } catch (exception: WrongSecret) {
             return NotesResult.Wrong
         } catch (exception: UnsupportedKey) {
@@ -395,7 +403,7 @@ class NotesController(
         val info = state.value.info ?: return null
         val cipher = info.keyId?.let { vault.opening(info.userId, it) }
         if (cipher == null) {
-            mutableState.update { it.copy(canUseDevice = false) }
+            mutableState.update { it.copy(canUseDevice = false, isTheOnlyPlace = false) }
         }
         return cipher
     }
@@ -404,17 +412,37 @@ class NotesController(
         val info = state.value.info ?: return
         val keyId = info.keyId ?: return
         if (vault.holds(info.userId, keyId)) {
-            val key = vault.open(confirmed)
+            val key = vault.open(info.userId, keyId, confirmed)
             if (key == null) {
-                vault.drop()
-                mutableState.update { it.copy(canUseDevice = false) }
+                mutableState.update { it.copy(canUseDevice = false, isTheOnlyPlace = false) }
                 return
             }
             start(key, info.userId, keyId)
         }
     }
 
+    fun isConfirmedByDevice(confirmed: Cipher): Boolean {
+        val info = state.value.info ?: return false
+        val key = vault.open(info.userId, info.keyId ?: return false, confirmed) ?: return false
+        return (dataKey?.contentEquals(key) == true).also { key.fill(0) }
+    }
+
+    fun canSetUpWithDevice() = vault.canBeTheOnlyPlace()
+
+    fun setUpCipher(new: NewKey): Cipher? = personId?.let { vault.keeping(it, new.locked.keyId) }
+
+    suspend fun setUpWithDevice(new: NewKey, confirmed: Cipher?): NotesResult {
+        val userId = personId ?: return NotesResult.Offline
+        val keyId = new.locked.keyId
+        if (confirmed == null || !vault.keep(userId, keyId, new.dataKey, confirmed, isTheOnlyPlace = true)) {
+            vault.drop(userId, keyId)
+            return if (confirmed == null) NotesResult.Done else NotesResult.Unsupported
+        }
+        return create(new)
+    }
+
     private fun start(key: ByteArray, userId: Long, keyId: String) {
+        isJustEntered = false
         dataKey = key
         proof = NoteCrypto.writeProof(key, keyId, userId)
         vault.remember(userId, keyId)
@@ -429,7 +457,7 @@ class NotesController(
         touch()
         val canUseDevice = vault.holds(userId, keyId)
         mutableState.update {
-            it.copy(isUnlocked = true, isKeyChanged = false, canUseDevice = canUseDevice, canOfferToKeep = !canUseDevice && vault.canKeep())
+            it.copy(isUnlocked = true, isKeyChanged = false, canUseDevice = canUseDevice, canOfferToKeep = !canUseDevice && vault.canKeep(), isTheOnlyPlace = isTheOnlyPlace(userId, keyId))
         }
         scope.launch {
             refresh(hidden)
@@ -442,17 +470,25 @@ class NotesController(
         }
     }
 
-    fun keepCipher(): Cipher? = vault.keeping()
+    fun keepCipher(): Cipher? {
+        val info = state.value.info ?: return null
+        return vault.keeping(info.userId, info.keyId ?: return null)
+    }
 
     fun keepOnDevice(confirmed: Cipher) {
         val info = state.value.info ?: return
         val keyId = info.keyId ?: return
         val key = dataKey ?: return
-        val isKept = vault.keep(info.userId, keyId, key, confirmed)
+        val isKept = vault.keep(info.userId, keyId, key, confirmed, isTheOnlyPlace = false)
         mutableState.update { it.copy(canUseDevice = isKept, canOfferToKeep = false) }
     }
 
     fun declineToKeep() = mutableState.update { it.copy(canOfferToKeep = false) }
+
+    fun backupWords(words: List<String>): String? {
+        val info = state.value.info ?: return null
+        return NoteCrypto.backupWords(dataKey ?: return null, info.key?.keyId ?: return null, info.userId, info.key.revision, words)
+    }
 
     suspend fun prepareKey(passphrase: String): NewKey? {
         val userId = personId ?: return null
@@ -515,18 +551,19 @@ class NotesController(
         return if (present != null && read<NotesKeyInfo>(present.body)?.keyId == newKeyId) present else answer
     }
 
-    private suspend fun isOpenedBy(passphrase: String): Boolean {
-        val info = fetchKey() ?: return false
+    private suspend fun isOpenedBy(passphrase: String, proof: String?): Boolean {
+        val info = fetchKey(proof) ?: return false
         val locked = info.key ?: return false
         return runCatching { withContext(heavy) { NoteCrypto.openKey(locked, NoteSecret.Passphrase(passphrase), info.userId) }.fill(0) }.isSuccess.also { if (it) take(info) }
     }
 
     suspend fun changePassphrase(secret: NoteSecret, passphrase: String): NotesResult {
         val info = state.value.info ?: return NotesResult.Offline
+        val proof = proof
         val locked = info.key ?: return NotesResult.Offline
         val lock = try {
             withContext(heavy) {
-                val key = NoteCrypto.openKey(locked, secret, info.userId)
+                val key = keyBehind(secret, locked, info.userId)
                 NoteCrypto.lockWithPassphrase(key, passphrase, locked.keyId, info.userId).also { key.fill(0) }
             }
         } catch (exception: WrongSecret) {
@@ -542,18 +579,27 @@ class NotesController(
             put("passphrase_nonce", lock.nonce)
             put("passphrase_wrapped_key", lock.wrappedKey)
         }
-        val answer = call("PATCH", "key/passphrase", body)
-        if ((answer == null || answer.status >= 500 || answer.status == 409) && isOpenedBy(passphrase)) {
+        val answer = call("PATCH", "key/passphrase", body, proof)
+        if ((answer == null || answer.status >= 500 || answer.status == 409) && isOpenedBy(passphrase, proof)) {
+            noteWordsAreSaved(info.userId, locked.keyId)
             return NotesResult.Done
         }
-        return settle(answer ?: return NotesResult.Offline).also { if (it == NotesResult.Changed) load() }
+        return settle(answer ?: return NotesResult.Offline).also {
+            if (it == NotesResult.Done) noteWordsAreSaved(info.userId, locked.keyId)
+            if (it == NotesResult.Changed) load()
+        }
+    }
+
+    private fun noteWordsAreSaved(userId: Long, keyId: String) {
+        vault.isAlsoElsewhere(userId, keyId)
+        mutableState.update { it.copy(isTheOnlyPlace = false) }
     }
 
     suspend fun checkReset(secret: NoteSecret): NotesResult {
         val info = state.value.info ?: return NotesResult.Offline
         val locked = info.key ?: return NotesResult.Offline
         val key = try {
-            withContext(heavy) { NoteCrypto.openKey(locked, secret, info.userId) }
+            withContext(heavy) { keyBehind(secret, locked, info.userId) }
         } catch (exception: WrongSecret) {
             return NotesResult.Wrong
         } catch (exception: UnsupportedKey) {
@@ -583,7 +629,7 @@ class NotesController(
             return NotesResult.Unsaved
         }
         val oldKey = try {
-            withContext(heavy) { NoteCrypto.openKey(locked, secret, info.userId) }
+            withContext(heavy) { keyBehind(secret, locked, info.userId) }
         } catch (exception: Exception) {
             return NotesResult.Wrong
         }
@@ -624,7 +670,7 @@ class NotesController(
             return NotesResult.Changed
         }
         if (answer.status == 200) {
-            vault.drop()
+            vault.drop(info.userId, locked.keyId)
             vault.forgetKnown(info.userId)
             forgetHidden()
             mutableState.update { it.copy(info = null, isUnlocked = false) }
@@ -645,7 +691,7 @@ class NotesController(
         }
         val answer = call("DELETE", "key", body) ?: return NotesResult.Offline
         if (answer.status == 200) {
-            vault.drop()
+            info.keyId?.let { vault.drop(info.userId, it) }
             vault.forgetKnown(info.userId)
             forgetHidden()
             mutableState.update { it.copy(info = null, isUnlocked = false, isKeyChanged = false, canUseDevice = false, canOfferToKeep = false, generation = it.generation + 1) }

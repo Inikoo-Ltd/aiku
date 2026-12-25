@@ -49,7 +49,8 @@ final class VerbaNotesStore {
     private(set) var canUseDeviceUnlock = false
     private(set) var isInHidden = false
     private(set) var toHide: String?
-    private(set) var offersToKeep = false
+    private(set) var hasOnlyThisPhone = false
+    private(set) var words = ""
     private(set) var notes: [VerbaNoteItem] = []
     private(set) var openNoteID: String?
     private(set) var conflicts: [String: VerbaStoredNote?] = [:]
@@ -114,7 +115,6 @@ final class VerbaNotesStore {
         shared.dirty = []
         shared.liveTask?.cancel()
         shared.observers.forEach(NotificationCenter.default.removeObserver)
-        VerbaNotesVault.forgetKey()
         shared = VerbaNotesStore()
     }
 
@@ -178,7 +178,7 @@ final class VerbaNotesStore {
         let waiting = Array(dirty.union(unsent.keys))
         key = nil
         proof = ""
-        offersToKeep = false
+        words = ""
         missedKeyChange = nil
         state = nil
         conflicts = conflicts.filter { !isInFolder($0.key) }
@@ -222,6 +222,9 @@ final class VerbaNotesStore {
         problem = nil
         isInHidden = true
         await load()
+        if isInHidden, screen == .locked, canUseDeviceUnlock {
+            await unlockWithDevice()
+        }
     }
 
     func leaveHidden() async {
@@ -268,18 +271,14 @@ final class VerbaNotesStore {
         userID = answer.userId
         let known = VerbaNotesVault.knownKeyID(userID: userID)
         guard answer.exists, let current = answer.keyId else {
-            VerbaNotesVault.forgetKey()
             hasKeyChanged = known != nil
             screen = known == nil ? .intro : .keyGone
             return
         }
         hasKeyChanged = known != nil && known != current
-        let kept = VerbaNotesVault.keptKeyID(userID: userID)
-        if kept != nil, kept != current {
-            VerbaNotesVault.forgetKey()
-        }
         keyID = current
-        canUseDeviceUnlock = kept == current && VerbaNotesVault.hasPasscode
+        canUseDeviceUnlock = VerbaNotesVault.hasPasscode && VerbaNotesVault.holds(keyID: current, userID: userID)
+        hasOnlyThisPhone = canUseDeviceUnlock && VerbaNotesVault.hasOnlyThisPhone(keyID: current, userID: userID)
         screen = .locked
     }
 
@@ -313,10 +312,10 @@ final class VerbaNotesStore {
 
     private func withOpenKey(_ work: @escaping @MainActor () async throws -> Void) async {
         await run {
-            let answer = try await self.api.key()
+            let answer = try await self.api.key(proof: self.proof)
             self.state = answer
             self.userID = answer.userId
-            guard answer.isOpen else {
+            guard answer.isOpen || (self.isBackup && answer.key != nil) else {
                 self.askPassword(then: work)
                 return
             }
@@ -345,15 +344,53 @@ final class VerbaNotesStore {
     }
 
     func setUp() async {
+        guard VerbaNotesVault.hasPasscode else {
+            await setUpWithWords()
+            return
+        }
+        await run {
+            let user = self.userID
+            let locks = self.lockCount
+            let made = try await Task.detached { try VerbaNoteCrypto.makeKey(passphrase: VerbaPassphrase.sevenWords(), userID: user) }.value
+            let keyID = made.locked.keyId
+            guard locks == self.lockCount else { return }
+            guard VerbaNotesVault.keep(made.dataKey, keyID: keyID, userID: user) else {
+                await self.setUpWithWords()
+                return
+            }
+            guard await VerbaNotesVault.read(keyID: keyID, userID: user, reason: L10n.text("Unlock your notes")) == made.dataKey else {
+                VerbaNotesVault.forget(keyID: keyID, userID: user)
+                return
+            }
+            guard VerbaNotesVault.setHasOnlyThisPhone(true, keyID: keyID, userID: user) else {
+                VerbaNotesVault.forget(keyID: keyID, userID: user)
+                await self.setUpWithWords()
+                return
+            }
+            let body = VerbaNewKeyBody(made.locked, writeProof: VerbaNoteCrypto.writeProof(dataKey: made.dataKey, keyID: keyID, userID: user))
+            try await self.storeKey(keyID) { try await self.api.store(body) }
+            guard locks == self.lockCount else {
+                VerbaNotesVault.remember(keyID: keyID, userID: user)
+                self.screen = .loading
+                return
+            }
+            self.keyID = keyID
+            self.opened(made.dataKey)
+            self.screen = .list
+            await self.showFolder()
+        }
+    }
+
+    private func setUpWithWords() async {
         await withOpenKey {
             self.purpose = .setup
-            self.screen = .choose
+            self.showNewWords()
         }
     }
 
     func unlockWithDevice() async {
         let locks = lockCount
-        guard let data = await VerbaNotesVault.read(userID: userID, reason: L10n.text("Unlock your notes")), locks == lockCount else { return }
+        guard let data = await VerbaNotesVault.read(keyID: keyID, userID: userID, reason: L10n.text("Unlock your notes")), locks == lockCount else { return }
         opened(data)
         screen = .list
         await showFolder()
@@ -383,7 +420,9 @@ final class VerbaNotesStore {
         VerbaNotesVault.remember(keyID: keyID, userID: userID)
         unsent = unsent.filter { $0.value.allSatisfy { !$0.isHidden || $0.keyId == keyID } }
         proof = VerbaNoteCrypto.writeProof(dataKey: data, keyID: keyID, userID: userID)
-        offersToKeep = VerbaNotesVault.hasPasscode && VerbaNotesVault.keptKeyID(userID: userID) != keyID
+        VerbaNotesVault.keep(data, keyID: keyID, userID: userID)
+        canUseDeviceUnlock = VerbaNotesVault.hasPasscode && VerbaNotesVault.holds(keyID: keyID, userID: userID)
+        hasOnlyThisPhone = VerbaNotesVault.hasOnlyThisPhone(keyID: keyID, userID: userID)
         watchIdle()
     }
 
@@ -394,21 +433,10 @@ final class VerbaNotesStore {
         await move(id, toHidden: true)
     }
 
-    func keepOnDevice() {
-        offersToKeep = false
-        guard let key else { return }
-        VerbaNotesVault.keep(key.withUnsafeBytes { Data($0) }, keyID: keyID, userID: userID)
-        canUseDeviceUnlock = VerbaNotesVault.keptKeyID(userID: userID) == keyID
-    }
-
-    func declineToKeep() {
-        offersToKeep = false
-    }
-
     func chooseNewPassphrase() {
         purpose = .change
         problem = nil
-        screen = .choose
+        showNewWords()
     }
 
     func showList() {
@@ -416,10 +444,45 @@ final class VerbaNotesStore {
         screen = .list
     }
 
-    func changePassphraseFromMenu() {
+    func changePassphraseFromMenu() async {
         purpose = .change
         problem = nil
-        screen = .askSecret
+        await askForSecret()
+    }
+
+    private func askForSecret() async {
+        guard canUseDeviceUnlock else {
+            screen = .askSecret
+            return
+        }
+        let locks = lockCount
+        let data = await VerbaNotesVault.read(keyID: keyID, userID: userID, reason: L10n.text("Unlock your notes"))
+        guard data != nil, locks == lockCount, key != nil else { return }
+        await withOpenKey { self.showNewWords() }
+    }
+
+    func makeNewWords() {
+        words = VerbaPassphrase.sevenWords()
+    }
+
+    var isBackup: Bool { purpose == .change && canUseDeviceUnlock }
+
+    private func showNewWords() {
+        if isBackup {
+            guard let key, let revision = state?.key?.revision else {
+                problem = L10n.text("That did not work. Try again.")
+                screen = key == nil ? .locked : .list
+                return
+            }
+            words = VerbaPassphrase.backupWords(dataKey: key, keyID: keyID, userID: userID, revision: revision)
+        } else {
+            makeNewWords()
+        }
+        screen = .choose
+    }
+
+    func saveWords() async {
+        await savePassphrase(words)
     }
 
     func resetFromMenu() async {
@@ -430,7 +493,7 @@ final class VerbaNotesStore {
             return
         }
         purpose = .reset
-        screen = .askSecret
+        await askForSecret()
     }
 
     func verify(_ secret: VerbaNoteSecret) async {
@@ -440,11 +503,11 @@ final class VerbaNotesStore {
             let locks = self.lockCount
             _ = try await Task.detached { try VerbaNoteCrypto.openKey(locked, with: secret, userID: user) }.value
             guard locks == self.lockCount else { return }
-            self.screen = .choose
+            self.showNewWords()
         }
     }
 
-    func choose(_ words: String, typed: String) async {
+    func choose(typed: String) async {
         guard !words.isEmpty, VerbaNoteCrypto.cleanPassphrase(typed).utf8.elementsEqual(words.utf8) else {
             problem = L10n.text("The two do not match.")
             return
@@ -461,22 +524,25 @@ final class VerbaNotesStore {
                 throw VerbaNotesFailure.changed(current: nil, keyID: nil)
             }
             let data = key.withUnsafeBytes { Data($0) }
-            let (keyID, user, locks) = (self.keyID, self.userID, self.lockCount)
+            let (keyID, user, locks, proof) = (self.keyID, self.userID, self.lockCount, self.proof)
             let lock = try await Task.detached { try VerbaNoteCrypto.lockWithPassphrase(data, passphrase: passphrase, keyID: keyID, userID: user) }.value
             do {
-                try await self.api.changePassphrase(keyID: keyID, revision: revision, lock: lock)
+                try await self.api.changePassphrase(keyID: keyID, revision: revision, lock: lock, proof: proof)
             } catch VerbaNotesFailure.confirmFirst {
                 throw VerbaNotesFailure.confirmFirst
             } catch {
-                guard await self.isOpened(by: passphrase) else { throw error }
+                guard await self.isOpened(by: passphrase, proof: proof) else { throw error }
             }
+            VerbaNotesVault.setHasOnlyThisPhone(false, keyID: keyID, userID: user)
+            self.hasOnlyThisPhone = false
             guard locks == self.lockCount else { return }
+            self.words = ""
             self.screen = .list
         }
     }
 
-    private func isOpened(by passphrase: String) async -> Bool {
-        guard let locked = try? await api.key().key else { return false }
+    private func isOpened(by passphrase: String, proof: String) async -> Bool {
+        guard let locked = try? await api.key(proof: proof).key else { return false }
         let user = userID
         return await Task.detached { (try? VerbaNoteCrypto.openKey(locked, with: .passphrase(passphrase), userID: user)) != nil }.value
     }
@@ -540,8 +606,11 @@ final class VerbaNotesStore {
             }
             self.pending = nil
             self.notes.removeAll { $0.isHidden }
+            let oldKeyID = self.keyID
             self.keyID = waiting.keyID
-            VerbaNotesVault.forgetKey()
+            VerbaNotesVault.keep(waiting.dataKey, keyID: waiting.keyID, userID: self.userID)
+            VerbaNotesVault.forget(keyID: oldKeyID, userID: self.userID)
+            VerbaNotesVault.setHasOnlyThisPhone(false, keyID: oldKeyID, userID: self.userID)
             guard locks == self.lockCount else {
                 VerbaNotesVault.remember(keyID: waiting.keyID, userID: self.userID)
                 self.screen = .loading
@@ -580,7 +649,8 @@ final class VerbaNotesStore {
         await withOpenKey {
             guard let keyID = self.state?.keyId else { throw VerbaNotesFailure.changed(current: nil, keyID: nil) }
             try await self.api.startOver(keyID: keyID)
-            VerbaNotesVault.forgetKey()
+            VerbaNotesVault.forget(keyID: keyID, userID: self.userID)
+            VerbaNotesVault.setHasOnlyThisPhone(false, keyID: keyID, userID: self.userID)
             VerbaNotesVault.forgetKnownKey(userID: self.userID)
             self.forgetUnsentHidden()
             self.lock()

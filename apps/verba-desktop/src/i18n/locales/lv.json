@@ -1463,5 +1463,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Dažas piezīmes vēl nav saglabātas. Ļaujiet tām saglabāties vai nokopējiet ierakstīto un mēģiniet vēlreiz.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Šī piezīme atvērsies bez jūsu paroles frāzes, un aiku varēs to lasīt.",
     "Unhide": "Rādīt",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Līdz šim aiku varēja lasīt šo piezīmi. Ja tajā ir parole, nomainiet to pēc piezīmes paslēpšanas."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Līdz šim aiku varēja lasīt šo piezīmi. Ja tajā ir parole, nomainiet to pēc piezīmes paslēpšanas.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”."
 }

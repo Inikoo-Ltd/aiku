@@ -1443,5 +1443,6 @@
     "Up to :max files in one message, so :count files were left out.": {
         "one": "Maks :max filer i én melding, så 1 fil ble utelatt.",
         "other": "Maks :max filer i én melding, så :count filer ble utelatt."
-    }
+    },
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Satte du opp Skjult på telefonen? Åpne den der, og trykk på «Lagre mine 7 ord»."
 }

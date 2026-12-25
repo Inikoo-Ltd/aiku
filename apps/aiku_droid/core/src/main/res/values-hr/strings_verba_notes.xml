@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku.</string>
     <string name="notes_unhide_warning">Ova će se bilješka otvarati bez vaše zaporke i aiku će je moći čitati.</string>
     <string name="notes_not_moved">Nije uspjelo. Pokušajte ponovno.</string>
+    <string name="notes_save_words">Spremi mojih 7 riječi</string>
+    <string name="notes_save_words_hint">Ovim riječima možete otvoriti Skriveno na drugom uređaju. Čuvajte ih na sigurnom.</string>
+    <string name="notes_words_saved">Spremljene su</string>
+    <string name="notes_only_here">Samo ovaj telefon može otvoriti ove bilješke. Ako ga izgubite, izbrišete, uklonite njegovo zaključavanje zaslona ili izbrišete Verbu, nitko ih ne može vratiti. Ne prenose se na novi telefon.</string>
+    <string name="notes_words_on_phone">Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”.</string>
 </resources>

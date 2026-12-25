@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Até agora o aiku podia ler esta nota. Se contiver uma palavra-passe, altere-a depois de ocultar a nota.</string>
     <string name="notes_unhide_warning">Esta nota abrirá sem a sua frase-passe e o aiku poderá lê-la.</string>
     <string name="notes_not_moved">Isso não funcionou. Tente novamente.</string>
+    <string name="notes_save_words">Guardar as minhas 7 palavras</string>
+    <string name="notes_save_words_hint">Com estas palavras pode abrir Oculto noutro dispositivo. Guarde-as num local seguro.</string>
+    <string name="notes_words_saved">Já as guardei</string>
+    <string name="notes_only_here">Só este telemóvel consegue abrir estas notas. Se o perder, o apagar, remover o bloqueio de ecrã dele ou eliminar a Verba, ninguém as pode recuperar. Não passam para um telemóvel novo.</string>
+    <string name="notes_words_on_phone">Configurou Oculto no telemóvel? Abra-o lá e toque em “Guardar as minhas 7 palavras”.</string>
 </resources>

@@ -1483,5 +1483,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Nekatere beležke še niso shranjene. Počakajte, da se shranijo, ali kopirajte vpisano in poskusite znova.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Ta beležka se bo odpirala brez vaše geselne fraze in aiku jo bo lahko bral.",
     "Unhide": "Prikaži",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Doslej je aiku lahko bral to beležko. Če vsebuje geslo, ga spremenite, ko beležko skrijete."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Doslej je aiku lahko bral to beležko. Če vsebuje geslo, ga spremenite, ko beležko skrijete.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ste mapo Skrito nastavili v telefonu? Odprite jo tam in tapnite »Shrani mojih 7 besed«."
 }

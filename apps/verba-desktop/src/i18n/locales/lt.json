@@ -1483,5 +1483,6 @@
         "few": "Vienoje žinutėje failų riba – :max, todėl :count failai neįtraukti.",
         "many": "Vienoje žinutėje failų riba – :max, todėl :count failų neįtraukta.",
         "other": "Vienoje žinutėje failų riba – :max, todėl :count failų neįtraukta."
-    }
+    },
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“."
 }

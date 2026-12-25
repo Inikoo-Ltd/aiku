@@ -39,7 +39,7 @@ class ManageStaffNoteKey
             'exists'  => $key !== null,
             'key_id'  => $key?->key_id,
             'is_open' => $isOpen,
-            'key'     => $key && $isOpen ? self::keyForOwner($key) : null,
+            'key'     => $key && ($isOpen || self::hasProof($request, $key)) ? self::keyForOwner($key) : null,
         ]);
     }
 
@@ -50,9 +50,11 @@ class ManageStaffNoteKey
         return $this->show($request);
     }
 
+    /**
+     * The first key needs no password: there is nothing hidden to protect yet, and a phone then sets the folder up with its own lock only.
+     */
     public function store(Request $request): JsonResponse
     {
-        StaffNotesAccess::ensureOpen($request);
         $data = $request->validate($this->newKeyRules());
 
         $isMade = DB::transaction(function () use ($request, $data) {
@@ -72,9 +74,14 @@ class ManageStaffNoteKey
         return $this->show($request);
     }
 
+    /**
+     * The write proof is made from the notes key itself, so a phone that opened the folder with Face ID or a fingerprint is not asked for the aiku password too.
+     */
     public function updatePassphrase(Request $request): JsonResponse
     {
-        StaffNotesAccess::ensureOpen($request);
+        if (!self::hasProof($request, $this->keyOf($request->user()))) {
+            StaffNotesAccess::ensureOpen($request);
+        }
         $data = $request->validate([
             'key_id'   => ['required', 'uuid', 'lowercase'],
             'revision' => ['required', 'integer'],

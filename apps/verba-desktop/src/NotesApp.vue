@@ -700,6 +700,7 @@ onMounted(async () => {
 
             <template v-else-if="screen === 'unlock'">
                 <h1>{{ t("Hidden") }}</h1>
+                <p v-if="purpose === 'unlock'">{{ t("Did you set up Hidden on your phone? Open it there and tap Save my 7 words.") }}</p>
                 <label v-if="usesRecovery">{{ t("Your recovery key") }}<textarea v-model="current" rows="3" autocomplete="off" spellcheck="false" v-focus /></label>
                 <label v-else>{{ t("Your notes passphrase") }}<input v-model="current" type="password" autocomplete="off" v-focus></label>
                 <button type="submit" class="button primary" :disabled="isBusy || !current" @click="submitUnlock">{{ t("Unlock") }}</button>

@@ -1443,5 +1443,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "केही नोट अझै सुरक्षित भएका छैनन्। तिनलाई सुरक्षित हुन दिनुहोस् वा लेखेको प्रतिलिपि गर्नुहोस्, अनि फेरि प्रयास गर्नुहोस्।",
     "This note will open without your passphrase, and aiku will be able to read it.": "यो नोट तपाईंको पासफ्रेजबिना खुल्नेछ र aiku ले यसलाई पढ्न सक्नेछ।",
     "Unhide": "देखाउनुहोस्",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "अहिलेसम्म aiku ले यो नोट पढ्न सक्थ्यो। यसमा पासवर्ड छ भने नोट लुकाएपछि त्यो पासवर्ड बदल्नुहोस्।"
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "अहिलेसम्म aiku ले यो नोट पढ्न सक्थ्यो। यसमा पासवर्ड छ भने नोट लुकाएपछि त्यो पासवर्ड बदल्नुहोस्।",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "के तपाईंले \"लुकाइएको\" आफ्नो फोनमा सेट गर्नुभएको थियो? त्यहाँ खोलेर \"मेरा ७ शब्द सुरक्षित गर्नुहोस्\" मा थिच्नुहोस्।"
 }

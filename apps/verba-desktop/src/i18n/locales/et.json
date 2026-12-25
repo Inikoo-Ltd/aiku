@@ -1443,5 +1443,6 @@
     "Up to :max files in one message, so :count files were left out.": {
         "one": "Ühes sõnumis saab olla kuni :max faili, seega jäi 1 fail välja.",
         "other": "Ühes sõnumis saab olla kuni :max faili, seega jäi :count faili välja."
-    }
+    },
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“."
 }

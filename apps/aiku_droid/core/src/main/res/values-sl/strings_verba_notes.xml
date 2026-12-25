@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Doslej je aiku lahko bral to beležko. Če vsebuje geslo, ga spremenite, ko beležko skrijete.</string>
     <string name="notes_unhide_warning">Ta beležka se bo odpirala brez vaše geselne fraze in aiku jo bo lahko bral.</string>
     <string name="notes_not_moved">Ni uspelo. Poskusite znova.</string>
+    <string name="notes_save_words">Shrani mojih 7 besed</string>
+    <string name="notes_save_words_hint">S temi besedami lahko odprete mapo Skrito na drugi napravi. Shranite jih na varno.</string>
+    <string name="notes_words_saved">Shranil(a) sem jih</string>
+    <string name="notes_only_here">Te beležke lahko odpre samo ta telefon. Če ga izgubite, izbrišete, mu odstranite zaklepanje zaslona ali izbrišete Verbo, jih nihče ne more več pridobiti. Na nov telefon se ne prenesejo.</string>
+    <string name="notes_words_on_phone">Ste mapo Skrito nastavili v telefonu? Odprite jo tam in tapnite »Shrani mojih 7 besed«.</string>
 </resources>

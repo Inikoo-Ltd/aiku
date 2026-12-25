@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.text.Normalizer
@@ -68,6 +69,8 @@ sealed interface NoteSecret {
     data class Recovery(val value: String) : NoteSecret {
         override fun toString() = "Recovery"
     }
+
+    data object OnThisPhone : NoteSecret
 }
 
 class WrongSecret : Exception("The secret is not right.")
@@ -202,6 +205,7 @@ object NoteCrypto {
             }
             is NoteSecret.Recovery ->
                 unwrap(readRecoveryKey(secret.value), locked.recoveryNonce, locked.recoveryWrappedKey, keyLabel("recovery", locked.keyId, userId))
+            NoteSecret.OnThisPhone -> throw WrongSecret()
         }
     }
 
@@ -236,6 +240,12 @@ object NoteCrypto {
             time /= 32
         }
         return head + randomBytes(16).joinToString("") { ID_LETTERS[(it.toInt() and 31)].toString() }
+    }
+
+    fun backupWords(dataKey: ByteArray, keyId: String, userId: Long, revision: Int, words: List<String>): String {
+        val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(dataKey, "HmacSHA256")) }
+        val bytes = ByteBuffer.wrap(mac.doFinal("verba-notes|$FORMAT|words|${keyId.lowercase()}|$userId|$revision".toByteArray(Charsets.UTF_8)))
+        return List(PASSPHRASE_WORDS) { words[(bytes.int.toUInt() % words.size.toUInt()).toInt()] }.joinToString(" ")
     }
 
     fun randomWords(words: List<String>, count: Int = PASSPHRASE_WORDS): String = List(count) { words[random.nextInt(words.size)] }.joinToString(" ")

@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">在此之前，aiku 可以读取这条笔记。如果其中有密码，请在隐藏笔记后更改该密码。</string>
     <string name="notes_unhide_warning">这条笔记将无需密码短语即可打开，aiku 也能读取它。</string>
     <string name="notes_not_moved">操作未成功。请重试。</string>
+    <string name="notes_save_words">保存我的 7 个单词</string>
+    <string name="notes_save_words_hint">有了这些单词，您可以在其他设备上打开“已隐藏”。请妥善保管。</string>
+    <string name="notes_words_saved">我已保存</string>
+    <string name="notes_only_here">只有这部手机能打开这些笔记。如果手机丢失、被抹掉、取消了屏幕锁定或删除了 Verba，没有人能找回它们。它们不会转移到新手机。</string>
+    <string name="notes_words_on_phone">您是在手机上设置“已隐藏”的吗？请在手机上打开它，然后点按“保存我的 7 个单词”。</string>
 </resources>

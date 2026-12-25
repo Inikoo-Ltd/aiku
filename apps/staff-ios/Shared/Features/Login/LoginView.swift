@@ -107,7 +107,11 @@ struct LoginView: View {
                 if !isLocked {
                     Rectangle().fill(AikuColor.borderStrong).frame(width: 1)
                     Button {
+                        let wasTyping = focusedField == .password
                         isPasswordVisible.toggle()
+                        if wasTyping {
+                            Task { focusedField = .password }
+                        }
                     } label: {
                         (isPasswordVisible ? AppIcon.eyeOff : AppIcon.eye).image
                             .font(.system(size: 17))

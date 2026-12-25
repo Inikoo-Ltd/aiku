@@ -1,6 +1,901 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Save my 7 words": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Запазване на моите 7 думи"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uložit mých 7 slov"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gem mine 7 ord"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meine 7 Wörter sichern"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Αποθήκευση των 7 λέξεών μου"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Guardar mis 7 palabras"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Salvesta minu 7 sõna"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tallenna 7 sanaani"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Enregistrer mes 7 mots"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "मेरे 7 शब्द सहेजें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spremi mojih 7 riječi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A 7 szavam mentése"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Simpan 7 kata saya"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Salva le mie 7 parole"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "7つの単語を保存"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Išsaugoti savo 7 žodžius"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Saglabāt manus 7 vārdus"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lagre de 7 ordene mine"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "मेरा ७ शब्द सुरक्षित गर्नुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mijn 7 woorden bewaren"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zapisz moje 7 słów"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Guardar as minhas 7 palavras"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Salvează cele 7 cuvinte ale mele"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uložiť mojich 7 slov"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Shrani mojih 7 besed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spara mina 7 ord"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "7 kelimemi kaydet"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Зберегти мої 7 слів"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "保存我的 7 个单词"
+          }
+        }
+      }
+    },
+    "With these words you can open Hidden on another device. Keep them somewhere safe.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "С тези думи можете да отворите „Скрито“ на друго устройство. Пазете ги на сигурно място."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "S těmito slovy otevřete složku Skrytý na jiném zařízení. Uložte si je na bezpečné místo."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Med disse ord kan du åbne Skjult på en anden enhed. Opbevar dem et sikkert sted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mit diesen Wörtern öffnen Sie „Versteckt“ auf einem anderen Gerät. Bewahren Sie sie sicher auf."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Με αυτές τις λέξεις μπορείτε να ανοίξετε τον φάκελο «Κρυφό» σε άλλη συσκευή. Φυλάξτε τις σε ασφαλές μέρος."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Con estas palabras puede abrir Oculto en otro dispositivo. Guárdelas en un lugar seguro."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nende sõnadega saate avada kausta \"Peidetud\" teises seadmes. Hoidke neid kindlas kohas."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Näillä sanoilla voit avata Piilotettu-kansion toisella laitteella. Säilytä ne turvallisessa paikassa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Avec ces mots, vous pouvez ouvrir Masqué sur un autre appareil. Gardez-les en lieu sûr."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "इन शब्दों से आप किसी दूसरे डिवाइस पर \"छिपा हुआ\" खोल सकते हैं। इन्हें सुरक्षित जगह पर रखें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ovim riječima možete otvoriti Skriveno na drugom uređaju. Čuvajte ih na sigurnom."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ezekkel a szavakkal egy másik eszközön is megnyithatja a Rejtett mappát. Tartsa őket biztonságos helyen."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dengan kata-kata ini Anda dapat membuka Tersembunyi di perangkat lain. Simpan di tempat aman."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Con queste parole puoi aprire Nascosto su un altro dispositivo. Conservale in un posto sicuro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "この単語があれば、別の端末でも「非表示」を開けます。安全な場所に保管してください。"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Šiais žodžiais galite atidaryti aplanką „Paslėpta“ kitame įrenginyje. Laikykite juos saugioje vietoje."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ar šiem vārdiem varat atvērt “Paslēpts” citā ierīcē. Glabājiet tos drošā vietā."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Med disse ordene kan du åpne Skjult på en annen enhet. Oppbevar dem på et trygt sted."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यी शब्दहरूले तपाईं अर्को उपकरणमा \"लुकाइएको\" खोल्न सक्नुहुन्छ। सुरक्षित ठाउँमा राख्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Met deze woorden kunt u Verborgen op een ander apparaat openen. Bewaar ze op een veilige plek."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dzięki tym słowom otworzysz folder Ukryty na innym urządzeniu. Przechowuj je w bezpiecznym miejscu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Com estas palavras pode abrir Oculto noutro dispositivo. Guarde-as num local seguro."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Cu aceste cuvinte puteți deschide Ascuns pe alt dispozitiv. Păstrați-le într-un loc sigur."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "S týmito slovami otvoríte priečinok Skryté na inom zariadení. Uložte si ich na bezpečné miesto."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "S temi besedami lahko odprete mapo Skrito na drugi napravi. Shranite jih na varno."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Med de här orden kan du öppna Dold på en annan enhet. Förvara dem på ett säkert ställe."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bu kelimelerle Gizli klasörünü başka bir cihazda açabilirsiniz. Güvenli bir yerde saklayın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "З цими словами ви відкриєте «Приховано» на іншому пристрої. Зберігайте їх у надійному місці."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "有了这些单词，您可以在其他设备上打开“已隐藏”。请妥善保管。"
+          }
+        }
+      }
+    },
+    "I have saved them": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Запазих ги"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mám je uložená"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeg har gemt dem"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ich habe sie gesichert"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Τις αποθήκευσα"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Las he guardado"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Olen need salvestanud"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Olen tallentanut ne"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Je les ai enregistrés"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "मैंने इन्हें सहेज लिया है"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spremljene su"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Elmentettem őket"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sudah saya simpan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le ho salvate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "保存しました"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Išsisaugojau juos"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vārdi ir saglabāti"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeg har lagret dem"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "मैले सुरक्षित गरें"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ik heb ze bewaard"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mam je zapisane"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Já as guardei"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Le-am salvat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mám ich uložené"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Shranil(a) sem jih"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jag har sparat dem"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kaydettim"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Слова збережено"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "我已保存"
+          }
+        }
+      }
+    },
+    "Only this phone can open these notes. If you lose it, erase it, remove its passcode or delete Verba, nobody can get them back. They do not move to a new phone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Само този телефон може да отвори тези бележки. Ако го загубите, изтриете, премахнете кода му за достъп или изтриете Verba, никой не може да ги върне. Те не се прехвърлят на нов телефон."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tyto poznámky otevře jen tento telefon. Když ho ztratíte, vymažete, zrušíte jeho kód nebo smažete Verbu, nikdo je nevrátí. Na nový telefon se nepřenesou."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kun denne telefon kan åbne disse noter. Hvis du mister den, nulstiller den, fjerner adgangskoden eller sletter Verba, kan ingen få dem tilbage. De flyttes ikke med til en ny telefon."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nur dieses Telefon kann diese Notizen öffnen. Wenn Sie es verlieren, zurücksetzen, seinen Code entfernen oder Verba löschen, kann niemand sie zurückholen. Auf ein neues Telefon werden sie nicht übertragen."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Μόνο αυτό το τηλέφωνο μπορεί να ανοίξει αυτές τις σημειώσεις. Αν το χάσετε, διαγράψετε τα δεδομένα του, αφαιρέσετε τον κωδικό του ή διαγράψετε το Verba, κανείς δεν μπορεί να τις ανακτήσει. Δεν μεταφέρονται σε νέο τηλέφωνο."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Solo este teléfono puede abrir estas notas. Si lo pierde, lo borra, le quita el código o elimina Verba, nadie podrá recuperarlas. No se pasan a un teléfono nuevo."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Neid märkmeid saab avada ainult selles telefonis. Kui te telefoni kaotate, selle tühjendate, eemaldate pääsukoodi või kustutate Verba, ei saa keegi neid tagasi. Uude telefoni need üle ei kandu."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vain tämä puhelin voi avata nämä muistiinpanot. Jos kadotat tai tyhjennät sen, poistat sen pääsykoodin tai poistat Verban, kukaan ei saa niitä takaisin. Ne eivät siirry uuteen puhelimeen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Seul ce téléphone peut ouvrir ces notes. Si vous le perdez, l’effacez, supprimez son code ou supprimez Verba, personne ne pourra les récupérer. Elles ne passent pas sur un nouveau téléphone."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ये नोट सिर्फ़ इसी फ़ोन पर खुल सकते हैं। अगर आप फ़ोन खो दें, उसे मिटा दें, उसका पासकोड हटा दें या Verba डिलीट कर दें, तो इन्हें कोई वापस नहीं ला सकता। ये नए फ़ोन पर नहीं जाते।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Samo ovaj telefon može otvoriti ove bilješke. Ako ga izgubite, izbrišete, uklonite njegovu šifru ili izbrišete Verbu, nitko ih ne može vratiti. Ne prenose se na novi telefon."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ezeket a jegyzeteket csak ez a telefon tudja megnyitni. Ha elveszíti, törli a tartalmát, eltávolítja a jelkódját vagy törli a Verbát, senki nem tudja visszahozni őket. Új telefonra nem kerülnek át."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hanya ponsel ini yang dapat membuka catatan ini. Jika Anda kehilangan ponsel, menghapus isinya, menghapus kode sandinya atau menghapus Verba, tidak ada yang bisa mengembalikannya. Catatan ini tidak ikut pindah ke ponsel baru."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Solo questo telefono può aprire queste note. Se lo perdi, lo inizializzi, rimuovi il suo codice o elimini Verba, nessuno potrà recuperarle. Non passano su un nuovo telefono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "このメモを開けるのはこのスマートフォンだけです。紛失、初期化、パスコードの解除、Verbaの削除をすると、誰にも元に戻せません。新しいスマートフォンには引き継がれません。"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Šiuos užrašus atidaryti gali tik šis telefonas. Jei jį prarasite, ištrinsite jo duomenis, pašalinsite prieigos kodą ar ištrinsite Verba, niekas nebegalės jų atgauti. Į naują telefoną jie neperkeliami."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Šīs piezīmes var atvērt tikai šis tālrunis. Ja to pazaudēsiet, izdzēsīsiet tā saturu, noņemsiet tā piekļuves kodu vai izdzēsīsiet Verba, neviens tās nevarēs atgūt. Uz jaunu tālruni tās netiek pārnestas."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bare denne telefonen kan åpne disse notatene. Hvis du mister den, nullstiller den, fjerner koden eller sletter Verba, kan ingen få dem tilbake. De følger ikke med til en ny telefon."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "यी नोटहरू यही फोनले मात्र खोल्न सक्छ। फोन हरायो, मेटाउनुभयो, यसको पासकोड हटाउनुभयो वा Verba मेटाउनुभयो भने कसैले पनि फिर्ता ल्याउन सक्दैन। यी नयाँ फोनमा सर्दैनन्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alleen deze telefoon kan deze notities openen. Als u hem verliest, wist, de toegangscode verwijdert of Verba verwijdert, kan niemand ze terughalen. Ze gaan niet mee naar een nieuwe telefoon."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tylko ten telefon może otworzyć te notatki. Jeśli go zgubisz, wymażesz, usuniesz jego kod lub usuniesz Verbę, nikt ich nie odzyska. Nie przenoszą się na nowy telefon."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Só este telemóvel consegue abrir estas notas. Se o perder, o apagar, remover o código dele ou eliminar a Verba, ninguém as pode recuperar. Não passam para um telemóvel novo."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Numai acest telefon poate deschide aceste note. Dacă îl pierdeți, îl ștergeți, îi eliminați codul de acces sau ștergeți Verba, nimeni nu le poate recupera. Nu se transferă pe un telefon nou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tieto poznámky otvorí len tento telefón. Ak ho stratíte, vymažete, zrušíte jeho kód alebo odstránite Verbu, nikto ich nevráti. Na nový telefón sa neprenesú."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Te beležke lahko odpre samo ta telefon. Če ga izgubite, izbrišete, mu odstranite kodo za zaklep ali izbrišete Verbo, jih nihče ne more več pridobiti. Na nov telefon se ne prenesejo."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bara den här telefonen kan öppna de här anteckningarna. Om du tappar bort den, raderar den, tar bort dess lösenkod eller raderar Verba kan ingen få tillbaka dem. De följer inte med till en ny telefon."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bu notları yalnızca bu telefon açabilir. Telefonu kaybeder, sıfırlar, parolasını kaldırır veya Verba’yı silerseniz notları kimse geri getiremez. Notlar yeni bir telefona aktarılmaz."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ці нотатки може відкрити лише цей телефон. Якщо ви його загубите, зітрете, приберете його код допуску або видалите Verba, їх ніхто не поверне. На новий телефон вони не переносяться."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "只有这部手机能打开这些笔记。如果手机丢失、被抹掉、取消了锁屏密码或删除了 Verba，没有人能找回它们。它们不会转移到新手机。"
+          }
+        }
+      }
+    },
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nastavili jste složku Skrytý v telefonu? Otevřete ji tam a klepněte na „Uložit mých 7 slov“."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Har du sat Skjult op på din telefon? Åbn den der, og tryk på “Gem mine 7 ord”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haben Sie „Versteckt“ auf Ihrem Telefon eingerichtet? Öffnen Sie es dort und tippen Sie auf „Meine 7 Wörter sichern“."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ρυθμίσατε τον φάκελο «Κρυφό» στο τηλέφωνό σας; Ανοίξτε τον εκεί και πατήστε «Αποθήκευση των 7 λέξεών μου»."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "¿Configuró Oculto en su teléfono? Ábralo allí y toque «Guardar mis 7 palabras»."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otitko Piilotettu-kansion käyttöön puhelimessasi? Avaa se siellä ja napauta ”Tallenna 7 sanaani”."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Avez-vous configuré Masqué sur votre téléphone ? Ouvrez-le là-bas et touchez « Enregistrer mes 7 mots »."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "क्या आपने \"छिपा हुआ\" अपने फ़ोन पर सेट किया था? उसे वहाँ खोलें और \"मेरे 7 शब्द सहेजें\" पर टैप करें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Apakah Anda menyiapkan Tersembunyi di ponsel? Buka di sana lalu ketuk “Simpan 7 kata saya”."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hai configurato Nascosto sul telefono? Aprilo lì e tocca “Salva le mie 7 parole”."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スマートフォンで「非表示」を設定しましたか？そちらで開いて「7つの単語を保存」をタップしてください。"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satte du opp Skjult på telefonen? Åpne den der, og trykk på «Lagre mine 7 ord»."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "के तपाईंले \"लुकाइएको\" आफ्नो फोनमा सेट गर्नुभएको थियो? त्यहाँ खोलेर \"मेरा ७ शब्द सुरक्षित गर्नुहोस्\" मा थिच्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Folder Ukryty został skonfigurowany na telefonie? Otwórz go tam i dotknij „Zapisz moje 7 słów”."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Configurou Oculto no telemóvel? Abra-o lá e toque em “Guardar as minhas 7 palavras”."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nastavili ste priečinok Skryté v telefóne? Otvorte ho tam a ťuknite na „Uložiť mojich 7 slov“."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ste mapo Skrito nastavili v telefonu? Odprite jo tam in tapnite »Shrani mojih 7 besed«."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ställde du in Dold på telefonen? Öppna den där och tryck på ”Spara mina 7 ord”."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів»."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您是在手机上设置“已隐藏”的吗？请在手机上打开它，然后点按“保存我的 7 个单词”。"
+          }
+        }
+      }
+    },
     "%lld items dispatched.": {
       "extractionState": "manual",
       "localizations": {
@@ -530221,180 +531116,180 @@
         }
       }
     },
-    "Removed delivery notes leave the session and go back to To do." : {
-      "localizations" : {
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Премахнатите стокови разписки напускат сесията и се връщат в „За вършене“."
+    "Removed delivery notes leave the session and go back to To do.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Премахнатите стокови разписки напускат сесията и се връщат в „За вършене“."
           }
         },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odebrané dodací listy opustí relaci a vrátí se do stavu K vyřízení."
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odebrané dodací listy opustí relaci a vrátí se do stavu K vyřízení."
           }
         },
-        "da" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Fjernede følgesedler forlader runden og går tilbage til At gøre."
+        "da": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fjernede følgesedler forlader runden og går tilbage til At gøre."
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entfernte Lieferscheine verlassen die Sitzung und gehen zurück zu „Zu tun“."
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernte Lieferscheine verlassen die Sitzung und gehen zurück zu „Zu tun“."
           }
         },
-        "el" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Τα δελτία αποστολής που αφαιρούνται φεύγουν από τη συνεδρία και επιστρέφουν στο «Προς εκτέλεση»."
+        "el": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Τα δελτία αποστολής που αφαιρούνται φεύγουν από τη συνεδρία και επιστρέφουν στο «Προς εκτέλεση»."
           }
         },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los albaranes quitados salen de la sesión y vuelven a Por hacer."
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los albaranes quitados salen de la sesión y vuelven a Por hacer."
           }
         },
-        "et" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Eemaldatud saatelehed lahkuvad seansist ja lähevad tagasi olekusse \"Teha\"."
+        "et": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eemaldatud saatelehed lahkuvad seansist ja lähevad tagasi olekusse \"Teha\"."
           }
         },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Poistetut lähetteet lähtevät kierrokselta ja palaavat tilaan Tekemättä."
+        "fi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Poistetut lähetteet lähtevät kierrokselta ja palaavat tilaan Tekemättä."
           }
         },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les bons de livraison retirés quittent la session et reviennent à À faire."
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les bons de livraison retirés quittent la session et reviennent à À faire."
           }
         },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हटाए गए डिलीवरी नोट्स सत्र छोड़कर करना है में वापस चले जाते हैं।"
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हटाए गए डिलीवरी नोट्स सत्र छोड़कर करना है में वापस चले जाते हैं।"
           }
         },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uklonjene otpremnice napuštaju sesiju i vraćaju se na Za napraviti."
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uklonjene otpremnice napuštaju sesiju i vraćaju se na Za napraviti."
           }
         },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az eltávolított szállítólevelek kikerülnek a munkamenetből, és visszakerülnek a Tennivalókhoz."
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az eltávolított szállítólevelek kikerülnek a munkamenetből, és visszakerülnek a Tennivalókhoz."
           }
         },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Surat jalan yang dihapus keluar dari sesi dan kembali ke Yang harus dilakukan."
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surat jalan yang dihapus keluar dari sesi dan kembali ke Yang harus dilakukan."
           }
         },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le bolle di consegna rimosse lasciano la sessione e tornano a Da fare."
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le bolle di consegna rimosse lasciano la sessione e tornano a Da fare."
           }
         },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "外した出荷伝票はセッションから外れ、「未着手」に戻ります。"
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外した出荷伝票はセッションから外れ、「未着手」に戻ります。"
           }
         },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Pašalinti važtaraščiai palieka sesiją ir grįžta į „Reikia atlikti“."
+        "lt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pašalinti važtaraščiai palieka sesiją ir grįžta į „Reikia atlikti“."
           }
         },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noņemtās piegādes pavadzīmes atstāj sesiju un atgriežas statusā Jāizdara."
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noņemtās piegādes pavadzīmes atstāj sesiju un atgriežas statusā Jāizdara."
           }
         },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Følgesedler som fjernes, går ut av runden og tilbake til Å gjøre."
+        "nb": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Følgesedler som fjernes, går ut av runden og tilbake til Å gjøre."
           }
         },
-        "ne" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "हटाइएका डेलिभरी नोटहरू सत्र छोडेर “गर्नुपर्ने” मा फर्कन्छन्।"
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हटाइएका डेलिभरी नोटहरू सत्र छोडेर “गर्नुपर्ने” मा फर्कन्छन्।"
           }
         },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verwijderde leveringsbonnen verlaten de sessie en gaan terug naar Te doen."
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwijderde leveringsbonnen verlaten de sessie en gaan terug naar Te doen."
           }
         },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usunięte dowody dostawy opuszczają sesję i wracają do statusu Do zrobienia."
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usunięte dowody dostawy opuszczają sesję i wracają do statusu Do zrobienia."
           }
         },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As guias de remessa removidas saem da sessão e voltam a Por fazer."
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As guias de remessa removidas saem da sessão e voltam a Por fazer."
           }
         },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Notele de livrare eliminate părăsesc sesiunea și revin la De făcut."
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notele de livrare eliminate părăsesc sesiunea și revin la De făcut."
           }
         },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odstránené dodacie listy opustia reláciu a vrátia sa do stavu Na vybavenie."
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstránené dodacie listy opustia reláciu a vrátia sa do stavu Na vybavenie."
           }
         },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Odstranjene dobavnice zapustijo sejo in se vrnejo v »Za opraviti«."
+        "sl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Odstranjene dobavnice zapustijo sejo in se vrnejo v »Za opraviti«."
           }
         },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Borttagna följesedlar lämnar sessionen och går tillbaka till Att göra."
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Borttagna följesedlar lämnar sessionen och går tillbaka till Att göra."
           }
         },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Çıkarılan irsaliyeler oturumdan ayrılır ve Yapılacak durumuna geri döner."
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çıkarılan irsaliyeler oturumdan ayrılır ve Yapılacak durumuna geri döner."
           }
         },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Видалені накладні виходять із сесії та повертаються до «Зробити»."
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалені накладні виходять із сесії та повертаються до «Зробити»."
           }
         },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除的发货单将离开批次并返回待办。"
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除的发货单将离开批次并返回待办。"
           }
         }
       }

@@ -1423,5 +1423,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "有些笔记尚未保存。请等待保存完成，或复制您输入的内容，然后重试。",
     "This note will open without your passphrase, and aiku will be able to read it.": "这条笔记将无需密码短语即可打开，aiku 也能读取它。",
     "Unhide": "取消隐藏",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "在此之前，aiku 可以读取这条笔记。如果其中有密码，请在隐藏笔记后更改该密码。"
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "在此之前，aiku 可以读取这条笔记。如果其中有密码，请在隐藏笔记后更改该密码。",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "您是在手机上设置“已隐藏”的吗？请在手机上打开它，然后点按“保存我的 7 个单词”。"
 }

@@ -1463,5 +1463,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Neke bilješke još nisu spremljene. Pričekajte da se spreme ili kopirajte upisano i pokušajte ponovno.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Ova će se bilješka otvarati bez vaše zaporke i aiku će je moći čitati.",
     "Unhide": "Prikaži",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”."
 }

@@ -1443,5 +1443,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Néhány jegyzet még nincs mentve. Várja meg a mentést, vagy másolja ki a beírt szöveget, majd próbálja újra.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Ez a jegyzet a jelmondata nélkül is megnyílik majd, és az aiku el tudja olvasni.",
     "Unhide": "Megjelenít",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”."
 }

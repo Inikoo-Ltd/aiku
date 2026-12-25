@@ -1443,5 +1443,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "कुछ नोट अभी सहेजे नहीं गए हैं। उन्हें सहेजने दें या जो लिखा है उसे कॉपी करें, फिर दोबारा कोशिश करें।",
     "This note will open without your passphrase, and aiku will be able to read it.": "यह नोट आपके पासफ़्रेज़ के बिना खुलेगा और aiku इसे पढ़ सकेगा।",
     "Unhide": "दिखाएं",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "अब तक aiku यह नोट पढ़ सकता था। अगर इसमें कोई पासवर्ड है, तो नोट छिपाने के बाद उसे बदल दें।"
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "अब तक aiku यह नोट पढ़ सकता था। अगर इसमें कोई पासवर्ड है, तो नोट छिपाने के बाद उसे बदल दें।",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "क्या आपने \"छिपा हुआ\" अपने फ़ोन पर सेट किया था? उसे वहाँ खोलें और \"मेरे 7 शब्द सहेजें\" पर टैप करें।"
 }

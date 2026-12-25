@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota.</string>
     <string name="notes_unhide_warning">Această notă se va deschide fără fraza de acces, iar aiku o va putea citi.</string>
     <string name="notes_not_moved">Nu a funcționat. Încercați din nou.</string>
+    <string name="notes_save_words">Salvează cele 7 cuvinte ale mele</string>
+    <string name="notes_save_words_hint">Cu aceste cuvinte puteți deschide Ascuns pe alt dispozitiv. Păstrați-le într-un loc sigur.</string>
+    <string name="notes_words_saved">Le-am salvat</string>
+    <string name="notes_only_here">Numai acest telefon poate deschide aceste note. Dacă îl pierdeți, îl ștergeți, îi eliminați blocarea ecranului sau ștergeți Verba, nimeni nu le poate recupera. Nu se transferă pe un telefon nou.</string>
+    <string name="notes_words_on_phone">Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”.</string>
 </resources>

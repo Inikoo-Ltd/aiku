@@ -1463,5 +1463,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Unele note nu sunt încă salvate. Lăsați-le să se salveze sau copiați ce ați scris, apoi încercați din nou.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Această notă se va deschide fără fraza de acces, iar aiku o va putea citi.",
     "Unhide": "Reafișați",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”."
 }

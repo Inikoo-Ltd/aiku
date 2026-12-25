@@ -74,7 +74,7 @@ import java.time.format.FormatStyle
 @Serializable data object VerbaNotesRoute
 
 internal sealed interface NotesFlow {
-    data class Setup(val isReset: Boolean) : NotesFlow
+    data class Setup(val isReset: Boolean, val secret: NoteSecret? = null) : NotesFlow
     data class ChangePassphrase(val secret: NoteSecret? = null) : NotesFlow
     data object StartOver : NotesFlow
 }
@@ -141,7 +141,22 @@ fun VerbaNotesScreen(notes: NotesController, clipboard: NoteClipboard) {
                 )
                 state.isUnlocked -> {
                     BackHandler(onBack = toNotes)
-                    NotesListScreen(notes = notes, state = state, onBack = toNotes, onFlow = { flow = it })
+                    NotesListScreen(notes = notes, state = state, onBack = toNotes, onFlow = { wanted ->
+                        val cipher = if (state.canUseDevice && wanted != NotesFlow.StartOver) notes.deviceUnlockCipher() else null
+                        if (cipher == null) {
+                            flow = wanted
+                        } else {
+                            confirm(cipher) { confirmed ->
+                                if (confirmed != null && notes.isConfirmedByDevice(confirmed)) {
+                                    flow = when (wanted) {
+                                        is NotesFlow.Setup -> wanted.copy(secret = NoteSecret.OnThisPhone)
+                                        is NotesFlow.ChangePassphrase -> wanted.copy(secret = NoteSecret.OnThisPhone)
+                                        NotesFlow.StartOver -> wanted
+                                    }
+                                }
+                            }
+                        }
+                    })
                 }
                 else -> NotesGateScreen(notes = notes, state = state, confirm = confirm, onBack = toNotes, onFlow = { flow = it })
             }
@@ -162,14 +177,14 @@ internal fun NotesPage(title: String, onBack: (() -> Unit)? = null, actions: @Co
 }
 
 @Composable
-private fun NotesMenu(notes: NotesController, onFlow: (NotesFlow) -> Unit) {
+private fun NotesMenu(notes: NotesController, state: NotesState, onFlow: (NotesFlow) -> Unit) {
     var isOpen by remember { mutableStateOf(false) }
     Box {
         HeaderIconButton(icon = R.drawable.ic_ui_more, description = stringResource(R.string.notes_more), onClick = { isOpen = true })
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             listOf<Pair<Int, () -> Unit>>(
                 R.string.notes_lock_now to { notes.lock() },
-                R.string.notes_change_passphrase to { onFlow(NotesFlow.ChangePassphrase()) },
+                (if (state.canUseDevice) R.string.notes_save_words else R.string.notes_change_passphrase) to { onFlow(NotesFlow.ChangePassphrase()) },
                 R.string.notes_reset to { onFlow(NotesFlow.Setup(isReset = true)) },
                 R.string.notes_start_over to { onFlow(NotesFlow.StartOver) },
             ).forEach { (label, onClick) ->
@@ -196,7 +211,7 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (
     NotesPage(
         title = stringResource(if (state.isInHidden) R.string.notes_hidden else R.string.notes_title),
         onBack = onBack,
-        actions = { if (state.isInHidden) NotesMenu(notes = notes, onFlow = onFlow) },
+        actions = { if (state.isInHidden) NotesMenu(notes = notes, state = state, onFlow = onFlow) },
     ) {
         PrivateInput {
             SearchField(value = query, onValueChange = {
@@ -233,6 +248,14 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (
         }
         if (!state.isInHidden) {
             HiddenRow { notes.open(isInHidden = true) }
+        } else if (state.isTheOnlyPlace) {
+            Text(text = stringResource(R.string.notes_only_here), color = colors.textTertiary, fontSize = 13.sp, lineHeight = 18.sp)
+            AikuButton(
+                text = stringResource(R.string.notes_save_words),
+                onClick = { onFlow(NotesFlow.ChangePassphrase()) },
+                style = ButtonStyle.Outline,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
     deleting?.let { id ->

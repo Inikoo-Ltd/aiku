@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Bisher konnte aiku diese Notiz lesen. Enthält sie ein Passwort, ändern Sie es, nachdem Sie die Notiz versteckt haben.</string>
     <string name="notes_unhide_warning">Diese Notiz öffnet sich dann ohne Ihre Passphrase, und aiku kann sie lesen.</string>
     <string name="notes_not_moved">Das hat nicht geklappt. Versuche es erneut.</string>
+    <string name="notes_save_words">Meine 7 Wörter sichern</string>
+    <string name="notes_save_words_hint">Mit diesen Wörtern öffnen Sie „Versteckt“ auf einem anderen Gerät. Bewahren Sie sie sicher auf.</string>
+    <string name="notes_words_saved">Ich habe sie gesichert</string>
+    <string name="notes_only_here">Nur dieses Telefon kann diese Notizen öffnen. Wenn Sie es verlieren, zurücksetzen, seine Displaysperre entfernen oder Verba löschen, kann niemand sie zurückholen. Auf ein neues Telefon werden sie nicht übertragen.</string>
+    <string name="notes_words_on_phone">Haben Sie „Versteckt“ auf Ihrem Telefon eingerichtet? Öffnen Sie es dort und tippen Sie auf „Meine 7 Wörter sichern“.</string>
 </resources>

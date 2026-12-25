@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 enum VerbaChecklist {
@@ -84,5 +85,14 @@ enum VerbaPassphrase {
 
     static func sevenWords(from words: [String] = wordList()) -> String {
         (0..<7).compactMap { _ in words.randomElement() }.joined(separator: " ")
+    }
+
+    /// The same key and revision always give the same words, so leaving the app to save them never swaps them.
+    static func backupWords(dataKey: SymmetricKey, keyID: String, userID: Int, revision: Int, from words: [String] = wordList()) -> String {
+        let text = "verba-notes|1|words|\(keyID.lowercased())|\(userID)|\(revision)"
+        let bytes = Array(HMAC<SHA256>.authenticationCode(for: Data(text.utf8), using: dataKey))
+        return (0..<7).map { place in
+            words[Int(bytes[place * 4..<place * 4 + 4].reduce(UInt32(0)) { $0 << 8 | UInt32($1) }) % words.count]
+        }.joined(separator: " ")
     }
 }

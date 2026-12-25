@@ -1483,5 +1483,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Деякі нотатки ще не збережено. Дочекайтеся збереження або скопіюйте набраний текст і спробуйте ще раз.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Ця нотатка відкриватиметься без парольної фрази, і aiku зможе її читати.",
     "Unhide": "Показати",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів»."
 }

@@ -49,6 +49,7 @@ const open = () => {
     </template>
 
     <form v-else class="flex flex-col gap-y-3" @submit.prevent="open">
+        <p>{{ ctrans("Did you set up Hidden on your phone? Open it there and tap Save my 7 words.") }}</p>
         <SecretField
             :key="String(withRecoveryKey)"
             v-model="secret"

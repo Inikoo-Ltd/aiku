@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen.</string>
     <string name="notes_unhide_warning">Deze notitie gaat open zonder uw wachtwoordzin en aiku kan haar dan lezen.</string>
     <string name="notes_not_moved">Dat is niet gelukt. Probeer het opnieuw.</string>
+    <string name="notes_save_words">Mijn 7 woorden bewaren</string>
+    <string name="notes_save_words_hint">Met deze woorden kunt u Verborgen op een ander apparaat openen. Bewaar ze op een veilige plek.</string>
+    <string name="notes_words_saved">Ik heb ze bewaard</string>
+    <string name="notes_only_here">Alleen deze telefoon kan deze notities openen. Als u hem verliest, wist, de schermvergrendeling verwijdert of Verba verwijdert, kan niemand ze terughalen. Ze gaan niet mee naar een nieuwe telefoon.</string>
+    <string name="notes_words_on_phone">Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’.</string>
 </resources>

@@ -157,8 +157,10 @@ struct VerbaNotesAPI: Sendable {
     private static let base = "mobile/verba/notes"
     private static let proofHeader = "X-Notes-Proof"
 
-    func key() async throws -> VerbaNotesKeyState {
-        try await decode(Endpoint(path: "\(Self.base)/key"))
+    func key(proof: String = "") async throws -> VerbaNotesKeyState {
+        var endpoint = Endpoint(path: "\(Self.base)/key")
+        if !proof.isEmpty { endpoint.headers[Self.proofHeader] = proof }
+        return try await decode(endpoint)
     }
 
     func open(password: String) async throws -> VerbaNotesKeyState {
@@ -169,9 +171,11 @@ struct VerbaNotesAPI: Sendable {
         _ = try await send(.jsonBody("\(Self.base)/key", method: .post, key))
     }
 
-    func changePassphrase(keyID: String, revision: Int, lock: VerbaPassphraseLock) async throws {
+    func changePassphrase(keyID: String, revision: Int, lock: VerbaPassphraseLock, proof: String) async throws {
         let body = VerbaPassphraseBody(keyId: keyID, revision: revision, iterations: lock.iterations, salt: lock.salt, passphraseNonce: lock.nonce, passphraseWrappedKey: lock.wrappedKey)
-        _ = try await send(.jsonBody("\(Self.base)/key/passphrase", method: .patch, body))
+        var endpoint = Endpoint.jsonBody("\(Self.base)/key/passphrase", method: .patch, body)
+        endpoint.headers[Self.proofHeader] = proof
+        _ = try await send(endpoint)
     }
 
     func reset(_ body: VerbaResetBody) async throws {

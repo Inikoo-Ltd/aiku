@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Do tej pory aiku mogło czytać tę notatkę. Jeśli zawiera hasło, zmień je po ukryciu notatki.</string>
     <string name="notes_unhide_warning">Ta notatka będzie się otwierać bez hasła-frazy, a aiku będzie mogło ją czytać.</string>
     <string name="notes_not_moved">To się nie udało. Spróbuj ponownie.</string>
+    <string name="notes_save_words">Zapisz moje 7 słów</string>
+    <string name="notes_save_words_hint">Dzięki tym słowom otworzysz folder Ukryty na innym urządzeniu. Przechowuj je w bezpiecznym miejscu.</string>
+    <string name="notes_words_saved">Mam je zapisane</string>
+    <string name="notes_only_here">Tylko ten telefon może otworzyć te notatki. Jeśli go zgubisz, wymażesz, usuniesz jego blokadę ekranu lub usuniesz Verbę, nikt ich nie odzyska. Nie przenoszą się na nowy telefon.</string>
+    <string name="notes_words_on_phone">Folder Ukryty został skonfigurowany na telefonie? Otwórz go tam i dotknij „Zapisz moje 7 słów”.</string>
 </resources>

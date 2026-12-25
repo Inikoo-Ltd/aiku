@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Až dosud mohlo aiku tuto poznámku číst. Pokud obsahuje heslo, po skrytí poznámky ho změňte.</string>
     <string name="notes_unhide_warning">Tato poznámka se bude otevírat bez přístupové fráze a aiku ji bude moci číst.</string>
     <string name="notes_not_moved">Nepovedlo se. Zkuste to znovu.</string>
+    <string name="notes_save_words">Uložit mých 7 slov</string>
+    <string name="notes_save_words_hint">S těmito slovy otevřete složku Skrytý na jiném zařízení. Uložte si je na bezpečné místo.</string>
+    <string name="notes_words_saved">Mám je uložená</string>
+    <string name="notes_only_here">Tyto poznámky otevře jen tento telefon. Když ho ztratíte, vymažete, zrušíte jeho zámek obrazovky nebo smažete Verbu, nikdo je nevrátí. Na nový telefon se nepřenesou.</string>
+    <string name="notes_words_on_phone">Nastavili jste složku Skrytý v telefonu? Otevřete ji tam a klepněte na „Uložit mých 7 slov“.</string>
 </resources>

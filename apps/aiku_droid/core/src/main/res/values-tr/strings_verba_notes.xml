@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">aiku şimdiye kadar bu notu okuyabiliyordu. İçinde bir parola varsa notu gizledikten sonra o parolayı değiştirin.</string>
     <string name="notes_unhide_warning">Bu not parola cümleniz olmadan açılacak ve aiku onu okuyabilecek.</string>
     <string name="notes_not_moved">Olmadı. Tekrar deneyin.</string>
+    <string name="notes_save_words">7 kelimemi kaydet</string>
+    <string name="notes_save_words_hint">Bu kelimelerle Gizli klasörünü başka bir cihazda açabilirsiniz. Güvenli bir yerde saklayın.</string>
+    <string name="notes_words_saved">Kaydettim</string>
+    <string name="notes_only_here">Bu notları yalnızca bu telefon açabilir. Telefonu kaybeder, sıfırlar, ekran kilidini kaldırır veya Verba’yı silerseniz notları kimse geri getiremez. Notlar yeni bir telefona aktarılmaz.</string>
+    <string name="notes_words_on_phone">Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun.</string>
 </resources>

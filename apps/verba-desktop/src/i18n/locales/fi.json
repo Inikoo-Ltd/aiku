@@ -1443,5 +1443,6 @@
     "Up to :max files in one message, so :count files were left out.": {
         "one": "Yhteen viestiin mahtuu enintään :max tiedostoa, joten 1 tiedosto jätettiin pois.",
         "other": "Yhteen viestiin mahtuu enintään :max tiedostoa, joten :count tiedostoa jätettiin pois."
-    }
+    },
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Otitko Piilotettu-kansion käyttöön puhelimessasi? Avaa se siellä ja napauta ”Tallenna 7 sanaani”."
 }

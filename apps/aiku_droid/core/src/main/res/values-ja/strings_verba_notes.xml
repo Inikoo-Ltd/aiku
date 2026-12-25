@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">これまで aiku はこのメモを読むことができました。パスワードが含まれている場合は、メモを非表示にしたあとで変更してください。</string>
     <string name="notes_unhide_warning">このメモはパスフレーズなしで開くようになり、aiku が読めるようになります。</string>
     <string name="notes_not_moved">うまくいきませんでした。もう一度お試しください。</string>
+    <string name="notes_save_words">7つの単語を保存</string>
+    <string name="notes_save_words_hint">この単語があれば、別の端末でも「非表示」を開けます。安全な場所に保管してください。</string>
+    <string name="notes_words_saved">保存しました</string>
+    <string name="notes_only_here">このメモを開けるのはこのスマートフォンだけです。紛失、初期化、画面ロックの解除、Verbaの削除をすると、誰にも元に戻せません。新しいスマートフォンには引き継がれません。</string>
+    <string name="notes_words_on_phone">スマートフォンで「非表示」を設定しましたか？そちらで開いて「7つの単語を保存」をタップしてください。</string>
 </resources>

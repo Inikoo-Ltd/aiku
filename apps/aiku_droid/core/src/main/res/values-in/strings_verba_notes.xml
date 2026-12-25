@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Sampai sekarang aiku bisa membaca catatan ini. Jika berisi kata sandi, ganti kata sandi itu setelah menyembunyikan catatan.</string>
     <string name="notes_unhide_warning">Catatan ini akan terbuka tanpa frasa sandi Anda, dan aiku akan bisa membacanya.</string>
     <string name="notes_not_moved">Tidak berhasil. Coba lagi.</string>
+    <string name="notes_save_words">Simpan 7 kata saya</string>
+    <string name="notes_save_words_hint">Dengan kata-kata ini Anda dapat membuka Tersembunyi di perangkat lain. Simpan di tempat aman.</string>
+    <string name="notes_words_saved">Sudah saya simpan</string>
+    <string name="notes_only_here">Hanya ponsel ini yang dapat membuka catatan ini. Jika Anda kehilangan ponsel, menghapus isinya, menghapus kunci layarnya atau menghapus Verba, tidak ada yang bisa mengembalikannya. Catatan ini tidak ikut pindah ke ponsel baru.</string>
+    <string name="notes_words_on_phone">Apakah Anda menyiapkan Tersembunyi di ponsel? Buka di sana lalu ketuk “Simpan 7 kata saya”.</string>
 </resources>

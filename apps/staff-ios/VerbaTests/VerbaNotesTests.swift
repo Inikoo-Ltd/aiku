@@ -137,6 +137,11 @@ private actor FakeNotesServer: HTTPTransport {
     private(set) var plain: [String: [String: Any]] = [:]
     private(set) var isFolderEmpty = false
     private var losesNextAnswer = false
+    private var hasOwnKey = false
+    private var isPasswordConfirmed = true
+    private var losesNextKeyAnswer = false
+    private(set) var ownKey: [String: Any]?
+    private(set) var wasKeptBeforeStoring = false
     private(set) var proofs: [String] = []
     private(set) var deletedBaseVersion: Int?
     private var replacedKeyID: String?
@@ -178,6 +183,39 @@ private actor FakeNotesServer: HTTPTransport {
         return (200, ["data": plain[id] ?? NSNull()])
     }
 
+    func startWithoutAKey() {
+        hasOwnKey = true
+        isPasswordConfirmed = false
+    }
+
+    func loseNextKeyAnswer() {
+        losesNextKeyAnswer = true
+    }
+
+    func lockedKey() throws -> VerbaLockedKey {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(VerbaLockedKey.self, from: JSONSerialization.data(withJSONObject: try #require(ownKey)))
+    }
+
+    private func answerKey(_ request: URLRequest, userID: Int) throws -> (Int, [String: Any]) {
+        let proof = request.value(forHTTPHeaderField: "X-Notes-Proof")
+        if request.httpMethod == "PATCH", !isPasswordConfirmed, proof == nil || proof != ownKey?["write_proof"] as? String {
+            return (423, ["message": "Confirm your password first."])
+        }
+        if let body = request.httpBody, request.httpMethod != "GET" {
+            let sent = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            if request.httpMethod == "POST" {
+                let keyID = sent["key_id"] as? String ?? ""
+                wasKeptBeforeStoring = VerbaNotesVault.holds(keyID: keyID, userID: userID) && VerbaNotesVault.hasOnlyThisPhone(keyID: keyID, userID: userID)
+            }
+            let revision = (ownKey?["revision"] as? Int ?? 0) + 1
+            ownKey = (ownKey ?? [:]).merging(sent) { $1 }.merging(["revision": revision]) { $1 }
+        }
+        let isProven = isPasswordConfirmed || (proof != nil && proof == ownKey?["write_proof"] as? String)
+        return (200, ["user_id": userID, "exists": ownKey != nil, "key_id": ownKey?["key_id"] ?? NSNull(), "is_open": isPasswordConfirmed, "key": isProven ? ownKey ?? NSNull() : NSNull()])
+    }
+
     func replaceKey() {
         replacedKeyID = "00000000-0000-0000-0000-000000000000"
     }
@@ -199,7 +237,13 @@ private actor FakeNotesServer: HTTPTransport {
         let note = try #require(parts["sealed"] as? [String: Any])
         var status = 200
         let body: [String: Any]
-        if url.path.hasSuffix("/notes/key") {
+        if hasOwnKey, url.path.contains("/notes/key") {
+            (status, body) = try answerKey(request, userID: parts["user_id"] as? Int ?? 0)
+            if losesNextKeyAnswer, request.httpMethod != "GET" {
+                losesNextKeyAnswer = false
+                throw URLError(.networkConnectionLost)
+            }
+        } else if url.path.hasSuffix("/notes/key") {
             body = ["user_id": parts["user_id"] ?? 0, "exists": true, "key_id": replacedKeyID ?? key["key_id"] ?? "", "is_open": true, "key": key]
         } else if url.path.contains("/notes/plain") {
             (status, body) = try answerPlain(request, id: url.lastPathComponent)
@@ -228,7 +272,7 @@ private actor FakeNotesServer: HTTPTransport {
             proofs.append(request.value(forHTTPHeaderField: "X-Notes-Proof") ?? "")
             body = ["ok": true]
         } else {
-            body = ["data": isFolderEmpty ? [] : [note]]
+            body = ["data": isFolderEmpty || hasOwnKey ? [] : [note]]
         }
         if losesNextAnswer, request.httpMethod == "PUT" {
             losesNextAnswer = false
@@ -345,6 +389,7 @@ private actor FakeNotesServer: HTTPTransport {
         await store.leaveHidden()
         let id = try await write("router", store)
         store.lock()
+        VerbaNotesVault.forget(keyID: try keptKey().keyID, userID: try keptKey().userID)
         await store.hide(id)
         #expect(store.isInHidden)
         #expect(store.toHide == id)
@@ -355,6 +400,70 @@ private actor FakeNotesServer: HTTPTransport {
         #expect(store.notes.first { $0.id == id }?.isHidden == true)
         #expect(store.notes.first { $0.id == id }?.note?.title == "router")
         #expect(store.problem == nil)
+    }
+
+    private func keptKey() throws -> (keyID: String, userID: Int) {
+        let repository = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..").standardized
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let fixture = try decoder.decode(Fixture.self, from: Data(contentsOf: repository.appending(path: "tests/fixtures/verba-notes-format-1.json")))
+        return (fixture.key.keyId, fixture.userId)
+    }
+
+    @Test(.enabled(if: VerbaNotesVault.hasPasscode)) func setsUpWithOnlyTheDeviceAndKeepsTheKeyFirst() async throws {
+        let data = try Data(contentsOf: URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../tests/fixtures/verba-notes-format-1.json").standardized)
+        let userID = try keptKey().userID
+        VerbaNotesVault.forgetKnownKey(userID: userID)
+        let server = FakeNotesServer(fixture: data)
+        await server.startWithoutAKey()
+        let store = VerbaNotesStore(api: VerbaNotesAPI(client: APIClient(configuration: .current, transport: server)))
+        await store.enterHidden()
+        #expect(store.screen == .intro)
+        await server.loseNextKeyAnswer()
+        await store.setUp()
+        #expect(store.isUnlocked)
+        #expect(store.hasOnlyThisPhone)
+        #expect(await server.wasKeptBeforeStoring)
+        let keyID = try await server.lockedKey().keyId
+        defer {
+            VerbaNotesVault.forget(keyID: keyID, userID: userID)
+            VerbaNotesVault.setHasOnlyThisPhone(false, keyID: keyID, userID: userID)
+            VerbaNotesVault.forgetKnownKey(userID: userID)
+        }
+
+        await store.changePassphraseFromMenu()
+        #expect(store.screen == .choose)
+        let shown = store.words
+        #expect(shown.split(separator: " ").count == 7)
+        store.lock()
+        #expect(store.words.isEmpty)
+        #expect(store.hasOnlyThisPhone)
+        await store.load()
+        await store.unlockWithDevice()
+        await store.changePassphraseFromMenu()
+        #expect(store.words == shown)
+
+        await server.loseNextKeyAnswer()
+        await store.saveWords()
+        #expect(!store.hasOnlyThisPhone)
+        #expect(store.words.isEmpty)
+        #expect(try VerbaNoteCrypto.openKey(try await server.lockedKey(), with: .passphrase(shown), userID: userID).count == 32)
+        await store.changePassphraseFromMenu()
+        #expect(store.words != shown)
+        store.lock()
+    }
+
+    @Test(.enabled(if: VerbaNotesVault.hasPasscode)) func aPhoneThatHoldsTheKeyHidesWithoutAnyWords() async throws {
+        let (store, server, _) = try await opened()
+        await store.leaveHidden()
+        let id = try await write("router", store)
+        store.lock()
+        await store.hide(id)
+        #expect(store.isUnlocked)
+        #expect(store.toHide == nil)
+        #expect(await server.plainCount == 0)
+        #expect(await !server.sentText.contains("router"))
+        #expect(store.notes.first { $0.id == id }?.isHidden == true)
     }
 
     @Test func unhidingKeepsWhatANewerAppWroteAndSurvivesALostAnswer() async throws {
@@ -471,7 +580,7 @@ private actor FakeNotesServer: HTTPTransport {
     @Test func resetIsRefusedWhileSomethingIsNotSaved() async throws {
         let (store, server, id) = try await opened()
         await store.resetFromMenu()
-        #expect(store.screen == .askSecret)
+        #expect(store.screen == (store.canUseDeviceUnlock ? .choose : .askSecret))
         store.showList()
         await server.answer([.otherNonce])
         type("mine", in: id, store)
@@ -483,5 +592,29 @@ private actor FakeNotesServer: HTTPTransport {
         store.loadNewer(id)
         await store.resetFromMenu()
         #expect(store.problem == L10n.text("One note cannot be opened, so the key cannot be reset."))
+    }
+
+    @Test(.enabled(if: VerbaNotesVault.hasPasscode)) func oneKeyPerPersonAndSigningOutKeepsIt() async throws {
+        let (first, second) = (UUID().uuidString.lowercased(), UUID().uuidString.lowercased())
+        defer {
+            VerbaNotesVault.forget(keyID: first, userID: 1)
+            VerbaNotesVault.forget(keyID: second, userID: 2)
+        }
+        #expect(VerbaNotesVault.keep(Data([1]), keyID: first, userID: 1))
+        #expect(VerbaNotesVault.keep(Data([2]), keyID: second, userID: 2))
+        VerbaNotesStore.forgetSignedInPerson()
+        #expect(VerbaNotesVault.holds(keyID: first, userID: 1))
+        #expect(!VerbaNotesVault.holds(keyID: first, userID: 2))
+        VerbaNotesVault.forget(keyID: second, userID: 2)
+        #expect(VerbaNotesVault.holds(keyID: first, userID: 1))
+    }
+
+    @Test func theOnlyPhoneMarkIsPerKey() {
+        let keyID = UUID().uuidString.lowercased()
+        VerbaNotesVault.setHasOnlyThisPhone(true, keyID: keyID, userID: 1)
+        #expect(VerbaNotesVault.hasOnlyThisPhone(keyID: keyID, userID: 1))
+        #expect(!VerbaNotesVault.hasOnlyThisPhone(keyID: keyID, userID: 2))
+        VerbaNotesVault.setHasOnlyThisPhone(false, keyID: keyID, userID: 1)
+        #expect(!VerbaNotesVault.hasOnlyThisPhone(keyID: keyID, userID: 1))
     }
 }

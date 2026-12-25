@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
@@ -21,17 +22,34 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import javax.crypto.Cipher
 
-private class FakeVault : NoteKeyVault {
+private class FakeVault(private val canKeep: Boolean = false, private val keeps: Boolean = true) : NoteKeyVault {
+    val kept = mutableMapOf<Pair<Long, String>, ByteArray>()
+    val only = mutableSetOf<Pair<Long, String>>()
+
     override fun knownKeyId(userId: Long): String? = null
     override fun remember(userId: Long, keyId: String) = Unit
     override fun forgetKnown(userId: Long) = Unit
-    override fun canKeep() = false
-    override fun holds(userId: Long, keyId: String) = false
-    override fun keeping(): Cipher? = null
-    override fun keep(userId: Long, keyId: String, dataKey: ByteArray, confirmed: Cipher) = false
-    override fun opening(userId: Long, keyId: String): Cipher? = null
-    override fun open(confirmed: Cipher): ByteArray? = null
-    override fun drop() = Unit
+    override fun canKeep() = canKeep
+    override fun canBeTheOnlyPlace() = canKeep
+    override fun holds(userId: Long, keyId: String) = userId to keyId in kept
+    override fun keeping(userId: Long, keyId: String): Cipher? = if (canKeep) Cipher.getInstance("AES/GCM/NoPadding") else null
+    override fun keep(userId: Long, keyId: String, dataKey: ByteArray, confirmed: Cipher, isTheOnlyPlace: Boolean): Boolean {
+        if (keeps) {
+            kept[userId to keyId] = dataKey.copyOf()
+            if (isTheOnlyPlace) only += userId to keyId
+        }
+        return keeps
+    }
+    override fun opening(userId: Long, keyId: String): Cipher? = keeping(userId, keyId)
+    override fun open(userId: Long, keyId: String, confirmed: Cipher): ByteArray? = kept[userId to keyId]?.copyOf()
+    override fun drop(userId: Long, keyId: String) {
+        kept.remove(userId to keyId)
+        only -= userId to keyId
+    }
+    override fun isTheOnlyPlace(userId: Long, keyId: String) = userId to keyId in only
+    override fun isAlsoElsewhere(userId: Long, keyId: String) {
+        only -= userId to keyId
+    }
 }
 
 private class FakeServer : NotesApi {
@@ -39,6 +57,11 @@ private class FakeServer : NotesApi {
     var losesAnswers = 0
     var refusesProof = false
     var isOffline = false
+    var hasOwnKey = false
+    var ownKey: Map<String, JsonElement>? = null
+    var losesKeyAnswers = 0
+    var isPasswordConfirmed = true
+    var onNewKey: (String) -> Unit = {}
     var keyGate: CompletableDeferred<Unit>? = null
     var listGate: CompletableDeferred<Unit>? = null
     val proofs = mutableListOf<String?>()
@@ -58,7 +81,23 @@ private class FakeServer : NotesApi {
         if (isOffline) return null
         if (path == "key" && method == "POST") keyGate?.await()
         return when {
+            hasOwnKey && path.startsWith("key") -> {
+                if (method == "POST") {
+                    if (ownKey != null) return NotesAnswer(409, """{"code":"changed"}""")
+                    onNewKey(sent!!.getValue("key_id").jsonPrimitive.content)
+                    ownKey = sent + ("revision" to JsonPrimitive(1))
+                }
+                val isProven = isPasswordConfirmed || (proof != null && proof == ownKey?.get("write_proof")?.jsonPrimitive?.content)
+                if (method == "PATCH" && !isProven) return NotesAnswer(423, """{"message":"Confirm your password first."}""")
+                if (method == "PATCH") {
+                    if (number("revision") != ownKey!!.getValue("revision").jsonPrimitive.int) return NotesAnswer(409, """{"code":"changed"}""")
+                    ownKey = ownKey!! + sent!! + ("revision" to JsonPrimitive(number("revision")!! + 1))
+                }
+                val key = ownKey?.let(::JsonObject)
+                if (method != "GET" && losesKeyAnswers-- > 0) null else NotesAnswer(200, """{"user_id":${fixture.userId},"exists":${key != null},"key_id":${key?.get("key_id")},"is_open":$isPasswordConfirmed,"key":${key.takeIf { isProven }}}""")
+            }
             path == "key" -> NotesAnswer(200, """{"user_id":${fixture.userId},"exists":true,"key_id":"${fixture.key.keyId}","is_open":true,"key":${fixture.all.getValue("key")}}""")
+            path == "key/passphrase" -> call(token, "GET", "key", null, null)!!
             method == "PUT" -> {
                 saves += sent!!
                 proofs += proof
@@ -85,8 +124,8 @@ private class FakeServer : NotesApi {
 @OptIn(ExperimentalCoroutinesApi::class)
 class NotesControllerTest {
 
-    private suspend fun TestScope.unlocked(server: FakeServer): NotesController {
-        val notes = NotesController(server, FakeVault(), { "token" }, {}, backgroundScope, { testScheduler.currentTime }, StandardTestDispatcher(testScheduler))
+    private suspend fun TestScope.unlocked(server: FakeServer, vault: FakeVault = FakeVault()): NotesController {
+        val notes = NotesController(server, vault, { "token" }, {}, backgroundScope, { testScheduler.currentTime }, StandardTestDispatcher(testScheduler))
         notes.comeBack()
         notes.goTo(isInHidden = true)
         assertEquals(NotesResult.Done, notes.unlock(NoteSecret.Passphrase(NotesFixture.passphrase)))
@@ -350,5 +389,141 @@ class NotesControllerTest {
         runCurrent()
 
         assertEquals("changed offline", server.contentOf(id).noteTitle)
+    }
+
+    @Test
+    fun signingOutKeepsTheOnlyKeyOnThisPhone() = runTest {
+        val vault = FakeVault(canKeep = true)
+        val notes = unlocked(FakeServer(), vault)
+        notes.keepOnDevice(notes.keepCipher()!!)
+        val place = NotesFixture.userId to NotesFixture.key.keyId
+        vault.only += place
+
+        notes.belongTo(null)
+        notes.belongTo(NotesFixture.userId + 1)
+        notes.belongTo(NotesFixture.userId)
+        notes.goTo(isInHidden = true)
+
+        assertEquals(setOf(place), vault.kept.keys.toSet())
+        assertEquals(true, notes.state.value.canUseDevice)
+        assertEquals(true, notes.state.value.isTheOnlyPlace)
+        notes.unlockWithDevice(notes.deviceUnlockCipher()!!)
+        runCurrent()
+        assertEquals(true, notes.state.value.isUnlocked)
+    }
+
+    @Test
+    fun aCancelledSetUpKeepsNoKeyAndAsksAikuNothing() = runTest {
+        val vault = FakeVault(canKeep = true)
+        val server = FakeServer().apply { hasOwnKey = true }
+        val notes = NotesController(server, vault, { "token" }, {}, backgroundScope, { testScheduler.currentTime }, StandardTestDispatcher(testScheduler))
+        notes.belongTo(NotesFixture.userId)
+        val made = notes.prepareKey("one two three four five six seven")!!
+
+        assertEquals(NotesResult.Done, notes.setUpWithDevice(made, confirmed = null))
+        assertNull(server.ownKey)
+        assertEquals(0, vault.kept.size)
+        assertEquals(0, vault.only.size)
+    }
+
+    @Test
+    fun savingTheWordsNeedsTheOpenFolderAndEndsTheWarning() = runTest {
+        val vault = FakeVault(canKeep = true)
+        val notes = unlocked(FakeServer(), vault)
+        notes.keepOnDevice(notes.keepCipher()!!)
+        vault.only += NotesFixture.userId to NotesFixture.key.keyId
+
+        assertEquals(NotesResult.Done, notes.changePassphrase(NoteSecret.OnThisPhone, "one two three four five six seven"))
+        assertEquals(0, vault.only.size)
+        notes.lock()
+        assertEquals(NotesResult.Wrong, notes.changePassphrase(NoteSecret.OnThisPhone, "one two three four five six seven"))
+    }
+
+    private suspend fun TestScope.setUp(server: FakeServer, vault: FakeVault): Pair<NotesController, NotesResult> {
+        server.hasOwnKey = true
+        val notes = NotesController(server, vault, { "token" }, {}, backgroundScope, { testScheduler.currentTime }, StandardTestDispatcher(testScheduler))
+        notes.belongTo(NotesFixture.userId)
+        notes.goTo(isInHidden = true)
+        val made = notes.prepareKey("one two three four five six seven")!!
+        val result = notes.setUpWithDevice(made, notes.setUpCipher(made)!!)
+        runCurrent()
+        return notes to result
+    }
+
+    @Test
+    fun thePhoneHoldsTheMarkedKeyBeforeAikuHearsOfItAlsoWhenTheAnswerIsLost() = runTest {
+        for (lost in 0..1) {
+            val vault = FakeVault(canKeep = true)
+            val server = FakeServer().apply { losesKeyAnswers = lost }
+            var wasKept = false
+            server.onNewKey = { keyId -> wasKept = (NotesFixture.userId to keyId).let { it in vault.kept && it in vault.only } }
+            val (notes, result) = setUp(server, vault)
+
+            assertEquals(NotesResult.Done, result)
+            assertTrue(wasKept)
+            assertTrue(notes.state.value.isUnlocked)
+            assertTrue(notes.state.value.isTheOnlyPlace)
+        }
+    }
+
+    @Test
+    fun aPhoneThatCannotKeepTheKeyTellsAikuNothing() = runTest {
+        val server = FakeServer()
+        val (_, result) = setUp(server, FakeVault(canKeep = true, keeps = false))
+
+        assertEquals(NotesResult.Unsupported, result)
+        assertNull(server.ownKey)
+    }
+
+    @Test
+    fun aSecondPhoneSettingUpDoesNotReplaceTheKeyOfTheFirst() = runTest {
+        val server = FakeServer()
+        setUp(server, FakeVault(canKeep = true))
+        val first = server.ownKey
+        val (second, result) = setUp(server, FakeVault(canKeep = true))
+
+        assertEquals(NotesResult.Changed, result)
+        assertEquals(first, server.ownKey)
+        assertFalse(second.state.value.isUnlocked)
+        assertFalse(second.state.value.isTheOnlyPlace)
+    }
+
+    @Test
+    fun leavingTheAppToSaveTheWordsShowsTheSameWordsAgainAndTheyOpenTheFolder() = runTest {
+        val list = List(499) { "word$it" }
+        val server = FakeServer().apply { isPasswordConfirmed = false }
+        val (notes, _) = setUp(server, FakeVault(canKeep = true))
+        notes.load()
+        val shown = notes.backupWords(list)!!
+
+        notes.onBackground()
+        assertNull(notes.backupWords(list))
+        notes.load()
+        assertNull(notes.state.value.info?.key)
+        notes.unlockWithDevice(notes.deviceUnlockCipher()!!)
+        runCurrent()
+        notes.load()
+        assertEquals(shown, notes.backupWords(list))
+
+        server.losesKeyAnswers = 1
+        assertEquals(NotesResult.Done, notes.changePassphrase(NoteSecret.OnThisPhone, shown))
+        assertFalse(notes.state.value.isTheOnlyPlace)
+        assertFalse(notes.backupWords(list) == shown)
+        notes.lock()
+        server.isPasswordConfirmed = true
+        notes.load()
+        assertEquals(NotesResult.Done, notes.unlock(NoteSecret.Passphrase(shown)))
+    }
+
+    @Test
+    fun theUnlockPromptComesOnlyOnceAndNeverAfterALock() = runTest {
+        val (notes, _) = setUp(FakeServer(), FakeVault(canKeep = true))
+        notes.lock()
+        assertFalse(notes.takeJustEntered())
+
+        notes.goTo(isInHidden = false)
+        notes.goTo(isInHidden = true)
+        assertTrue(notes.takeJustEntered())
+        assertFalse(notes.takeJustEntered())
     }
 }

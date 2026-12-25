@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Seni sai aiku seda märget lugeda. Kui selles on parool, muutke see parool pärast märkme peitmist.</string>
     <string name="notes_unhide_warning">See märge avaneb ilma teie paroolifraasita ja aiku saab seda lugeda.</string>
     <string name="notes_not_moved">See ei õnnestunud. Proovige uuesti.</string>
+    <string name="notes_save_words">Salvesta minu 7 sõna</string>
+    <string name="notes_save_words_hint">Nende sõnadega saate avada kausta \"Peidetud\" teises seadmes. Hoidke neid kindlas kohas.</string>
+    <string name="notes_words_saved">Olen need salvestanud</string>
+    <string name="notes_only_here">Neid märkmeid saab avada ainult selles telefonis. Kui te telefoni kaotate, selle tühjendate, eemaldate ekraaniluku või kustutate Verba, ei saa keegi neid tagasi. Uude telefoni need üle ei kandu.</string>
+    <string name="notes_words_on_phone">Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“.</string>
 </resources>

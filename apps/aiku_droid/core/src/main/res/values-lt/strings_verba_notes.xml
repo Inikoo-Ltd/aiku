@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Iki šiol aiku galėjo perskaityti šį užrašą. Jei jame yra slaptažodis, paslėpę užrašą pakeiskite tą slaptažodį.</string>
     <string name="notes_unhide_warning">Šis užrašas bus atidaromas be jūsų slaptafrazės, ir aiku galės jį perskaityti.</string>
     <string name="notes_not_moved">Nepavyko. Bandykite dar kartą.</string>
+    <string name="notes_save_words">Išsaugoti savo 7 žodžius</string>
+    <string name="notes_save_words_hint">Šiais žodžiais galite atidaryti aplanką „Paslėpta“ kitame įrenginyje. Laikykite juos saugioje vietoje.</string>
+    <string name="notes_words_saved">Išsisaugojau juos</string>
+    <string name="notes_only_here">Šiuos užrašus atidaryti gali tik šis telefonas. Jei jį prarasite, ištrinsite jo duomenis, pašalinsite ekrano užraktą ar ištrinsite Verba, niekas nebegalės jų atgauti. Į naują telefoną jie neperkeliami.</string>
+    <string name="notes_words_on_phone">Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“.</string>
 </resources>

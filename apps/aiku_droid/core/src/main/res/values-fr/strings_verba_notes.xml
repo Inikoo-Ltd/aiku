@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Jusqu\'ici, aiku pouvait lire cette note. Si elle contient un mot de passe, changez-le après avoir caché la note.</string>
     <string name="notes_unhide_warning">Cette note s\'ouvrira sans votre phrase secrète et aiku pourra la lire.</string>
     <string name="notes_not_moved">Cela n\'a pas fonctionné. Réessayez.</string>
+    <string name="notes_save_words">Enregistrer mes 7 mots</string>
+    <string name="notes_save_words_hint">Avec ces mots, vous pouvez ouvrir Masqué sur un autre appareil. Gardez-les en lieu sûr.</string>
+    <string name="notes_words_saved">Je les ai enregistrés</string>
+    <string name="notes_only_here">Seul ce téléphone peut ouvrir ces notes. Si vous le perdez, l’effacez, supprimez son verrouillage d’écran ou supprimez Verba, personne ne pourra les récupérer. Elles ne passent pas sur un nouveau téléphone.</string>
+    <string name="notes_words_on_phone">Avez-vous configuré Masqué sur votre téléphone ? Ouvrez-le là-bas et touchez « Enregistrer mes 7 mots ».</string>
 </resources>

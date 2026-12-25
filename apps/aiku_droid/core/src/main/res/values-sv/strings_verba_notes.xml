@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Hittills har aiku kunnat läsa den här anteckningen. Om den innehåller ett lösenord, byt det när du har dolt anteckningen.</string>
     <string name="notes_unhide_warning">Den här anteckningen öppnas utan din lösenfras, och aiku kommer att kunna läsa den.</string>
     <string name="notes_not_moved">Det gick inte. Försök igen.</string>
+    <string name="notes_save_words">Spara mina 7 ord</string>
+    <string name="notes_save_words_hint">Med de här orden kan du öppna Dold på en annan enhet. Förvara dem på ett säkert ställe.</string>
+    <string name="notes_words_saved">Jag har sparat dem</string>
+    <string name="notes_only_here">Bara den här telefonen kan öppna de här anteckningarna. Om du tappar bort den, raderar den, tar bort dess skärmlås eller raderar Verba kan ingen få tillbaka dem. De följer inte med till en ny telefon.</string>
+    <string name="notes_words_on_phone">Ställde du in Dold på telefonen? Öppna den där och tryck på ”Spara mina 7 ord”.</string>
 </resources>

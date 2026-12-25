@@ -1443,5 +1443,6 @@
     "Some notes are not saved yet. Let them save, or copy what you typed, then try again.": "Някои бележки още не са запазени. Изчакайте да се запазят или копирайте написаното и опитайте отново.",
     "This note will open without your passphrase, and aiku will be able to read it.": "Тази бележка ще се отваря без вашата парола-фраза и aiku ще може да я чете.",
     "Unhide": "Покажи",
-    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката."
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката.",
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“."
 }

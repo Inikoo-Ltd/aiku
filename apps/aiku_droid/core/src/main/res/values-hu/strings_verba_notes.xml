@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg.</string>
     <string name="notes_unhide_warning">Ez a jegyzet a jelmondata nélkül is megnyílik majd, és az aiku el tudja olvasni.</string>
     <string name="notes_not_moved">Nem sikerült. Próbáld újra.</string>
+    <string name="notes_save_words">A 7 szavam mentése</string>
+    <string name="notes_save_words_hint">Ezekkel a szavakkal egy másik eszközön is megnyithatja a Rejtett mappát. Tartsa őket biztonságos helyen.</string>
+    <string name="notes_words_saved">Elmentettem őket</string>
+    <string name="notes_only_here">Ezeket a jegyzeteket csak ez a telefon tudja megnyitni. Ha elveszíti, törli a tartalmát, eltávolítja a képernyőzárát vagy törli a Verbát, senki nem tudja visszahozni őket. Új telefonra nem kerülnek át.</string>
+    <string name="notes_words_on_phone">A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”.</string>
 </resources>

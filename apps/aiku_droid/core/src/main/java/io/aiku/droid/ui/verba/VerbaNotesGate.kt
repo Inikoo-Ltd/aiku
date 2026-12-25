@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -149,7 +150,39 @@ internal fun NotesGateScreen(notes: NotesController, state: NotesState, confirm:
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val info = state.info
+    val words = rememberNoteWords()
     var usesPassphrase by remember { mutableStateOf(false) }
+    var isBusy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<NotesResult?>(null) }
+    val setUp: () -> Unit = {
+        if (!notes.canSetUpWithDevice()) {
+            onFlow(NotesFlow.Setup(isReset = false))
+        } else if (!isBusy) {
+            isBusy = true
+            scope.launch {
+                val made = notes.prepareKey(NoteCrypto.randomWords(words))
+                val cipher = made?.let(notes::setUpCipher)
+                if (made == null || cipher == null) {
+                    isBusy = false
+                    onFlow(NotesFlow.Setup(isReset = false))
+                } else {
+                    confirm(cipher) { confirmed ->
+                        scope.launch {
+                            result = notes.setUpWithDevice(made, confirmed)
+                            isBusy = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val unlockWithDevice: () -> Unit = {
+        notes.deviceUnlockCipher()?.let { cipher -> confirm(cipher) { confirmed -> confirmed?.let(notes::unlockWithDevice) } }
+    }
+    LaunchedEffect(state.canUseDevice) {
+        if (state.canUseDevice && notes.takeJustEntered()) unlockWithDevice()
+    }
 
     BackHandler(onBack = onBack)
     NotesPage(title = stringResource(R.string.notes_hidden), onBack = onBack) {
@@ -171,31 +204,32 @@ internal fun NotesGateScreen(notes: NotesController, state: NotesState, confirm:
                         text = stringResource(R.string.notes_did_myself),
                         onClick = {
                             notes.forgetOldKey()
-                            onFlow(NotesFlow.Setup(isReset = false))
+                            setUp()
                         },
                     )
                 } else {
                     Text(text = stringResource(R.string.notes_hidden), fontSize = 22.sp, fontWeight = FontWeight.Black, color = colors.text)
                     Body(stringResource(R.string.notes_intro))
-                    Primary(text = stringResource(R.string.notes_set_up), onClick = { onFlow(NotesFlow.Setup(isReset = false)) })
+                    Problem(messageOf(result))
+                    Primary(text = stringResource(R.string.notes_set_up), onClick = setUp, isBusy = isBusy)
                 }
             }
             info.key != null && info.key.format != NoteCrypto.FORMAT -> Body(stringResource(R.string.notes_update_app), isWarning = true)
             else -> {
                 if (state.canUseDevice && !usesPassphrase) {
-                    Primary(
-                        text = stringResource(R.string.notes_unlock),
-                        onClick = {
-                            notes.deviceUnlockCipher()?.let { cipher -> confirm(cipher) { confirmed -> confirmed?.let(notes::unlockWithDevice) } }
-                        },
-                    )
-                    LinkText(stringResource(R.string.notes_use_passphrase)) { usesPassphrase = true }
+                    Primary(text = stringResource(R.string.notes_unlock), onClick = unlockWithDevice)
+                    if (!state.isTheOnlyPlace) {
+                        LinkText(stringResource(R.string.notes_use_passphrase)) { usesPassphrase = true }
+                    }
                 } else if (info.key == null) {
                     PasswordStep(notes)
                 } else {
+                    Body(stringResource(R.string.notes_words_on_phone))
                     Unlock(notes = notes, onRecovered = { onFlow(NotesFlow.ChangePassphrase(it)) })
                 }
-                LinkText(stringResource(R.string.notes_lost_both)) { onFlow(NotesFlow.StartOver) }
+                if (!state.isTheOnlyPlace) {
+                    LinkText(stringResource(R.string.notes_lost_both)) { onFlow(NotesFlow.StartOver) }
+                }
             }
         }
     }
@@ -238,14 +272,28 @@ internal fun NotesFlowScreen(notes: NotesController, state: NotesState, clipboar
     BackHandler(onBack = onClose)
     val title = when (flow) {
         is NotesFlow.Setup -> stringResource(if (flow.isReset) R.string.notes_reset else R.string.notes_hidden)
-        is NotesFlow.ChangePassphrase -> stringResource(R.string.notes_change_passphrase)
+        is NotesFlow.ChangePassphrase -> stringResource(if (flow.secret == NoteSecret.OnThisPhone) R.string.notes_save_words else R.string.notes_change_passphrase)
         NotesFlow.StartOver -> stringResource(R.string.notes_start_over)
     }
+    val isSavingWords = flow is NotesFlow.ChangePassphrase && flow.secret == NoteSecret.OnThisPhone
+    var hasAskedForKey by remember { mutableStateOf(false) }
     NotesPage(title = title, onBack = onClose) {
         when {
             state.info == null -> Body(stringResource(R.string.notes_loading))
-            !state.info.isOpen || (state.info.exists && state.info.key == null) -> PasswordStep(notes)
-            flow is NotesFlow.Setup -> SetupSteps(notes = notes, clipboard = clipboard, isReset = flow.isReset, onClose = onClose)
+            isSavingWords && state.info.key == null && !hasAskedForKey -> {
+                Body(stringResource(R.string.notes_loading))
+                LaunchedEffect(Unit) {
+                    notes.load()
+                    hasAskedForKey = true
+                }
+            }
+            isSavingWords && state.info.key == null && state.isLoadFailed -> {
+                Problem(messageOf(NotesResult.Offline))
+                Primary(text = stringResource(R.string.notes_try_again), onClick = { hasAskedForKey = false }, style = ButtonStyle.Outline)
+            }
+            (!isSavingWords && !state.info.isOpen) || (state.info.exists && state.info.key == null) -> PasswordStep(notes)
+            flow is NotesFlow.Setup -> SetupSteps(notes = notes, clipboard = clipboard, isReset = flow.isReset, given = flow.secret, onClose = onClose)
+            isSavingWords -> SaveWordsStep(notes = notes, state = state, clipboard = clipboard, onClose = onClose)
             flow is NotesFlow.ChangePassphrase -> ChangeSteps(notes = notes, given = flow.secret, onClose = onClose)
             else -> StartOverStep(notes = notes, onClose = onClose)
         }
@@ -273,10 +321,48 @@ private fun CurrentSecret(notes: NotesController, result: NotesResult?, isBusy: 
 }
 
 @Composable
+private fun rememberNoteWords(): List<String> {
+    val context = LocalContext.current
+    return remember { Json.decodeFromString<List<String>>(context.assets.open("notes_words.json").bufferedReader().use { it.readText() }) }
+}
+
+@Composable
+private fun SaveWordsStep(notes: NotesController, state: NotesState, clipboard: NoteClipboard, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val words = rememberNoteWords()
+    val chosen = remember { notes.backupWords(words) }
+    var result by remember { mutableStateOf<NotesResult?>(null) }
+    var isBusy by remember { mutableStateOf(false) }
+
+    if (chosen == null) {
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
+    Body(stringResource(R.string.notes_save_words_hint))
+    if (!state.isTheOnlyPlace) {
+        Body(stringResource(R.string.notes_change_if_known))
+    }
+    Text(text = chosen, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = FontFamily.Monospace, color = LocalAikuColors.current.text)
+    Primary(text = stringResource(R.string.notes_copy), onClick = { clipboard.copy(chosen) }, style = ButtonStyle.Outline)
+    Problem(messageOf(result))
+    Primary(
+        text = stringResource(R.string.notes_words_saved),
+        isBusy = isBusy,
+        onClick = {
+            isBusy = true
+            scope.launch {
+                result = notes.changePassphrase(NoteSecret.OnThisPhone, chosen)
+                isBusy = false
+                if (result == NotesResult.Done) onClose()
+            }
+        },
+    )
+}
+
+@Composable
 private fun ChoosePassphrase(notes: NotesController, isBusy: Boolean, title: Int = R.string.notes_passphrase_title, onChosen: (String) -> Unit) {
     val colors = LocalAikuColors.current
-    val context = LocalContext.current
-    val words = remember { Json.decodeFromString<List<String>>(context.assets.open("notes_words.json").bufferedReader().use { it.readText() }) }
+    val words = rememberNoteWords()
     var suggested by remember { mutableStateOf(NoteCrypto.randomWords(words)) }
     var typed by remember { mutableStateOf("") }
     var hasMismatch by remember { mutableStateOf(false) }
@@ -301,7 +387,7 @@ private fun ChoosePassphrase(notes: NotesController, isBusy: Boolean, title: Int
 }
 
 @Composable
-private fun SetupSteps(notes: NotesController, clipboard: NoteClipboard, isReset: Boolean, onClose: () -> Unit) {
+private fun SetupSteps(notes: NotesController, clipboard: NoteClipboard, isReset: Boolean, given: NoteSecret?, onClose: () -> Unit) {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     var current by remember { mutableStateOf<NoteSecret?>(null) }
@@ -316,16 +402,22 @@ private fun SetupSteps(notes: NotesController, clipboard: NoteClipboard, isReset
     when {
         isReset && secret == null -> {
             Body(stringResource(R.string.notes_reset_intro))
-            CurrentSecret(notes, result, isBusy) { given ->
+            val check: (NoteSecret) -> Unit = { present ->
                 isBusy = true
                 scope.launch {
-                    result = notes.checkReset(given)
+                    result = notes.checkReset(present)
                     isBusy = false
                     if (result == NotesResult.Done) {
-                        current = given
+                        current = present
                         result = null
                     }
                 }
+            }
+            if (given == null) {
+                CurrentSecret(notes, result, isBusy, check)
+            } else {
+                Problem(messageOf(result))
+                Primary(text = stringResource(R.string.notes_continue), onClick = { check(given) }, isBusy = isBusy)
             }
         }
         new == null -> ChoosePassphrase(notes, isBusy, title = if (isReset) R.string.notes_choose_new else R.string.notes_passphrase_title) { passphrase ->

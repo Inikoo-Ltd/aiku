@@ -1443,5 +1443,6 @@
     "Up to :max files in one message, so :count files were left out.": {
         "one": "Έως :max αρχεία σε ένα μήνυμα, οπότε 1 αρχείο παραλείφθηκε.",
         "other": "Έως :max αρχεία σε ένα μήνυμα, οπότε παραλείφθηκαν :count αρχεία."
-    }
+    },
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ρυθμίσατε τον φάκελο «Κρυφό» στο τηλέφωνό σας; Ανοίξτε τον εκεί και πατήστε «Αποθήκευση των 7 λέξεών μου»."
 }

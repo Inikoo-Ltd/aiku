@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">अब तक aiku यह नोट पढ़ सकता था। अगर इसमें कोई पासवर्ड है, तो नोट छिपाने के बाद उसे बदल दें।</string>
     <string name="notes_unhide_warning">यह नोट आपके पासफ़्रेज़ के बिना खुलेगा और aiku इसे पढ़ सकेगा।</string>
     <string name="notes_not_moved">यह नहीं हुआ। फिर से कोशिश करें।</string>
+    <string name="notes_save_words">मेरे 7 शब्द सहेजें</string>
+    <string name="notes_save_words_hint">इन शब्दों से आप किसी दूसरे डिवाइस पर \"छिपा हुआ\" खोल सकते हैं। इन्हें सुरक्षित जगह पर रखें।</string>
+    <string name="notes_words_saved">मैंने इन्हें सहेज लिया है</string>
+    <string name="notes_only_here">ये नोट सिर्फ़ इसी फ़ोन पर खुल सकते हैं। अगर आप फ़ोन खो दें, उसे मिटा दें, उसका स्क्रीन लॉक हटा दें या Verba डिलीट कर दें, तो इन्हें कोई वापस नहीं ला सकता। ये नए फ़ोन पर नहीं जाते।</string>
+    <string name="notes_words_on_phone">क्या आपने \"छिपा हुआ\" अपने फ़ोन पर सेट किया था? उसे वहाँ खोलें और \"मेरे 7 शब्द सहेजें\" पर टैप करें।</string>
 </resources>

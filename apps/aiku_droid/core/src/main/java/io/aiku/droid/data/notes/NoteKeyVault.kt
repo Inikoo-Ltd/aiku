@@ -1,10 +1,12 @@
 package io.aiku.droid.data.notes
 
+import android.annotation.SuppressLint
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import androidx.core.content.edit
 import java.security.KeyStore
@@ -23,17 +25,23 @@ interface NoteKeyVault {
 
     fun canKeep(): Boolean
 
+    fun canBeTheOnlyPlace(): Boolean
+
     fun holds(userId: Long, keyId: String): Boolean
 
-    fun keeping(): Cipher?
+    fun keeping(userId: Long, keyId: String): Cipher?
 
-    fun keep(userId: Long, keyId: String, dataKey: ByteArray, confirmed: Cipher): Boolean
+    fun keep(userId: Long, keyId: String, dataKey: ByteArray, confirmed: Cipher, isTheOnlyPlace: Boolean): Boolean
 
     fun opening(userId: Long, keyId: String): Cipher?
 
-    fun open(confirmed: Cipher): ByteArray?
+    fun open(userId: Long, keyId: String, confirmed: Cipher): ByteArray?
 
-    fun drop()
+    fun drop(userId: Long, keyId: String)
+
+    fun isTheOnlyPlace(userId: Long, keyId: String): Boolean
+
+    fun isAlsoElsewhere(userId: Long, keyId: String)
 }
 
 class DeviceNoteKeyVault(private val context: Context) : NoteKeyVault {
@@ -49,77 +57,86 @@ class DeviceNoteKeyVault(private val context: Context) : NoteKeyVault {
     override fun canKeep(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
 
-    override fun holds(userId: Long, keyId: String): Boolean =
-        canKeep() && preferences.getLong(USER, -1) == userId && preferences.getString(KEY_ID, null) == keyId
+    override fun canBeTheOnlyPlace(): Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && canKeep()
 
-    override fun keeping(): Cipher? {
-        if (!canKeep()) {
+    override fun holds(userId: Long, keyId: String): Boolean = canKeep() && preferences.contains(nameOf(WRAPPED, userId, keyId))
+
+    override fun keeping(userId: Long, keyId: String): Cipher? {
+        if (!canKeep() || holds(userId, keyId)) {
             return null
         }
-        drop()
-        return runCatching { Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, newKey()) } }.getOrNull()
+        return runCatching { Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, newKey(nameOf(ALIAS, userId, keyId))) } }.getOrNull()
     }
 
-    override fun keep(userId: Long, keyId: String, dataKey: ByteArray, confirmed: Cipher): Boolean =
+    @SuppressLint("ApplySharedPref")
+    override fun keep(userId: Long, keyId: String, dataKey: ByteArray, confirmed: Cipher, isTheOnlyPlace: Boolean): Boolean =
         runCatching {
             val wrapped = confirmed.doFinal(dataKey)
-            preferences.edit {
-                putLong(USER, userId)
-                putString(KEY_ID, keyId)
-                putString(NONCE, NoteCrypto.toBase64(confirmed.iv))
-                putString(WRAPPED, NoteCrypto.toBase64(wrapped))
-            }
-        }.isSuccess
+            preferences.edit()
+                .putString(nameOf(NONCE, userId, keyId), NoteCrypto.toBase64(confirmed.iv))
+                .putString(nameOf(WRAPPED, userId, keyId), NoteCrypto.toBase64(wrapped))
+                .putBoolean(nameOf(ONLY_HERE, userId, keyId), isTheOnlyPlace)
+                .commit()
+        }.getOrDefault(false)
 
     override fun opening(userId: Long, keyId: String): Cipher? {
         if (!holds(userId, keyId)) {
             return null
         }
         return try {
-            val key = existingKey() ?: return null.also { drop() }
-            val nonce = NoteCrypto.fromBase64(preferences.getString(NONCE, null).orEmpty())
+            val key = keyStore().getKey(nameOf(ALIAS, userId, keyId), null) as? SecretKey
+            if (key == null) {
+                drop(userId, keyId)
+                return null
+            }
+            val nonce = NoteCrypto.fromBase64(preferences.getString(nameOf(NONCE, userId, keyId), null).orEmpty())
             Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, nonce)) }
+        } catch (exception: KeyPermanentlyInvalidatedException) {
+            drop(userId, keyId)
+            null
         } catch (exception: Exception) {
-            drop()
             null
         }
     }
 
-    override fun open(confirmed: Cipher): ByteArray? =
-        runCatching { confirmed.doFinal(NoteCrypto.fromBase64(preferences.getString(WRAPPED, null).orEmpty())) }.getOrNull()
+    override fun open(userId: Long, keyId: String, confirmed: Cipher): ByteArray? =
+        runCatching { confirmed.doFinal(NoteCrypto.fromBase64(preferences.getString(nameOf(WRAPPED, userId, keyId), null).orEmpty())) }.getOrNull()
 
-    override fun drop() {
+    override fun drop(userId: Long, keyId: String) {
         preferences.edit {
-            remove(USER)
-            remove(KEY_ID)
-            remove(NONCE)
-            remove(WRAPPED)
+            remove(nameOf(NONCE, userId, keyId))
+            remove(nameOf(WRAPPED, userId, keyId))
+            remove(nameOf(ONLY_HERE, userId, keyId))
         }
-        runCatching { keyStore().deleteEntry(ALIAS) }
+        runCatching { keyStore().deleteEntry(nameOf(ALIAS, userId, keyId)) }
     }
+
+    override fun isTheOnlyPlace(userId: Long, keyId: String): Boolean = preferences.getBoolean(nameOf(ONLY_HERE, userId, keyId), false)
+
+    override fun isAlsoElsewhere(userId: Long, keyId: String) = preferences.edit { remove(nameOf(ONLY_HERE, userId, keyId)) }
+
+    private fun nameOf(name: String, userId: Long, keyId: String) = "${name}_${userId}_$keyId"
 
     private fun keyStore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
-    private fun existingKey(): SecretKey? = keyStore().getKey(ALIAS, null) as? SecretKey
-
-    private fun newKey(): SecretKey {
+    private fun newKey(alias: String): SecretKey {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
-                return generate(isStrongBox = true)
+                return generate(alias, isStrongBox = true)
             } catch (exception: ProviderException) {
-                runCatching { keyStore().deleteEntry(ALIAS) }
+                runCatching { keyStore().deleteEntry(alias) }
             }
         }
-        return generate(isStrongBox = false)
+        return generate(alias, isStrongBox = false)
     }
 
-    private fun generate(isStrongBox: Boolean): SecretKey {
-        val spec = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+    private fun generate(alias: String, isStrongBox: Boolean): SecretKey {
+        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
             .setUserAuthenticationRequired(true)
-            .setInvalidatedByBiometricEnrollment(true)
+            .setInvalidatedByBiometricEnrollment(Build.VERSION.SDK_INT < Build.VERSION_CODES.R)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             spec.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
         }
@@ -133,8 +150,7 @@ class DeviceNoteKeyVault(private val context: Context) : NoteKeyVault {
         const val KEYSTORE = "AndroidKeyStore"
         const val ALIAS = "aiku_verba_notes_key"
         const val TRANSFORMATION = "AES/GCM/NoPadding"
-        const val USER = "wrapped_user"
-        const val KEY_ID = "wrapped_key_id"
+        const val ONLY_HERE = "only_here"
         const val NONCE = "wrapped_nonce"
         const val WRAPPED = "wrapped_key"
     }

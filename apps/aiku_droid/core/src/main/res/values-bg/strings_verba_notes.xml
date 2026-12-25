@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката.</string>
     <string name="notes_unhide_warning">Тази бележка ще се отваря без вашата парола-фраза и aiku ще може да я чете.</string>
     <string name="notes_not_moved">Не се получи. Опитайте отново.</string>
+    <string name="notes_save_words">Запазване на моите 7 думи</string>
+    <string name="notes_save_words_hint">С тези думи можете да отворите „Скрито“ на друго устройство. Пазете ги на сигурно място.</string>
+    <string name="notes_words_saved">Запазих ги</string>
+    <string name="notes_only_here">Само този телефон може да отвори тези бележки. Ако го загубите, изтриете, премахнете заключването на екрана му или изтриете Verba, никой не може да ги върне. Те не се прехвърлят на нов телефон.</string>
+    <string name="notes_words_on_phone">Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“.</string>
 </resources>

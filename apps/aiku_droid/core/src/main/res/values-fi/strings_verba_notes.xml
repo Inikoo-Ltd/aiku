@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Tähän asti aiku on voinut lukea tämän muistiinpanon. Jos siinä on salasana, vaihda se muistiinpanon piilottamisen jälkeen.</string>
     <string name="notes_unhide_warning">Tämä muistiinpano avautuu ilman salalausettasi, ja aiku pystyy lukemaan sen.</string>
     <string name="notes_not_moved">Se ei onnistunut. Yritä uudelleen.</string>
+    <string name="notes_save_words">Tallenna 7 sanaani</string>
+    <string name="notes_save_words_hint">Näillä sanoilla voit avata Piilotettu-kansion toisella laitteella. Säilytä ne turvallisessa paikassa.</string>
+    <string name="notes_words_saved">Olen tallentanut ne</string>
+    <string name="notes_only_here">Vain tämä puhelin voi avata nämä muistiinpanot. Jos kadotat tai tyhjennät sen, poistat sen näytön lukituksen tai poistat Verban, kukaan ei saa niitä takaisin. Ne eivät siirry uuteen puhelimeen.</string>
+    <string name="notes_words_on_phone">Otitko Piilotettu-kansion käyttöön puhelimessasi? Avaa se siellä ja napauta ”Tallenna 7 sanaani”.</string>
 </resources>

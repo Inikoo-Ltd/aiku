@@ -73,4 +73,9 @@
     <string name="notes_hide_warning">Finora aiku poteva leggere questa nota. Se contiene una password, cambiala dopo aver nascosto la nota.</string>
     <string name="notes_unhide_warning">Questa nota si aprirà senza la tua passphrase e aiku potrà leggerla.</string>
     <string name="notes_not_moved">Non ha funzionato. Riprova.</string>
+    <string name="notes_save_words">Salva le mie 7 parole</string>
+    <string name="notes_save_words_hint">Con queste parole puoi aprire Nascosto su un altro dispositivo. Conservale in un posto sicuro.</string>
+    <string name="notes_words_saved">Le ho salvate</string>
+    <string name="notes_only_here">Solo questo telefono può aprire queste note. Se lo perdi, lo inizializzi, rimuovi il suo blocco schermo o elimini Verba, nessuno potrà recuperarle. Non passano su un nuovo telefono.</string>
+    <string name="notes_words_on_phone">Hai configurato Nascosto sul telefono? Aprilo lì e tocca “Salva le mie 7 parole”.</string>
 </resources>

@@ -89,7 +89,12 @@ trait WithStaffNoteRules
 
     protected function ensureProof(Request $request, ?StaffNoteKey $key): void
     {
-        abort_unless($key && hash_equals($key->write_proof_hash, self::proofHash((string) $request->header('X-Notes-Proof'))), 403, __('Unlock your notes first.'));
+        abort_unless(self::hasProof($request, $key), 403, __('Unlock your notes first.'));
+    }
+
+    protected static function hasProof(Request $request, ?StaffNoteKey $key): bool
+    {
+        return $key && hash_equals($key->write_proof_hash, self::proofHash((string) $request->header('X-Notes-Proof')));
     }
 
     /**
