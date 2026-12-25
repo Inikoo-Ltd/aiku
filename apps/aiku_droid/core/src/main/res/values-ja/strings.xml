@@ -37,6 +37,13 @@
     <string name="app_language_lt">リトアニア語</string>
     <string name="app_language_nb">ノルウェー語</string>
     <string name="app_language_sl">スロベニア語</string>
+    <string name="app_language_ko">韓国語</string>
+    <string name="app_language_th">タイ語</string>
+    <string name="app_language_zh_hant">中国語 (繁体字)</string>
+    <string name="app_language_ru">ロシア語</string>
+    <string name="app_language_vi">ベトナム語</string>
+    <string name="app_language_ms">マレー語</string>
+    <string name="app_language_bn">ベンガル語</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">オフ</string>
     <string name="app_notifications_on">オン</string>

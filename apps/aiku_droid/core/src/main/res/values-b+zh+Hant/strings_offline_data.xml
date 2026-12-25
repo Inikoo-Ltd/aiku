@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">離線</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="other">離線 · %d 項等待中</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="other">同步中 %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="other">%d 項需要您處理</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="other">%d 個操作需要您處理</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">開啟 Aiku 查看處理方式。</string>
+    <string name="offline_sync_channel_name">離線同步</string>
+    <string name="offline_sync_channel_description">手機上儲存的工作傳送至 Aiku 時顯示。</string>
+    <string name="offline_sync_sending">正在傳送手機上儲存的工作</string>
+    <string name="offline_sign_out_title">工作等待同步</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="other">您有 %d 個操作等待中，下次在這支手機登入後會傳送。</item>
+    </plurals>
+</resources>

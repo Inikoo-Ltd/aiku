@@ -37,6 +37,13 @@
     <string name="app_language_lt">लिथुआनियाई</string>
     <string name="app_language_nb">नॉर्वेजियाई</string>
     <string name="app_language_sl">स्लोवेनियाई</string>
+    <string name="app_language_ko">कोरियाई</string>
+    <string name="app_language_th">थाई</string>
+    <string name="app_language_zh_hant">चीनी (पारंपरिक)</string>
+    <string name="app_language_ru">रूसी</string>
+    <string name="app_language_vi">वियतनामी</string>
+    <string name="app_language_ms">मलय</string>
+    <string name="app_language_bn">बांग्ला</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">बंद</string>
     <string name="app_notifications_on">चालू</string>

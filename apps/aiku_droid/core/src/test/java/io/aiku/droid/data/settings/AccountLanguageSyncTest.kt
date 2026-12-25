@@ -83,7 +83,7 @@ class AccountLanguageSyncTest {
     fun `an account language the app does not offer, or none, leaves the app language alone`() = runTest {
         val sync = sync()
 
-        api.accountLanguage = "th"
+        api.accountLanguage = "ar"
         sync.profile("7|abc")
         assertEquals(AppLanguage.English, settings.current.value)
 

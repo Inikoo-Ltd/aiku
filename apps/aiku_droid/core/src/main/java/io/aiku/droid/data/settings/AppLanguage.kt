@@ -10,6 +10,7 @@ import java.util.Locale
 enum class AppLanguage(val tag: String, @StringRes val nativeName: Int, @StringRes val label: Int) {
     English("en", R.string.app_language_en_native, R.string.app_language_en),
     Bulgarian("bg", R.string.app_language_bg_native, R.string.app_language_bg),
+    Bengali("bn", R.string.app_language_bn_native, R.string.app_language_bn),
     Czech("cs", R.string.app_language_cs_native, R.string.app_language_cs),
     Danish("da", R.string.app_language_da_native, R.string.app_language_da),
     German("de", R.string.app_language_de_native, R.string.app_language_de),
@@ -24,35 +25,49 @@ enum class AppLanguage(val tag: String, @StringRes val nativeName: Int, @StringR
     Indonesian("id", R.string.app_language_id_native, R.string.app_language_id),
     Italian("it", R.string.app_language_it_native, R.string.app_language_it),
     Japanese("ja", R.string.app_language_ja_native, R.string.app_language_ja),
+    Korean("ko", R.string.app_language_ko_native, R.string.app_language_ko),
     Lithuanian("lt", R.string.app_language_lt_native, R.string.app_language_lt),
     Latvian("lv", R.string.app_language_lv_native, R.string.app_language_lv),
+    Malay("ms", R.string.app_language_ms_native, R.string.app_language_ms),
     Norwegian("nb", R.string.app_language_nb_native, R.string.app_language_nb),
     Nepali("ne", R.string.app_language_ne_native, R.string.app_language_ne),
     Dutch("nl", R.string.app_language_nl_native, R.string.app_language_nl),
     Polish("pl", R.string.app_language_pl_native, R.string.app_language_pl),
     Portuguese("pt", R.string.app_language_pt_native, R.string.app_language_pt),
     Romanian("ro", R.string.app_language_ro_native, R.string.app_language_ro),
+    Russian("ru", R.string.app_language_ru_native, R.string.app_language_ru),
     Slovak("sk", R.string.app_language_sk_native, R.string.app_language_sk),
     Slovenian("sl", R.string.app_language_sl_native, R.string.app_language_sl),
     Swedish("sv", R.string.app_language_sv_native, R.string.app_language_sv),
+    Thai("th", R.string.app_language_th_native, R.string.app_language_th),
     Turkish("tr", R.string.app_language_tr_native, R.string.app_language_tr),
     Ukrainian("uk", R.string.app_language_uk_native, R.string.app_language_uk),
+    Vietnamese("vi", R.string.app_language_vi_native, R.string.app_language_vi),
     ChineseSimplified("zh-Hans", R.string.app_language_zh_hans_native, R.string.app_language_zh_hans),
+    ChineseTraditional("zh-Hant", R.string.app_language_zh_hant_native, R.string.app_language_zh_hant),
     ;
 
     companion object {
         private const val CHINESE = "zh"
         private const val SIMPLIFIED_SCRIPT = "Hans"
+        private const val TRADITIONAL_SCRIPT = "Hant"
         private const val NORWEGIAN_MACROLANGUAGE = "no"
         private val SimplifiedChineseRegions = setOf("", "CN", "SG", "MY")
+        private val TraditionalChineseRegions = setOf("TW", "HK", "MO")
 
         fun ofTag(tag: String?): AppLanguage? {
             val locale = tag?.trim()?.takeIf { it.isNotEmpty() }?.let { Locale.forLanguageTag(it.replace('_', '-')) } ?: return null
             val language = locale.toLanguageTag().substringBefore('-').lowercase(Locale.ROOT)
             if (language == CHINESE) {
-                val isSimplified = locale.script.equals(SIMPLIFIED_SCRIPT, ignoreCase = true) ||
-                    (locale.script.isEmpty() && locale.country.uppercase(Locale.ROOT) in SimplifiedChineseRegions)
-                return ChineseSimplified.takeIf { isSimplified }
+                val region = locale.country.uppercase(Locale.ROOT)
+                return when {
+                    locale.script.equals(SIMPLIFIED_SCRIPT, ignoreCase = true) -> ChineseSimplified
+                    locale.script.equals(TRADITIONAL_SCRIPT, ignoreCase = true) -> ChineseTraditional
+                    locale.script.isNotEmpty() -> null
+                    region in SimplifiedChineseRegions -> ChineseSimplified
+                    region in TraditionalChineseRegions -> ChineseTraditional
+                    else -> null
+                }
             }
             return entries.firstOrNull { it.tag == language } ?: Norwegian.takeIf { language == NORWEGIAN_MACROLANGUAGE }
         }

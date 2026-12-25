@@ -37,6 +37,13 @@
     <string name="app_language_lt">Litouws</string>
     <string name="app_language_nb">Noors</string>
     <string name="app_language_sl">Sloveens</string>
+    <string name="app_language_ko">Koreaans</string>
+    <string name="app_language_th">Thai</string>
+    <string name="app_language_zh_hant">Chinees (traditioneel)</string>
+    <string name="app_language_ru">Russisch</string>
+    <string name="app_language_vi">Vietnamees</string>
+    <string name="app_language_ms">Maleis</string>
+    <string name="app_language_bn">Bengaals</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Uit</string>
     <string name="app_notifications_on">Aan</string>

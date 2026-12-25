@@ -37,6 +37,13 @@
     <string name="app_language_lt">Litevština</string>
     <string name="app_language_nb">Norština</string>
     <string name="app_language_sl">Slovinština</string>
+    <string name="app_language_ko">Korejština</string>
+    <string name="app_language_th">Thajština</string>
+    <string name="app_language_zh_hant">Čínština (tradiční)</string>
+    <string name="app_language_ru">Ruština</string>
+    <string name="app_language_vi">Vietnamština</string>
+    <string name="app_language_ms">Malajština</string>
+    <string name="app_language_bn">Bengálština</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Vypnuto</string>
     <string name="app_notifications_on">Zapnuto</string>

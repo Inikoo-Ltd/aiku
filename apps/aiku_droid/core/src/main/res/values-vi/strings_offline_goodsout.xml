@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Ngoại tuyến · bản lưu từ %1$s</string>
+    <string name="goodsout_offline_copy_body">Công việc của bạn trên phiếu này được giữ trên điện thoại và gửi đi khi bạn có mạng trở lại.</string>
+    <string name="goodsout_offline_saved">Đã lưu trên điện thoại này. Sẽ đồng bộ khi bạn có mạng trở lại.</string>
+    <string name="goodsout_offline_waiting_to_sync">Đang chờ đồng bộ</string>
+    <string name="goodsout_offline_needs_you">Cần bạn xử lý</string>
+    <string name="goodsout_offline_queued_group">Đã lưu trên điện thoại này</string>
+    <string name="goodsout_offline_queued_pick">Đã soạn %1$s tại %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Đã soạn %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Chưa soạn %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Đang chờ kho %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Đã chuyển cho chăm sóc khách hàng %1$s</string>
+    <string name="goodsout_offline_queued_pack">Đã đóng gói %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Công việc của bạn trên phiếu này chưa đồng bộ. Vui lòng thử lại sau khi đã đồng bộ.</string>
+    <string name="goodsout_offline_flush_needs_you">Một số công việc của bạn trên phiếu này cần bạn xử lý trước khi làm được việc này.</string>
+    <string name="goodsout_offline_scan_online_only">Cần kết nối mạng</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · đang chờ đồng bộ</string>
+    <string name="goodsout_offline_online_only_kicker">Cần kết nối mạng</string>
+    <string name="goodsout_offline_online_only_title">Việc này cần kết nối mạng</string>
+    <string name="goodsout_offline_online_only_body">Việc bắt đầu, hoàn thành hoặc tiếp quản công việc, đóng gói, chốt, xuất kho và phiên soạn hàng được Aiku kiểm tra ngay, nên chỉ làm được khi có mạng.</string>
+    <string name="goodsout_offline_online_only_waiting">Số thao tác đang chờ đồng bộ trên điện thoại này: %1$d. Chúng an toàn và được gửi ngay khi bạn có mạng trở lại.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Không có gì của bạn đang chờ đồng bộ trên điện thoại này.</string>
+    <string name="goodsout_offline_online_only_back_online">Bạn đã có mạng trở lại. Quay lại để tiếp tục.</string>
+    <string name="goodsout_offline_online_only_view">Xem công việc đang chờ</string>
+</resources>

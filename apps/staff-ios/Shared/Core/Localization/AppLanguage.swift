@@ -6,7 +6,9 @@ struct AppLanguage: Identifiable, Hashable, Sendable {
     let nativeName: String
     let englishName: String
 
-    var locale: Locale { Locale(identifier: id == "ne" ? "ne_NP@numbers=latn" : id) }
+    var locale: Locale { Locale(identifier: Self.localeIdentifiers[id] ?? id) }
+
+    private static let localeIdentifiers = ["ne": "ne_NP@numbers=latn", "bn": "bn_BD@numbers=latn", "th": "th_TH@calendar=gregorian"]
 
     func name(in appLocale: Locale) -> String {
         guard let name = appLocale.localizedString(forIdentifier: id), let first = name.first else { return englishName }
@@ -20,6 +22,7 @@ enum AppLanguages {
     static let all: [AppLanguage] = [
         AppLanguage(id: "en", nativeName: "English", englishName: "English"),
         AppLanguage(id: "bg", nativeName: "Български", englishName: "Bulgarian"),
+        AppLanguage(id: "bn", nativeName: "বাংলা", englishName: "Bengali"),
         AppLanguage(id: "cs", nativeName: "Čeština", englishName: "Czech"),
         AppLanguage(id: "da", nativeName: "Dansk", englishName: "Danish"),
         AppLanguage(id: "de", nativeName: "Deutsch", englishName: "German"),
@@ -34,20 +37,26 @@ enum AppLanguages {
         AppLanguage(id: "id", nativeName: "Bahasa Indonesia", englishName: "Indonesian"),
         AppLanguage(id: "it", nativeName: "Italiano", englishName: "Italian"),
         AppLanguage(id: "ja", nativeName: "日本語", englishName: "Japanese"),
+        AppLanguage(id: "ko", nativeName: "한국어", englishName: "Korean"),
         AppLanguage(id: "lt", nativeName: "Lietuvių", englishName: "Lithuanian"),
         AppLanguage(id: "lv", nativeName: "Latviešu", englishName: "Latvian"),
+        AppLanguage(id: "ms", nativeName: "Bahasa Melayu", englishName: "Malay"),
         AppLanguage(id: "nb", nativeName: "Norsk bokmål", englishName: "Norwegian"),
         AppLanguage(id: "ne", nativeName: "नेपाली", englishName: "Nepali"),
         AppLanguage(id: "nl", nativeName: "Nederlands", englishName: "Dutch"),
         AppLanguage(id: "pl", nativeName: "Polski", englishName: "Polish"),
         AppLanguage(id: "pt", nativeName: "Português", englishName: "Portuguese"),
         AppLanguage(id: "ro", nativeName: "Română", englishName: "Romanian"),
+        AppLanguage(id: "ru", nativeName: "Русский", englishName: "Russian"),
         AppLanguage(id: "sk", nativeName: "Slovenčina", englishName: "Slovak"),
         AppLanguage(id: "sl", nativeName: "Slovenščina", englishName: "Slovenian"),
         AppLanguage(id: "sv", nativeName: "Svenska", englishName: "Swedish"),
+        AppLanguage(id: "th", nativeName: "ไทย", englishName: "Thai"),
         AppLanguage(id: "tr", nativeName: "Türkçe", englishName: "Turkish"),
         AppLanguage(id: "uk", nativeName: "Українська", englishName: "Ukrainian"),
-        AppLanguage(id: "zh-Hans", nativeName: "简体中文", englishName: "Chinese (Simplified)")
+        AppLanguage(id: "vi", nativeName: "Tiếng Việt", englishName: "Vietnamese"),
+        AppLanguage(id: "zh-Hans", nativeName: "简体中文", englishName: "Chinese (Simplified)"),
+        AppLanguage(id: "zh-Hant", nativeName: "繁體中文", englishName: "Chinese (Traditional)")
     ]
 
     static func language(id: String) -> AppLanguage {
@@ -58,7 +67,10 @@ enum AppLanguages {
         guard let code, !code.isEmpty else { return nil }
         if all.contains(where: { $0.id == code }) { return code }
         let lowercased = code.lowercased()
-        if lowercased.hasPrefix("zh") { return "zh-Hans" }
+        if lowercased.hasPrefix("zh") {
+            let parts = lowercased.split { $0 == "-" || $0 == "_" }.dropFirst()
+            return parts.contains { ["hant", "tw", "hk", "mo"].contains($0) } && !parts.contains("hans") ? "zh-Hant" : "zh-Hans"
+        }
         let base = String(lowercased.prefix { $0 != "-" && $0 != "_" })
         return all.first { $0.id == (base == "no" ? "nb" : base) }?.id
     }

@@ -37,6 +37,13 @@
     <string name="app_language_lt">Bahasa Lituania</string>
     <string name="app_language_nb">Bahasa Norwegia</string>
     <string name="app_language_sl">Bahasa Slovenia</string>
+    <string name="app_language_ko">Korea</string>
+    <string name="app_language_th">Thai</string>
+    <string name="app_language_zh_hant">Tionghoa (Tradisional)</string>
+    <string name="app_language_ru">Rusia</string>
+    <string name="app_language_vi">Vietnam</string>
+    <string name="app_language_ms">Melayu</string>
+    <string name="app_language_bn">Bengali</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Nonaktif</string>
     <string name="app_notifications_on">Aktif</string>

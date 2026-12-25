@@ -37,6 +37,13 @@
     <string name="app_language_lt">Litvanca</string>
     <string name="app_language_nb">Norveççe</string>
     <string name="app_language_sl">Slovence</string>
+    <string name="app_language_ko">Korece</string>
+    <string name="app_language_th">Tayca</string>
+    <string name="app_language_zh_hant">Çince (Geleneksel)</string>
+    <string name="app_language_ru">Rusça</string>
+    <string name="app_language_vi">Vietnamca</string>
+    <string name="app_language_ms">Malayca</string>
+    <string name="app_language_bn">Bengalce</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Kapalı</string>
     <string name="app_notifications_on">Açık</string>

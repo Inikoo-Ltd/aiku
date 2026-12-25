@@ -37,6 +37,13 @@
     <string name="app_language_lt">Lituaniană</string>
     <string name="app_language_nb">Norvegiană</string>
     <string name="app_language_sl">Slovenă</string>
+    <string name="app_language_ko">Coreeană</string>
+    <string name="app_language_th">Thailandeză</string>
+    <string name="app_language_zh_hant">Chineză (tradițională)</string>
+    <string name="app_language_ru">Rusă</string>
+    <string name="app_language_vi">Vietnameză</string>
+    <string name="app_language_ms">Malaeză</string>
+    <string name="app_language_bn">Bengaleză</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Oprit</string>
     <string name="app_notifications_on">Pornit</string>

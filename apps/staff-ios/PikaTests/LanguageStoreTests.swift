@@ -24,7 +24,7 @@ struct LanguageStoreTests {
     }
 
     @Test func theAppOffersTheWebsLanguages() {
-        #expect(AppLanguages.all.map(\.id) == ["en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "lt", "lv", "nb", "ne", "nl", "pl", "pt", "ro", "sk", "sl", "sv", "tr", "uk", "zh-Hans"])
+        #expect(AppLanguages.all.map(\.id) == ["en", "bg", "bn", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "ko", "lt", "lv", "ms", "nb", "ne", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "th", "tr", "uk", "vi", "zh-Hans", "zh-Hant"])
     }
 
     @Test func deviceLanguagesMapToTheSupportedOnes() {
@@ -33,7 +33,12 @@ struct LanguageStoreTests {
         #expect(AppLanguages.supportedID("zh-Hans-CN") == "zh-Hans")
         #expect(AppLanguages.supportedID("nb-NO") == "nb")
         #expect(AppLanguages.supportedID("no") == "nb")
-        #expect(AppLanguages.supportedID("th") == nil)
+        #expect(AppLanguages.supportedID("zh-Hant-TW") == "zh-Hant")
+        #expect(AppLanguages.supportedID("zh_HK") == "zh-Hant")
+        #expect(AppLanguages.supportedID("zh") == "zh-Hans")
+        #expect(AppLanguages.supportedID("th-TH") == "th")
+        #expect(AppLanguages.language(id: "th").locale.calendar.identifier == .gregorian)
+        #expect(AppLanguages.supportedID("ar") == nil)
         #expect(AppLanguages.supportedID(nil) == nil)
     }
 
@@ -47,11 +52,11 @@ struct LanguageStoreTests {
     }
 
     @Test func withoutAChoiceTheDeviceLanguageIsUsedThenEnglish() throws {
-        let german = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["th-TH", "de-AT"])
-        let thai = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["th-TH"])
+        let german = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["ar-AE", "de-AT"])
+        let arabic = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["ar-AE"])
 
         #expect(german.languageID == "de")
-        #expect(thai.languageID == "en")
+        #expect(arabic.languageID == "en")
     }
 
     @Test func textsAreTranslatedAndFallBackToEnglish() throws {

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">오프라인</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="other">오프라인 · %d건 대기 중</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="other">동기화 중 %d건</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="other">확인 필요 %d건</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="other">확인이 필요한 작업 %d건</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Aiku를 열어 조치 방법을 확인하세요.</string>
+    <string name="offline_sync_channel_name">오프라인 동기화</string>
+    <string name="offline_sync_channel_description">휴대전화에 저장된 작업을 Aiku로 전송하는 동안 표시됩니다.</string>
+    <string name="offline_sync_sending">휴대전화에 저장된 작업 전송 중</string>
+    <string name="offline_sign_out_title">동기화 대기 중인 작업</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="other">대기 중인 작업이 %d건 있습니다. 이 휴대전화에 다시 로그인하면 전송됩니다.</item>
+    </plurals>
+</resources>

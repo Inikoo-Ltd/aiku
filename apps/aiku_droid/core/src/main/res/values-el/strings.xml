@@ -37,6 +37,13 @@
     <string name="app_language_lt">λιθουανικά</string>
     <string name="app_language_nb">νορβηγικά</string>
     <string name="app_language_sl">σλοβενικά</string>
+    <string name="app_language_ko">Κορεατικά</string>
+    <string name="app_language_th">Ταϊλανδικά</string>
+    <string name="app_language_zh_hant">Κινεζικά (Παραδοσιακό)</string>
+    <string name="app_language_ru">Ρωσικά</string>
+    <string name="app_language_vi">Βιετναμικά</string>
+    <string name="app_language_ms">Μαλαισιανά</string>
+    <string name="app_language_bn">Βεγγαλικά</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Ανενεργό</string>
     <string name="app_notifications_on">Ενεργό</string>

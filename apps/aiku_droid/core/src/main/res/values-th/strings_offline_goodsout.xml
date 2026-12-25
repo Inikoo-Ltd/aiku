@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">ออฟไลน์ · สำเนาที่บันทึกจาก %1$s</string>
+    <string name="goodsout_offline_copy_body">งานของคุณในใบนี้เก็บไว้ในโทรศัพท์เครื่องนี้ และจะส่งเมื่อคุณกลับมาออนไลน์</string>
+    <string name="goodsout_offline_saved">บันทึกในโทรศัพท์เครื่องนี้แล้ว ระบบจะซิงค์เมื่อคุณกลับมาออนไลน์</string>
+    <string name="goodsout_offline_waiting_to_sync">รอซิงค์</string>
+    <string name="goodsout_offline_needs_you">รอคุณจัดการ</string>
+    <string name="goodsout_offline_queued_group">บันทึกในโทรศัพท์เครื่องนี้</string>
+    <string name="goodsout_offline_queued_pick">หยิบ %1$s ที่ %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">หยิบ %1$s แล้ว</string>
+    <string name="goodsout_offline_queued_not_picked">ยังไม่ได้หยิบ %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">กำลังรอคลังสินค้า %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">ส่งต่อฝ่ายบริการลูกค้า %1$s</string>
+    <string name="goodsout_offline_queued_pack">แพ็ก %1$s แล้ว</string>
+    <string name="goodsout_offline_flush_waiting">งานของคุณในใบนี้ยังไม่ได้ซิงค์ กรุณาลองอีกครั้งเมื่อซิงค์แล้ว</string>
+    <string name="goodsout_offline_flush_needs_you">งานบางส่วนของคุณในใบนี้ต้องให้คุณจัดการก่อนจึงจะทำรายการนี้ได้</string>
+    <string name="goodsout_offline_scan_online_only">ต้องเชื่อมต่ออินเทอร์เน็ต</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · รอซิงค์</string>
+    <string name="goodsout_offline_online_only_kicker">ต้องเชื่อมต่ออินเทอร์เน็ต</string>
+    <string name="goodsout_offline_online_only_title">รายการนี้ต้องเชื่อมต่ออินเทอร์เน็ต</string>
+    <string name="goodsout_offline_online_only_body">การเริ่ม จบ หรือรับช่วงต่องาน การแพ็ก การปิดรายการ การจัดส่ง และรอบหยิบสินค้า จะถูก Aiku ตรวจสอบทันที จึงใช้ได้เฉพาะเมื่อออนไลน์</string>
+    <string name="goodsout_offline_online_only_waiting">การดำเนินการที่รอซิงค์ในโทรศัพท์เครื่องนี้: %1$d ข้อมูลยังปลอดภัยและจะส่งทันทีที่กลับมาออนไลน์</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">ไม่มีรายการของคุณที่รอซิงค์ในโทรศัพท์เครื่องนี้</string>
+    <string name="goodsout_offline_online_only_back_online">คุณกลับมาออนไลน์แล้ว กลับไปเพื่อดำเนินการต่อ</string>
+    <string name="goodsout_offline_online_only_view">ดูงานที่รออยู่</string>
+</resources>

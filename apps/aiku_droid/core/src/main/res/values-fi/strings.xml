@@ -37,6 +37,13 @@
     <string name="app_language_lt">liettua</string>
     <string name="app_language_nb">norja</string>
     <string name="app_language_sl">sloveeni</string>
+    <string name="app_language_ko">korea</string>
+    <string name="app_language_th">thai</string>
+    <string name="app_language_zh_hant">kiina (perinteinen)</string>
+    <string name="app_language_ru">venäjä</string>
+    <string name="app_language_vi">vietnam</string>
+    <string name="app_language_ms">malaiji</string>
+    <string name="app_language_bn">bengali</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Pois</string>
     <string name="app_notifications_on">Päällä</string>

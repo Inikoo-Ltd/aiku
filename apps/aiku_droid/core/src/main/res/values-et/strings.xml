@@ -37,6 +37,13 @@
     <string name="app_language_lt">Leedu keel</string>
     <string name="app_language_nb">Norra keel</string>
     <string name="app_language_sl">Sloveeni keel</string>
+    <string name="app_language_ko">Korea</string>
+    <string name="app_language_th">Tai</string>
+    <string name="app_language_zh_hant">Hiina (traditsiooniline)</string>
+    <string name="app_language_ru">Vene</string>
+    <string name="app_language_vi">Vietnami</string>
+    <string name="app_language_ms">Malai</string>
+    <string name="app_language_bn">Bengali</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Väljas</string>
     <string name="app_notifications_on">Sees</string>

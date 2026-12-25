@@ -37,6 +37,13 @@
     <string name="app_language_lt">立陶宛语</string>
     <string name="app_language_nb">挪威语</string>
     <string name="app_language_sl">斯洛文尼亚语</string>
+    <string name="app_language_ko">韩语</string>
+    <string name="app_language_th">泰语</string>
+    <string name="app_language_zh_hant">中文（繁体）</string>
+    <string name="app_language_ru">俄语</string>
+    <string name="app_language_vi">越南语</string>
+    <string name="app_language_ms">马来语</string>
+    <string name="app_language_bn">孟加拉语</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">关闭</string>
     <string name="app_notifications_on">开启</string>

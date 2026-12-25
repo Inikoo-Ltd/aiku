@@ -44,7 +44,7 @@ targetTemplates:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, bg, cs, da, de, el, es, et, fi, fr, hi, hr, hu, id, it, ja, lt, lv, nb, ne, nl, pl, pt, ro, sk, sl, sv, tr, uk, zh-Hans]
+        CFBundleLocalizations: [en, bg, bn, cs, da, de, el, es, et, fi, fr, hi, hr, hu, id, it, ja, ko, lt, lv, ms, nb, ne, nl, pl, pt, ro, ru, sk, sl, sv, th, tr, uk, vi, zh-Hans, zh-Hant]
         AikuAPIBaseURL: $(API_BASE_URL)
         AikuMobileAppKey: $(AIKU_MOBILE_APP_KEY)
         AikuSentryDSN: $(AIKU_SENTRY_DSN)

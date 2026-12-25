@@ -8,10 +8,10 @@ import org.junit.Test
 class AppLanguageTest {
 
     @Test
-    fun `the app offers exactly the 30 Aiku locales with English first`() {
+    fun `the app offers exactly the 37 Aiku locales written left to right with English first`() {
         val aikuLocales = listOf(
-            "en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it",
-            "ja", "lt", "lv", "nb", "ne", "nl", "pl", "pt", "ro", "sk", "sl", "sv", "tr", "uk", "zh-Hans",
+            "en", "bg", "bn", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "ko", "lt",
+            "lv", "ms", "nb", "ne", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "th", "tr", "uk", "vi", "zh-Hans", "zh-Hant",
         )
 
         assertEquals(aikuLocales, AppLanguage.entries.map { it.tag })
@@ -30,21 +30,29 @@ class AppLanguageTest {
         assertEquals(AppLanguage.Norwegian, AppLanguage.ofTag("nb-NO"))
         assertEquals(AppLanguage.Norwegian, AppLanguage.ofTag("no-NO"))
         assertEquals(AppLanguage.Greek, AppLanguage.ofTag("el-GR"))
+        assertEquals(AppLanguage.Thai, AppLanguage.ofTag("th-TH"))
+        assertEquals(AppLanguage.Korean, AppLanguage.ofTag("ko-KR"))
+        assertEquals(AppLanguage.Bengali, AppLanguage.ofTag("bn-BD"))
     }
 
     @Test
-    fun `only simplified Chinese matches zh-Hans`() {
+    fun `Chinese matches the simplified or the traditional script by script, then by region`() {
         assertEquals(AppLanguage.ChineseSimplified, AppLanguage.ofTag("zh-Hans-CN"))
         assertEquals(AppLanguage.ChineseSimplified, AppLanguage.ofTag("zh-CN"))
         assertEquals(AppLanguage.ChineseSimplified, AppLanguage.ofTag("zh"))
-        assertNull(AppLanguage.ofTag("zh-TW"))
-        assertNull(AppLanguage.ofTag("zh-Hant-HK"))
+        assertEquals(AppLanguage.ChineseSimplified, AppLanguage.ofTag("zh-Hans-TW"))
+        assertEquals(AppLanguage.ChineseTraditional, AppLanguage.ofTag("zh-TW"))
+        assertEquals(AppLanguage.ChineseTraditional, AppLanguage.ofTag("zh-Hant-HK"))
+        assertEquals(AppLanguage.ChineseTraditional, AppLanguage.ofTag("zh-Hant"))
+        assertNull(AppLanguage.ofTag("zh-Latn"))
     }
 
     @Test
     fun `languages Aiku does not offer and blank tags match nothing`() {
-        assertNull(AppLanguage.ofTag("th-TH"))
-        assertNull(AppLanguage.ofTag("ko-KR"))
+        assertNull(AppLanguage.ofTag("ar-AE"))
+        assertNull(AppLanguage.ofTag("he-IL"))
+        assertNull(AppLanguage.ofTag("ur-PK"))
+        assertNull(AppLanguage.ofTag("sw-KE"))
         assertNull(AppLanguage.ofTag(""))
         assertNull(AppLanguage.ofTag(null))
     }
@@ -52,13 +60,13 @@ class AppLanguageTest {
     @Test
     fun `the default is the first phone language Aiku offers, else English`() {
         assertEquals(AppLanguage.Slovak, AppLanguage.defaultFor(listOf("sk-SK", "en-GB")))
-        assertEquals(AppLanguage.German, AppLanguage.defaultFor(listOf("th-TH", "de-AT")))
-        assertEquals(AppLanguage.English, AppLanguage.defaultFor(listOf("th-TH")))
+        assertEquals(AppLanguage.German, AppLanguage.defaultFor(listOf("ar-AE", "de-AT")))
+        assertEquals(AppLanguage.English, AppLanguage.defaultFor(listOf("ar-AE")))
         assertEquals(AppLanguage.English, AppLanguage.defaultFor(emptyList()))
     }
 
     @Test
-    fun `an account language matches only one of the 30 codes exactly`() {
+    fun `an account language matches only one of the 37 codes exactly`() {
         assertEquals(AppLanguage.German, AppLanguage.ofAccountCode("de"))
         assertEquals(AppLanguage.ChineseSimplified, AppLanguage.ofAccountCode("zh-Hans"))
         assertEquals(AppLanguage.Indonesian, AppLanguage.ofAccountCode("id"))
@@ -66,7 +74,8 @@ class AppLanguageTest {
         assertNull(AppLanguage.ofAccountCode("no"))
         assertNull(AppLanguage.ofAccountCode("de-AT"))
         assertNull(AppLanguage.ofAccountCode("zh"))
-        assertNull(AppLanguage.ofAccountCode("th"))
+        assertEquals(AppLanguage.ChineseTraditional, AppLanguage.ofAccountCode("zh-Hant"))
+        assertNull(AppLanguage.ofAccountCode("ar"))
         assertNull(AppLanguage.ofAccountCode(""))
         assertNull(AppLanguage.ofAccountCode(null))
     }

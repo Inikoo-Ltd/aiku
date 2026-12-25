@@ -29,6 +29,13 @@
     <string name="app_language_lt_native" translatable="false">Lietuvių</string>
     <string name="app_language_nb_native" translatable="false">Norsk bokmål</string>
     <string name="app_language_sl_native" translatable="false">Slovenščina</string>
+    <string name="app_language_ko_native" translatable="false">한국어</string>
+    <string name="app_language_th_native" translatable="false">ไทย</string>
+    <string name="app_language_zh_hant_native" translatable="false">繁體中文</string>
+    <string name="app_language_ru_native" translatable="false">Русский</string>
+    <string name="app_language_vi_native" translatable="false">Tiếng Việt</string>
+    <string name="app_language_ms_native" translatable="false">Bahasa Melayu</string>
+    <string name="app_language_bn_native" translatable="false">বাংলা</string>
 
     <string name="app_language_en">English</string>
     <string name="app_language_bg">Bulgarian</string>
@@ -60,6 +67,13 @@
     <string name="app_language_lt">Lithuanian</string>
     <string name="app_language_nb">Norwegian</string>
     <string name="app_language_sl">Slovenian</string>
+    <string name="app_language_ko">Korean</string>
+    <string name="app_language_th">Thai</string>
+    <string name="app_language_zh_hant">Chinese (Traditional)</string>
+    <string name="app_language_ru">Russian</string>
+    <string name="app_language_vi">Vietnamese</string>
+    <string name="app_language_ms">Malay</string>
+    <string name="app_language_bn">Bengali</string>
 
     <string name="app_notifications_on">On</string>
     <string name="app_notifications_off">Off</string>

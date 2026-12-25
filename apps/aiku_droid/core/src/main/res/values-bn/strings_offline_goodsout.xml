@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">অফলাইন · %1$s থেকে সংরক্ষিত কপি</string>
+    <string name="goodsout_offline_copy_body">এই নোটে আপনার কাজ এই ফোনে রাখা আছে, অনলাইনে ফিরলে পাঠানো হবে।</string>
+    <string name="goodsout_offline_saved">এই ফোনে সংরক্ষিত। আপনি অনলাইনে ফিরলে সিঙ্ক হবে।</string>
+    <string name="goodsout_offline_waiting_to_sync">সিঙ্কের অপেক্ষায়</string>
+    <string name="goodsout_offline_needs_you">আপনার মনোযোগ দরকার</string>
+    <string name="goodsout_offline_queued_group">এই ফোনে সংরক্ষিত</string>
+    <string name="goodsout_offline_queued_pick">%2$s থেকে পিক করা হয়েছে %1$s</string>
+    <string name="goodsout_offline_queued_pick_plain">পিক করা হয়েছে: %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">পিক করা হয়নি %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">গুদামের অপেক্ষায় %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">গ্রাহকসেবায় পাঠানো হয়েছে %1$s</string>
+    <string name="goodsout_offline_queued_pack">প্যাক করা হয়েছে: %1$s</string>
+    <string name="goodsout_offline_flush_waiting">এই নোটে আপনার কাজ এখনো সিঙ্ক হয়নি। সিঙ্ক হলে আবার চেষ্টা করুন।</string>
+    <string name="goodsout_offline_flush_needs_you">এটি করার আগে এই নোটে থাকা আপনার কিছু কাজে মনোযোগ দিতে হবে।</string>
+    <string name="goodsout_offline_scan_online_only">সংযোগ দরকার</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · সিঙ্কের অপেক্ষায়</string>
+    <string name="goodsout_offline_online_only_kicker">সংযোগ দরকার</string>
+    <string name="goodsout_offline_online_only_title">এর জন্য সংযোগ দরকার</string>
+    <string name="goodsout_offline_online_only_body">কাজ শুরু করা, শেষ করা বা দায়িত্ব নেওয়া, প্যাকিং, চূড়ান্ত করা, ডিসপ্যাচ ও পিকিং সেশন Aiku সঙ্গে সঙ্গে যাচাই করে, তাই এগুলো শুধু অনলাইনে কাজ করে।</string>
+    <string name="goodsout_offline_online_only_waiting">এই ফোনে সিঙ্কের অপেক্ষায় থাকা অ্যাকশন: %1$d। সেগুলো নিরাপদ আছে, আপনি অনলাইনে ফিরলেই পাঠানো হবে।</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">এই ফোনে আপনার কিছুই সিঙ্কের অপেক্ষায় নেই।</string>
+    <string name="goodsout_offline_online_only_back_online">আপনি আবার অনলাইনে। কাজ চালিয়ে যেতে ফিরে যান।</string>
+    <string name="goodsout_offline_online_only_view">অপেক্ষায় থাকা কাজ দেখুন</string>
+</resources>
