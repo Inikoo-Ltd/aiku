@@ -30,6 +30,13 @@
     <string name="app_language_tr">Türkçe</string>
     <string name="app_language_uk">Ukraynaca</string>
     <string name="app_language_zh_hans">Çince (Basitleştirilmiş)</string>
+    <string name="app_language_da">Danca</string>
+    <string name="app_language_el">Yunanca</string>
+    <string name="app_language_et">Estonca</string>
+    <string name="app_language_fi">Fince</string>
+    <string name="app_language_lt">Litvanca</string>
+    <string name="app_language_nb">Norveççe</string>
+    <string name="app_language_sl">Slovence</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Kapalı</string>
     <string name="app_notifications_on">Açık</string>

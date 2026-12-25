@@ -21,8 +21,12 @@ enum AppLanguages {
         AppLanguage(id: "en", nativeName: "English", englishName: "English"),
         AppLanguage(id: "bg", nativeName: "Български", englishName: "Bulgarian"),
         AppLanguage(id: "cs", nativeName: "Čeština", englishName: "Czech"),
+        AppLanguage(id: "da", nativeName: "Dansk", englishName: "Danish"),
         AppLanguage(id: "de", nativeName: "Deutsch", englishName: "German"),
+        AppLanguage(id: "el", nativeName: "Ελληνικά", englishName: "Greek"),
         AppLanguage(id: "es", nativeName: "Español", englishName: "Spanish"),
+        AppLanguage(id: "et", nativeName: "Eesti", englishName: "Estonian"),
+        AppLanguage(id: "fi", nativeName: "Suomi", englishName: "Finnish"),
         AppLanguage(id: "fr", nativeName: "Français", englishName: "French"),
         AppLanguage(id: "hi", nativeName: "हिन्दी", englishName: "Hindi"),
         AppLanguage(id: "hr", nativeName: "Hrvatski", englishName: "Croatian"),
@@ -30,13 +34,16 @@ enum AppLanguages {
         AppLanguage(id: "id", nativeName: "Bahasa Indonesia", englishName: "Indonesian"),
         AppLanguage(id: "it", nativeName: "Italiano", englishName: "Italian"),
         AppLanguage(id: "ja", nativeName: "日本語", englishName: "Japanese"),
+        AppLanguage(id: "lt", nativeName: "Lietuvių", englishName: "Lithuanian"),
         AppLanguage(id: "lv", nativeName: "Latviešu", englishName: "Latvian"),
+        AppLanguage(id: "nb", nativeName: "Norsk bokmål", englishName: "Norwegian"),
         AppLanguage(id: "ne", nativeName: "नेपाली", englishName: "Nepali"),
         AppLanguage(id: "nl", nativeName: "Nederlands", englishName: "Dutch"),
         AppLanguage(id: "pl", nativeName: "Polski", englishName: "Polish"),
         AppLanguage(id: "pt", nativeName: "Português", englishName: "Portuguese"),
         AppLanguage(id: "ro", nativeName: "Română", englishName: "Romanian"),
         AppLanguage(id: "sk", nativeName: "Slovenčina", englishName: "Slovak"),
+        AppLanguage(id: "sl", nativeName: "Slovenščina", englishName: "Slovenian"),
         AppLanguage(id: "sv", nativeName: "Svenska", englishName: "Swedish"),
         AppLanguage(id: "tr", nativeName: "Türkçe", englishName: "Turkish"),
         AppLanguage(id: "uk", nativeName: "Українська", englishName: "Ukrainian"),
@@ -53,7 +60,7 @@ enum AppLanguages {
         let lowercased = code.lowercased()
         if lowercased.hasPrefix("zh") { return "zh-Hans" }
         let base = String(lowercased.prefix { $0 != "-" && $0 != "_" })
-        return all.first { $0.id == base }?.id
+        return all.first { $0.id == (base == "no" ? "nb" : base) }?.id
     }
 }
 

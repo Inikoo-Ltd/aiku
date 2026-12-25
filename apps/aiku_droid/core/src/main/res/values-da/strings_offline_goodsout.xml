@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Offline · gemt kopi fra %1$s</string>
+    <string name="goodsout_offline_copy_body">Dit arbejde på denne følgeseddel gemmes på denne telefon og sendes, når du er online igen.</string>
+    <string name="goodsout_offline_saved">Gemt på denne telefon. Det synkroniseres, når du er online igen.</string>
+    <string name="goodsout_offline_waiting_to_sync">Venter på synkronisering</string>
+    <string name="goodsout_offline_needs_you">Afventer dig</string>
+    <string name="goodsout_offline_queued_group">Gemt på denne telefon</string>
+    <string name="goodsout_offline_queued_pick">Plukket %1$s på %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Plukket %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Ikke plukket %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Venter på lageret %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Sendt videre til kundeservice %1$s</string>
+    <string name="goodsout_offline_queued_pack">Pakket %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Dit arbejde på denne følgeseddel er ikke synkroniseret endnu. Prøv igen, når det er sket.</string>
+    <string name="goodsout_offline_flush_needs_you">Noget af dit arbejde på denne følgeseddel afventer dig, før dette kan udføres.</string>
+    <string name="goodsout_offline_scan_online_only">Kræver forbindelse</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · venter på synkronisering</string>
+    <string name="goodsout_offline_online_only_kicker">Kræver forbindelse</string>
+    <string name="goodsout_offline_online_only_title">Dette kræver forbindelse</string>
+    <string name="goodsout_offline_online_only_body">At starte, afslutte eller overtage arbejde, pakning, færdiggørelse, afsendelse og plukrunder kontrolleres af Aiku med det samme, så de virker kun online.</string>
+    <string name="goodsout_offline_online_only_waiting">Handlinger, der venter på synkronisering på denne telefon: %1$d. De er i sikkerhed og sendes, så snart du er online igen.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Intet fra dig venter på synkronisering på denne telefon.</string>
+    <string name="goodsout_offline_online_only_back_online">Du er online igen. Gå tilbage for at fortsætte.</string>
+    <string name="goodsout_offline_online_only_view">Vis ventende arbejde</string>
+</resources>

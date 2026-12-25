@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Brez povezave</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Brez povezave · %d čaka</item>
+        <item quantity="two">Brez povezave · %d čakata</item>
+        <item quantity="few">Brez povezave · %d čakajo</item>
+        <item quantity="other">Brez povezave · %d čaka</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Sinhronizacija: %d</item>
+        <item quantity="two">Sinhronizacija: %d</item>
+        <item quantity="few">Sinhronizacija: %d</item>
+        <item quantity="other">Sinhronizacija: %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d vas potrebuje</item>
+        <item quantity="two">%d vas potrebujeta</item>
+        <item quantity="few">%d vas potrebujejo</item>
+        <item quantity="other">%d vas potrebuje</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d dejanje vas potrebuje</item>
+        <item quantity="two">%d dejanji vas potrebujeta</item>
+        <item quantity="few">%d dejanja vas potrebujejo</item>
+        <item quantity="other">%d dejanj vas potrebuje</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Odprite Aiku in poglejte, kaj storiti.</string>
+    <string name="offline_sync_channel_name">Sinhronizacija brez povezave</string>
+    <string name="offline_sync_channel_description">Prikazano, medtem ko se delo, shranjeno na telefonu, pošilja v Aiku.</string>
+    <string name="offline_sync_sending">Pošiljanje dela, shranjenega na telefonu</string>
+    <string name="offline_sign_out_title">Delo čaka na sinhronizacijo</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">%d vaše dejanje čaka; poslano bo, ko se znova prijavite na tem telefonu.</item>
+        <item quantity="two">%d vaši dejanji čakata; poslani bosta, ko se znova prijavite na tem telefonu.</item>
+        <item quantity="few">%d vaša dejanja čakajo; poslana bodo, ko se znova prijavite na tem telefonu.</item>
+        <item quantity="other">%d vaših dejanj čaka; poslana bodo, ko se znova prijavite na tem telefonu.</item>
+    </plurals>
+</resources>

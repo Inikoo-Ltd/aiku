@@ -11,8 +11,12 @@ enum class AppLanguage(val tag: String, @StringRes val nativeName: Int, @StringR
     English("en", R.string.app_language_en_native, R.string.app_language_en),
     Bulgarian("bg", R.string.app_language_bg_native, R.string.app_language_bg),
     Czech("cs", R.string.app_language_cs_native, R.string.app_language_cs),
+    Danish("da", R.string.app_language_da_native, R.string.app_language_da),
     German("de", R.string.app_language_de_native, R.string.app_language_de),
+    Greek("el", R.string.app_language_el_native, R.string.app_language_el),
     Spanish("es", R.string.app_language_es_native, R.string.app_language_es),
+    Estonian("et", R.string.app_language_et_native, R.string.app_language_et),
+    Finnish("fi", R.string.app_language_fi_native, R.string.app_language_fi),
     French("fr", R.string.app_language_fr_native, R.string.app_language_fr),
     Hindi("hi", R.string.app_language_hi_native, R.string.app_language_hi),
     Croatian("hr", R.string.app_language_hr_native, R.string.app_language_hr),
@@ -20,13 +24,16 @@ enum class AppLanguage(val tag: String, @StringRes val nativeName: Int, @StringR
     Indonesian("id", R.string.app_language_id_native, R.string.app_language_id),
     Italian("it", R.string.app_language_it_native, R.string.app_language_it),
     Japanese("ja", R.string.app_language_ja_native, R.string.app_language_ja),
+    Lithuanian("lt", R.string.app_language_lt_native, R.string.app_language_lt),
     Latvian("lv", R.string.app_language_lv_native, R.string.app_language_lv),
+    Norwegian("nb", R.string.app_language_nb_native, R.string.app_language_nb),
     Nepali("ne", R.string.app_language_ne_native, R.string.app_language_ne),
     Dutch("nl", R.string.app_language_nl_native, R.string.app_language_nl),
     Polish("pl", R.string.app_language_pl_native, R.string.app_language_pl),
     Portuguese("pt", R.string.app_language_pt_native, R.string.app_language_pt),
     Romanian("ro", R.string.app_language_ro_native, R.string.app_language_ro),
     Slovak("sk", R.string.app_language_sk_native, R.string.app_language_sk),
+    Slovenian("sl", R.string.app_language_sl_native, R.string.app_language_sl),
     Swedish("sv", R.string.app_language_sv_native, R.string.app_language_sv),
     Turkish("tr", R.string.app_language_tr_native, R.string.app_language_tr),
     Ukrainian("uk", R.string.app_language_uk_native, R.string.app_language_uk),
@@ -36,6 +43,7 @@ enum class AppLanguage(val tag: String, @StringRes val nativeName: Int, @StringR
     companion object {
         private const val CHINESE = "zh"
         private const val SIMPLIFIED_SCRIPT = "Hans"
+        private const val NORWEGIAN_MACROLANGUAGE = "no"
         private val SimplifiedChineseRegions = setOf("", "CN", "SG", "MY")
 
         fun ofTag(tag: String?): AppLanguage? {
@@ -46,7 +54,7 @@ enum class AppLanguage(val tag: String, @StringRes val nativeName: Int, @StringR
                     (locale.script.isEmpty() && locale.country.uppercase(Locale.ROOT) in SimplifiedChineseRegions)
                 return ChineseSimplified.takeIf { isSimplified }
             }
-            return entries.firstOrNull { it.tag == language }
+            return entries.firstOrNull { it.tag == language } ?: Norwegian.takeIf { language == NORWEGIAN_MACROLANGUAGE }
         }
 
         fun defaultFor(phoneTags: List<String>): AppLanguage = phoneTags.firstNotNullOfOrNull(::ofTag) ?: English

@@ -24,14 +24,16 @@ struct LanguageStoreTests {
     }
 
     @Test func theAppOffersTheWebsLanguages() {
-        #expect(AppLanguages.all.map(\.id) == ["en", "bg", "cs", "de", "es", "fr", "hi", "hr", "hu", "id", "it", "ja", "lv", "ne", "nl", "pl", "pt", "ro", "sk", "sv", "tr", "uk", "zh-Hans"])
+        #expect(AppLanguages.all.map(\.id) == ["en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "lt", "lv", "nb", "ne", "nl", "pl", "pt", "ro", "sk", "sl", "sv", "tr", "uk", "zh-Hans"])
     }
 
     @Test func deviceLanguagesMapToTheSupportedOnes() {
         #expect(AppLanguages.supportedID("de-DE") == "de")
         #expect(AppLanguages.supportedID("pt_BR") == "pt")
         #expect(AppLanguages.supportedID("zh-Hans-CN") == "zh-Hans")
-        #expect(AppLanguages.supportedID("fi") == nil)
+        #expect(AppLanguages.supportedID("nb-NO") == "nb")
+        #expect(AppLanguages.supportedID("no") == "nb")
+        #expect(AppLanguages.supportedID("th") == nil)
         #expect(AppLanguages.supportedID(nil) == nil)
     }
 
@@ -45,11 +47,11 @@ struct LanguageStoreTests {
     }
 
     @Test func withoutAChoiceTheDeviceLanguageIsUsedThenEnglish() throws {
-        let german = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["fi-FI", "de-AT"])
-        let finnish = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["fi-FI"])
+        let german = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["th-TH", "de-AT"])
+        let thai = LanguageStore(defaults: isolatedDefaults(), bundle: try bundle(with: [:]), preferredLanguages: ["th-TH"])
 
         #expect(german.languageID == "de")
-        #expect(finnish.languageID == "en")
+        #expect(thai.languageID == "en")
     }
 
     @Test func textsAreTranslatedAndFallBackToEnglish() throws {

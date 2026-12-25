@@ -8,10 +8,10 @@ import org.junit.Test
 class AppLanguageTest {
 
     @Test
-    fun `the app offers exactly the 23 Aiku locales with English first`() {
+    fun `the app offers exactly the 30 Aiku locales with English first`() {
         val aikuLocales = listOf(
-            "en", "bg", "cs", "de", "es", "fr", "hi", "hr", "hu", "id", "it", "ja",
-            "lv", "ne", "nl", "pl", "pt", "ro", "sk", "sv", "tr", "uk", "zh-Hans",
+            "en", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it",
+            "ja", "lt", "lv", "nb", "ne", "nl", "pl", "pt", "ro", "sk", "sl", "sv", "tr", "uk", "zh-Hans",
         )
 
         assertEquals(aikuLocales, AppLanguage.entries.map { it.tag })
@@ -27,6 +27,9 @@ class AppLanguageTest {
         assertEquals(AppLanguage.Indonesian, AppLanguage.ofTag("in"))
         assertEquals(AppLanguage.Indonesian, AppLanguage.ofTag("id-ID"))
         assertEquals(AppLanguage.English, AppLanguage.ofTag("en-GB"))
+        assertEquals(AppLanguage.Norwegian, AppLanguage.ofTag("nb-NO"))
+        assertEquals(AppLanguage.Norwegian, AppLanguage.ofTag("no-NO"))
+        assertEquals(AppLanguage.Greek, AppLanguage.ofTag("el-GR"))
     }
 
     @Test
@@ -41,7 +44,7 @@ class AppLanguageTest {
     @Test
     fun `languages Aiku does not offer and blank tags match nothing`() {
         assertNull(AppLanguage.ofTag("th-TH"))
-        assertNull(AppLanguage.ofTag("nb-NO"))
+        assertNull(AppLanguage.ofTag("ko-KR"))
         assertNull(AppLanguage.ofTag(""))
         assertNull(AppLanguage.ofTag(null))
     }
@@ -55,10 +58,12 @@ class AppLanguageTest {
     }
 
     @Test
-    fun `an account language matches only one of the 23 codes exactly`() {
+    fun `an account language matches only one of the 30 codes exactly`() {
         assertEquals(AppLanguage.German, AppLanguage.ofAccountCode("de"))
         assertEquals(AppLanguage.ChineseSimplified, AppLanguage.ofAccountCode("zh-Hans"))
         assertEquals(AppLanguage.Indonesian, AppLanguage.ofAccountCode("id"))
+        assertEquals(AppLanguage.Norwegian, AppLanguage.ofAccountCode("nb"))
+        assertNull(AppLanguage.ofAccountCode("no"))
         assertNull(AppLanguage.ofAccountCode("de-AT"))
         assertNull(AppLanguage.ofAccountCode("zh"))
         assertNull(AppLanguage.ofAccountCode("th"))

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Võrguühenduseta · salvestatud koopia: %1$s</string>
+    <string name="goodsout_offline_copy_body">Teie töö sellel saatelehel on salvestatud selles telefonis ja saadetakse, kui olete taas võrgus.</string>
+    <string name="goodsout_offline_saved">Salvestatud selles telefonis. See sünkroonitakse, kui olete taas võrgus.</string>
+    <string name="goodsout_offline_waiting_to_sync">Ootab sünkroonimist</string>
+    <string name="goodsout_offline_needs_you">Vajab teid</string>
+    <string name="goodsout_offline_queued_group">Salvestatud selles telefonis</string>
+    <string name="goodsout_offline_queued_pick">Komplekteeritud %1$s, asukoht %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Komplekteeritud %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Komplekteerimata %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Ootab ladu: %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Edastatud klienditeenindusele: %1$s</string>
+    <string name="goodsout_offline_queued_pack">Pakitud %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Teie töö sellel saatelehel pole veel sünkroonitud. Proovige uuesti, kui see on tehtud.</string>
+    <string name="goodsout_offline_flush_needs_you">Enne seda vajab osa teie tööst sellel saatelehel teie tähelepanu.</string>
+    <string name="goodsout_offline_scan_online_only">Vajab ühendust</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · ootab sünkroonimist</string>
+    <string name="goodsout_offline_online_only_kicker">Vajab ühendust</string>
+    <string name="goodsout_offline_online_only_title">See vajab ühendust</string>
+    <string name="goodsout_offline_online_only_body">Töö alustamist, lõpetamist ja ülevõtmist, pakkimist, lõplikku kinnitamist, väljasaatmist ja komplekteerimisseansse kontrollib Aiku kohe, seega toimivad need ainult võrgus olles.</string>
+    <string name="goodsout_offline_online_only_waiting">Selles telefonis sünkroonimist ootavaid toiminguid: %1$d. Need on turvaliselt salvestatud ja saadetakse kohe, kui olete taas võrgus.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Ühtegi teie toimingut ei oota selles telefonis sünkroonimist.</string>
+    <string name="goodsout_offline_online_only_back_online">Olete taas võrgus. Jätkamiseks minge tagasi.</string>
+    <string name="goodsout_offline_online_only_view">Vaata ootel tööd</string>
+</resources>

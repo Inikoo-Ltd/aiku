@@ -30,6 +30,13 @@
     <string name="app_language_tr">Turcă</string>
     <string name="app_language_uk">Ucraineană</string>
     <string name="app_language_zh_hans">Chineză (simplificată)</string>
+    <string name="app_language_da">Daneză</string>
+    <string name="app_language_el">Greacă</string>
+    <string name="app_language_et">Estonă</string>
+    <string name="app_language_fi">Finlandeză</string>
+    <string name="app_language_lt">Lituaniană</string>
+    <string name="app_language_nb">Norvegiană</string>
+    <string name="app_language_sl">Slovenă</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Oprit</string>
     <string name="app_notifications_on">Pornit</string>

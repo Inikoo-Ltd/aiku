@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Võrguühenduseta</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Võrguühenduseta · %d ootel</item>
+        <item quantity="other">Võrguühenduseta · %d ootel</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Sünkroonimine: %d</item>
+        <item quantity="other">Sünkroonimine: %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d vajab teid</item>
+        <item quantity="other">%d vajab teid</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d toiming vajab teie tähelepanu</item>
+        <item quantity="other">%d toimingut vajab teie tähelepanu</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Avage Aiku, et näha, mida teha.</string>
+    <string name="offline_sync_channel_name">Võrguühenduseta sünkroonimine</string>
+    <string name="offline_sync_channel_description">Kuvatakse, kui telefoni salvestatud tööd saadetakse Aikusse.</string>
+    <string name="offline_sync_sending">Telefoni salvestatud töö saatmine</string>
+    <string name="offline_sign_out_title">Töö ootab sünkroonimist</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">Teie %d toiming on ootel; see saadetakse, kui logite selles telefonis uuesti sisse.</item>
+        <item quantity="other">Teie %d toimingut on ootel; need saadetakse, kui logite selles telefonis uuesti sisse.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Frakoblet</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Frakoblet · %d venter</item>
+        <item quantity="other">Frakoblet · %d venter</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Synkroniserer %d</item>
+        <item quantity="other">Synkroniserer %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d trenger deg</item>
+        <item quantity="other">%d trenger deg</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d handling trenger deg</item>
+        <item quantity="other">%d handlinger trenger deg</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Åpne Aiku for å se hva du må gjøre.</string>
+    <string name="offline_sync_channel_name">Frakoblet synkronisering</string>
+    <string name="offline_sync_channel_description">Vises mens arbeid som er lagret på telefonen, sendes til Aiku.</string>
+    <string name="offline_sync_sending">Sender arbeid som er lagret på telefonen</string>
+    <string name="offline_sign_out_title">Arbeid venter på synkronisering</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">%d handling fra deg venter. Den sendes når du logger inn igjen på denne telefonen.</item>
+        <item quantity="other">%d handlinger fra deg venter. De sendes når du logger inn igjen på denne telefonen.</item>
+    </plurals>
+</resources>

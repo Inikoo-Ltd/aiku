@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Brez povezave · shranjena kopija: %1$s</string>
+    <string name="goodsout_offline_copy_body">Vaše delo na tej dobavnici je shranjeno na tem telefonu in bo poslano, ko bo povezava znova vzpostavljena.</string>
+    <string name="goodsout_offline_saved">Shranjeno na tem telefonu. Sinhronizira se, ko bo povezava znova vzpostavljena.</string>
+    <string name="goodsout_offline_waiting_to_sync">Čaka na sinhronizacijo</string>
+    <string name="goodsout_offline_needs_you">Potrebuje vas</string>
+    <string name="goodsout_offline_queued_group">Shranjeno na tem telefonu</string>
+    <string name="goodsout_offline_queued_pick">Komisionirano: %1$s na lokaciji %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Komisionirano: %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Ni komisionirano: %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Čaka na skladišče: %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Predano službi za stranke: %1$s</string>
+    <string name="goodsout_offline_queued_pack">Zapakirano: %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Vaše delo na tej dobavnici še ni sinhronizirano. Poskusite znova, ko bo.</string>
+    <string name="goodsout_offline_flush_needs_you">Preden je to mogoče storiti, morate urediti del svojega dela na tej dobavnici.</string>
+    <string name="goodsout_offline_scan_online_only">Potrebuje povezavo</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · čaka na sinhronizacijo</string>
+    <string name="goodsout_offline_online_only_kicker">Potrebuje povezavo</string>
+    <string name="goodsout_offline_online_only_title">Za to je potrebna povezava</string>
+    <string name="goodsout_offline_online_only_body">Začetek, zaključek ali prevzem dela, pakiranje, zaključevanje, odpremo in seje komisioniranja Aiku preveri takoj, zato delujejo samo s povezavo.</string>
+    <string name="goodsout_offline_online_only_waiting">Dejanja na tem telefonu, ki čakajo na sinhronizacijo: %1$d. Na varnem so in bodo poslana takoj, ko bo povezava znova vzpostavljena.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Na tem telefonu nobeno vaše dejanje ne čaka na sinhronizacijo.</string>
+    <string name="goodsout_offline_online_only_back_online">Povezava je znova vzpostavljena. Vrnite se in nadaljujte.</string>
+    <string name="goodsout_offline_online_only_view">Prikaži čakajoče delo</string>
+</resources>

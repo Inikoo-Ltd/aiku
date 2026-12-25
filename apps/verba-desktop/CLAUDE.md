@@ -52,7 +52,7 @@ Problems show in the terminal and in `verba.log` in Verba Local's log folder; ai
 
 ## Every visible text is translated
 
-- Verba Desktop speaks the 24 languages of aiku's `lang/` folder. Text people read goes through `t("English text", { placeholder })` or `tp("1 thing", ":count things", count)` from `src/i18n`; constants defined once at module level hold `phrase("…")` and are shown with `t(label)`, so the language can change without a restart.
+- Verba Desktop speaks the 30 languages of aiku's `lang/` folder. Text people read goes through `t("English text", { placeholder })` or `tp("1 thing", ":count things", count)` from `src/i18n`; constants defined once at module level hold `phrase("…")` and are shown with `t(label)`, so the language can change without a restart.
 - Whole sentences with `:placeholders`, never sentences glued from translated pieces. Dates and numbers use `Intl` with `localeTag()`.
 - After adding or changing text: `npm run i18n:extract` (rewrites `src/i18n/locales/en.json`), add the new keys to every other locale file, then `npm run i18n:check` must report no problems.
 - The chosen language is kept on the device (no flash of English at start) and saved to the aiku account; a change made elsewhere is followed after sign-in.

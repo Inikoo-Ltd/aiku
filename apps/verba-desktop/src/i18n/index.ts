@@ -7,8 +7,12 @@ export const LANGUAGES = [
     { code: "en", name: "English" },
     { code: "bg", name: "Български" },
     { code: "cs", name: "Čeština" },
+    { code: "da", name: "Dansk" },
     { code: "de", name: "Deutsch" },
+    { code: "el", name: "Ελληνικά" },
     { code: "es", name: "Español" },
+    { code: "et", name: "Eesti" },
+    { code: "fi", name: "Suomi" },
     { code: "fr", name: "Français" },
     { code: "hi", name: "हिन्दी" },
     { code: "hr", name: "Hrvatski" },
@@ -16,7 +20,9 @@ export const LANGUAGES = [
     { code: "id", name: "Bahasa Indonesia" },
     { code: "it", name: "Italiano" },
     { code: "ja", name: "日本語" },
+    { code: "lt", name: "Lietuvių" },
     { code: "lv", name: "Latviešu" },
+    { code: "nb", name: "Norsk bokmål" },
     { code: "ne", name: "नेपाली" },
     { code: "nl", name: "Nederlands" },
     { code: "pl", name: "Polski" },
@@ -76,7 +82,7 @@ export function bestLanguageFor(preferred: readonly string[]): LanguageCode {
         if (exact) {
             return exact.code
         }
-        const base = wanted.split("-")[0].toLowerCase()
+        const base = wanted.split("-")[0].toLowerCase().replace(/^no$/, "nb")
         const close = LANGUAGES.find((language) => language.code.split("-")[0].toLowerCase() === base)
         if (close) {
             return close.code

@@ -30,6 +30,13 @@
     <string name="app_language_tr">Turco</string>
     <string name="app_language_uk">Ucraniano</string>
     <string name="app_language_zh_hans">Chino (simplificado)</string>
+    <string name="app_language_da">Danés</string>
+    <string name="app_language_el">Griego</string>
+    <string name="app_language_et">Estonio</string>
+    <string name="app_language_fi">Finés</string>
+    <string name="app_language_lt">Lituano</string>
+    <string name="app_language_nb">Noruego</string>
+    <string name="app_language_sl">Esloveno</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Desactivado</string>
     <string name="app_notifications_on">Activado</string>

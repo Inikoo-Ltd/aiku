@@ -30,6 +30,13 @@
     <string name="app_language_tr">Török</string>
     <string name="app_language_uk">Ukrán</string>
     <string name="app_language_zh_hans">Kínai (egyszerűsített)</string>
+    <string name="app_language_da">Dán</string>
+    <string name="app_language_el">Görög</string>
+    <string name="app_language_et">Észt</string>
+    <string name="app_language_fi">Finn</string>
+    <string name="app_language_lt">Litván</string>
+    <string name="app_language_nb">Norvég</string>
+    <string name="app_language_sl">Szlovén</string>
     <string name="app_name">Aiku Droid</string>
     <string name="app_notifications_off">Kikapcsolva</string>
     <string name="app_notifications_on">Bekapcsolva</string>
