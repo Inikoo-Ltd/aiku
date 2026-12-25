@@ -39218,5 +39218,6 @@
     "Click again to reset": "Clicca di nuovo per reimpostare",
     "Could not reset the passkeys": "Impossibile reimpostare le passkey",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hai configurato Nascosto sul telefono? Aprilo lì e tocca “Salva le mie 7 parole”.",
-    "Public channels": "Canali pubblici"
+    "Public channels": "Canali pubblici",
+    "in :place": "a :place"
 }

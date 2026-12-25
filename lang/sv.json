@@ -39039,5 +39039,6 @@
     "Click again to reset": "Klicka igen för att återställa",
     "Could not reset the passkeys": "Det gick inte att återställa nycklarna",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ställde du in Dold på telefonen? Öppna den där och tryck på ”Spara mina 7 ord”.",
-    "Public channels": "Offentliga kanaler"
+    "Public channels": "Offentliga kanaler",
+    "in :place": "i :place"
 }

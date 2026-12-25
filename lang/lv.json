@@ -38581,5 +38581,6 @@
     "Exit": "Iziet",
     "Could not sign in with passkey": "Neizdevās pierakstīties ar piekļuves atslēgu",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”.",
-    "Public channels": "Publiskie kanāli"
+    "Public channels": "Publiskie kanāli",
+    "in :place": "(:place)"
 }

@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, inject } from 'vue'
 import { formatInTimeZone } from 'date-fns-tz'
 import { ctrans } from '@/Composables/useTrans'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
+import FooterLanguagePicker from '@/Components/Footer/FooterLanguagePicker.vue'
 
 
 const layout = inject('layout', layoutStructure)
@@ -52,11 +53,12 @@ watch(() => layout?.group?.timezones, tick)
 </script>
 
 <template>
-    <div v-if="ownClock || groupClocks.length" class="contents">
+    <div class="contents">
         <p v-if="ownClock" class="hidden h-5 items-center whitespace-nowrap tabular-nums text-slate-200 sm:flex"
             v-tooltip="ctrans('Your timezone') + ': ' + ownClock.zone">
             {{ ownClock.place }}: {{ ownClock.time }}
         </p>
+        <FooterLanguagePicker />
         <p v-for="clock in groupClocks" :key="clock.zone" class="hidden h-5 items-center whitespace-nowrap tabular-nums lg:flex" v-tooltip="clock.zone">
             {{ clock.place }}: {{ clock.time }}
         </p>

@@ -39018,5 +39018,6 @@
     "Sign in with passkey": "Вход с passkey",
     "Could not sign in with passkey": "Неуспешен вход с passkey",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“.",
-    "Public channels": "Публични канали"
+    "Public channels": "Публични канали",
+    "in :place": "в :place"
 }

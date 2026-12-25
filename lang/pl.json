@@ -39926,5 +39926,6 @@
     "Repair or redirect the pages that broken backlinks point to. Broken backlinks: :count.": "Napraw lub przekieruj strony, do których prowadzą uszkodzone linki zwrotne. Uszkodzone linki zwrotne: :count.",
     "Compliance has to sign off again: something changed after its OK": "Dział zgodności musi zatwierdzić ponownie: coś się zmieniło po jego akceptacji",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Folder Ukryty został skonfigurowany na telefonie? Otwórz go tam i dotknij „Zapisz moje 7 słów”.",
-    "Public channels": "Kanały publiczne"
+    "Public channels": "Kanały publiczne",
+    "in :place": "w :place"
 }

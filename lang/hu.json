@@ -39005,5 +39005,6 @@
     "Sign in with passkey": "Bejelentkezés azonosítókulccsal",
     "Could not sign in with passkey": "Nem sikerült bejelentkezni az azonosítókulccsal",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”.",
-    "Public channels": "Nyilvános csatornák"
+    "Public channels": "Nyilvános csatornák",
+    "in :place": "(:place)"
 }

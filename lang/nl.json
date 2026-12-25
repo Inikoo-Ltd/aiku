@@ -39072,5 +39072,6 @@
     "Sign in with passkey": "Inloggen met passkey",
     "Could not sign in with passkey": "Inloggen met passkey is mislukt",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’.",
-    "Public channels": "Openbare kanalen"
+    "Public channels": "Openbare kanalen",
+    "in :place": "in :place"
 }

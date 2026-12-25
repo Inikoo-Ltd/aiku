@@ -40542,5 +40542,6 @@
     "Repair or redirect the pages that broken backlinks point to. Broken backlinks: :count.": "Repare o redirija las páginas a las que apuntan los backlinks rotos. Backlinks rotos: :count.",
     "Compliance has to sign off again: something changed after its OK": "Cumplimiento tiene que volver a aprobar: algo cambió después de su visto bueno",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "¿Configuró Oculto en su teléfono? Ábralo allí y toque «Guardar mis 7 palabras».",
-    "Public channels": "Canales públicos"
+    "Public channels": "Canales públicos",
+    "in :place": "en :place"
 }
