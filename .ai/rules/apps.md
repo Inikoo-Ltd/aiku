@@ -13,3 +13,6 @@ Both staff apps decide which modules, sections and shortcuts a user sees only fr
 
 ## Both apps follow the user's Aiku language
 The app language is the user's Aiku account language: read `language` ({code, name} or null) from `GET mobile/profile` after sign in, on each profile load and on return to the app; send a choice made in the app with `PATCH mobile/profile/language` {"language": code}. A choice is applied at once and kept pending (on the device) until the PATCH succeeds; while pending the account language never overwrites it, offline it is retried, a 422 drops it and reapplies the account language, sign out forgets it. Codes are the `lang/*.json` names (Chinese is `zh-Hans`). Every request sends the app language as `Accept-Language`, which `SetMobileApiLocale` uses for server-built texts.
+
+## Pika and Hiru logos lie flat at one angle
+The 3D letters of the Pika and Hiru app logos lie flat on the same plane, seen from above, with walls of the same height, so the two icons match side by side on the home screen. Pika's P sets the angle; Hiru's h was redrawn to it (an upright h on a 30° isometric grid looks wrong beside the P). The source of the h is `resources/art/branding/hiru/hiru.svg`; the app icon, sign-in logo and splash logo on Android and iOS are made from it. Never redraw either letter upright or from another source. Raul, 2026-12-24.
