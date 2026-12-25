@@ -34,8 +34,8 @@ const save = () => {
     </button>
     <Modal :isOpen="isOpen" width="w-full max-w-md" closeButton @onClose="isOpen = false">
         <h2 class="mb-3 text-sm font-semibold text-gray-600">{{ ctrans("Change language") }}</h2>
-        <div class="-m-1 max-h-[60vh] min-h-40 overflow-y-auto p-1">
-            <LanguageList :form="form" fieldName="language_id" :options="locale.languageOptions" :fieldData="{ noSaveButton: true }" :submit="save" />
+        <div class="-m-1 max-h-[60vh] min-h-40 overflow-y-auto px-1 pb-1">
+            <LanguageList :form="form" fieldName="language_id" :options="locale.languageOptions" :fieldData="{ noSaveButton: true, stickySearch: true }" :submit="save" />
         </div>
     </Modal>
 </template>

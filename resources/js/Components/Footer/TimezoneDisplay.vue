@@ -24,12 +24,12 @@ const ownClock = computed(() =>
 
 const groupClocks = computed(() =>
     (layout?.group?.timezones || [])
-        .filter((clock) => clock.timezone !== ownZone.value)
         .map((clock) => ({
             zone: clock.timezone,
             place: clock.place,
             time: formatInTimeZone(now.value, clock.timezone, 'HH:mm'),
         }))
+        .filter((clock, index, clocks) => clock.time !== ownClock.value?.time && clocks.findIndex(({ time }) => time === clock.time) === index)
 )
 
 let intervalId: number | undefined
@@ -54,11 +54,11 @@ watch(() => layout?.group?.timezones, tick)
 
 <template>
     <div class="contents">
+        <FooterLanguagePicker />
         <p v-if="ownClock" class="hidden h-5 items-center whitespace-nowrap tabular-nums text-slate-200 sm:flex"
             v-tooltip="ctrans('Your timezone') + ': ' + ownClock.zone">
             {{ ownClock.place }}: {{ ownClock.time }}
         </p>
-        <FooterLanguagePicker />
         <p v-for="clock in groupClocks" :key="clock.zone" class="hidden h-5 items-center whitespace-nowrap tabular-nums lg:flex" v-tooltip="clock.zone">
             {{ clock.place }}: {{ clock.time }}
         </p>

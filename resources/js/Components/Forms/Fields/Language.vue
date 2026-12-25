@@ -26,6 +26,7 @@ const props = defineProps<{
     options: Record<number, LanguageOption> | LanguageOption[]
     fieldData?: {
         noSaveButton?: boolean
+        stickySearch?: boolean
     }
     submit?: () => void
 }>()
@@ -54,8 +55,10 @@ const pick = (language: LanguageOption) => {
 
 <template>
     <div class="w-full max-w-xl">
-        <PureInput v-model="search" class="mb-2 max-w-60" classInput="!py-1.5" clear autocomplete="off"
-            :placeholder="ctrans('Search language…')" @keydown.enter.prevent />
+        <div class="pb-2" :class="fieldData?.stickySearch && 'sticky top-0 z-10 -mx-1 bg-white px-1 pt-1'">
+            <PureInput v-model="search" class="max-w-60" classInput="!py-1.5" clear autocomplete="off"
+                :placeholder="ctrans('Search language…')" @keydown.enter.prevent />
+        </div>
         <DataTable :value="shownLanguages" :selection="selected" selectionMode="single" dataKey="id" size="small"
             class="w-full text-sm" :pt="{ thead: { class: 'whitespace-nowrap' } }"
             @row-click="(event) => pick(event.data)">
