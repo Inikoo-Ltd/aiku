@@ -14,7 +14,6 @@ use App\Actions\Dispatching\Picking\UpsertPicking;
 use App\Enums\Dispatching\Picking\PickingTypeEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
-use App\Models\Dispatching\Picking;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
@@ -73,39 +72,28 @@ class PickMobileDeliveryNoteItem
 
     private function setTotalPickedAt(DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock, User $user, float $total): void
     {
-        $pickings = $deliveryNoteItem->pickings()
-            ->where('type', PickingTypeEnum::PICK)
-            ->where('location_id', $locationOrgStock->location_id)
-            ->orderByDesc('id')
-            ->get(['id', 'quantity']);
+        $pickedLastTime = null;
 
-        $difference = round($total - (float) $pickings->sum('quantity'), 6);
+        do {
+            $pickings = $deliveryNoteItem->pickings()
+                ->where('type', PickingTypeEnum::PICK)
+                ->where('location_id', $locationOrgStock->location_id)
+                ->where('quantity', '>', 0)
+                ->orderByDesc('id')
+                ->get(['id', 'quantity']);
 
-        if ($difference > 0) {
+            $picked     = round((float) $pickings->sum('quantity'), 6);
+            $difference = round($total - $picked, 6);
+
+            if ($difference == 0 || $picked === $pickedLastTime) {
+                return;
+            }
+
             $newest = $pickings->first();
-            $this->setPickingQuantity($deliveryNoteItem, $locationOrgStock, $user, $newest?->id, (float) $newest?->quantity + $difference);
+            $this->setPickingQuantity($deliveryNoteItem, $locationOrgStock, $user, $newest?->id, max(0, round((float) $newest?->quantity + $difference, 6)));
 
-            return;
-        }
-
-        $leftToTakeOff = -$difference;
-        foreach ($pickings as $picking) {
-            $pickedBefore = (float) $picking->quantity;
-            if ($leftToTakeOff <= 0) {
-                break;
-            }
-            if ($pickedBefore <= 0) {
-                continue;
-            }
-
-            $this->setPickingQuantity($deliveryNoteItem, $locationOrgStock, $user, $picking->id, round($pickedBefore - min($pickedBefore, $leftToTakeOff), 6));
-
-            $takenOff = round($pickedBefore - (float) Picking::whereKey($picking->id)->value('quantity'), 6);
-            if ($takenOff <= 0) {
-                break;
-            }
-            $leftToTakeOff = round($leftToTakeOff - $takenOff, 6);
-        }
+            $pickedLastTime = $picked;
+        } while ($difference < 0);
     }
 
     private function setPickingQuantity(DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock, User $user, ?int $pickingId, float $quantity): void
