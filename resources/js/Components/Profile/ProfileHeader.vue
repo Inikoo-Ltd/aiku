@@ -199,21 +199,14 @@ const saveNickname = async () => {
     }
 }
 
-const openSettings = () => {
-    router.visit(route('grp.profile.edit'), {
-        onSuccess: () => layout.stackedComponents = [],
-    })
+const leaveTo = (url: string) => {
+    layout.stackedComponents = []
+    router.visit(url)
 }
 
 const openStatus = () => {
     layout.stackedComponents = []
     isStatusDialogOpen.value = true
-}
-
-const openClocking = () => {
-    router.visit(route('grp.clocking_employees.index'), {
-        onSuccess: () => layout.stackedComponents = [],
-    })
 }
 
 onMounted(async () => {
@@ -236,8 +229,8 @@ onMounted(async () => {
 
                 <div class="absolute right-14 top-4 z-10 flex flex-row items-center gap-2 sm:right-16">
                     <Button v-tooltip="isSmallScreen ? ctrans('Set a status') : undefined" type="tertiary" icon="fal fa-smile" :label="isSmallScreen ? undefined : ctrans('Set a status')" @click="openStatus" />
-                    <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="openSettings" />
-                    <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="openClocking" />
+                    <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="leaveTo(route('grp.profile.edit'))" />
+                    <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="leaveTo(route('grp.clocking_employees.index'))" />
                     <FooterBorrowPermissions in-profile :icon-only="isSmallScreen" />
 
                     <Popover class="relative">
@@ -385,7 +378,7 @@ onMounted(async () => {
                                 </span>
                             </dd>
                             <Button :label="ctrans('Request leave')" icon="fal fa-plus" type="tertiary" size="xs" class="mt-2"
-                                @click="router.visit(route('grp.clocking_employees.index', { tab: 'leaves', request_leave: 1 }))" />
+                                @click="leaveTo(route('grp.clocking_employees.index', { tab: 'leaves', request_leave: 1 }))" />
                         </div>
                     </div>
                 </dl>
