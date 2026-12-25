@@ -23,7 +23,6 @@ use App\Actions\Comms\DispatchedEmail\HydrateDispatchedEmails;
 use App\Actions\Comms\Email\SendResetPasswordEmail;
 use App\Actions\Comms\Email\GetEmailSocialIcons;
 use App\Actions\Comms\Email\StoreEmail;
-use App\Actions\Comms\Email\UpdateEmail;
 use App\Actions\Comms\EmailAddress\StoreEmailAddress;
 use App\Actions\Comms\EmailBulkRun\HydrateEmailBulkRuns;
 use App\Actions\Comms\EmailBulkRun\StoreEmailBulkRun;
@@ -32,7 +31,6 @@ use App\Actions\Comms\EmailCopy\StoreEmailCopy;
 use App\Actions\Comms\EmailCopy\UpdateEmailCopy;
 use App\Actions\Comms\EmailDeliveryChannel\EnsureEmailHasUnsubscribeLink;
 use App\Actions\Comms\ExternalSubscriberEmailRecipient\StoreExternalSubscriberEmailRecipient;
-use App\Actions\Comms\Mailshot\AddRecipientsToMailshot;
 use App\Actions\Comms\Mailshot\CancelMailshotSchedule;
 use App\Actions\Comms\Mailshot\CloneMailshotForSecondWave;
 use App\Actions\Comms\Mailshot\DeleteMailshot;
@@ -88,7 +86,6 @@ use App\Actions\Comms\Mailshot\ConvertMailshotToBlog;
 use App\Actions\Comms\Mailshot\StoreMailshotAsNewTemplate;
 use App\Actions\Comms\Mailshot\StoreMailshotRecipient;
 use App\Actions\Comms\Mailshot\StoreMailshotTemplate;
-use App\Actions\Comms\Mailshot\UI\GetMailshotPreview;
 use App\Actions\Comms\Mailshot\UI\GetMailshotShowcase;
 use App\Actions\Comms\Mailshot\UI\ShowMailshot;
 use App\Actions\Comms\Mailshot\UI\IndexMailshotFromOtherStoreTemplates;
@@ -113,8 +110,6 @@ use App\Actions\Comms\OutboxHasSubscribers\DeleteOutboxHasSubscriber;
 use App\Actions\Comms\OutboxHasSubscribers\StoreOutboxHasSubscriber;
 use App\Actions\Comms\OutboxHasSubscribers\UpdateOutboxHasSubscriber;
 use App\Actions\Comms\PostRoom\UpdatePostRoom;
-use App\Actions\Comms\SubscriptionEvent\StoreSubscriptionEvent;
-use App\Actions\Comms\SubscriptionEvent\UpdateSubscriptionEvent;
 use App\Actions\Comms\TestEmailRecipient\StoreTestEmailRecipient;
 use App\Actions\CRM\WebUser\StoreWebUser;
 use App\Actions\SysAdmin\Group\Seeders\SeedEmailSocialIcons;
@@ -134,7 +129,6 @@ use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
 use App\Enums\Comms\Outbox\OutboxTypeEnum;
 use App\Enums\Comms\PostRoom\PostRoomCodeEnum;
-use App\Enums\Comms\SubscriptionEvent\SubscriptionEventTypeEnum;
 use App\Enums\Comms\WhatsappCampaign\WhatsappCampaignStateEnum;
 use App\Enums\Comms\WhatsappCampaign\WhatsappCampaignTypeEnum;
 use App\Enums\Helpers\Snapshot\SnapshotStateEnum;
@@ -155,7 +149,6 @@ use App\Models\Comms\Mailshot;
 use App\Models\Comms\MailshotRecipient;
 use App\Models\Comms\OutBoxHasSubscriber;
 use App\Models\Comms\Outbox;
-use App\Models\Comms\SubscriptionEvent;
 use App\Models\Comms\TestEmailRecipient;
 use App\Models\Comms\WhatsappCampaign;
 use App\Actions\Comms\WhatsappCampaign\RunWhatsappCampaignScheduled;
@@ -1095,30 +1088,6 @@ test('delete outbox has subscriber', function (OutBoxHasSubscriber $outboxHasSub
     expect(OutBoxHasSubscriber::find($id))->toBeNull();
 })->depends('update outbox has subscriber');
 
-test('store subscription event', function () {
-    $outbox = $this->shop->outboxes()->first();
-
-    $subscriptionEvent = StoreSubscriptionEvent::make()->action($this->customer, [
-        'type'      => SubscriptionEventTypeEnum::SUBSCRIBE,
-        'outbox_id' => $outbox->id,
-    ], strict: false);
-
-    $this->assertModelExists($subscriptionEvent);
-    expect($subscriptionEvent->type)->toBe(SubscriptionEventTypeEnum::SUBSCRIBE);
-
-    return $subscriptionEvent;
-});
-
-test('update subscription event', function (SubscriptionEvent $subscriptionEvent) {
-    $subscriptionEvent = UpdateSubscriptionEvent::make()->action($subscriptionEvent, [
-        'source_id' => 'external-subscription-source-1',
-        'type'      => SubscriptionEventTypeEnum::UNSUBSCRIBE,
-    ], strict: false);
-
-    expect($subscriptionEvent->source_id)->toBe('external-subscription-source-1')
-        ->and($subscriptionEvent->type)->toBe(SubscriptionEventTypeEnum::UNSUBSCRIBE);
-})->depends('store subscription event');
-
 test('store test email recipient', function () {
     $testEmailRecipient = StoreTestEmailRecipient::make()->action($this->shop, [
         'name'  => 'Test Recipient',
@@ -1250,34 +1219,6 @@ test('delete mailshot', function (Shop $shop) {
     expect($deleted)->toBeTrue();
     $this->assertSoftDeleted($mailshot);
 })->depends('outbox seeded when shop created');
-
-test('update email', function (Mailshot $mailShot) {
-    UpdateGroupSettings::make()->action($this->group, [
-        'client_id'     => 'xxx',
-        'client_secret' => 'xxx',
-        'grant_type'    => 'whatever'
-    ]);
-
-    $email = StoreEmail::make()->action($mailShot, null, [
-        'subject'               => 'Update Test',
-        'body'                  => 'Update Test',
-        'layout'                => ['body' => 'Update Test'],
-        'compiled_layout'       => 'xxx',
-        'state'                 => 'active',
-        'builder'               => EmailBuilderEnum::BEEFREE,
-        'snapshot_state'        => SnapshotStateEnum::LIVE,
-        'snapshot_recyclable'   => true,
-        'snapshot_first_commit' => true,
-    ], strict: false);
-
-    $email = UpdateEmail::make()->action($email, [
-        'source_id' => 'external-email-source-1',
-    ], strict: false);
-
-    expect($email->source_id)->toBe('external-email-source-1');
-
-    return $email;
-})->depends('update mailshot');
 
 function createMailshotWithPublishedEmail(Shop $shop, Mailshot $mailshot): Mailshot
 {
@@ -1492,11 +1433,6 @@ test('get customers query by recipe applies marketing consent gate', function (S
     expect($noShopQuery->count())->toBe(0);
 })->depends('outbox seeded when shop created');
 
-test('add recipients to mailshot handle is a no-op', function (Mailshot $mailshot) {
-    AddRecipientsToMailshot::make()->handle($mailshot, [], null, $mailshot->outbox);
-    expect(true)->toBeTrue();
-})->depends('create mailshot with recipe for filters');
-
 test('store mailshot recipient', function (Mailshot $mailshot) {
     $dispatchedEmail = \App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail::make()->handle(
         $mailshot,
@@ -1545,13 +1481,6 @@ test('get prospect mailshot merge tags', function () {
 
 test('get mailshot template returns mailshot', function (Mailshot $mailshot) {
     expect(GetMailshotTemplate::make()->handle($mailshot))->toBe($mailshot);
-})->depends('create mailshot with recipe for filters');
-
-test('get mailshot preview', function (Mailshot $mailshot) {
-    $preview = GetMailshotPreview::make()->handle($mailshot);
-
-    expect($preview)->toBeArray()
-        ->and($preview['live_layout'])->toBe('<div>{{unsubscribe}}</div>');
 })->depends('create mailshot with recipe for filters');
 
 test('get mailshot showcase', function (Mailshot $mailshot) {

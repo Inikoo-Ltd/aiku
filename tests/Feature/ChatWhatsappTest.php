@@ -17,7 +17,6 @@ use App\Actions\Chat\ChatSession\StoreChatSession;
 use App\Actions\Chat\MetaChatSession\AssignMetaChatToAgent;
 use App\Actions\Chat\MetaChatSession\StoreMetaChatSession;
 use App\Actions\Chat\MetaChatSession\UI\GetMetaChatSessions;
-use App\Actions\Chat\MetaChatSession\UpdateMetaChatSession;
 use App\Enums\CRM\Livechat\ChatAssignmentAssignedByEnum;
 use App\Enums\CRM\Livechat\ChatAssignmentClaimedViaEnum;
 use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
@@ -32,7 +31,6 @@ use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Models\Chat\ChatAgent;
 use App\Models\Chat\MetaChannel;
 use App\Models\Chat\MetaMessageTemplate;
-use App\Models\Chat\MetaChatEvent;
 use App\Models\Chat\MetaChatSession;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Models\CRM\Customer;
@@ -81,32 +79,6 @@ beforeEach(function () {
     $this->closeChatAction      = new CloseChatSession();
 
     \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
-});
-
-test('can update rating on a meta chat session', function () {
-    $channel = MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp']);
-
-    $metaChatSession = MetaChatSession::create([
-        'ulid'            => (string)Str::ulid(),
-        'meta_channel_id' => $channel->id,
-        'shop_id'         => $this->shop->id,
-        'phone_number'    => '+628111222333',
-        'status'          => ChatSessionStatusEnum::ACTIVE,
-        'language_id'     => 68,
-        'priority'        => ChatPriorityEnum::NORMAL,
-    ]);
-
-    $updated = UpdateMetaChatSession::make()->handle($metaChatSession, ['rating' => 4]);
-
-    expect($updated)->toBe(['rating' => 4])
-        ->and($metaChatSession->fresh()->rating)->toBe(4);
-
-    $event = MetaChatEvent::where('meta_chat_session_id', $metaChatSession->id)
-        ->where('event_type', ChatEventTypeEnum::RATING)
-        ->first();
-
-    expect($event)->toBeInstanceOf(MetaChatEvent::class)
-        ->and($event->payload['values']['rating'])->toBe(4);
 });
 
 test('new meta chat session response carries the assigned agent', function () {

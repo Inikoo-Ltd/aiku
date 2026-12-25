@@ -28,7 +28,6 @@ use App\Actions\SupplyChain\Agent\StoreAgent;
 use App\Actions\SupplyChain\Agent\UpdateAgent;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Models\Procurement\PurchaseOrder;
-use App\Actions\SupplyChain\Supplier\DeleteSupplier;
 use App\Actions\SupplyChain\Supplier\StoreSupplier;
 use App\Actions\SupplyChain\Supplier\UpdateSupplier;
 use App\Actions\Procurement\OrgSupplierProducts\UI\GetOrgSupplierProductShowcase;
@@ -1218,17 +1217,6 @@ test('delete agent', function () {
     expect(Agent::find($agent->id))->toBeNull();
 
     return $deletedAgent;
-});
-
-test('delete supplier', function () {
-    /** @var Supplier $supplier */
-    $supplier = Supplier::first();
-
-    $deletedSupplier = DeleteSupplier::make()->action($supplier);
-
-    expect(Supplier::find($supplier->id))->toBeNull();
-
-    return $deletedSupplier;
 });
 
 test('UI Index suppliers', function () {

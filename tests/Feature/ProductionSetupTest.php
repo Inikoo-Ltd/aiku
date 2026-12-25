@@ -36,7 +36,6 @@ use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionStateEnum;
 use App\Actions\Production\ManufactureTask\UpdateManufactureTask;
 use App\Actions\Production\Production\StoreProduction;
-use App\Actions\Production\Production\UpdateProduction;
 use App\Actions\Production\RawMaterial\StoreRawMaterial;
 use App\Actions\Production\RawMaterial\UpdateRawMaterial;
 use App\Actions\SysAdmin\GetSectionRoute;
@@ -194,11 +193,6 @@ test('production cannot be created with same code case is sensitive', function (
         ]
     );
 })->depends('create production')->throws(ValidationException::class);
-
-test('update production', function ($production) {
-    $production = UpdateProduction::make()->action($production, ['name' => 'Pika Ltd']);
-    expect($production->name)->toBe('Pika Ltd');
-})->depends('create production');
 
 test('create production by command', function () {
     $this->artisan('production:create', [

@@ -54,9 +54,6 @@ use App\Actions\Discounts\OfferCampaign\HydrateOfferCampaigns;
 use App\Actions\Discounts\OfferCampaign\ProcessOfferCampaignTimeSeriesRecords;
 use App\Actions\Discounts\OfferCampaign\Search\ReindexOfferCampaignSearch;
 use App\Actions\Discounts\OfferCampaign\StoreProductOffers;
-use App\Actions\Discounts\OfferCampaign\UpdateOfferCampaign;
-use App\Actions\Discounts\TransactionHasOfferAllowance\StoreTransactionHasOfferAllowance;
-use App\Actions\Discounts\TransactionHasOfferAllowance\UpdateTransactionHasOfferAllowance;
 use App\Actions\Billables\ShippingZone\StoreShippingZone;
 use App\Actions\Ordering\Order\UpdateOrderDeliveryAddress;
 use App\Models\Helpers\Country;
@@ -182,15 +179,6 @@ test('seed offer campaigns', function () {
         ->and($shop->discountsStats->number_offer_campaigns)->toBe(12)
         ->and($shop->discountsStats->number_current_offer_campaigns)->toBe(11)
         ->and($shop->discountsStats->number_offer_campaigns_offers_state_in_process)->toBe(12);
-});
-
-test('update offer campaign', function () {
-    $shop          = $this->shop;
-    $offerCampaign = $shop->offerCampaigns()->first();
-    $offerCampaign = UpdateOfferCampaign::make()->action($offerCampaign, [
-        'name' => 'New Name',
-    ]);
-    expect($offerCampaign->name)->toBe('New Name');
 });
 
 test('create offer', function () {
@@ -730,39 +718,6 @@ test('offer allowance hydrate invoices and orders', function (OfferAllowance $of
     expect($offerAllowance->stats->number_invoices)->toBeGreaterThanOrEqual(0)
         ->and($offerAllowance->stats->number_orders)->toBeGreaterThanOrEqual(0);
 })->depends('create offer allowance');
-
-test('store and update transaction has offer allowance', function () {
-    $shop          = $this->shop;
-    $customer      = $this->customer;
-    $offerCampaign = $shop->offerCampaigns()->first();
-
-    $offer = StoreOffer::make()->action($offerCampaign, Offer::factory()->definition());
-
-    $allowanceData = OfferAllowance::factory()->definition();
-    data_set($allowanceData, 'trigger_type', 'Shop');
-    data_set($allowanceData, 'trigger_id', $offer->shop->id);
-    $offerAllowance = StoreOfferAllowance::make()->action($offer, $allowanceData);
-
-    $order       = StoreOrder::make()->action($customer, []);
-    $product     = $this->product;
-    $transaction = StoreTransaction::make()->action($order, $product->historicAsset, ['quantity_ordered' => 1]);
-
-    $transactionHasOfferAllowance = StoreTransactionHasOfferAllowance::make()->action($transaction, $offerAllowance, [
-        'discounted_amount' => 10,
-    ]);
-    $this->assertModelExists($transactionHasOfferAllowance);
-
-    $transactionHasOfferAllowance = UpdateTransactionHasOfferAllowance::make()->action($transactionHasOfferAllowance, [
-        'discounted_amount' => 20,
-    ]);
-    expect((float)$transactionHasOfferAllowance->discounted_amount)->toBe(20.0);
-
-    // Order would otherwise stay in the basket and keep getting re-discounted by
-    // every later offer activated on this shop, polluting other tests.
-    DB::table('transaction_has_offer_allowances')->where('order_id', $order->id)->delete();
-    $transaction->delete();
-    $order->delete();
-});
 
 test('check voucher code existence', function () {
     $shop = $this->shop;

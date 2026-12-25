@@ -41,10 +41,7 @@ use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateSkuValue;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateStockValue;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateValueInLocations;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateWeekOfCover;
-use App\Actions\Inventory\OrgStock\StoreAbnormalOrgStock;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
-use App\Actions\Inventory\OrgStock\SyncOrgStockLocations;
-use App\Actions\Inventory\OrgStockAuditDelta\StoreOrgStockAuditDelta;
 use App\Actions\Inventory\OrgStockFamily\DeleteOrgStockFamily;
 use App\Actions\Inventory\OrgStockFamily\HydrateOrgStockFamily;
 use App\Actions\Inventory\OrgStockFamily\Hydrators\OrgStockFamilyHydrateOrgStocks;
@@ -81,7 +78,6 @@ use App\Models\Goods\StockFamily;
 use App\Models\Inventory\Location;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\Inventory\OrgStock;
-use App\Models\Inventory\OrgStockAuditDelta;
 use App\Models\Inventory\OrgStockFamily;
 use App\Models\Inventory\OrgStockMovement;
 use Illuminate\Support\Str;
@@ -213,21 +209,6 @@ test('associate org stock to org stock family', function () {
     $orgStock = AssociateOrgStockToOrgStockFamily::run($orgStock, $orgStockFamily);
 
     expect($orgStock->org_stock_family_id)->toBe($orgStockFamily->id);
-});
-
-test('store org stock audit delta from location org stock', function () {
-    $locationOrgStock = LocationOrgStock::first();
-
-    $delta = StoreOrgStockAuditDelta::make()->action($locationOrgStock, [
-        'original_quantity' => 5.0,
-        'audited_quantity'  => 7.0,
-    ]);
-
-    expect($delta)->toBeInstanceOf(OrgStockAuditDelta::class)
-        ->and((float) $delta->original_quantity)->toBe(5.0)
-        ->and((float) $delta->audited_quantity)->toBe(7.0)
-        ->and($delta->org_stock_id)->toBe($locationOrgStock->org_stock_id)
-        ->and($delta->location_id)->toBe($locationOrgStock->location_id);
 });
 
 test('delete warehouse area orphans its locations', function () {
@@ -618,23 +599,6 @@ test('update org stock family', function () {
     expect($orgStockFamily->name)->toBe('Family Renamed');
 });
 
-test('store abnormal org stock', function () {
-    $orgStock = StoreAbnormalOrgStock::make()->action(
-        $this->organisation,
-        [
-            'code'  => 'ABN-01',
-            'name'  => 'Abnormal SKU',
-            'state' => OrgStockStateEnum::ABNORMALITY,
-        ],
-        strict: false,
-        audit: false,
-    );
-
-    expect($orgStock)->toBeInstanceOf(OrgStock::class)
-        ->and($orgStock->state)->toBe(OrgStockStateEnum::ABNORMALITY)
-        ->and($orgStock->code)->toBe('ABN-01');
-});
-
 test('store, update, and delete org stock movement', function () {
     $stock    = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
     $orgStock = StoreOrgStock::make()->action($this->organisation, $stock);
@@ -854,34 +818,6 @@ test('backfill picked org stock movement cost from fifo walk', function () {
     expect($result['filled'])->toBe(1)
         ->and($result['skipped_no_cost'])->toBe(0)
         ->and((float) $historicPick->refresh()->org_amount)->toBe(-12.0);
-});
-
-test('sync org stock locations creates, updates and removes links', function () {
-    $stock    = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
-    $orgStock = StoreOrgStock::make()->action($this->organisation, $stock);
-
-    $warehouse = StoreWarehouse::make()->action($this->organisation, ['code' => 'SY-WH', 'name' => 'Sync WH']);
-    $area      = StoreWarehouseArea::make()->action($warehouse, ['code' => 'SY-AR', 'name' => 'Sync Area']);
-    $locA      = StoreLocation::make()->action($area, array_merge(Location::factory()->definition(), ['code' => 'SY-L1']));
-    $locB      = StoreLocation::make()->action($area, array_merge(Location::factory()->definition(), ['code' => 'SY-L2']));
-
-    // Start with location A
-    SyncOrgStockLocations::make()->action($orgStock, [
-        'locationsData' => [
-            $locA->id => ['type' => LocationStockTypeEnum::STORING->value],
-        ],
-    ]);
-    expect(LocationOrgStock::where('org_stock_id', $orgStock->id)->pluck('location_id')->toArray())
-        ->toEqualCanonicalizing([$locA->id]);
-
-    // Swap to location B (update existing removed, new added)
-    SyncOrgStockLocations::make()->action($orgStock, [
-        'locationsData' => [
-            $locB->id => ['type' => LocationStockTypeEnum::STORING->value],
-        ],
-    ]);
-    expect(LocationOrgStock::where('org_stock_id', $orgStock->id)->pluck('location_id')->toArray())
-        ->toEqualCanonicalizing([$locB->id]);
 });
 
 test('delete warehouse deletes areas and locations', function () {

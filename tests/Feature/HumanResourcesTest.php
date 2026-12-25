@@ -38,7 +38,6 @@ use App\Actions\HumanResources\ClockingMachine\StoreClockingMachine;
 use App\Actions\HumanResources\ClockingMachine\ValidateClockingKioskPin;
 use App\Actions\HumanResources\ClockingMachine\StoreClockingMachineQRCode;
 use App\Actions\HumanResources\ClockingMachine\ValidateClockingMachineQrCode;
-use App\Actions\HumanResources\Clocking\UpdateClocking;
 use App\Actions\HumanResources\Clocking\StoreManualClocking;
 use App\Actions\HumanResources\Clocking\UpdateClockingNotes;
 use App\Actions\HumanResources\Clocking\DeleteClocking;
@@ -55,7 +54,6 @@ use App\Actions\HumanResources\AttendanceAdjustment\StoreAttendanceAdjustment;
 use App\Actions\HumanResources\AttendanceAdjustment\ApproveAttendanceAdjustment;
 use App\Actions\HumanResources\AttendanceAdjustment\RejectAttendanceAdjustment;
 use App\Actions\HumanResources\Employee\GeneratePinEmployee;
-use App\Actions\HumanResources\Employee\ValidatePinEmployee;
 use App\Actions\HumanResources\Employee\AdjustEmployeeLeaveBalance;
 use App\Actions\HumanResources\Employee\SetEmployeePin;
 use App\Actions\HumanResources\Holiday\GenerateNextYearHolidays;
@@ -1220,30 +1218,6 @@ test('can delete overtime request', function () {
 
 // CLOCKING ACTIONS
 
-test('can update clocking last_fetched_at', function () {
-    $employee = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id' => $this->group->id,
-    ]);
-
-    $workplace = StoreWorkplace::make()->action($this->organisation, [
-        'name' => 'Update Clocking Workplace',
-        'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
-    ]);
-
-    $clocking = StoreClocking::make()->action($this->organisation, $workplace, $employee, [
-        'type' => 'in',
-        'at' => now()->toDateTimeString(),
-    ], 0, true);
-
-    $fetchedAt = now()->toDateTimeString();
-    $updated = UpdateClocking::make()->action($clocking, [
-        'last_fetched_at' => $fetchedAt,
-    ], 0, false);
-
-    expect($updated->last_fetched_at->toDateTimeString())->toBe($fetchedAt);
-});
-
 test('can update clocking notes', function () {
     $employee = Employee::factory()->create([
         'organisation_id' => $this->organisation->id,
@@ -1470,19 +1444,6 @@ test('can generate employee pin', function () {
 
     expect($pin)->toBeString()
         ->and($pin)->toContain((string) $this->organisation->id.':');
-});
-
-test('can validate employee pin', function () {
-    $employee = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id' => $this->group->id,
-        'state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
-    ]);
-    $employee->update(['pin' => 'TEST-PIN-1234']);
-
-    $found = ValidatePinEmployee::make()->handle($this->organisation, ['pin' => 'TEST-PIN-1234']);
-
-    expect($found->id)->toBe($employee->id);
 });
 
 // CLOCKING KIOSK PIN

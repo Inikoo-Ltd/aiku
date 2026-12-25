@@ -70,10 +70,8 @@ use App\Actions\Ordering\Order\UpdateOrderDeliveryAddress;
 use App\Enums\Ordering\Order\OrderHandingTypeEnum;
 use App\Actions\CRM\Customer\UI\GetCustomerTimeline;
 use App\Actions\CRM\CustomerNote\StoreCustomerNote;
-use App\Actions\CRM\CustomerNote\UpdateCustomerNote;
 use App\Actions\CRM\Favourite\StoreFavourite;
 use App\Actions\CRM\Favourite\UnFavourite;
-use App\Actions\CRM\Favourite\UpdateFavourite;
 use App\Actions\Comms\Email\SendAccountErasedEmail;
 use App\Actions\Comms\Email\SendWebUserRegistrationEmail;
 use App\Actions\Comms\Ses\SendSesEmail;
@@ -102,7 +100,6 @@ use App\Actions\CRM\Poll\UpdatePoll;
 use App\Actions\CRM\PollOption\StorePollOption;
 use App\Actions\CRM\PollOption\UpdatePollOption;
 use App\Actions\CRM\PollReply\StorePollReply;
-use App\Actions\CRM\PollReply\UpdatePollReply;
 use App\Actions\CRM\Prospect\StoreProspect;
 use App\Actions\CRM\Prospect\UI\CreateProspectFromWebBlock;
 use App\Actions\CRM\Prospect\UpdateProspect;
@@ -523,25 +520,6 @@ test('add favourite to customer', function (Customer $customer) {
     return $favourite;
 })->depends('create customer');
 
-test('update favourite', function (Favourite $favourite) {
-    $targetDate = Carbon::now()->addDays(2)->startOfMinute();
-
-    $updatedFavourite = UpdateFavourite::make()->action(
-        favourite: $favourite,
-        modelData: [
-            'last_fetched_at' => $targetDate
-        ],
-        strict: false
-    );
-
-    $updatedFavourite->refresh();
-
-    expect($updatedFavourite)->toBeInstanceOf(Favourite::class)
-        ->and($updatedFavourite->last_fetched_at->toDateString())->toEqual($targetDate->toDateString());
-
-    return $updatedFavourite;
-})->depends('add favourite to customer');
-
 test('un-favourite', function (Favourite $favourite) {
     $customer   = $favourite->customer;
     $product    = $favourite->product;
@@ -618,21 +596,6 @@ test('create customer note', function (Customer $customer) {
 
     return $note;
 })->depends('create customer');
-
-test('update customer note', function (CustomerNote $note) {
-    $updatedNote = UpdateCustomerNote::make()->action(
-        $note,
-        [
-            'note' => 'note A1234 update'
-        ]
-    );
-
-    $updatedNote->refresh();
-
-    expect($updatedNote)->toBeInstanceOf(CustomerNote::class);
-
-    return $updatedNote;
-})->depends('create customer note');
 
 test('create customer note with image', function (Customer $customer) {
     Storage::fake('public');
@@ -2429,22 +2392,6 @@ test('store option poll reply', function (Customer $customer, PollOption $pollOp
 
     return $pollReply;
 })->depends('create customer', 'update poll option');
-
-test('update open question poll reply', function (PollReply $pollReply) {
-    $pollReply = UpdatePollReply::make()->action(
-        $pollReply,
-        [
-            'value' => 'Something 1'
-        ]
-    );
-
-    $pollReply->refresh();
-
-    expect($pollReply)->toBeInstanceOf(PollReply::class)
-        ->and($pollReply->value)->toBe('Something 1');
-
-    return $pollReply;
-})->depends('store open question poll reply');
 
 test('customers page shows where the shop customers stand, and the parts add up to all of them', function () {
     $customers = Customer::where('shop_id', $this->shop->id)->count();

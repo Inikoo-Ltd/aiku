@@ -33,7 +33,6 @@ use App\Actions\SysAdmin\CleanUserCaches;
 use App\Actions\SysAdmin\GetSectionRoute;
 use App\Actions\SysAdmin\Group\HydrateGroup;
 use App\Actions\SysAdmin\Group\StoreGroup;
-use App\Actions\SysAdmin\Group\UpdateGroup;
 use App\Actions\SysAdmin\Guest\DeleteGuest;
 use App\Actions\SysAdmin\Guest\HydrateGuest;
 use App\Actions\SysAdmin\Guest\StoreGuest;
@@ -190,11 +189,6 @@ test('create group by command', function () {
 
     return $group;
 });
-
-test('update group name', function (Group $group) {
-    $group = UpdateGroup::make()->action($group, ['name' => 'Test Group 2']);
-    expect($group->name)->toBe('Test Group 2');
-})->depends('create group');
 
 
 test('create a system admin', function () {

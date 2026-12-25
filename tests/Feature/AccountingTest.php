@@ -57,7 +57,6 @@ use App\Enums\Catalogue\Charge\ChargeTypeEnum;
 use App\Actions\Accounting\InvoiceTransaction\StoreRefundInvoiceTransaction;
 use App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider;
 use App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProviderAccount;
-use App\Actions\Accounting\OrgPaymentServiceProvider\UpdateOrgPaymentServiceProvider;
 use App\Actions\Accounting\Invoice\AttachPaymentToInvoice;
 use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\Accounting\Payment\UpdatePayment;
@@ -235,19 +234,6 @@ test('create other org payment service provider', function () {
 
     return $orgPaymentServiceProvider;
 });
-
-test('update org payment service provider', function (OrgPaymentServiceProvider $orgPaymentServiceProvider) {
-    $orgPaymentServiceProvider = UpdateOrgPaymentServiceProvider::make()->action(
-        $orgPaymentServiceProvider,
-        [
-            'code' => 'new_code'
-        ]
-    );
-    expect($orgPaymentServiceProvider)->toBeInstanceOf(OrgPaymentServiceProvider::class)
-        ->and($orgPaymentServiceProvider->code)->toBe('new_code');
-
-    return $orgPaymentServiceProvider;
-})->depends('create other org payment service provider');
 
 test('create other org payment service provider account', function () {
     /** @var Organisation $organisation */

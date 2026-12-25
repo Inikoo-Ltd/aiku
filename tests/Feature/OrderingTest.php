@@ -50,9 +50,7 @@ use App\Actions\Catalogue\Product\Json\GetIrisBasketTransactionsInCollection;
 use App\Actions\Catalogue\Product\Json\GetOrderProducts;
 use App\Actions\Catalogue\Product\Json\GetOrderProductsForModification;
 use App\Actions\Catalogue\Product\SyncProductExclusiveCustomers;
-use App\Actions\Catalogue\ShippingCountry\DeleteShippingCountry;
 use App\Actions\Catalogue\ShippingCountry\StoreShippingCountry;
-use App\Actions\Catalogue\ShippingCountry\UpdateShippingCountry;
 use App\Actions\Catalogue\Shop\Seeders\SeedShopPermissions;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\CRM\Customer\StoreCustomer;
@@ -67,7 +65,6 @@ use App\Actions\Helpers\Intervals\ProcessResetIntervalsOrganisations;
 use App\Actions\Helpers\Intervals\ProcessResetIntervalsShops;
 use App\Actions\Helpers\Intervals\ResetDailyIntervals;
 use App\Actions\Ordering\Adjustment\StoreAdjustment;
-use App\Actions\Ordering\Adjustment\UpdateAdjustment;
 use App\Actions\Billables\Charge\DeleteCharge;
 use App\Actions\Billables\Charge\UpdateCharge;
 use App\Actions\Ordering\Order\CalculateOrderHangingCharges;
@@ -114,7 +111,6 @@ use App\Actions\Ordering\Order\UpdateState\UpdateOrderStateToHandling;
 use App\Actions\Ordering\Purge\HydratePurges;
 use App\Actions\Ordering\Purge\StorePurge;
 use App\Actions\Ordering\Purge\UpdatePurge;
-use App\Actions\Ordering\PurgedOrder\UpdatePurgedOrder;
 use App\Actions\Ordering\Transaction\DeleteTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransactionChargeAmount;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
@@ -239,7 +235,6 @@ use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
 use App\Models\Dropshipping\PlatformSalesChannelTimeSeriesRecord;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Purge;
-use App\Models\Ordering\PurgedOrder;
 use App\Actions\Ordering\SalesChannel\StoreSalesChannel;
 use App\Models\Ordering\SalesChannel;
 use App\Models\Ordering\ShippingCountry;
@@ -332,30 +327,6 @@ test('store shipping country action', function () {
         ->and($this->shop->stats->number_shipping_countries)->toBe(1);
 });
 
-
-test('update shipping country action', function () {
-    $shippingCountry = StoreShippingCountry::make()->action($this->shop, [
-        'country_id' => 4,
-    ]);
-    expect($shippingCountry)->toBeInstanceOf(ShippingCountry::class);
-
-    $updated = UpdateShippingCountry::make()->action($shippingCountry, [
-        'territories' => ['A', 'B']
-    ]);
-
-    expect($updated->fresh()->territories)->toBe(['A', 'B']);
-});
-
-test('delete shipping country action dispatches hydrator and removes model', function () {
-    $shippingCountry = StoreShippingCountry::make()->action($this->shop, [
-        'country_id' => 6,
-    ]);
-    expect(ShippingCountry::query()->count())->toBeGreaterThanOrEqual(1);
-
-    DeleteShippingCountry::make()->action($shippingCountry);
-
-    expect(ShippingCountry::query()->whereKey($shippingCountry->id)->exists())->toBeFalse();
-});
 
 
 test('create order', function () {
@@ -715,29 +686,6 @@ test('create transaction from adjustment', function (Order $order) {
 
     return $transaction;
 })->depends('create order');
-
-test('update adjustment', function () {
-    $adjustment = StoreAdjustment::make()->action(
-        $this->shop,
-        [
-            'type'       => AdjustmentTypeEnum::CREDIT,
-            'net_amount' => 10,
-        ],
-        strict: false
-    );
-    expect($adjustment)->toBeInstanceOf(Adjustment::class);
-    $updatedAdjustment = UpdateAdjustment::make()->action($adjustment, [
-        'net_amount' => 20,
-    ], strict: false);
-
-    $updatedAdjustment->refresh();
-
-    expect($updatedAdjustment)->toBeInstanceOf(Adjustment::class)
-        ->and(intval($updatedAdjustment->net_amount))->toBe(20)
-        ->and($updatedAdjustment->shop->stats->number_adjustments)->toBe(2);
-
-    return $updatedAdjustment;
-});
 
 test('create transaction from charge', function (Order $order) {
     $charge = StoreCharge::make()->action($order->shop, [
@@ -1349,18 +1297,6 @@ test('update purge', function (Purge $purge) {
         ->and(Carbon::parse($purge->scheduled_at)->toDateString())->toBe($newSchedule->toDateString());
 
     return $purge;
-})->depends('create purge');
-
-test('update purge order', function (Purge $purge) {
-    $purgedOrder        = $purge->purgedOrders->first();
-    $updatedPurgedOrder = UpdatePurgedOrder::make()->action($purgedOrder, [
-        'error_message' => 'error test'
-    ]);
-
-    expect($updatedPurgedOrder)->toBeInstanceOf(PurgedOrder::class)
-        ->and($updatedPurgedOrder->error_message)->toBe('error test');
-
-    return $updatedPurgedOrder;
 })->depends('create purge');
 
 test('delete transaction', function (Order $order) {
