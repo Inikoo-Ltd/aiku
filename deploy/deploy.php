@@ -143,10 +143,13 @@ task('deploy:build', function () {
             $carryForwardExcludes .= " --exclude='*.br'";
             writeln('<comment>precompress-assets skipped: '.$e->getMessage().'</comment>');
         }
+        // --link-dest is followed by a space, not "=": the deploy path starts with "~" and the
+        // shell only expands it at the start of a word. Written as --link-dest=~/... rsync was
+        // given a folder that does not exist and copied every old asset into every release.
         run(
             'for dir in retina iris grp pupil aiku-public; do '
             .'if [ -d {{previous_release}}/public/$dir/assets ]; then '
-            .'rsync -a --ignore-existing '.$carryForwardExcludes.' --link-dest={{previous_release}}/public/$dir/assets/ {{previous_release}}/public/$dir/assets/ {{release_path}}/public/$dir/assets/; '
+            .'rsync -a --ignore-existing '.$carryForwardExcludes.' --link-dest {{previous_release}}/public/$dir/assets/ {{previous_release}}/public/$dir/assets/ {{release_path}}/public/$dir/assets/; '
             .'fi; done'
         );
     } else {
@@ -155,7 +158,7 @@ task('deploy:build', function () {
         writeln('No front-end changes detected. Reusing built assets from previous release if available.');
         run(
             'cd {{release_path}}/public && for dir in retina iris grp pupil aiku-public chat-widget appointment-widget; do '
-            .'rsync -a --link-dest={{previous_release}}/public/$dir/ {{previous_release}}/public/$dir/ $dir/ || exit 1; done'
+            .'rsync -a --link-dest {{previous_release}}/public/$dir/ {{previous_release}}/public/$dir/ $dir/ || exit 1; done'
         );
 
         run(

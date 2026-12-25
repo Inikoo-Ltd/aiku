@@ -96,3 +96,14 @@ test("every folder the deploy compresses is in the Cloudflare rule that keeps a 
 	assert.match(rule.expression, /extension in \{"js" "css" "svg"\}/)
 	assert.deepEqual(rule.action_parameters, { cache: true, cache_reserve: { eligible: false } })
 })
+
+test("the deploy hands rsync the previous release as a path the shell expands, so old assets are linked and not copied", () => {
+	const deploy = fs.readFileSync(path.resolve(import.meta.dirname, "../../deploy/deploy.php"), "utf8")
+	const commands = deploy.split("\n").filter((line) => line.includes("rsync -a") && line.includes("--link-dest"))
+
+	assert.equal(commands.length, 2, "one for a deploy with frontend changes, one for a deploy without")
+	for (const command of commands) {
+		assert.doesNotMatch(command, /--link-dest=/, "a ~ after = is not expanded by the shell: rsync then copies every file")
+		assert.match(command, /--link-dest \{\{previous_release\}\}\/public\/\$dir\//)
+	}
+})
