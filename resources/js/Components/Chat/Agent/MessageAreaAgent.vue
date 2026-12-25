@@ -96,6 +96,7 @@ import { followPointer } from "@/Composables/followPointer"
 import { faUserCheck, faBirthdayCake } from "@fal"
 import { faGlobe, faCheck as faCheckLight, faTimes as faTimesLight, faExclamationTriangle as faExclamationTriangleLight, faChevronLeft as faChevronLeftLight } from "@fal"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{
     messages: ChatMessage[]
@@ -1690,7 +1691,7 @@ const groupedTimeline = computed(() => {
     const groups: Record<string, TimelineEntry[]> = {}
 
     entries.forEach((entry) => {
-        const label = new Intl.DateTimeFormat("id-ID", {
+        const label = new Intl.DateTimeFormat(dateLocale(), {
             day: "2-digit",
             month: "long",
             year: "numeric",

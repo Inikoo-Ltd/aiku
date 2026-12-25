@@ -4,6 +4,7 @@ import { computed, ref } from "vue"
 import { Bar } from "vue-chartjs"
 import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -40,7 +41,7 @@ const lineOf = (frame: StackFrame) => Number(frame.file.split(":").pop())
 const fileOf = (frame: StackFrame) => frame.file.replace(/:\d+$/, "")
 
 const chart = computed(() => ({
-    labels: props.exception.hourly.map(point => new Date(point.bucket_start.replace(" ", "T") + "Z").toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })),
+    labels: props.exception.hourly.map(point => new Date(point.bucket_start.replace(" ", "T") + "Z").toLocaleString(dateLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })),
     datasets: [
         { label: ctrans("Handled"), data: props.exception.hourly.map(point => Number(point.handled)), backgroundColor: "#10b981", stack: "total" },
         { label: ctrans("Unhandled"), data: props.exception.hourly.map(point => Number(point.unhandled)), backgroundColor: "#e11d48", stack: "total" },

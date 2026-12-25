@@ -22,6 +22,7 @@ import Tabs from "@/Components/Navigation/Tabs.vue"
 import ClaudeAccountUsage, { ClaudeUsage } from "@/Components/Ai/ClaudeAccountUsage.vue"
 import ClaudeRunStats, { addTotals, ClaudeRunStatsData, compact, duration, upToPercent } from "@/Components/Ai/ClaudeRunStats.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faAnthropic, faList, faTachometerAltFast)
 
@@ -61,7 +62,7 @@ const days = computed(() => [...new Set((props.overview?.stats.rows ?? []).map((
 const line = (label: string, data: (number | null)[]) => ({ label, data, borderColor: LINE_COLOR, backgroundColor: LINE_COLOR, tension: 0, borderWidth: 1.5, pointRadius: 2 })
 
 const runsChart = computed(() => ({
-    labels: days.value.map((day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })),
+    labels: days.value.map((day) => new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })),
     datasets: [line(ctrans("API value"), days.value.map((day) => {
         const totals = addTotals((props.overview?.stats.rows ?? []).filter((row) => row.day === day))
         return totals.counted_runs ? totals.cost : null
@@ -85,7 +86,7 @@ const usageOptions = computed(() => {
             tooltip: {
                 callbacks: {
                     ...base.plugins.tooltip.callbacks,
-                    title: (items: { parsed: { x: number } }[]) => (items.length ? new Date(items[0].parsed.x).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""),
+                    title: (items: { parsed: { x: number } }[]) => (items.length ? new Date(items[0].parsed.x).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : ""),
                 },
             },
         },
@@ -95,7 +96,7 @@ const usageOptions = computed(() => {
                 min: firstDay.value,
                 max: Date.now(),
                 grid: { display: false },
-                ticks: { stepSize: 2 * DAY, includeBounds: false, maxRotation: 0, callback: (value: number) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short" }) },
+                ticks: { stepSize: 2 * DAY, includeBounds: false, maxRotation: 0, callback: (value: number) => new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) },
             },
             y: { ...base.scales.y, min: 0, max: 100 },
         },

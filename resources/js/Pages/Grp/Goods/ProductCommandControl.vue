@@ -31,6 +31,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry, faTimes, faCheck } from "@fal"
 import { faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle } from "@fas"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faSlidersH, faWarehouse, faBan, faExclamationTriangle, faBoxes, faPlug, faDownload, faThumbsDown, faTags, faIndustry, faTimes, faCheck, faCheckCircle, faPauseCircle, faTimesCircle, faExclamationCircle)
 
 type Condition = "ok" | "low" | "oos" | "ns" | "over" | "off" | "sell" | "hold" | "ret" | "dead"
@@ -431,7 +432,7 @@ const builtAt = computed(() => {
 })
 
 const shortDate = (date: string | null): string =>
-    date ? new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""
+    date ? new Date(date).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) : ""
 
 const sourceLabels: Record<string, string> = { CB: "CurrencyBeacon", F: "Frankfurter", M: "Manual" }
 

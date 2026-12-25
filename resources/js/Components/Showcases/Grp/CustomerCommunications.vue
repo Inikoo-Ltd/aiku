@@ -9,6 +9,7 @@ import { ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faEnvelope, faEnvelopeOpenText, faComments, faCommentDots, faTicketAlt, faArchive } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 interface Thread {
     id: string
@@ -35,7 +36,7 @@ const KIND = {
     ticket: { icon: faTicketAlt, label: () => ctrans("Ticket") },
 }
 
-const when = (date: string | null) => date ? new Date(date).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""
+const when = (date: string | null) => date ? new Date(date).toLocaleString(dateLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : ""
 </script>
 
 <template>

@@ -12,6 +12,7 @@ import ChatClaimPanel from "@/Components/Chat/Customer/ChatClaimPanel.vue"
 import BubbleChat from "@/Components/Chat/BubbleChat.vue"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps({
     messages: {
@@ -280,7 +281,7 @@ const groupedMessages = computed(() => {
             .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
     )
         .forEach((msg) => {
-            const label = new Intl.DateTimeFormat("id-ID", {
+            const label = new Intl.DateTimeFormat(dateLocale(), {
                 day: "2-digit",
                 month: "long",
                 year: "numeric",

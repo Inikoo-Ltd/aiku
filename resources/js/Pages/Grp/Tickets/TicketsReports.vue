@@ -23,6 +23,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTicketAlt, faCheck, faInboxIn, faStopwatch, faStar, faHourglassHalf, faChartLine, faChartPie, faUsers, faCubes, faTags, faClock } from "@fal"
 import { ticketKindIcon } from "@/Composables/useTicketKindIcons"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faTicketAlt, faCheck, faInboxIn, faStopwatch, faStar, faHourglassHalf, faChartLine, faChartPie, faUsers, faCubes, faTags, faClock)
 
@@ -89,16 +90,16 @@ const bucketLabel = (date: string) => {
     }
     const parsed = new Date(`${date}T00:00:00`)
     if (props.stats.bucket === "month") {
-        return parsed.toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+        return parsed.toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
     }
-    return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    return parsed.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
 const bucketTitle = (items: any[]) => {
     const { bucket, daily } = props.stats
     if (bucket === "hour") {
         const date = daily[items[0].dataIndex].date
-        return `${new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })} ${date.slice(11)}`
+        return `${new Date(`${date.slice(0, 10)}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} ${date.slice(11)}`
     }
     return bucket === "day" ? items[0].label : `${ctrans(bucket === "week" ? "Week of" : "Month")} ${items[0].label}`
 }

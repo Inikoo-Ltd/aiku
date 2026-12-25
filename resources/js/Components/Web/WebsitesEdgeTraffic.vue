@@ -17,6 +17,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowDown, faArrowUp, faInfoCircle } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faArrowDown, faArrowUp, faInfoCircle)
 
@@ -56,7 +57,7 @@ const drill = (tab: string, query: Record<string, string | number | null> = {}) 
 const bySite = (sort: string, day: string | null = null) => drill("edge_websites", { edge_websites_sort: sort, day })
 
 const toIsoDay = (date: Date) => date.toISOString().slice(0, 10)
-const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" })
+const dateLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", timeZone: "UTC" })
 
 const isToday = computed(() => props.data.days === 0)
 const isSingleDay = computed(() => props.data.days <= 1)

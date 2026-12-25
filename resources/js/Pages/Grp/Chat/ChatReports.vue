@@ -31,6 +31,7 @@ import {
 	faFilter,
 } from "@fal"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(
 	faComments,
@@ -168,9 +169,9 @@ const percent = (part: number, whole: number) =>
 const bucketLabel = (date: string) => {
 	const parsed = new Date(`${date}T00:00:00`)
 	if (props.stats.bucket === "month") {
-		return parsed.toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+		return parsed.toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
 	}
-	return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+	return parsed.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
 const lineChart = computed(() => {

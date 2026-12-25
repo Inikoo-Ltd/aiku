@@ -9,6 +9,7 @@ import { Link } from "@inertiajs/vue3"
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{
     active: "command" | "analysis"
@@ -27,7 +28,7 @@ const sharedParams = computed<Record<string, string>>(() => {
 })
 
 const today = computed(() =>
-    new Date().toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+    new Date().toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 )
 </script>
 

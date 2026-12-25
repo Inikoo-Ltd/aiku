@@ -25,6 +25,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPallet, faClipboardCheck, faRecycle, faFragile, faTruckPickup, faCog, faTimes, faCheck, faExclamationTriangle, faChartLine, faFileInvoiceDollar, faHistory } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faPallet)
 
@@ -107,7 +108,7 @@ const bucketShare = (type: PalletType, bucket: Bucket) => {
     return positiveTotal ? (Math.max(0, type[bucket]) / positiveTotal) * 100 : 0
 }
 
-const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
 const signed = (value: number) => (value > 0 ? `+${locale.number(value)}` : value < 0 ? `−${locale.number(Math.abs(value))}` : "")
 const signClass = (value: number) => (value > 0 ? "text-emerald-600" : value < 0 ? "text-red-600" : "text-gray-300")
 const money = (amount: number | string | null) => locale.currencyFormat(props.currency, Number(amount) || 0)

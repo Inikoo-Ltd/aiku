@@ -27,6 +27,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faUserCheck, faUmbrellaBeach, faClock, faUserSlash, faBirthdayCake, faUsers, faBuilding, faSitemap, faArrowRight, faChevronLeft, faChevronRight, faChessClock, faStopwatch, faUserPlus, faNotesMedical, faCommentsAlt, faCalendarMinus, faCalendarAlt, faChartNetwork } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faUserCheck, faUmbrellaBeach, faClock, faUserSlash, faBirthdayCake, faUsers, faBuilding, faSitemap, faArrowRight, faChevronLeft, faChevronRight, faChessClock, faStopwatch, faUserPlus, faNotesMedical, faCommentsAlt, faCalendarMinus, faCalendarAlt, faChartNetwork)
 ChartJS.register(ArcElement, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
@@ -207,7 +208,7 @@ const isShowingToday = computed(() => shownDate.value === props.attendanceDate.m
 const shownLabel = computed(() =>
 	shownDate.value === props.attendanceDate.date
 		? props.attendanceDate.label
-		: selectedDate.value.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "2-digit" })
+		: selectedDate.value.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "2-digit" })
 )
 
 const showPeople = computed(() => ["annual", "sick", "absent"].includes(props.show ?? ""))

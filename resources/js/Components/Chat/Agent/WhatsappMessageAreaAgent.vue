@@ -57,6 +57,7 @@ import { chatWriterOn, noteChatDrafting, noteChatViewing, stopChatDrafting } fro
 import ChatColleaguesBanner from "@/Components/Chat/ChatColleaguesBanner.vue"
 import ChatColleagueWritingAlert from "@/Components/Chat/ChatColleagueWritingAlert.vue"
 import ChatHolderLock from "@/Components/Chat/ChatHolderLock.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type SelectedFile = { file: File; previewUrl: string | null; kind: "image" | "video" | "file" }
 
@@ -730,7 +731,7 @@ const groupedTimeline = computed(() => {
     const groups: Record<string, TimelineEntry[]> = {}
 
     entries.forEach((entry) => {
-        const label = new Intl.DateTimeFormat("id-ID", {
+        const label = new Intl.DateTimeFormat(dateLocale(), {
             day: "2-digit",
             month: "long",
             year: "numeric",

@@ -81,6 +81,7 @@ interface CustomerStats {
 }
 
 import DiscontinueSuggestion from "@/Components/Procurement/DiscontinueSuggestion.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 const props = defineProps<{
     session: PanelSession
     initialTab?: SidePanelTab
@@ -915,7 +916,7 @@ const answerSuggestion = async (confirmed: boolean) => {
 
 const formatStatDate = (date: string | null): string => {
     if (!date) return '-'
-    return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    return new Date(date).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const formatCurrency = (amount: number | null | undefined, symbol: string): string => {

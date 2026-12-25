@@ -22,6 +22,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTasks, faCheck, faInboxIn, faStopwatch, faHourglassHalf, faChartLine, faChartPie, faUsers, faBuilding, faBan } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faTasks, faCheck, faInboxIn, faStopwatch, faHourglassHalf, faChartLine, faChartPie, faUsers, faBuilding, faBan)
 
@@ -73,8 +74,8 @@ const filterByPerson = (value: string | number) => router.reload({ data: { perso
 const bucketLabel = (date: string) => {
     const parsed = new Date(`${date}T00:00:00`)
     return props.stats.bucket === "month"
-        ? parsed.toLocaleDateString(undefined, { month: "short", year: "2-digit" })
-        : parsed.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+        ? parsed.toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
+        : parsed.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
 const lineChart = computed(() => {

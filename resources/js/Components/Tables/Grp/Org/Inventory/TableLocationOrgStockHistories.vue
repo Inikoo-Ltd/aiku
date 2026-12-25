@@ -9,6 +9,7 @@ import Table from "@/Components/Table/Table.vue"
 import { Link } from "@inertiajs/vue3"
 import { inject } from "vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
+import { dateLocale } from "@/Composables/dateLocale"
 
 defineProps<{
     data: object
@@ -26,7 +27,7 @@ function orgStockRoute(stockId: number): string {
     <Table :resource="data" :name="tab ?? 'default'" class="mt-5">
         <template #cell(date)="{ item }">
             <span class="tabular-nums font-medium">
-                {{ new Date(item.date).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) }}
+                {{ new Date(item.date).toLocaleDateString(dateLocale(), { year: "numeric", month: "short", day: "numeric" }) }}
             </span>
         </template>
 

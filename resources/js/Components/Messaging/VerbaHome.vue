@@ -48,6 +48,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useStaffCalls, type StaffCallKind } from "@/Stores/staff-calls"
 import { readCachedHome, writeCachedHome } from "@/Composables/useStaffChatCache"
 import { useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faBirthdayCake, faBox, faBullhorn, faChartLine, faEdit, faNewspaper, faPhone, faUsers, faVideo, faWarehouse, faUserFriends, faCircle, faArrowRight, faGift, faHashtag, faLink, faCheck, faLock, faSearch, faCommentDots, faPalette, faDownload, faBell, faSpinnerThird, faChevronDown, faDesktop)
 
@@ -143,7 +144,7 @@ const greeting = computed(() => {
     const salutation = hour < 12 ? ctrans("Good morning") : hour < 18 ? ctrans("Good afternoon") : ctrans("Good evening")
     return firstName.value ? `${salutation}, ${firstName.value}` : salutation
 })
-const today = new Intl.DateTimeFormat(undefined, { weekday: "long", day: "numeric", month: "long" }).format(new Date())
+const today = new Intl.DateTimeFormat(dateLocale(), { weekday: "long", day: "numeric", month: "long" }).format(new Date())
 
 const ago = (date: string) => formatDistanceToNow(new Date(date), { addSuffix: true })
 

@@ -5,6 +5,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import LeaveMonthGrid, { type LeaveMonthGridData } from "@/Components/HumanResources/LeaveMonthGrid.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{
 	team: LeaveMonthGridData & { month: string; scope: "mine" | "all"; has_department: boolean }
@@ -13,7 +14,7 @@ const props = defineProps<{
 const monthLabel = computed(() => {
 	const [year, month] = props.team.month.split("-").map(Number)
 
-	return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })
+	return new Date(year, month - 1, 1).toLocaleDateString(dateLocale(), { month: "long", year: "numeric" })
 })
 
 const scopeOptions = computed(() => [

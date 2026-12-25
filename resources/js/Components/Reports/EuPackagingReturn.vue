@@ -14,6 +14,7 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import EprFreezeButton from "@/Components/Reports/EprFreezeButton.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faDownload, faArrowUp, faArrowDown, faFileCertificate, faExclamationTriangle)
 
@@ -48,7 +49,7 @@ const locale = useLocaleStore()
 const change = computed(() => (props.data?.previous_kg ? Math.round(((props.data.kg - props.data.previous_kg) / props.data.previous_kg) * 1000) / 10 : null))
 const withoutWeights = computed(() => (props.data?.units ? Math.round((props.data.units_without_weights / props.data.units) * 1000) / 10 : 0))
 const kg = (value: number | null) => (value == null ? "—" : locale.number(Math.round(value * 10) / 10))
-const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 </script>
 
 <template>

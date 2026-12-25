@@ -22,6 +22,7 @@ import TicketQuickLook from "@/Components/Tickets/TicketQuickLook.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFlagCheckered, faChevronLeft, faChevronRight, faChevronDown, faPencil, faTimes, faCheck, faPlusCircle, faCheckCircle, faRocket, faProjectDiagram } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faFlagCheckered, faChevronLeft, faChevronRight, faChevronDown, faPencil, faTimes, faCheck, faPlusCircle, faCheckCircle, faRocket, faProjectDiagram)
 
 type Person = { id: number; name: string; avatar: Record<string, string> | null }
@@ -75,7 +76,7 @@ const props = defineProps<{
 }>()
 
 const parseDay = (value: string) => new Date(value.slice(0, 10) + "T00:00:00")
-const shortDate = (value: string) => parseDay(value).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+const shortDate = (value: string) => parseDay(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 const todayIso = dateToIso(new Date()) as string
 
 const isLate = computed(() => !props.milestone.done_at && !!props.milestone.due_date && props.milestone.due_date < todayIso)

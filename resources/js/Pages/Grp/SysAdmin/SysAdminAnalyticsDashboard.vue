@@ -17,6 +17,7 @@ import { useFormatTime } from '@/Composables/useFormatTime'
 import { PageHeadingTypes } from '@/types/PageHeading'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faUserSlash, faAnalytics } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faUserSlash, faAnalytics)
 
 type DayCount = { date: string, count: number }
@@ -52,8 +53,8 @@ const maxDevices = computed(() => maxOf(props.analytics?.devices_30d, 'count'))
 const maxBrowsers = computed(() => maxOf(props.analytics?.browsers_30d, 'count'))
 
 const compactNumber = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 })
-const shortDate = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
-const fullDate = new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'long' })
+const shortDate = new Intl.DateTimeFormat(dateLocale(), { day: 'numeric', month: 'short' })
+const fullDate = new Intl.DateTimeFormat(dateLocale(), { weekday: 'short', day: 'numeric', month: 'long' })
 
 const chartOptions = {
     responsive: true,

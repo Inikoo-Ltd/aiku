@@ -15,6 +15,7 @@ import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/Dashbo
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChartLine } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faChartLine)
 
@@ -55,7 +56,7 @@ const forecast = computed(() => props.history.forecast?.[channel.value] ?? [])
 
 const change = computed(() => (days.value.length ? days.value[days.value.length - 1].backlog - days.value[0].backlog : 0))
 
-const label = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+const label = (date: string) => new Date(`${date}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 
 const todayIndex = computed(() => (forecast.value.length ? days.value.length - 1 : -1))
 

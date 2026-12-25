@@ -19,6 +19,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@common/Components/Image.vue"
 import SettingChat from "../SettingChat.vue"
 import Dialog from 'primevue/dialog';
+import { dateLocale } from '@/Composables/dateLocale';
 
 
 const layout: any = inject("layout", {})
@@ -196,9 +197,9 @@ const formatTime = (timestamp: string) => {
     } else if (date >= startOfYesterday) {
         return ctrans("Yesterday")
     } else if (date >= threeDaysAgo) {
-        return date.toLocaleDateString([], { weekday: "short" })
+        return date.toLocaleDateString(dateLocale(), { weekday: "short" })
     } else {
-        return date.toLocaleDateString([], { day: "2-digit", month: "short" })
+        return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" })
     }
 }
 

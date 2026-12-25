@@ -9,6 +9,7 @@ import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/Dashbo
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faChartLine, faExclamationTriangle, faUsers, faCalendarAlt)
 
@@ -41,7 +42,7 @@ const GROUP_COLOURS: Record<string, string> = {
 const money = (amount: number) => locale.currencyFormat(props.data?.currency_code ?? "GBP", amount)
 
 const monthLabel = (month: string, withYear = true) =>
-    new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, withYear ? { month: "short", year: "numeric" } : { month: "short" })
+    new Date(`${month}-01T00:00:00`).toLocaleDateString(dateLocale(), withYear ? { month: "short", year: "numeric" } : { month: "short" })
 
 const visibleGroups = computed(() => {
     const groups = props.data?.groups ?? []

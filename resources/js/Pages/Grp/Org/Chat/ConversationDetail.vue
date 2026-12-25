@@ -32,6 +32,7 @@ import {
     faShieldCheck,
 } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+import { dateLocale } from '@/Composables/dateLocale'
 
 library.add(
     faComments, faUser, faRobot, faHeadset, faCog, faPaperclip,
@@ -261,7 +262,7 @@ function formatFileSize(bytes: number | null): string {
 
 function formatStatDate(date: string | null): string {
     if (!date) return '-'
-    return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    return new Date(date).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 function formatCurrency(amount: number | null | undefined, symbol: string): string {

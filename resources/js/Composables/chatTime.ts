@@ -1,3 +1,5 @@
+import { dateLocale } from "./dateLocale.ts"
+
 // A bare clock reading is a trap on anything but today: 13:42 looks recent whether it was an
 // hour ago or last March, so anything older carries its date.
 export const formatChatTime = (timestamp: number): string => {
@@ -6,7 +8,7 @@ export const formatChatTime = (timestamp: number): string => {
 
     return d.toDateString() === new Date().toDateString()
         ? time
-        : `${d.toLocaleDateString([], { day: "numeric", month: "short" })} ${time}`
+        : `${d.toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })} ${time}`
 }
 
 // How long it has been waiting, in the largest unit that still says something useful.

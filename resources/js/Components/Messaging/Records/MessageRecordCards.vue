@@ -24,6 +24,7 @@ import {
     type MessageRecordCardAction,
     type MessageSource,
 } from "@/Components/Messaging/Records/messageRecords"
+import { dateLocale } from "@/Composables/dateLocale"
 
 // Live cards for the aiku links in one message (INI-732). content is what the message already shows: its text
 // for Verba, its nodes for Slack.
@@ -110,7 +111,7 @@ const run = async (card: MessageRecordCard, action: MessageRecordCardAction) => 
     }
 }
 
-const day = (value: string) => new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const day = (value: string) => new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 </script>
 
 <template>

@@ -18,6 +18,7 @@ import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBan, faCalendarAlt, faCalendarDay, faCheck, faChevronLeft, faChevronRight, faClock, faExclamationTriangle, faExternalLink, faTimes, faTrashAlt } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faBan, faCalendarAlt, faCalendarDay, faCheck, faChevronLeft, faChevronRight, faClock, faExclamationTriangle, faExternalLink, faTimes, faTrashAlt)
 
@@ -353,7 +354,7 @@ watch(() => props.calendar, () => {
                 <ul v-else class="space-y-3">
                     <li v-for="day in daysWithEntries" :key="day.date" class="rounded-lg border border-gray-200 bg-white p-3">
                         <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[var(--app-accent)]' : 'text-gray-700'">
-                            {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }}
+                            {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" }) }}
                         </div>
                         <ul class="space-y-1">
                             <li v-for="block in day.blocks" :key="`block-${block.id}`">

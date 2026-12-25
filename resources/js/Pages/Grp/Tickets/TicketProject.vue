@@ -31,6 +31,7 @@ import SlackToDeskIcons from "@/Components/Tickets/SlackToDeskIcons.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faProjectDiagram, faPlus, faPencil, faTimes, faCheckSquare, faSquare, faLink, faChevronDown, faChevronRight, faArrowUp, faArrowDown, faSearch, faList, faColumns, faPlusCircle, faCheckCircle, faRocket, faFlagCheckered, faCommentAltLines, faTachometerAlt, faTasks, faChartLine, faHistory, faCodeCommit, faExclamationTriangle, faClock, faCircle, faCalendarDay, faInfoCircle, faCheck, faTrashAlt, faThumbtack, faPaperclip, faFile } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faProjectDiagram, faPlus, faPencil, faTimes, faCheckSquare, faSquare, faLink, faChevronDown, faChevronRight, faArrowUp, faArrowDown, faSearch, faList, faColumns, faPlusCircle, faCheckCircle, faRocket, faFlagCheckered, faCommentAltLines, faTachometerAlt, faTasks, faChartLine, faHistory, faCodeCommit, faExclamationTriangle, faClock, faCircle, faCalendarDay, faInfoCircle, faCheck, faTrashAlt, faThumbtack, faPaperclip, faFile)
 
@@ -132,7 +133,7 @@ const addDays = (date: Date, days: number) => {
 }
 const todayIso = dateToIso(new Date()) as string
 const datePickerInputClass = "!w-full !py-0.5 !text-xs"
-const shortDate = (value: string | Date) => (typeof value === "string" ? parseDay(value) : value).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+const shortDate = (value: string | Date) => (typeof value === "string" ? parseDay(value) : value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 
 const healthClasses: Record<string, string> = {
     on_track: "bg-green-100 text-green-700",
@@ -470,7 +471,7 @@ const timeline = computed(() => {
     for (let month = new Date(start.getFullYear(), start.getMonth(), 1); month.getTime() <= end.getTime(); month = new Date(month.getFullYear(), month.getMonth() + 1, 1)) {
         const left = position(month)
         const width = position(new Date(month.getFullYear(), month.getMonth() + 1, 1)) - left
-        months.push({ left, width, label: month.toLocaleDateString(undefined, width > 12 ? { month: "long" } : { month: "short" }) })
+        months.push({ left, width, label: month.toLocaleDateString(dateLocale(), width > 12 ? { month: "long" } : { month: "short" }) })
     }
 
     const rows: TimelineRow[] = props.milestones.map((milestone) => {

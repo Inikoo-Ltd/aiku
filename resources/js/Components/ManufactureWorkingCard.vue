@@ -19,6 +19,7 @@ import { QrcodeStream } from 'vue-qrcode-reader'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faPause, faShare, faCheck, faTimes, faExclamationTriangle, faPlay, faUsers } from '@fal'
+import { dateLocale } from '@/Composables/dateLocale'
 library.add(faPause, faShare, faCheck, faTimes, faExclamationTriangle, faPlay, faUsers)
 
 type RawMaterialBatch = { raw_material_id: number, code: string, name: string, batch_code: string | null, expiry_date: string | null }
@@ -120,7 +121,7 @@ const isQuantityOnly = computed(() => !!props.session.task.is_quantity_only)
 
 const finishedBeforeShiftEnd = ref(false)
 const shiftEndQuestion = computed(() => !!props.session.shift_end && !props.session.shift_end.answer && !finishedBeforeShiftEnd.value)
-const pausedAtLabel = computed(() => props.session.shift_end ? new Date(props.session.shift_end.paused_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
+const pausedAtLabel = computed(() => props.session.shift_end ? new Date(props.session.shift_end.paused_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : '')
 const timeLogged = computed(() => {
     if (!finishedBeforeShiftEnd.value || !props.session.shift_end) return elapsed.value
     const minutes = Math.floor(props.session.shift_end.worked_seconds / 60)
@@ -435,7 +436,7 @@ function closeSession(outcome: 'complete' | 'carry_over' | null = null, manager:
 
         <div v-else-if="session.left_open_after_shift_at && !session.shift_end?.is_resolved" class="mt-6 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-lg text-amber-800">
             <FontAwesomeIcon :icon="faExclamationTriangle" class="mt-1" fixed-width aria-hidden="true" />
-            <span>{{ ctrans('This job was left running after the end of the shift (:time). Record what was made and tell your supervisor, who will set the real times.', { time: new Date(session.left_open_after_shift_at).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) }}</span>
+            <span>{{ ctrans('This job was left running after the end of the shift (:time). Record what was made and tell your supervisor, who will set the real times.', { time: new Date(session.left_open_after_shift_at).toLocaleString(dateLocale(), { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) }}</span>
         </div>
 
         <div v-if="closeError" class="mt-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-lg text-red-700">{{ closeError }}</div>

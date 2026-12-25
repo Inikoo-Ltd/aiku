@@ -19,6 +19,7 @@ import { Tabs as TSTabs } from "@/types/Tabs"
 import { faChartLine, faHashtag, faNewspaper, faTachometerAltFast } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { computed, ref } from "vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faChartLine, faHashtag, faNewspaper, faTachometerAltFast)
 
@@ -38,7 +39,7 @@ const lastVisited = (value?: string) => {
     if (!value) return ""
     const d = new Date(value)
     const pad = (n: number) => String(n).padStart(2, "0")
-    return `${pad(d.getDate())} ${d.toLocaleString("en", { month: "short" }).slice(0, 3)} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+    return `${pad(d.getDate())} ${d.toLocaleString(dateLocale(), { month: "short" })} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 interface ArticleRow {
@@ -71,13 +72,13 @@ const props = defineProps<{
 
 const currentTab = ref(props.tabs.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
-const shortDate = (value?: string) => value ? new Date(value).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "—"
+const shortDate = (value?: string) => value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }) : "—"
 
 const dailyChart = computed(() => {
     const daily = props.overview?.daily ?? []
     const line = (label: string, values: number[], color: string) => ({ label, data: values, borderColor: color, backgroundColor: color, tension: 0, borderWidth: 1.5, pointRadius: 2 })
     return {
-        labels: daily.map(d => new Date(d.day as string).toLocaleDateString("en-GB", { day: "numeric", month: "short" })),
+        labels: daily.map(d => new Date(d.day as string).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })),
         datasets: [
             line(ctrans("Views"), daily.map(d => Number(d.views)), "#d97706"),
             line(ctrans("Visitors"), daily.map(d => Number(d.visitors)), "#c0399f"),

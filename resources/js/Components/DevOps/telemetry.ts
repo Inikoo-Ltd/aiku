@@ -5,6 +5,7 @@
  */
 
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 export type Tone = "neutral" | "good" | "warn" | "bad"
 export const toneColours: Record<Tone, string> = { neutral: "#94a3b8", good: "#10b981", warn: "#f59e0b", bad: "#e11d48" }
@@ -99,10 +100,10 @@ export const whole = (value: number | string | null | undefined) => Intl.NumberF
 export const sum = (points: Record<string, unknown>[], key: string) => points.reduce((total, point) => total + Number(point[key] ?? 0), 0)
 
 export const utcDate = (value: string) => new Date(value.replace(" ", "T") + "Z")
-export const localTime = (value: string) => utcDate(value).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+export const localTime = (value: string) => utcDate(value).toLocaleString(dateLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit" })
 export const bucketLabel = (bucket: string, range: string) => {
     const date = utcDate(bucket)
-    return range === "7d" ? date.toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+    return range === "7d" ? date.toLocaleString(dateLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" }) : date.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
 }
 
 export const countChart = (points: Record<string, unknown>[], counts: Count[], range: string) => ({

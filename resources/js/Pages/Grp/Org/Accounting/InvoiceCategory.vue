@@ -16,6 +16,7 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { PageHeadingTypes } from "@/types/PageHeading"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faSitemap, faBullseyeArrow, faArrowRight)
 
@@ -76,7 +77,7 @@ const periods = computed(() => [
 
 const monthLabel = (period: string) => {
     const [year, month] = period.split("-").map(Number)
-    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(undefined, { month: "short", year: "2-digit", timeZone: "UTC" })
+    return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString(dateLocale(), { month: "short", year: "2-digit", timeZone: "UTC" })
 }
 
 const line = (label: string, color: string, data: number[], yAxisID: string) => ({

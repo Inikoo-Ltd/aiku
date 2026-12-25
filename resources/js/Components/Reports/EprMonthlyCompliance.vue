@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type Weights = { eu: number; non_eu: number; unknown: number }
 type Category = Weights & { category: string; label: string; group: string | null }
@@ -34,7 +35,7 @@ const fullWeightTiers = ["batteries", "electronics"]
 
 const monthLabel = (month: string) => {
 	const [year, monthNumber] = month.split("-").map(Number)
-	return new Date(year, monthNumber - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })
+	return new Date(year, monthNumber - 1, 1).toLocaleDateString(dateLocale(), { month: "long", year: "numeric" })
 }
 
 const total = (row: Weights) => row.eu + row.non_eu + row.unknown

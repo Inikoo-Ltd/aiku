@@ -43,6 +43,7 @@ import {
     SessionAPI,
     ChatMessage,
 } from "@/types/Chat/chat"
+import { dateLocale } from "@/Composables/dateLocale"
 
 // Loaded beside the inbox, not before it: the list paints first and the thread, side panel and
 // dialogs follow (INI-145). The thread and side panel are fetched as soon as the list is up. A
@@ -459,7 +460,7 @@ const formatPromiseTime = (iso: string) => {
     const d = new Date(iso)
     const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 
-    return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: "short" })} ${time}`
+    return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(dateLocale(), { weekday: "short" })} ${time}`
 }
 
 const mapSession = (s: SessionAPI): Contact => ({

@@ -15,6 +15,7 @@ import TicketBody from "@/Components/Tickets/TicketBody.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faExternalLink, faPencil, faSave, faTimes, faCodeBranch, faCodeCommit, faChevronDown } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faExternalLink, faPencil, faSave, faTimes, faCodeBranch, faCodeCommit, faChevronDown)
 
@@ -148,9 +149,9 @@ const save = () => {
     )
 }
 
-const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" }) : "")
+const formatDate = (value: string | null) => (value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }) : "")
 
-const formatDateTime = (value: string) => new Date(value).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+const formatDateTime = (value: string) => new Date(value).toLocaleString(dateLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 
 const openedOn =computed(() => formatDate(pullRequest.value?.created_at ?? null))
 

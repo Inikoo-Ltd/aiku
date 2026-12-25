@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faBullseyeArrow, faChartPie, faChevronDown, faExternalLink, faLightbulb } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faPencil, faBullseyeArrow, faChartPie, faChevronDown, faExternalLink, faLightbulb)
 
@@ -179,8 +180,8 @@ const saveTarget = async () => {
 const dayLabel = (unit: number) => {
     const [year, month] = periodData.value.month.split("-").map(Number)
     return periodData.value.granularity === "year"
-        ? new Date(year, unit - 1, 1).toLocaleDateString(undefined, { month: "short" })
-        : new Date(year, month - 1, unit).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+        ? new Date(year, unit - 1, 1).toLocaleDateString(dateLocale(), { month: "short" })
+        : new Date(year, month - 1, unit).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
 const monthMiddleTicks = Array.from({ length: 12 }, (_, index) => ({ value: index + 0.5 }))
@@ -231,7 +232,7 @@ const weekLabel = (monthPosition: number) => {
     const year = Number(periodData.value.month.slice(0, 4))
     const monthIndex = Math.min(11, Math.floor(monthPosition - 0.0001))
     const day = Math.max(1, Math.round((monthPosition - monthIndex) * new Date(year, monthIndex + 1, 0).getDate()))
-    return new Date(year, monthIndex, day).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    return new Date(year, monthIndex, day).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 }
 
 const percentOfLastYear = (series: (number | null)[]) => series.map((sales, index) => {

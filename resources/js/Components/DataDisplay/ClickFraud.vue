@@ -6,6 +6,7 @@
 
 <script setup lang="ts">
 import { ctrans } from '@/Composables/useTrans'
+import { dateLocale } from '@/Composables/dateLocale'
 
 defineProps<{
     data: {
@@ -46,7 +47,7 @@ defineProps<{
     }
 }>()
 
-const time = (value: string) => new Date(value).toLocaleString(undefined, {
+const time = (value: string) => new Date(value).toLocaleString(dateLocale(), {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
 })
 </script>

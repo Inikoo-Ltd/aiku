@@ -29,6 +29,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faSpinner, faLink, faCheck, faComments, faExternalLink, faImage, faBuilding, faCalendar, faPencil } from "@fal"
 import { editContentUrl } from "@/Composables/useEditContentUrl"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faTimes, faSpinner, faLink, faCheck, faComments, faExternalLink, faImage, faBuilding, faCalendar, faPencil)
 
 const emit = defineEmits<{
@@ -122,7 +123,7 @@ const panelSummary = computed(() => shown.value ? {
     status_label: shown.value.status_label,
 } : null)
 
-const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString([], { day: "numeric", month: "short" }) : ""
+const shortDate = (value: string | null) => value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) : ""
 
 const desktopQuery = globalThis.window?.matchMedia?.("(min-width: 1024px)")
 const isDesktop = ref(desktopQuery?.matches ?? true)

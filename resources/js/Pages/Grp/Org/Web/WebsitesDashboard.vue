@@ -24,6 +24,7 @@ import TableCrawls from '@/Components/Tables/Grp/Org/Web/TableCrawls.vue'
 import TableWebsitesEdgeTraffic from '@/Components/Tables/Grp/Org/Web/TableWebsitesEdgeTraffic.vue'
 import TableWebsiteVisitorCountries from '@/Components/Tables/Grp/Org/Web/TableWebsiteVisitorCountries.vue'
 import TableWebsitesEdgeDatacenters from '@/Components/Tables/Grp/Org/Web/TableWebsitesEdgeDatacenters.vue'
+import { dateLocale } from '@/Composables/dateLocale'
 
 library.add(faSpider, faFlag, faGlobe, faTimes, faServer)
 
@@ -65,7 +66,7 @@ const component = computed(() => {
 })
 
 const regionNames = new Intl.DisplayNames(undefined, { type: 'region' })
-const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 const filterChips = computed(() => {
     const filters = props.edge_filters

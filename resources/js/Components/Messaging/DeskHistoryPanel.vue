@@ -8,6 +8,7 @@
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import type { StaffConversation, StaffMemberEvent } from "@/Stores/staff-messaging"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{ conversation: StaffConversation }>()
 
@@ -26,7 +27,7 @@ const whatOf = (kind: StaffMemberEvent["kind"]) => ({
     photo_changed: ctrans("Changed the photo"),
     photo_removed: ctrans("Removed the photo"),
 })[kind]
-const whenOf = (at: string) => new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+const whenOf = (at: string) => new Date(at).toLocaleString(dateLocale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
 </script>
 
 <template>

@@ -15,6 +15,7 @@ import type { TaskBadgeRow, TaskBadges } from "@/types/TaskBadges"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faSun, faListUl, faCalendar, faBell } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 library.add(faSun, faListUl, faCalendar, faBell)
 
 const props = defineProps<{
@@ -40,7 +41,7 @@ const dueSoon = computed(() => {
         .slice(0, 5)
 })
 
-const shortDate = (value: string) => new Date(value).toLocaleDateString([], { day: "numeric", month: "short" })
+const shortDate = (value: string) => new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 
 const cardClass = "rounded-lg border border-gray-200 bg-white"
 const headerClass = "flex items-center gap-2 border-b border-gray-100 px-3 py-2 text-xs font-medium uppercase tracking-wide text-gray-400"

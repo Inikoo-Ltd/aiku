@@ -2,6 +2,7 @@
 import { Head } from "@inertiajs/vue3"
 import { computed, onMounted } from "vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type LeaveItem = {
 	id: number
@@ -116,7 +117,7 @@ const gridTemplateColumns = computed(() => {
 })
 
 const monthLabel = computed(() => {
-	return new Intl.DateTimeFormat("en-US", {
+	return new Intl.DateTimeFormat(dateLocale(), {
 		month: "long",
 		year: "numeric",
 	}).format(
@@ -217,11 +218,11 @@ const employeesWithLanes = computed(() => {
 })
 
 const formatShortDate = (date: string): string => {
-	return parseDateKey(date).toLocaleDateString("en-US")
+	return parseDateKey(date).toLocaleDateString(dateLocale())
 }
 
 const formatGeneratedAt = (date: Date): string => {
-	return date.toLocaleString("en-US")
+	return date.toLocaleString(dateLocale())
 }
 
 const getWeekdayLabel = (date: string): string => {

@@ -12,6 +12,7 @@ import { faBoxOpen, faBalanceScale, faTasks, faHistory, faArrowUp, faArrowDown, 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faBoxOpen, faBalanceScale, faTasks, faHistory, faArrowUp, faArrowDown, faInboxIn, faInboxOut)
 
@@ -84,7 +85,7 @@ const rowsWithCumulative = computed(() => {
 })
 
 const percent = (value: number | null) => (value == null ? "—" : `${locale.number(value)}%`)
-const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 </script>
 
 <template>

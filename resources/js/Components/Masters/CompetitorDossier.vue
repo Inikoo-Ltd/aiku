@@ -17,6 +17,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTruck, faUndo, faCreditCard, faTag, faPhone, faEnvelope, faMapMarkerAlt, faBuilding, faExternalLink, faBullhorn, faHistory, faChartLine, faGlobe } from "@fal"
 import { faFacebook, faInstagram, faTiktok, faYoutube, faLinkedin, faPinterest, faXTwitter } from "@fortawesome/free-brands-svg-icons"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(LineElement, PointElement, CategoryScale, LinearScale, Tooltip)
 library.add(faTruck, faUndo, faCreditCard, faTag, faPhone, faEnvelope, faMapMarkerAlt, faBuilding, faExternalLink, faBullhorn, faHistory, faChartLine, faGlobe, faFacebook, faInstagram, faTiktok, faYoutube, faLinkedin, faPinterest, faXTwitter)
@@ -78,7 +79,7 @@ const terms = computed(() => [
 const socialIcons: Record<string, string> = { facebook: "fab fa-facebook", instagram: "fab fa-instagram", tiktok: "fab fa-tiktok", youtube: "fab fa-youtube", linkedin: "fab fa-linkedin", pinterest: "fab fa-pinterest", x: "fab fa-x-twitter" }
 const offerKinds: Record<string, string> = { banner: ctrans("Banner"), coupon: ctrans("Coupon"), volume: ctrans("Volume discount"), newsletter: ctrans("Newsletter"), loyalty: ctrans("Loyalty"), other: ctrans("Offer") }
 
-const formatDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short" })
+const formatDay = (day: string) => new Date(`${day}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 const onSaleChart = computed(() => ({
     labels: props.dossier.on_sale.map((day) => formatDay(day.date)),
     datasets: [{ label: ctrans("Share of products on sale"), data: props.dossier.on_sale.map((day) => day.share_on_sale), borderColor: "#4b5563", borderWidth: 2, pointRadius: props.dossier.on_sale.length > 30 ? 0 : 3, pointBackgroundColor: "#4b5563", tension: 0.2, spanGaps: true }],

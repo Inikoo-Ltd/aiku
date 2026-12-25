@@ -16,6 +16,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faRadar } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { ClaudeUsage, span, usageClass } from "@/Components/Ai/ClaudeAccountUsage.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type Channel = "email" | "website" | "whatsapp"
 
@@ -109,11 +110,11 @@ const shopCount = (shop: Coverage["shops"][number], row: string) => {
 
 const covered = computed(() => props.coverage.matrix.received.total - props.coverage.matrix.not_worked.total)
 
-const timeFormat = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+const timeFormat = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 
 const trendLabel = (iso: string) => props.coverage.trend.unit === "hour"
-    ? new Date(iso).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })
-    : new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+    ? new Date(iso).toLocaleString(dateLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit" })
+    : new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 
 const trendChart = computed(() => ({
     labels: props.coverage.trend.points.map((point) => trendLabel(point.at)),

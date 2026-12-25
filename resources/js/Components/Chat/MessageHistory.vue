@@ -6,6 +6,7 @@ import { faArrowLeft, faStar } from "@fortawesome/free-solid-svg-icons"
 import type { ChatMessage, SessionAPI } from "@/types/Chat/chat"
 import BubbleChat from "@/Components/Chat/BubbleChat.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type ViewerType = "user" | "agent"
 
@@ -74,7 +75,7 @@ const formatDate = (timestamp: string) => {
 	if (isSameDay(date, today)) return "Today"
 	if (isSameDay(date, yesterday)) return "Yesterday"
 
-	return date.toLocaleDateString("id-ID", {
+	return date.toLocaleDateString(dateLocale(), {
 		day: "2-digit",
 		month: "long",
 		year: "numeric",

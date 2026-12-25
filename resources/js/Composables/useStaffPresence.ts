@@ -9,6 +9,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { isFocusingUntil, isUntilTurnedOff } from "@/Composables/useFocusMode"
 import { useLayoutStore } from "@/Stores/layout"
 import { useLiveUsers } from "@/Stores/active-users"
+import { dateLocale } from "@/Composables/dateLocale"
 
 export interface StaffStatus {
     emoji: string | null
@@ -82,13 +83,13 @@ const leaveLabel = (until: string) => {
     const isPartOfDay = until.length !== 10 && ends.getUTCSeconds() === 0
     return isPartOfDay
         ? ctrans("On leave until :time", { time: ends.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })
-        : ctrans("On leave until :date", { date: (until.length === 10 ? new Date(`${until}T12:00:00`) : ends).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) })
+        : ctrans("On leave until :date", { date: (until.length === 10 ? new Date(`${until}T12:00:00`) : ends).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short" }) })
 }
 
 const timeLabel = (iso: string) =>
     new Date(iso).toDateString() === new Date(now.value).toDateString()
         ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        : new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+        : new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 
 /** Leave comes first: aiku knows it, and a status is what somebody forgot to clear. */
 export const statusOf = (id: number | null | undefined): { emoji: string; label: string } | null => {

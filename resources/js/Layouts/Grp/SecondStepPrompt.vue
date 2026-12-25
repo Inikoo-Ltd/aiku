@@ -16,6 +16,7 @@ import { faFingerprint, faClock, faCheck, faCheckCircle } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLayoutStore } from "@/Stores/layout"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faFingerprint, faClock, faCheck, faCheckCircle)
 
@@ -35,7 +36,7 @@ const requiredFrom = computed(() => {
     }
     const [year, month, day] = prompt.required_from.split("-").map(Number)
 
-    return new Date(year, month - 1, day).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })
+    return new Date(year, month - 1, day).toLocaleDateString(dateLocale(), { day: "numeric", month: "long", year: "numeric" })
 })
 
 const record = (outcome: "shown" | "later") => {
