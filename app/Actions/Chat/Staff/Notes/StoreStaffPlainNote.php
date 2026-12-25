@@ -21,7 +21,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Lists, saves and deletes a person's normal notes, which open without a passphrase (INI-788). The content travels as one
  * JSON string, so no middleware trims what was typed. A save that names hidden_base_version takes the note out of the Hidden
- * folder in the same transaction.
+ * folder in the same transaction. A late first save of a note that is in the Hidden folder by now is refused, so what was
+ * hidden never comes back readable.
  */
 class StoreStaffPlainNote
 {
@@ -62,6 +63,9 @@ class StoreStaffPlainNote
                 return null;
             }
             if ($isUnhiding && !StaffNote::where('user_id', $user->id)->where('ulid', $noteId)->where('version', $data['hidden_base_version'])->delete()) {
+                return null;
+            }
+            if (!$note && !$isUnhiding && StaffNote::where('user_id', $user->id)->where('ulid', $noteId)->exists()) {
                 return null;
             }
             abort_if(!$note && StaffPlainNote::where('user_id', $user->id)->count() >= ManageStaffNoteKey::MAX_NOTES, 422, __('You have reached the most notes you can keep.'));

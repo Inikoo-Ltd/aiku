@@ -157,8 +157,10 @@ test('an app confirms the password for its own sign-in only', function () {
     $ask($signIn('phone'), 'GET', 'key.show')->assertOk()->assertJsonPath('is_open', false);
 });
 
-test('the AI database logins can read neither the notes nor their keys', function () {
-    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes');
+test('no read only database login reads the notes or their keys, and telemetry never keeps the write proof', function () {
+    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes')
+        ->and(config('mcp_sql_tiers.unrestricted_hidden_tables'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes')
+        ->and(config('nightwatch.redact_headers'))->toContain('X-Notes-Proof', 'Authorization', 'Cookie');
 });
 
 test('the notes page is its own document with a strict content security policy', function () {
@@ -214,6 +216,7 @@ test('hiding and unhiding move a note in one step, or change nothing', function 
     $hide(2)->assertStatus(409);
     expect($places())->toBe([1, 0]);
     $hide(1)->assertOk()->assertJsonPath('data.version', 2);
+    ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => $content], $id)->assertStatus(409)->assertJsonPath('data', null);
     expect($places())->toBe([0, 1]);
     Event::assertDispatched(fn (StaffNotesChanged $event) => $event->broadcastWith() === ['note_id' => $id, 'version' => null, 'key_changed' => false, 'plain' => true]);
 
@@ -224,6 +227,7 @@ test('hiding and unhiding move a note in one step, or change nothing', function 
     expect($places())->toBe([0, 1]);
     $this->proof = $proof;
     $unhide(2)->assertOk()->assertJsonPath('data.version', 3);
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0]), $id)->assertStatus(409);
     expect($places())->toBe([1, 0]);
 
     ($this->call)('DELETE', 'key.delete', ['key_id' => $keyId, 'delete_all_notes' => true])->assertOk();

@@ -113,9 +113,9 @@ return [
      * one (Raul, 14 Dec 2026, HELP-5259). The masked view still gives every line with its amount, so the lines of a
      * bank with its whole history in aiku add up to about what it holds. The invoices received (received_e_invoices,
      * with the whole document) are read on screen only, by the people given the organisation's sensitive information
-     * (Raul, 23 Dec 2026).
+     * (Raul, 23 Dec 2026). My notes are read by their author only (INI-788).
      */
-    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices'],
+    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices', 'staff_notes', 'staff_note_keys', 'staff_plain_notes'],
 
     /*
      * Other read only logins of the database that lose the tables above and credential_columns, besides the one of

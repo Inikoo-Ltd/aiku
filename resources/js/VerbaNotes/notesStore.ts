@@ -114,6 +114,8 @@ let lastUsed = Date.now()
 let echo: InstanceType<typeof Echo> | null = null
 let passwordWaiting: { resolve: () => void; reject: (error: Error) => void } | null = null
 let isChangingKey = false
+/* Counts what changed here, so a list asked for before a change never replaces it. */
+let changes = 0
 let usedRecoveryKey: string | null = null
 const savers = new Map<string, Saver>()
 
@@ -369,10 +371,28 @@ async function enterNewKey(open: OpenKey, id: string, started: number) {
 }
 
 export async function newPassphrase(secret: Secret, passphrase: string) {
-    const locked = await lockedKey()
-    const lock = await changePassphrase(locked, secret, passphrase, page.user_id)
-    await withPassword(() => api("PATCH", "/key/passphrase", { key_id: locked.key_id, revision: locked.revision, ...lock }))
+    try {
+        const locked = await lockedKey()
+        const lock = await changePassphrase(locked, secret, passphrase, page.user_id)
+        await withPassword(() => api("PATCH", "/key/passphrase", { key_id: locked.key_id, revision: locked.revision, ...lock }))
+    } catch (error) {
+        if (!(await isPassphrase(passphrase))) {
+            throw error
+        }
+    }
     forgetRecoveryKey()
+}
+
+/* The change reached aiku and only the answer got lost: the new passphrase already opens the key. */
+async function isPassphrase(passphrase: string) {
+    try {
+        const { key } = await api<KeyInfo>("GET", "/key")
+        await openKey(key!, { passphrase }, page.user_id)
+
+        return true
+    } catch {
+        return false
+    }
 }
 
 export async function checkSecretForReset(secret: Secret) {
@@ -402,6 +422,10 @@ async function openAll(key: CryptoKey) {
 
 export async function resetKey(old: { locked: LockedKey; oldKey: CryptoKey }, locked: NewLockedKey, open: OpenKey, signOutDevices: boolean) {
     const started = generation
+    if (await isKeyNow(locked.key_id)) {
+        await enterNewKey(open, locked.key_id, started)
+        return
+    }
     const notes = await Promise.all((await openAll(old.oldKey)).map(async ({ sealed, note }) => ({
         id: sealed.id,
         version: sealed.version + 1,
@@ -414,10 +438,25 @@ export async function resetKey(old: { locked: LockedKey; oldKey: CryptoKey }, lo
     isChangingKey = true
     try {
         state.info = await withPassword(() => api<KeyInfo>("POST", "/key/reset", { ...locked, old_key_id: old.locked.key_id, old_revision: old.locked.revision, notes, sign_out_devices: signOutDevices }))
+    } catch (error) {
+        if (!(await isKeyNow(locked.key_id).catch(() => false))) {
+            throw error
+        }
     } finally {
         isChangingKey = false
     }
     await enterNewKey(open, locked.key_id, started)
+}
+
+/* A reset whose answer got lost did happen: the new words are the right ones, and the old ones open nothing. */
+async function isKeyNow(id: string) {
+    const info = await api<KeyInfo>("GET", "/key")
+    if (info.key_id !== id) {
+        return false
+    }
+    state.info = info
+
+    return true
 }
 
 export async function startOver() {
@@ -497,10 +536,9 @@ export function select(id: string | null) {
     state.selectedId = id
 }
 
-const saverOf = (id: string) => {
+const saverOf = ({ id, version: base, isHidden }: Item) => {
     let saver = savers.get(id)
     if (!saver) {
-        const { version: base, isHidden } = selectedItem()!
         saver = { isHidden, queue: [], base, sealing: Promise.resolve(), sealingCount: 0, dirty: false, copy: null, inFlight: null, timer: null, conflict: null }
         savers.set(id, saver)
     }
@@ -531,7 +569,7 @@ export function changed(id: string) {
         return
     }
     item.updatedAt = new Date().toISOString()
-    const saver = saverOf(id)
+    const saver = saverOf(item)
     saver.copy = { ...item.note }
     saver.dirty = true
     if (!saver.conflict) {
@@ -660,6 +698,7 @@ const isAnotherKey = async (under: string) => {
 
 function saved(id: string, saver: Saver, data: Stored) {
     saver.queue.shift()
+    changes++
     const item = itemOf(id, saver.isHidden)
     if (item) {
         item.version = data.version
@@ -681,8 +720,9 @@ async function readNote(key: CryptoKey | null, stored: Stored): Promise<Item> {
     return { id: stored.id, version: stored.version, updatedAt: stored.updated_at ?? "", note, isHidden }
 }
 
-export async function refreshList(isHidden: boolean) {
+export async function refreshList(isHidden: boolean): Promise<void> {
     const key = dataKey
+    const before = changes
     const isOver = () => (isHidden && dataKey !== key) || state.screen === "signedOut"
     if (isHidden && !key) {
         return
@@ -716,6 +756,9 @@ export async function refreshList(isHidden: boolean) {
     }
     if (isOver()) {
         return
+    }
+    if (changes !== before) {
+        return refreshList(isHidden)
     }
     const here = state.items.filter((mine) => mine.isHidden === isHidden)
     const unsent = here.filter((mine) => !items.some((item) => item.id === mine.id) && (unsavedOf(mine.id) || (mine.id === state.selectedId && mine.version === 0)))
@@ -762,6 +805,7 @@ async function noteChanged(id: string, version: number | null, isHidden: boolean
     if (!sealed) {
         if (at >= 0 && version === null) {
             state.items.splice(at, 1)
+            changes++
         }
         return
     }
@@ -769,6 +813,7 @@ async function noteChanged(id: string, version: number | null, isHidden: boolean
     if (!isOver() && !isUnsaved(savers.get(id))) {
         const now = state.items.findIndex((entry) => entry.id === id && entry.isHidden === isHidden)
         state.items.splice(now < 0 ? 0 : now, now < 0 ? 0 : 1, fresh)
+        changes++
     }
 }
 
@@ -790,14 +835,22 @@ export async function loadNewer(id: string) {
 }
 
 export async function deleteNote(id: string) {
+    const isHidden = state.isInHidden
     const saver = savers.get(id)
     if (saver?.timer) {
         clearTimeout(saver.timer)
     }
     await saver?.inFlight
-    const item = selectedItem()
+    if (saver?.queue.length && !saver.conflict) {
+        await flush(id)
+    }
+    const item = itemOf(id, isHidden)
     if (!item) {
         return
+    }
+    /* Its first save may have reached aiku: only removed here, the note would come back. */
+    if (item.version === 0 && saver?.queue.length && !saver.conflict) {
+        throw new ApiError(422, { message: ctrans("Not saved. Trying again.") })
     }
     if (item.version > 0) {
         try {
@@ -818,15 +871,18 @@ export async function deleteNote(id: string) {
                 item.version = error.body.data.version
                 throw error
             }
-            saverOf(id).conflict = { server: error.body.data }
+            saverOf(item).conflict = { server: error.body.data }
             state.conflicts[id] = true
             return
         }
     }
     savers.delete(id)
     delete state.status[id]
-    state.items = state.items.filter((entry) => entry !== item)
-    state.selectedId = null
+    state.items = state.items.filter((entry) => entry.id !== id || entry.isHidden !== isHidden)
+    changes++
+    if (state.selectedId === id) {
+        state.selectedId = null
+    }
 }
 
 /* aiku takes the note out of one place and puts it in the other in one step. When that is refused, nothing has moved. */
@@ -856,6 +912,7 @@ async function moveNote(id: string, toHidden: boolean) {
             throw error instanceof ApiError && error.status === 409 ? new ApiError(409, { message: ctrans("This note changed on another device.") }) : error
         }
     }
+    changes++
     delete state.status[id]
     const isThere = !!itemOf(id, toHidden)
     state.items = state.items.filter((entry) => entry.id !== id || entry.isHidden === toHidden)

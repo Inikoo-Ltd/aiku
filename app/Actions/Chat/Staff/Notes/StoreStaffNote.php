@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Lists, saves and deletes a person's own encrypted notes (INI-788). A save names the version it was based on, 0 for a new
  * note; when the note has moved on it is refused with the current one, never overwritten. Saving and deleting need the proof
- * that the device holds the notes key, so a stolen sign-in cannot plant, overwrite or delete notes. These are the notes of
+ * that the device holds the notes key, so a stolen sign-in alone cannot plant, overwrite or delete one. These are the notes of
  * the Hidden folder; a save that names plain_base_version hides a normal note in the same transaction.
  */
 class StoreStaffNote
@@ -70,6 +70,9 @@ class StoreStaffNote
                 return null;
             }
             if ($isHiding && !StaffPlainNote::where('user_id', $user->id)->where('ulid', $noteId)->where('version', $data['plain_base_version'])->delete()) {
+                return null;
+            }
+            if (!$note && !$isHiding && StaffPlainNote::where('user_id', $user->id)->where('ulid', $noteId)->exists()) {
                 return null;
             }
             abort_if(!$note && StaffNote::where('user_id', $user->id)->count() >= ManageStaffNoteKey::MAX_NOTES, 422, __('You have reached the most notes you can keep.'));
