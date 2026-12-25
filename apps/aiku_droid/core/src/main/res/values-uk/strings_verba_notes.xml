@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Мої нотатки</string>
     <string name="notes_home_hint">Приватні, лише ваші</string>
-    <string name="notes_intro">Нотатки та списки, які можете читати лише ви. Вони шифруються на вашому пристрої, тож ніхто на роботі не відкриє їх, навіть інженери.</string>
+    <string name="notes_intro">Замкнена папка для паролів та інших секретів. Її нотатки шифруються на вашому пристрої, тому ніхто на роботі не зможе їх відкрити, навіть розробники.</string>
     <string name="notes_set_up">Налаштувати</string>
     <string name="notes_confirm_title">Підтвердьте, що це ви</string>
     <string name="notes_password">Пароль aiku</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Парольна фраза</string>
     <string name="notes_mismatch">Ці два записи не збігаються.</string>
     <string name="notes_recovery_title">Ваш ключ відновлення</string>
-    <string name="notes_recovery_hint">Якщо забудете фразу, цей ключ — єдиний шлях назад. Якщо втратите обидва, нотатки зникнуть для всіх.</string>
+    <string name="notes_recovery_hint">Якщо забудете парольну фразу, цей ключ — єдиний шлях назад. Якщо втратите обидва, приховані нотатки буде втрачено для всіх.</string>
     <string name="notes_saved_tick">Я зберіг його в безпечному місці</string>
     <string name="notes_done">Готово</string>
     <string name="notes_copy">Копіювати</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Цю нотатку неможливо відкрити</string>
     <string name="notes_note_title">Назва</string>
     <string name="notes_note_text">Нотатка</string>
-    <string name="notes_secret">Секретна</string>
     <string name="notes_show">Показати</string>
     <string name="notes_hide">Сховати</string>
     <string name="notes_delete">Видалити</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Змінити фразу</string>
     <string name="notes_reset">Скинути ключ нотаток</string>
     <string name="notes_start_over">Почати спочатку</string>
-    <string name="notes_start_over_body">Усі нотатки буде видалено назавжди. Щоб продовжити, введіть DELETE.</string>
+    <string name="notes_start_over_body">Усі приховані нотатки видаляються назавжди. Введіть DELETE, щоб продовжити.</string>
     <string name="notes_key_changed">Ключ ваших нотаток змінився. Якщо це не ви, повідомте інженерам.</string>
     <string name="notes_update_app">Оновіть застосунок, щоб відкрити нотатки.</string>
     <string name="notes_reset_blocked">Одну нотатку неможливо відкрити, тому ключ не можна скинути.</string>
     <string name="notes_reset_intro">Для загубленого пристрою або фрази, яку може знати хтось інший. Введіть фразу або ключ відновлення, потім виберіть нову фразу.</string>
     <string name="notes_sign_out_others">Вийти в інших моїх застосунках</string>
     <string name="notes_sign_out_others_hint">Веббраузери залишаються в системі.</string>
-    <string name="notes_change_passwords">Змініть паролі, які зберігали в нотатках, бо злодій міг їх прочитати.</string>
+    <string name="notes_change_passwords">Змініть усі паролі, які ви зберігали в прихованих нотатках, бо злодій міг їх прочитати.</string>
     <string name="notes_changed_elsewhere">Ваші нотатки змінено на іншому пристрої. Спробуйте ще раз.</string>
     <string name="notes_no_connection">aiku недоступний. Спробуйте ще раз.</string>
     <string name="notes_load_failed">Не вдалося завантажити нотатки</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Завантаження…</string>
     <string name="notes_more">Інші параметри</string>
     <string name="notes_remove_line">Прибрати рядок</string>
-    <string name="notes_confirm_device">Розблокувати Мої нотатки</string>
     <string name="notes_choose_new">Виберіть нову парольну фразу</string>
     <string name="notes_did_myself">Це зробив я</string>
     <string name="notes_not_saved_stop">Не збережено.</string>
     <string name="notes_unsaved">Деякі нотатки ще не збережено. Зачекайте, доки вони збережуться, або скопіюйте введене й спробуйте ще раз.</string>
     <string name="notes_change_if_known">Якщо вашу парольну фразу може знати хтось інший, скористайтеся натомість «Скинути ключ нотаток».</string>
+    <string name="notes_hidden">Приховано</string>
+    <string name="notes_hide_note">Приховати</string>
+    <string name="notes_unhide">Показати</string>
+    <string name="notes_open_to_hide">Відкрийте папку «Приховано», щоб покласти туди нотатку.</string>
+    <string name="notes_hide_warning">Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки.</string>
+    <string name="notes_unhide_warning">Ця нотатка відкриватиметься без парольної фрази, і aiku зможе її читати.</string>
+    <string name="notes_not_moved">Не вдалося. Спробуйте ще раз.</string>
 </resources>

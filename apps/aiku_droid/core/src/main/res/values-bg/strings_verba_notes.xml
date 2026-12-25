@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Моите бележки</string>
     <string name="notes_home_hint">Лични, само ваши</string>
-    <string name="notes_intro">Бележки и списъци, които само вие можете да четете. Шифрират се на вашето устройство, така че никой на работа не може да ги отвори, дори инженерите.</string>
+    <string name="notes_intro">Заключена папка за пароли и други тайни. Бележките в нея се шифроват на вашето устройство, така че никой на работа не може да ги отвори, дори програмистите.</string>
     <string name="notes_set_up">Настройване</string>
     <string name="notes_confirm_title">Потвърдете, че сте вие</string>
     <string name="notes_password">Парола за aiku</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Фраза за достъп</string>
     <string name="notes_mismatch">Двете не съвпадат.</string>
     <string name="notes_recovery_title">Вашият ключ за възстановяване</string>
-    <string name="notes_recovery_hint">Ако забравите фразата, този ключ е единственият път назад. Ако изгубите и двете, бележките са изгубени за всички.</string>
+    <string name="notes_recovery_hint">Ако забравите паролата-фраза, този ключ е единственият път обратно. Ако загубите и двете, скритите ви бележки са изгубени за всички.</string>
     <string name="notes_saved_tick">Запазих го на сигурно място</string>
     <string name="notes_done">Готово</string>
     <string name="notes_copy">Копиране</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Тази бележка не може да се отвори</string>
     <string name="notes_note_title">Заглавие</string>
     <string name="notes_note_text">Бележка</string>
-    <string name="notes_secret">Тайна</string>
     <string name="notes_show">Покажи</string>
     <string name="notes_hide">Скрий</string>
     <string name="notes_delete">Изтриване</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Смяна на фразата</string>
     <string name="notes_reset">Нулиране на ключа за бележките</string>
     <string name="notes_start_over">Започни отначало</string>
-    <string name="notes_start_over_body">Всички бележки се изтриват завинаги. Напишете DELETE, за да продължите.</string>
+    <string name="notes_start_over_body">Всички скрити бележки се изтриват завинаги. Напишете DELETE, за да продължите.</string>
     <string name="notes_key_changed">Ключът за бележките ви е сменен. Ако не сте вие, кажете на инженерите.</string>
     <string name="notes_update_app">Обновете приложението, за да отворите бележките си.</string>
     <string name="notes_reset_blocked">Една бележка не може да се отвори, затова ключът не може да се нулира.</string>
     <string name="notes_reset_intro">За изгубено устройство или фраза, която може да знае друг. Въведете фразата или ключа за възстановяване, после изберете нова фраза.</string>
     <string name="notes_sign_out_others">Изход от другите ми приложения</string>
     <string name="notes_sign_out_others_hint">Уеб браузърите остават вписани.</string>
-    <string name="notes_change_passwords">Сменете паролите, които сте пазили в бележките, защото крадец може да ги е прочел.</string>
+    <string name="notes_change_passwords">Сменете всички пароли, които сте пазили в скритите бележки, защото крадец може да ги е прочел.</string>
     <string name="notes_changed_elsewhere">Бележките ви са променени на друго устройство. Опитайте пак.</string>
     <string name="notes_no_connection">aiku не е достъпен. Опитайте пак.</string>
     <string name="notes_load_failed">Бележките не можаха да се заредят</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Зареждане…</string>
     <string name="notes_more">Още опции</string>
     <string name="notes_remove_line">Премахни реда</string>
-    <string name="notes_confirm_device">Отключване на Моите бележки</string>
     <string name="notes_choose_new">Изберете нова фраза</string>
     <string name="notes_did_myself">Аз го направих</string>
     <string name="notes_not_saved_stop">Не е запазено.</string>
     <string name="notes_unsaved">Някои бележки още не са запазени. Изчакайте да се запазят или копирайте въведеното, след което опитайте отново.</string>
     <string name="notes_change_if_known">Ако някой друг може да знае паролата-фраза, използвайте „Нулиране на ключа за бележките“.</string>
+    <string name="notes_hidden">Скрито</string>
+    <string name="notes_hide_note">Скрий</string>
+    <string name="notes_unhide">Покажи</string>
+    <string name="notes_open_to_hide">Отворете папката „Скрито“, за да поставите бележката си в нея.</string>
+    <string name="notes_hide_warning">Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката.</string>
+    <string name="notes_unhide_warning">Тази бележка ще се отваря без вашата парола-фраза и aiku ще може да я чете.</string>
+    <string name="notes_not_moved">Не се получи. Опитайте отново.</string>
 </resources>

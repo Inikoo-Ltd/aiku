@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">My notes</string>
     <string name="notes_home_hint">Private, only you</string>
-    <string name="notes_intro">Notes and checklists only you can read. They are encrypted on your device, so nobody at work can open them, not even the engineers.</string>
+    <string name="notes_intro">A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.</string>
     <string name="notes_set_up">Set up</string>
     <string name="notes_confirm_title">Confirm it is you</string>
     <string name="notes_password">aiku password</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Passphrase</string>
     <string name="notes_mismatch">The two do not match.</string>
     <string name="notes_recovery_title">Your recovery key</string>
-    <string name="notes_recovery_hint">If you forget the passphrase, this key is the only way back. If you lose both, your notes are gone for everyone.</string>
+    <string name="notes_recovery_hint">If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.</string>
     <string name="notes_saved_tick">I have saved it somewhere safe</string>
     <string name="notes_done">Done</string>
     <string name="notes_copy">Copy</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">This note cannot be opened</string>
     <string name="notes_note_title">Title</string>
     <string name="notes_note_text">Note</string>
-    <string name="notes_secret">Secret</string>
     <string name="notes_show">Show</string>
     <string name="notes_hide">Hide</string>
     <string name="notes_delete">Delete</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Change passphrase</string>
     <string name="notes_reset">Reset my notes key</string>
     <string name="notes_start_over">Start over</string>
-    <string name="notes_start_over_body">Every note is deleted for good. Type DELETE to go on.</string>
+    <string name="notes_start_over_body">Every hidden note is deleted for good. Type DELETE to go on.</string>
     <string name="notes_key_changed">Your notes key changed. If you did not do this, tell the engineers.</string>
     <string name="notes_update_app">Update this app to open your notes.</string>
     <string name="notes_reset_blocked">One note cannot be opened, so the key cannot be reset.</string>
     <string name="notes_reset_intro">For a lost device or a passphrase someone else may know. Give your passphrase or recovery key, then choose a new passphrase.</string>
     <string name="notes_sign_out_others">Sign out my other apps</string>
     <string name="notes_sign_out_others_hint">Web browsers stay signed in.</string>
-    <string name="notes_change_passwords">Change any passwords you kept in your notes, because a thief may have read them.</string>
+    <string name="notes_change_passwords">Change any passwords you kept in your hidden notes, because a thief may have read them.</string>
     <string name="notes_changed_elsewhere">Your notes changed on another device. Try again.</string>
     <string name="notes_no_connection">aiku cannot be reached. Try again.</string>
     <string name="notes_load_failed">My notes could not be loaded</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Loading…</string>
     <string name="notes_more">More options</string>
     <string name="notes_remove_line">Remove line</string>
-    <string name="notes_confirm_device">Unlock My notes</string>
     <string name="notes_choose_new">Choose a new passphrase</string>
     <string name="notes_did_myself">I did this myself</string>
     <string name="notes_not_saved_stop">Not saved.</string>
     <string name="notes_unsaved">Some notes are not saved yet. Let them save, or copy what you typed, then try again.</string>
     <string name="notes_change_if_known">If somebody else may know your passphrase, use Reset my notes key instead.</string>
+    <string name="notes_hidden">Hidden</string>
+    <string name="notes_hide_note">Hide</string>
+    <string name="notes_unhide">Unhide</string>
+    <string name="notes_open_to_hide">Open the Hidden folder to put your note in it.</string>
+    <string name="notes_hide_warning">Until now aiku could read this note. If it holds a password, change that password after hiding the note.</string>
+    <string name="notes_unhide_warning">This note will open without your passphrase, and aiku will be able to read it.</string>
+    <string name="notes_not_moved">That did not work. Try again.</string>
 </resources>

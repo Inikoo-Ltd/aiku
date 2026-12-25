@@ -59,13 +59,12 @@ extension VerbaNotePlain {
         VerbaChecklist.lines(text).map { VerbaChecklist.content(of: $0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     }
 
-    var listTitle: String? {
+    func listTitle(isHidden: Bool) -> String? {
         if !title.trimmingCharacters(in: .whitespaces).isEmpty { return title }
-        return secret ? nil : shownLines.first
+        return isHidden ? nil : shownLines.first
     }
 
     var listPreview: String? {
-        guard !secret else { return nil }
         let hasTitle = !title.trimmingCharacters(in: .whitespaces).isEmpty
         return shownLines.dropFirst(hasTitle ? 0 : 1).first
     }
@@ -73,7 +72,7 @@ extension VerbaNotePlain {
     func matches(_ query: String) -> Bool {
         let words = query.trimmingCharacters(in: .whitespaces)
         if words.isEmpty { return true }
-        return title.localizedStandardContains(words) || (!secret && text.localizedStandardContains(words))
+        return title.localizedStandardContains(words) || text.localizedStandardContains(words)
     }
 }
 

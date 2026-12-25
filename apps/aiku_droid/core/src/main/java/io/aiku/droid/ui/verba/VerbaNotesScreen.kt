@@ -1,6 +1,7 @@
 package io.aiku.droid.ui.verba
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import io.aiku.droid.ui.components.ConfirmDialog
 import androidx.compose.ui.semantics.Role
 import io.aiku.droid.data.notes.NotesResult
@@ -20,6 +21,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -48,7 +50,6 @@ import io.aiku.droid.data.notes.NoteSecret
 import io.aiku.droid.data.notes.NoteText
 import io.aiku.droid.data.notes.NotesController
 import io.aiku.droid.data.notes.NotesState
-import io.aiku.droid.data.notes.isSecretNote
 import io.aiku.droid.data.notes.noteText
 import io.aiku.droid.data.notes.noteTitle
 import io.aiku.droid.ui.components.AikuButton
@@ -89,11 +90,15 @@ fun VerbaNotesScreen(notes: NotesController, clipboard: NoteClipboard) {
     LifecycleResumeEffect(notes) {
         notes.checkIdle()
         notes.touch()
-        scope.launch { notes.load() }
+        scope.launch { notes.comeBack() }
         onPauseOrDispose {}
     }
     LiveEventEffect(channel = LiveChannelNames.personal(staff.userId), event = LIVE_STAFF_NOTES) { event -> scope.launch { notes.onLive(event.data) } }
-    LiveReconnectEffect { scope.launch { notes.refresh() } }
+    LiveReconnectEffect { scope.launch { notes.refreshAll() } }
+    val activity = LocalActivity.current
+    DisposableEffect(notes) {
+        onDispose { if (activity?.isChangingConfigurations != true) notes.leave() }
+    }
     LaunchedEffect(state.canOfferToKeep) {
         if (state.canOfferToKeep) {
             val cipher = notes.keepCipher()
@@ -113,10 +118,16 @@ fun VerbaNotesScreen(notes: NotesController, clipboard: NoteClipboard) {
         }
     }
     Box(modifier = Modifier.fillMaxSize().then(touches).imePadding()) {
-        key(state.generation) {
+        val opened = state.open
+        if (opened != null) {
+            BackHandler { notes.closeNote() }
+            key(opened.id) { NoteEditorScreen(notes = notes, open = opened, clipboard = clipboard) }
+        } else if (!state.isInHidden) {
+            NotesListScreen(notes = notes, state = state)
+        } else key(state.generation) {
+            val toNotes: () -> Unit = { notes.open(isInHidden = false) }
             var flow by remember { mutableStateOf<NotesFlow?>(notes.newKey?.let { NotesFlow.Setup(notes.isNewKeyForReset) }) }
             val current = flow
-            val open = state.open
             when {
                 current != null -> NotesFlowScreen(
                     notes = notes,
@@ -128,12 +139,11 @@ fun VerbaNotesScreen(notes: NotesController, clipboard: NoteClipboard) {
                         flow = null
                     },
                 )
-                state.isUnlocked && open != null -> {
-                    BackHandler { notes.closeNote() }
-                    key(open.id) { NoteEditorScreen(notes = notes, open = open, clipboard = clipboard) }
+                state.isUnlocked -> {
+                    BackHandler(onBack = toNotes)
+                    NotesListScreen(notes = notes, state = state, onBack = toNotes, onFlow = { flow = it })
                 }
-                state.isUnlocked -> NotesListScreen(notes = notes, state = state, onFlow = { flow = it })
-                else -> NotesGateScreen(notes = notes, state = state, confirm = confirm, onFlow = { flow = it })
+                else -> NotesGateScreen(notes = notes, state = state, confirm = confirm, onBack = toNotes, onFlow = { flow = it })
             }
         }
     }
@@ -173,16 +183,21 @@ private fun NotesMenu(notes: NotesController, onFlow: (NotesFlow) -> Unit) {
 }
 
 @Composable
-private fun NotesListScreen(notes: NotesController, state: NotesState, onFlow: (NotesFlow) -> Unit) {
+private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (() -> Unit)? = null, onFlow: (NotesFlow) -> Unit = {}) {
     val colors = LocalAikuColors.current
     var query by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<NotesResult?>(null) }
-    val items = state.items
+    val items = state.shownItems
+    val isLoadFailed = if (state.isInHidden) state.isLoadFailed else state.isListFailed
     val shown = items?.filter { matches(it, query) }.orEmpty()
 
-    NotesPage(title = stringResource(R.string.notes_title), actions = { NotesMenu(notes = notes, onFlow = onFlow) }) {
+    NotesPage(
+        title = stringResource(if (state.isInHidden) R.string.notes_hidden else R.string.notes_title),
+        onBack = onBack,
+        actions = { if (state.isInHidden) NotesMenu(notes = notes, onFlow = onFlow) },
+    ) {
         PrivateInput {
             SearchField(value = query, onValueChange = {
                 notes.touch()
@@ -198,11 +213,11 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onFlow: (
                 modifier = Modifier.weight(1f),
             )
         }
-        messageOf(result)?.let { Text(text = it, color = colors.danger, fontSize = 14.sp) }
+        (messageOf(state.moved) ?: messageOf(result))?.let { Text(text = it, color = colors.danger, fontSize = 14.sp) }
         when {
-            items == null && state.isLoadFailed -> {
+            items == null && isLoadFailed -> {
                 Text(text = stringResource(R.string.notes_load_failed), color = colors.danger, fontSize = 14.sp)
-                AikuButton(text = stringResource(R.string.notes_try_again), onClick = { scope.launch { notes.load() } }, style = ButtonStyle.Outline)
+                AikuButton(text = stringResource(R.string.notes_try_again), onClick = { scope.launch { notes.comeBack() } }, style = ButtonStyle.Outline)
             }
             items == null -> Text(text = stringResource(R.string.notes_loading), color = colors.textTertiary, fontSize = 14.sp)
             items.isEmpty() -> Text(text = stringResource(R.string.notes_empty), color = colors.textTertiary, fontSize = 14.sp)
@@ -215,6 +230,9 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onFlow: (
                     }
                 }
             }
+        }
+        if (!state.isInHidden) {
+            HiddenRow { notes.open(isInHidden = true) }
         }
     }
     deleting?.let { id ->
@@ -236,7 +254,7 @@ private fun matches(item: NoteItem, query: String): Boolean {
         return true
     }
     val note = item.note ?: return false
-    return note.noteTitle.contains(query.trim(), ignoreCase = true) || (!note.isSecretNote && note.noteText.contains(query.trim(), ignoreCase = true))
+    return note.noteTitle.contains(query.trim(), ignoreCase = true) || note.noteText.contains(query.trim(), ignoreCase = true)
 }
 
 @Composable
@@ -253,7 +271,7 @@ private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(2.dp),
         modifier = Modifier.fillMaxWidth().then(if (note == null) Modifier else Modifier.clickable(onClick = onClick)).padding(vertical = 10.dp),
     ) {
-        val title = note?.let { it.noteTitle.ifBlank { if (it.isSecretNote) "" else NoteText.preview(it.noteText) } }
+        val title = note?.let { it.noteTitle.ifBlank { if (item.isHidden) "" else NoteText.preview(it.noteText) } }
         Text(
             text = if (note == null) stringResource(R.string.notes_cannot_open) else title.orEmpty().ifBlank { stringResource(R.string.notes_new_note) },
             fontSize = 15.sp,
@@ -274,13 +292,7 @@ private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit) {
                     color = colors.danger,
                     modifier = Modifier.clickable(role = Role.Button, onClick = onDelete).padding(vertical = 4.dp),
                 )
-                note.isSecretNote -> Icon(
-                    painter = painterResource(R.drawable.ic_ui_lock),
-                    contentDescription = stringResource(R.string.notes_secret),
-                    tint = colors.textTertiary,
-                    modifier = Modifier.size(14.dp),
-                )
-                else -> Text(
+                !item.isHidden -> Text(
                     text = NoteText.preview(note.noteText),
                     fontSize = 13.sp,
                     color = colors.textTertiary,
@@ -289,5 +301,19 @@ private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun HiddenRow(onClick: () -> Unit) {
+    val colors = LocalAikuColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 14.dp),
+    ) {
+        Icon(painter = painterResource(R.drawable.ic_ui_lock), contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(18.dp))
+        Text(text = stringResource(R.string.notes_hidden), fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text, modifier = Modifier.weight(1f))
+        Icon(painter = painterResource(R.drawable.ic_ui_chevron_right), contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(16.dp))
     }
 }

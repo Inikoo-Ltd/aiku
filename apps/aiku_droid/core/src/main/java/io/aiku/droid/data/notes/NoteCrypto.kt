@@ -34,15 +34,29 @@ data class LockedKey(
 
 data class PassphraseLock(val iterations: Int, val salt: String, val nonce: String, val wrappedKey: String)
 
+sealed interface StoredNote {
+    val id: String
+    val version: Int
+    val updatedAt: String?
+}
+
+@Serializable
+data class PlainNote(
+    override val id: String,
+    override val version: Int,
+    val content: String,
+    @SerialName("updated_at") override val updatedAt: String? = null,
+) : StoredNote
+
 @Serializable
 data class SealedNote(
-    val id: String,
+    override val id: String,
     @SerialName("key_id") val keyId: String,
-    val version: Int,
+    override val version: Int,
     val nonce: String,
     val ciphertext: String,
-    @SerialName("updated_at") val updatedAt: String? = null,
-)
+    @SerialName("updated_at") override val updatedAt: String? = null,
+) : StoredNote
 
 class NewKey(val locked: LockedKey, val dataKey: ByteArray, val recoveryKey: String, val writeProof: String)
 

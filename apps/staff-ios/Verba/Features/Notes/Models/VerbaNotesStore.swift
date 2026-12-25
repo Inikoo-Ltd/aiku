@@ -5,6 +5,7 @@ import UIKit
 
 struct VerbaNoteItem: Identifiable, Equatable {
     let id: String
+    let isHidden: Bool
     var version: Int
     var updatedAt: Date
     var note: VerbaNotePlain?
@@ -46,11 +47,12 @@ final class VerbaNotesStore {
     private(set) var isBusy = false
     private(set) var hasKeyChanged = false
     private(set) var canUseDeviceUnlock = false
-    private(set) var hasLoaded = false
+    private(set) var isInHidden = false
+    private(set) var toHide: String?
     private(set) var offersToKeep = false
     private(set) var notes: [VerbaNoteItem] = []
     private(set) var openNoteID: String?
-    private(set) var conflicts: [String: VerbaSealedNote?] = [:]
+    private(set) var conflicts: [String: VerbaStoredNote?] = [:]
     private(set) var refusals: [String: String] = [:]
     var search = ""
 
@@ -59,6 +61,9 @@ final class VerbaNotesStore {
     private var sending: Set<String> = []
     private var failing: Set<String> = []
     private var pending: Pending?
+    private var loadedPlaces: Set<Bool> = []
+    private var moving: Set<String> = []
+    @ObservationIgnored private var changes = 0
     @ObservationIgnored private var key: SymmetricKey?
     @ObservationIgnored private var keyID = ""
     @ObservationIgnored private var userID = 0
@@ -78,8 +83,10 @@ final class VerbaNotesStore {
     var recoveryKey: String { pending?.recoveryKey ?? "" }
     var isUnlocked: Bool { key != nil }
 
+    var hasLoaded: Bool { loadedPlaces.contains(isInHidden) }
+
     var shownNotes: [VerbaNoteItem] {
-        notes.filter { $0.note?.matches(search) ?? search.isEmpty }.sorted { $0.updatedAt > $1.updatedAt }
+        notes.filter { $0.isHidden == isInHidden && !moving.contains($0.id) }.filter { $0.note?.matches(search) ?? search.isEmpty }.sorted { $0.updatedAt > $1.updatedAt }
     }
 
     var openNote: VerbaNoteItem? {
@@ -104,6 +111,8 @@ final class VerbaNotesStore {
         shared.pending = nil
         shared.saveTimers.values.forEach { $0.cancel() }
         shared.unsent = [:]
+        shared.dirty = []
+        shared.liveTask?.cancel()
         shared.observers.forEach(NotificationCenter.default.removeObserver)
         VerbaNotesVault.forgetKey()
         shared = VerbaNotesStore()
@@ -123,8 +132,12 @@ final class VerbaNotesStore {
         }
     }
 
+    private func isInFolder(_ id: String) -> Bool {
+        unsent[id]?.first?.isHidden ?? notes.first { $0.id == id }?.isHidden ?? true
+    }
+
     private var hasUnsaved: Bool {
-        !dirty.isEmpty || !unsent.isEmpty || !sending.isEmpty || !conflicts.isEmpty
+        dirty.union(unsent.keys).union(sending).union(conflicts.keys).contains(where: isInFolder)
     }
 
     private func isAllSaved() async -> Bool {
@@ -159,24 +172,24 @@ final class VerbaNotesStore {
 
     func lock() {
         lockCount += 1
-        for id in dirty {
+        for id in dirty where isInFolder(id) {
             seal(id)
         }
-        let waiting = Array(unsent.keys)
+        let waiting = Array(dirty.union(unsent.keys))
         key = nil
         proof = ""
         offersToKeep = false
         missedKeyChange = nil
         state = nil
-        notes = []
-        hasLoaded = false
-        openNoteID = nil
-        conflicts = [:]
-        search = ""
+        conflicts = conflicts.filter { !isInFolder($0.key) }
+        if let openNoteID, isInFolder(openNoteID) { self.openNoteID = nil }
+        notes.removeAll { $0.isHidden }
+        loadedPlaces.remove(true)
+        if isInHidden {
+            search = ""
+            problem = nil
+        }
         afterPassword = nil
-        problem = nil
-        liveTask?.cancel()
-        liveTask = nil
         if pending == nil {
             idleTask?.cancel()
             screen = .loading
@@ -193,10 +206,52 @@ final class VerbaNotesStore {
         }
     }
 
+    func start(userID: Int) async {
+        if userID != self.userID || liveTask == nil {
+            self.userID = userID
+            listen()
+        }
+        async let plain: Void = refresh(isHidden: false)
+        if isInHidden { await load() }
+        await plain
+    }
+
+    func enterHidden() async {
+        closeNote()
+        search = ""
+        problem = nil
+        isInHidden = true
+        await load()
+    }
+
+    func leaveHidden() async {
+        closeNote()
+        search = ""
+        problem = nil
+        toHide = nil
+        isInHidden = false
+        if pending != nil || afterPassword != nil || key == nil {
+            pending = nil
+            lock()
+        } else {
+            screen = .list
+        }
+    }
+
+    func leave() {
+        closeNote()
+        toHide = nil
+        pending = nil
+        lock()
+        isInHidden = false
+        search = ""
+        problem = nil
+    }
+
     func load() async {
         if pending != nil { return }
         if key != nil {
-            await refresh()
+            await refresh(isHidden: true)
             return
         }
         screen = .loading
@@ -301,7 +356,7 @@ final class VerbaNotesStore {
         guard let data = await VerbaNotesVault.read(userID: userID, reason: L10n.text("Unlock your notes")), locks == lockCount else { return }
         opened(data)
         screen = .list
-        await refresh()
+        await showFolder()
     }
 
     func unlock(with secret: VerbaNoteSecret) async {
@@ -318,7 +373,7 @@ final class VerbaNotesStore {
             } else {
                 self.screen = .list
             }
-            await self.refresh()
+            await self.showFolder()
         }
     }
 
@@ -326,11 +381,17 @@ final class VerbaNotesStore {
         key = SymmetricKey(data: data)
         hasKeyChanged = false
         VerbaNotesVault.remember(keyID: keyID, userID: userID)
-        unsent = unsent.filter { $0.value.allSatisfy { $0.keyId == keyID } }
+        unsent = unsent.filter { $0.value.allSatisfy { !$0.isHidden || $0.keyId == keyID } }
         proof = VerbaNoteCrypto.writeProof(dataKey: data, keyID: keyID, userID: userID)
         offersToKeep = VerbaNotesVault.hasPasscode && VerbaNotesVault.keptKeyID(userID: userID) != keyID
         watchIdle()
-        listen()
+    }
+
+    private func showFolder() async {
+        await refresh(isHidden: true)
+        guard let id = toHide, key != nil else { return }
+        toHide = nil
+        await move(id, toHidden: true)
     }
 
     func keepOnDevice() {
@@ -364,7 +425,7 @@ final class VerbaNotesStore {
     func resetFromMenu() async {
         problem = nil
         guard await isAllSaved(), key != nil else { return }
-        guard !notes.contains(where: { $0.note == nil }) else {
+        guard !notes.contains(where: { $0.isHidden && $0.note == nil }) else {
             problem = L10n.text("One note cannot be opened, so the key cannot be reset.")
             return
         }
@@ -402,9 +463,31 @@ final class VerbaNotesStore {
             let data = key.withUnsafeBytes { Data($0) }
             let (keyID, user, locks) = (self.keyID, self.userID, self.lockCount)
             let lock = try await Task.detached { try VerbaNoteCrypto.lockWithPassphrase(data, passphrase: passphrase, keyID: keyID, userID: user) }.value
-            try await self.api.changePassphrase(keyID: keyID, revision: revision, lock: lock)
+            do {
+                try await self.api.changePassphrase(keyID: keyID, revision: revision, lock: lock)
+            } catch VerbaNotesFailure.confirmFirst {
+                throw VerbaNotesFailure.confirmFirst
+            } catch {
+                guard await self.isOpened(by: passphrase) else { throw error }
+            }
             guard locks == self.lockCount else { return }
             self.screen = .list
+        }
+    }
+
+    private func isOpened(by passphrase: String) async -> Bool {
+        guard let locked = try? await api.key().key else { return false }
+        let user = userID
+        return await Task.detached { (try? VerbaNoteCrypto.openKey(locked, with: .passphrase(passphrase), userID: user)) != nil }.value
+    }
+
+    private func storeKey(_ keyID: String, _ work: () async throws -> Void) async throws {
+        do {
+            try await work()
+        } catch VerbaNotesFailure.confirmFirst {
+            throw VerbaNotesFailure.confirmFirst
+        } catch {
+            guard let present = try? await api.key(), present.keyId == keyID else { throw error }
         }
     }
 
@@ -425,7 +508,7 @@ final class VerbaNotesStore {
                 }
                 let newKey = SymmetricKey(data: made.dataKey)
                 var sealed: [VerbaResetBody.Note] = []
-                for note in try await self.api.notes() {
+                for case .hidden(let note) in try await self.api.notes(isHidden: true) {
                     guard let plain = try? VerbaNoteCrypto.openNote(note, key: oldKey, userID: user) else {
                         self.problem = L10n.text("One note cannot be opened, so the key cannot be reset.")
                         self.screen = .list
@@ -450,12 +533,13 @@ final class VerbaNotesStore {
             if var reset = waiting.reset {
                 guard await self.isAllSaved() else { return }
                 reset.signOutDevices = signOutOtherApps
-                try await self.api.reset(reset)
+                let body = reset
+                try await self.storeKey(waiting.keyID) { try await self.api.reset(body) }
             } else if let newKey = waiting.newKey {
-                try await self.api.store(newKey)
+                try await self.storeKey(waiting.keyID) { try await self.api.store(newKey) }
             }
             self.pending = nil
-            self.notes = []
+            self.notes.removeAll { $0.isHidden }
             self.keyID = waiting.keyID
             VerbaNotesVault.forgetKey()
             guard locks == self.lockCount else {
@@ -465,7 +549,7 @@ final class VerbaNotesStore {
             }
             self.opened(waiting.dataKey)
             self.screen = .list
-            await self.refresh()
+            await self.showFolder()
         }
     }
 
@@ -498,50 +582,72 @@ final class VerbaNotesStore {
             try await self.api.startOver(keyID: keyID)
             VerbaNotesVault.forgetKey()
             VerbaNotesVault.forgetKnownKey(userID: self.userID)
-            self.unsent = [:]
-            self.dirty = []
+            self.forgetUnsentHidden()
             self.lock()
             self.hasKeyChanged = false
             self.screen = .intro
         }
     }
 
-    func refresh() async {
-        guard let key else { return }
+    private func forgetUnsentHidden() {
+        dirty = dirty.filter { !isInFolder($0) }
+        unsent = unsent.filter { $0.value.first?.isHidden == false }
+    }
+
+    func refreshAll() async {
+        await refresh(isHidden: false)
+        await refresh(isHidden: true)
+    }
+
+    func refresh(isHidden: Bool) async {
+        guard canRead(isHidden) else { return }
         let locks = lockCount
         do {
-            let sealed = try await api.notes()
-            guard locks == lockCount else { return }
+            var stored: [VerbaStoredNote]
+            var before: Int
+            repeat {
+                before = changes
+                stored = try await api.notes(isHidden: isHidden)
+                guard !isHidden || locks == lockCount else { return }
+            } while changes != before
             var fresh: [VerbaNoteItem] = []
-            for note in sealed {
-                let local = notes.first { $0.id == note.id }
+            for note in stored {
+                let local = notes.first { $0.id == note.id && $0.isHidden == isHidden }
                 if let local, isPending(note.id) || local.version >= note.version {
                     fresh.append(local)
                 } else {
-                    fresh.append(item(note, key: key))
+                    fresh.append(item(note))
                 }
             }
-            let listed = Set(sealed.map(\.id))
-            fresh += notes.filter { !listed.contains($0.id) && ($0.version == 0 || isPending($0.id)) }
-            notes = fresh
-            restoreUnsent(key: key)
-            hasLoaded = true
-            problem = nil
+            let listed = Set(stored.map(\.id))
+            let typedElsewhere = Set(notes.filter { $0.isHidden != isHidden && listed.contains($0.id) && isPending($0.id) }.map(\.id))
+            fresh.removeAll { typedElsewhere.contains($0.id) }
+            fresh += notes.filter { $0.isHidden == isHidden && !listed.contains($0.id) && ($0.version == 0 || isPending($0.id)) }
+            notes = notes.filter { $0.isHidden != isHidden && (!listed.contains($0.id) || typedElsewhere.contains($0.id)) } + fresh
+            if let openNoteID, !notes.contains(where: { $0.id == openNoteID }) { self.openNoteID = nil }
+            if isHidden { restoreUnsent() }
+            loadedPlaces.insert(isHidden)
+            if isHidden == isInHidden { problem = nil }
         } catch {
-            guard locks == lockCount, !error.isCancellation else { return }
+            guard !isHidden || locks == lockCount, !error.isCancellation, isHidden == isInHidden else { return }
             problem = (error as? APIError)?.errorDescription ?? L10n.text("Unexpected server response")
         }
     }
 
-    private func restoreUnsent(key: SymmetricKey) {
+    private func canRead(_ isHidden: Bool) -> Bool {
+        !isHidden || key != nil
+    }
+
+    private func restoreUnsent() {
+        guard let key else { return }
         for (id, saves) in unsent {
-            guard let save = saves.last, !dirty.contains(id) else { continue }
-            let sealed = VerbaSealedNote(id: id, keyId: save.keyId, version: save.baseVersion + 1, nonce: save.nonce, ciphertext: save.ciphertext, updatedAt: nil)
+            guard let save = saves.last, let keyID = save.keyId, let nonce = save.nonce, let ciphertext = save.ciphertext, !dirty.contains(id) else { continue }
+            let sealed = VerbaSealedNote(id: id, keyId: keyID, version: save.baseVersion + 1, nonce: nonce, ciphertext: ciphertext, updatedAt: nil)
             let note = try? VerbaNoteCrypto.openNote(sealed, key: key, userID: userID)
             if let index = notes.firstIndex(where: { $0.id == id }) {
                 notes[index].note = note
             } else {
-                notes.append(VerbaNoteItem(id: id, version: saves[0].baseVersion, updatedAt: .now, note: note))
+                notes.append(VerbaNoteItem(id: id, isHidden: true, version: saves[0].baseVersion, updatedAt: .now, note: note))
             }
             Task { await push(id) }
         }
@@ -551,13 +657,12 @@ final class VerbaNotesStore {
         dirty.contains(id) || unsent[id] != nil || sending.contains(id) || conflicts[id] != nil
     }
 
-    private func item(_ sealed: VerbaSealedNote, key: SymmetricKey) -> VerbaNoteItem {
-        VerbaNoteItem(
-            id: sealed.id,
-            version: sealed.version,
-            updatedAt: Self.date(sealed.updatedAt),
-            note: try? VerbaNoteCrypto.openNote(sealed, key: key, userID: userID)
-        )
+    private func item(_ stored: VerbaStoredNote) -> VerbaNoteItem {
+        let note: VerbaNotePlain? = switch stored {
+        case .plain(let plain): try? VerbaNotePlain(json: Data(plain.content.utf8))
+        case .hidden(let sealed): key.flatMap { try? VerbaNoteCrypto.openNote(sealed, key: $0, userID: userID) }
+        }
+        return VerbaNoteItem(id: stored.id, isHidden: stored.isHidden, version: stored.version, updatedAt: Self.date(stored.updatedAt), note: note)
     }
 
     private static func date(_ text: String?) -> Date {
@@ -577,38 +682,44 @@ final class VerbaNotesStore {
     }
 
     private func receive(_ payload: [String: Any]) async {
-        guard let key else { return }
         let isKeyChange = payload["key_changed"] as? Bool == true
-        guard !isBusy, pending == nil else {
-            missedKeyChange = missedKeyChange == true || isKeyChange
-            return
+        let isHidden = payload["plain"] as? Bool != true
+        if isHidden {
+            guard key != nil else { return }
+            guard !isBusy, pending == nil else {
+                missedKeyChange = missedKeyChange == true || isKeyChange
+                return
+            }
         }
         if isKeyChange {
             await lockIfKeyChanged()
             return
         }
-        guard let id = payload["note_id"] as? String, !isPending(id) else { return }
-        let index = notes.firstIndex { $0.id == id }
+        guard let id = payload["note_id"] as? String, !isPending(id), !moving.contains(id) else { return }
+        let local = notes.first { $0.id == id }
         guard let version = payload["version"] as? Int else {
-            remove(id)
+            if local?.isHidden == isHidden {
+                changes += 1
+                remove(id)
+            }
             return
         }
-        if let index, notes[index].version >= version { return }
+        if let local, local.version >= version { return }
         let locks = lockCount
-        guard let sealed = try? await api.note(id), locks == lockCount, !isPending(id) else { return }
-        let fresh = item(sealed, key: key)
-        if let current = notes.firstIndex(where: { $0.id == id }) {
-            notes[current] = fresh
-        } else {
-            notes.append(fresh)
-        }
+        guard let stored = try? await api.note(id, isHidden: isHidden), !isHidden || locks == lockCount, !isPending(id), !moving.contains(id) else { return }
+        guard (notes.first { $0.id == id }?.version ?? 0) < stored.version else { return }
+        changes += 1
+        let wasOpen = openNoteID == id && local?.isHidden == isHidden
+        notes.removeAll { $0.id == id }
+        notes.append(item(stored))
+        if openNoteID == id, !wasOpen { openNoteID = nil }
     }
 
     private func catchUp() async {
         guard key != nil, !isBusy, pending == nil, let isKeyChange = missedKeyChange else { return }
         missedKeyChange = nil
         if isKeyChange { await lockIfKeyChanged() }
-        await refresh()
+        await refresh(isHidden: true)
     }
 
     private func lockIfKeyChanged() async {
@@ -622,9 +733,9 @@ final class VerbaNotesStore {
     }
 
     private func dropKey(replacedBy current: String?) -> Bool {
-        unsent = unsent.filter { $0.value.allSatisfy { $0.keyId == current } }
+        unsent = unsent.filter { $0.value.allSatisfy { !$0.isHidden || $0.keyId == current } }
         guard key != nil, keyID != current else { return false }
-        dirty = []
+        dirty = dirty.filter { !isInFolder($0) }
         lock()
         return true
     }
@@ -632,6 +743,7 @@ final class VerbaNotesStore {
     func newNote(checklist: Bool) {
         let item = VerbaNoteItem(
             id: VerbaNoteCrypto.newNoteID(),
+            isHidden: isInHidden,
             version: 0,
             updatedAt: .now,
             note: VerbaNotePlain(text: checklist ? VerbaChecklist.open : "")
@@ -641,6 +753,8 @@ final class VerbaNotesStore {
     }
 
     func open(_ id: String) {
+        guard !moving.contains(id) else { return }
+        problem = nil
         openNoteID = id
     }
 
@@ -657,6 +771,62 @@ final class VerbaNotesStore {
 
     private func openIsUntouched(_ id: String) -> Bool {
         notes.first { $0.id == id }?.version == 0 && !isPending(id)
+    }
+
+    func hide(_ id: String) async {
+        guard key == nil else {
+            await move(id, toHidden: true)
+            return
+        }
+        toHide = id
+        await enterHidden()
+    }
+
+    func unhide(_ id: String) async {
+        await move(id, toHidden: false)
+    }
+
+    private func move(_ id: String, toHidden: Bool) async {
+        guard !moving.contains(id), notes.contains(where: { $0.id == id && $0.isHidden != toHidden }) else { return }
+        saveTimers[id]?.cancel()
+        await push(id)
+        while sending.contains(id) {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+        guard let item = notes.first(where: { $0.id == id && $0.isHidden != toHidden }), let note = item.note, let key else { return }
+        guard !isPending(id), item.version > 0 else {
+            problem = L10n.text("Not saved. Trying again.")
+            return
+        }
+        moving.insert(id)
+        defer { moving.remove(id) }
+        if openNoteID == id { openNoteID = nil }
+        let locks = lockCount
+        do {
+            var save = VerbaNoteSave(baseVersion: 0, proof: proof)
+            if toHidden {
+                let sealed = try VerbaNoteCrypto.sealNote(note, key: key, keyID: keyID, noteID: id, userID: userID, version: item.version + 1)
+                save.keyId = keyID
+                save.nonce = sealed.nonce
+                save.ciphertext = sealed.ciphertext
+                save.plainBaseVersion = item.version
+            } else {
+                save.content = String(decoding: try note.encoded(), as: UTF8.self)
+                save.hiddenBaseVersion = item.version
+            }
+            let saved = try await api.save(id, save)
+            changes += 1
+            remove(id)
+            if canRead(toHidden), !toHidden || locks == lockCount { notes.append(self.item(saved)) }
+        } catch {
+            await refreshAll()
+            guard notes.contains(where: { $0.id == id && $0.isHidden != toHidden }) || (!toHidden && !canRead(true) && !notes.contains { $0.id == id }) else { return }
+            switch error {
+            case VerbaNotesFailure.changed: problem = L10n.text("This note changed on another device.")
+            case APIError.validation(let message, _, _): problem = message
+            default: problem = L10n.text("That did not work. Try again.")
+            }
+        }
     }
 
     private func remove(_ id: String) {
@@ -692,11 +862,21 @@ final class VerbaNotesStore {
     }
 
     private func seal(_ id: String) {
-        guard let key, let item = notes.first(where: { $0.id == id }), let note = item.note else { return }
+        guard let item = notes.first(where: { $0.id == id }), let note = item.note else { return }
         if conflicts[id] != nil { unsent[id] = nil }
         let base = unsent[id]?.last.map { $0.baseVersion + 1 } ?? item.version
-        guard let sealed = try? VerbaNoteCrypto.sealNote(note, key: key, keyID: keyID, noteID: id, userID: userID, version: base + 1) else { return }
-        unsent[id, default: []].append(VerbaNoteSave(keyId: keyID, baseVersion: base, nonce: sealed.nonce, ciphertext: sealed.ciphertext, proof: proof))
+        var save = VerbaNoteSave(baseVersion: base)
+        if item.isHidden {
+            guard let key, let sealed = try? VerbaNoteCrypto.sealNote(note, key: key, keyID: keyID, noteID: id, userID: userID, version: base + 1) else { return }
+            save.keyId = keyID
+            save.nonce = sealed.nonce
+            save.ciphertext = sealed.ciphertext
+            save.proof = proof
+        } else {
+            guard let content = try? note.encoded() else { return }
+            save.content = String(decoding: content, as: UTF8.self)
+        }
+        unsent[id, default: []].append(save)
         dirty.remove(id)
     }
 
@@ -711,9 +891,9 @@ final class VerbaNotesStore {
                 let saved = try await api.save(id, save)
                 sent(id, save, saved)
             } catch VerbaNotesFailure.changed(let current, let currentKeyID) {
-                if let current, current.nonce == save.nonce {
+                if let current, save.isStored(as: current) {
                     sent(id, save, current)
-                } else if let currentKeyID, currentKeyID != save.keyId {
+                } else if save.isHidden, let currentKeyID, currentKeyID != save.keyId {
                     _ = dropKey(replacedBy: currentKeyID)
                     return
                 } else {
@@ -723,7 +903,7 @@ final class VerbaNotesStore {
                 }
             } catch APIError.validation(let message, _, _) {
                 refusals[id] = message
-                if key != nil {
+                if canRead(save.isHidden) {
                     unsent[id] = nil
                     dirty.insert(id)
                 }
@@ -756,7 +936,8 @@ final class VerbaNotesStore {
         }
     }
 
-    private func sent(_ id: String, _ save: VerbaNoteSave, _ saved: VerbaSealedNote) {
+    private func sent(_ id: String, _ save: VerbaNoteSave, _ saved: VerbaStoredNote) {
+        changes += 1
         failing.remove(id)
         if unsent[id]?.first == save {
             unsent[id]?.removeFirst()
@@ -769,12 +950,13 @@ final class VerbaNotesStore {
     }
 
     func loadNewer(_ id: String) {
-        guard let conflict = conflicts[id], let key else { return }
+        guard let conflict = conflicts[id] else { return }
+        changes += 1
         dirty.remove(id)
         unsent[id] = nil
         conflicts[id] = nil
         if let current = conflict, let index = notes.firstIndex(where: { $0.id == id }) {
-            notes[index] = item(current, key: key)
+            notes[index] = item(current)
         } else {
             remove(id)
         }
@@ -785,23 +967,30 @@ final class VerbaNotesStore {
         saveTimers[id]?.cancel()
         let wasPending = dirty.contains(id) || unsent[id] != nil
         let (proof, locks) = (self.proof, lockCount)
-        dirty.remove(id)
         while sending.contains(id) {
             try? await Task.sleep(for: .milliseconds(100))
         }
-        guard locks == lockCount else { return }
-        unsent[id] = nil
+        guard !item.isHidden || locks == lockCount else { return }
+        dirty.remove(id)
         let version = notes.first { $0.id == id }?.version ?? item.version
+        guard version > 0 || unsent[id] == nil else {
+            if wasPending { dirty.insert(id) }
+            retry(id, after: Self.retryDelay)
+            problem = L10n.text("Not saved. Trying again.")
+            return
+        }
+        unsent[id] = nil
         guard version > 0 else {
             remove(id)
             return
         }
         do {
-            try await api.delete(id, baseVersion: version, proof: proof)
+            try await api.delete(id, isHidden: item.isHidden, baseVersion: version, proof: proof)
+            changes += 1
             remove(id)
         } catch VerbaNotesFailure.changed(let current, _) {
-            if item.note == nil, let current, let key, let index = notes.firstIndex(where: { $0.id == id }) {
-                notes[index] = self.item(current, key: key)
+            if item.note == nil, let current, let index = notes.firstIndex(where: { $0.id == id }) {
+                notes[index] = self.item(current)
                 problem = L10n.text("This note changed on another device.")
             } else {
                 conflicts[id] = .some(current)
@@ -811,12 +1000,12 @@ final class VerbaNotesStore {
                 if dropKey(replacedBy: answer.keyId) { apply(answer) }
                 return
             }
-            guard locks == lockCount else { return }
+            guard !item.isHidden || locks == lockCount else { return }
             keepAfterFailedDelete(id, wasPending: wasPending)
             refusals[id] = L10n.text("This note could not be deleted.")
             problem = refusals[id]
         } catch {
-            guard locks == lockCount else { return }
+            guard !item.isHidden || locks == lockCount else { return }
             keepAfterFailedDelete(id, wasPending: wasPending)
             problem = (error as? APIError)?.errorDescription ?? L10n.text("Unexpected server response")
         }

@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Moje bilješke</string>
     <string name="notes_home_hint">Privatno, samo vaše</string>
-    <string name="notes_intro">Bilješke i popisi koje samo vi možete čitati. Šifriraju se na vašem uređaju pa ih nitko na poslu ne može otvoriti, čak ni inženjeri.</string>
+    <string name="notes_intro">Zaključana mapa za lozinke i druge tajne. Bilješke u njoj šifriraju se na vašem uređaju, pa ih nitko na poslu ne može otvoriti, čak ni programeri.</string>
     <string name="notes_set_up">Postavi</string>
     <string name="notes_confirm_title">Potvrdite da ste to vi</string>
     <string name="notes_password">aiku lozinka</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Zaporka</string>
     <string name="notes_mismatch">Ta dva unosa se ne podudaraju.</string>
     <string name="notes_recovery_title">Vaš ključ za oporavak</string>
-    <string name="notes_recovery_hint">Ako zaboravite zaporku, ovaj je ključ jedini put natrag. Izgubite li oboje, bilješke su izgubljene za sve.</string>
+    <string name="notes_recovery_hint">Ako zaboravite zaporku, ovaj je ključ jedini put natrag. Ako izgubite oboje, vaše su skrivene bilješke izgubljene za sve.</string>
     <string name="notes_saved_tick">Spremio sam ga na sigurno</string>
     <string name="notes_done">Gotovo</string>
     <string name="notes_copy">Kopiraj</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Ova se bilješka ne može otvoriti</string>
     <string name="notes_note_title">Naslov</string>
     <string name="notes_note_text">Bilješka</string>
-    <string name="notes_secret">Tajna</string>
     <string name="notes_show">Prikaži</string>
     <string name="notes_hide">Sakrij</string>
     <string name="notes_delete">Izbriši</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Promijeni zaporku</string>
     <string name="notes_reset">Poništi ključ bilješki</string>
     <string name="notes_start_over">Počni ispočetka</string>
-    <string name="notes_start_over_body">Sve se bilješke trajno brišu. Za nastavak upišite DELETE.</string>
+    <string name="notes_start_over_body">Sve se skrivene bilješke trajno brišu. Upišite DELETE za nastavak.</string>
     <string name="notes_key_changed">Ključ vaših bilješki je promijenjen. Ako to niste bili vi, javite inženjerima.</string>
     <string name="notes_update_app">Ažurirajte aplikaciju da biste otvorili bilješke.</string>
     <string name="notes_reset_blocked">Jedna se bilješka ne može otvoriti pa se ključ ne može poništiti.</string>
     <string name="notes_reset_intro">Za izgubljeni uređaj ili zaporku koju možda zna netko drugi. Upišite zaporku ili ključ za oporavak pa odaberite novu zaporku.</string>
     <string name="notes_sign_out_others">Odjavi moje ostale aplikacije</string>
     <string name="notes_sign_out_others_hint">Web-preglednici ostaju prijavljeni.</string>
-    <string name="notes_change_passwords">Promijenite lozinke koje ste čuvali u bilješkama jer ih je lopov mogao pročitati.</string>
+    <string name="notes_change_passwords">Promijenite sve lozinke koje ste imali u skrivenim bilješkama jer ih je lopov mogao pročitati.</string>
     <string name="notes_changed_elsewhere">Vaše su se bilješke promijenile na drugom uređaju. Pokušajte ponovno.</string>
     <string name="notes_no_connection">aiku nije dostupan. Pokušajte ponovno.</string>
     <string name="notes_load_failed">Bilješke se nisu mogle učitati</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Učitavanje…</string>
     <string name="notes_more">Više opcija</string>
     <string name="notes_remove_line">Ukloni redak</string>
-    <string name="notes_confirm_device">Otključaj Moje bilješke</string>
     <string name="notes_choose_new">Odaberite novu zaporku</string>
     <string name="notes_did_myself">Ja sam to napravio</string>
     <string name="notes_not_saved_stop">Nije spremljeno.</string>
     <string name="notes_unsaved">Neke bilješke još nisu spremljene. Pričekajte da se spreme ili kopirajte upisano pa pokušajte ponovno.</string>
     <string name="notes_change_if_known">Ako netko drugi možda zna vašu zaporku, radije upotrijebite „Poništi ključ bilješki“.</string>
+    <string name="notes_hidden">Skriveno</string>
+    <string name="notes_hide_note">Sakriti</string>
+    <string name="notes_unhide">Prikaži</string>
+    <string name="notes_open_to_hide">Otvorite mapu Skriveno da biste u nju stavili bilješku.</string>
+    <string name="notes_hide_warning">Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku.</string>
+    <string name="notes_unhide_warning">Ova će se bilješka otvarati bez vaše zaporke i aiku će je moći čitati.</string>
+    <string name="notes_not_moved">Nije uspjelo. Pokušajte ponovno.</string>
 </resources>

@@ -2433,143 +2433,6 @@
         }
       }
     },
-    "Change any passwords you kept in your notes, because a thief may have read them.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Сменете паролите, които пазите в бележките, защото крадец може да ги е прочел."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Změňte hesla uložená v poznámkách, protože je zloděj mohl přečíst."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ändere alle Passwörter, die in deinen Notizen standen, denn ein Dieb könnte sie gelesen haben."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Cambie las contraseñas que guardaba en sus notas, porque un ladrón puede haberlas leído."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Changez les mots de passe conservés dans vos notes, car un voleur a pu les lire."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "नोट में रखे सभी पासवर्ड बदलें, क्योंकि चोर ने उन्हें पढ़ लिया हो सकता है।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Promijenite lozinke koje ste čuvali u bilješkama jer ih je kradljivac možda pročitao."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Változtassa meg a jegyzetekben tárolt jelszavakat, mert egy tolvaj elolvashatta őket."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ubah semua kata sandi yang Anda simpan di catatan, karena pencuri mungkin sudah membacanya."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Cambia le password che tenevi nelle note, perché un ladro potrebbe averle lette."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "盗まれて読まれた可能性があるため、メモに保存していたパスワードは変更してください。"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Nomainiet piezīmēs glabātās paroles, jo zaglis varētu būt tās izlasījis."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "नोटमा राखिएका पासवर्डहरू बदल्नुहोस्, किनकि चोरले पढेको हुन सक्छ।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Wijzig de wachtwoorden die in je notities stonden, want een dief kan ze gelezen hebben."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Zmień hasła zapisane w notatkach, bo złodziej mógł je przeczytać."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Altere as palavras-passe que guardava nas notas, pois um ladrão pode tê-las lido."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Schimbați parolele păstrate în notițe, deoarece un hoț le-ar fi putut citi."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Zmeňte heslá uložené v poznámkach, pretože ich zlodej mohol prečítať."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Byt lösenorden du sparat i anteckningarna, eftersom en tjuv kan ha läst dem."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notlarınızda sakladığınız parolaları değiştirin; bir hırsız okumuş olabilir."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Змініть паролі, які зберігали в нотатках, бо злодій міг їх прочитати."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "请更改您保存在笔记中的密码，因为盗取者可能已经看过。"
-          }
-        }
-      }
-    },
     "Change passphrase": {
       "extractionState": "manual",
       "localizations": {
@@ -5048,143 +4911,6 @@
         }
       }
     },
-    "Every note is deleted for good. Type DELETE to go on.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Всички бележки се изтриват завинаги. Въведете DELETE, за да продължите."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Všechny poznámky budou trvale smazány. Pro pokračování napište DELETE."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Alle Notizen werden endgültig gelöscht. Gib DELETE ein, um fortzufahren."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Se eliminan todas las notas para siempre. Escriba DELETE para continuar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Toutes les notes sont supprimées définitivement. Saisissez DELETE pour continuer."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "हर नोट हमेशा के लिए हट जाएगा। आगे बढ़ने के लिए DELETE लिखें।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Sve se bilješke trajno brišu. Upišite DELETE za nastavak."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Minden jegyzet véglegesen törlődik. A folytatáshoz írja be: DELETE."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Semua catatan dihapus permanen. Ketik DELETE untuk melanjutkan."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Tutte le note vengono eliminate per sempre. Scrivi DELETE per continuare."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "すべてのメモが完全に削除されます。続けるには DELETE と入力してください。"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Visas piezīmes tiks neatgriezeniski dzēstas. Lai turpinātu, ierakstiet DELETE."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "सबै नोट सधैंका लागि मेटिन्छन्। अगाडि बढ्न DELETE लेख्नुहोस्।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Alle notities worden definitief verwijderd. Typ DELETE om door te gaan."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Wszystkie notatki zostaną trwale usunięte. Aby kontynuować, wpisz DELETE."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Todas as notas são eliminadas para sempre. Escreva DELETE para continuar."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Toate notițele se șterg definitiv. Scrieți DELETE pentru a continua."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Všetky poznámky sa natrvalo zmažú. Ak chcete pokračovať, napíšte DELETE."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Alla anteckningar raderas permanent. Skriv DELETE för att fortsätta."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Tüm notlar kalıcı olarak silinir. Devam etmek için DELETE yazın."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Усі нотатки буде видалено назавжди. Щоб продовжити, введіть DELETE."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "所有笔记将被永久删除。输入 DELETE 继续。"
-          }
-        }
-      }
-    },
     "Export": {
       "extractionState": "manual",
       "localizations": {
@@ -6418,143 +6144,6 @@
         }
       }
     },
-    "If you forget the passphrase, this key is the only way back. If you lose both, your notes are gone for everyone.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ако забравите паролата фраза, този ключ е единственият път назад. Ако загубите и двете, бележките ви са изгубени за всички."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Pokud frázi zapomenete, je tento klíč jediná cesta zpět. Když ztratíte obojí, poznámky jsou nenávratně pryč pro všechny."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Wenn du die Passphrase vergisst, ist dieser Schlüssel der einzige Weg zurück. Verlierst du beides, sind deine Notizen für alle verloren."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Si olvida la frase de contraseña, esta clave es la única forma de volver. Si pierde las dos, sus notas se pierden para todos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Si vous oubliez la phrase secrète, cette clé est le seul moyen de revenir. Si vous perdez les deux, vos notes sont perdues pour tout le monde."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "अगर आप पासफ़्रेज़ भूल जाएँ, तो वापसी का यही कुंजी एकमात्र रास्ता है। दोनों खो दिए, तो आपके नोट हमेशा के लिए सबके लिए चले जाएँगे।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ako zaboravite zaporku, ovaj je ključ jedini način povratka. Ako izgubite oboje, bilješke su izgubljene za sve."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ha elfelejti a jelmondatot, ez a kulcs az egyetlen visszaút. Ha mindkettőt elveszíti, a jegyzetei mindenki számára elvesznek."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Jika Anda lupa frasa sandi, kunci ini satu-satunya jalan kembali. Jika keduanya hilang, catatan Anda hilang untuk semua orang."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Se dimentichi la passphrase, questa chiave è l’unico modo per rientrare. Se perdi entrambe, le note sono perse per tutti."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "パスフレーズを忘れた場合、このキーが唯一の手段です。両方失うと、メモは誰にも取り戻せません。"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ja aizmirsīsiet paroles frāzi, šī atslēga ir vienīgais ceļš atpakaļ. Ja pazaudēsiet abas, piezīmes būs zudušas visiem."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "पासफ्रेज बिर्सनुभयो भने फर्कने एकमात्र उपाय यही कुञ्जी हो। दुवै हराए भने तपाईंको नोट सबैका लागि सधैंका लागि जान्छ।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Als je de wachtwoordzin vergeet, is deze sleutel de enige weg terug. Raak je beide kwijt, dan zijn je notities voor iedereen verloren."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Jeśli zapomnisz hasła-frazy, ten klucz jest jedyną drogą powrotu. Jeśli stracisz oba, notatki przepadną dla wszystkich."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Se esquecer a frase-passe, esta chave é a única forma de voltar. Se perder as duas, as notas perdem-se para todos."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Dacă uitați fraza de acces, această cheie este singura cale de întoarcere. Dacă le pierdeți pe ambele, notițele dispar pentru toată lumea."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Ak frázu zabudnete, tento kľúč je jediná cesta späť. Ak stratíte oboje, poznámky sú preč pre všetkých."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Om du glömmer lösenfrasen är den här nyckeln enda vägen tillbaka. Förlorar du båda är anteckningarna borta för alla."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Parola ifadesini unutursanız geri dönmenin tek yolu bu anahtardır. İkisini de kaybederseniz notlarınız herkes için yok olur."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Якщо ви забудете фразу, цей ключ — єдиний шлях назад. Якщо втратите обидва, нотатки зникнуть для всіх."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "如果忘记密码短语，这个密钥是唯一的找回方式。两者都丢失，任何人都无法再找回您的笔记。"
-          }
-        }
-      }
-    },
     "Its app key wasn’t accepted. Ask your administrator to check the app’s set-up.": {
       "extractionState": "manual",
       "localizations": {
@@ -7099,6 +6688,1513 @@
           "stringUnit": {
             "state": "needs_review",
             "value": "立即锁定"
+          }
+        }
+      }
+    },
+    "A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заключена папка за пароли и други тайни. Бележките в нея се шифроват на вашето устройство, така че никой на работа не може да ги отвори, дори програмистите."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamčená složka pro hesla a další tajnosti. Poznámky v ní se šifrují ve vašem zařízení, takže je v práci nikdo neotevře, ani vývojáři."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein gesperrter Ordner für Passwörter und andere Geheimnisse. Seine Notizen werden auf Ihrem Gerät verschlüsselt, sodass niemand bei der Arbeit sie öffnen kann, auch nicht die Entwickler."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una carpeta bloqueada para contraseñas y otros secretos. Sus notas se cifran en su dispositivo, así que nadie en el trabajo puede abrirlas, ni siquiera los ingenieros."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dossier verrouillé pour les mots de passe et autres secrets. Ses notes sont chiffrées sur votre appareil : personne au travail ne peut les ouvrir, pas même les ingénieurs."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड और दूसरी गुप्त बातों के लिए लॉक किया हुआ फ़ोल्डर। इसके नोट आपके डिवाइस पर एन्क्रिप्ट होते हैं, इसलिए काम पर कोई इन्हें नहीं खोल सकता, इंजीनियर भी नहीं।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zaključana mapa za lozinke i druge tajne. Bilješke u njoj šifriraju se na vašem uređaju, pa ih nitko na poslu ne može otvoriti, čak ni programeri."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zárolt mappa jelszavaknak és más titkoknak. A benne lévő jegyzetek az eszközén titkosítódnak, így a munkahelyen senki sem nyithatja meg őket, még a fejlesztők sem."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder terkunci untuk kata sandi dan rahasia lain. Catatannya dienkripsi di perangkat Anda, jadi tidak ada orang di kantor yang bisa membukanya, bahkan para insinyur."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una cartella bloccata per password e altri segreti. Le sue note sono cifrate sul tuo dispositivo, quindi nessuno al lavoro può aprirle, nemmeno gli ingegneri."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスワードなどの秘密を入れるロック付きフォルダーです。中のメモはお使いのデバイスで暗号化されるため、エンジニアを含め職場の誰も開けません。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slēgta mape parolēm un citiem noslēpumiem. Tās piezīmes tiek šifrētas jūsu ierīcē, tāpēc neviens darbā tās nevar atvērt, pat izstrādātāji ne."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासवर्ड र अरू गोप्य कुराका लागि लक गरिएको फोल्डर। यसका नोट तपाईंको यन्त्रमै इन्क्रिप्ट हुन्छन्, त्यसैले काममा कसैले खोल्न सक्दैन, इन्जिनियरले पनि होइन।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een vergrendelde map voor wachtwoorden en andere geheimen. De notities erin worden op uw apparaat versleuteld, dus niemand op het werk kan ze openen, ook de ontwikkelaars niet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zablokowany folder na hasła i inne sekrety. Jego notatki są szyfrowane na Twoim urządzeniu, więc nikt w pracy nie może ich otworzyć, nawet programiści."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma pasta bloqueada para palavras-passe e outros segredos. As suas notas são cifradas no seu dispositivo, por isso ninguém no trabalho as pode abrir, nem sequer os engenheiros."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dosar blocat pentru parole și alte secrete. Notele din el sunt criptate pe dispozitivul dumneavoastră, așa că nimeni de la serviciu nu le poate deschide, nici măcar inginerii."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zamknutý priečinok na heslá a iné tajomstvá. Poznámky v ňom sa šifrujú vo vašom zariadení, takže ich v práci nikto neotvorí, ani vývojári."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En låst mapp för lösenord och andra hemligheter. Anteckningarna i den krypteras på din enhet, så ingen på jobbet kan öppna dem, inte ens utvecklarna."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parolalar ve diğer sırlar için kilitli bir klasör. İçindeki notlar cihazınızda şifrelenir, bu yüzden işyerinde kimse, mühendisler bile, onları açamaz."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Замкнена папка для паролів та інших секретів. Її нотатки шифруються на вашому пристрої, тому ніхто на роботі не зможе їх відкрити, навіть розробники."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用于存放密码和其他秘密的加锁文件夹。其中的笔记在您的设备上加密，因此公司里任何人都无法打开，工程师也不行。"
+          }
+        }
+      }
+    },
+    "Change any passwords you kept in your hidden notes, because a thief may have read them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сменете всички пароли, които сте пазили в скритите бележки, защото крадец може да ги е прочел."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Změňte všechna hesla, která jste měli ve skrytých poznámkách, protože je zloděj mohl přečíst."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern Sie alle Passwörter, die in Ihren versteckten Notizen standen, denn ein Dieb könnte sie gelesen haben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambie las contraseñas que guardaba en sus notas ocultas, porque un ladrón puede haberlas leído."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changez les mots de passe que vous gardiez dans vos notes masquées, car un voleur a pu les lire."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपने अपने छिपे हुए नोट में जो भी पासवर्ड रखे थे उन्हें बदलें, क्योंकि किसी चोर ने उन्हें पढ़ा हो सकता है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Promijenite sve lozinke koje ste imali u skrivenim bilješkama jer ih je lopov mogao pročitati."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Módosítsa a rejtett jegyzeteiben tárolt jelszavakat, mert egy tolvaj elolvashatta őket."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganti semua kata sandi yang Anda simpan di catatan tersembunyi, karena pencuri mungkin sudah membacanya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia le password che tenevi nelle note nascoste, perché un ladro potrebbe averle lette."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非表示のメモに保存していたパスワードはすべて変更してください。盗んだ人に読まれた可能性があります。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomainiet visas paroles, ko glabājāt paslēptajās piezīmēs, jo zaglis tās varēja izlasīt."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आफ्ना लुकाइएका नोटमा राखेका सबै पासवर्ड बदल्नुहोस्, किनकि चोरले पढेको हुन सक्छ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijzig alle wachtwoorden die in uw verborgen notities stonden, want een dief kan ze hebben gelezen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmień wszystkie hasła, które były w ukrytych notatkach, bo złodziej mógł je przeczytać."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altere as palavras-passe que guardava nas notas ocultas, porque um ladrão pode tê-las lido."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schimbați toate parolele pe care le păstrați în notele ascunse, deoarece un hoț le-ar fi putut citi."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zmeňte všetky heslá, ktoré ste mali v skrytých poznámkach, pretože si ich zlodej mohol prečítať."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Byt alla lösenord som du hade i dina dolda anteckningar, för en tjuv kan ha läst dem."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli notlarınızda tuttuğunuz tüm parolaları değiştirin, çünkü bir hırsız onları okumuş olabilir."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Змініть усі паролі, які ви зберігали в прихованих нотатках, бо злодій міг їх прочитати."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请更改您保存在隐藏笔记中的所有密码，因为窃贼可能已经看过。"
+          }
+        }
+      }
+    },
+    "Every hidden note is deleted for good. Type DELETE to go on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Всички скрити бележки се изтриват завинаги. Напишете DELETE, за да продължите."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všechny skryté poznámky se navždy smažou. Pro pokračování napište DELETE."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede versteckte Notiz wird endgültig gelöscht. Geben Sie DELETE ein, um fortzufahren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas las notas ocultas se eliminan para siempre. Escriba DELETE para continuar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les notes masquées sont supprimées définitivement. Saisissez DELETE pour continuer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हर छिपा हुआ नोट हमेशा के लिए हटा दिया जाता है। आगे बढ़ने के लिए DELETE लिखें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sve se skrivene bilješke trajno brišu. Upišite DELETE za nastavak."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minden rejtett jegyzet végleg törlődik. A folytatáshoz írja be: DELETE."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Semua catatan tersembunyi dihapus selamanya. Ketik DELETE untuk melanjutkan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutte le note nascoste vengono eliminate per sempre. Digita DELETE per continuare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非表示のメモはすべて完全に削除されます。続けるには DELETE と入力してください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visas paslēptās piezīmes tiek neatgriezeniski dzēstas. Lai turpinātu, ierakstiet DELETE."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सबै लुकाइएका नोट सधैंका लागि मेटिन्छन्। अगाडि बढ्न DELETE लेख्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elke verborgen notitie wordt voorgoed verwijderd. Typ DELETE om door te gaan."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wszystkie ukryte notatki zostaną usunięte na zawsze. Wpisz DELETE, aby kontynuować."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todas as notas ocultas são eliminadas para sempre. Escreva DELETE para continuar."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toate notele ascunse sunt șterse definitiv. Scrieți DELETE pentru a continua."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všetky skryté poznámky sa navždy odstránia. Ak chcete pokračovať, napíšte DELETE."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alla dolda anteckningar tas bort för gott. Skriv DELETE för att fortsätta."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm gizli notlar kalıcı olarak silinir. Devam etmek için DELETE yazın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Усі приховані нотатки видаляються назавжди. Введіть DELETE, щоб продовжити."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有隐藏笔记将被永久删除。输入 DELETE 以继续。"
+          }
+        }
+      }
+    },
+    "Hidden": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрито"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrytý"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versteckt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masqué"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छिपा हुआ"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skriveno"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rejtett"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tersembunyi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascosto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非表示"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paslēpts"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लुकाइएको"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verborgen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryty"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oculto"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascuns"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryté"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dold"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizli"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приховано"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已隐藏"
+          }
+        }
+      }
+    },
+    "Hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скрий"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skrýt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verstecken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cacher"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "छिपाएं"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sakriti"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elrejt"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sembunyikan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "非表示にする"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paslēpt"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लुकाउनुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbergen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukryj"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascunde"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skryť"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dölja"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gizle"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Приховати"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏"
+          }
+        }
+      }
+    },
+    "If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ако забравите паролата-фраза, този ключ е единственият път обратно. Ако загубите и двете, скритите ви бележки са изгубени за всички."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokud přístupovou frázi zapomenete, tento klíč je jediná cesta zpět. Ztratíte-li obojí, skryté poznámky jsou pro všechny ztracené."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn Sie die Passphrase vergessen, ist dieser Schlüssel der einzige Weg zurück. Verlieren Sie beides, sind Ihre versteckten Notizen für alle verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si olvida la frase de contraseña, esta clave es la única forma de volver a entrar. Si pierde ambas, sus notas ocultas se pierden para todos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous oubliez la phrase secrète, cette clé est le seul moyen de revenir. Si vous perdez les deux, vos notes masquées sont perdues pour tout le monde."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अगर आप पासफ़्रेज़ भूल जाते हैं, तो यह कुंजी ही वापस आने का एकमात्र रास्ता है। दोनों खो देने पर आपके छिपे हुए नोट सबके लिए खो जाएँगे।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ako zaboravite zaporku, ovaj je ključ jedini put natrag. Ako izgubite oboje, vaše su skrivene bilješke izgubljene za sve."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ha elfelejti a jelmondatot, ez a kulcs az egyetlen visszaút. Ha mindkettőt elveszíti, a rejtett jegyzetei mindenki számára elvesznek."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jika Anda lupa frasa sandi, kunci ini satu-satunya jalan kembali. Jika keduanya hilang, catatan tersembunyi Anda hilang bagi semua orang."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se dimentichi la passphrase, questa chiave è l'unico modo per rientrare. Se le perdi entrambe, le tue note nascoste sono perse per tutti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パスフレーズを忘れた場合、戻る方法はこのキーだけです。両方をなくすと、非表示のメモは誰にも読めなくなります。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja aizmirsīsiet paroles frāzi, šī atslēga ir vienīgais ceļš atpakaļ. Ja pazaudēsiet abas, paslēptās piezīmes būs zudušas visiem."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पासफ्रेज बिर्सनुभयो भने फर्कने एउटै बाटो यो साँचो हो। दुवै हराउनुभयो भने तपाईंका लुकाइएका नोट सबैका लागि हराउँछन्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als u de wachtwoordzin vergeet, is deze sleutel de enige weg terug. Verliest u beide, dan zijn uw verborgen notities voor iedereen verloren."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeśli zapomnisz hasła-frazy, ten klucz jest jedyną drogą powrotu. Jeśli stracisz oba, ukryte notatki przepadną dla wszystkich."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se esquecer a frase-passe, esta chave é a única forma de voltar. Se perder as duas, as suas notas ocultas perdem-se para todos."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dacă uitați fraza de acces, această cheie este singura cale de întoarcere. Dacă le pierdeți pe amândouă, notele ascunse sunt pierdute pentru toată lumea."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ak zabudnete prístupovú frázu, tento kľúč je jediná cesta späť. Ak stratíte oboje, skryté poznámky sú pre všetkých stratené."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Om du glömmer lösenfrasen är den här nyckeln den enda vägen tillbaka. Förlorar du båda är dina dolda anteckningar borta för alla."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola cümlesini unutursanız geri dönmenin tek yolu bu anahtardır. İkisini de kaybederseniz gizli notlarınız herkes için yok olur."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Якщо забудете парольну фразу, цей ключ — єдиний шлях назад. Якщо втратите обидва, приховані нотатки буде втрачено для всіх."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "如果忘记密码短语，此密钥是唯一的找回途径。如果两者都丢失，任何人都无法再读取您的隐藏笔记。"
+          }
+        }
+      }
+    },
+    "Open the Hidden folder to put your note in it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отворете папката „Скрито“, за да поставите бележката си в нея."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevřete složku Skrytý a poznámka se do ní vloží."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen Sie den Ordner „Versteckt“, um Ihre Notiz hineinzulegen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra la carpeta Oculto para guardar su nota en ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez le dossier Masqué pour y mettre votre note."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपना नोट इसमें रखने के लिए \"छिपा हुआ\" फ़ोल्डर खोलें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvorite mapu Skriveno da biste u nju stavili bilješku."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nyissa meg a Rejtett mappát, hogy a jegyzete bekerüljön."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buka folder Tersembunyi untuk memasukkan catatan Anda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri la cartella Nascosto per metterci la tua nota."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモを入れるには「非表示」フォルダーを開いてください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atveriet mapi “Paslēpts”, lai ieliktu tajā savu piezīmi."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आफ्नो नोट राख्न \"लुकाइएको\" फोल्डर खोल्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open de map Verborgen om uw notitie erin te zetten."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwórz folder Ukryty, aby umieścić w nim notatkę."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra a pasta Oculto para guardar nela a sua nota."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschideți dosarul Ascuns pentru a pune nota în el."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvorte priečinok Skryté a poznámka sa doň vloží."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppna mappen Dold för att lägga din anteckning i den."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notunuzu içine koymak için Gizli klasörünü açın."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте папку «Приховано», щоб покласти туди нотатку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开“已隐藏”文件夹，将笔记放入其中。"
+          }
+        }
+      }
+    },
+    "This note will open without your passphrase, and aiku will be able to read it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Тази бележка ще се отваря без вашата парола-фраза и aiku ще може да я чете."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tato poznámka se bude otevírat bez přístupové fráze a aiku ji bude moci číst."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Notiz öffnet sich dann ohne Ihre Passphrase, und aiku kann sie lesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota se abrirá sin su frase de contraseña y aiku podrá leerla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette note s'ouvrira sans votre phrase secrète et aiku pourra la lire."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह नोट आपके पासफ़्रेज़ के बिना खुलेगा और aiku इसे पढ़ सकेगा।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ova će se bilješka otvarati bez vaše zaporke i aiku će je moći čitati."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ez a jegyzet a jelmondata nélkül is megnyílik majd, és az aiku el tudja olvasni."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Catatan ini akan terbuka tanpa frasa sandi Anda, dan aiku akan bisa membacanya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa nota si aprirà senza la tua passphrase e aiku potrà leggerla."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このメモはパスフレーズなしで開くようになり、aiku が読めるようになります。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šī piezīme atvērsies bez jūsu paroles frāzes, un aiku varēs to lasīt."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यो नोट तपाईंको पासफ्रेजबिना खुल्नेछ र aiku ले यसलाई पढ्न सक्नेछ।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze notitie gaat open zonder uw wachtwoordzin en aiku kan haar dan lezen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ta notatka będzie się otwierać bez hasła-frazy, a aiku będzie mogło ją czytać."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta nota abrirá sem a sua frase-passe e o aiku poderá lê-la."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Această notă se va deschide fără fraza de acces, iar aiku o va putea citi."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Táto poznámka sa bude otvárať bez prístupovej frázy a aiku ju bude môcť čítať."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den här anteckningen öppnas utan din lösenfras, och aiku kommer att kunna läsa den."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu not parola cümleniz olmadan açılacak ve aiku onu okuyabilecek."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ця нотатка відкриватиметься без парольної фрази, і aiku зможе її читати."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这条笔记将无需密码短语即可打开，aiku 也能读取它。"
+          }
+        }
+      }
+    },
+    "Unhide": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Покажи"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobrazit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einblenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réafficher"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दिखाएं"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prikaži"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Megjelenít"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tampilkan kembali"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再表示"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rādīt"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "देखाउनुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weer tonen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokaż"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reafișați"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visa igen"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göster"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показати"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消隐藏"
+          }
+        }
+      }
+    },
+    "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Досега aiku можеше да чете тази бележка. Ако съдържа парола, сменете паролата, след като скриете бележката."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Až dosud mohlo aiku tuto poznámku číst. Pokud obsahuje heslo, po skrytí poznámky ho změňte."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bisher konnte aiku diese Notiz lesen. Enthält sie ein Passwort, ändern Sie es, nachdem Sie die Notiz versteckt haben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hasta ahora aiku podía leer esta nota. Si contiene una contraseña, cámbiela después de ocultar la nota."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jusqu'ici, aiku pouvait lire cette note. Si elle contient un mot de passe, changez-le après avoir caché la note."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अब तक aiku यह नोट पढ़ सकता था। अगर इसमें कोई पासवर्ड है, तो नोट छिपाने के बाद उसे बदल दें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sampai sekarang aiku bisa membaca catatan ini. Jika berisi kata sandi, ganti kata sandi itu setelah menyembunyikan catatan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finora aiku poteva leggere questa nota. Se contiene una password, cambiala dopo aver nascosto la nota."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これまで aiku はこのメモを読むことができました。パスワードが含まれている場合は、メモを非表示にしたあとで変更してください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Līdz šim aiku varēja lasīt šo piezīmi. Ja tajā ir parole, nomainiet to pēc piezīmes paslēpšanas."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अहिलेसम्म aiku ले यो नोट पढ्न सक्थ्यो। यसमा पासवर्ड छ भने नोट लुकाएपछि त्यो पासवर्ड बदल्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do tej pory aiku mogło czytać tę notatkę. Jeśli zawiera hasło, zmień je po ukryciu notatki."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Até agora o aiku podia ler esta nota. Se contiver uma palavra-passe, altere-a depois de ocultar a nota."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doteraz mohlo aiku túto poznámku čítať. Ak obsahuje heslo, po skrytí poznámky ho zmeňte."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hittills har aiku kunnat läsa den här anteckningen. Om den innehåller ett lösenord, byt det när du har dolt anteckningen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aiku şimdiye kadar bu notu okuyabiliyordu. İçinde bir parola varsa notu gizledikten sonra o parolayı değiştirin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在此之前，aiku 可以读取这条笔记。如果其中有密码，请在隐藏笔记后更改该密码。"
+          }
+        }
+      }
+    },
+    "That did not work. Try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не се получи. Опитайте отново."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepovedlo se. Zkuste to znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Versuche es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No ha funcionado. Inténtelo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela n'a pas fonctionné. Réessayez."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह नहीं हुआ। फिर से कोशिश करें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nije uspjelo. Pokušajte ponovno."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nem sikerült. Próbáld újra."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tidak berhasil. Coba lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ha funzionato. Riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "うまくいきませんでした。もう一度お試しください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neizdevās. Mēģiniet vēlreiz."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "भएन। फेरि प्रयास गर्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat is niet gelukt. Probeer het opnieuw."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To się nie udało. Spróbuj ponownie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Isso não funcionou. Tente novamente."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nu a funcționat. Încercați din nou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nepodarilo sa to. Skúste to znova."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Det gick inte. Försök igen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Olmadı. Tekrar deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не вдалося. Спробуйте ще раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作未成功。请重试。"
           }
         }
       }
@@ -8336,143 +9432,6 @@
         }
       }
     },
-    "Notes and checklists only you can read. They are encrypted on your device, so nobody at work can open them, not even the engineers.": {
-      "extractionState": "manual",
-      "localizations": {
-        "bg": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Бележки и списъци, които само вие можете да четете. Шифроват се на вашето устройство, затова никой на работа не може да ги отвори, дори инженерите."
-          }
-        },
-        "cs": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Poznámky a seznamy, které můžete číst jen vy. Šifrují se ve vašem zařízení, takže je v práci nikdo neotevře, ani vývojáři."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notizen und Checklisten, die nur du lesen kannst. Sie werden auf deinem Gerät verschlüsselt, sodass niemand bei der Arbeit sie öffnen kann, auch die Entwickler nicht."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notas y listas que solo usted puede leer. Se cifran en su dispositivo, así que nadie en el trabajo puede abrirlas, ni siquiera los ingenieros."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Des notes et des listes que vous seul pouvez lire. Elles sont chiffrées sur votre appareil : personne au travail ne peut les ouvrir, pas même les développeurs."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "नोट और चेकलिस्ट जिन्हें सिर्फ़ आप पढ़ सकते हैं। ये आपके डिवाइस पर एन्क्रिप्ट होते हैं, इसलिए काम पर कोई भी इन्हें नहीं खोल सकता, इंजीनियर भी नहीं।"
-          }
-        },
-        "hr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Bilješke i popisi koje samo vi možete čitati. Šifriraju se na vašem uređaju, pa ih nitko na poslu ne može otvoriti, čak ni programeri."
-          }
-        },
-        "hu": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Jegyzetek és listák, amelyeket csak Ön olvashat. Az eszközén titkosítjuk őket, így a munkahelyen senki sem nyithatja meg, még a fejlesztők sem."
-          }
-        },
-        "id": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Catatan dan daftar centang yang hanya bisa Anda baca. Semuanya dienkripsi di perangkat Anda, jadi tidak ada orang di kantor yang bisa membukanya, termasuk para engineer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Note ed elenchi che solo tu puoi leggere. Sono cifrati sul tuo dispositivo, quindi nessuno al lavoro può aprirli, nemmeno gli sviluppatori."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "あなただけが読めるメモとチェックリストです。端末で暗号化されるため、エンジニアを含め職場の誰も開けません。"
-          }
-        },
-        "lv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Piezīmes un saraksti, ko varat lasīt tikai jūs. Tie tiek šifrēti jūsu ierīcē, tāpēc darbā tos neviens nevar atvērt, pat izstrādātāji."
-          }
-        },
-        "ne": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "तपाईंले मात्र पढ्न सक्ने नोट र चेकलिस्ट। यी तपाईंको उपकरणमै इन्क्रिप्ट हुन्छन्, त्यसैले कार्यालयमा कसैले पनि खोल्न सक्दैन, इन्जिनियरले पनि सक्दैन।"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notities en checklists die alleen jij kunt lezen. Ze worden op je apparaat versleuteld, dus niemand op het werk kan ze openen, ook de ontwikkelaars niet."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notatki i listy, które możesz przeczytać tylko Ty. Są szyfrowane na Twoim urządzeniu, więc nikt w pracy ich nie otworzy, nawet programiści."
-          }
-        },
-        "pt": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notas e listas que só você pode ler. São cifradas no seu dispositivo, por isso ninguém no trabalho as pode abrir, nem sequer os programadores."
-          }
-        },
-        "ro": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Notițe și liste pe care le puteți citi doar dvs. Sunt criptate pe dispozitivul dvs., așa că nimeni de la serviciu nu le poate deschide, nici măcar programatorii."
-          }
-        },
-        "sk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Poznámky a zoznamy, ktoré môžete čítať len vy. Šifrujú sa vo vašom zariadení, takže ich v práci nikto neotvorí, ani vývojári."
-          }
-        },
-        "sv": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Anteckningar och checklistor som bara du kan läsa. De krypteras på din enhet, så ingen på jobbet kan öppna dem, inte ens utvecklarna."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Yalnızca sizin okuyabileceğiniz notlar ve kontrol listeleri. Cihazınızda şifrelenir, bu yüzden iş yerinde kimse, mühendisler bile, açamaz."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "Нотатки та списки, які можете читати лише ви. Вони шифруються на вашому пристрої, тож ніхто на роботі не зможе їх відкрити, навіть розробники."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "needs_review",
-            "value": "只有您能读的笔记和清单。它们在您的设备上加密，公司里任何人都无法打开，工程师也不行。"
-          }
-        }
-      }
-    },
     "Nothing from you is waiting to sync on this phone.": {
       "extractionState": "manual",
       "localizations": {
@@ -9301,139 +10260,139 @@
         }
       }
     },
-    "Open My notes with Face ID or your device code next time?": {
+    "Open the Hidden folder with Face ID or your device code next time?": {
       "extractionState": "manual",
       "localizations": {
         "bg": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Да отваряте ли „Моите бележки“ следващия път с Face ID или кода на устройството?"
+            "value": "Да отваряте ли „Скрито“ следващия път с Face ID или кода на устройството?"
           }
         },
         "cs": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Otevírat příště Moje poznámky pomocí Face ID nebo kódu zařízení?"
+            "value": "Otevírat příště „Skrytý“ pomocí Face ID nebo kódu zařízení?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Meine Notizen beim nächsten Mal mit Face ID oder deinem Gerätecode öffnen?"
+            "value": "„Versteckt“ beim nächsten Mal mit Face ID oder deinem Gerätecode öffnen?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "¿Abrir Mis notas la próxima vez con Face ID o el código del dispositivo?"
+            "value": "¿Abrir “Oculto” la próxima vez con Face ID o el código del dispositivo?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Ouvrir Mes notes avec Face ID ou le code de l’appareil la prochaine fois ?"
+            "value": "Ouvrir « Masqué » avec Face ID ou le code de l’appareil la prochaine fois ?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "अगली बार मेरे नोट Face ID या डिवाइस कोड से खोलें?"
+            "value": "अगली बार “छिपा हुआ” Face ID या डिवाइस कोड से खोलें?"
           }
         },
         "hr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Sljedeći put otvoriti Moje bilješke pomoću Face ID-a ili koda uređaja?"
+            "value": "Sljedeći put otvoriti „Skriveno” pomoću Face ID-a ili koda uređaja?"
           }
         },
         "hu": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Legközelebb Face ID-val vagy az eszköz jelkódjával nyissa meg a Jegyzeteimet?"
+            "value": "Legközelebb Face ID-val vagy az eszköz jelkódjával nyissa meg a(z) „Rejtett” mappát?"
           }
         },
         "id": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Lain kali buka Catatan saya dengan Face ID atau kode perangkat?"
+            "value": "Lain kali buka “Tersembunyi” dengan Face ID atau kode perangkat?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "La prossima volta aprire Le mie note con Face ID o il codice del dispositivo?"
+            "value": "La prossima volta aprire “Nascosto” con Face ID o il codice del dispositivo?"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "次回から Face ID または端末のパスコードでマイメモを開きますか？"
+            "value": "次回から Face ID または端末のパスコードで「非表示」を開きますか？"
           }
         },
         "lv": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Vai nākamreiz atvērt Manas piezīmes ar Face ID vai ierīces piekļuves kodu?"
+            "value": "Vai nākamreiz atvērt “Paslēpts” ar Face ID vai ierīces piekļuves kodu?"
           }
         },
         "ne": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "अर्को पटक मेरा नोटहरू Face ID वा उपकरणको कोडले खोल्ने?"
+            "value": "अर्को पटक “लुकाइएको” Face ID वा उपकरणको कोडले खोल्ने?"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Mijn notities de volgende keer openen met Face ID of je toegangscode?"
+            "value": "“Verborgen” de volgende keer openen met Face ID of je toegangscode?"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Następnym razem otwierać Moje notatki za pomocą Face ID lub kodu urządzenia?"
+            "value": "Następnym razem otwierać „Ukryty” za pomocą Face ID lub kodu urządzenia?"
           }
         },
         "pt": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Abrir As minhas notas da próxima vez com Face ID ou o código do dispositivo?"
+            "value": "Abrir “Oculto” da próxima vez com Face ID ou o código do dispositivo?"
           }
         },
         "ro": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Deschideți data viitoare Notițele mele cu Face ID sau cu codul dispozitivului?"
+            "value": "Deschideți data viitoare „Ascuns” cu Face ID sau cu codul dispozitivului?"
           }
         },
         "sk": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Otvárať nabudúce Moje poznámky pomocou Face ID alebo kódu zariadenia?"
+            "value": "Otvárať nabudúce „Skryté“ pomocou Face ID alebo kódu zariadenia?"
           }
         },
         "sv": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Öppna Mina anteckningar med Face ID eller enhetens lösenkod nästa gång?"
+            "value": "Öppna “Dold” med Face ID eller enhetens lösenkod nästa gång?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Notlarım bir dahaki sefere Face ID veya cihaz parolasıyla açılsın mı?"
+            "value": "“Gizli” bir dahaki sefere Face ID veya cihaz parolasıyla açılsın mı?"
           }
         },
         "uk": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Наступного разу відкривати «Мої нотатки» за допомогою Face ID або коду пристрою?"
+            "value": "Наступного разу відкривати «Приховано» за допомогою Face ID або коду пристрою?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "下次使用面容 ID 或设备密码打开“我的笔记”？"
+            "value": "下次使用面容 ID 或设备密码打开“已隐藏”？"
           }
         }
       }

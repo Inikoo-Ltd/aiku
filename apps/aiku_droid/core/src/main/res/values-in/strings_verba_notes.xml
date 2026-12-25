@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Catatan saya</string>
     <string name="notes_home_hint">Pribadi, hanya Anda</string>
-    <string name="notes_intro">Catatan dan daftar periksa yang hanya bisa Anda baca. Semuanya dienkripsi di perangkat Anda, jadi tidak ada orang di tempat kerja yang bisa membukanya, bahkan teknisi.</string>
+    <string name="notes_intro">Folder terkunci untuk kata sandi dan rahasia lain. Catatannya dienkripsi di perangkat Anda, jadi tidak ada orang di kantor yang bisa membukanya, bahkan para insinyur.</string>
     <string name="notes_set_up">Siapkan</string>
     <string name="notes_confirm_title">Pastikan ini Anda</string>
     <string name="notes_password">Kata sandi aiku</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Frasa sandi</string>
     <string name="notes_mismatch">Keduanya tidak cocok.</string>
     <string name="notes_recovery_title">Kunci pemulihan Anda</string>
-    <string name="notes_recovery_hint">Jika lupa frasa sandi, kunci ini satu-satunya jalan kembali. Jika keduanya hilang, catatan Anda hilang untuk semua orang.</string>
+    <string name="notes_recovery_hint">Jika Anda lupa frasa sandi, kunci ini satu-satunya jalan kembali. Jika keduanya hilang, catatan tersembunyi Anda hilang bagi semua orang.</string>
     <string name="notes_saved_tick">Sudah saya simpan di tempat aman</string>
     <string name="notes_done">Selesai</string>
     <string name="notes_copy">Salin</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Catatan ini tidak bisa dibuka</string>
     <string name="notes_note_title">Judul</string>
     <string name="notes_note_text">Catatan</string>
-    <string name="notes_secret">Rahasia</string>
     <string name="notes_show">Tampilkan</string>
     <string name="notes_hide">Sembunyikan</string>
     <string name="notes_delete">Hapus</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Ganti frasa sandi</string>
     <string name="notes_reset">Atur ulang kunci catatan</string>
     <string name="notes_start_over">Mulai dari awal</string>
-    <string name="notes_start_over_body">Semua catatan dihapus permanen. Ketik DELETE untuk lanjut.</string>
+    <string name="notes_start_over_body">Semua catatan tersembunyi dihapus selamanya. Ketik DELETE untuk melanjutkan.</string>
     <string name="notes_key_changed">Kunci catatan Anda berubah. Jika bukan Anda yang melakukannya, beri tahu teknisi.</string>
     <string name="notes_update_app">Perbarui aplikasi ini untuk membuka catatan.</string>
     <string name="notes_reset_blocked">Ada catatan yang tidak bisa dibuka, jadi kunci tidak bisa diatur ulang.</string>
     <string name="notes_reset_intro">Untuk perangkat hilang atau frasa sandi yang mungkin diketahui orang lain. Masukkan frasa sandi atau kunci pemulihan, lalu pilih frasa sandi baru.</string>
     <string name="notes_sign_out_others">Keluarkan aplikasi saya yang lain</string>
     <string name="notes_sign_out_others_hint">Peramban web tetap masuk.</string>
-    <string name="notes_change_passwords">Ganti kata sandi yang Anda simpan di catatan, karena pencuri mungkin sudah membacanya.</string>
+    <string name="notes_change_passwords">Ganti semua kata sandi yang Anda simpan di catatan tersembunyi, karena pencuri mungkin sudah membacanya.</string>
     <string name="notes_changed_elsewhere">Catatan Anda berubah di perangkat lain. Coba lagi.</string>
     <string name="notes_no_connection">aiku tidak bisa dihubungi. Coba lagi.</string>
     <string name="notes_load_failed">Catatan tidak bisa dimuat</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Memuat…</string>
     <string name="notes_more">Opsi lain</string>
     <string name="notes_remove_line">Hapus baris</string>
-    <string name="notes_confirm_device">Buka kunci Catatan saya</string>
     <string name="notes_choose_new">Pilih frasa sandi baru</string>
     <string name="notes_did_myself">Saya sendiri yang melakukannya</string>
     <string name="notes_not_saved_stop">Tidak tersimpan.</string>
     <string name="notes_unsaved">Beberapa catatan belum tersimpan. Tunggu sampai tersimpan, atau salin yang Anda ketik, lalu coba lagi.</string>
     <string name="notes_change_if_known">Jika orang lain mungkin mengetahui frasa sandi Anda, gunakan “Atur ulang kunci catatan”.</string>
+    <string name="notes_hidden">Tersembunyi</string>
+    <string name="notes_hide_note">Sembunyikan</string>
+    <string name="notes_unhide">Tampilkan kembali</string>
+    <string name="notes_open_to_hide">Buka folder Tersembunyi untuk memasukkan catatan Anda.</string>
+    <string name="notes_hide_warning">Sampai sekarang aiku bisa membaca catatan ini. Jika berisi kata sandi, ganti kata sandi itu setelah menyembunyikan catatan.</string>
+    <string name="notes_unhide_warning">Catatan ini akan terbuka tanpa frasa sandi Anda, dan aiku akan bisa membacanya.</string>
+    <string name="notes_not_moved">Tidak berhasil. Coba lagi.</string>
 </resources>

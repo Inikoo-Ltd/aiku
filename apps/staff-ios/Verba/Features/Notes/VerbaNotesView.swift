@@ -2,6 +2,7 @@ import SwiftUI
 
 struct VerbaNotesView: View {
     @Environment(AppRouter.self) private var router
+    @Environment(AuthStore.self) private var authStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isSceneCaptured) private var isSceneCaptured
     private var store: VerbaNotesStore { VerbaNotesStore.shared }
@@ -24,22 +25,25 @@ struct VerbaNotesView: View {
             }
         }
         .verbaStatusBar(onDarkHeader: true)
-        .verbaReconnect { await store.refresh() }
-        .task(id: store.screen == .loading && !store.isBusy) {
-            if store.screen == .loading && !store.isBusy {
+        .verbaReconnect { await store.refreshAll() }
+        .task(id: needsFolder) {
+            if needsFolder {
                 Task { await store.load() }
             }
         }
-        .onAppear {
-            if store.isUnlocked {
-                Task { await store.refresh() }
-            }
+        .task(id: scenePhase == .active ? authStore.userID : nil) {
+            guard scenePhase == .active, let userID = authStore.userID else { return }
+            Task { await store.start(userID: userID) }
         }
-        .onDisappear { store.closeNote() }
-        .alert(L10n.text("Open My notes with Face ID or your device code next time?"), isPresented: Binding(get: { store.offersToKeep && scenePhase == .active }, set: { _ in })) {
+        .onDisappear { store.leave() }
+        .alert(L10n.text("Open the Hidden folder with Face ID or your device code next time?"), isPresented: Binding(get: { store.offersToKeep && scenePhase == .active }, set: { _ in })) {
             Button(L10n.text("Yes")) { store.keepOnDevice() }
             Button(L10n.text("Not now"), role: .cancel) { store.declineToKeep() }
         }
+    }
+
+    private var needsFolder: Bool {
+        store.isInHidden && store.screen == .loading && !store.isBusy
     }
 
     private var header: some View {
@@ -48,17 +52,19 @@ struct VerbaNotesView: View {
                 VerbaIconButton(systemName: "chevron.left", label: "Back") {
                     if store.openNote != nil {
                         store.closeNote()
+                    } else if store.isInHidden {
+                        Task { await store.leaveHidden() }
                     } else {
                         router.back()
                     }
                 }
-                Text(L10n.text("My notes"))
+                Text(L10n.text(store.isInHidden ? "Hidden" : "My notes"))
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(VerbaColor.sidebarStrong)
                     .accessibilityAddTraits(.isHeader)
             }
         } trailing: {
-            if store.isUnlocked, store.screen == .list {
+            if store.isInHidden, store.isUnlocked, store.screen == .list {
                 Menu {
                     Button(L10n.text("Lock now"), systemImage: "lock") { store.lock() }
                     Button(L10n.text("Change passphrase"), systemImage: "key") { store.changePassphraseFromMenu() }
@@ -77,19 +83,20 @@ struct VerbaNotesView: View {
 
     @ViewBuilder
     private var content: some View {
-        switch store.screen {
-        case .loading:
+        if let note = store.openNote {
+            VerbaNoteView(item: note)
+                .id(note.id)
+        } else if !store.isInHidden || store.screen == .list {
+            VerbaNotesList()
+                .id(store.isInHidden)
+        } else if store.screen == .loading {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .list:
-            if let note = store.openNote {
-                VerbaNoteView(item: note)
-                    .id(note.id)
-            } else {
-                VerbaNotesList()
-            }
-        default:
+        } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    if store.toHide != nil {
+                        VerbaNotesBody("Open the Hidden folder to put your note in it.")
+                    }
                     step
                     if let problem = store.problem {
                         Text(verbatim: problem)
@@ -114,8 +121,8 @@ struct VerbaNotesView: View {
         case .failed:
             VerbaPrimaryButton(title: "Try again") { Task { await store.cancelStep() } }
         case .intro:
-            VerbaNotesTitle("My notes")
-            VerbaNotesBody("Notes and checklists only you can read. They are encrypted on your device, so nobody at work can open them, not even the engineers.")
+            VerbaNotesTitle("Hidden")
+            VerbaNotesBody("A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.")
             VerbaPrimaryButton(title: "Set up") { Task { await store.setUp() } }
         case .keyGone:
             VerbaNotesBody("Your notes key changed. If you did not do this, tell the engineers.")
@@ -257,7 +264,7 @@ struct VerbaNotesLocked: View {
             VerbaNotesBody("Your notes key changed. If you did not do this, tell the engineers.")
         }
         if store.canUseDeviceUnlock, !usesSecret {
-            VerbaNotesTitle("My notes")
+            VerbaNotesTitle("Hidden")
             VerbaPrimaryButton(title: "Unlock", systemImage: "faceid") { Task { await store.unlockWithDevice() } }
             VerbaSecondaryButton(title: "Use the passphrase") { usesSecret = true }
         } else {
@@ -319,9 +326,9 @@ struct VerbaNotesRecovery: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 8))
         VerbaSecondaryButton(title: "Copy", systemImage: "doc.on.doc") { VerbaNotesClipboard.copy(store.recoveryKey) }
-        VerbaNotesBody("If you forget the passphrase, this key is the only way back. If you lose both, your notes are gone for everyone.")
+        VerbaNotesBody("If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.")
         if store.purpose == .reset {
-            VerbaNotesBody("Change any passwords you kept in your notes, because a thief may have read them.")
+            VerbaNotesBody("Change any passwords you kept in your hidden notes, because a thief may have read them.")
             Toggle(L10n.text("Sign out my other apps"), isOn: $signsOutOtherApps)
             VerbaNotesBody("Web browsers stay signed in.")
         }
@@ -341,7 +348,7 @@ struct VerbaNotesStartOver: View {
 
     var body: some View {
         VerbaNotesTitle("Start over")
-        VerbaNotesBody("Every note is deleted for good. Type DELETE to go on.")
+        VerbaNotesBody("Every hidden note is deleted for good. Type DELETE to go on.")
         TextField(text: $typed, prompt: Text(verbatim: "DELETE")) { Text(verbatim: "DELETE") }
             .textInputAutocapitalization(.characters)
             .autocorrectionDisabled()

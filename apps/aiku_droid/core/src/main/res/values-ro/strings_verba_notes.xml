@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Notițele mele</string>
     <string name="notes_home_hint">Private, doar ale tale</string>
-    <string name="notes_intro">Notițe și liste pe care doar tu le poți citi. Sunt criptate pe dispozitivul tău, deci nimeni de la serviciu nu le poate deschide, nici măcar inginerii.</string>
+    <string name="notes_intro">Un dosar blocat pentru parole și alte secrete. Notele din el sunt criptate pe dispozitivul dumneavoastră, așa că nimeni de la serviciu nu le poate deschide, nici măcar inginerii.</string>
     <string name="notes_set_up">Configurează</string>
     <string name="notes_confirm_title">Confirmă că ești tu</string>
     <string name="notes_password">Parola aiku</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Frază de acces</string>
     <string name="notes_mismatch">Cele două nu se potrivesc.</string>
     <string name="notes_recovery_title">Cheia ta de recuperare</string>
-    <string name="notes_recovery_hint">Dacă uiți fraza de acces, această cheie este singura cale de întoarcere. Dacă le pierzi pe amândouă, notițele dispar pentru toată lumea.</string>
+    <string name="notes_recovery_hint">Dacă uitați fraza de acces, această cheie este singura cale de întoarcere. Dacă le pierdeți pe amândouă, notele ascunse sunt pierdute pentru toată lumea.</string>
     <string name="notes_saved_tick">Am salvat-o într-un loc sigur</string>
     <string name="notes_done">Gata</string>
     <string name="notes_copy">Copiază</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Această notiță nu poate fi deschisă</string>
     <string name="notes_note_title">Titlu</string>
     <string name="notes_note_text">Notiță</string>
-    <string name="notes_secret">Secretă</string>
     <string name="notes_show">Arată</string>
     <string name="notes_hide">Ascunde</string>
     <string name="notes_delete">Șterge</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Schimbă fraza de acces</string>
     <string name="notes_reset">Resetează cheia notițelor</string>
     <string name="notes_start_over">Ia-o de la început</string>
-    <string name="notes_start_over_body">Toate notițele se șterg definitiv. Scrie DELETE ca să continui.</string>
+    <string name="notes_start_over_body">Toate notele ascunse sunt șterse definitiv. Scrieți DELETE pentru a continua.</string>
     <string name="notes_key_changed">Cheia notițelor tale s-a schimbat. Dacă nu ai făcut tu asta, anunță inginerii.</string>
     <string name="notes_update_app">Actualizează aplicația ca să îți deschizi notițele.</string>
     <string name="notes_reset_blocked">O notiță nu poate fi deschisă, așa că cheia nu poate fi resetată.</string>
     <string name="notes_reset_intro">Pentru un dispozitiv pierdut sau o frază de acces pe care altcineva o poate ști. Introdu fraza de acces sau cheia de recuperare, apoi alege o frază nouă.</string>
     <string name="notes_sign_out_others">Deconectează celelalte aplicații ale mele</string>
     <string name="notes_sign_out_others_hint">Browserele web rămân conectate.</string>
-    <string name="notes_change_passwords">Schimbă parolele pe care le păstrai în notițe, pentru că un hoț le-ar fi putut citi.</string>
+    <string name="notes_change_passwords">Schimbați toate parolele pe care le păstrați în notele ascunse, deoarece un hoț le-ar fi putut citi.</string>
     <string name="notes_changed_elsewhere">Notițele tale s-au schimbat pe alt dispozitiv. Încearcă din nou.</string>
     <string name="notes_no_connection">aiku nu poate fi contactat. Încearcă din nou.</string>
     <string name="notes_load_failed">Notițele nu au putut fi încărcate</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Se încarcă…</string>
     <string name="notes_more">Mai multe opțiuni</string>
     <string name="notes_remove_line">Elimină rândul</string>
-    <string name="notes_confirm_device">Deblochează Notițele mele</string>
     <string name="notes_choose_new">Alege o nouă frază de acces</string>
     <string name="notes_did_myself">Eu am făcut asta</string>
     <string name="notes_not_saved_stop">Nesalvat.</string>
     <string name="notes_unsaved">Unele notițe nu sunt încă salvate. Așteptați să se salveze sau copiați ce ați scris, apoi încercați din nou.</string>
     <string name="notes_change_if_known">Dacă altcineva ar putea cunoaște fraza de acces, folosiți în schimb „Resetează cheia notițelor”.</string>
+    <string name="notes_hidden">Ascuns</string>
+    <string name="notes_hide_note">Ascunde</string>
+    <string name="notes_unhide">Reafișați</string>
+    <string name="notes_open_to_hide">Deschideți dosarul Ascuns pentru a pune nota în el.</string>
+    <string name="notes_hide_warning">Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota.</string>
+    <string name="notes_unhide_warning">Această notă se va deschide fără fraza de acces, iar aiku o va putea citi.</string>
+    <string name="notes_not_moved">Nu a funcționat. Încercați din nou.</string>
 </resources>

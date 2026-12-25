@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Manas piezīmes</string>
     <string name="notes_home_hint">Privātas, tikai jūsu</string>
-    <string name="notes_intro">Piezīmes un saraksti, kurus varat lasīt tikai jūs. Tie tiek šifrēti jūsu ierīcē, tāpēc darbā neviens tos nevar atvērt, pat ne inženieri.</string>
+    <string name="notes_intro">Slēgta mape parolēm un citiem noslēpumiem. Tās piezīmes tiek šifrētas jūsu ierīcē, tāpēc neviens darbā tās nevar atvērt, pat izstrādātāji ne.</string>
     <string name="notes_set_up">Iestatīt</string>
     <string name="notes_confirm_title">Apstipriniet, ka tas esat jūs</string>
     <string name="notes_password">aiku parole</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Paroles frāze</string>
     <string name="notes_mismatch">Abi ieraksti nesakrīt.</string>
     <string name="notes_recovery_title">Jūsu atkopšanas atslēga</string>
-    <string name="notes_recovery_hint">Ja aizmirstat frāzi, šī atslēga ir vienīgais ceļš atpakaļ. Ja pazaudējat abas, piezīmes ir zudušas visiem.</string>
+    <string name="notes_recovery_hint">Ja aizmirsīsiet paroles frāzi, šī atslēga ir vienīgais ceļš atpakaļ. Ja pazaudēsiet abas, paslēptās piezīmes būs zudušas visiem.</string>
     <string name="notes_saved_tick">Esmu to saglabājis drošā vietā</string>
     <string name="notes_done">Gatavs</string>
     <string name="notes_copy">Kopēt</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Šo piezīmi nevar atvērt</string>
     <string name="notes_note_title">Virsraksts</string>
     <string name="notes_note_text">Piezīme</string>
-    <string name="notes_secret">Slepena</string>
     <string name="notes_show">Rādīt</string>
     <string name="notes_hide">Slēpt</string>
     <string name="notes_delete">Dzēst</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Mainīt paroles frāzi</string>
     <string name="notes_reset">Atiestatīt piezīmju atslēgu</string>
     <string name="notes_start_over">Sākt no jauna</string>
-    <string name="notes_start_over_body">Visas piezīmes tiek neatgriezeniski dzēstas. Lai turpinātu, ierakstiet DELETE.</string>
+    <string name="notes_start_over_body">Visas paslēptās piezīmes tiek neatgriezeniski dzēstas. Lai turpinātu, ierakstiet DELETE.</string>
     <string name="notes_key_changed">Jūsu piezīmju atslēga ir mainīta. Ja to nedarījāt jūs, pasakiet inženieriem.</string>
     <string name="notes_update_app">Atjauniniet lietotni, lai atvērtu piezīmes.</string>
     <string name="notes_reset_blocked">Vienu piezīmi nevar atvērt, tāpēc atslēgu nevar atiestatīt.</string>
     <string name="notes_reset_intro">Pazaudētai ierīcei vai frāzei, ko varētu zināt kāds cits. Ievadiet paroles frāzi vai atkopšanas atslēgu un izvēlieties jaunu frāzi.</string>
     <string name="notes_sign_out_others">Izrakstīt manas pārējās lietotnes</string>
     <string name="notes_sign_out_others_hint">Tīmekļa pārlūki paliek pierakstīti.</string>
-    <string name="notes_change_passwords">Nomainiet piezīmēs glabātās paroles, jo zaglis tās varēja izlasīt.</string>
+    <string name="notes_change_passwords">Nomainiet visas paroles, ko glabājāt paslēptajās piezīmēs, jo zaglis tās varēja izlasīt.</string>
     <string name="notes_changed_elsewhere">Jūsu piezīmes ir mainītas citā ierīcē. Mēģiniet vēlreiz.</string>
     <string name="notes_no_connection">aiku nav sasniedzams. Mēģiniet vēlreiz.</string>
     <string name="notes_load_failed">Piezīmes neizdevās ielādēt</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Ielādē…</string>
     <string name="notes_more">Vairāk iespēju</string>
     <string name="notes_remove_line">Noņemt rindu</string>
-    <string name="notes_confirm_device">Atbloķēt Manas piezīmes</string>
     <string name="notes_choose_new">Izvēlieties jaunu paroles frāzi</string>
     <string name="notes_did_myself">To izdarīju es</string>
     <string name="notes_not_saved_stop">Nav saglabāts.</string>
     <string name="notes_unsaved">Dažas piezīmes vēl nav saglabātas. Ļaujiet tām saglabāties vai nokopējiet ierakstīto un mēģiniet vēlreiz.</string>
     <string name="notes_change_if_known">Ja jūsu paroles frāzi varētu zināt kāds cits, izmantojiet “Atiestatīt piezīmju atslēgu”.</string>
+    <string name="notes_hidden">Paslēpts</string>
+    <string name="notes_hide_note">Paslēpt</string>
+    <string name="notes_unhide">Rādīt</string>
+    <string name="notes_open_to_hide">Atveriet mapi “Paslēpts”, lai ieliktu tajā savu piezīmi.</string>
+    <string name="notes_hide_warning">Līdz šim aiku varēja lasīt šo piezīmi. Ja tajā ir parole, nomainiet to pēc piezīmes paslēpšanas.</string>
+    <string name="notes_unhide_warning">Šī piezīme atvērsies bez jūsu paroles frāzes, un aiku varēs to lasīt.</string>
+    <string name="notes_not_moved">Neizdevās. Mēģiniet vēlreiz.</string>
 </resources>

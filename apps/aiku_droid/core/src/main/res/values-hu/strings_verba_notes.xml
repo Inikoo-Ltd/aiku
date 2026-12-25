@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Saját jegyzeteim</string>
     <string name="notes_home_hint">Privát, csak a tiéd</string>
-    <string name="notes_intro">Jegyzetek és listák, amelyeket csak te olvashatsz. A készülékeden titkosítjuk őket, így a munkahelyen senki sem nyithatja meg, még a fejlesztők sem.</string>
+    <string name="notes_intro">Zárolt mappa jelszavaknak és más titkoknak. A benne lévő jegyzetek az eszközén titkosítódnak, így a munkahelyen senki sem nyithatja meg őket, még a fejlesztők sem.</string>
     <string name="notes_set_up">Beállítás</string>
     <string name="notes_confirm_title">Igazold, hogy te vagy</string>
     <string name="notes_password">aiku jelszó</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Jelmondat</string>
     <string name="notes_mismatch">A kettő nem egyezik.</string>
     <string name="notes_recovery_title">A helyreállítási kulcsod</string>
-    <string name="notes_recovery_hint">Ha elfelejted a jelmondatot, ez a kulcs az egyetlen visszaút. Ha mindkettőt elveszíted, a jegyzeteid mindenki számára elvesznek.</string>
+    <string name="notes_recovery_hint">Ha elfelejti a jelmondatot, ez a kulcs az egyetlen visszaút. Ha mindkettőt elveszíti, a rejtett jegyzetei mindenki számára elvesznek.</string>
     <string name="notes_saved_tick">Biztonságos helyre mentettem</string>
     <string name="notes_done">Kész</string>
     <string name="notes_copy">Másolás</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Ez a jegyzet nem nyitható meg</string>
     <string name="notes_note_title">Cím</string>
     <string name="notes_note_text">Jegyzet</string>
-    <string name="notes_secret">Titkos</string>
     <string name="notes_show">Megjelenítés</string>
     <string name="notes_hide">Elrejtés</string>
     <string name="notes_delete">Törlés</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Jelmondat módosítása</string>
     <string name="notes_reset">Jegyzetkulcs visszaállítása</string>
     <string name="notes_start_over">Újrakezdés</string>
-    <string name="notes_start_over_body">Minden jegyzet végleg törlődik. A folytatáshoz írd be: DELETE.</string>
+    <string name="notes_start_over_body">Minden rejtett jegyzet végleg törlődik. A folytatáshoz írja be: DELETE.</string>
     <string name="notes_key_changed">A jegyzeteid kulcsa megváltozott. Ha nem te tetted, szólj a fejlesztőknek.</string>
     <string name="notes_update_app">Frissítsd az alkalmazást a jegyzetek megnyitásához.</string>
     <string name="notes_reset_blocked">Egy jegyzet nem nyitható meg, ezért a kulcs nem állítható vissza.</string>
     <string name="notes_reset_intro">Elveszett eszköz vagy más által is ismert jelmondat esetére. Add meg a jelmondatot vagy a helyreállítási kulcsot, majd válassz új jelmondatot.</string>
     <string name="notes_sign_out_others">A többi alkalmazásom kijelentkeztetése</string>
     <string name="notes_sign_out_others_hint">A webböngészők bejelentkezve maradnak.</string>
-    <string name="notes_change_passwords">Cseréld le a jegyzeteidben tárolt jelszavakat, mert egy tolvaj elolvashatta őket.</string>
+    <string name="notes_change_passwords">Módosítsa a rejtett jegyzeteiben tárolt jelszavakat, mert egy tolvaj elolvashatta őket.</string>
     <string name="notes_changed_elsewhere">A jegyzeteid egy másik eszközön megváltoztak. Próbáld újra.</string>
     <string name="notes_no_connection">Az aiku nem érhető el. Próbáld újra.</string>
     <string name="notes_load_failed">A jegyzetek betöltése nem sikerült</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Betöltés…</string>
     <string name="notes_more">További lehetőségek</string>
     <string name="notes_remove_line">Sor eltávolítása</string>
-    <string name="notes_confirm_device">Saját jegyzeteim feloldása</string>
     <string name="notes_choose_new">Válassz új jelmondatot</string>
     <string name="notes_did_myself">Én csináltam</string>
     <string name="notes_not_saved_stop">Nincs mentve.</string>
     <string name="notes_unsaved">Néhány jegyzet még nincs mentve. Várja meg a mentést, vagy másolja ki a beírt szöveget, majd próbálja újra.</string>
     <string name="notes_change_if_known">Ha más is ismerheti a jelmondatát, inkább „Jegyzetkulcs visszaállítása” lehetőséget használja.</string>
+    <string name="notes_hidden">Rejtett</string>
+    <string name="notes_hide_note">Elrejt</string>
+    <string name="notes_unhide">Megjelenít</string>
+    <string name="notes_open_to_hide">Nyissa meg a Rejtett mappát, hogy a jegyzete bekerüljön.</string>
+    <string name="notes_hide_warning">Az aiku eddig el tudta olvasni ezt a jegyzetet. Ha jelszó van benne, a jegyzet elrejtése után változtassa meg.</string>
+    <string name="notes_unhide_warning">Ez a jegyzet a jelmondata nélkül is megnyílik majd, és az aiku el tudja olvasni.</string>
+    <string name="notes_not_moved">Nem sikerült. Próbáld újra.</string>
 </resources>

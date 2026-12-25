@@ -82,16 +82,17 @@ Under `/vx/notes` (web, `grp.chat.staff.notes.*`) and `mobile/verba/notes` (apps
 
 ## Where the key may be
 - **Web:** `/vx/notes/open` is its own document with a strict CSP and no third-party script, opened with a full page load. The key is a non-extractable CryptoKey in memory. A CSP belongs to the document, so never turn it into an Inertia page.
-- **Desktop:** only in Rust. The web view asks Rust to unlock, seal and open; it never gets the data key. My notes is its own window that never shows a chat message and loads no remote script, and the Rust commands refuse every other window: a script in a chat message must not reach them.
+- **Desktop:** only in Rust. The web view asks Rust to unlock, seal and open; it never gets the data key. My notes shows inside the main window, but as its own child web view laid over the page: it never shows a chat message and loads no remote script, and the Rust commands refuse every other web view, the main one included. They check the name, the page and that the view sits in the main window: the main page may open windows with any name, so the name alone proves nothing. Hiding the window locks the folder, however it is hidden, and Quit saves first and asks when something is not saved. A script in a chat message must not reach them, so never draw My notes as a page of the main web view.
 - **Android:** wrapped by its own Keystore key that needs biometrics or the device PIN. The screen has FLAG_SECURE.
 - **iPhone:** its own Keychain item, this device only, that needs Face ID, Touch ID or the device code.
 
-## Not in every app yet (24 Dec 2026, INI-788)
-Normal notes and the Hidden folder are on the web first. Verba Desktop, Android and iPhone still have the older design, where all of My notes is locked. **Do not release those three until they follow this file.** On Desktop, My notes also moves into the main window.
+## Before the first release of the three apps (24 Dec 2026, INI-788)
+Verba Desktop, Android and iPhone follow this file in the code; no released version has My notes yet. Still to check first: Face ID or the device code on a real iPhone (the simulator opens without asking), and My notes inside the main window on Windows.
 
 ## Known limits (24 Dec 2026, INI-788)
 - **Web:** the CSP covers only the notes page. A bad script on another aiku page in the same browser could open notes there; only a separate address for notes would stop that. A hacked aiku server could change the page itself. The phone and Desktop apps are the safer place for passwords.
 - **A hacked server** can delete notes or bring back an old version, but not read them.
+- **Desktop:** a bad script on Verba's main page could cover My notes with a copy of the unlock form and so catch the passphrase. Rust cannot see that; only asking for the passphrase in a window of its own would make it harder.
 - **Desktop:** when the computer goes to sleep the last second of typing can be lost. On Linux the clipboard cannot be marked as sensitive, and clearing it is not certain.
 - **Android 8 and 8.1** ask for the passphrase every time; Android 9 and 10 unlock with biometrics only, not with the PIN. On Android 11 and later a newly added fingerprint also opens the notes.
 - **Android keyboards** are asked not to learn from any note, and not to suggest in secret ones. A keyboard may ignore that.

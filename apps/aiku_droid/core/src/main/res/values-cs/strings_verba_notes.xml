@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Moje poznámky</string>
     <string name="notes_home_hint">Soukromé, jen vaše</string>
-    <string name="notes_intro">Poznámky a seznamy, které můžete číst jen vy. Šifrují se ve vašem zařízení, takže je v práci nikdo neotevře, ani vývojáři.</string>
+    <string name="notes_intro">Zamčená složka pro hesla a další tajnosti. Poznámky v ní se šifrují ve vašem zařízení, takže je v práci nikdo neotevře, ani vývojáři.</string>
     <string name="notes_set_up">Nastavit</string>
     <string name="notes_confirm_title">Potvrďte, že jste to vy</string>
     <string name="notes_password">Heslo do aiku</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Heslová fráze</string>
     <string name="notes_mismatch">Ty dvě se neshodují.</string>
     <string name="notes_recovery_title">Váš obnovovací klíč</string>
-    <string name="notes_recovery_hint">Pokud frázi zapomenete, tento klíč je jediná cesta zpět. Ztratíte-li obojí, poznámky jsou pro všechny pryč.</string>
+    <string name="notes_recovery_hint">Pokud přístupovou frázi zapomenete, tento klíč je jediná cesta zpět. Ztratíte-li obojí, skryté poznámky jsou pro všechny ztracené.</string>
     <string name="notes_saved_tick">Uložil jsem ho na bezpečné místo</string>
     <string name="notes_done">Hotovo</string>
     <string name="notes_copy">Kopírovat</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Tuto poznámku nelze otevřít</string>
     <string name="notes_note_title">Název</string>
     <string name="notes_note_text">Poznámka</string>
-    <string name="notes_secret">Tajná</string>
     <string name="notes_show">Zobrazit</string>
     <string name="notes_hide">Skrýt</string>
     <string name="notes_delete">Smazat</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Změnit heslovou frázi</string>
     <string name="notes_reset">Obnovit klíč poznámek</string>
     <string name="notes_start_over">Začít znovu</string>
-    <string name="notes_start_over_body">Všechny poznámky se nenávratně smažou. Pro pokračování napište DELETE.</string>
+    <string name="notes_start_over_body">Všechny skryté poznámky se navždy smažou. Pro pokračování napište DELETE.</string>
     <string name="notes_key_changed">Klíč vašich poznámek se změnil. Pokud jste to neudělali vy, řekněte to vývojářům.</string>
     <string name="notes_update_app">Aktualizujte aplikaci, abyste otevřeli poznámky.</string>
     <string name="notes_reset_blocked">Jednu poznámku nelze otevřít, proto klíč nelze obnovit.</string>
     <string name="notes_reset_intro">Pro ztracené zařízení nebo frázi, kterou může znát někdo jiný. Zadejte heslovou frázi nebo obnovovací klíč a pak zvolte novou frázi.</string>
     <string name="notes_sign_out_others">Odhlásit mé ostatní aplikace</string>
     <string name="notes_sign_out_others_hint">Webové prohlížeče zůstanou přihlášené.</string>
-    <string name="notes_change_passwords">Změňte hesla, která jste měli v poznámkách, protože je mohl přečíst zloděj.</string>
+    <string name="notes_change_passwords">Změňte všechna hesla, která jste měli ve skrytých poznámkách, protože je zloděj mohl přečíst.</string>
     <string name="notes_changed_elsewhere">Vaše poznámky se změnily na jiném zařízení. Zkuste to znovu.</string>
     <string name="notes_no_connection">aiku není dostupné. Zkuste to znovu.</string>
     <string name="notes_load_failed">Poznámky se nepodařilo načíst</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Načítání…</string>
     <string name="notes_more">Další možnosti</string>
     <string name="notes_remove_line">Odebrat řádek</string>
-    <string name="notes_confirm_device">Odemknout Moje poznámky</string>
     <string name="notes_choose_new">Zvolte novou heslovou frázi</string>
     <string name="notes_did_myself">Udělal jsem to já</string>
     <string name="notes_not_saved_stop">Neuloženo.</string>
     <string name="notes_unsaved">Některé poznámky ještě nejsou uložené. Počkejte na uložení nebo zkopírujte, co jste napsali, a zkuste to znovu.</string>
     <string name="notes_change_if_known">Pokud vaši přístupovou frázi může znát někdo jiný, použijte raději „Obnovit klíč poznámek“.</string>
+    <string name="notes_hidden">Skrytý</string>
+    <string name="notes_hide_note">Skrýt</string>
+    <string name="notes_unhide">Zobrazit</string>
+    <string name="notes_open_to_hide">Otevřete složku Skrytý a poznámka se do ní vloží.</string>
+    <string name="notes_hide_warning">Až dosud mohlo aiku tuto poznámku číst. Pokud obsahuje heslo, po skrytí poznámky ho změňte.</string>
+    <string name="notes_unhide_warning">Tato poznámka se bude otevírat bez přístupové fráze a aiku ji bude moci číst.</string>
+    <string name="notes_not_moved">Nepovedlo se. Zkuste to znovu.</string>
 </resources>

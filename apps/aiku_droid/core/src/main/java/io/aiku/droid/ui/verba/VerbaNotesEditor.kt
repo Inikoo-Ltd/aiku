@@ -13,8 +13,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +47,6 @@ import io.aiku.droid.data.notes.NotesResult
 import io.aiku.droid.data.notes.OpenNote
 import io.aiku.droid.data.notes.SaveState
 import io.aiku.droid.data.notes.edited
-import io.aiku.droid.data.notes.isSecretNote
 import io.aiku.droid.data.notes.noteText
 import io.aiku.droid.data.notes.noteTitle
 import io.aiku.droid.ui.components.AikuButton
@@ -64,13 +61,14 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val note = open.note
-    val isSecret = note.isSecretNote
-    var isShown by remember { mutableStateOf(!isSecret || note.noteText.isEmpty()) }
+    val isHidden = open.isHidden
+    var isMoving by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val offline = stringResource(R.string.notes_no_connection)
+    val stillSaving = stringResource(R.string.notes_not_saved)
 
-    NotesPage(title = stringResource(R.string.notes_title), onBack = notes::closeNote) {
+    NotesPage(title = stringResource(if (isHidden) R.string.notes_hidden else R.string.notes_title), onBack = notes::closeNote) {
         val status = when (open.save) {
             SaveState.SAVING -> stringResource(R.string.notes_saving)
             SaveState.SAVED -> stringResource(R.string.notes_saved)
@@ -92,7 +90,7 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        PrivateInput(isPrivate = isSecret) {
+        PrivateInput(isPrivate = isHidden) {
             NoteField(
                 value = note.noteTitle,
                 onValueChange = { title -> notes.edit { it.edited(title = title.replace("\n", " ")) } },
@@ -100,35 +98,35 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
                 style = TextStyle(fontFamily = Inter, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = colors.text),
             )
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            Text(text = stringResource(R.string.notes_secret), fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f))
-            Switch(
-                checked = isSecret,
-                onCheckedChange = { secret ->
-                    isShown = true
-                    notes.edit { it.edited(secret = secret) }
-                },
-                colors = SwitchDefaults.colors(checkedTrackColor = colors.primary, checkedThumbColor = colors.onPrimary),
-            )
-        }
-        if (isSecret) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            if (isHidden) {
+                AikuButton(text = stringResource(R.string.notes_copy), onClick = { clipboard.copy(note.noteText) }, style = ButtonStyle.Outline, modifier = Modifier.weight(1f))
+            }
+            if (open.isStored) {
                 AikuButton(
-                    text = stringResource(if (isShown) R.string.notes_hide else R.string.notes_show),
-                    onClick = { isShown = !isShown },
+                    text = stringResource(if (isHidden) R.string.notes_unhide else R.string.notes_hide_note),
+                    onClick = { isMoving = true },
                     style = ButtonStyle.Outline,
                     modifier = Modifier.weight(1f),
                 )
-                AikuButton(text = stringResource(R.string.notes_copy), onClick = { clipboard.copy(note.noteText) }, style = ButtonStyle.Outline, modifier = Modifier.weight(1f))
             }
         }
-        if (!isSecret || isShown) {
-            PrivateInput(isPrivate = isSecret) { NoteBody(notes = notes, text = note.noteText) }
-        } else {
-            Text(text = "••••••••", fontSize = 20.sp, color = colors.textTertiary)
-        }
+        PrivateInput(isPrivate = isHidden) { NoteBody(notes = notes, text = note.noteText) }
         problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
         AikuButton(text = stringResource(R.string.notes_delete), onClick = { isDeleting = true }, style = ButtonStyle.Danger, modifier = Modifier.fillMaxWidth())
+    }
+    if (isMoving) {
+        val action = stringResource(if (isHidden) R.string.notes_unhide else R.string.notes_hide_note)
+        ConfirmDialog(
+            title = action,
+            body = stringResource(if (isHidden) R.string.notes_unhide_warning else R.string.notes_hide_warning),
+            confirmLabel = action,
+            onConfirm = {
+                isMoving = false
+                notes.askMove(open.id, toHidden = !isHidden)
+            },
+            onDismiss = { isMoving = false },
+        )
     }
     if (isDeleting) {
         ConfirmDialog(
@@ -140,6 +138,7 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
                 scope.launch {
                     problem = when (val result = notes.delete(open.id)) {
                         NotesResult.Offline -> offline
+                        NotesResult.StillSaving -> stillSaving
                         is NotesResult.Refused -> result.message
                         else -> null
                     }

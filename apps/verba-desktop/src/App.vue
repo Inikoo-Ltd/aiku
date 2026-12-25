@@ -6,6 +6,7 @@ import CallsView from "./components/CallsView.vue"
 import PersonHoverCard from "./components/PersonHoverCard.vue"
 import CallWindow from "./components/CallWindow.vue"
 import HomeView from "./components/HomeView.vue"
+import NotesView from "./components/NotesView.vue"
 import SettingsView from "./components/SettingsView.vue"
 import SlackSearchView from "./components/SlackSearchView.vue"
 import StatusDialog from "./components/StatusDialog.vue"
@@ -180,7 +181,8 @@ onBeforeUnmount(() => {
             <SlackSearchView v-else-if="verba.section === 'search'" />
             <CallsView v-else-if="verba.section === 'calls'" />
             <SettingsView v-else-if="verba.section === 'settings'" />
-            <OnlinePanel v-if="onlinePanel.isOpen" :floating="isNarrowWindow" />
+            <NotesView v-else-if="verba.section === 'notes'" />
+            <OnlinePanel v-if="onlinePanel.isOpen && !(isNarrowWindow && verba.section === 'notes')" :floating="isNarrowWindow" />
             <CallWindow v-if="calls.active || calls.incoming" />
             <CallBar />
             <StartedCalls />

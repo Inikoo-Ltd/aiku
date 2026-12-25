@@ -1,14 +1,12 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "notes",
-  "description": "What the My notes window may do",
-  "windows": ["notes"],
+  "description": "What the My notes view in the main window may do",
+  "webviews": ["notes"],
   "permissions": [
     "core:app:allow-version",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
-    "core:window:allow-destroy",
-    "core:window:allow-hide",
     {
       "identifier": "http:default",
       "allow": [

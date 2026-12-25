@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Mina anteckningar</string>
     <string name="notes_home_hint">Privata, bara dina</string>
-    <string name="notes_intro">Anteckningar och checklistor som bara du kan läsa. De krypteras på din enhet, så ingen på jobbet kan öppna dem, inte ens utvecklarna.</string>
+    <string name="notes_intro">En låst mapp för lösenord och andra hemligheter. Anteckningarna i den krypteras på din enhet, så ingen på jobbet kan öppna dem, inte ens utvecklarna.</string>
     <string name="notes_set_up">Konfigurera</string>
     <string name="notes_confirm_title">Bekräfta att det är du</string>
     <string name="notes_password">aiku-lösenord</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Lösenfras</string>
     <string name="notes_mismatch">De två stämmer inte överens.</string>
     <string name="notes_recovery_title">Din återställningsnyckel</string>
-    <string name="notes_recovery_hint">Om du glömmer lösenfrasen är den här nyckeln enda vägen tillbaka. Förlorar du båda är anteckningarna borta för alla.</string>
+    <string name="notes_recovery_hint">Om du glömmer lösenfrasen är den här nyckeln den enda vägen tillbaka. Förlorar du båda är dina dolda anteckningar borta för alla.</string>
     <string name="notes_saved_tick">Jag har sparat den på ett säkert ställe</string>
     <string name="notes_done">Klar</string>
     <string name="notes_copy">Kopiera</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Den här anteckningen kan inte öppnas</string>
     <string name="notes_note_title">Rubrik</string>
     <string name="notes_note_text">Anteckning</string>
-    <string name="notes_secret">Hemlig</string>
     <string name="notes_show">Visa</string>
     <string name="notes_hide">Dölj</string>
     <string name="notes_delete">Ta bort</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Byt lösenfras</string>
     <string name="notes_reset">Återställ nyckeln för anteckningar</string>
     <string name="notes_start_over">Börja om</string>
-    <string name="notes_start_over_body">Alla anteckningar tas bort för gott. Skriv DELETE för att fortsätta.</string>
+    <string name="notes_start_over_body">Alla dolda anteckningar tas bort för gott. Skriv DELETE för att fortsätta.</string>
     <string name="notes_key_changed">Nyckeln till dina anteckningar har ändrats. Om det inte var du, säg till utvecklarna.</string>
     <string name="notes_update_app">Uppdatera appen för att öppna dina anteckningar.</string>
     <string name="notes_reset_blocked">En anteckning kan inte öppnas, så nyckeln kan inte återställas.</string>
     <string name="notes_reset_intro">För en borttappad enhet eller en lösenfras som någon annan kan känna till. Ange lösenfrasen eller återställningsnyckeln och välj sedan en ny lösenfras.</string>
     <string name="notes_sign_out_others">Logga ut mina andra appar</string>
     <string name="notes_sign_out_others_hint">Webbläsare förblir inloggade.</string>
-    <string name="notes_change_passwords">Byt lösenord som du hade i dina anteckningar, eftersom en tjuv kan ha läst dem.</string>
+    <string name="notes_change_passwords">Byt alla lösenord som du hade i dina dolda anteckningar, för en tjuv kan ha läst dem.</string>
     <string name="notes_changed_elsewhere">Dina anteckningar har ändrats på en annan enhet. Försök igen.</string>
     <string name="notes_no_connection">aiku går inte att nå. Försök igen.</string>
     <string name="notes_load_failed">Anteckningarna kunde inte läsas in</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Läser in…</string>
     <string name="notes_more">Fler alternativ</string>
     <string name="notes_remove_line">Ta bort raden</string>
-    <string name="notes_confirm_device">Lås upp Mina anteckningar</string>
     <string name="notes_choose_new">Välj en ny lösenfras</string>
     <string name="notes_did_myself">Det var jag själv</string>
     <string name="notes_not_saved_stop">Inte sparat.</string>
     <string name="notes_unsaved">Vissa anteckningar har inte sparats än. Låt dem sparas, eller kopiera det du skrev, och försök igen.</string>
     <string name="notes_change_if_known">Om någon annan kan känna till din lösenfras, använd i stället ”Återställ nyckeln för anteckningar”.</string>
+    <string name="notes_hidden">Dold</string>
+    <string name="notes_hide_note">Dölja</string>
+    <string name="notes_unhide">Visa igen</string>
+    <string name="notes_open_to_hide">Öppna mappen Dold för att lägga din anteckning i den.</string>
+    <string name="notes_hide_warning">Hittills har aiku kunnat läsa den här anteckningen. Om den innehåller ett lösenord, byt det när du har dolt anteckningen.</string>
+    <string name="notes_unhide_warning">Den här anteckningen öppnas utan din lösenfras, och aiku kommer att kunna läsa den.</string>
+    <string name="notes_not_moved">Det gick inte. Försök igen.</string>
 </resources>

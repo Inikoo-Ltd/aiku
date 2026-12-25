@@ -37,13 +37,15 @@ data class NotesKeyInfo(
     val key: LockedKey? = null,
 )
 
-data class NoteItem(val id: String, val note: JsonObject?, val updatedAt: String?)
+data class NoteItem(val id: String, val note: JsonObject?, val updatedAt: String?, val isHidden: Boolean)
 
 enum class SaveState { NONE, SAVING, SAVED, FAILED, REFUSED }
 
 data class OpenNote(
     val id: String,
     val note: JsonObject,
+    val isHidden: Boolean,
+    val isStored: Boolean,
     val save: SaveState = SaveState.NONE,
     val isConflict: Boolean = false,
     val refusal: String? = null,
@@ -56,10 +58,17 @@ data class NotesState(
     val isKeyChanged: Boolean = false,
     val canUseDevice: Boolean = false,
     val canOfferToKeep: Boolean = false,
+    val isInHidden: Boolean = false,
+    val isListFailed: Boolean = false,
+    val toHide: String? = null,
+    val moved: NotesResult? = null,
     val items: List<NoteItem>? = null,
+    val hiddenItems: List<NoteItem>? = null,
     val open: OpenNote? = null,
     val generation: Int = 0,
-)
+) {
+    val shownItems: List<NoteItem>? get() = if (isInHidden) hiddenItems else items
+}
 
 sealed interface NotesResult {
     data object Done : NotesResult
@@ -69,21 +78,47 @@ sealed interface NotesResult {
     data object Unreadable : NotesResult
     data object Unsupported : NotesResult
     data object Unsaved : NotesResult
+    data object StillSaving : NotesResult
+    data object NotMoved : NotesResult
+    data object MovedElsewhere : NotesResult
     data class Refused(val message: String) : NotesResult
 }
 
-private class Draft(val id: String, val keyId: String, var base: Int) {
+private class Place(val isHidden: Boolean) {
+    val stored = LinkedHashMap<String, StoredNote>()
+    val opened = HashMap<String, JsonObject?>()
+    var isLoaded = false
+
+    fun put(note: StoredNote, readable: JsonObject?) {
+        stored[note.id] = note
+        opened[note.id] = readable
+    }
+
+    fun remove(id: String) {
+        stored.remove(id)
+        opened.remove(id)
+    }
+
+    fun clear() {
+        stored.clear()
+        opened.clear()
+        isLoaded = false
+    }
+}
+
+private class Draft(val id: String, val isHidden: Boolean, val keyId: String, var base: Int) {
     var note: JsonObject? = null
     var isDirty = false
-    var sent: SealedNote? = null
+    var sent: StoredNote? = null
     var held: SealedNote? = null
     var isConflict = false
-    var newer: SealedNote? = null
+    var newer: StoredNote? = null
     var proof: String? = null
     var save = SaveState.NONE
     var refusal: String? = null
     var waiting: Job? = null
     val saving = Mutex()
+    val isUnsaved get() = isDirty || isConflict || sent != null || held != null
 }
 
 class NotesController(
@@ -103,10 +138,13 @@ class NotesController(
     val state: StateFlow<NotesState> = mutableState.asStateFlow()
 
     private var dataKey: ByteArray? = null
+    private var locks = 0
     private var proof: String? = null
     private var personId: Long? = null
-    private val stored = LinkedHashMap<String, SealedNote>()
-    private val opened = HashMap<String, JsonObject?>()
+    private val normal = Place(isHidden = false)
+    private val hidden = Place(isHidden = true)
+    private val moving = HashSet<String>()
+    private var changes = 0
     private val drafts = LinkedHashMap<String, Draft>()
     private var openId: String? = null
     private var lastUse = 0L
@@ -133,20 +171,52 @@ class NotesController(
         }
         personId = userId
         newKey = null
-        forget()
-        mutableState.value = NotesState(generation = state.value.generation + 1)
-    }
-
-    private fun forget() {
-        dataKey?.fill(0)
-        dataKey = null
-        proof = null
-        stored.clear()
-        opened.clear()
+        forgetHidden()
+        normal.clear()
+        moving.clear()
         drafts.values.forEach { it.waiting?.cancel() }
         drafts.clear()
         openId = null
+        mutableState.value = NotesState(generation = state.value.generation + 1)
+    }
+
+    private fun placeOf(isHidden: Boolean) = if (isHidden) hidden else normal
+
+    private fun canRead(isHidden: Boolean) = !isHidden || dataKey != null
+
+    private fun forgetHidden() {
+        dataKey?.fill(0)
+        dataKey = null
+        proof = null
+        hidden.clear()
+        if (openId?.let(drafts::get)?.isHidden == true) {
+            openId = null
+        }
+        drafts.values.filter { it.isHidden }.forEach { it.waiting?.cancel() }
+        drafts.values.removeAll { it.isHidden }
         idle?.cancel()
+    }
+
+    fun open(isInHidden: Boolean) {
+        scope.launch { goTo(isInHidden) }
+    }
+
+    suspend fun goTo(isInHidden: Boolean) {
+        closeNote()
+        if (!isInHidden) {
+            newKey = null
+            mutableState.update { it.copy(isInHidden = false, toHide = null, moved = null, generation = it.generation + 1) }
+            return
+        }
+        mutableState.update { it.copy(isInHidden = true, moved = null) }
+        load()
+    }
+
+    fun leave() {
+        closeNote()
+        newKey = null
+        lock()
+        mutableState.update { it.copy(isInHidden = false, toHide = null, moved = null) }
     }
 
     fun touch() {
@@ -187,10 +257,11 @@ class NotesController(
     }
 
     fun lock() {
+        locks++
         val key = dataKey
         val userId = personId
         if (key != null && userId != null) {
-            drafts.values.forEach { draft ->
+            drafts.values.filter { it.isHidden }.forEach { draft ->
                 val note = draft.note
                 if (draft.isDirty && note != null) {
                     draft.held = NoteCrypto.sealNote(key, note, draft.keyId, draft.id, userId, draft.base + if (draft.sent == null) 1 else 2)
@@ -204,11 +275,14 @@ class NotesController(
         }
         dataKey = null
         proof = null
-        opened.clear()
-        openId = null
+        hidden.clear()
+        if (openId?.let(drafts::get)?.isHidden == true) {
+            openId = null
+        }
         idle?.cancel()
-        drafts.values.removeAll { it.sent == null && it.held == null }
-        mutableState.update { it.copy(isUnlocked = false, canOfferToKeep = false, items = null, open = null, generation = it.generation + if (newKey == null) 1 else 0) }
+        drafts.values.removeAll { it.isHidden && it.sent == null && it.held == null }
+        mutableState.update { it.copy(isUnlocked = false, canOfferToKeep = false, generation = it.generation + if (newKey == null) 1 else 0) }
+        publish()
         drafts.keys.toList().forEach { id -> scope.launch { push(id) } }
     }
 
@@ -224,19 +298,36 @@ class NotesController(
 
     private fun objectOf(body: String): JsonObject? = read<JsonObject>(body)
 
-    private fun noteOf(body: String): SealedNote? =
-        (objectOf(body)?.get("data") as? JsonObject)?.let { runCatching { json.decodeFromJsonElement<SealedNote>(it) }.getOrNull() }
+    private fun noteOf(body: String, isHidden: Boolean): StoredNote? =
+        (objectOf(body)?.get("data") as? JsonObject)?.let { noteOf(it, isHidden) }
+
+    private fun noteOf(data: JsonObject, isHidden: Boolean): StoredNote? =
+        runCatching { if (isHidden) json.decodeFromJsonElement<SealedNote>(data) else json.decodeFromJsonElement<PlainNote>(data) }.getOrNull()
+
+    private suspend fun fetchKey(): NotesKeyInfo? = call("GET", "key")?.takeIf { it.status == 200 }?.let { read<NotesKeyInfo>(it.body) }
+
+    suspend fun comeBack() {
+        refresh(normal)
+        if (state.value.isInHidden) {
+            load()
+        }
+    }
+
+    suspend fun refreshAll() {
+        refresh(normal)
+        refresh(hidden)
+    }
 
     suspend fun load() {
         mutableState.update { it.copy(isLoadFailed = false) }
-        val info = call("GET", "key")?.takeIf { it.status == 200 }?.let { read<NotesKeyInfo>(it.body) }
+        val info = fetchKey()
         if (info == null) {
             mutableState.update { it.copy(isLoadFailed = true) }
             return
         }
         take(info)
         if (state.value.isUnlocked) {
-            refresh()
+            refresh(hidden)
         }
     }
 
@@ -250,9 +341,10 @@ class NotesController(
         }
         if ((shown?.keyId != null && shown.keyId != info.keyId) || (isChanged && dataKey != null)) {
             newKey = null
-            forget()
+            forgetHidden()
             vault.drop()
-            mutableState.update { it.copy(isUnlocked = false, items = null, open = null, generation = it.generation + 1) }
+            mutableState.update { it.copy(isUnlocked = false, generation = it.generation + 1) }
+            publish()
         }
         mutableState.update {
             it.copy(info = info, isLoadFailed = false, isKeyChanged = isChanged, canUseDevice = info.keyId != null && vault.holds(info.userId, info.keyId))
@@ -326,8 +418,8 @@ class NotesController(
         dataKey = key
         proof = NoteCrypto.writeProof(key, keyId, userId)
         vault.remember(userId, keyId)
-        drafts.values.forEach { draft ->
-            val sealed = draft.held ?: draft.sent ?: return@forEach
+        drafts.values.filter { it.isHidden }.forEach { draft ->
+            val sealed = draft.held ?: draft.sent as? SealedNote ?: return@forEach
             draft.note = runCatching { NoteCrypto.openNote(key, sealed, userId) }.getOrNull()
             if (draft.held != null) {
                 draft.isDirty = draft.note != null
@@ -340,8 +432,13 @@ class NotesController(
             it.copy(isUnlocked = true, isKeyChanged = false, canUseDevice = canUseDevice, canOfferToKeep = !canUseDevice && vault.canKeep())
         }
         scope.launch {
-            refresh()
+            refresh(hidden)
             drafts.keys.toList().forEach { push(it) }
+            val waiting = state.value.toHide
+            if (waiting != null && dataKey === key) {
+                mutableState.update { it.copy(toHide = null) }
+                move(waiting, toHidden = true)
+            }
         }
     }
 
@@ -394,7 +491,8 @@ class NotesController(
     private suspend fun createNow(new: NewKey): NotesResult {
         val userId = personId ?: return NotesResult.Offline
         val generation = state.value.generation
-        val answer = call("POST", "key", JsonObject(bodyOf(new))) ?: return NotesResult.Offline
+        val locksBefore = locks
+        val answer = keyAnswer(call("POST", "key", JsonObject(bodyOf(new))), new.locked.keyId) ?: return NotesResult.Offline
         if (answer.status == 200) {
             vault.forgetKnown(userId)
             mutableState.update { it.copy(info = null) }
@@ -404,9 +502,23 @@ class NotesController(
             load()
         }
         if (result == NotesResult.Done && generation == state.value.generation) {
-            start(new.dataKey.copyOf(), userId, new.locked.keyId)
+            if (locks == locksBefore) start(new.dataKey.copyOf(), userId, new.locked.keyId) else load()
         }
         return result
+    }
+
+    private suspend fun keyAnswer(answer: NotesAnswer?, newKeyId: String): NotesAnswer? {
+        if (answer != null && answer.status < 500 && answer.status != 409) {
+            return answer
+        }
+        val present = call("GET", "key")?.takeIf { it.status == 200 }
+        return if (present != null && read<NotesKeyInfo>(present.body)?.keyId == newKeyId) present else answer
+    }
+
+    private suspend fun isOpenedBy(passphrase: String): Boolean {
+        val info = fetchKey() ?: return false
+        val locked = info.key ?: return false
+        return runCatching { withContext(heavy) { NoteCrypto.openKey(locked, NoteSecret.Passphrase(passphrase), info.userId) }.fill(0) }.isSuccess.also { if (it) take(info) }
     }
 
     suspend fun changePassphrase(secret: NoteSecret, passphrase: String): NotesResult {
@@ -430,8 +542,11 @@ class NotesController(
             put("passphrase_nonce", lock.nonce)
             put("passphrase_wrapped_key", lock.wrappedKey)
         }
-        val answer = call("PATCH", "key/passphrase", body) ?: return NotesResult.Offline
-        return settle(answer).also { if (it == NotesResult.Changed) load() }
+        val answer = call("PATCH", "key/passphrase", body)
+        if ((answer == null || answer.status >= 500 || answer.status == 409) && isOpenedBy(passphrase)) {
+            return NotesResult.Done
+        }
+        return settle(answer ?: return NotesResult.Offline).also { if (it == NotesResult.Changed) load() }
     }
 
     suspend fun checkReset(secret: NoteSecret): NotesResult {
@@ -448,20 +563,21 @@ class NotesController(
             key.fill(0)
             return NotesResult.Unsaved
         }
-        val notes = fetchList() ?: return NotesResult.Offline
+        val notes = fetchList(hidden)?.filterIsInstance<SealedNote>() ?: return NotesResult.Offline
         val isReadable = withContext(heavy) { notes.all { it.keyId == locked.keyId && runCatching { NoteCrypto.openNote(key, it, info.userId) }.isSuccess } }
         key.fill(0)
         return if (isReadable) NotesResult.Done else NotesResult.Unreadable
     }
 
     private suspend fun hasUnsaved(): Boolean {
-        drafts.keys.toList().forEach { push(it) }
-        return drafts.values.any { it.isDirty || it.isConflict || it.sent != null || it.held != null }
+        drafts.values.filter { it.isHidden }.forEach { push(it.id) }
+        return drafts.values.any { it.isHidden && it.isUnsaved }
     }
 
     private suspend fun resetNow(secret: NoteSecret, new: NewKey, signOutDevices: Boolean): NotesResult {
         val info = state.value.info ?: return NotesResult.Offline
         val locked = info.key ?: return NotesResult.Offline
+        val locksBefore = locks
         val generation = state.value.generation
         if (hasUnsaved()) {
             return NotesResult.Unsaved
@@ -471,7 +587,7 @@ class NotesController(
         } catch (exception: Exception) {
             return NotesResult.Wrong
         }
-        val notes = fetchList() ?: return NotesResult.Offline
+        val notes = fetchList(hidden)?.filterIsInstance<SealedNote>() ?: return NotesResult.Offline
         val sealed = withContext(heavy) {
             runCatching {
                 notes.map { note ->
@@ -502,7 +618,7 @@ class NotesController(
                 ),
             ),
         )
-        val answer = call("POST", "key/reset", body) ?: return NotesResult.Offline
+        val answer = keyAnswer(call("POST", "key/reset", body), new.locked.keyId) ?: return NotesResult.Offline
         if (answer.status == 409) {
             load()
             return NotesResult.Changed
@@ -510,12 +626,13 @@ class NotesController(
         if (answer.status == 200) {
             vault.drop()
             vault.forgetKnown(info.userId)
-            forget()
-            mutableState.update { it.copy(info = null, isUnlocked = false, items = null, open = null) }
+            forgetHidden()
+            mutableState.update { it.copy(info = null, isUnlocked = false) }
+            publish()
         }
         val result = settle(answer)
         if (result == NotesResult.Done && generation == state.value.generation) {
-            start(new.dataKey.copyOf(), info.userId, new.locked.keyId)
+            if (locks == locksBefore) start(new.dataKey.copyOf(), info.userId, new.locked.keyId) else load()
         }
         return result
     }
@@ -530,74 +647,98 @@ class NotesController(
         if (answer.status == 200) {
             vault.drop()
             vault.forgetKnown(info.userId)
-            forget()
-            mutableState.update { NotesState(generation = it.generation + 1) }
+            forgetHidden()
+            mutableState.update { it.copy(info = null, isUnlocked = false, isKeyChanged = false, canUseDevice = false, canOfferToKeep = false, generation = it.generation + 1) }
+            publish()
         }
         return settle(answer).also { if (it == NotesResult.Changed) load() }
     }
 
-    private suspend fun fetchList(): List<SealedNote>? {
-        val answer = call("GET", "")?.takeIf { it.status == 200 } ?: return null
-        val data = objectOf(answer.body)?.get("data") ?: return null
-        return runCatching { json.decodeFromJsonElement<List<SealedNote>>(data) }.getOrNull()
+    private fun pathOf(isHidden: Boolean, id: String = "") = listOfNotNull("plain".takeIf { !isHidden }, id.ifEmpty { null }).joinToString("/")
+
+    private suspend fun fetchList(place: Place): List<StoredNote>? {
+        val answer = call("GET", pathOf(place.isHidden))?.takeIf { it.status == 200 } ?: return null
+        val data = objectOf(answer.body)?.get("data") as? JsonArray ?: return null
+        val notes = data.map { (it as? JsonObject)?.let { note -> noteOf(note, place.isHidden) } }
+        return notes.filterNotNull().takeIf { it.size == notes.size }
     }
 
-    suspend fun refresh() {
-        val key = dataKey ?: return
-        val userId = personId ?: return
-        val fetched = fetchList()
-        if (fetched == null) {
-            if (dataKey === key && state.value.items == null) {
-                mutableState.update { it.copy(isLoadFailed = true) }
+    private suspend fun refresh(place: Place) {
+        val key = dataKey
+        val person = personId
+        if (place.isHidden && key == null) {
+            return
+        }
+        fun isOver() = personId != person || (place.isHidden && dataKey !== key)
+        while (true) {
+            val before = changes
+            val notes = fetchList(place)
+            if (isOver()) {
+                return
             }
-            return
+            if (notes == null) {
+                mutableState.update { if (place.isHidden) it.copy(isLoadFailed = !place.isLoaded) else it.copy(isListFailed = !place.isLoaded) }
+                return
+            }
+            val readable = withContext(heavy) { notes.associate { it.id to open(it, key, person) } }
+            if (isOver()) {
+                return
+            }
+            if (changes != before) {
+                continue
+            }
+            place.clear()
+            notes.forEach { place.put(it, readable[it.id]) }
+            place.isLoaded = true
+            break
         }
-        val notes = fetched.map { note -> stored[note.id]?.takeIf { it.keyId == note.keyId && it.version > note.version } ?: note }
-        val plain = withContext(heavy) { notes.associate { it.id to open(key, it, userId) } }
-        if (dataKey !== key) {
-            return
-        }
-        stored.clear()
-        opened.clear()
-        notes.forEach { stored[it.id] = it }
-        opened.putAll(plain)
-        drafts.values.removeAll { it.id != openId && !it.isDirty && !it.isConflict && it.sent == null && it.held == null }
-        val draft = openId?.let(drafts::get)
-        if (draft != null && !draft.isDirty && draft.sent == null && !draft.isConflict && draft.base > 0) {
-            val current = stored[draft.id]
-            if (current != null && current.version > draft.base) {
+        drafts.values.removeAll { it.isHidden == place.isHidden && it.id != openId && !it.isUnsaved }
+        val draft = openId?.let(drafts::get)?.takeIf { it.isHidden == place.isHidden }
+        if (draft != null && !draft.isUnsaved && draft.base > 0) {
+            val current = place.stored[draft.id]
+            if (current == null) {
+                drafts.remove(draft.id)
+                openId = null
+            } else if (current.version > draft.base) {
                 draft.base = current.version
-                draft.note = opened[draft.id]
+                draft.note = place.opened[draft.id]
             }
         }
-        mutableState.update { it.copy(isLoadFailed = false) }
+        mutableState.update { if (place.isHidden) it.copy(isLoadFailed = false) else it.copy(isListFailed = false) }
         publish()
     }
 
-    private fun open(key: ByteArray, sealed: SealedNote, userId: Long): JsonObject? {
-        if (sealed.keyId != state.value.info?.keyId) {
+    private fun open(note: StoredNote, key: ByteArray? = dataKey, userId: Long? = personId): JsonObject? = when (note) {
+        is PlainNote -> objectOf(note.content)
+        is SealedNote -> if (key == null || userId == null || note.keyId != state.value.info?.keyId) {
+            null
+        } else {
+            runCatching { NoteCrypto.openNote(key, note, userId) }.getOrNull()
+        }
+    }
+
+    private fun itemsOf(place: Place): List<NoteItem>? {
+        if (!place.isLoaded) {
             return null
         }
-        return runCatching { NoteCrypto.openNote(key, sealed, userId) }.getOrNull()
+        val unsaved = drafts.values.filter { it.isHidden == place.isHidden && place.stored[it.id] == null && it.note != null && it.isUnsaved }
+        return unsaved.map { NoteItem(it.id, it.note, null, place.isHidden) } +
+            place.stored.values.sortedByDescending { it.updatedAt.orEmpty() }.map { stored ->
+                val typed = drafts[stored.id]?.takeIf { it.isHidden == place.isHidden }?.note
+                NoteItem(stored.id, typed ?: place.opened[stored.id], stored.updatedAt, place.isHidden)
+            }
     }
 
     private fun publish() {
-        if (dataKey == null) {
-            return
-        }
-        val unsaved = drafts.values.filter { it.base == 0 && stored[it.id] == null && (it.isDirty || it.sent != null) }
-        val items = unsaved.map { NoteItem(it.id, it.note, null) } +
-            stored.values.sortedByDescending { it.updatedAt.orEmpty() }.map { sealed ->
-                NoteItem(sealed.id, drafts[sealed.id]?.note ?: opened[sealed.id], sealed.updatedAt)
-            }
         val draft = openId?.let(drafts::get)
-        val open = draft?.note?.let { OpenNote(draft.id, it, draft.save, draft.isConflict, draft.refusal) }
-        mutableState.update { it.copy(items = items, open = open) }
+        val open = draft?.note?.let { OpenNote(draft.id, it, draft.isHidden, draft.base > 0, draft.save, draft.isConflict, draft.refusal) }
+        mutableState.update { it.copy(items = itemsOf(normal), hiddenItems = if (dataKey == null) null else itemsOf(hidden), open = open) }
     }
 
     fun newNote(text: String) {
-        val keyId = state.value.info?.keyId ?: return
-        val draft = Draft(NoteCrypto.newNoteId(), keyId, 0)
+        val isHidden = state.value.isInHidden
+        val keyId = if (isHidden) state.value.info?.keyId ?: return else ""
+        val draft = Draft(NoteCrypto.newNoteId(), isHidden, keyId, 0)
         draft.note = io.aiku.droid.data.notes.newNote(text)
         drafts[draft.id] = draft
         openId = draft.id
@@ -605,15 +746,23 @@ class NotesController(
     }
 
     fun openNote(id: String) {
-        val sealed = stored[id]
-        val draft = drafts[id] ?: run {
-            val plain = opened[id] ?: return
-            Draft(id, sealed?.keyId ?: return, sealed.version).also {
-                it.note = plain
+        val place = placeOf(state.value.isInHidden)
+        if (id in moving) {
+            return
+        }
+        if (drafts[id]?.let { it.isHidden != place.isHidden && it.isUnsaved } == true) {
+            return
+        }
+        val draft = drafts[id]?.takeIf { it.isHidden == place.isHidden } ?: run {
+            val stored = place.stored[id] ?: return
+            val readable = place.opened[id] ?: return
+            Draft(id, place.isHidden, (stored as? SealedNote)?.keyId.orEmpty(), stored.version).also {
+                it.note = readable
                 drafts[id] = it
             }
         }
         openId = draft.id
+        mutableState.update { it.copy(moved = null) }
         publish()
     }
 
@@ -647,7 +796,7 @@ class NotesController(
         openId = null
         drafts[id]?.let {
             it.waiting?.cancel()
-            if (!it.isDirty && it.sent == null) {
+            if (!it.isUnsaved) {
                 drafts.remove(id)
             }
         }
@@ -662,17 +811,7 @@ class NotesController(
                 val body = nextBody(draft) ?: break
                 draft.save = SaveState.SAVING
                 publish()
-                val answer = call(
-                    "PUT",
-                    id,
-                    buildJsonObject {
-                        put("key_id", body.keyId)
-                        put("base_version", body.version - 1)
-                        put("nonce", body.nonce)
-                        put("ciphertext", body.ciphertext)
-                    },
-                    proof ?: draft.proof,
-                )
+                val answer = call("PUT", pathOf(draft.isHidden, id), saveOf(body, body.version - 1), if (draft.isHidden) proof ?: draft.proof else null)
                 if (drafts[id] !== draft) {
                     return
                 }
@@ -680,15 +819,34 @@ class NotesController(
                     break
                 }
             }
-            if (drafts[id] === draft && openId != id && !draft.isDirty && !draft.isConflict && draft.sent == null && draft.held == null) {
+            if (drafts[id] === draft && openId != id && !draft.isUnsaved) {
                 drafts.remove(id)
             }
             publish()
         }
     }
 
-    private fun nextBody(draft: Draft): SealedNote? {
+    private fun saveOf(body: StoredNote, base: Int, more: Pair<String, Int>? = null) = buildJsonObject {
+        put("base_version", base)
+        when (body) {
+            is PlainNote -> put("content", body.content)
+            is SealedNote -> {
+                put("key_id", body.keyId)
+                put("nonce", body.nonce)
+                put("ciphertext", body.ciphertext)
+            }
+        }
+        more?.let { (name, version) -> put(name, version) }
+    }
+
+    private fun nextBody(draft: Draft): StoredNote? {
         draft.sent?.let { return it }
+        if (!draft.isHidden) {
+            val note = draft.note?.takeIf { draft.isDirty } ?: return null
+            draft.waiting?.cancel()
+            draft.isDirty = false
+            return PlainNote(draft.id, draft.base + 1, note.toString()).also { draft.sent = it }
+        }
         val key = dataKey
         val userId = personId ?: return null
         if (key == null) {
@@ -706,32 +864,34 @@ class NotesController(
         return NoteCrypto.sealNote(key, note, draft.keyId, draft.id, userId, draft.base + 1).also { draft.sent = it }
     }
 
-    private suspend fun settleSave(draft: Draft, body: SealedNote, answer: NotesAnswer?): Boolean {
+    private suspend fun settleSave(draft: Draft, body: StoredNote, answer: NotesAnswer?): Boolean {
         val status = answer?.status
-        val current = answer?.takeIf { status == 200 || status == 409 }?.let { noteOf(it.body) }
-        if (current != null && (status == 200 || current.nonce == body.nonce)) {
+        val current = answer?.takeIf { status == 200 || status == 409 }?.let { noteOf(it.body, draft.isHidden) }
+        if (current != null && (status == 200 || isSame(current, body))) {
             draft.sent = null
             draft.base = current.version
             draft.save = SaveState.SAVED
-            stored[draft.id] = current
-            dataKey?.let { key -> personId?.let { opened[draft.id] = open(key, current, it) } }
+            changes++
+            if (canRead(draft.isHidden)) {
+                placeOf(draft.isHidden).put(current, open(current))
+            }
             return true
         }
         if (status == 409) {
             val keyId = (objectOf(answer.body)?.get("key_id") as? JsonPrimitive)?.contentOrNull
-            if (keyId != draft.keyId) {
+            if (draft.isHidden && keyId != draft.keyId) {
                 load()
                 return false
             }
-            draft.held = draft.held ?: body.takeIf { dataKey == null }
+            draft.held = draft.held ?: (body as? SealedNote)?.takeIf { dataKey == null }
             draft.sent = null
-            draft.isDirty = dataKey != null
+            draft.isDirty = canRead(draft.isHidden)
             draft.isConflict = true
             draft.newer = current
             draft.save = SaveState.NONE
             return false
         }
-        if (status == 403) {
+        if (status == 403 && draft.isHidden) {
             load()
             if (drafts[draft.id] !== draft) {
                 return false
@@ -740,8 +900,8 @@ class NotesController(
         if (status == 403 || status == 422) {
             draft.save = if (status == 403) SaveState.REFUSED else SaveState.FAILED
             draft.sent = null
-            draft.isDirty = dataKey != null
-            if (dataKey == null) draft.held = draft.held ?: body
+            draft.isDirty = canRead(draft.isHidden)
+            if (!draft.isDirty) draft.held = draft.held ?: body as? SealedNote
             draft.refusal = if (status == 422) (objectOf(answer.body)?.get("message") as? JsonPrimitive)?.contentOrNull else null
             return false
         }
@@ -756,19 +916,22 @@ class NotesController(
         return false
     }
 
+    private fun isSame(stored: StoredNote, sent: StoredNote) = when (stored) {
+        is PlainNote -> stored.content == (sent as? PlainNote)?.content
+        is SealedNote -> stored.nonce == (sent as? SealedNote)?.nonce
+    }
+
     fun loadNewer() {
         val id = openId ?: return
         val draft = drafts.remove(id) ?: return
         val newer = draft.newer
+        val place = placeOf(draft.isHidden)
+        changes++
         if (newer == null) {
-            stored.remove(id)
-            opened.remove(id)
+            place.remove(id)
             openId = null
         } else {
-            stored[id] = newer
-            val key = dataKey
-            val userId = personId
-            opened[id] = if (key != null && userId != null) open(key, newer, userId) else null
+            place.put(newer, open(newer))
             openId = null
             openNote(id)
         }
@@ -776,27 +939,38 @@ class NotesController(
     }
 
     suspend fun delete(id: String): NotesResult {
-        val draft = drafts[id]
+        val place = placeOf(state.value.isInHidden)
+        push(id)
+        val draft = drafts[id]?.takeIf { it.isHidden == place.isHidden }
+        if (draft != null && draft.base == 0 && draft.sent != null) {
+            return NotesResult.StillSaving
+        }
         draft?.waiting?.cancel()
-        val result = if (draft == null) remove(id, stored[id]?.version ?: 0) else draft.saving.withLock { remove(id, draft.base) }
+        val result = if (draft == null) remove(place, id, place.stored[id]?.version ?: 0) else draft.saving.withLock { remove(place, id, draft.base) }
+        if (draft != null && drafts[id] === draft && draft.sent != null && !draft.isConflict) {
+            draft.waiting = scope.launch {
+                delay(RETRY_AFTER_MILLIS)
+                scope.launch { push(id) }
+            }
+        }
         publish()
         return result
     }
 
-    private suspend fun remove(id: String, version: Int): NotesResult {
+    private suspend fun remove(place: Place, id: String, version: Int): NotesResult {
         if (version > 0) {
-            val answer = call("DELETE", id, buildJsonObject { put("base_version", version) }, proof) ?: return NotesResult.Offline
-            if (answer.status == 403) {
+            val answer = call("DELETE", pathOf(place.isHidden, id), buildJsonObject { put("base_version", version) }, proof.takeIf { place.isHidden }) ?: return NotesResult.Offline
+            if (answer.status == 403 && place.isHidden) {
                 load()
                 return settle(answer)
             }
             if (answer.status == 409) {
-                val draft = drafts[id]
+                val draft = drafts[id]?.takeIf { it.isHidden == place.isHidden }
                 if (draft == null) {
-                    refresh()
+                    refresh(place)
                 } else {
                     draft.isConflict = true
-                    draft.newer = noteOf(answer.body)
+                    draft.newer = noteOf(answer.body, place.isHidden)
                 }
                 return NotesResult.Changed
             }
@@ -804,11 +978,80 @@ class NotesController(
                 return settle(answer)
             }
         }
+        changes++
         drafts.remove(id)
-        stored.remove(id)
-        opened.remove(id)
+        place.remove(id)
         if (openId == id) {
             openId = null
+        }
+        return NotesResult.Done
+    }
+
+    fun askMove(id: String, toHidden: Boolean) {
+        scope.launch { if (toHidden) hide(id) else unhide(id) }
+    }
+
+    suspend fun hide(id: String) {
+        if (dataKey != null) {
+            move(id, toHidden = true)
+            return
+        }
+        mutableState.update { it.copy(toHide = id) }
+        goTo(isInHidden = true)
+    }
+
+    suspend fun unhide(id: String) = move(id, toHidden = false)
+
+    private suspend fun move(id: String, toHidden: Boolean) {
+        if (!moving.add(id)) {
+            return
+        }
+        val result = try {
+            moveNow(id, toHidden)
+        } finally {
+            moving.remove(id)
+        }
+        mutableState.update { it.copy(moved = result.takeIf { answer -> answer != NotesResult.Done }) }
+        publish()
+    }
+
+    private suspend fun moveNow(id: String, toHidden: Boolean): NotesResult {
+        val from = placeOf(!toHidden)
+        val to = placeOf(toHidden)
+        push(id)
+        val draft = drafts[id]?.takeIf { it.isHidden == from.isHidden }
+        if (draft?.isUnsaved == true) {
+            return NotesResult.StillSaving
+        }
+        val key = dataKey ?: return NotesResult.NotMoved
+        val userId = personId ?: return NotesResult.NotMoved
+        val keyId = state.value.info?.keyId ?: return NotesResult.NotMoved
+        val note = draft?.note ?: from.opened[id] ?: return NotesResult.NotMoved
+        val old = draft?.base ?: from.stored[id]?.version ?: return NotesResult.NotMoved
+        drafts.remove(id)
+        if (openId == id) {
+            openId = null
+        }
+        publish()
+        val body = if (toHidden) NoteCrypto.sealNote(key, note, keyId, id, userId, old + 1) else PlainNote(id, old + 1, note.toString())
+        val answer = call("PUT", pathOf(toHidden, id), saveOf(body, 0, (if (toHidden) "plain_base_version" else "hidden_base_version") to old), proof)
+        val saved = answer?.takeIf { it.status == 200 }?.let { noteOf(it.body, toHidden) }
+        if (personId != userId) {
+            return NotesResult.Done
+        }
+        if (saved == null) {
+            refreshAll()
+            return when {
+                to.stored[id] != null || (!canRead(toHidden) && from.stored[id] == null) -> NotesResult.Done
+                answer?.status == 409 -> NotesResult.MovedElsewhere
+                answer?.status == 422 -> settle(answer)
+                else -> NotesResult.NotMoved
+            }
+        }
+        changes++
+        from.remove(id)
+        if (canRead(toHidden) && (to.stored[id]?.version ?: 0) < saved.version) {
+            to.put(saved, open(saved))
         }
         return NotesResult.Done
     }
@@ -816,38 +1059,43 @@ class NotesController(
     suspend fun onLive(data: String) {
         val event = objectOf(data) ?: return
         if ((event["key_changed"] as? JsonPrimitive)?.booleanOrNull == true) {
-            if (!isWritingKey) load()
+            if (!isWritingKey && state.value.info != null) load()
             return
         }
-        val key = dataKey ?: return
+        val isHidden = (event["plain"] as? JsonPrimitive)?.booleanOrNull != true
+        val key = dataKey
+        val person = personId
+        if (isHidden && key == null) {
+            return
+        }
+        val place = placeOf(isHidden)
         val id = (event["note_id"] as? JsonPrimitive)?.contentOrNull ?: return
         val version = (event["version"] as? JsonPrimitive)?.intOrNull
-        val draft = drafts[id]
+        val draft = drafts[id]?.takeIf { it.isHidden == isHidden }
         if (version == null) {
-            if (draft == null || (!draft.isDirty && draft.sent == null)) {
-                drafts.remove(id)
-                stored.remove(id)
-                opened.remove(id)
-                if (openId == id) openId = null
+            if (draft?.isUnsaved != true) {
+                changes++
+                if (draft != null) {
+                    drafts.remove(id)
+                    if (openId == id) openId = null
+                }
+                place.remove(id)
                 publish()
             }
             return
         }
-        if ((stored[id]?.version ?: 0) >= version || (draft?.sent?.version == version)) {
+        if ((place.stored[id]?.version ?: 0) >= version || (draft?.sent?.version == version)) {
             return
         }
-        val note = call("GET", id)?.takeIf { it.status == 200 }?.let { noteOf(it.body) } ?: return
-        val userId = personId ?: return
-        if (dataKey !== key || note.version <= (stored[id]?.version ?: 0)) {
+        val note = call("GET", pathOf(isHidden, id))?.takeIf { it.status == 200 }?.let { noteOf(it.body, isHidden) } ?: return
+        if (personId != person || (isHidden && dataKey !== key) || note.version <= (place.stored[id]?.version ?: 0)) {
             return
         }
-        stored[id] = note
-        opened[id] = open(key, note, userId)
-        drafts[id]?.let {
-            if (!it.isDirty && it.sent == null && !it.isConflict) {
-                it.base = note.version
-                it.note = opened[id]
-            }
+        changes++
+        place.put(note, open(note))
+        drafts[id]?.takeIf { it.isHidden == isHidden && !it.isUnsaved }?.let {
+            it.base = note.version
+            it.note = place.opened[id]
         }
         publish()
     }

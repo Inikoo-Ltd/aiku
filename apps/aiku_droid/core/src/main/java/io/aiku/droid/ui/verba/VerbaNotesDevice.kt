@@ -111,7 +111,7 @@ fun PrivateInput(isPrivate: Boolean = true, content: @Composable () -> Unit) {
 fun rememberDeviceConfirm(notes: NotesController): (Cipher, (Cipher?) -> Unit) -> Unit {
     val activity = LocalActivity.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val title = stringResource(R.string.notes_confirm_device)
+    val title = stringResource(R.string.notes_hidden)
     val cancel = stringResource(R.string.dialog_cancel)
     val cancellation = remember(notes) { CancellationSignal() }
     DisposableEffect(notes) {

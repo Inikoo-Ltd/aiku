@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch } from "vue"
+import { nextTick, onMounted, ref } from "vue"
 import Icon from "../components/Icon.vue"
-import { faCopy, faEye, faTrashAlt } from "../icons"
+import { faCopy, faLock, faLockOpen, faTrashAlt } from "../icons"
 import { t } from "../i18n"
 import { copyPrivately } from "./copy"
 import type { Note } from "./store"
@@ -15,8 +15,8 @@ interface Block {
 
 const CHECK_LINE = /^- \[( |x)\] /
 
-const props = defineProps<{ note: Note }>()
-const emit = defineEmits<{ edited: [], remove: [] }>()
+const props = defineProps<{ note: Note, isHidden: boolean, isNew: boolean }>()
+const emit = defineEmits<{ edited: [], move: [], remove: [] }>()
 
 let nextKey = 0
 
@@ -37,10 +37,9 @@ function blocksOf(text: string) {
 }
 
 const blocks = ref(blocksOf(props.note.text))
-const isShown = ref(!props.note.secret || (!props.note.title && !props.note.text))
 const isCopied = ref(false)
 const body = ref<HTMLElement | null>(null)
-const isSecret = computed(() => props.note.secret)
+const title = ref<HTMLInputElement | null>(null)
 
 function fit() {
     body.value?.querySelectorAll("textarea").forEach((area) => {
@@ -49,8 +48,12 @@ function fit() {
     })
 }
 
-watch(isShown, () => void nextTick(fit))
-onMounted(fit)
+onMounted(() => {
+    fit()
+    if (props.isNew) {
+        props.note.text ? void focus(blocks.value[0]) : title.value?.focus()
+    }
+})
 
 function changed() {
     props.note.text = blocks.value.map((block) => (block.isCheck ? `- [${block.isDone ? "x" : " "}] ${block.text}` : block.text)).join("\n")
@@ -120,32 +123,23 @@ async function copy() {
     isCopied.value = true
     setTimeout(() => (isCopied.value = false), 2000)
 }
-
-function toggledSecret() {
-    isShown.value = true
-    emit("edited")
-}
 </script>
 
 <template>
     <div class="editor">
-        <input v-model="note.title" class="title" :placeholder="t('Title')" :aria-label="t('Title')" autocomplete="off" @input="emit('edited')">
+        <input ref="title" v-model="note.title" class="title" :placeholder="t('Title')" :aria-label="t('Title')" autocomplete="off" :spellcheck="!isHidden" @input="emit('edited')">
         <div class="tools">
-            <label class="secret">
-                <input v-model="note.secret" type="checkbox" role="switch" @change="toggledSecret">
-                <span>{{ t("Secret") }}</span>
-            </label>
-            <button v-if="isSecret && !isShown" type="button" class="button" @click="isShown = true"><Icon :icon="faEye" /> {{ t("Show") }}</button>
-            <button v-if="isSecret" type="button" class="button" @click="copy"><Icon :icon="faCopy" /> {{ isCopied ? t("Copied") : t("Copy") }}</button>
+            <button v-if="isHidden" type="button" class="button" @click="copy"><Icon :icon="faCopy" /> {{ isCopied ? t("Copied") : t("Copy") }}</button>
+            <button v-if="!isNew" type="button" class="button" @click="emit('move')"><Icon :icon="isHidden ? faLockOpen : faLock" /> {{ isHidden ? t("Unhide") : t("Hide") }}</button>
             <button type="button" class="button danger remove" @click="emit('remove')"><Icon :icon="faTrashAlt" /> {{ t("Delete") }}</button>
         </div>
-        <div v-if="!isSecret || isShown" ref="body" class="body">
+        <div ref="body" class="body">
             <template v-for="block in blocks" :key="block.key">
                 <div v-if="block.isCheck" class="check" :class="{ done: block.isDone }">
                     <input v-model="block.isDone" type="checkbox" @change="changed">
-                    <input v-model="block.text" :data-block="block.key" class="line" autocomplete="off" :spellcheck="!isSecret" @input="changed" @keydown.enter="enter(block, $event)" @keydown.backspace="backspace(block, $event)">
+                    <input v-model="block.text" :data-block="block.key" class="line" autocomplete="off" :spellcheck="!isHidden" @input="changed" @keydown.enter="enter(block, $event)" @keydown.backspace="backspace(block, $event)">
                 </div>
-                <textarea v-else v-model="block.text" :data-block="block.key" rows="1" :spellcheck="!isSecret" :aria-label="t('Note')" @input="typedText(block)" />
+                <textarea v-else v-model="block.text" :data-block="block.key" rows="1" :spellcheck="!isHidden" :aria-label="t('Note')" @input="typedText(block)" />
             </template>
         </div>
     </div>
@@ -181,15 +175,6 @@ function toggledSecret() {
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
-}
-
-.secret {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
 }
 
 .remove {

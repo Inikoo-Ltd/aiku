@@ -40,13 +40,39 @@ struct VerbaNotesList: View {
                 }
             }
             .scrollDismissesKeyboard(.immediately)
-            .refreshable { await store.refresh() }
+            .refreshable { await store.refresh(isHidden: store.isInHidden) }
+            if !store.isInHidden {
+                hiddenRow
+            }
         }
         .padding(14)
         .alert(L10n.text("Delete this note? It cannot be brought back."), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { id in
             Button(L10n.text("Delete"), role: .destructive) { Task { await store.delete(id) } }
             Button(L10n.text("Cancel"), role: .cancel) {}
         }
+    }
+
+    private var hiddenRow: some View {
+        Button {
+            Task { await store.enterHidden() }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "lock.fill")
+                    .foregroundStyle(VerbaColor.muted)
+                Text(L10n.text("Hidden"))
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(VerbaColor.text)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
+        }
+        .buttonStyle(.plain)
     }
 
     private func row(_ item: VerbaNoteItem) -> some View {
@@ -59,18 +85,10 @@ struct VerbaNotesList: View {
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 if let note = item.note {
-                    HStack(spacing: 6) {
-                        if note.secret {
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 12))
-                                .foregroundStyle(VerbaColor.muted)
-                                .accessibilityLabel(L10n.text("Secret"))
-                        }
-                        Text(verbatim: note.listTitle ?? L10n.text("New note"))
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(VerbaColor.text)
-                    }
-                    if let preview = note.listPreview {
+                    Text(verbatim: note.listTitle(isHidden: item.isHidden) ?? L10n.text("New note"))
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(VerbaColor.text)
+                    if !item.isHidden, let preview = note.listPreview {
                         Text(verbatim: preview)
                             .font(.system(size: 13))
                             .foregroundStyle(VerbaColor.textSoft)
@@ -99,16 +117,15 @@ struct VerbaNotesList: View {
 
 struct VerbaNoteView: View {
     let item: VerbaNoteItem
-    @State private var isShown: Bool
     @State private var focused: Int?
     @State private var asksDelete = false
+    @State private var asksMove = false
     private var store: VerbaNotesStore { VerbaNotesStore.shared }
 
     private static let titleLine = -1
 
     init(item: VerbaNoteItem) {
         self.item = item
-        _isShown = State(initialValue: item.note?.secret != true || item.version == 0)
         _focused = State(initialValue: item.version == 0 ? 0 : nil)
     }
 
@@ -129,7 +146,7 @@ struct VerbaNoteView: View {
                         }
                         VerbaNoteTextView(
                             text: note.title,
-                            isSecret: note.secret,
+                            isSecret: item.isHidden,
                             isTitle: true,
                             isFocused: focused == Self.titleLine,
                             onFocus: { focused = Self.titleLine },
@@ -137,24 +154,15 @@ struct VerbaNoteView: View {
                             onReturn: { _, _ in focused = 0 }
                         )
                     }
-                    Toggle(L10n.text("Secret"), isOn: Binding(get: { note.secret }, set: { isSecret in
-                        isShown = true
-                        store.edit(item.id) { $0.secret = isSecret }
-                    }))
-                    if note.secret {
-                        HStack {
-                            if !isShown {
-                                VerbaSecondaryButton(title: "Show", systemImage: "eye") { isShown = true }
-                            }
+                    HStack {
+                        if item.isHidden {
                             VerbaSecondaryButton(title: "Copy", systemImage: "doc.on.doc") { VerbaNotesClipboard.copy(note.text) }
                         }
+                        if item.version > 0 {
+                            VerbaSecondaryButton(title: item.isHidden ? "Unhide" : "Hide", systemImage: item.isHidden ? "lock.open" : "lock") { asksMove = true }
+                        }
                     }
-                    if isShown || !note.secret {
-                        blocks(note)
-                    } else {
-                        Text(verbatim: "••••••••")
-                            .foregroundStyle(VerbaColor.muted)
-                    }
+                    blocks(note)
                 }
                 .padding(16)
             }
@@ -162,6 +170,22 @@ struct VerbaNoteView: View {
             footer
         }
         .background(VerbaColor.surface)
+        .alert(L10n.text(item.isHidden ? "Unhide" : "Hide"), isPresented: $asksMove) {
+            Button(L10n.text(item.isHidden ? "Unhide" : "Hide")) {
+                Task {
+                    if item.isHidden {
+                        await store.unhide(item.id)
+                    } else {
+                        await store.hide(item.id)
+                    }
+                }
+            }
+            Button(L10n.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.text(item.isHidden
+                ? "This note will open without your passphrase, and aiku will be able to read it."
+                : "Until now aiku could read this note. If it holds a password, change that password after hiding the note."))
+        }
         .alert(L10n.text("Delete this note? It cannot be brought back."), isPresented: $asksDelete) {
             Button(L10n.text("Delete"), role: .destructive) { Task { await store.delete(item.id) } }
             Button(L10n.text("Cancel"), role: .cancel) {}
@@ -203,7 +227,7 @@ struct VerbaNoteView: View {
     private func text(_ block: VerbaChecklist.Block, note: VerbaNotePlain, onReturn: ((String, String) -> Void)?) -> some View {
         VerbaNoteTextView(
             text: block.content,
-            isSecret: note.secret,
+            isSecret: item.isHidden,
             isDone: block.isCheck && block.isDone,
             isFocused: focused.map(block.contains) ?? false,
             onFocus: {
@@ -246,7 +270,7 @@ struct VerbaNoteView: View {
     private var footer: some View {
         HStack {
             Group {
-                if let refusal = store.refusals[item.id] {
+                if let refusal = store.refusals[item.id] ?? store.problem {
                     Text(verbatim: refusal).foregroundStyle(VerbaColor.badge)
                 } else {
                     switch store.saveState(item.id) {

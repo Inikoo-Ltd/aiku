@@ -8,15 +8,73 @@ struct VerbaNotesKeyState: Decodable, Sendable {
     let key: VerbaLockedKey?
 }
 
+struct VerbaPlainNote: Decodable, Equatable, Sendable {
+    let id: String
+    let version: Int
+    let content: String
+    let updatedAt: String?
+}
+
+enum VerbaStoredNote: Decodable, Equatable, Sendable {
+    case plain(VerbaPlainNote)
+    case hidden(VerbaSealedNote)
+
+    private enum CodingKeys: CodingKey {
+        case content
+    }
+
+    init(from decoder: Decoder) throws {
+        let isPlain = try decoder.container(keyedBy: CodingKeys.self).contains(.content)
+        self = isPlain ? .plain(try VerbaPlainNote(from: decoder)) : .hidden(try VerbaSealedNote(from: decoder))
+    }
+
+    var id: String {
+        switch self {
+        case .plain(let note): note.id
+        case .hidden(let note): note.id
+        }
+    }
+
+    var version: Int {
+        switch self {
+        case .plain(let note): note.version
+        case .hidden(let note): note.version
+        }
+    }
+
+    var updatedAt: String? {
+        switch self {
+        case .plain(let note): note.updatedAt
+        case .hidden(let note): note.updatedAt
+        }
+    }
+
+    var isHidden: Bool {
+        if case .hidden = self { true } else { false }
+    }
+}
+
 struct VerbaNoteSave: Encodable, Equatable, Sendable {
-    let keyId: String
     let baseVersion: Int
-    let nonce: String
-    let ciphertext: String
+    var keyId: String?
+    var nonce: String?
+    var ciphertext: String?
+    var content: String?
+    var plainBaseVersion: Int?
+    var hiddenBaseVersion: Int?
     var proof = ""
 
+    var isHidden: Bool { content == nil }
+
     private enum CodingKeys: String, CodingKey {
-        case keyId, baseVersion, nonce, ciphertext
+        case keyId, baseVersion, nonce, ciphertext, content, plainBaseVersion, hiddenBaseVersion
+    }
+
+    func isStored(as note: VerbaStoredNote) -> Bool {
+        switch note {
+        case .plain(let note): note.content == content
+        case .hidden(let note): note.nonce == nonce
+        }
     }
 }
 
@@ -82,14 +140,14 @@ private struct VerbaPassphraseBody: Encodable {
 }
 
 private struct VerbaNoteData: Decodable {
-    let data: VerbaSealedNote?
+    let data: VerbaStoredNote?
     let keyId: String?
 }
 
 enum VerbaNotesFailure: Error {
     case confirmFirst
     case refused
-    case changed(current: VerbaSealedNote?, keyID: String?)
+    case changed(current: VerbaStoredNote?, keyID: String?)
     case gone
 }
 
@@ -128,31 +186,35 @@ struct VerbaNotesAPI: Sendable {
         _ = try await send(.jsonBody("\(Self.base)/key", method: .delete, Body(keyId: keyID)))
     }
 
-    func notes() async throws -> [VerbaSealedNote] {
+    private static func path(isHidden: Bool, _ id: String? = nil) -> String {
+        [base, isHidden ? nil : "plain", id].compactMap(\.self).joined(separator: "/")
+    }
+
+    func notes(isHidden: Bool) async throws -> [VerbaStoredNote] {
         struct Answer: Decodable {
-            let data: [VerbaSealedNote]
+            let data: [VerbaStoredNote]
         }
-        let answer: Answer = try await decode(Endpoint(path: Self.base))
+        let answer: Answer = try await decode(Endpoint(path: Self.path(isHidden: isHidden)))
         return answer.data
     }
 
-    func note(_ id: String) async throws -> VerbaSealedNote {
-        let answer: VerbaNoteData = try await decode(Endpoint(path: "\(Self.base)/\(id)"))
+    func note(_ id: String, isHidden: Bool) async throws -> VerbaStoredNote {
+        let answer: VerbaNoteData = try await decode(Endpoint(path: Self.path(isHidden: isHidden, id)))
         guard let data = answer.data else { throw VerbaNotesFailure.gone }
         return data
     }
 
-    func save(_ id: String, _ save: VerbaNoteSave) async throws -> VerbaSealedNote {
-        var endpoint = Endpoint.jsonBody("\(Self.base)/\(id)", method: .put, save)
-        endpoint.headers[Self.proofHeader] = save.proof
+    func save(_ id: String, _ save: VerbaNoteSave) async throws -> VerbaStoredNote {
+        var endpoint = Endpoint.jsonBody(Self.path(isHidden: save.isHidden, id), method: .put, save)
+        if !save.proof.isEmpty { endpoint.headers[Self.proofHeader] = save.proof }
         let answer: VerbaNoteData = try await decode(endpoint)
         guard let data = answer.data else { throw VerbaNotesFailure.gone }
         return data
     }
 
-    func delete(_ id: String, baseVersion: Int, proof: String) async throws {
-        var endpoint = Endpoint.jsonBody("\(Self.base)/\(id)", method: .delete, ["base_version": baseVersion])
-        endpoint.headers[Self.proofHeader] = proof
+    func delete(_ id: String, isHidden: Bool, baseVersion: Int, proof: String) async throws {
+        var endpoint = Endpoint.jsonBody(Self.path(isHidden: isHidden, id), method: .delete, ["base_version": baseVersion])
+        if isHidden { endpoint.headers[Self.proofHeader] = proof }
         _ = try await send(endpoint)
     }
 

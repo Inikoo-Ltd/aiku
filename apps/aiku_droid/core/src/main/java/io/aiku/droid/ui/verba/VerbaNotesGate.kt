@@ -59,6 +59,9 @@ internal fun messageOf(result: NotesResult?): String? = when (result) {
     NotesResult.Unreadable -> stringResource(R.string.notes_reset_blocked)
     NotesResult.Unsupported -> stringResource(R.string.notes_update_app)
     NotesResult.Unsaved -> stringResource(R.string.notes_unsaved)
+    NotesResult.StillSaving -> stringResource(R.string.notes_not_saved)
+    NotesResult.NotMoved -> stringResource(R.string.notes_not_moved)
+    NotesResult.MovedElsewhere -> stringResource(R.string.notes_conflict)
     is NotesResult.Refused -> result.message
 }
 
@@ -142,13 +145,17 @@ private fun PasswordStep(notes: NotesController) {
 }
 
 @Composable
-internal fun NotesGateScreen(notes: NotesController, state: NotesState, confirm: (Cipher, (Cipher?) -> Unit) -> Unit, onFlow: (NotesFlow) -> Unit) {
+internal fun NotesGateScreen(notes: NotesController, state: NotesState, confirm: (Cipher, (Cipher?) -> Unit) -> Unit, onBack: () -> Unit, onFlow: (NotesFlow) -> Unit) {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val info = state.info
     var usesPassphrase by remember { mutableStateOf(false) }
 
-    NotesPage(title = stringResource(R.string.notes_title)) {
+    BackHandler(onBack = onBack)
+    NotesPage(title = stringResource(R.string.notes_hidden), onBack = onBack) {
+        if (state.toHide != null) {
+            Body(stringResource(R.string.notes_open_to_hide))
+        }
         if (state.isKeyChanged) {
             Body(stringResource(R.string.notes_key_changed), isWarning = true)
         }
@@ -168,7 +175,7 @@ internal fun NotesGateScreen(notes: NotesController, state: NotesState, confirm:
                         },
                     )
                 } else {
-                    Text(text = stringResource(R.string.notes_title), fontSize = 22.sp, fontWeight = FontWeight.Black, color = colors.text)
+                    Text(text = stringResource(R.string.notes_hidden), fontSize = 22.sp, fontWeight = FontWeight.Black, color = colors.text)
                     Body(stringResource(R.string.notes_intro))
                     Primary(text = stringResource(R.string.notes_set_up), onClick = { onFlow(NotesFlow.Setup(isReset = false)) })
                 }
@@ -230,7 +237,7 @@ private fun Unlock(notes: NotesController, onRecovered: (NoteSecret) -> Unit) {
 internal fun NotesFlowScreen(notes: NotesController, state: NotesState, clipboard: NoteClipboard, flow: NotesFlow, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val title = when (flow) {
-        is NotesFlow.Setup -> stringResource(if (flow.isReset) R.string.notes_reset else R.string.notes_title)
+        is NotesFlow.Setup -> stringResource(if (flow.isReset) R.string.notes_reset else R.string.notes_hidden)
         is NotesFlow.ChangePassphrase -> stringResource(R.string.notes_change_passphrase)
         NotesFlow.StartOver -> stringResource(R.string.notes_start_over)
     }

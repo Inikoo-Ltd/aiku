@@ -1,17 +1,18 @@
 <script setup lang="ts">
 import { invoke } from "@tauri-apps/api/core"
-import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow"
+import { getCurrentWebview } from "@tauri-apps/api/webview"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 import { computed, onMounted, ref } from "vue"
 import { ApiError, apiRequest, useAcceptLanguage, useBearerToken, whenSessionEnds } from "./api/http"
 import type { SignedInUser } from "./api/types"
 import Icon from "./components/Icon.vue"
-import { faCopy, faEllipsisH, faLock } from "./icons"
+import { faArrowLeft, faChevronRight, faCopy, faEllipsisH, faLock } from "./icons"
 import { locale, localeTag, t } from "./i18n"
 import { copyPrivately } from "./notes/copy"
 import NoteEditor from "./notes/NoteEditor.vue"
 import { cleanPassphrase } from "./notes/cleanPassphrase"
 import { sevenWords } from "./notes/passphrase"
-import { changedElsewhere, conflicts, createNote, deleteNote, dropReadable, dropUnderOtherKeys, edited, failed, forgetEverything, isAnythingUnsent, loadNewer, loadNotes, lost, markUnaccepted, outbox, refused, rowOf, rows, sealEverything, sendEverything, whenStoreNeeds, type Row, type SealedNote } from "./notes/store"
+import { changed, deleteNote, dropReadable, enter, flush, flushAll, flushSoon, forgetEverything, forgetHiddenSavers, hasUnsaved, hasUnsavedHidden, isUnlocked, loadNewer, lock as lockStore, move, newNote, noteChanged, refreshAll, refreshList, select, selectedItem, state as notes, whenStoreNeeds, type Item, type SealedNote } from "./notes/store"
 import { readSecret } from "./session/keychain"
 import { readEncrypted } from "./session/localVault"
 
@@ -42,8 +43,9 @@ type Purpose = "setup" | "unlock" | "change" | "reset"
 const KEY_PREFERENCE = "notes.key_id"
 const USE_REPORTED_EVERY_MS = 15_000
 
-const appWindow = getCurrentWebviewWindow()
+const view = getCurrentWebview()
 
+const place = ref<"loading" | "problem" | "open" | "signedOut">("loading")
 const screen = ref<Screen>("loading")
 const purpose = ref<Purpose>("unlock")
 const state = ref<KeyState | null>(null)
@@ -63,9 +65,8 @@ const typedDelete = ref("")
 const isCopied = ref(false)
 
 const search = ref("")
-const selectedId = ref<string | null>(null)
 const isMenuOpen = ref(false)
-const isDeleteAsked = ref(false)
+const asked = ref<"delete" | "move" | null>(null)
 const notice = ref("")
 
 let user: SignedInUser | null = null
@@ -133,6 +134,33 @@ async function run(work: () => Promise<unknown>) {
     }
 }
 
+async function load() {
+    place.value = "loading"
+    try {
+        await refreshList(false)
+        place.value = "open"
+    } catch {
+        place.value = "problem"
+    }
+}
+
+async function goTo(isInHidden: boolean) {
+    select(null)
+    search.value = ""
+    problem.value = notice.value = ""
+    isMenuOpen.value = false
+    asked.value = null
+    notes.isInHidden = isInHidden
+    if (!isInHidden) {
+        notes.toHide = null
+        clearSecrets()
+    } else if (isUnlocked()) {
+        show("open")
+    } else {
+        await start()
+    }
+}
+
 async function loadKey() {
     state.value = await apiRequest<KeyState>("GET", "verba/notes/key")
     return state.value
@@ -146,7 +174,7 @@ async function start() {
         const known = await preference().catch(() => null)
         isKeyDifferent.value = !!known && !!key.key_id && known !== key.key_id
         if (!key.exists) {
-            forgetEverything()
+            forgetHiddenSavers()
             show(known ? "missing" : "intro")
         } else if (key.key && key.key.format !== 1) {
             show("update")
@@ -213,9 +241,27 @@ async function openNotesScreen(keyId: string) {
     state.value = { ...state.value!, exists: true, key_id: keyId }
     await rememberKey(keyId)
     isKeyDifferent.value = false
-    show("open")
-    dropUnderOtherKeys(keyId)
-    await loadNotes()
+    try {
+        await enter(keyId)
+    } catch (error) {
+        await lockStore()
+        locked()
+        throw error
+    }
+    if (isUnlocked()) {
+        show("open")
+    }
+}
+
+/** The change reached aiku and only the answer got lost: the new passphrase already opens the key. */
+async function opensWith(passphrase: string) {
+    try {
+        const { key, user_id: userId } = await loadKey()
+        await invoke("notes_unlock", { key, userId, passphrase })
+        return true
+    } catch {
+        return false
+    }
 }
 
 const submitConfirm = () =>
@@ -233,20 +279,21 @@ const submitConfirm = () =>
             await requireOpen(async () => {
                 const key = state.value!.key!
                 const lock = await invoke<object>("notes_change_passphrase", { key, userId, ...secret, newPassphrase })
-                await apiRequest("PATCH", "verba/notes/key/passphrase", { key_id: key.key_id, revision: key.revision, ...lock })
+                try {
+                    await apiRequest("PATCH", "verba/notes/key/passphrase", { key_id: key.key_id, revision: key.revision, ...lock })
+                } catch (error) {
+                    if (!(await opensWith(newPassphrase))) {
+                        throw error
+                    }
+                }
                 await openNotesScreen(key.key_id)
             })
         } else {
             await requireOpen(async () => {
                 const key = state.value!.key!
-                await sealEverything()
-                await sendEverything()
-                if (rows.some((row) => conflicts.has(row.id))) {
-                    problem.value = t("This note changed on another device.")
-                    return
-                }
-                if (isAnythingUnsent()) {
-                    problem.value = t("Not saved. Trying again.")
+                await flushAll()
+                if (hasUnsavedHidden()) {
+                    problem.value = t("Some notes are not saved yet. Let them save, or copy what you typed, then try again.")
                     return
                 }
                 const { data } = await apiRequest<{ data: SealedNote[] }>("GET", "verba/notes")
@@ -281,7 +328,7 @@ const finishRecovery = () =>
                 }
             }
             if (await invoke<boolean>("notes_accept", { keyId: key.key_id })) {
-                forgetEverything()
+                forgetHiddenSavers()
                 await openNotesScreen(key.key_id)
             } else {
                 await rememberKey(key.key_id)
@@ -335,10 +382,9 @@ const submitUnlock = () =>
     )
 
 async function cancel() {
-    if (await invoke<boolean>("notes_is_unlocked", { used: true })) {
+    if (isUnlocked()) {
         clearSecrets()
         show("open")
-        await loadNotes().catch(() => undefined)
     } else {
         await start()
     }
@@ -348,7 +394,7 @@ const skipNewPassphrase = () => run(() => openNotesScreen(state.value!.key_id!))
 
 function askSecretFor(next: Purpose) {
     isMenuOpen.value = false
-    if (next === "reset" && rows.some((row) => !row.note)) {
+    if (next === "reset" && notes.items.some((item) => item.isHidden && !item.note)) {
         notice.value = t("One note cannot be opened, so the key cannot be reset.")
         return
     }
@@ -359,19 +405,20 @@ function askSecretFor(next: Purpose) {
 
 async function lock() {
     isMenuOpen.value = false
-    await sealEverything()
-    await invoke("notes_lock")
-    void sendEverything()
+    const locking = lockStore()
     locked()
+    await locking
 }
 
 function locked() {
     dropReadable()
     clearSecrets()
-    search.value = ""
-    selectedId.value = null
-    isMenuOpen.value = isDeleteAsked.value = false
+    isMenuOpen.value = false
     notice.value = ""
+    if (notes.isInHidden) {
+        search.value = ""
+        asked.value = null
+    }
     if (["open", "choose", "confirm", "recovery", "offer", "unlock"].includes(screen.value)) {
         purpose.value = "unlock"
         show(state.value?.exists ? "unlock" : "intro")
@@ -394,8 +441,8 @@ const startOver = () =>
             if (state.value!.key_id) {
                 await apiRequest("DELETE", "verba/notes/key", { key_id: state.value!.key_id, delete_all_notes: true })
             }
-            await invoke("notes_lock")
-            forgetEverything()
+            await lockStore()
+            forgetHiddenSavers()
             await rememberKey("")
             await start()
         }),
@@ -409,24 +456,26 @@ async function copyRecovery() {
 
 const withoutBox = (line: string) => line.replace(/^- \[( |x)\] /, "").trim()
 
-function summaryOf(row: Row) {
-    const note = row.note
+function summaryOf({ note, isHidden }: Item) {
     if (!note) {
-        return { title: t("This note cannot be opened"), preview: "", isSecret: false }
+        return { title: t("This note cannot be opened"), preview: "" }
     }
-    const lines = note.secret ? [] : note.text.split("\n").map(withoutBox).filter(Boolean)
+    const lines = isHidden ? [] : note.text.split("\n").map(withoutBox).filter(Boolean)
     const title = note.title.trim() || lines.shift() || t("New note")
-    return { title, preview: lines[0] ?? "", isSecret: note.secret }
+    return { title, preview: lines[0] ?? "" }
 }
+
+const here = computed(() => notes.items.filter((item) => item.isHidden === notes.isInHidden))
 
 const listed = computed(() => {
     const wanted = search.value.trim().toLocaleLowerCase()
-    return [...rows]
+    return here.value
+        .filter((item) => !wanted || (!!item.note && `${item.note.title}\n${item.note.text}`.toLocaleLowerCase().includes(wanted)))
         .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-        .filter((row) => !wanted || (!!row.note && `${row.note.title}\n${row.note.secret ? "" : row.note.text}`.toLocaleLowerCase().includes(wanted)))
 })
 
-const selected = computed(() => (selectedId.value ? rowOf(selectedId.value) : undefined))
+const selected = computed(selectedItem)
+const isListOpen = computed(() => place.value === "open" && (!notes.isInHidden || screen.value === "open"))
 
 const dateOf = (iso: string) => {
     const date = new Date(iso)
@@ -435,170 +484,224 @@ const dateOf = (iso: string) => {
 }
 
 const stateLine = computed(() => {
-    const row = selected.value
-    if (!row?.note) {
-        return ""
-    }
-    if (refused.has(row.id)) {
-        return `${t("Not saved.")} ${refused.get(row.id)}`
-    }
-    if (lost.has(row.id)) {
-        return t("Not saved.")
-    }
-    if (failed.has(row.id)) {
-        return t("Not saved. Trying again.")
-    }
-    if (row.isDirty || outbox.has(row.id)) {
-        return t("Saving…")
-    }
-    return row.isSaved ? t("Saved") : ""
+    const id = selected.value?.id ?? ""
+    return {
+        "": "",
+        saving: t("Saving…"),
+        saved: t("Saved"),
+        retrying: t("Not saved. Trying again."),
+        failed: notes.conflicts[id] ? "" : `${t("Not saved.")} ${notes.saveError[id] ?? ""}`,
+    }[notes.status[id] ?? ""]
 })
 
 function add(text: string) {
     search.value = ""
-    selectedId.value = createNote(text).id
+    newNote(text)
 }
 
 const takeNewer = () =>
     run(async () => {
-        const row = selected.value!
-        if (row.note) {
-            await copyPrivately([row.note.title, row.note.text].filter(Boolean).join("\n"))
+        const { id, note } = selected.value!
+        if (note) {
+            await copyPrivately([note.title, note.text].filter(Boolean).join("\n"))
         }
-        await loadNewer(row.id)
+        await loadNewer(id)
     })
 
-const remove = () =>
+const remove = (id: string) =>
     run(async () => {
-        isDeleteAsked.value = false
-        if (selected.value) {
-            await deleteNote(selected.value)
+        asked.value = null
+        await deleteNote(id)
+    })
+
+const moveIt = (id: string) =>
+    run(async () => {
+        asked.value = null
+        if (notes.isInHidden) {
+            await move(id, false)
+        } else if (isUnlocked()) {
+            await move(id, true)
+        } else {
+            await flush(id)
+            await goTo(true)
+            notes.toHide = id
         }
     })
+
+const confirmation = computed(() => {
+    const id = selected.value?.id
+    if (!id || !asked.value) {
+        return null
+    }
+    if (asked.value === "delete") {
+        return { text: t("Delete this note? It cannot be brought back."), action: t("Delete"), isDanger: true, go: () => remove(id) }
+    }
+    return notes.isInHidden
+        ? { text: t("This note will open without your passphrase, and aiku will be able to read it."), action: t("Unhide"), isDanger: false, go: () => moveIt(id) }
+        : { text: t("Until now aiku could read this note. If it holds a password, change that password after hiding the note."), action: t("Hide"), isDanger: false, go: () => moveIt(id) }
+})
 
 let useReportedAt = 0
 
 async function checkStillUnlocked(used: boolean) {
-    if (screen.value === "open" && !(await invoke<boolean>("notes_is_unlocked", { used }))) {
+    if (!(await invoke<boolean>("notes_is_unlocked", { used })) && isUnlocked()) {
         locked()
     }
 }
 
 function noteUse() {
-    if (Date.now() - useReportedAt < USE_REPORTED_EVERY_MS) {
-        return
-    }
-    useReportedAt = Date.now()
-    if (screen.value === "open") {
+    if (Date.now() - useReportedAt >= USE_REPORTED_EVERY_MS) {
+        useReportedAt = Date.now()
         void checkStillUnlocked(true)
-    } else {
-        void invoke("notes_is_unlocked", { used: true })
     }
 }
 
 async function refresh() {
     await checkStillUnlocked(false)
-    if (screen.value === "open") {
-        await loadNotes()
-            .then(() => (problem.value = ""))
-            .catch(() => undefined)
+    if (place.value === "problem") {
+        await load()
+    } else if (place.value === "open") {
+        await refreshAll().catch(() => undefined)
     }
 }
 
-async function onLiveChange(change: { note_id?: string | null, version?: number | null, key_changed?: boolean, resync?: boolean }) {
+async function keyChanged() {
+    const before = state.value
+    const key = await loadKey()
+    if (isBusy.value || (key.exists === before?.exists && key.key_id === before.key_id)) {
+        return
+    }
+    dropReadable()
+    forgetHiddenSavers()
+    await invoke("notes_lock")
+    locked()
+    if (notes.isInHidden) {
+        await start()
+    }
+}
+
+async function onLiveChange(change: { note_id?: string | null, version?: number | null, key_changed?: boolean, plain?: boolean, resync?: boolean }) {
     if (change.key_changed) {
-        if (isBusy.value) {
-            return
+        if (state.value) {
+            await keyChanged()
         }
-        const before = state.value
-        const key = await loadKey()
-        if (key.exists !== before?.exists || key.key_id !== before.key_id) {
-            markUnaccepted()
-            await invoke("notes_lock")
-            locked()
-            await start()
-        }
-    } else if (screen.value === "open") {
+    } else if (place.value === "open") {
         if (change.resync) {
-            await loadNotes()
-        } else if (change.note_id) {
-            await changedElsewhere(change.note_id, change.version ?? null)
+            await refreshAll()
+        } else if (change.note_id && /^[0-9a-hjkmnp-tv-z]{26}$/.test(change.note_id)) {
+            await noteChanged(change.note_id, change.version ?? null, !change.plain)
         }
     }
+}
+
+/** Leaving My notes, or closing Verba's window: the Hidden folder locks and the next visit starts at the normal notes. */
+async function leave() {
+    const locking = lock()
+    void flushAll()
+    if (notes.isInHidden) {
+        await goTo(false)
+    }
+    await locking
+}
+
+async function close() {
+    await lock()
+    await flushSoon()
+    if (!hasUnsaved()) {
+        await invoke("notes_done")
+    }
+}
+
+function passShortcut(event: KeyboardEvent) {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && ["j", "/", "=", "+", "-", "_", "0"].includes(event.key.toLowerCase())) {
+        event.preventDefault()
+        void invoke("notes_shortcut", { key: event.key.toLowerCase() }).catch(() => undefined)
+    }
+}
+
+const vFocus = { mounted: (field: HTMLElement) => field.focus() }
+
+function sessionEnded() {
+    void invoke("notes_lock")
+    locked()
+    forgetEverything()
+    place.value = "signedOut"
 }
 
 onMounted(async () => {
+    await invoke("notes_lock")
     const token = await readSecret("session-token")
     user = token ? await readEncrypted<SignedInUser>("user") : null
     if (!token || !user) {
-        await appWindow.destroy()
+        sessionEnded()
         return
     }
     useBearerToken(token)
     useAcceptLanguage(locale.value)
-    whenSessionEnds(() => void appWindow.destroy())
-    whenStoreNeeds({ onLocked: locked, onKeyChanged: () => void onLiveChange({ key_changed: true }).catch(() => undefined) })
-    await appWindow.listen("notes:locked", locked)
-    await appWindow.listen<Parameters<typeof onLiveChange>[0]>("staff-notes-changed", (event) => void onLiveChange(event.payload).catch(() => undefined))
-    await appWindow.onFocusChanged(({ payload }) => payload && void refresh())
-    await appWindow.onCloseRequested(async (event) => {
-        if (screen.value === "open" || rows.length) {
-            await sealEverything()
-            await invoke("notes_lock").catch(() => undefined)
-            locked()
-        }
-        await sendEverything()
-        if (isAnythingUnsent()) {
-            event.preventDefault()
-            await appWindow.hide()
-        }
-    })
+    whenSessionEnds(sessionEnded)
+    whenStoreNeeds({ onLocked: locked, onKeyChanged: () => void keyChanged().catch(() => undefined) })
+    await view.listen("notes:locked", locked)
+    await view.listen("notes:left", () => void leave())
+    await view.listen("notes:close", () => void close())
+    await view.listen<Parameters<typeof onLiveChange>[0]>("staff-notes-changed", (event) => void onLiveChange(event.payload).catch(() => undefined))
+    await getCurrentWindow().onFocusChanged(({ payload }) => payload && void refresh())
+    document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && void refresh())
     for (const type of ["pointerdown", "keydown", "wheel"]) {
         window.addEventListener(type, noteUse, { capture: true, passive: true })
     }
-    await start()
+    window.addEventListener("keydown", passShortcut, true)
+    await load()
 })
 </script>
 
 <template>
-    <main v-if="screen !== 'open'" class="step">
-        <p v-if="screen === 'loading'" class="muted-text">{{ t("Loading…") }}</p>
+    <main v-if="!isListOpen" class="step">
+        <button v-if="place === 'open'" type="button" class="to-notes" @click="goTo(false)"><Icon :icon="faArrowLeft" /> {{ t("My notes") }}</button>
+        <p v-if="place === 'loading' || (place === 'open' && screen === 'loading')" class="muted-text">{{ t("Loading…") }}</p>
+        <p v-else-if="place === 'signedOut'">{{ t("Sign in again to open your notes.") }}</p>
+        <form v-else-if="place === 'problem'" class="card" @submit.prevent="load">
+            <h1>{{ t("My notes") }}</h1>
+            <p>{{ t("aiku could not be reached.") }}</p>
+            <button type="submit" class="button primary">{{ t("Try again") }}</button>
+        </form>
 
         <form v-else class="card" @submit.prevent>
             <p v-if="isKeyDifferent || screen === 'missing'" class="problem">{{ t("Your notes key changed. If you did not do this, tell the engineers.") }}</p>
 
+            <p v-if="notes.toHide && screen !== 'recovery'">{{ t("Open the Hidden folder to put your note in it.") }}</p>
+
             <template v-if="screen === 'problem'">
-                <h1>{{ t("My notes") }}</h1>
+                <h1>{{ t("Hidden") }}</h1>
                 <p>{{ t("aiku could not be reached.") }}</p>
                 <button type="submit" class="button primary" @click="start">{{ t("Try again") }}</button>
             </template>
 
             <template v-else-if="screen === 'missing'">
-                <h1>{{ t("My notes") }}</h1>
+                <h1>{{ t("Hidden") }}</h1>
                 <button type="submit" class="button" :disabled="isBusy" @click="didItMyself">{{ t("I did this myself") }}</button>
             </template>
 
             <template v-else-if="screen === 'update'">
-                <h1>{{ t("My notes") }}</h1>
+                <h1>{{ t("Hidden") }}</h1>
                 <p>{{ t("Update this app to open your notes.") }}</p>
             </template>
 
             <template v-else-if="screen === 'intro'">
-                <h1>{{ t("My notes") }}</h1>
-                <p>{{ t("Notes and checklists only you can read. They are encrypted on your device, so nobody at work can open them, not even the engineers.") }}</p>
+                <h1>{{ t("Hidden") }}</h1>
+                <p>{{ t("A locked folder for passwords and other secrets. Its notes are encrypted on your device, so nobody at work can open them, not even the engineers.") }}</p>
                 <button type="submit" class="button primary" :disabled="isBusy" @click="setUp">{{ t("Set up") }}</button>
             </template>
 
             <template v-else-if="screen === 'password'">
                 <h1>{{ t("Confirm it is you") }}</h1>
-                <label>{{ t("Your aiku password") }}<input v-model="password" type="password" autocomplete="off" autofocus></label>
+                <label>{{ t("Your aiku password") }}<input v-model="password" type="password" autocomplete="off" v-focus></label>
                 <button type="submit" class="button primary" :disabled="isBusy || !password" @click="submitPassword">{{ t("Continue") }}</button>
             </template>
 
             <template v-else-if="screen === 'unlock'">
-                <h1>{{ t("My notes") }}</h1>
-                <label v-if="usesRecovery">{{ t("Your recovery key") }}<textarea v-model="current" rows="3" autocomplete="off" spellcheck="false" autofocus /></label>
-                <label v-else>{{ t("Your notes passphrase") }}<input v-model="current" type="password" autocomplete="off" autofocus></label>
+                <h1>{{ t("Hidden") }}</h1>
+                <label v-if="usesRecovery">{{ t("Your recovery key") }}<textarea v-model="current" rows="3" autocomplete="off" spellcheck="false" v-focus /></label>
+                <label v-else>{{ t("Your notes passphrase") }}<input v-model="current" type="password" autocomplete="off" v-focus></label>
                 <button type="submit" class="button primary" :disabled="isBusy || !current" @click="submitUnlock">{{ t("Unlock") }}</button>
                 <button type="button" class="link" @click="usesRecovery = !usesRecovery; current = ''; problem = ''">{{ usesRecovery ? t("Use the passphrase") : t("Use the recovery key") }}</button>
                 <button v-if="purpose === 'unlock'" type="button" class="link" @click="askStartOver">{{ t("I lost both") }}</button>
@@ -623,7 +726,7 @@ onMounted(async () => {
 
             <template v-else-if="screen === 'confirm'">
                 <h1>{{ t("Your notes passphrase") }}</h1>
-                <label>{{ t("Type it once more") }}<input v-model="again" type="text" autocomplete="off" spellcheck="false" autofocus></label>
+                <label>{{ t("Type it once more") }}<input v-model="again" type="text" autocomplete="off" spellcheck="false" v-focus></label>
                 <button type="submit" class="button primary" :disabled="isBusy || !again" @click="submitConfirm">{{ t("Continue") }}</button>
                 <button type="button" class="link" @click="show('choose')">{{ t("Back") }}</button>
             </template>
@@ -632,9 +735,9 @@ onMounted(async () => {
                 <h1>{{ t("Your recovery key") }}</h1>
                 <p class="secret-text">{{ made.recovery_key }}</p>
                 <button type="button" class="button" @click="copyRecovery"><Icon :icon="faCopy" /> {{ isCopied ? t("Copied") : t("Copy") }}</button>
-                <p>{{ t("If you forget the passphrase, this key is the only way back. If you lose both, your notes are gone for everyone.") }}</p>
+                <p>{{ t("If you forget the passphrase, this key is the only way back. If you lose both, your hidden notes are gone for everyone.") }}</p>
                 <template v-if="purpose === 'reset'">
-                    <p>{{ t("Change any passwords you kept in your notes, because a thief may have read them.") }}</p>
+                    <p>{{ t("Change any passwords you kept in your hidden notes, because a thief may have read them.") }}</p>
                     <label class="tick"><input v-model="signsOutDevices" type="checkbox">{{ t("Sign out my other apps") }}</label>
                     <p class="muted-text">{{ t("Web browsers stay signed in.") }}</p>
                 </template>
@@ -644,7 +747,7 @@ onMounted(async () => {
 
             <template v-else-if="screen === 'startover'">
                 <h1>{{ t("Start over") }}</h1>
-                <label>{{ t("Every note is deleted for good. Type DELETE to go on.") }}<input v-model="typedDelete" autocomplete="off" spellcheck="false"></label>
+                <label>{{ t("Every hidden note is deleted for good. Type DELETE to go on.") }}<input v-model="typedDelete" autocomplete="off" spellcheck="false"></label>
                 <button type="submit" class="button danger" :disabled="isBusy || typedDelete !== 'DELETE'" @click="startOver">{{ t("Start over") }}</button>
                 <button type="button" class="link" @click="cancel">{{ t("Cancel") }}</button>
             </template>
@@ -657,9 +760,10 @@ onMounted(async () => {
 
     <main v-else class="notes" :class="{ reading: !!selected }">
         <aside>
-            <div class="bar">
-                <input v-model="search" type="search" :placeholder="t('Search')" :aria-label="t('Search')" autocomplete="off" spellcheck="false">
-                <div class="menu-host">
+            <div class="head">
+                <button v-if="notes.isInHidden" type="button" class="icon-button" :aria-label="t('Back')" @click="goTo(false)"><Icon :icon="faArrowLeft" /></button>
+                <h1>{{ notes.isInHidden ? t("Hidden") : t("My notes") }}</h1>
+                <div v-if="notes.isInHidden" class="menu-host">
                     <button type="button" class="icon-button" :aria-label="t('Menu')" :aria-expanded="isMenuOpen" @click="isMenuOpen = !isMenuOpen"><Icon :icon="faEllipsisH" /></button>
                     <template v-if="isMenuOpen">
                         <div class="click-catcher" @click="isMenuOpen = false" />
@@ -673,47 +777,50 @@ onMounted(async () => {
                 </div>
             </div>
             <div class="bar">
+                <input v-model="search" type="search" :placeholder="t('Search')" :aria-label="t('Search')" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="bar">
                 <button type="button" class="button" @click="add('')">{{ t("New note") }}</button>
                 <button type="button" class="button" @click="add('- [ ] ')">{{ t("New checklist") }}</button>
             </div>
-            <p v-if="notice || problem" class="problem">{{ notice || problem }}</p>
-            <p v-if="!rows.length" class="muted-text empty">{{ t("Nothing here yet.") }}</p>
+            <p v-if="notes.moveError || notice || problem" class="problem" role="alert">{{ notes.moveError || notice || problem }}</p>
+            <p v-if="!here.length" class="muted-text empty">{{ t("Nothing here yet.") }}</p>
             <p v-else-if="!listed.length" class="muted-text empty">{{ t("No notes found.") }}</p>
             <ul>
-                <li v-for="row in listed" :key="row.id">
-                    <button type="button" :class="{ active: row.id === selectedId }" @click="selectedId = row.id">
-                        <strong>{{ summaryOf(row).title }}</strong>
+                <li v-for="item in listed" :key="item.id">
+                    <button type="button" :class="{ active: item.id === notes.selectedId }" @click="select(item.id)">
+                        <strong>{{ summaryOf(item).title }}</strong>
                         <span class="line">
-                            <time>{{ dateOf(row.updatedAt) }}</time>
-                            <Icon v-if="summaryOf(row).isSecret" :icon="faLock" />
-                            <span v-else class="preview">{{ summaryOf(row).preview }}</span>
+                            <time>{{ dateOf(item.updatedAt) }}</time>
+                            <span class="preview">{{ summaryOf(item).preview }}</span>
                         </span>
                     </button>
                 </li>
             </ul>
+            <button v-if="!notes.isInHidden" type="button" class="hidden-row" @click="goTo(true)"><Icon :icon="faLock" /> <span>{{ t("Hidden") }}</span> <Icon :icon="faChevronRight" /></button>
         </aside>
         <section v-if="selected">
             <div class="top">
-                <button type="button" class="link back" @click="selectedId = null">{{ t("Back") }}</button>
+                <button type="button" class="link back" @click="select(null)">{{ t("Back") }}</button>
                 <span class="muted-text" aria-live="polite">{{ stateLine }}</span>
             </div>
-            <div v-if="conflicts.has(selected.id)" class="conflict" role="alert">
+            <div v-if="notes.conflicts[selected.id]" class="conflict" role="alert">
                 <span>{{ t("This note changed on another device.") }}</span>
                 <button type="button" class="button" @click="takeNewer">{{ t("Copy mine and load the newer one") }}</button>
             </div>
-            <NoteEditor v-if="selected.note" :key="`${selected.id}:${selected.revision}`" :note="selected.note" @edited="edited(selected)" @remove="isDeleteAsked = true" />
+            <NoteEditor v-if="selected.note" :key="`${selected.id}:${selected.revision}`" :note="selected.note" :is-hidden="selected.isHidden" :is-new="selected.version === 0 && !notes.status[selected.id]" @edited="changed(selected.id)" @move="asked = 'move'" @remove="asked = 'delete'" />
             <template v-else>
                 <p class="muted-text">{{ t("This note cannot be opened") }}</p>
-                <div><button type="button" class="button danger" @click="isDeleteAsked = true">{{ t("Delete") }}</button></div>
+                <div><button type="button" class="button danger" @click="asked = 'delete'">{{ t("Delete") }}</button></div>
             </template>
         </section>
 
-        <div v-if="isDeleteAsked" class="dialog-backdrop" @click.self="isDeleteAsked = false">
+        <div v-if="confirmation" class="dialog-backdrop" @click.self="asked = null" @keydown.esc="asked = null">
             <div class="dialog" role="alertdialog">
-                <p>{{ t("Delete this note? It cannot be brought back.") }}</p>
+                <p>{{ confirmation.text }}</p>
                 <div class="dialog-actions">
-                    <button type="button" class="button" @click="isDeleteAsked = false">{{ t("Cancel") }}</button>
-                    <button type="button" class="button danger" @click="remove">{{ t("Delete") }}</button>
+                    <button type="button" class="button" @click="asked = null">{{ t("Cancel") }}</button>
+                    <button type="button" class="button" :class="confirmation.isDanger ? 'danger' : 'primary'" v-focus @click="confirmation.go()">{{ confirmation.action }}</button>
                 </div>
             </div>
         </div>
@@ -835,6 +942,56 @@ aside {
 .menu {
     right: 0;
     top: 36px;
+}
+
+.head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+}
+
+.head h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 18px;
+    font-weight: 900;
+}
+
+.to-notes {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.hidden-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -10px -10px;
+    padding: 13px 20px;
+    border: 0;
+    border-top: 1px solid var(--chat-line);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.hidden-row:hover {
+    background: var(--surface-hover);
+}
+
+.hidden-row span {
+    flex: 1;
 }
 
 .empty {

@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Mijn notities</string>
     <string name="notes_home_hint">Privé, alleen van jou</string>
-    <string name="notes_intro">Notities en checklists die alleen jij kunt lezen. Ze worden op je apparaat versleuteld, dus niemand op het werk kan ze openen, ook de engineers niet.</string>
+    <string name="notes_intro">Een vergrendelde map voor wachtwoorden en andere geheimen. De notities erin worden op uw apparaat versleuteld, dus niemand op het werk kan ze openen, ook de ontwikkelaars niet.</string>
     <string name="notes_set_up">Instellen</string>
     <string name="notes_confirm_title">Bevestig dat jij het bent</string>
     <string name="notes_password">aiku-wachtwoord</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Wachtzin</string>
     <string name="notes_mismatch">De twee komen niet overeen.</string>
     <string name="notes_recovery_title">Je herstelsleutel</string>
-    <string name="notes_recovery_hint">Vergeet je de wachtzin, dan is deze sleutel de enige weg terug. Raak je beide kwijt, dan zijn je notities voor iedereen weg.</string>
+    <string name="notes_recovery_hint">Als u de wachtwoordzin vergeet, is deze sleutel de enige weg terug. Verliest u beide, dan zijn uw verborgen notities voor iedereen verloren.</string>
     <string name="notes_saved_tick">Ik heb hem veilig bewaard</string>
     <string name="notes_done">Klaar</string>
     <string name="notes_copy">Kopiëren</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Deze notitie kan niet worden geopend</string>
     <string name="notes_note_title">Titel</string>
     <string name="notes_note_text">Notitie</string>
-    <string name="notes_secret">Geheim</string>
     <string name="notes_show">Tonen</string>
     <string name="notes_hide">Verbergen</string>
     <string name="notes_delete">Verwijderen</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Wachtzin wijzigen</string>
     <string name="notes_reset">Sleutel van mijn notities resetten</string>
     <string name="notes_start_over">Opnieuw beginnen</string>
-    <string name="notes_start_over_body">Alle notities worden definitief verwijderd. Typ DELETE om door te gaan.</string>
+    <string name="notes_start_over_body">Elke verborgen notitie wordt voorgoed verwijderd. Typ DELETE om door te gaan.</string>
     <string name="notes_key_changed">De sleutel van je notities is gewijzigd. Heb jij dit niet gedaan, meld het dan aan de engineers.</string>
     <string name="notes_update_app">Werk deze app bij om je notities te openen.</string>
     <string name="notes_reset_blocked">Eén notitie kan niet worden geopend, dus de sleutel kan niet worden gereset.</string>
     <string name="notes_reset_intro">Voor een verloren apparaat of een wachtzin die iemand anders misschien kent. Geef je wachtzin of herstelsleutel en kies daarna een nieuwe wachtzin.</string>
     <string name="notes_sign_out_others">Mijn andere apps uitloggen</string>
     <string name="notes_sign_out_others_hint">Webbrowsers blijven ingelogd.</string>
-    <string name="notes_change_passwords">Wijzig de wachtwoorden die je in je notities bewaarde, want een dief kan ze gelezen hebben.</string>
+    <string name="notes_change_passwords">Wijzig alle wachtwoorden die in uw verborgen notities stonden, want een dief kan ze hebben gelezen.</string>
     <string name="notes_changed_elsewhere">Je notities zijn op een ander apparaat gewijzigd. Probeer opnieuw.</string>
     <string name="notes_no_connection">aiku is niet bereikbaar. Probeer opnieuw.</string>
     <string name="notes_load_failed">Je notities konden niet worden geladen</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Laden…</string>
     <string name="notes_more">Meer opties</string>
     <string name="notes_remove_line">Regel verwijderen</string>
-    <string name="notes_confirm_device">Mijn notities ontgrendelen</string>
     <string name="notes_choose_new">Kies een nieuwe wachtzin</string>
     <string name="notes_did_myself">Dit heb ik zelf gedaan</string>
     <string name="notes_not_saved_stop">Niet opgeslagen.</string>
     <string name="notes_unsaved">Sommige notities zijn nog niet opgeslagen. Wacht tot ze zijn opgeslagen of kopieer wat u hebt getypt en probeer het opnieuw.</string>
     <string name="notes_change_if_known">Als iemand anders uw wachtwoordzin kan kennen, gebruik dan ‘Sleutel van mijn notities resetten’.</string>
+    <string name="notes_hidden">Verborgen</string>
+    <string name="notes_hide_note">Verbergen</string>
+    <string name="notes_unhide">Weer tonen</string>
+    <string name="notes_open_to_hide">Open de map Verborgen om uw notitie erin te zetten.</string>
+    <string name="notes_hide_warning">Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen.</string>
+    <string name="notes_unhide_warning">Deze notitie gaat open zonder uw wachtwoordzin en aiku kan haar dan lezen.</string>
+    <string name="notes_not_moved">Dat is niet gelukt. Probeer het opnieuw.</string>
 </resources>

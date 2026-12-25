@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Meine Notizen</string>
     <string name="notes_home_hint">Privat, nur für dich</string>
-    <string name="notes_intro">Notizen und Checklisten, die nur du lesen kannst. Sie werden auf deinem Gerät verschlüsselt, sodass niemand bei der Arbeit sie öffnen kann, auch nicht die Entwickler.</string>
+    <string name="notes_intro">Ein gesperrter Ordner für Passwörter und andere Geheimnisse. Seine Notizen werden auf Ihrem Gerät verschlüsselt, sodass niemand bei der Arbeit sie öffnen kann, auch nicht die Entwickler.</string>
     <string name="notes_set_up">Einrichten</string>
     <string name="notes_confirm_title">Bestätige, dass du es bist</string>
     <string name="notes_password">aiku-Passwort</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Passphrase</string>
     <string name="notes_mismatch">Die beiden stimmen nicht überein.</string>
     <string name="notes_recovery_title">Dein Wiederherstellungsschlüssel</string>
-    <string name="notes_recovery_hint">Wenn du die Passphrase vergisst, ist dieser Schlüssel der einzige Weg zurück. Verlierst du beides, sind deine Notizen für alle weg.</string>
+    <string name="notes_recovery_hint">Wenn Sie die Passphrase vergessen, ist dieser Schlüssel der einzige Weg zurück. Verlieren Sie beides, sind Ihre versteckten Notizen für alle verloren.</string>
     <string name="notes_saved_tick">Ich habe ihn sicher gespeichert</string>
     <string name="notes_done">Fertig</string>
     <string name="notes_copy">Kopieren</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Diese Notiz kann nicht geöffnet werden</string>
     <string name="notes_note_title">Titel</string>
     <string name="notes_note_text">Notiz</string>
-    <string name="notes_secret">Geheim</string>
     <string name="notes_show">Anzeigen</string>
     <string name="notes_hide">Verbergen</string>
     <string name="notes_delete">Löschen</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Passphrase ändern</string>
     <string name="notes_reset">Notizen-Schlüssel zurücksetzen</string>
     <string name="notes_start_over">Neu anfangen</string>
-    <string name="notes_start_over_body">Alle Notizen werden endgültig gelöscht. Gib DELETE ein, um fortzufahren.</string>
+    <string name="notes_start_over_body">Jede versteckte Notiz wird endgültig gelöscht. Geben Sie DELETE ein, um fortzufahren.</string>
     <string name="notes_key_changed">Dein Notizen-Schlüssel hat sich geändert. Wenn du das nicht warst, sag den Entwicklern Bescheid.</string>
     <string name="notes_update_app">Aktualisiere diese App, um deine Notizen zu öffnen.</string>
     <string name="notes_reset_blocked">Eine Notiz kann nicht geöffnet werden, deshalb kann der Schlüssel nicht zurückgesetzt werden.</string>
     <string name="notes_reset_intro">Für ein verlorenes Gerät oder eine Passphrase, die vielleicht jemand anderes kennt. Gib deine Passphrase oder deinen Wiederherstellungsschlüssel ein und wähle dann eine neue Passphrase.</string>
     <string name="notes_sign_out_others">Meine anderen Apps abmelden</string>
     <string name="notes_sign_out_others_hint">Webbrowser bleiben angemeldet.</string>
-    <string name="notes_change_passwords">Ändere alle Passwörter, die du in deinen Notizen hattest, denn ein Dieb könnte sie gelesen haben.</string>
+    <string name="notes_change_passwords">Ändern Sie alle Passwörter, die in Ihren versteckten Notizen standen, denn ein Dieb könnte sie gelesen haben.</string>
     <string name="notes_changed_elsewhere">Deine Notizen wurden auf einem anderen Gerät geändert. Versuche es erneut.</string>
     <string name="notes_no_connection">aiku ist nicht erreichbar. Versuche es erneut.</string>
     <string name="notes_load_failed">Deine Notizen konnten nicht geladen werden</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Wird geladen…</string>
     <string name="notes_more">Weitere Optionen</string>
     <string name="notes_remove_line">Zeile entfernen</string>
-    <string name="notes_confirm_device">Meine Notizen entsperren</string>
     <string name="notes_choose_new">Wähle eine neue Passphrase</string>
     <string name="notes_did_myself">Das war ich selbst</string>
     <string name="notes_not_saved_stop">Nicht gespeichert.</string>
     <string name="notes_unsaved">Einige Notizen sind noch nicht gespeichert. Warten Sie, bis sie gespeichert sind, oder kopieren Sie Ihren Text und versuchen Sie es erneut.</string>
     <string name="notes_change_if_known">Wenn jemand anderes Ihre Passphrase kennen könnte, verwenden Sie stattdessen „Notizen-Schlüssel zurücksetzen“.</string>
+    <string name="notes_hidden">Versteckt</string>
+    <string name="notes_hide_note">Verstecken</string>
+    <string name="notes_unhide">Einblenden</string>
+    <string name="notes_open_to_hide">Öffnen Sie den Ordner „Versteckt“, um Ihre Notiz hineinzulegen.</string>
+    <string name="notes_hide_warning">Bisher konnte aiku diese Notiz lesen. Enthält sie ein Passwort, ändern Sie es, nachdem Sie die Notiz versteckt haben.</string>
+    <string name="notes_unhide_warning">Diese Notiz öffnet sich dann ohne Ihre Passphrase, und aiku kann sie lesen.</string>
+    <string name="notes_not_moved">Das hat nicht geklappt. Versuche es erneut.</string>
 </resources>

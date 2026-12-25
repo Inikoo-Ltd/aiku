@@ -6,12 +6,14 @@ use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_256_GCM};
 use ring::rand::{SecureRandom, SystemRandom};
 use ring::{digest, hmac, pbkdf2};
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, Url, Webview, WebviewUrl, WebviewWindowBuilder};
+use tauri::webview::WebviewBuilder;
+use tauri::{AppHandle, Emitter, LogicalPosition, LogicalSize, Manager, Url, Webview, WebviewUrl};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use zeroize::Zeroizing;
 
 use crate::MAIN_WINDOW;
 
-pub const WINDOW: &str = "notes";
+const VIEW: &str = "notes";
 const PAGE: &str = "/notes.html";
 const FORMAT: u32 = 1;
 const FEWEST_ITERATIONS: u32 = 600_000;
@@ -395,34 +397,39 @@ fn shows_the_notes_page(app: &AppHandle, url: tauri::Result<Url>) -> bool {
     url.is_ok_and(|url| is_notes_page(&url, dev_server))
 }
 
-fn only_the_notes_window(webview: &Webview) -> Result<()> {
-    if webview.label() == WINDOW && shows_the_notes_page(webview.app_handle(), webview.url()) {
+/// The main page may open windows with any name, so the name alone proves nothing: only Rust can put a view inside the main window.
+fn is_ours(view: &Webview) -> bool {
+    view.label() == VIEW && view.window().label() == MAIN_WINDOW
+}
+
+fn only_the_notes_view(webview: &Webview) -> Result<()> {
+    if is_ours(webview) && shows_the_notes_page(webview.app_handle(), webview.url()) {
         Ok(())
     } else {
         Err(REFUSED)
     }
 }
 
-async fn away_from_the_window<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
+async fn away_from_the_view<T: Send + 'static>(work: impl FnOnce() -> Result<T> + Send + 'static) -> Result<T> {
     tauri::async_runtime::spawn_blocking(work).await.map_err(|_| FAILED)?
 }
 
 #[tauri::command]
 pub async fn notes_make_key(webview: Webview, notes: tauri::State<'_, Notes>, passphrase: String, user_id: u64) -> Result<Made> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let wipes = notes.touch().wipes;
     let passphrase = Zeroizing::new(passphrase);
-    let (held, made) = away_from_the_window(move || make(&passphrase, user_id)).await?;
+    let (held, made) = away_from_the_view(move || make(&passphrase, user_id)).await?;
     notes.unless_wiped_since(wipes)?.pending = Some(held);
     Ok(made)
 }
 
 #[tauri::command]
 pub async fn notes_unlock(webview: Webview, notes: tauri::State<'_, Notes>, key: LockedKey, user_id: u64, passphrase: Option<String>, recovery_key: Option<String>) -> Result<()> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let wipes = notes.touch().wipes;
     let secret = secret_of(passphrase, recovery_key)?;
-    let held = away_from_the_window(move || {
+    let held = away_from_the_view(move || {
         let data_key = open_data_key(&key, &secret, user_id)?;
         Ok(Held::new(data_key, &key.key_id, user_id))
     })
@@ -433,7 +440,7 @@ pub async fn notes_unlock(webview: Webview, notes: tauri::State<'_, Notes>, key:
 
 #[tauri::command]
 pub fn notes_accept(webview: Webview, notes: tauri::State<'_, Notes>, key_id: String) -> Result<bool> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let mut vault = notes.touch();
     if vault.pending.as_ref().is_some_and(|held| held.key_id == key_id) {
         vault.active = vault.pending.take();
@@ -444,7 +451,7 @@ pub fn notes_accept(webview: Webview, notes: tauri::State<'_, Notes>, key_id: St
 
 #[tauri::command]
 pub fn notes_seal(webview: Webview, notes: tauri::State<'_, Notes>, note_id: String, version: u64, plain: String) -> Result<Sealed> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let plain = Zeroizing::new(plain);
     let vault = notes.touch();
     seal_note(vault.active.as_ref().ok_or(LOCKED)?, &note_id, version, &plain)
@@ -452,7 +459,7 @@ pub fn notes_seal(webview: Webview, notes: tauri::State<'_, Notes>, note_id: Str
 
 #[tauri::command]
 pub fn notes_write_proof(webview: Webview, notes: tauri::State<'_, Notes>) -> Result<WriteProof> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let vault = notes.touch();
     let held = vault.active.as_ref().ok_or(LOCKED)?;
     Ok(WriteProof { key_id: held.key_id.clone(), write_proof: held.proof.to_string() })
@@ -460,7 +467,7 @@ pub fn notes_write_proof(webview: Webview, notes: tauri::State<'_, Notes>) -> Re
 
 #[tauri::command]
 pub fn notes_open(webview: Webview, state: tauri::State<'_, Notes>, notes: Vec<SealedNote>) -> Result<Vec<Option<String>>> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let vault = state.vault();
     let held = vault.active.as_ref().ok_or(LOCKED)?;
     Ok(notes.iter().map(|note| open_note(held, note)).collect())
@@ -476,11 +483,11 @@ pub async fn notes_change_passphrase(
     recovery_key: Option<String>,
     new_passphrase: String,
 ) -> Result<PassphraseLock> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     drop(notes.touch());
     let secret = secret_of(passphrase, recovery_key)?;
     let new_passphrase = Zeroizing::new(new_passphrase);
-    away_from_the_window(move || {
+    away_from_the_view(move || {
         let data_key = open_data_key(&key, &secret, user_id)?;
         lock_with_passphrase(data_key.as_ref(), &new_passphrase, &key.key_id, user_id)
     })
@@ -499,11 +506,11 @@ pub async fn notes_reset(
     new_passphrase: String,
     notes: Vec<SealedNote>,
 ) -> Result<Reset> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let wipes = state.touch().wipes;
     let secret = secret_of(passphrase, recovery_key)?;
     let new_passphrase = Zeroizing::new(new_passphrase);
-    let (held, reset) = away_from_the_window(move || {
+    let (held, reset) = away_from_the_view(move || {
         let old = Held::new(open_data_key(&key, &secret, user_id)?, &key.key_id, user_id);
         let (held, made) = make(&new_passphrase, user_id)?;
         let resealed = notes
@@ -523,21 +530,21 @@ pub async fn notes_reset(
 
 #[tauri::command]
 pub fn notes_lock(webview: Webview, notes: tauri::State<'_, Notes>) -> Result<()> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     notes.vault().wipe();
     Ok(())
 }
 
 #[tauri::command]
 pub fn notes_is_unlocked(webview: Webview, notes: tauri::State<'_, Notes>, used: bool) -> Result<bool> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let vault = if used { notes.touch() } else { notes.vault() };
     Ok(vault.active.is_some())
 }
 
 #[tauri::command]
 pub fn notes_copy(webview: Webview, notes: tauri::State<'_, Notes>, text: String) -> Result<bool> {
-    only_the_notes_window(&webview)?;
+    only_the_notes_view(&webview)?;
     let text = Zeroizing::new(text);
     drop(notes.touch());
     let Some(copied) = clipboard::write_concealed(&webview, &text) else {
@@ -550,48 +557,133 @@ pub fn notes_copy(webview: Webview, notes: tauri::State<'_, Notes>, text: String
     Ok(true)
 }
 
+/// Where the notes sit in the main window, in the window's own points.
+#[derive(Clone, Copy, Deserialize)]
+pub struct Area {
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+    zoom: f64,
+}
+
+fn only_the_main_view(webview: &Webview) -> Result<()> {
+    if webview.label() == MAIN_WINDOW { Ok(()) } else { Err(REFUSED) }
+}
+
+fn put(view: &Webview, area: Area) {
+    let _ = view.set_position(LogicalPosition::new(area.x, area.y));
+    let _ = view.set_size(LogicalSize::new(area.width, area.height));
+    let _ = view.set_zoom(area.zoom);
+}
+
+/// Async on purpose: on Windows a web view made from a synchronous command never appears.
 #[tauri::command]
-pub async fn open_notes_window(webview: Webview, app: AppHandle, title: String) -> Result<()> {
-    if webview.label() != MAIN_WINDOW {
-        return Err(REFUSED);
-    }
-    if let Some(window) = app.get_webview_window(WINDOW) {
-        if shows_the_notes_page(&app, window.url()) {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
+pub async fn open_notes(webview: Webview, app: AppHandle, area: Area) -> Result<()> {
+    only_the_main_view(&webview)?;
+    if let Some(view) = app.get_webview(VIEW) {
+        if is_ours(&view) && shows_the_notes_page(&app, view.url()) {
+            put(&view, area);
+            let _ = view.show();
+            let _ = view.set_focus();
             return Ok(());
         }
-        let _ = window.destroy();
-        wait_while(&app, |app| app.get_webview_window(WINDOW).is_some()).await;
+        let _ = if is_ours(&view) { view.close() } else { view.window().destroy() };
+        forget_keys(&app);
+        wait_while(&app, |app| app.get_webview(VIEW).is_some()).await;
     }
-    WebviewWindowBuilder::new(&app, WINDOW, WebviewUrl::App("notes.html".into()))
-        .title(title)
-        .inner_size(820.0, 620.0)
-        .min_inner_size(420.0, 420.0)
-        .center()
-        .build()
-        .map(|_| ())
-        .map_err(|_| FAILED)
+    let view = webview
+        .window()
+        .add_child(WebviewBuilder::new(VIEW, WebviewUrl::App("notes.html".into())), LogicalPosition::new(area.x, area.y), LogicalSize::new(area.width, area.height))
+        .map_err(|_| FAILED)?;
+    put(&view, area);
+    let _ = view.set_focus();
+    Ok(())
+}
+
+/// Without an area the notes step aside for something Verba shows in front of them.
+#[tauri::command]
+pub async fn place_notes(webview: Webview, app: AppHandle, area: Option<Area>, takes_focus: bool) -> Result<()> {
+    only_the_main_view(&webview)?;
+    let Some(view) = app.get_webview(VIEW) else {
+        return Ok(());
+    };
+    if let Some(area) = area {
+        put(&view, area);
+        let _ = view.show();
+    } else {
+        let _ = view.hide();
+    }
+    if takes_focus {
+        let _ = if area.is_some() { view.set_focus() } else { webview.set_focus() };
+    }
+    Ok(())
 }
 
 #[tauri::command]
-pub async fn close_notes_window(webview: Webview, app: AppHandle) -> Result<()> {
-    if webview.label() != MAIN_WINDOW {
-        return Err(REFUSED);
+pub async fn leave_notes(webview: Webview, app: AppHandle) -> Result<()> {
+    only_the_main_view(&webview)?;
+    if let Some(view) = app.get_webview(VIEW) {
+        let _ = view.hide();
+        let _ = webview.set_focus();
+        lock_soon(&app);
     }
-    if let Some(window) = app.get_webview_window(WINDOW) {
-        let _ = window.close();
-        wait_while(&app, |app| app.get_webview_window(WINDOW).is_some_and(|window| window.is_visible().unwrap_or(false))).await;
-        let _ = window.destroy();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn close_notes(webview: Webview, app: AppHandle) -> Result<()> {
+    only_the_main_view(&webview)?;
+    if app.get_webview(VIEW).is_some() {
+        let _ = app.emit_to(VIEW, "notes:close", ());
+        wait_while(&app, |app| app.get_webview(VIEW).is_some()).await;
+        if let Some(view) = app.get_webview(VIEW) {
+            let _ = view.close();
+        }
     }
     forget_keys(&app);
     Ok(())
 }
 
+/// The notes page says that everything is saved and it can go.
+#[tauri::command]
+pub async fn notes_done(webview: Webview, app: AppHandle) -> Result<()> {
+    only_the_notes_view(&webview)?;
+    forget_keys(&app);
+    webview.close().map_err(|_| FAILED)
+}
+
+/// Verba's own shortcuts, pressed while the notes have the keyboard.
+#[tauri::command]
+pub fn notes_shortcut(webview: Webview, app: AppHandle, key: String) -> Result<()> {
+    only_the_notes_view(&webview)?;
+    if !["j", "/", "=", "+", "-", "_", "0"].contains(&key.as_str()) {
+        return Err(REFUSED);
+    }
+    app.emit_to(MAIN_WINDOW, "notes:shortcut", key).map_err(|_| FAILED)
+}
+
+/// The page seals what was typed and then locks. When it does not answer, the key goes anyway.
+pub fn lock_soon(app: &AppHandle) {
+    if app.get_webview(VIEW).is_none() {
+        return;
+    }
+    let wipes = app.state::<Notes>().vault().wipes;
+    let _ = app.emit_to(VIEW, "notes:left", ());
+    let app = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(CLOSE_WAIT);
+        let state = app.state::<Notes>();
+        let mut vault = state.vault();
+        if vault.wipes == wipes {
+            vault.wipe();
+        }
+    });
+}
+
 async fn wait_while(app: &AppHandle, is_so: fn(&AppHandle) -> bool) {
     let app = app.clone();
-    let _ = away_from_the_window(move || {
+    let _ = away_from_the_view(move || {
         let started = SystemTime::now();
         while is_so(&app) && started.elapsed().is_ok_and(|waited| waited < CLOSE_WAIT) {
             std::thread::sleep(Duration::from_millis(100));
@@ -601,7 +693,34 @@ async fn wait_while(app: &AppHandle, is_so: fn(&AppHandle) -> bool) {
     .await;
 }
 
-pub fn forget_keys(app: &AppHandle) {
+/// Saves what was typed before Verba goes, and asks when that is not possible.
+pub fn quit(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if app.get_webview(VIEW).is_some() {
+            let _ = app.emit_to(VIEW, "notes:close", ());
+            wait_while(&app, |app| app.get_webview(VIEW).is_some()).await;
+            forget_keys(&app);
+        }
+        let asking = app.clone();
+        let may_quit = app.get_webview(VIEW).is_none()
+            || away_from_the_view(move || {
+                Ok(asking
+                    .dialog()
+                    .message("Some of your notes may not be saved yet.")
+                    .title("Quit Verba?")
+                    .buttons(MessageDialogButtons::OkCancelCustom("Quit anyway".into(), "Cancel".into()))
+                    .blocking_show())
+            })
+            .await
+            .unwrap_or(true);
+        if may_quit {
+            app.exit(0);
+        }
+    });
+}
+
+fn forget_keys(app: &AppHandle) {
     app.state::<Notes>().vault().wipe();
 }
 
@@ -622,7 +741,15 @@ pub fn watch_for_idle_and_sleep(app: AppHandle) {
                 }
             };
             if has_locked || has_slept {
-                let _ = app.emit_to(WINDOW, "notes:locked", ());
+                let _ = app.emit_to(VIEW, "notes:locked", ());
+            }
+            let has_key = {
+                let state = app.state::<Notes>();
+                let vault = state.vault();
+                vault.active.is_some() || vault.pending.is_some()
+            };
+            if has_key && app.get_window(MAIN_WINDOW).is_some_and(|window| !window.is_visible().unwrap_or(true)) {
+                lock_soon(&app);
             }
         }
     });

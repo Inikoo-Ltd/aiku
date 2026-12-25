@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">मेरे नोट</string>
     <string name="notes_home_hint">निजी, सिर्फ़ आपके</string>
-    <string name="notes_intro">नोट और चेकलिस्ट जिन्हें सिर्फ़ आप पढ़ सकते हैं। ये आपके डिवाइस पर एन्क्रिप्ट होते हैं, इसलिए काम पर कोई इन्हें नहीं खोल सकता, इंजीनियर भी नहीं।</string>
+    <string name="notes_intro">पासवर्ड और दूसरी गुप्त बातों के लिए लॉक किया हुआ फ़ोल्डर। इसके नोट आपके डिवाइस पर एन्क्रिप्ट होते हैं, इसलिए काम पर कोई इन्हें नहीं खोल सकता, इंजीनियर भी नहीं।</string>
     <string name="notes_set_up">सेट करें</string>
     <string name="notes_confirm_title">पुष्टि करें कि यह आप हैं</string>
     <string name="notes_password">aiku पासवर्ड</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">पासफ़्रेज़</string>
     <string name="notes_mismatch">दोनों मेल नहीं खाते।</string>
     <string name="notes_recovery_title">आपकी रिकवरी कुंजी</string>
-    <string name="notes_recovery_hint">अगर आप पासफ़्रेज़ भूल गए, तो वापसी का यही एक रास्ता है। दोनों खो दिए तो आपके नोट सबके लिए चले जाएँगे।</string>
+    <string name="notes_recovery_hint">अगर आप पासफ़्रेज़ भूल जाते हैं, तो यह कुंजी ही वापस आने का एकमात्र रास्ता है। दोनों खो देने पर आपके छिपे हुए नोट सबके लिए खो जाएँगे।</string>
     <string name="notes_saved_tick">मैंने इसे सुरक्षित जगह सहेज लिया है</string>
     <string name="notes_done">हो गया</string>
     <string name="notes_copy">कॉपी करें</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">यह नोट खोला नहीं जा सकता</string>
     <string name="notes_note_title">शीर्षक</string>
     <string name="notes_note_text">नोट</string>
-    <string name="notes_secret">गुप्त</string>
     <string name="notes_show">दिखाएँ</string>
     <string name="notes_hide">छिपाएँ</string>
     <string name="notes_delete">हटाएँ</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">पासफ़्रेज़ बदलें</string>
     <string name="notes_reset">मेरी नोट कुंजी रीसेट करें</string>
     <string name="notes_start_over">शुरू से शुरू करें</string>
-    <string name="notes_start_over_body">सभी नोट हमेशा के लिए हट जाएँगे। आगे बढ़ने के लिए DELETE लिखें।</string>
+    <string name="notes_start_over_body">हर छिपा हुआ नोट हमेशा के लिए हटा दिया जाता है। आगे बढ़ने के लिए DELETE लिखें।</string>
     <string name="notes_key_changed">आपकी नोट कुंजी बदल गई है। अगर आपने ऐसा नहीं किया, तो इंजीनियरों को बताएँ।</string>
     <string name="notes_update_app">अपने नोट खोलने के लिए ऐप अपडेट करें।</string>
     <string name="notes_reset_blocked">एक नोट खोला नहीं जा सकता, इसलिए कुंजी रीसेट नहीं हो सकती।</string>
     <string name="notes_reset_intro">खोए हुए डिवाइस या ऐसे पासफ़्रेज़ के लिए जिसे कोई और जानता हो। अपना पासफ़्रेज़ या रिकवरी कुंजी दें, फिर नया पासफ़्रेज़ चुनें।</string>
     <string name="notes_sign_out_others">मेरे दूसरे ऐप से साइन आउट करें</string>
     <string name="notes_sign_out_others_hint">वेब ब्राउज़र साइन इन रहेंगे।</string>
-    <string name="notes_change_passwords">अपने नोट में रखे पासवर्ड बदलें, क्योंकि किसी चोर ने उन्हें पढ़ा हो सकता है।</string>
+    <string name="notes_change_passwords">आपने अपने छिपे हुए नोट में जो भी पासवर्ड रखे थे उन्हें बदलें, क्योंकि किसी चोर ने उन्हें पढ़ा हो सकता है।</string>
     <string name="notes_changed_elsewhere">आपके नोट दूसरे डिवाइस पर बदल गए। फिर कोशिश करें।</string>
     <string name="notes_no_connection">aiku से संपर्क नहीं हो पा रहा। फिर कोशिश करें।</string>
     <string name="notes_load_failed">आपके नोट लोड नहीं हो सके</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">लोड हो रहा है…</string>
     <string name="notes_more">और विकल्प</string>
     <string name="notes_remove_line">लाइन हटाएँ</string>
-    <string name="notes_confirm_device">मेरे नोट अनलॉक करें</string>
     <string name="notes_choose_new">नया पासफ़्रेज़ चुनें</string>
     <string name="notes_did_myself">यह मैंने ही किया है</string>
     <string name="notes_not_saved_stop">सहेजा नहीं गया।</string>
     <string name="notes_unsaved">कुछ नोट अभी सहेजे नहीं गए हैं। उन्हें सहेजने दें, या जो लिखा है उसे कॉपी करें, फिर दोबारा कोशिश करें।</string>
     <string name="notes_change_if_known">अगर कोई और आपका पासफ़्रेज़ जानता हो सकता है, तो इसकी जगह “मेरी नोट कुंजी रीसेट करें” का उपयोग करें।</string>
+    <string name="notes_hidden">छिपा हुआ</string>
+    <string name="notes_hide_note">छिपाएं</string>
+    <string name="notes_unhide">दिखाएं</string>
+    <string name="notes_open_to_hide">अपना नोट इसमें रखने के लिए "छिपा हुआ" फ़ोल्डर खोलें।</string>
+    <string name="notes_hide_warning">अब तक aiku यह नोट पढ़ सकता था। अगर इसमें कोई पासवर्ड है, तो नोट छिपाने के बाद उसे बदल दें।</string>
+    <string name="notes_unhide_warning">यह नोट आपके पासफ़्रेज़ के बिना खुलेगा और aiku इसे पढ़ सकेगा।</string>
+    <string name="notes_not_moved">यह नहीं हुआ। फिर से कोशिश करें।</string>
 </resources>

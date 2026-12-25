@@ -183,7 +183,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 
 | Difference | Where | Reason |
 | --- | --- | --- |
-| My notes: normal notes open without a passphrase and only the Hidden folder is locked; the other three still lock all of My notes and have not been released with it (L25) | Desktop, Android, iPhone | Web first (Raul, 24 Dec 2026, INI-788). They must not be released before they follow `verba-notes.md` |
+| My notes: the Hidden folder opens with the passphrase only; phones also offer fingerprint, face or the device code (L25) | Web, Desktop | Not built there yet (INI-788) |
 | Suggested quick replies: Desktop has its own lists in four languages and always offers some; the web and the phones only answer a question or a thank you | Each app has its own rules | None recorded; the rule should move to aiku |
 | Ticks: iPhone draws one tick, a circled tick and a blue circled tick instead of one, two and two blue. The three states mean the same (M12) | iOS | Its own icons, since before the rule |
 | A message that failed: the web, Desktop and iPhone show it in the chat with Try again; Android keeps it in the box with the reason (voice notes and GIFs as a line above the box with Try again). Nothing is lost in either (M4) | Android | Layout |

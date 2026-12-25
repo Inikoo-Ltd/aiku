@@ -121,12 +121,9 @@ private struct Fixture: Decodable {
         #expect(blocks.map(\.id) == [0, 2, 3, 4])
         #expect(VerbaChecklist.replacing(blocks[0], with: ["intro", "more"], in: text) == text)
         #expect(VerbaChecklist.replacing(blocks[1], with: [VerbaChecklist.line("buy", done: true)], in: text) == "intro\nmore\n- [x] buy\n- [x] done\nafter")
-        let secret = VerbaNotePlain(text: "hunter2\nsecond", secret: true)
-        #expect(secret.listTitle == nil)
-        #expect(secret.listPreview == nil)
-        #expect(!secret.matches("hunter2"))
+        #expect(VerbaNotePlain(text: "hunter2\nsecond").listTitle(isHidden: true) == nil)
         let plain = VerbaNotePlain(text: "- [ ] buy\nmilk")
-        #expect(plain.listTitle == "buy")
+        #expect(plain.listTitle(isHidden: false) == "buy")
         #expect(plain.listPreview == "milk")
     }
 }
@@ -137,6 +134,9 @@ private actor FakeNotesServer: HTTPTransport {
     }
 
     private(set) var puts: [[String: Any]] = []
+    private(set) var plain: [String: [String: Any]] = [:]
+    private(set) var isFolderEmpty = false
+    private var losesNextAnswer = false
     private(set) var proofs: [String] = []
     private(set) var deletedBaseVersion: Int?
     private var replacedKeyID: String?
@@ -152,6 +152,30 @@ private actor FakeNotesServer: HTTPTransport {
     func answer(_ answers: [PutAnswer], holdingTheFirst: Bool = false) {
         self.answers = answers
         isHeld = holdingTheFirst
+    }
+
+    func loseNextAnswer() {
+        losesNextAnswer = true
+    }
+
+    func unhideElsewhere(_ id: String) {
+        plain[id] = ["id": id, "version": 9, "content": "{}"]
+    }
+
+    func content(_ id: String) -> String {
+        plain[id]?["content"] as? String ?? ""
+    }
+
+    var plainCount: Int { plain.count }
+
+    private func answerPlain(_ request: URLRequest, id: String) throws -> (Int, [String: Any]) {
+        guard request.httpMethod == "PUT" else { return (200, ["data": Array(plain.values)]) }
+        let sent = try #require(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
+        let old = plain[id]?["version"] as? Int ?? 0
+        guard sent["base_version"] as? Int == old else { return (409, ["data": plain[id] ?? NSNull()]) }
+        if sent["hidden_base_version"] != nil { isFolderEmpty = true }
+        plain[id] = ["id": id, "version": (sent["hidden_base_version"] as? Int ?? old) + 1, "content": sent["content"] ?? ""]
+        return (200, ["data": plain[id] ?? NSNull()])
     }
 
     func replaceKey() {
@@ -177,6 +201,8 @@ private actor FakeNotesServer: HTTPTransport {
         let body: [String: Any]
         if url.path.hasSuffix("/notes/key") {
             body = ["user_id": parts["user_id"] ?? 0, "exists": true, "key_id": replacedKeyID ?? key["key_id"] ?? "", "is_open": true, "key": key]
+        } else if url.path.contains("/notes/plain") {
+            (status, body) = try answerPlain(request, id: url.lastPathComponent)
         } else if request.httpMethod == "PUT" {
             let sent = try #require(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
             puts.append(sent)
@@ -189,6 +215,11 @@ private actor FakeNotesServer: HTTPTransport {
             data["version"] = (sent["base_version"] as? Int ?? 0) + 1
             data["nonce"] = answer == .otherNonce ? "AAAAAAAAAAAAAAAA" : sent["nonce"]
             data["ciphertext"] = sent["ciphertext"]
+            data["id"] = url.lastPathComponent
+            if let hiding = sent["plain_base_version"] as? Int {
+                data["version"] = hiding + 1
+                plain[url.lastPathComponent] = nil
+            }
             status = answer == .saved ? 200 : answer == .refused ? 403 : 409
             body = ["data": data, "key_id": key["key_id"] ?? ""]
         } else if request.httpMethod == "DELETE" {
@@ -197,7 +228,11 @@ private actor FakeNotesServer: HTTPTransport {
             proofs.append(request.value(forHTTPHeaderField: "X-Notes-Proof") ?? "")
             body = ["ok": true]
         } else {
-            body = ["data": [note]]
+            body = ["data": isFolderEmpty ? [] : [note]]
+        }
+        if losesNextAnswer, request.httpMethod == "PUT" {
+            losesNextAnswer = false
+            throw URLError(.networkConnectionLost)
         }
         let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
         return (try JSONSerialization.data(withJSONObject: body), response)
@@ -215,7 +250,7 @@ private actor FakeNotesServer: HTTPTransport {
         VerbaNotesVault.forgetKnownKey(userID: fixture.userId)
         let server = FakeNotesServer(fixture: data)
         let store = VerbaNotesStore(api: VerbaNotesAPI(client: APIClient(configuration: .current, transport: server)))
-        await store.load()
+        await store.enterHidden()
         await store.unlock(with: .recoveryKey(fixture.recoveryKey))
         store.showList()
         try #require(store.notes.count == 1)
@@ -282,6 +317,119 @@ private actor FakeNotesServer: HTTPTransport {
         try await until { await server.putCount == 1 }
         #expect(await !server.sentText.contains("typed secret"))
         #expect(await server.proofs == [proof])
+    }
+
+    private func write(_ title: String, _ store: VerbaNotesStore) async throws -> String {
+        await store.refresh(isHidden: false)
+        store.newNote(checklist: true)
+        let id = try #require(store.openNoteID)
+        store.edit(id) { $0.title = title }
+        try await until { store.saveState(id) == .saved }
+        return id
+    }
+
+    @Test func normalNotesStayWhenTheFolderLocksAndAreNeverSentWithTheProof() async throws {
+        let (store, server, _) = try await opened()
+        await store.leaveHidden()
+        let id = try await write("shopping", store)
+        store.lock()
+        #expect(store.openNote?.note?.title == "shopping")
+        #expect(store.shownNotes.map(\.id) == [id])
+        let stored = try VerbaNotePlain(json: Data(await server.content(id).utf8))
+        #expect(stored.text == "- [ ] ")
+        #expect(await server.proofs.isEmpty)
+    }
+
+    @Test func aNoteHiddenWhileLockedMovesOnceTheFolderIsOpen() async throws {
+        let (store, server, _) = try await opened()
+        await store.leaveHidden()
+        let id = try await write("router", store)
+        store.lock()
+        await store.hide(id)
+        #expect(store.isInHidden)
+        #expect(store.toHide == id)
+        #expect(await server.plainCount == 1)
+        await store.unlock(with: .recoveryKey(try recoveryKey()))
+        #expect(await server.plainCount == 0)
+        #expect(await !server.sentText.contains("router"))
+        #expect(store.notes.first { $0.id == id }?.isHidden == true)
+        #expect(store.notes.first { $0.id == id }?.note?.title == "router")
+        #expect(store.problem == nil)
+    }
+
+    @Test func unhidingKeepsWhatANewerAppWroteAndSurvivesALostAnswer() async throws {
+        let (store, server, id) = try await opened()
+        await server.loseNextAnswer()
+        await store.unhide(id)
+        #expect(store.problem == nil)
+        #expect(store.notes.first { $0.id == id }?.isHidden == false)
+        #expect(await server.content(id).contains("from_a_newer_app"))
+        #expect(store.shownNotes.isEmpty)
+    }
+
+    @Test func leavingLocksAndForgetsTheFolder() async throws {
+        let (store, _, _) = try await opened()
+        store.leave()
+        #expect(!store.isUnlocked)
+        #expect(!store.isInHidden)
+        #expect(store.notes.isEmpty)
+    }
+
+    @Test func aNewNoteStillBeingRetriedIsNotDeleted() async throws {
+        let (store, server, _) = try await opened()
+        await store.leaveHidden()
+        await server.loseNextAnswer()
+        store.newNote(checklist: false)
+        let id = try #require(store.openNoteID)
+        store.edit(id) { $0.title = "waiting" }
+        try await until { store.saveState(id) == .failed }
+        await store.delete(id)
+        #expect(store.notes.contains { $0.id == id })
+        #expect(store.problem == L10n.text("Not saved. Trying again."))
+    }
+
+    @Test func typingStaysWhenAnotherDeviceMovesTheNote() async throws {
+        let (store, server, id) = try await opened()
+        store.open(id)
+        store.edit(id) { $0.title = "typed here" }
+        await server.unhideElsewhere(id)
+        await store.refresh(isHidden: false)
+        #expect(store.notes.filter { $0.id == id }.map(\.note?.title) == ["typed here"])
+        #expect(store.notes.first { $0.id == id }?.isHidden == true)
+    }
+
+    @Test func goingBackWhileTheFolderLoadsForgetsTheHide() async throws {
+        let (store, _, _) = try await opened()
+        await store.leaveHidden()
+        let id = try await write("router", store)
+        store.lock()
+        let hiding = Task { await store.hide(id) }
+        try await until { store.isInHidden }
+        await store.leaveHidden()
+        await hiding.value
+        #expect(store.toHide == nil)
+    }
+
+    @Test func aDeleteStoppedByTheLockKeepsWhatWasTyped() async throws {
+        let (store, server, id) = try await opened()
+        await server.answer([.saved, .saved], holdingTheFirst: true)
+        type("first", in: id, store)
+        try await until { await server.putCount == 1 }
+        store.open(id)
+        store.edit(id) { $0.title = "second" }
+        let deleting = Task { await store.delete(id) }
+        try await Task.sleep(for: .milliseconds(50))
+        store.lock()
+        await server.release()
+        await deleting.value
+        try await until { await server.putCount == 2 }
+        #expect(await server.deletedBaseVersion == nil)
+    }
+
+    private func recoveryKey() throws -> String {
+        let repository = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../..").standardized
+        let data = try Data(contentsOf: repository.appending(path: "tests/fixtures/verba-notes-format-1.json"))
+        return try #require((JSONSerialization.jsonObject(with: data) as? [String: Any])?["recovery_key"] as? String)
     }
 
     private func writeProof() throws -> String {

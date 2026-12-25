@@ -74,7 +74,7 @@ import {
 } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
-import { forwardToNotes } from "../desktop/notesWindow"
+import { forwardToNotes } from "../desktop/notesView"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
@@ -87,7 +87,7 @@ import { session } from "../session/session"
 import { notificationTextOf, plainTextOf } from "./messageText"
 
 export type ChatSection = "verbs" | "ops" | "desks" | "alerts"
-export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "settings"
+export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "notes" | "settings"
 
 export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks" || section === "alerts"
 export type ChatTarget = { kind: "verba", ulid: string } | { kind: "slack", id: number }
@@ -1401,7 +1401,7 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             removeMessage(payload)
             break
         case "staff-notes-changed":
-            forwardToNotes({ note_id: payload.note_id, version: payload.version, key_changed: payload.key_changed })
+            forwardToNotes({ note_id: payload.note_id, version: payload.version, key_changed: payload.key_changed, plain: payload.plain })
             break
         case "staff-typing":
             receiveTyping(payload)

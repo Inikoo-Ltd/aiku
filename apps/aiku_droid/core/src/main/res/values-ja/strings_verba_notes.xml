@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">マイノート</string>
     <string name="notes_home_hint">自分だけの非公開</string>
-    <string name="notes_intro">自分だけが読めるメモとチェックリストです。端末上で暗号化されるため、職場の誰も、エンジニアでさえ開けません。</string>
+    <string name="notes_intro">パスワードなどの秘密を入れるロック付きフォルダーです。中のメモはお使いのデバイスで暗号化されるため、エンジニアを含め職場の誰も開けません。</string>
     <string name="notes_set_up">設定する</string>
     <string name="notes_confirm_title">本人確認</string>
     <string name="notes_password">aikuのパスワード</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">パスフレーズ</string>
     <string name="notes_mismatch">2つが一致しません。</string>
     <string name="notes_recovery_title">復旧キー</string>
-    <string name="notes_recovery_hint">パスフレーズを忘れた場合、戻る手段はこのキーだけです。両方を失うと、ノートは誰にも読めなくなります。</string>
+    <string name="notes_recovery_hint">パスフレーズを忘れた場合、戻る方法はこのキーだけです。両方をなくすと、非表示のメモは誰にも読めなくなります。</string>
     <string name="notes_saved_tick">安全な場所に保存しました</string>
     <string name="notes_done">完了</string>
     <string name="notes_copy">コピー</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">このノートは開けません</string>
     <string name="notes_note_title">タイトル</string>
     <string name="notes_note_text">メモ</string>
-    <string name="notes_secret">秘密</string>
     <string name="notes_show">表示</string>
     <string name="notes_hide">隠す</string>
     <string name="notes_delete">削除</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">パスフレーズを変更</string>
     <string name="notes_reset">ノートのキーをリセット</string>
     <string name="notes_start_over">最初からやり直す</string>
-    <string name="notes_start_over_body">すべてのノートが完全に削除されます。続けるには DELETE と入力してください。</string>
+    <string name="notes_start_over_body">非表示のメモはすべて完全に削除されます。続けるには DELETE と入力してください。</string>
     <string name="notes_key_changed">ノートのキーが変更されました。心当たりがなければエンジニアに知らせてください。</string>
     <string name="notes_update_app">ノートを開くにはアプリを更新してください。</string>
     <string name="notes_reset_blocked">開けないノートがあるため、キーをリセットできません。</string>
     <string name="notes_reset_intro">端末をなくした場合や、パスフレーズを他人に知られた可能性がある場合に使います。パスフレーズか復旧キーを入力し、新しいパスフレーズを選んでください。</string>
     <string name="notes_sign_out_others">他のアプリからサインアウト</string>
     <string name="notes_sign_out_others_hint">Webブラウザはサインインしたままです。</string>
-    <string name="notes_change_passwords">ノートに保存していたパスワードは変更してください。盗んだ人に読まれた可能性があります。</string>
+    <string name="notes_change_passwords">非表示のメモに保存していたパスワードはすべて変更してください。盗んだ人に読まれた可能性があります。</string>
     <string name="notes_changed_elsewhere">ノートは別の端末で変更されました。もう一度お試しください。</string>
     <string name="notes_no_connection">aikuに接続できません。もう一度お試しください。</string>
     <string name="notes_load_failed">ノートを読み込めませんでした</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">読み込み中…</string>
     <string name="notes_more">その他のオプション</string>
     <string name="notes_remove_line">行を削除</string>
-    <string name="notes_confirm_device">マイノートのロックを解除</string>
     <string name="notes_choose_new">新しいパスフレーズを選ぶ</string>
     <string name="notes_did_myself">自分で操作しました</string>
     <string name="notes_not_saved_stop">保存されていません。</string>
     <string name="notes_unsaved">まだ保存されていないメモがあります。保存が終わるのを待つか、入力した内容をコピーしてから、もう一度お試しください。</string>
     <string name="notes_change_if_known">ほかの人がパスフレーズを知っている可能性がある場合は、代わりに「ノートのキーをリセット」を使ってください。</string>
+    <string name="notes_hidden">非表示</string>
+    <string name="notes_hide_note">非表示にする</string>
+    <string name="notes_unhide">再表示</string>
+    <string name="notes_open_to_hide">メモを入れるには「非表示」フォルダーを開いてください。</string>
+    <string name="notes_hide_warning">これまで aiku はこのメモを読むことができました。パスワードが含まれている場合は、メモを非表示にしたあとで変更してください。</string>
+    <string name="notes_unhide_warning">このメモはパスフレーズなしで開くようになり、aiku が読めるようになります。</string>
+    <string name="notes_not_moved">うまくいきませんでした。もう一度お試しください。</string>
 </resources>

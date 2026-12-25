@@ -2,7 +2,7 @@
 <resources>
     <string name="notes_title">Mes notes</string>
     <string name="notes_home_hint">Privées, à vous seul</string>
-    <string name="notes_intro">Des notes et des listes que vous seul pouvez lire. Elles sont chiffrées sur votre appareil : personne au travail ne peut les ouvrir, pas même les ingénieurs.</string>
+    <string name="notes_intro">Un dossier verrouillé pour les mots de passe et autres secrets. Ses notes sont chiffrées sur votre appareil : personne au travail ne peut les ouvrir, pas même les ingénieurs.</string>
     <string name="notes_set_up">Configurer</string>
     <string name="notes_confirm_title">Confirmez que c’est vous</string>
     <string name="notes_password">Mot de passe aiku</string>
@@ -14,7 +14,7 @@
     <string name="notes_passphrase">Phrase secrète</string>
     <string name="notes_mismatch">Les deux ne correspondent pas.</string>
     <string name="notes_recovery_title">Votre clé de récupération</string>
-    <string name="notes_recovery_hint">Si vous oubliez la phrase secrète, cette clé est le seul moyen de revenir. Si vous perdez les deux, vos notes sont perdues pour tout le monde.</string>
+    <string name="notes_recovery_hint">Si vous oubliez la phrase secrète, cette clé est le seul moyen de revenir. Si vous perdez les deux, vos notes masquées sont perdues pour tout le monde.</string>
     <string name="notes_saved_tick">Je l’ai rangée en lieu sûr</string>
     <string name="notes_done">Terminé</string>
     <string name="notes_copy">Copier</string>
@@ -33,7 +33,6 @@
     <string name="notes_cannot_open">Impossible d’ouvrir cette note</string>
     <string name="notes_note_title">Titre</string>
     <string name="notes_note_text">Note</string>
-    <string name="notes_secret">Secrète</string>
     <string name="notes_show">Afficher</string>
     <string name="notes_hide">Masquer</string>
     <string name="notes_delete">Supprimer</string>
@@ -47,14 +46,14 @@
     <string name="notes_change_passphrase">Changer la phrase secrète</string>
     <string name="notes_reset">Réinitialiser la clé de mes notes</string>
     <string name="notes_start_over">Repartir de zéro</string>
-    <string name="notes_start_over_body">Toutes les notes sont supprimées définitivement. Saisissez DELETE pour continuer.</string>
+    <string name="notes_start_over_body">Toutes les notes masquées sont supprimées définitivement. Saisissez DELETE pour continuer.</string>
     <string name="notes_key_changed">La clé de vos notes a changé. Si ce n’est pas vous, prévenez les ingénieurs.</string>
     <string name="notes_update_app">Mettez à jour cette application pour ouvrir vos notes.</string>
     <string name="notes_reset_blocked">Une note ne peut pas être ouverte, la clé ne peut donc pas être réinitialisée.</string>
     <string name="notes_reset_intro">Pour un appareil perdu ou une phrase secrète que quelqu’un d’autre connaît peut-être. Saisissez votre phrase secrète ou votre clé de récupération, puis choisissez une nouvelle phrase secrète.</string>
     <string name="notes_sign_out_others">Déconnecter mes autres applications</string>
     <string name="notes_sign_out_others_hint">Les navigateurs web restent connectés.</string>
-    <string name="notes_change_passwords">Changez les mots de passe que vous gardiez dans vos notes, car un voleur a pu les lire.</string>
+    <string name="notes_change_passwords">Changez les mots de passe que vous gardiez dans vos notes masquées, car un voleur a pu les lire.</string>
     <string name="notes_changed_elsewhere">Vos notes ont changé sur un autre appareil. Réessayez.</string>
     <string name="notes_no_connection">Impossible de joindre aiku. Réessayez.</string>
     <string name="notes_load_failed">Impossible de charger vos notes</string>
@@ -62,10 +61,16 @@
     <string name="notes_loading">Chargement…</string>
     <string name="notes_more">Plus d’options</string>
     <string name="notes_remove_line">Retirer la ligne</string>
-    <string name="notes_confirm_device">Déverrouiller Mes notes</string>
     <string name="notes_choose_new">Choisissez une nouvelle phrase secrète</string>
     <string name="notes_did_myself">C’est moi qui l’ai fait</string>
     <string name="notes_not_saved_stop">Non enregistré.</string>
     <string name="notes_unsaved">Certaines notes ne sont pas encore enregistrées. Attendez leur enregistrement ou copiez votre texte, puis réessayez.</string>
     <string name="notes_change_if_known">Si quelqu’un d’autre connaît peut-être votre phrase secrète, utilisez plutôt « Réinitialiser la clé de mes notes ».</string>
+    <string name="notes_hidden">Masqué</string>
+    <string name="notes_hide_note">Cacher</string>
+    <string name="notes_unhide">Réafficher</string>
+    <string name="notes_open_to_hide">Ouvrez le dossier Masqué pour y mettre votre note.</string>
+    <string name="notes_hide_warning">Jusqu\'ici, aiku pouvait lire cette note. Si elle contient un mot de passe, changez-le après avoir caché la note.</string>
+    <string name="notes_unhide_warning">Cette note s\'ouvrira sans votre phrase secrète et aiku pourra la lire.</string>
+    <string name="notes_not_moved">Cela n\'a pas fonctionné. Réessayez.</string>
 </resources>

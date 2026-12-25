@@ -66,6 +66,7 @@ fn hide_main_window(window: &tauri::Window) {
 }
 
 const CLOSE_WINDOW_ID: &str = "close-window";
+const QUIT_ID: &str = "quit";
 
 fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::default(app)?;
@@ -80,6 +81,9 @@ fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
             if entry.text()?.replace('&', "") == "Close Window" {
                 submenu.remove(&entry)?;
                 submenu.insert(&MenuItem::with_id(app, CLOSE_WINDOW_ID, "Close Window", true, Some("CmdOrCtrl+W"))?, position)?;
+            } else if entry.text()?.starts_with("Quit") {
+                submenu.remove(&entry)?;
+                submenu.insert(&MenuItem::with_id(app, QUIT_ID, "Quit Verba", true, Some("CmdOrCtrl+Q"))?, position)?;
             }
         }
     }
@@ -88,7 +92,7 @@ fn build_mac_menu(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn close_focused_window(app: &AppHandle) {
-    let Some(window) = app.webview_windows().into_values().find(|window| window.is_focused().unwrap_or(false)) else {
+    let Some(window) = app.windows().into_values().find(|window| window.is_focused().unwrap_or(false)) else {
         return;
     };
     match window.label() {
@@ -103,7 +107,7 @@ fn close_focused_window(app: &AppHandle) {
 
 pub(crate) fn show_main_window(app: &AppHandle) {
     HIDE_PENDING.store(false, Ordering::SeqCst);
-    if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
+    if let Some(window) = app.get_window(MAIN_WINDOW) {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
@@ -170,7 +174,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
     let pause = MenuItem::with_id(app, "pause-popups", "Pause pop-ups for 1 hour", true, None::<&str>)?;
     let settings = MenuItem::with_id(app, "go:settings", "Settings", true, None::<&str>)?;
     let updates = MenuItem::with_id(app, "go:updates", "Check for updates", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit Verba", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT_ID, "Quit Verba", true, None::<&str>)?;
     let sections = TRAY_SECTIONS
         .iter()
         .map(|(id, label)| MenuItem::with_id(app, format!("go:{id}"), *label, true, None::<&str>))
@@ -213,7 +217,7 @@ fn build_tray(app: &AppHandle) -> tauri::Result<()> {
             "pause-popups" => {
                 let _ = app.emit("pause-popups", ());
             }
-            "quit" => app.exit(0),
+            QUIT_ID => notes::quit(app),
             other => {
                 if let Some(section) = other.strip_prefix("go:") {
                     show_main_window(app);
@@ -289,8 +293,12 @@ pub fn run() {
             share_capture::share_source_thumbnail,
             share_capture::start_share_capture,
             share_capture::stop_share_capture,
-            notes::open_notes_window,
-            notes::close_notes_window,
+            notes::open_notes,
+            notes::place_notes,
+            notes::leave_notes,
+            notes::close_notes,
+            notes::notes_done,
+            notes::notes_shortcut,
             notes::notes_make_key,
             notes::notes_unlock,
             notes::notes_accept,
@@ -305,15 +313,13 @@ pub fn run() {
         ])
         .manage(notes::Notes::default())
         .on_window_event(|window, event| {
-            if window.label() == notes::WINDOW && matches!(event, WindowEvent::Destroyed) {
-                notes::forget_keys(window.app_handle());
-            }
             if window.label() != MAIN_WINDOW {
                 return;
             }
             match event {
                 WindowEvent::CloseRequested { api, .. } => {
                     api.prevent_close();
+                    notes::lock_soon(window.app_handle());
                     hide_main_window(window);
                 }
                 WindowEvent::Resized(_) => note_resize(),
