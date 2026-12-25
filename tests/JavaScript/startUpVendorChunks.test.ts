@@ -119,6 +119,10 @@ test("a table does not load the date picker until a date filter needs it", () =>
 	assert.equal(staticImportChain("Components/Table/Table.vue", datePickerCode), null)
 })
 
+test("the staff chat dock does not load the date picker until a time is picked", () => {
+	assert.equal(staticImportChain("Components/Messaging/MessagingDock.vue", datePickerCode), null)
+})
+
 const settle = () => new Promise((resolve) => setImmediate(resolve))
 
 test("a lazy component whose download fails is tried again, three times at most", async (t) => {
