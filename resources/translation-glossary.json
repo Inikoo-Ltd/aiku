@@ -24565,6 +24565,7 @@
         "🔒 This is a pre-order the customer has paid a deposit for. Unlock it from the pre-order panel before changing it.": "🔒 Questo è un preordine per il quale il cliente ha versato un acconto. Lo sblocchi dal pannello dei preordini prima di modificarlo."
     },
     "ja": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": ":count点の商品の寸法が上書きされます。続行しますか？",
         "Auth Store": "ストアを認可",
         "(SKO is a pack of :packs)": "(SKOは:packs個入りパック)",
         "404 visits": "404アクセス",
@@ -26490,5 +26491,11 @@
         "makes :count unit|makes :count units": "виготовляє :count одиницю|виготовляє :count одиниці|виготовляє :count одиниць",
         "not promised": "незарезервовано",
         "will receive :count unit|will receive :count units": "отримає :count одиницю|отримає :count одиниці|отримає :count одиниць"
+    },
+    "lv": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tiks pārrakstīti izmēri produktiem: :count. Vai tiešām vēlaties turpināt?"
+    },
+    "sl": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "S tem boste prepisali mere izbranih izdelkov (:count). Ali res želite nadaljevati?"
     }
 }
