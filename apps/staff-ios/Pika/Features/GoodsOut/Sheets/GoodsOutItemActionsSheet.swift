@@ -23,7 +23,7 @@ struct GoodsOutItemActionsSheet: View {
     private var isWorking: Bool { store.isWorking(on: note.reference) }
 
     var body: some View {
-        SheetScaffold(title: L10n.format("%@ · %lld of %lld picked", line.sko, line.picked, line.required), subtitle: "\(line.pickLocation) · \(line.name)") {
+        SheetScaffold(title: line.pickedTitle, subtitle: "\(line.pickLocation) · \(line.name)") {
             if store.rights.canViewInventory || store.rights.canViewLocations {
                 HStack(spacing: 16) {
                     if store.rights.canViewInventory {
@@ -55,7 +55,7 @@ struct GoodsOutItemActionsSheet: View {
                     waitingSection
                 }
             }
-            if canEdit, line.picked > 0 || line.outcome != nil, !note.isRemote || !line.pickings.isEmpty {
+            if canEdit, line.hasPicked || line.outcome != nil, !note.isRemote || !line.pickings.isEmpty {
                 AikuButton("Clear this line", icon: .undo, kind: .tertiary, isLoading: isWorking) {
                     clearLine()
                 }
@@ -67,13 +67,13 @@ struct GoodsOutItemActionsSheet: View {
 
     @ViewBuilder
     private var pickSection: some View {
-        AikuButton(L10n.format("Pick all %lld", line.remaining), icon: .check, isLoading: isWorking) {
+        AikuButton(line.pickAllTitle, icon: .check, isLoading: isWorking) {
             if let lineID = line.apiID {
-                GoodsOutRun.action(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, line.remaining), toasts: toasts) { close() }
+                GoodsOutRun.action(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), on: note.reference, fallback: line.pickedAllToast, toasts: toasts) { close() }
             } else {
                 let previous = store.pickAll(note.reference, line: line.id)
                 close()
-                GoodsOutFeedback.done(L10n.format("%@ picked ×%lld", line.sko, line.remaining), previous: previous, toasts: toasts)
+                GoodsOutFeedback.done(line.pickedAllToast, previous: previous, toasts: toasts)
             }
         }
         .accessibilityIdentifier("goodsOut.pickAll")
@@ -112,7 +112,7 @@ struct GoodsOutItemActionsSheet: View {
                 reason = option
             }
         }
-        AikuButton(L10n.format("Mark %lld as not picked", line.remaining), look: AikuButtonLook(.dangerStrong, icon: .xCircle), isLoading: isWorking) {
+        AikuButton(line.notPickedTitle, look: AikuButtonLook(.dangerStrong, icon: .xCircle), isLoading: isWorking) {
             if let lineID = line.apiID {
                 let action = GoodsOutNoteAction.notPicked(line: lineID, quantity: nil, reason: GoodsOutMapper.reasonKey(reason), note: nil)
                 GoodsOutRun.action(action, on: note.reference, fallback: notPickedMessage, toasts: toasts) { close() }

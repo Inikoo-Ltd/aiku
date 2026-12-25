@@ -507,4 +507,83 @@ struct GoodsOutAPITests {
 
         #expect(GoodsOutLineWork(one)?.kind == .pick(locationOrgStockID: 91, quantity: 3))
     }
+
+    private func line(required: Double, _ requiredLabel: String, picked: Double, _ pickedLabel: String, toPick: Double, _ toPickLabel: String) throws -> GoodsOutLine {
+        let dto = try decode(GoodsOutLineDTO.self, """
+        {"id": 21, "state": "handling", "org_stock": {"id": 1, "code": "SKO-1", "name": "Bath bomb"},
+         "quantity_required": \(required), "quantity_required_label": "\(requiredLabel)", "quantity_picked": \(picked), "quantity_picked_label": "\(pickedLabel)",
+         "quantity_to_pick": \(toPick), "quantity_to_pick_label": "\(toPickLabel)",
+         "locations": [{"location_org_stock_id": 91, "location_id": 6, "code": "B-02", "stock": 12, "stock_label": "12", "type": "picking", "quantity_picked": \(picked), "picking_id": null}],
+         "pickings": []}
+        """)
+        return GoodsOutMapper.line(from: dto)
+    }
+
+    @Test func aLineOfAQuarterOfAnSkoIsStillToPickAndShowsItsFraction() throws {
+        let quarter = FractionGlyphs.apply("1/4")
+        let line = try line(required: 0.25, "1/4", picked: 0, "0", toPick: 0.25, "1/4")
+
+        #expect(line.remaining == 1)
+        #expect(!line.isComplete)
+        #expect(!line.isHandled)
+        #expect(line.status == .toPick)
+        #expect(line.showsFractions)
+        #expect(line.requiredText == quarter)
+        #expect(line.pickedText == "0")
+        #expect(line.remainingText == quarter)
+        #expect(line.pickAllTitle == L10n.format("Pick all %@", quarter))
+        #expect(line.leftText == L10n.format("%@ left on this item", quarter))
+        #expect(line.progressText == L10n.format("%@ of %@", "0", quarter))
+        #expect(!line.hasPicked)
+        #expect(!line.isPackable)
+
+        let location = try #require(line.defaultStockLocation)
+        #expect(line.pickAction(adding: line.remainingQuantity, from: location)?.body?["quantity"]?.numberValue == 0.25)
+
+        var picked = line
+        picked.pick(picked.remaining)
+        #expect(picked.isComplete)
+        #expect(picked.status == .picked)
+        #expect(picked.pickedText == quarter)
+    }
+
+    @Test func aFractionalLineIsCompleteOnlyWhenAllOfItIsPicked() throws {
+        let partly = try line(required: 2.4, "2 2/5", picked: 2, "2", toPick: 0.4, "2/5")
+        #expect(partly.remaining == 1)
+        #expect(!partly.isComplete)
+        #expect(partly.status == .partlyPicked)
+        #expect(partly.remainingText == FractionGlyphs.apply("2/5"))
+        #expect(partly.requiredText == FractionGlyphs.apply("2 2/5"))
+
+        let done = try line(required: 0.25, "1/4", picked: 0.25, "1/4", toPick: 0, "0")
+        #expect(done.remaining == 0)
+        #expect(done.isComplete)
+        #expect(done.status == .picked)
+        #expect(done.isPackable)
+
+        let half = try line(required: 0.5, "1/2", picked: 0.5, "1/2", toPick: 0, "0")
+        #expect(half.picked == 1)
+        #expect(half.required == 1)
+        #expect(half.isComplete)
+        #expect(half.isPackable)
+
+        let twoAndAHalf = try line(required: 2.5, "2 1/2", picked: 2.5, "2 1/2", toPick: 0, "0")
+        #expect(twoAndAHalf.picked == 3)
+        #expect(twoAndAHalf.required == 3)
+    }
+
+    @Test func aWholeNumberLineKeepsItsWholeNumbers() throws {
+        let line = try line(required: 6, "6", picked: 2, "2", toPick: 4, "4")
+
+        #expect(!line.showsFractions)
+        #expect(line.required == 6)
+        #expect(line.picked == 2)
+        #expect(line.remaining == 4)
+        #expect(line.requiredText == "6")
+        #expect(line.pickedText == "2")
+        #expect(line.remainingText == "4")
+        #expect(line.pickAllTitle == L10n.format("Pick all %lld", 4))
+        #expect(line.progressText == L10n.format("%lld of %lld", 2, 6))
+        #expect(line.status == .partlyPicked)
+    }
 }

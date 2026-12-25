@@ -80,6 +80,7 @@ struct GoodsOutScanToPickView: View {
     private func panel(_ note: GoodsOutDeliveryNote) -> some View {
         if note.state == .picking, let line = currentLine(note) {
             let pickAmount = min(max(1, amount), max(1, line.remaining))
+            let picksTheRest = Double(pickAmount) > line.remainingQuantity
             HStack(spacing: 12) {
                 ProductThumb(size: 56, label: L10n.format("Product photo of %@", line.sko))
                 VStack(alignment: .leading, spacing: 2) {
@@ -95,16 +96,16 @@ struct GoodsOutScanToPickView: View {
                         .font(.aiku(13))
                         .foregroundStyle(AikuColor.text3)
                         .lineLimit(2)
-                    Text("\(line.remaining) left on this item")
+                    Text(line.leftText)
                         .font(.aiku(14, .bold))
                         .foregroundStyle(AikuColor.warn)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            AikuButton(L10n.format("Pick all %lld", line.remaining), icon: .checkDouble, kind: .secondary, isLoading: store.isWorking(on: note.reference)) {
+            AikuButton(line.pickAllTitle, icon: .checkDouble, kind: .secondary, isLoading: store.isWorking(on: note.reference)) {
                 amount = 1
                 guard let lineID = line.apiID else { return }
-                GoodsOutRun.action(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, line.remaining), toasts: toasts)
+                GoodsOutRun.action(.pickAll(line: lineID, locationOrgStockID: line.defaultStockLocation?.locationOrgStockID), on: note.reference, fallback: line.pickedAllToast, toasts: toasts)
             }
             .accessibilityIdentifier("goodsOut.scan.pickAll")
             HStack(spacing: 6) {
@@ -116,14 +117,14 @@ struct GoodsOutScanToPickView: View {
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Amount \(pickAmount)")
                 stepButton("+", label: "More", isEnabled: pickAmount < line.remaining) { amount = pickAmount + 1 }
-                AikuButton(L10n.format("Pick %lld", pickAmount), kind: .primary, size: .regular) {
+                AikuButton(picksTheRest ? L10n.format("Pick %@", line.remainingText) : L10n.format("Pick %lld", pickAmount), kind: .primary, size: .regular) {
                     amount = 1
                     guard line.apiID != nil else { return }
-                    guard let action = line.defaultStockLocation.flatMap({ line.pickAction(adding: Double(pickAmount), from: $0) }) else {
+                    guard let action = line.defaultStockLocation.flatMap({ line.pickAction(adding: min(Double(pickAmount), line.remainingQuantity), from: $0) }) else {
                         toasts.show(L10n.format("No location of %@ holds stock", line.sko), tone: .warn)
                         return
                     }
-                    GoodsOutRun.action(action, on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, pickAmount), toasts: toasts)
+                    GoodsOutRun.action(action, on: note.reference, fallback: picksTheRest ? line.pickedAllToast : L10n.format("%@ picked ×%lld", line.sko, pickAmount), toasts: toasts)
                 }
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
@@ -145,7 +146,7 @@ struct GoodsOutScanToPickView: View {
     }
 
     private func listeningDetail(_ line: GoodsOutLine, in note: GoodsOutDeliveryNote) -> String {
-        var parts = [line.sko, L10n.format("%lld left on this item", line.remaining)]
+        var parts = [line.sko, line.leftText]
         let queued = store.queuedScanCount(on: note.reference)
         if queued > 0 {
             parts.append(L10n.format("%lld queued", queued))

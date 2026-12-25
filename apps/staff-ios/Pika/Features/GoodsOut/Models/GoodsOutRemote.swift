@@ -449,6 +449,11 @@ enum GoodsOutMapper {
         line.stockLocations = locations
         line.pickings = pickings
         line.quantityToPick = dto.quantityToPick
+        line.requiredQuantity = dto.quantityRequired
+        line.pickedQuantity = dto.quantityPicked ?? 0
+        line.requiredLabel = FractionGlyphs.apply(nonEmpty(dto.quantityRequiredLabel))
+        line.pickedLabel = FractionGlyphs.apply(nonEmpty(dto.quantityPickedLabel))
+        line.toPickLabel = FractionGlyphs.apply(nonEmpty(dto.quantityToPickLabel))
         line.quantityWaitingWarehouse = dto.quantityWaitingWarehouse ?? 0
         line.noteToPickers = dto.noteToPickers?.text
         line.orgStockID = dto.orgStock?.id

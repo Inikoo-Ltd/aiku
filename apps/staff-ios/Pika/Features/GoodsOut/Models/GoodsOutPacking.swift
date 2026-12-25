@@ -500,7 +500,7 @@ extension GoodsOutLine {
         return max(0, picked - packed)
     }
 
-    var isPackable: Bool { picked > 0 }
+    var isPackable: Bool { hasPicked }
 
     var isFullyPacked: Bool {
         if let packing { return isPackable && (packing.isDonePacking || packing.quantityToPack <= 0) }

@@ -135,7 +135,7 @@ struct GoodsOutDeliveryNote: Identifiable, Hashable, Sendable {
 
     var units: Int { lines.reduce(0) { $0 + $1.required } }
     var pickedUnits: Int { lines.reduce(0) { $0 + $1.picked } }
-    var pickedLines: [GoodsOutLine] { lines.filter { $0.picked > 0 } }
+    var pickedLines: [GoodsOutLine] { lines.filter(\.hasPicked) }
     var waitingLines: [GoodsOutLine] { lines.filter(\.isWaiting) }
     var hasWaitingLines: Bool { lines.contains(where: \.isWaiting) }
     var linesStillToHandle: Int { lines.filter { !$0.isHandled }.count }
