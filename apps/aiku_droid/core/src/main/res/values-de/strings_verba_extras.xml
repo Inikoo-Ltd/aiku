@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">Nachrichten und Aufgaben-Schaltflächen sind wieder offen, sobald Sie verbinden. Es dauert eine Minute.</string>
     <string name="verba_direct_closed_body">Um Direktnachrichten zu senden, verbinden Sie Ihr Slack mit Verba. Das dauert eine Minute.</string>
     <string name="verba_team_votes_refused">Gewonnen, konnte aber nicht angewendet werden</string>
+    <string name="verba_release_follow">V·Desks, denen Sie folgen</string>
+    <string name="verba_release_follow_star">Markieren Sie einen V·Desk mit einem Stern, um ihm zu folgen</string>
+    <string name="verba_release_follow_dot">Kein roter Punkt mehr, der nie verschwindet</string>
+    <string name="verba_release_follow_how">Mit einem Stern folgen</string>
+    <string name="verba_release_follow_how_body">Sie folgen privaten V·Desks, V·Teams und denen, die Sie mit einem Stern markieren. Der Tab V·Desks zeigt in Grau, wie viele davon neue Nachrichten haben. Rot steht nur für Erwähnungen.</string>
+    <string name="verba_release_quiet_desks">Ruhige öffentliche V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Ein öffentlicher V·Desk, dem Sie nicht folgen, zeigt bei neuen Nachrichten einen kleinen Punkt und ist nicht mehr fett.</string>
+    <string name="verba_release_notes_body">Private Notizen und Checklisten nur für Sie, mit einem gesperrten Ordner Versteckt.</string>
 </resources>

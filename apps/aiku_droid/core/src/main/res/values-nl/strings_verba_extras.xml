@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">Berichten en taakknoppen werken weer zodra je verbindt. Het duurt een minuut.</string>
     <string name="verba_direct_closed_body">Verbind je Slack met Verba om directe berichten te sturen. Het duurt een minuutje.</string>
     <string name="verba_team_votes_refused">Gewonnen, maar kon niet worden toegepast</string>
+    <string name="verba_release_follow">V·Desks die u volgt</string>
+    <string name="verba_release_follow_star">Geef een V·Desk een ster om hem te volgen</string>
+    <string name="verba_release_follow_dot">Geen rode stip meer die nooit verdwijnt</string>
+    <string name="verba_release_follow_how">Volgen met een ster</string>
+    <string name="verba_release_follow_how_body">U volgt privé-V·Desks, V·Teams en de V·Desks die u een ster geeft. Het tabblad V·Desks toont in grijs hoeveel daarvan nieuwe berichten hebben. Rood is alleen voor vermeldingen.</string>
+    <string name="verba_release_quiet_desks">Rustige openbare V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Een openbare V·Desk die u niet volgt, toont een kleine stip bij nieuwe berichten en is niet meer vet.</string>
+    <string name="verba_release_notes_body">Privénotities en lijstjes voor uzelf, met een vergrendelde map Verborgen.</string>
 </resources>

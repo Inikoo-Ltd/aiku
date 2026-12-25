@@ -270,4 +270,12 @@
     <string name="verba_ops_closed_body">Mesajele și butoanele de sarcini se deschid din nou imediat ce vă conectați. Durează un minut.</string>
     <string name="verba_direct_closed_body">Pentru a trimite mesaje directe, conectați-vă contul Slack la Verba. Durează un minut.</string>
     <string name="verba_team_votes_refused">Câștigat, dar nu a putut fi aplicat</string>
+    <string name="verba_release_follow">V·Desks pe care le urmăriți</string>
+    <string name="verba_release_follow_star">Marcați un V·Desk cu o stea pentru a-l urmări</string>
+    <string name="verba_release_follow_dot">Gata cu punctul roșu care nu dispare niciodată</string>
+    <string name="verba_release_follow_how">Urmărire cu o stea</string>
+    <string name="verba_release_follow_how_body">Urmăriți V·Desks private, V·Teams și pe cele pe care le marcați cu o stea. Fila V·Desks arată cu gri câte dintre ele au mesaje noi. Roșul este doar pentru mențiuni.</string>
+    <string name="verba_release_quiet_desks">V·Desks publice discrete</string>
+    <string name="verba_release_quiet_desks_body">Un V·Desk public pe care nu îl urmăriți arată un punct mic când are mesaje noi și nu mai apare îngroșat.</string>
+    <string name="verba_release_notes_body">Notițe și liste private doar pentru dumneavoastră, cu un dosar Ascunse blocat.</string>
 </resources>

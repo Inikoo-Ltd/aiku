@@ -527301,6 +527301,1239 @@
         }
       }
     },
+    "V·Desks you follow": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, които следите"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, které sledujete"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, denen Sie folgen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Los V·Desks que sigue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Les V·Desks que vous suivez"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "वे V·Desks जिन्हें आप फ़ॉलो करते हैं"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks koje pratite"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A követett V·Desks"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks yang Anda ikuti"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "I V·Desks che segui"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "フォロー中の V·Desks"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, kuriem sekojat"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंले फलो गर्ने V·Desks"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks die u volgt"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, które obserwujesz"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Os V·Desks que segue"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks pe care le urmăriți"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, ktoré sledujete"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks du följer"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Takip ettiğiniz V·Desks"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks, за якими ви стежите"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您关注的 V·Desks"
+          }
+        }
+      }
+    },
+    "Star a V·Desk to follow it": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Отбележете V·Desk със звезда, за да го следите"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Označte V·Desk hvězdičkou a budete ho sledovat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Markieren Sie einen V·Desk mit einem Stern, um ihm zu folgen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Marque un V·Desk con una estrella para seguirlo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mettez une étoile à un V·Desk pour le suivre"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "किसी V·Desk को फ़ॉलो करने के लिए उस पर स्टार लगाएँ"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Označite V·Desk zvjezdicom da biste ga pratili"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Csillagozzon meg egy V·Desket, hogy kövesse"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Beri bintang pada V·Desk untuk mengikutinya"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Metti una stella a un V·Desk per seguirlo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desk にスターを付けるとフォローできます"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Atzīmējiet V·Desk ar zvaigznīti, lai tam sekotu"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desk फलो गर्न त्यसमा तारा लगाउनुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Geef een V·Desk een ster om hem te volgen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Oznacz V·Desk gwiazdką, aby go obserwować"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Marque um V·Desk com uma estrela para o seguir"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Marcați un V·Desk cu o stea pentru a-l urmări"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Označte V·Desk hviezdičkou a budete ho sledovať"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stjärnmärk en V·Desk för att följa den"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bir V·Desk’i takip etmek için yıldızlayın"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Позначте V·Desk зірочкою, щоб стежити за ним"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "给 V·Desk 加星标即可关注"
+          }
+        }
+      }
+    },
+    "No more red dot that never goes away": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Няма я вече червената точка, която не изчезва"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Konec červené tečky, která nikdy nezmizí"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kein roter Punkt mehr, der nie verschwindet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Se acabó el punto rojo que nunca desaparece"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fini le point rouge qui ne disparaît jamais"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "अब कभी न हटने वाला लाल बिंदु नहीं"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nema više crvene točke koja nikad ne nestaje"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nincs többé soha el nem tűnő piros pont"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tidak ada lagi titik merah yang tidak pernah hilang"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Basta con il punto rosso che non sparisce mai"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "消えない赤い点はなくなりました"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vairs nav sarkanā punkta, kas nekad nepazūd"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "कहिल्यै नहट्ने रातो थोप्लो अब छैन"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Geen rode stip meer die nooit verdwijnt"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Koniec z czerwoną kropką, która nigdy nie znika"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Acabou o ponto vermelho que nunca desaparece"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gata cu punctul roșu care nu dispare niciodată"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Koniec červenej bodky, ktorá nikdy nezmizne"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ingen röd prick som aldrig försvinner"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hiç kaybolmayan kırmızı nokta artık yok"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Більше немає червоної крапки, яка ніколи не зникає"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "不再有永不消失的红点"
+          }
+        }
+      }
+    },
+    "Follow with a star": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Следване със звезда"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sledování hvězdičkou"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mit einem Stern folgen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Seguir con una estrella"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Suivre avec une étoile"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "स्टार लगाकर फ़ॉलो करें"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Praćenje zvjezdicom"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Követés csillaggal"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ikuti dengan bintang"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Segui con una stella"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "スターでフォロー"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sekošana ar zvaigznīti"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तारा लगाएर फलो गर्नुहोस्"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Volgen met een ster"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Obserwowanie gwiazdką"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Seguir com uma estrela"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Urmărire cu o stea"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sledovanie hviezdičkou"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Följ med en stjärna"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yıldızla takip"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Стеження зірочкою"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "用星标关注"
+          }
+        }
+      }
+    },
+    "Private V·Desks, V·Teams and the ones you star are followed. The V·Desks tab shows in grey how many of them have new messages. Red is only for mentions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Следят се частните V·Desks, V·Teams и тези, които отбележите със звезда. Разделът V·Desks показва в сиво колко от тях имат нови съобщения. Червеното е само за споменавания."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sledují se soukromé V·Desks, V·Teams a ty, které označíte hvězdičkou. Záložka V·Desks ukazuje šedě, kolik z nich má nové zprávy. Červená je jen pro zmínky."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sie folgen privaten V·Desks, V·Teams und denen, die Sie mit einem Stern markieren. Der Tab V·Desks zeigt in Grau, wie viele davon neue Nachrichten haben. Rot steht nur für Erwähnungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sigue los V·Desks privados, los V·Teams y los que marque con una estrella. La pestaña V·Desks muestra en gris cuántos de ellos tienen mensajes nuevos. El rojo es solo para las menciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vous suivez les V·Desks privés, les V·Teams et ceux que vous marquez d’une étoile. L’onglet V·Desks indique en gris combien d’entre eux ont de nouveaux messages. Le rouge est réservé aux mentions."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "निजी V·Desks, V·Teams और जिन पर आप स्टार लगाते हैं, वे फ़ॉलो होते हैं। V·Desks टैब स्लेटी रंग में दिखाता है कि उनमें से कितनों में नए संदेश हैं। लाल रंग केवल उल्लेखों के लिए है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prate se privatni V·Desks, V·Teams i oni koje označite zvjezdicom. Kartica V·Desks sivom bojom pokazuje koliko ih ima nove poruke. Crvena je samo za spominjanja."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A privát V·Desks, a V·Teams és a megcsillagozottak követettek. A V·Desks fül szürkével mutatja, hány ilyenben van új üzenet. A piros csak az említéseket jelzi."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks privat, V·Teams, dan yang Anda beri bintang akan diikuti. Tab V·Desks menunjukkan dengan warna abu-abu berapa banyak yang punya pesan baru. Merah hanya untuk sebutan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Segui i V·Desks privati, i V·Teams e quelli a cui metti una stella. La scheda V·Desks mostra in grigio quanti di questi hanno nuovi messaggi. Il rosso è solo per le menzioni."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "非公開の V·Desks、V·Teams、スターを付けたものがフォロー対象です。V·Desks タブには、新着メッセージのあるものの数がグレーで表示されます。赤はメンションだけです。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jūs sekojat privātajiem V·Desks, V·Teams un tiem, kurus atzīmējat ar zvaigznīti. Cilne V·Desks pelēkā krāsā rāda, cik no tiem ir jaunas ziņas. Sarkanā krāsa ir tikai pieminējumiem."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "निजी V·Desks, V·Teams र तपाईंले तारा लगाएकाहरू फलो हुन्छन्। V·Desks ट्याबले तीमध्ये कतिमा नयाँ सन्देश छन् भनेर खैरो रङमा देखाउँछ। रातो रङ उल्लेखका लागि मात्र हो।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "U volgt privé-V·Desks, V·Teams en de V·Desks die u een ster geeft. Het tabblad V·Desks toont in grijs hoeveel daarvan nieuwe berichten hebben. Rood is alleen voor vermeldingen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Obserwujesz prywatne V·Desks, V·Teams i te, które oznaczysz gwiazdką. Karta V·Desks pokazuje na szaro, ile z nich ma nowe wiadomości. Czerwony jest tylko dla wzmianek."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Segue os V·Desks privados, os V·Teams e os que marcar com uma estrela. O separador V·Desks mostra a cinzento quantos deles têm mensagens novas. O vermelho é só para as menções."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Urmăriți V·Desks private, V·Teams și pe cele pe care le marcați cu o stea. Fila V·Desks arată cu gri câte dintre ele au mesaje noi. Roșul este doar pentru mențiuni."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sledujú sa súkromné V·Desks, V·Teams a tie, ktoré označíte hviezdičkou. Záložka V·Desks ukazuje sivou farbou, koľko z nich má nové správy. Červená je len pre zmienky."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Du följer privata V·Desks, V·Teams och dem du stjärnmärker. Fliken V·Desks visar i grått hur många av dem som har nya meddelanden. Rött är bara för omnämnanden."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Özel V·Desks, V·Teams ve yıldızladıklarınız takip edilir. V·Desks sekmesi, bunlardan kaçında yeni mesaj olduğunu gri renkle gösterir. Kırmızı yalnızca bahsetmeler içindir."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ви стежите за приватними V·Desks, V·Teams і тими, які позначили зірочкою. Вкладка V·Desks показує сірим, у скількох із них є нові повідомлення. Червоний лише для згадок."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "私有 V·Desks、V·Teams 以及您加了星标的都会被关注。V·Desks 标签页用灰色显示其中有多少个有新消息。红色只用于提及。"
+          }
+        }
+      }
+    },
+    "Quiet public V·Desks": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Тихи публични V·Desks"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tiché veřejné V·Desks"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ruhige öffentliche V·Desks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks públicos discretos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks publics discrets"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "शांत सार्वजनिक V·Desks"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tihi javni V·Desks"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Csendes nyilvános V·Desks"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks publik yang tenang"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks pubblici discreti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "静かな公開 V·Desks"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Klusi publiskie V·Desks"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "शान्त सार्वजनिक V·Desks"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Rustige openbare V·Desks"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ciche publiczne V·Desks"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks públicos discretos"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desks publice discrete"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tiché verejné V·Desks"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tysta offentliga V·Desks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sessiz herkese açık V·Desks"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Тихі публічні V·Desks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "安静的公开 V·Desks"
+          }
+        }
+      }
+    },
+    "A public V·Desk you do not follow shows a small dot when it has new messages, and is no longer bold.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Публичен V·Desk, който не следите, показва малка точка, когато има нови съобщения, и вече не е с удебелен шрифт."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Veřejný V·Desk, který nesledujete, ukáže při nových zprávách malou tečku a už není tučně."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ein öffentlicher V·Desk, dem Sie nicht folgen, zeigt bei neuen Nachrichten einen kleinen Punkt und ist nicht mehr fett."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un V·Desk público que no sigue muestra un punto pequeño cuando tiene mensajes nuevos y ya no aparece en negrita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un V·Desk public que vous ne suivez pas affiche un petit point quand il a de nouveaux messages et n’est plus en gras."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "जिस सार्वजनिक V·Desk को आप फ़ॉलो नहीं करते, उसमें नए संदेश आने पर एक छोटा बिंदु दिखता है और वह अब मोटे अक्षरों में नहीं दिखता।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Javni V·Desk koji ne pratite pokazuje malu točku kad ima nove poruke i više nije podebljan."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A nem követett nyilvános V·Desk kis pontot mutat, ha új üzenet van benne, és már nem félkövér."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "V·Desk publik yang tidak Anda ikuti menampilkan titik kecil saat ada pesan baru, dan tidak lagi dicetak tebal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un V·Desk pubblico che non segui mostra un puntino quando ha nuovi messaggi e non è più in grassetto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "フォローしていない公開 V·Desk は、新着メッセージがあると小さな点が表示され、太字にはなりません。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Publisks V·Desk, kuram nesekojat, rāda mazu punktu, kad tajā ir jaunas ziņas, un vairs nav treknrakstā."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंले फलो नगरेको सार्वजनिक V·Desk मा नयाँ सन्देश आउँदा सानो थोप्लो देखिन्छ र त्यो अब बाक्लो अक्षरमा देखिँदैन।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Een openbare V·Desk die u niet volgt, toont een kleine stip bij nieuwe berichten en is niet meer vet."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Publiczny V·Desk, którego nie obserwujesz, pokazuje małą kropkę, gdy ma nowe wiadomości, i nie jest już pogrubiony."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Um V·Desk público que não segue mostra um ponto pequeno quando tem mensagens novas e já não aparece a negrito."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Un V·Desk public pe care nu îl urmăriți arată un punct mic când are mesaje noi și nu mai apare îngroșat."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verejný V·Desk, ktorý nesledujete, ukáže pri nových správach malú bodku a už nie je tučným písmom."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "En offentlig V·Desk som du inte följer visar en liten prick när den har nya meddelanden och är inte längre i fetstil."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Takip etmediğiniz herkese açık bir V·Desk, yeni mesaj geldiğinde küçük bir nokta gösterir ve artık kalın yazılmaz."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Публічний V·Desk, за яким ви не стежите, показує маленьку крапку, коли в ньому є нові повідомлення, і більше не виділяється жирним."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "您未关注的公开 V·Desk 有新消息时显示一个小点，不再加粗。"
+          }
+        }
+      }
+    },
+    "Private notes and checklists for yourself, with a locked Hidden folder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Лични бележки и списъци за вас, със заключена папка Скрити."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Soukromé poznámky a seznamy jen pro vás, se zamčenou složkou Skryté."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Private Notizen und Checklisten nur für Sie, mit einem gesperrten Ordner Versteckt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Notas y listas privadas para usted, con una carpeta Ocultas bloqueada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Des notes et des listes privées pour vous, avec un dossier Masquées verrouillé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "केवल आपके लिए निजी नोट और सूचियाँ, एक लॉक किए हुए छिपे फ़ोल्डर के साथ।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Privatne bilješke i popisi samo za vas, sa zaključanom mapom Skriveno."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Privát jegyzetek és listák csak Önnek, zárolt Rejtett mappával."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Catatan dan daftar pribadi untuk Anda sendiri, dengan folder Tersembunyi yang terkunci."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Note ed elenchi privati solo per te, con una cartella Nascoste bloccata."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "自分だけのメモとチェックリスト。ロックされた非表示フォルダもあります。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Privātas piezīmes un saraksti tikai jums, ar aizslēgtu mapi Slēptās."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंका लागि मात्र निजी टिपोट र सूचीहरू, ताल्चा लगाइएको लुकाइएको फोल्डरसहित।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Privénotities en lijstjes voor uzelf, met een vergrendelde map Verborgen."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Prywatne notatki i listy tylko dla Ciebie, z zablokowanym folderem Ukryte."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Notas e listas privadas só para si, com uma pasta Ocultas bloqueada."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Notițe și liste private doar pentru dumneavoastră, cu un dosar Ascunse blocat."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Súkromné poznámky a zoznamy len pre vás, so zamknutým priečinkom Skryté."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Privata anteckningar och listor bara för dig, med en låst mapp Dolda."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Yalnızca size özel notlar ve listeler, kilitli bir Gizli klasörüyle."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Приватні нотатки та списки лише для вас, із заблокованою папкою Приховані."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "只属于您的私人笔记和清单，带有上锁的隐藏文件夹。"
+          }
+        }
+      }
+    },
+    "Public channels": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Публични канали"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Veřejné kanály"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öffentliche Kanäle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canales públicos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canaux publics"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सार्वजनिक चैनल"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Javni kanali"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nyilvános csatornák"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kanal publik"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canali pubblici"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "公開チャンネル"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Publiskie kanāli"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "सार्वजनिक च्यानलहरू"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Openbare kanalen"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kanały publiczne"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canais públicos"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Canale publice"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verejné kanály"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Offentliga kanaler"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Herkese açık kanallar"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Публічні канали"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "公开频道"
+          }
+        }
+      }
+    },
     "Verba in 24 languages": {
       "extractionState": "manual",
       "localizations": {

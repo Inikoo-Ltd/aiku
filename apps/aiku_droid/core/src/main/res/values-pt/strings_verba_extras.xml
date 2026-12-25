@@ -270,4 +270,12 @@
     <string name="verba_ops_closed_body">As mensagens e os botões de tarefas voltam a abrir assim que ligar. Demora um minuto.</string>
     <string name="verba_direct_closed_body">Para enviar mensagens diretas, ligue o seu Slack ao Verba. Demora um minuto.</string>
     <string name="verba_team_votes_refused">Ganhou, mas não foi possível aplicar</string>
+    <string name="verba_release_follow">Os V·Desks que segue</string>
+    <string name="verba_release_follow_star">Marque um V·Desk com uma estrela para o seguir</string>
+    <string name="verba_release_follow_dot">Acabou o ponto vermelho que nunca desaparece</string>
+    <string name="verba_release_follow_how">Seguir com uma estrela</string>
+    <string name="verba_release_follow_how_body">Segue os V·Desks privados, os V·Teams e os que marcar com uma estrela. O separador V·Desks mostra a cinzento quantos deles têm mensagens novas. O vermelho é só para as menções.</string>
+    <string name="verba_release_quiet_desks">V·Desks públicos discretos</string>
+    <string name="verba_release_quiet_desks_body">Um V·Desk público que não segue mostra um ponto pequeno quando tem mensagens novas e já não aparece a negrito.</string>
+    <string name="verba_release_notes_body">Notas e listas privadas só para si, com uma pasta Ocultas bloqueada.</string>
 </resources>

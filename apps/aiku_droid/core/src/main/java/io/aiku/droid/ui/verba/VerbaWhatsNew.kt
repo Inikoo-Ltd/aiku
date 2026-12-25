@@ -52,6 +52,16 @@ data class VerbaReleaseNote(
 object VerbaReleases {
     val notes = listOf(
         VerbaReleaseNote(
+            date = LocalDate.of(2026, 12, 25),
+            headline = R.string.verba_release_follow,
+            highlights = listOf(R.string.verba_release_follow_star, R.string.verba_release_follow_dot),
+            added = listOf(
+                VerbaReleaseItem(R.string.verba_release_follow_how, R.string.verba_release_follow_how_body),
+                VerbaReleaseItem(R.string.verba_release_quiet_desks, R.string.verba_release_quiet_desks_body),
+                VerbaReleaseItem(R.string.notes_title, R.string.verba_release_notes_body),
+            ),
+        ),
+        VerbaReleaseNote(
             date = LocalDate.of(2026, 12, 7),
             headline = R.string.verba_release_languages,
             highlights = listOf(R.string.verba_release_languages_pick, R.string.verba_release_languages_dates),

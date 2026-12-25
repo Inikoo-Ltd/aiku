@@ -258,4 +258,12 @@
     <string name="verba_ops_closed_body">Pesan dan tombol tugas terbuka lagi begitu Anda terhubung. Hanya butuh semenit.</string>
     <string name="verba_direct_closed_body">Untuk mengirim pesan langsung, hubungkan Slack Anda ke Verba. Hanya butuh satu menit.</string>
     <string name="verba_team_votes_refused">Menang, tetapi tidak dapat diterapkan</string>
+    <string name="verba_release_follow">V·Desks yang Anda ikuti</string>
+    <string name="verba_release_follow_star">Beri bintang pada V·Desk untuk mengikutinya</string>
+    <string name="verba_release_follow_dot">Tidak ada lagi titik merah yang tidak pernah hilang</string>
+    <string name="verba_release_follow_how">Ikuti dengan bintang</string>
+    <string name="verba_release_follow_how_body">V·Desks privat, V·Teams, dan yang Anda beri bintang akan diikuti. Tab V·Desks menunjukkan dengan warna abu-abu berapa banyak yang punya pesan baru. Merah hanya untuk sebutan.</string>
+    <string name="verba_release_quiet_desks">V·Desks publik yang tenang</string>
+    <string name="verba_release_quiet_desks_body">V·Desk publik yang tidak Anda ikuti menampilkan titik kecil saat ada pesan baru, dan tidak lagi dicetak tebal.</string>
+    <string name="verba_release_notes_body">Catatan dan daftar pribadi untuk Anda sendiri, dengan folder Tersembunyi yang terkunci.</string>
 </resources>

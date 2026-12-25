@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">Съобщенията и бутоните за задачи се отварят отново веднага щом се свържете. Отнема минута.</string>
     <string name="verba_direct_closed_body">За да изпращате директни съобщения, свържете Slack с Verba. Отнема минута.</string>
     <string name="verba_team_votes_refused">Спечели, но не можа да бъде приложено</string>
+    <string name="verba_release_follow">V·Desks, които следите</string>
+    <string name="verba_release_follow_star">Отбележете V·Desk със звезда, за да го следите</string>
+    <string name="verba_release_follow_dot">Няма я вече червената точка, която не изчезва</string>
+    <string name="verba_release_follow_how">Следване със звезда</string>
+    <string name="verba_release_follow_how_body">Следят се частните V·Desks, V·Teams и тези, които отбележите със звезда. Разделът V·Desks показва в сиво колко от тях имат нови съобщения. Червеното е само за споменавания.</string>
+    <string name="verba_release_quiet_desks">Тихи публични V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Публичен V·Desk, който не следите, показва малка точка, когато има нови съобщения, и вече не е с удебелен шрифт.</string>
+    <string name="verba_release_notes_body">Лични бележки и списъци за вас, със заключена папка Скрити.</string>
 </resources>

@@ -1528,7 +1528,7 @@ onUnmounted(() => {
                         <div class="flex h-7 items-center pr-2" v-on="uncategorizeDrop">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('general')" @click="toggleSection('general')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('general') && '-rotate-90'" fixed-width aria-hidden="true" />
-                                <span>{{ ctrans("General") }}</span>
+                                <span>{{ ctrans("Public") }}</span>
                             </button>
                         </div>
                         <DeskSidebarRow

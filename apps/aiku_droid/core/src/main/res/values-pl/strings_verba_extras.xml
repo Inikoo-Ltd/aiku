@@ -276,4 +276,12 @@
     <string name="verba_ops_closed_body">Wiadomości i przyciski zadań otworzą się ponownie, gdy tylko się połączysz. To zajmie minutę.</string>
     <string name="verba_direct_closed_body">Aby wysyłać wiadomości bezpośrednie, połącz swojego Slacka z Verba. To zajmie minutę.</string>
     <string name="verba_team_votes_refused">Wygrała, ale nie udało się zastosować</string>
+    <string name="verba_release_follow">V·Desks, które obserwujesz</string>
+    <string name="verba_release_follow_star">Oznacz V·Desk gwiazdką, aby go obserwować</string>
+    <string name="verba_release_follow_dot">Koniec z czerwoną kropką, która nigdy nie znika</string>
+    <string name="verba_release_follow_how">Obserwowanie gwiazdką</string>
+    <string name="verba_release_follow_how_body">Obserwujesz prywatne V·Desks, V·Teams i te, które oznaczysz gwiazdką. Karta V·Desks pokazuje na szaro, ile z nich ma nowe wiadomości. Czerwony jest tylko dla wzmianek.</string>
+    <string name="verba_release_quiet_desks">Ciche publiczne V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Publiczny V·Desk, którego nie obserwujesz, pokazuje małą kropkę, gdy ma nowe wiadomości, i nie jest już pogrubiony.</string>
+    <string name="verba_release_notes_body">Prywatne notatki i listy tylko dla Ciebie, z zablokowanym folderem Ukryte.</string>
 </resources>

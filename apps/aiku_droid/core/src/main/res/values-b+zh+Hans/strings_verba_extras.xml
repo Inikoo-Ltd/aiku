@@ -258,4 +258,12 @@
     <string name="verba_ops_closed_body">连接后，消息和任务按钮会立即恢复。只需一分钟。</string>
     <string name="verba_direct_closed_body">要发送私信，请将您的 Slack 连接到 Verba。只需一分钟。</string>
     <string name="verba_team_votes_refused">已胜出，但无法应用</string>
+    <string name="verba_release_follow">您关注的 V·Desks</string>
+    <string name="verba_release_follow_star">给 V·Desk 加星标即可关注</string>
+    <string name="verba_release_follow_dot">不再有永不消失的红点</string>
+    <string name="verba_release_follow_how">用星标关注</string>
+    <string name="verba_release_follow_how_body">私有 V·Desks、V·Teams 以及您加了星标的都会被关注。V·Desks 标签页用灰色显示其中有多少个有新消息。红色只用于提及。</string>
+    <string name="verba_release_quiet_desks">安静的公开 V·Desks</string>
+    <string name="verba_release_quiet_desks_body">您未关注的公开 V·Desk 有新消息时显示一个小点，不再加粗。</string>
+    <string name="verba_release_notes_body">只属于您的私人笔记和清单，带有上锁的隐藏文件夹。</string>
 </resources>

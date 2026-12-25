@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">Meddelanden och uppgiftsknappar öppnas igen så fort du ansluter. Det tar en minut.</string>
     <string name="verba_direct_closed_body">Anslut din Slack till Verba för att skicka direktmeddelanden. Det tar en minut.</string>
     <string name="verba_team_votes_refused">Vann, men kunde inte tillämpas</string>
+    <string name="verba_release_follow">V·Desks du följer</string>
+    <string name="verba_release_follow_star">Stjärnmärk en V·Desk för att följa den</string>
+    <string name="verba_release_follow_dot">Ingen röd prick som aldrig försvinner</string>
+    <string name="verba_release_follow_how">Följ med en stjärna</string>
+    <string name="verba_release_follow_how_body">Du följer privata V·Desks, V·Teams och dem du stjärnmärker. Fliken V·Desks visar i grått hur många av dem som har nya meddelanden. Rött är bara för omnämnanden.</string>
+    <string name="verba_release_quiet_desks">Tysta offentliga V·Desks</string>
+    <string name="verba_release_quiet_desks_body">En offentlig V·Desk som du inte följer visar en liten prick när den har nya meddelanden och är inte längre i fetstil.</string>
+    <string name="verba_release_notes_body">Privata anteckningar och listor bara för dig, med en låst mapp Dolda.</string>
 </resources>

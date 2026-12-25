@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">जडान गर्ने बित्तिकै सन्देश र कार्य बटनहरू फेरि खुल्नेछन्। एक मिनेट लाग्छ।</string>
     <string name="verba_direct_closed_body">प्रत्यक्ष सन्देश पठाउन आफ्नो Slack लाई Verba सँग कनेक्ट गर्नुहोस्। एक मिनेट लाग्छ।</string>
     <string name="verba_team_votes_refused">जित्यो, तर लागू गर्न सकिएन</string>
+    <string name="verba_release_follow">तपाईंले फलो गर्ने V·Desks</string>
+    <string name="verba_release_follow_star">V·Desk फलो गर्न त्यसमा तारा लगाउनुहोस्</string>
+    <string name="verba_release_follow_dot">कहिल्यै नहट्ने रातो थोप्लो अब छैन</string>
+    <string name="verba_release_follow_how">तारा लगाएर फलो गर्नुहोस्</string>
+    <string name="verba_release_follow_how_body">निजी V·Desks, V·Teams र तपाईंले तारा लगाएकाहरू फलो हुन्छन्। V·Desks ट्याबले तीमध्ये कतिमा नयाँ सन्देश छन् भनेर खैरो रङमा देखाउँछ। रातो रङ उल्लेखका लागि मात्र हो।</string>
+    <string name="verba_release_quiet_desks">शान्त सार्वजनिक V·Desks</string>
+    <string name="verba_release_quiet_desks_body">तपाईंले फलो नगरेको सार्वजनिक V·Desk मा नयाँ सन्देश आउँदा सानो थोप्लो देखिन्छ र त्यो अब बाक्लो अक्षरमा देखिँदैन।</string>
+    <string name="verba_release_notes_body">तपाईंका लागि मात्र निजी टिपोट र सूचीहरू, ताल्चा लगाइएको लुकाइएको फोल्डरसहित।</string>
 </resources>

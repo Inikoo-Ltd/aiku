@@ -270,4 +270,12 @@
     <string name="verba_ops_closed_body">Ziņojumi un uzdevumu pogas atkal atvērsies, tiklīdz savienosi. Tas aizņem minūti.</string>
     <string name="verba_direct_closed_body">Lai sūtītu tiešās ziņas, pieslēdziet savu Slack pie Verba. Tas aizņem minūti.</string>
     <string name="verba_team_votes_refused">Uzvarēja, bet nevarēja piemērot</string>
+    <string name="verba_release_follow">V·Desks, kuriem sekojat</string>
+    <string name="verba_release_follow_star">Atzīmējiet V·Desk ar zvaigznīti, lai tam sekotu</string>
+    <string name="verba_release_follow_dot">Vairs nav sarkanā punkta, kas nekad nepazūd</string>
+    <string name="verba_release_follow_how">Sekošana ar zvaigznīti</string>
+    <string name="verba_release_follow_how_body">Jūs sekojat privātajiem V·Desks, V·Teams un tiem, kurus atzīmējat ar zvaigznīti. Cilne V·Desks pelēkā krāsā rāda, cik no tiem ir jaunas ziņas. Sarkanā krāsa ir tikai pieminējumiem.</string>
+    <string name="verba_release_quiet_desks">Klusi publiskie V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Publisks V·Desk, kuram nesekojat, rāda mazu punktu, kad tajā ir jaunas ziņas, un vairs nav treknrakstā.</string>
+    <string name="verba_release_notes_body">Privātas piezīmes un saraksti tikai jums, ar aizslēgtu mapi Slēptās.</string>
 </resources>

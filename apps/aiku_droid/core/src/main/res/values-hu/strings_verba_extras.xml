@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">Az üzenetek és a feladatgombok újra megnyílnak, amint csatlakozik. Egy percet vesz igénybe.</string>
     <string name="verba_direct_closed_body">Közvetlen üzenetek küldéséhez kapcsolja össze a Slacket a Verbával. Egy percet vesz igénybe.</string>
     <string name="verba_team_votes_refused">Nyert, de nem sikerült alkalmazni</string>
+    <string name="verba_release_follow">A követett V·Desks</string>
+    <string name="verba_release_follow_star">Csillagozzon meg egy V·Desket, hogy kövesse</string>
+    <string name="verba_release_follow_dot">Nincs többé soha el nem tűnő piros pont</string>
+    <string name="verba_release_follow_how">Követés csillaggal</string>
+    <string name="verba_release_follow_how_body">A privát V·Desks, a V·Teams és a megcsillagozottak követettek. A V·Desks fül szürkével mutatja, hány ilyenben van új üzenet. A piros csak az említéseket jelzi.</string>
+    <string name="verba_release_quiet_desks">Csendes nyilvános V·Desks</string>
+    <string name="verba_release_quiet_desks_body">A nem követett nyilvános V·Desk kis pontot mutat, ha új üzenet van benne, és már nem félkövér.</string>
+    <string name="verba_release_notes_body">Privát jegyzetek és listák csak Önnek, zárolt Rejtett mappával.</string>
 </resources>

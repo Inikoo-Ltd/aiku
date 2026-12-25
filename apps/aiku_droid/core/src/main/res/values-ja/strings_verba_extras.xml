@@ -258,4 +258,12 @@
     <string name="verba_ops_closed_body">接続するとすぐに、メッセージとタスクのボタンが再び使えるようになります。1分ほどで完了します。</string>
     <string name="verba_direct_closed_body">ダイレクトメッセージを送るには、SlackをVerbaに接続してください。1分ほどで完了します。</string>
     <string name="verba_team_votes_refused">可決しましたが、適用できませんでした</string>
+    <string name="verba_release_follow">フォロー中の V·Desks</string>
+    <string name="verba_release_follow_star">V·Desk にスターを付けるとフォローできます</string>
+    <string name="verba_release_follow_dot">消えない赤い点はなくなりました</string>
+    <string name="verba_release_follow_how">スターでフォロー</string>
+    <string name="verba_release_follow_how_body">非公開の V·Desks、V·Teams、スターを付けたものがフォロー対象です。V·Desks タブには、新着メッセージのあるものの数がグレーで表示されます。赤はメンションだけです。</string>
+    <string name="verba_release_quiet_desks">静かな公開 V·Desks</string>
+    <string name="verba_release_quiet_desks_body">フォローしていない公開 V·Desk は、新着メッセージがあると小さな点が表示され、太字にはなりません。</string>
+    <string name="verba_release_notes_body">自分だけのメモとチェックリスト。ロックされた非表示フォルダもあります。</string>
 </resources>

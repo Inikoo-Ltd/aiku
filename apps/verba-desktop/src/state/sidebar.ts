@@ -187,7 +187,7 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
             { key: "desks-teams", title: t("V·Teams"), rows: keep(teamRows.sort(byTitle)) },
             { key: "desks-starred", title: t("Starred"), rows: keep(openAndOwn.filter((row) => isStarred(row.target)).sort(byTitle)) },
             ...deskCategories.sections,
-            { key: "desks-general", title: t("General"), rows: keep(uncategorised.filter((row) => !isPrivate(row)).sort(byTitle)) },
+            { key: "desks-general", title: t("Public channels"), rows: keep(uncategorised.filter((row) => !isPrivate(row)).sort(byTitle)) },
             { key: "desks-private", title: t("Private channels"), rows: keep(uncategorised.filter(isPrivate).sort(byTitle)) },
             { key: "desks-listed", title: t("Other private channels"), rows: keep(listedDesks.value.map(listedRow).sort(byTitle)) },
             { key: "desks-archived", title: t("Archived (:count)", { count: archived.length }), rows: keep(archived.sort(byTitle)), startsClosed: true },

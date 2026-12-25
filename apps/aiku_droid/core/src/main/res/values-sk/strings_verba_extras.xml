@@ -276,4 +276,12 @@
     <string name="verba_ops_closed_body">Správy a tlačidlá úloh sa znova otvoria, hneď ako sa pripojíte. Trvá to minútu.</string>
     <string name="verba_direct_closed_body">Ak chcete posielať priame správy, prepojte svoj Slack s Verbou. Trvá to minútu.</string>
     <string name="verba_team_votes_refused">Vyhralo, ale nepodarilo sa použiť</string>
+    <string name="verba_release_follow">V·Desks, ktoré sledujete</string>
+    <string name="verba_release_follow_star">Označte V·Desk hviezdičkou a budete ho sledovať</string>
+    <string name="verba_release_follow_dot">Koniec červenej bodky, ktorá nikdy nezmizne</string>
+    <string name="verba_release_follow_how">Sledovanie hviezdičkou</string>
+    <string name="verba_release_follow_how_body">Sledujú sa súkromné V·Desks, V·Teams a tie, ktoré označíte hviezdičkou. Záložka V·Desks ukazuje sivou farbou, koľko z nich má nové správy. Červená je len pre zmienky.</string>
+    <string name="verba_release_quiet_desks">Tiché verejné V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Verejný V·Desk, ktorý nesledujete, ukáže pri nových správach malú bodku a už nie je tučným písmom.</string>
+    <string name="verba_release_notes_body">Súkromné poznámky a zoznamy len pre vás, so zamknutým priečinkom Skryté.</string>
 </resources>

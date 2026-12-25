@@ -264,4 +264,12 @@
     <string name="verba_ops_closed_body">कनेक्ट करते ही संदेश और टास्क बटन फिर से खुल जाएंगे। इसमें एक मिनट लगता है।</string>
     <string name="verba_direct_closed_body">सीधे संदेश भेजने के लिए अपना Slack Verba से कनेक्ट करें। इसमें एक मिनट लगता है।</string>
     <string name="verba_team_votes_refused">जीता, पर लागू नहीं हो सका</string>
+    <string name="verba_release_follow">वे V·Desks जिन्हें आप फ़ॉलो करते हैं</string>
+    <string name="verba_release_follow_star">किसी V·Desk को फ़ॉलो करने के लिए उस पर स्टार लगाएँ</string>
+    <string name="verba_release_follow_dot">अब कभी न हटने वाला लाल बिंदु नहीं</string>
+    <string name="verba_release_follow_how">स्टार लगाकर फ़ॉलो करें</string>
+    <string name="verba_release_follow_how_body">निजी V·Desks, V·Teams और जिन पर आप स्टार लगाते हैं, वे फ़ॉलो होते हैं। V·Desks टैब स्लेटी रंग में दिखाता है कि उनमें से कितनों में नए संदेश हैं। लाल रंग केवल उल्लेखों के लिए है।</string>
+    <string name="verba_release_quiet_desks">शांत सार्वजनिक V·Desks</string>
+    <string name="verba_release_quiet_desks_body">जिस सार्वजनिक V·Desk को आप फ़ॉलो नहीं करते, उसमें नए संदेश आने पर एक छोटा बिंदु दिखता है और वह अब मोटे अक्षरों में नहीं दिखता।</string>
+    <string name="verba_release_notes_body">केवल आपके लिए निजी नोट और सूचियाँ, एक लॉक किए हुए छिपे फ़ोल्डर के साथ।</string>
 </resources>

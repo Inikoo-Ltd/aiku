@@ -483,7 +483,7 @@ extension VerbaListGroup {
         case .work: "Chats about work"
         case .verbs: "Verbs"
         case .groups: "Group chats"
-        case .general: "General"
+        case .general: "Public channels"
         case .privateDesks: "Private channels"
         case .archived: "Archived"
         }

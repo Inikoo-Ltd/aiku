@@ -271,4 +271,12 @@
     <string name="verba_ops_closed_body">Messages and task buttons open again as soon as you connect. It takes a minute.</string>
     <string name="verba_direct_closed_body">To send direct messages, connect your Slack to Verba. It takes a minute.</string>
     <string name="verba_team_votes_refused">Won, but could not be applied</string>
+    <string name="verba_release_follow">V·Desks you follow</string>
+    <string name="verba_release_follow_star">Star a V·Desk to follow it</string>
+    <string name="verba_release_follow_dot">No more red dot that never goes away</string>
+    <string name="verba_release_follow_how">Follow with a star</string>
+    <string name="verba_release_follow_how_body">Private V·Desks, V·Teams and the ones you star are followed. The V·Desks tab shows in grey how many of them have new messages. Red is only for mentions.</string>
+    <string name="verba_release_quiet_desks">Quiet public V·Desks</string>
+    <string name="verba_release_quiet_desks_body">A public V·Desk you do not follow shows a small dot when it has new messages, and is no longer bold.</string>
+    <string name="verba_release_notes_body">Private notes and checklists for yourself, with a locked Hidden folder.</string>
 </resources>

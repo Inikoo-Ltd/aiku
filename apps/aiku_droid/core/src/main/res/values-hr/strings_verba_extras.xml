@@ -270,4 +270,12 @@
     <string name="verba_ops_closed_body">Poruke i gumbi zadataka ponovno se otvaraju čim se povežete. Traje minutu.</string>
     <string name="verba_direct_closed_body">Da biste slali izravne poruke, povežite svoj Slack s Verbom. Traje minutu.</string>
     <string name="verba_team_votes_refused">Pobijedilo, ali nije moglo biti primijenjeno</string>
+    <string name="verba_release_follow">V·Desks koje pratite</string>
+    <string name="verba_release_follow_star">Označite V·Desk zvjezdicom da biste ga pratili</string>
+    <string name="verba_release_follow_dot">Nema više crvene točke koja nikad ne nestaje</string>
+    <string name="verba_release_follow_how">Praćenje zvjezdicom</string>
+    <string name="verba_release_follow_how_body">Prate se privatni V·Desks, V·Teams i oni koje označite zvjezdicom. Kartica V·Desks sivom bojom pokazuje koliko ih ima nove poruke. Crvena je samo za spominjanja.</string>
+    <string name="verba_release_quiet_desks">Tihi javni V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Javni V·Desk koji ne pratite pokazuje malu točku kad ima nove poruke i više nije podebljan.</string>
+    <string name="verba_release_notes_body">Privatne bilješke i popisi samo za vas, sa zaključanom mapom Skriveno.</string>
 </resources>

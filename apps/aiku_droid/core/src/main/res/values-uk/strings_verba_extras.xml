@@ -276,4 +276,12 @@
     <string name="verba_ops_closed_body">Повідомлення та кнопки завдань знову відкриються, щойно ви підключитеся. Це займе хвилину.</string>
     <string name="verba_direct_closed_body">Щоб надсилати особисті повідомлення, підключіть свій Slack до Verba. Це займе хвилину.</string>
     <string name="verba_team_votes_refused">Перемогло, але не вдалося застосувати</string>
+    <string name="verba_release_follow">V·Desks, за якими ви стежите</string>
+    <string name="verba_release_follow_star">Позначте V·Desk зірочкою, щоб стежити за ним</string>
+    <string name="verba_release_follow_dot">Більше немає червоної крапки, яка ніколи не зникає</string>
+    <string name="verba_release_follow_how">Стеження зірочкою</string>
+    <string name="verba_release_follow_how_body">Ви стежите за приватними V·Desks, V·Teams і тими, які позначили зірочкою. Вкладка V·Desks показує сірим, у скількох із них є нові повідомлення. Червоний лише для згадок.</string>
+    <string name="verba_release_quiet_desks">Тихі публічні V·Desks</string>
+    <string name="verba_release_quiet_desks_body">Публічний V·Desk, за яким ви не стежите, показує маленьку крапку, коли в ньому є нові повідомлення, і більше не виділяється жирним.</string>
+    <string name="verba_release_notes_body">Приватні нотатки та списки лише для вас, із заблокованою папкою Приховані.</string>
 </resources>

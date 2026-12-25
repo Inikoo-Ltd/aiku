@@ -1,5 +1,41 @@
 [
     {
+        "version": "0.2.43",
+        "date": "2026-12-25",
+        "title": "V·Desks you follow, and My notes",
+        "image": null,
+        "sections": [
+            {
+                "heading": "A calmer V·Desks icon",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Follow with a star.",
+                        "text": "Private V·Desks, V·Teams and the ones you star are followed. A public V·Desk is followed only when you star it."
+                    },
+                    {
+                        "lead": "No more red dot that never goes away.",
+                        "text": "The V·Desks icon shows in grey how many V·Desks you follow have new messages. Red is only for mentions. A muted V·Desk never counts."
+                    },
+                    {
+                        "lead": "Quiet public V·Desks.",
+                        "text": "A public V·Desk you do not follow shows a small dot after its name when it has new messages, and is no longer bold."
+                    }
+                ]
+            },
+            {
+                "heading": "My notes",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Notes for yourself.",
+                        "text": "Private notes and checklists, opened from the left rail. A locked Hidden folder keeps the ones nobody else should see."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.42",
         "date": "2026-12-24",
         "title": "Verba tells us when something breaks",
