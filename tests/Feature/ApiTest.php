@@ -1502,7 +1502,7 @@ test('the app cannot set a language the web does not offer', function () {
     $before   = $user->language_id;
     Sanctum::actingAs($user, ['mobile']);
 
-    foreach ([['language' => 'el'], ['language' => 'xx'], ['language' => 'DE'], ['language' => ''], []] as $body) {
+    foreach ([['language' => 'la'], ['language' => 'xx'], ['language' => 'DE'], ['language' => ''], []] as $body) {
         patchJson(route('grp.api.mobile.profile.language'), $body, ['X-Aiku-App-Key' => 'mobile-test-key'])
             ->assertStatus(422)
             ->assertJsonValidationErrors('language');

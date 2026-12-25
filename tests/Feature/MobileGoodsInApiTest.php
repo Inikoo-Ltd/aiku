@@ -240,7 +240,7 @@ test('mobile goods in hub labels follow the language the app sends in Accept-Lan
     expect($labels(['Accept-Language' => 'sk']))->toBe(['stock_deliveries' => __('Stock Deliveries', [], 'sk'), 'returns' => __('Returns', [], 'sk')])
         ->and($labels(['Accept-Language' => 'zh-Hans']))->toBe(['stock_deliveries' => __('Stock Deliveries', [], 'zh-Hans'), 'returns' => __('Returns', [], 'zh-Hans')])
         ->and($labels(['Accept-Language' => 'sk'])['stock_deliveries'])->not->toBe('Stock Deliveries')
-        ->and($labels(['Accept-Language' => 'el']))->toBe(['stock_deliveries' => 'Stock Deliveries', 'returns' => 'Returns'])
+        ->and($labels(['Accept-Language' => 'la']))->toBe(['stock_deliveries' => 'Stock Deliveries', 'returns' => 'Returns'])
         ->and($labels([]))->toBe(['stock_deliveries' => 'Stock Deliveries', 'returns' => 'Returns'])
         ->and(app()->getLocale())->toBe('en');
 });
