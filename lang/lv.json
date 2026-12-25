@@ -3795,5 +3795,6 @@
     "Click again to reset": "Noklikšķiniet vēlreiz, lai atiestatītu",
     "Could not reset the passkeys": "Neizdevās atiestatīt piekļuves atslēgas",
     "Sign in with passkey": "Pierakstīties ar piekļuves atslēgu",
+    "Exit": "Iziet",
     "Could not sign in with passkey": "Neizdevās pierakstīties ar piekļuves atslēgu"
 }

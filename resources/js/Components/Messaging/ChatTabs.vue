@@ -13,7 +13,6 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import ContextMenu from "primevue/contextmenu"
 import { ctrans } from "@/Composables/useTrans"
 import { nameFor } from "@/Composables/useStaffNicknames"
-import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { useStaffMessaging, type StaffConversation } from "@/Stores/staff-messaging"
 import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 
@@ -251,7 +250,7 @@ onBeforeUnmount(() => {
             v-if="isHidden"
             key="shrunk"
             type="button"
-            class="flex h-full shrink-0 items-center bg-[var(--vx-sidebar,#3f0e40)] px-2 text-[var(--vx-sidebar-strong,#ffffff)]"
+            class="flex h-full shrink-0 items-center px-2 text-white"
             :aria-label="collapsedLabel"
             v-tooltip="ctrans('Show your chat tabs')"
             @click="setHidden(false)">
@@ -317,19 +316,17 @@ onBeforeUnmount(() => {
                 @click="collapseAll">
                 <FontAwesomeIcon icon="fal fa-chevron-double-down" fixed-width aria-hidden="true" />
             </button>
-            <span class="flex h-full shrink-0 items-center bg-[var(--vx-sidebar,#3f0e40)] px-1.5" aria-hidden="true">
-                <DeskIcon class="h-3.5 w-3.5" />
-            </span>
         </div>
         </Transition>
         <button data-rail="footer_new"
             v-if="!outsideVerba"
             type="button"
-            class="flex h-full shrink-0 items-center bg-[var(--vx-sidebar,#3f0e40)] px-2 text-[var(--vx-sidebar-strong,#ffffff)] opacity-80 hover:opacity-100"
+            class="flex h-full shrink-0 items-center gap-x-1 px-2 text-slate-300 hover:text-white"
             v-tooltip="ctrans('Message a coworker')"
             :aria-label="ctrans('Message a coworker')"
             @click="store.newMessageRequested++">
             <FontAwesomeIcon icon="fal fa-plus-circle" fixed-width aria-hidden="true" />
+            <span class="whitespace-nowrap">{{ ctrans("New") }}</span>
         </button>
 
         <ContextMenu ref="menu" :model="menuItems" />

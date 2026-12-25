@@ -3278,5 +3278,6 @@
     "Click again to reset": "もう一度クリックするとリセットします",
     "Could not reset the passkeys": "パスキーをリセットできませんでした",
     "Sign in with passkey": "パスキーでサインイン",
+    "Exit": "終了",
     "Could not sign in with passkey": "パスキーでサインインできませんでした"
 }
