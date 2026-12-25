@@ -104,7 +104,12 @@ data class VerbaDraft(
 
     val canSchedule: Boolean get() = text.isNotBlank() && attachments.isEmpty()
 
-    fun typed(newText: String): VerbaDraft = copy(text = newText, mentioned = VerbaSlackMentions.stillChosen(newText, mentioned), problem = null)
+    fun typed(newText: String): VerbaDraft = copy(
+        text = newText,
+        mentioned = VerbaSlackMentions.stillChosen(newText, mentioned),
+        problem = null,
+        attempt = attempt?.takeUnless { newText.isBlank() && attachments.isEmpty() },
+    )
 
     fun mentioning(person: VerbaSlackMentionable): VerbaDraft =
         copy(text = VerbaSlackMentions.insert(text, person), mentioned = (mentioned + person).distinctBy { it.id }, problem = null)

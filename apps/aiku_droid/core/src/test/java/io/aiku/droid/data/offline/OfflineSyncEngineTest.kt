@@ -1,11 +1,13 @@
 package io.aiku.droid.data.offline
 
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.Executors
 
 class OfflineSyncEngineTest {
 
@@ -50,6 +52,24 @@ class OfflineSyncEngineTest {
         assertEquals(86L, alreadyDone.result?.operationId)
         assertEquals(4, harness.work.needsYouCount.value)
         assertEquals(0, harness.work.waitingCount.value)
+    }
+
+    @Test
+    fun `a run does its queue work and its requests in the context it is given`() = runTest {
+        val threads = mutableSetOf<String>()
+        val syncThread = Executors.newSingleThreadExecutor { Thread(it, "offline-sync") }.asCoroutineDispatcher()
+        harness.pick(1)
+        api.answer = { call ->
+            threads += Thread.currentThread().name
+            SyncAnswer.Answered(call.actions.map { applied(it.sequence) }, expectedSequence = null)
+        }
+
+        val outcome = OfflineSyncEngine(harness.queue, harness.device, api, harness.sessions, runContext = syncThread) { harness.now }.run(maxBatches = 1)
+        syncThread.close()
+
+        assertEquals(SyncRunStatus.COMPLETE, outcome.status)
+        assertEquals(setOf("offline-sync"), threads)
+        assertEquals(listOf(QueuedActionState.APPLIED), states())
     }
 
     @Test

@@ -48,6 +48,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -846,13 +847,17 @@ private fun VideoTile(track: VideoTrack, call: VerbaCallEngine, isMirrored: Bool
         }
     }
     if (!isFitted) {
-        AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+        key(renderer) {
+            AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+        }
         return
     }
     val frameRatio = rememberFrameRatio(track)
     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
         Box(modifier = if (frameRatio > 0f) Modifier.aspectRatio(frameRatio) else Modifier.fillMaxSize()) {
-            AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+            key(renderer) {
+                AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+            }
             overlay()
         }
     }

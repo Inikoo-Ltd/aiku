@@ -345,7 +345,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
     private val deviceOfflineWork = DeviceOfflineWork(
         actions = offlineQueue,
         downloads = offlineDownloads,
-        engine = OfflineSyncEngine(queue = offlineQueue, device = offlineDevice, api = offlineSyncApi, sessions = sessions),
+        engine = OfflineSyncEngine(queue = offlineQueue, device = offlineDevice, api = offlineSyncApi, sessions = sessions, runContext = Dispatchers.IO),
         api = offlineSyncApi,
         device = offlineDevice,
         sessions = sessions,

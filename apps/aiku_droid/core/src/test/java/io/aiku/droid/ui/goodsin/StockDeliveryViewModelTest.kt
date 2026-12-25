@@ -18,6 +18,7 @@ import io.aiku.droid.data.api.StockDeliveryOutcome
 import io.aiku.droid.data.api.StockDeliveryWrite
 import io.aiku.droid.ui.components.StockDeliveryStage
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
+import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.inventory.FakeInventoryApi
 import io.aiku.droid.ui.inventory.FakeSessions
 import kotlinx.coroutines.CompletableDeferred
@@ -393,6 +394,20 @@ class StockDeliveryViewModelTest {
 
         delivery.addItem(itemId = 5, skoQuantity = 2.0)
         assertEquals(StockDeliveryWrite.AddItem(itemId = 5, skoQuantity = 2.0), api.deliveryWrites.last())
+    }
+
+    @Test
+    fun `a second scanned SKO never offers the one scanned before`() {
+        val delivery = viewModel(stockDelivery("received", listOf(deliveryItem(1, skoId = 77)), actions = listOf(GoodsInActionKey.CHECK, GoodsInActionKey.ADD_ITEM)))
+        api.addable = listOf(AddableItem(id = 5, field = "org_supplier_product_id", code = "LAV-10", sko = AddableSko(id = 12, code = "LAV-10")))
+        delivery.loadAddable(search = null, orgStockId = 12)
+        assertEquals(listOf(5L), delivery.state.value.addable.items.map { it.id })
+
+        api.addableFailure = GoodsOutResult.Unreachable
+        delivery.loadAddable(search = null, orgStockId = 13)
+
+        assertTrue(delivery.state.value.addable.items.isEmpty())
+        assertEquals(GoodsOutResult.Unreachable.problem(), delivery.state.value.addable.problem)
     }
 
     @Test

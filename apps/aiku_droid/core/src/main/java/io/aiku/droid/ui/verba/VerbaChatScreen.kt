@@ -208,7 +208,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             VerbaChatFocus.needsOlder(focusMessageId, oldestLoadedId = rows.lastOrNull { !VerbaDirectSlackRules.isSlackHalf(it.id) }?.id, hasOlder = state.hasOlder) -> chat.loadOlder()
         }
     }
-    val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= rows.size - 3 } == true } }
+    val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= state.messages.size - 3 } == true } }
     LaunchedEffect(isNearTop) {
         if (isNearTop) {
             chat.loadOlder()

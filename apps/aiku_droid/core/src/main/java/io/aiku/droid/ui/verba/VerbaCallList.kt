@@ -95,7 +95,7 @@ class VerbaCallListViewModel(private val client: VerbaClient, private val onCall
         if (filter == mutableState.value.filter && mutableState.value.hasLoaded) {
             return
         }
-        mutableState.update { it.copy(filter = filter, calls = emptyList(), page = 0) }
+        mutableState.update { it.copy(filter = filter, calls = emptyList(), page = 0, isLoading = false) }
         load()
     }
 
@@ -111,9 +111,9 @@ class VerbaCallListViewModel(private val client: VerbaClient, private val onCall
             val liveCalls = (live.await() as? GoodsOutResult.Loaded)?.value?.data
             when (result) {
                 is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(calls = result.value.data, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, live = liveCalls ?: it.live, isLoading = false, problem = null)
+                    if (it.filter != filter) it else it.copy(calls = result.value.data, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, live = liveCalls ?: it.live, isLoading = false, problem = null)
                 }
-                else -> mutableState.update { it.copy(isLoading = false, live = liveCalls ?: it.live, problem = result.problem()) }
+                else -> mutableState.update { if (it.filter != filter) it else it.copy(isLoading = false, live = liveCalls ?: it.live, problem = result.problem()) }
             }
             if (result is GoodsOutResult.Loaded && client.markCallsSeen() is GoodsOutResult.Loaded) {
                 onCallsSeen()
@@ -130,9 +130,9 @@ class VerbaCallListViewModel(private val client: VerbaClient, private val onCall
             mutableState.update { it.copy(isLoading = true) }
             when (val result = client.calls(current.filter, current.page + 1)) {
                 is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(calls = (it.calls + result.value.data).distinctBy { call -> call.ulid }, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, isLoading = false)
+                    if (it.filter != current.filter) it else it.copy(calls = (it.calls + result.value.data).distinctBy { call -> call.ulid }, page = result.value.meta.currentPage, lastPage = result.value.meta.lastPage, isLoading = false)
                 }
-                else -> mutableState.update { it.copy(isLoading = false) }
+                else -> mutableState.update { if (it.filter != current.filter) it else it.copy(isLoading = false) }
             }
         }
     }

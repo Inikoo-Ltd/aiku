@@ -123,8 +123,14 @@ private fun BlindLocationAudit(
                 isScanning = false
                 editing = found.locationOrgStockId
             }
-            is FoundSko.NotSko -> notSkoText?.let { toasts.show(it, ToastKind.Error) }
-            is FoundSko.Refused -> refusedText?.let { toasts.show(it, ToastKind.Error) }
+            is FoundSko.NotSko -> {
+                isScanning = false
+                notSkoText?.let { toasts.show(it, ToastKind.Error) }
+            }
+            is FoundSko.Refused -> {
+                isScanning = false
+                refusedText?.let { toasts.show(it, ToastKind.Error) }
+            }
             null -> return@LaunchedEffect
         }
         onFoundSkoHandled()

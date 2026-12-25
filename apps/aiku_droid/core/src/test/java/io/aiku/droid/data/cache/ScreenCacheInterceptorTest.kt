@@ -233,6 +233,16 @@ class ScreenCacheInterceptorTest {
     }
 
     @Test
+    fun `a Verba write leaves the saved warehouse screens alone`() {
+        cache.save(4, CachedScreens.myWork, CachedBodies.myWork(123L to "AR24811"))
+
+        call("POST", "/verba/context", answer = HTTP_OK to "{}")
+        call("POST", "/verba/conversations/01HX/messages", answer = HTTP_OK to "{}")
+
+        assertTrue(saved(4, CachedScreens.myWork))
+    }
+
+    @Test
     fun `signing a live updates channel leaves the saved warehouse screens alone`() {
         cache.save(4, CachedScreens.myWork, CachedBodies.myWork(123L to "AR24811"))
 

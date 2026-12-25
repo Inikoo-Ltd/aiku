@@ -56,9 +56,11 @@ class FakeGoodsInApi : GoodsInApi {
 
     val addableQueries = mutableListOf<Pair<String?, Long?>>()
     var addable: List<AddableItem> = emptyList()
+    var addableFailure: GoodsOutResult<List<AddableItem>>? = null
 
     override suspend fun addableItems(token: String, warehouseId: Long, stockDeliveryId: Long, search: String?, orgStockId: Long?): GoodsOutResult<List<AddableItem>> {
         addableQueries += search to orgStockId
+        addableFailure?.let { return it }
         return GoodsOutResult.Loaded(addable.filter { orgStockId == null || it.sko?.id == orgStockId })
     }
 

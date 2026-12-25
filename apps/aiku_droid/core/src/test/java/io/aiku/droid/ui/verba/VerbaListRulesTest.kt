@@ -436,6 +436,15 @@ class VerbaListRulesTest {
     }
 
     @Test
+    fun emptyingTheBoxEndsTheMessageSoTheSameWordsGetANewKey() {
+        val unanswered = VerbaDraft(text = "hello").let { it.starting(it.parcel({ "first" })) }
+
+        assertEquals("first", unanswered.parcel({ "second" }).key)
+        assertEquals("first", unanswered.typed("hello there").typed("hello").parcel({ "second" }).key)
+        assertEquals("second", unanswered.typed("").typed("hello").parcel({ "second" }).key)
+    }
+
+    @Test
     fun aNameWithoutAnIdTakesTheNicknameOnlyWhenOnePersonHasIt() {
         assertEquals("Sef", pairHub.nameOf(null, "Sefti"))
         assertEquals("Seftina", pairHub.nameOf(null, "Seftina"))
