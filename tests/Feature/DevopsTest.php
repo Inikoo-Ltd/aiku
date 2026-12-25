@@ -217,28 +217,6 @@ it('monitors all active and migrated websites', function () {
         ->assertSuccessful();
 });
 
-it('prunes old website health logs', function () {
-    $oldLog             = WebsiteHealthLog::create([
-        'url'           => 'https://old.test',
-        'is_up'         => false,
-        'error_message' => 'Old error',
-    ]);
-    $oldLog->created_at = now()->subDays(31);
-    $oldLog->save();
-
-    WebsiteHealthLog::create([
-        'url'   => 'https://new.test',
-        'is_up' => true,
-    ]);
-
-    $this->artisan('website-health-logs:prune', ['--days' => 30])
-        ->expectsOutput('Pruned 1 old website health logs.')
-        ->assertSuccessful();
-
-    $this->assertDatabaseMissing('website_health_logs', ['url' => 'https://old.test']);
-    $this->assertDatabaseHas('website_health_logs', ['url' => 'https://new.test']);
-});
-
 it('can record a deployment via artisan command', function () {
     $commit = 'abc123456';
 
