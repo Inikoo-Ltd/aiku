@@ -9,6 +9,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, provide, defineAsyncComponent, watch } from "vue"
 import { initialiseApp } from "@/Composables/initialiseApp"
+import { lazyComponent } from "@/Composables/lazyComponent"
 import { usePage } from "@inertiajs/vue3"
 import Footer from "@/Components/Footer/Footer.vue"
 import DeploymentChangeLog from "@/Components/DevOps/DeploymentChangeLog.vue"
@@ -36,7 +37,6 @@ import StackedComponents from "@/Layouts/Grp/StackedComponents.vue"
 import AllNotificationsDialog from "@/Components/Notifications/AllNotificationsDialog.vue"
 import ScreenWarning from "@/Components/Utils/ScreenWarning.vue"
 import CloneFromMasterProgress from "@/Components/Catalogue/CloneFromMasterProgress.vue"
-import StockDeliveriesCostingReminder from "@/Components/Procurement/StockDeliveriesCostingReminder.vue"
 import AikuMessageModal from "@/Components/Messaging/AikuMessageModal.vue"
 import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
@@ -71,6 +71,9 @@ const MessagingDock = defineAsyncComponent(() => import("@/Components/Messaging/
 const PhoneCallDock = defineAsyncComponent(() => import("@/Components/Chat/PhoneCallDock.vue"))
 const StaffCallHost = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallHost.vue"))
 const StaffHelpBar = defineAsyncComponent(() => import("@/Components/Messaging/Help/StaffHelpBar.vue"))
+const StockDeliveriesCostingReminder = lazyComponent(() => import("@/Components/Procurement/StockDeliveriesCostingReminder.vue"))
+const hasCostingReminder = ref(false)
+watch(() => usePage().props.costing_reminder, (reminder) => { if (reminder) hasCostingReminder.value = true }, { immediate: true })
 
 
 const layout = useLayoutStore()
@@ -439,7 +442,7 @@ const safeTheme = computed(() => {
     <Footer />
 
     <CloneFromMasterProgress />
-    <StockDeliveriesCostingReminder v-if="!isEmbedded" />
+    <StockDeliveriesCostingReminder v-if="!isEmbedded && hasCostingReminder" />
     <AikuMessageModal v-if="!isEmbedded" />
 
     <Dialog

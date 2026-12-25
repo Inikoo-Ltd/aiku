@@ -38,7 +38,7 @@ import {
 import { faChevronUp, faChevronDown, faInfo, faInfoCircle } from "@far";
 import { ulid } from "ulid";
 import { notify } from "@kyvg/vue3-notification";
-import { cloneDeep } from "lodash";
+import { cloneDeep } from "lodash-es";
 import PureInputNumber from "./Pure/PureInputNumber.vue";
 import Image from "@common/Components/Image.vue";
 import { faPencil, faImage } from "@fal";

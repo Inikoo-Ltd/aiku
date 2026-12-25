@@ -22,7 +22,7 @@ import { faCamera } from "@fortawesome/free-solid-svg-icons"; // ✅ camera here
 import { faExclamationCircle } from "@fortawesome/free-solid-svg-icons";
 import { ulid } from "ulid";
 import { notify } from "@kyvg/vue3-notification";
-import { cloneDeep } from "lodash";
+import { cloneDeep } from "lodash-es";
 import TableSetFamilyInMasterCreate from "./TableSetFamilyInMasterCreate.vue";
 
 const props = defineProps<{

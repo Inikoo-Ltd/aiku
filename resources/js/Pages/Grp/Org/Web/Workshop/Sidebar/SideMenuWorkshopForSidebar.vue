@@ -23,7 +23,7 @@ import { faHeart, faLowVision } from "@far"
 import { notify } from "@kyvg/vue3-notification"
 import SideEditor from "@/Components/Workshop/SideEditor/SideEditor.vue"
 import Blueprint from "./Blueprint"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 
 library.add( faChevronRight, faEllipsisHAlt, faSignOutAlt, faShoppingCart, faHeart, faSearch, faChevronDown, faTimes, faPlusCircle, faBars, faLowVision )
 

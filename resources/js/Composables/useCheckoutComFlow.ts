@@ -8,7 +8,7 @@ import { ref } from "vue"
 import { loadCheckoutWebComponents } from '@checkout.com/checkout-web-components'
 import { CheckoutComFlow } from "@/types/CheckoutComFlow"
 import { CheckoutTranslations } from "@/Composables/Unique/CheckoutFlowTranslation"
-import { set } from "lodash"
+import { set } from "lodash-es"
 
 export const isCardPaymentInFlight = ref(false)
 

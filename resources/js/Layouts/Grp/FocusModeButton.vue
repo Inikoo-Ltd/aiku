@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from "vue"
+import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import Menu from "primevue/menu"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -8,9 +8,13 @@ import { faMoon as fasMoon } from "@fas"
 import { ctrans } from "@/Composables/useTrans"
 import { FOCUS_MINUTES, UNTIL_TURNED_OFF, focusUntil, isFocusOn, isQuietAt, isUntilTurnedOff, quietHours, setFocus } from "@/Composables/useFocusMode"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
-import StaffStatusDialog from "@/Components/Messaging/StaffStatusDialog.vue"
+import { lazyComponent } from "@/Composables/lazyComponent"
 
 library.add(faMoon, fasMoon)
+
+const StaffStatusDialog = lazyComponent(() => import("@/Components/Messaging/StaffStatusDialog.vue"))
+const isStatusDialogNeeded = ref(isStatusDialogOpen.value)
+watch(isStatusDialogOpen, (open) => { if (open) isStatusDialogNeeded.value = true })
 
 const menu = ref()
 const now = ref(Date.now())
@@ -72,7 +76,7 @@ const items = computed(() => [
             <span v-else class="sr-only">{{ ctrans("Status and do not disturb") }}</span>
         </button>
         <Menu ref="menu" :model="items" popup />
-        <StaffStatusDialog />
+        <StaffStatusDialog v-if="isStatusDialogNeeded" />
         <p v-if="errorMessage" class="absolute right-0 top-full mt-1 whitespace-nowrap text-xs text-red-600">{{ errorMessage }}</p>
     </div>
 </template>

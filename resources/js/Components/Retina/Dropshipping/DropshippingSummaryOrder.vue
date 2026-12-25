@@ -19,7 +19,7 @@ import { notify } from "@kyvg/vue3-notification"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import { get } from "lodash"
+import { get } from "lodash-es"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import { Rating } from "primevue"
 

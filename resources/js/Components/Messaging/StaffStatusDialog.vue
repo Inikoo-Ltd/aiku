@@ -74,7 +74,7 @@ const clockDate = (time: string) => {
 }
 const clockText = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 
-watch(isStatusDialogOpen, (open) => {
+const fillWhenOpened = (open: boolean) => {
     if (!open) return
     isFocusOn()
     const saved = myStatus.value
@@ -90,7 +90,8 @@ watch(isStatusDialogOpen, (open) => {
     isPickingEmoji.value = false
     error.value = null
     openedWith = { status: statusFields(), quiet: quietFields() }
-})
+}
+watch(isStatusDialogOpen, fillWhenOpened)
 
 const restoredClearAfter = (saved: string | null | undefined, hasEnd: boolean): string | number => {
     if (saved && /^\d+$/.test(saved) && clearOptions.value.some((option) => option.value === Number(saved))) return Number(saved)
@@ -146,6 +147,8 @@ const save = async (clear = false) => {
         savingAction.value = null
     }
 }
+
+fillWhenOpened(isStatusDialogOpen.value)
 </script>
 
 <template>

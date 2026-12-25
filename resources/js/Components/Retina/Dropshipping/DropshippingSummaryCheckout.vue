@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faIdCardAlt, faTruck, faWeight, faMapPin } from "@fal"
 import { faFilePdf } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 import Toggle from "@/Components/Pure/Toggle.vue"
 
 library.add(faIdCardAlt, faWeight, faMapPin)

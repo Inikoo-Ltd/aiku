@@ -20,7 +20,7 @@ import { faCheckCircle, faExclamationCircle, faFilePdf } from "@fas"
 import axios from "axios"
 import LoadingOverlay from "@/Components/Utils/LoadingOverlay.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 import Toggle from "@/Components/Pure/Toggle.vue"
 
 library.add(faIdCardAlt, faWeight, faMapPin)

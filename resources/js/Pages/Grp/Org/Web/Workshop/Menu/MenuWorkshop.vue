@@ -30,7 +30,7 @@ import { faChevronDoubleLeft, faChevronDoubleRight, faExternalLinkAlt } from "@f
 import { faHeart, faLowVision } from "@far"
 import { ctrans } from "@/Composables/useTrans"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
