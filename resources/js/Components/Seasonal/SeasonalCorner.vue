@@ -30,6 +30,11 @@ import MothersDayTulips from "@/Components/Seasonal/MothersDayTulips.vue"
 import IndependenceBell from "@/Components/Seasonal/IndependenceBell.vue"
 import HalloweenPumpkin from "@/Components/Seasonal/HalloweenPumpkin.vue"
 import DayOfTheDeadSkull from "@/Components/Seasonal/DayOfTheDeadSkull.vue"
+import DragonBoat from "@/Components/Seasonal/DragonBoat.vue"
+import MidAutumnMooncake from "@/Components/Seasonal/MidAutumnMooncake.vue"
+import DashainKite from "@/Components/Seasonal/DashainKite.vue"
+import TiharGarland from "@/Components/Seasonal/TiharGarland.vue"
+import DiwaliLamp from "@/Components/Seasonal/DiwaliLamp.vue"
 
 const props = defineProps<{
     wide: boolean
@@ -67,6 +72,11 @@ const drawings: Record<string, Component> = {
     "mexico-independence": IndependenceBell,
     "halloween": HalloweenPumpkin,
     "day-of-the-dead": DayOfTheDeadSkull,
+    "dragon-boat": DragonBoat,
+    "mid-autumn": MidAutumnMooncake,
+    "dashain": DashainKite,
+    "tihar": TiharGarland,
+    "diwali": DiwaliLamp,
 }
 
 const occasions = computed(() => seasonalOccasionsOn(props.date).filter((key) => key in drawings))
