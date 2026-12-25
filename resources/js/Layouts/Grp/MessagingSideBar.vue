@@ -491,7 +491,7 @@ const railGroups = computed(() => [
                         { key: 'ask', icon: 'fal fa-shopping-cart', label: ctrans('V·Ops'), count: unreadIn(opsChats.value), badge: 'bg-[var(--chat-red)] text-white', show: opsChats.value.length > 0 },
                         { key: 'alerts', icon: 'fal fa-siren-on', label: ctrans('Alerts'), count: alertsFeed.value ? unreadIn([alertsFeed.value]) : 0, badge: 'bg-[var(--chat-red)] text-white', show: !!alertsFeed.value && !outsideVerba.value },
                         { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: unreadIn(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
-                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: deskUnread.value > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
+                        { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: store.desksWithNew > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
 ].filter((group) => group.show))
 const hasMentionIn = (conversations: any[]) => conversations.some((conversation) => conversation.has_mention && store.unreadOf(conversation) > 0)
 const READ_DM_SHOWN_MS = 4 * 60 * 60 * 1000
@@ -525,7 +525,6 @@ const openHiddenDesks = () => {
     else router.visit(route('grp.chat.staff.slack.index'))
 }
 const moreDesks = computed(() => sortedDesks.value.length - shownDesks.value.length)
-const deskUnread = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.unread, 0))
 const deskMentions = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.mentions, 0))
 const hasPrivateDesks = computed(() => store.slackDesks.some((desk) => desk.is_private))
 const deskHref = (desk: SlackDesk) => route(desk.is_private ? "grp.chat.staff.groups.slack.show" : "grp.chat.staff.slack.show", desk.id)
@@ -659,7 +658,7 @@ onUnmounted(() => {
                     <span v-for="group in railGroups" :key="'micro-group-' + group.key" class="relative" :title="group.label">
                         <VOpsIcon v-if="group.key === 'ask'" class="h-2.5 w-2.5 text-[var(--chat-muted)]" />
                         <FontAwesomeIcon v-else :icon="group.icon" class="h-2.5 w-2.5 text-[var(--chat-muted)]" aria-hidden="true" />
-                        <span v-if="group.count" class="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
+                        <span v-if="group.count || group.dot" class="absolute -right-1 -top-1 h-1.5 w-1.5 rounded-full" :class="group.count ? 'bg-[var(--chat-red)]' : 'bg-[var(--chat-muted)]'" aria-hidden="true" />
                     </span>
                 </template>
                 <template v-else>
@@ -757,7 +756,7 @@ onUnmounted(() => {
                     @click="openGroup(group.key as 'channels' | 'dms' | 'ask' | 'alerts')">
                     <VOpsIcon v-if="group.key === 'ask'" />
                     <FontAwesomeIcon v-else :icon="group.icon" fixed-width aria-hidden="true" />
-                    <span v-if="group.count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
+                    <span v-if="group.count || group.dot" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full ring-2 ring-[var(--chat-bg)]" :class="group.count ? 'bg-[var(--chat-red)]' : 'bg-[var(--chat-muted)]'" aria-hidden="true" />
                 </button>
                 <QuickCallButton variant="rail" />
                 <AikuDock />
@@ -935,7 +934,8 @@ onUnmounted(() => {
                         class="group flex h-6 w-full items-center gap-x-2 px-3 hover:bg-[var(--chat-line)]"
                         @click.prevent="openDesk(desk)">
                         <FontAwesomeIcon icon="fal fa-hashtag" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                        <span class="min-w-0 truncate text-xs" :class="[desk.is_muted ? 'text-[var(--chat-muted)]' : 'text-[var(--chat-text)]', desk.unread > 0 && !desk.is_muted && 'font-semibold']">{{ desk.name }}</span>
+                        <span class="min-w-0 truncate text-xs" :class="[desk.is_muted ? 'text-[var(--chat-muted)]' : 'text-[var(--chat-text)]', desk.unread > 0 && !desk.is_muted && (desk.is_private || desk.is_starred || desk.mentions > 0) && 'font-semibold']">{{ desk.name }}</span>
+                        <span v-if="desk.unread > 0 && !desk.is_muted && !desk.is_private && !desk.is_starred && !desk.mentions" class="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--chat-text)] opacity-70" role="img" :aria-label="ctrans('Unread')" />
                         <FontAwesomeIcon v-if="desk.is_private" icon="fal fa-lock" class="shrink-0 text-[8px] text-[var(--chat-muted)]" v-tooltip="ctrans('Private')" fixed-width :aria-label="ctrans('Private')" />
                         <FontAwesomeIcon v-if="desk.is_starred" icon="fas fa-star" class="shrink-0 text-[9px] text-[var(--chat-yellow)]" v-tooltip="ctrans('Starred')" fixed-width aria-hidden="true" />
                         <FontAwesomeIcon v-if="desk.is_muted" icon="fal fa-bell-slash" class="shrink-0 text-[9px] text-[var(--chat-muted)]" v-tooltip="ctrans('Muted')" fixed-width :aria-label="ctrans('Muted')" />

@@ -841,7 +841,7 @@ const publicChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id),
     canStar: true,
     nav: { channelId: channel.id },
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived || channel.is_muted, hasMutedBell: channel.is_muted },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived || channel.is_muted, hasMutedBell: channel.is_muted, isFaint: !isStarred("slack-" + channel.id) && mentionsOf(channel.id) === 0 },
 })
 const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     key: "slack-" + channel.id,
@@ -854,7 +854,7 @@ const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
 })
 const homeDesks = computed(() =>
     [...activeSlackChannels.value.map((channel) => ({ channel, routeName: "grp.chat.staff.slack.show", icon: "fal fa-hashtag" })), ...privateChannels.value.filter((channel) => !channel.is_archived).map((channel) => ({ channel, routeName: "grp.chat.staff.groups.slack.show", icon: "fal fa-lock" }))]
-        .map(({ channel, routeName, icon }) => ({ key: "slack-" + channel.id, label: channelLabel(channel), workspace: channel.workspace ?? null, href: route(routeName, channel.id), visit: slackVisitFor(channel.id), icon, unread: unreadOf(channel.id), mentions: mentionsOf(channel.id) }))
+        .map(({ channel, routeName, icon }) => ({ key: "slack-" + channel.id, label: channelLabel(channel), workspace: channel.workspace ?? null, href: route(routeName, channel.id), visit: slackVisitFor(channel.id), icon, unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), isFaint: icon === "fal fa-hashtag" && !isStarred("slack-" + channel.id) && mentionsOf(channel.id) === 0 }))
         .sort((a, b) => Number(b.mentions > 0) - Number(a.mentions > 0) || Number(b.unread > 0) - Number(a.unread > 0) || a.label.localeCompare(b.label)),
 )
 const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
@@ -1541,6 +1541,7 @@ onUnmounted(() => {
                             icon="fal fa-hashtag"
                             :unread="unreadOf(channel.id)"
                             :mentions="mentionsOf(channel.id)"
+                            :is-faint="mentionsOf(channel.id) === 0"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_muted"
@@ -1693,6 +1694,7 @@ onUnmounted(() => {
                         icon="fal fa-hashtag"
                         :unread="unreadOf(channel.id)"
                         :mentions="mentionsOf(channel.id)"
+                        :is-faint="mentionsOf(channel.id) === 0"
                         :is-active="isSelectedChannel(channel.id)"
                         :is-muted="channel.is_archived || channel.is_muted"
                             :has-muted-bell="channel.is_muted" />

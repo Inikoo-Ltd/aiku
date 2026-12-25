@@ -48,14 +48,15 @@ struct VerbaAvatar: View {
 struct VerbaCountBadge: View {
     let count: Int
     var isMention = false
+    var isQuiet = false
 
     var body: some View {
         Text(verbatim: isMention ? (count > 1 ? "@\(count)" : "@") : "\(count)")
             .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.white)
+            .foregroundStyle(isQuiet ? VerbaColor.sidebarStrong : .white)
             .padding(.horizontal, 5)
             .frame(minWidth: 18, minHeight: 18)
-            .background(VerbaColor.badge, in: Capsule())
+            .background(isQuiet ? VerbaColor.sidebarStrong.opacity(0.25) : VerbaColor.badge, in: Capsule())
     }
 }
 

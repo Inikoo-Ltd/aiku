@@ -32,10 +32,10 @@ const isSearching = computed(() => isVerbaPhoneSearchOpen.value)
 
 const hasCalls = computed(() => calls.enabled || !!usePage().props.staff_calls)
 const tabs = computed(() => [
-    { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", roots: ["grp.chat.staff.feed"], unread: 0 },
-    { key: "ops", label: "V·Ops", icon: null, route: "grp.chat.staff.ops.index", roots: ["grp.chat.staff.ops."], unread: messaging.opsUnread },
-    { key: "directs", label: "Verbs", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.directsUnread },
-    { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: messaging.desksUnread },
+    { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", roots: ["grp.chat.staff.feed"], unread: 0, quiet: 0 },
+    { key: "ops", label: "V·Ops", icon: null, route: "grp.chat.staff.ops.index", roots: ["grp.chat.staff.ops."], unread: messaging.opsUnread, quiet: 0 },
+    { key: "directs", label: "Verbs", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.directsUnread, quiet: 0 },
+    { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: messaging.desksUnread, quiet: messaging.desksWithNew },
 ])
 const moreItems = computed(() => [
     { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", roots: ["grp.chat.staff.activity"], unread: verbaActivityUnread() },
@@ -129,6 +129,10 @@ const idleClass = "text-[var(--vx-sidebar-text,rgba(255,255,255,0.7))]"
                         v-if="tab.unread"
                         class="absolute -right-3 -top-1.5 min-w-[18px] rounded-full bg-[var(--vx-sidebar-badge,#cd2553)] px-1 text-center text-[12px] font-bold leading-[18px] text-white"
                         :aria-label="ctrans(':count unread', { count: String(tab.unread) })">{{ tab.unread > 99 ? "99+" : tab.unread }}</span>
+                    <span
+                        v-else-if="tab.quiet"
+                        class="absolute -right-3 -top-1.5 min-w-[18px] rounded-full bg-gray-200 px-1 text-center text-[12px] font-semibold leading-[18px] text-gray-700"
+                        :aria-label="ctrans(':count unread', { count: String(tab.quiet) })">{{ tab.quiet > 99 ? "99+" : tab.quiet }}</span>
                 </span>
                 {{ tab.label }}
             </Link>

@@ -89,6 +89,7 @@ struct VerbaTabBar: View {
     private func item(_ section: VerbaSection) -> some View {
         let isSelected = tabs.selected == section
         let count = store.unreadCount(in: section)
+        let spoken = count > 0 ? count : (section == .desks ? store.desksWithNew : 0)
         return Button {
             tabs.select(section, router: router)
         } label: {
@@ -101,6 +102,8 @@ struct VerbaTabBar: View {
                             Circle().fill(VerbaColor.badge).frame(width: 9, height: 9).offset(x: 5, y: -2)
                         } else if count > 0 {
                             VerbaCountBadge(count: count).offset(x: 12, y: -6)
+                        } else if section == .desks, store.desksWithNew > 0 {
+                            VerbaCountBadge(count: store.desksWithNew, isQuiet: true).offset(x: 12, y: -6)
                         }
                     }
                 Text(L10n.text(section.title))
@@ -114,7 +117,7 @@ struct VerbaTabBar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(count > 0 ? "\(L10n.text(section.title)), \(count)" : L10n.text(section.title))
+        .accessibilityLabel(spoken > 0 ? "\(L10n.text(section.title)), \(spoken)" : L10n.text(section.title))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .accessibilityIdentifier("verba.tab.\(section.rawValue)")
     }

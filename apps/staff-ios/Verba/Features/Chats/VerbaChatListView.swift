@@ -218,7 +218,7 @@ struct VerbaChatListView: View {
     }
 
     private func row(_ chat: VerbaChat) -> some View {
-        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted
+        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted && !chat.hasFaintNew
         return HStack(spacing: 10) {
             leading(chat)
                 .frame(width: 22)
@@ -235,6 +235,11 @@ struct VerbaChatListView: View {
                 VerbaCountBadge(count: chat.badgeCount, isMention: true)
             } else if chat.badgeCount > 0 {
                 VerbaCountBadge(count: chat.badgeCount)
+            } else if chat.hasFaintNew {
+                Circle()
+                    .fill(VerbaColor.sidebarStrong.opacity(0.85))
+                    .frame(width: 7, height: 7)
+                    .accessibilityLabel(Text(L10n.text("Unread")))
             }
         }
         .padding(.horizontal, 8)

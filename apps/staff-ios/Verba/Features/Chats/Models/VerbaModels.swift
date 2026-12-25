@@ -197,6 +197,19 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
     }
 
+    var isFollowed: Bool {
+        if case .desk(let isPrivate) = kind { return isPrivate || isStarred || !isSlack }
+        return true
+    }
+
+    var hasNewToFollow: Bool {
+        isFollowed && !isMuted && isMember && !isArchived && unread > 0
+    }
+
+    var hasFaintNew: Bool {
+        !isFollowed && !isMuted && unread > 0 && !hasMention
+    }
+
     var isNamedGroup: Bool {
         kind == .group && !title.trimmingCharacters(in: .whitespaces).isEmpty
     }

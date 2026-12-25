@@ -15,6 +15,7 @@ import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront, showVerbaPopup } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
+import { isChatStarred } from "@/Composables/useChatCategories"
 import { applyMute, badgeOf, countsEveryMessage, isWorkThread } from "@/Components/Messaging/chatBadge"
 import { slackCatchUps, slackPlace } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
@@ -401,6 +402,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         },
         opsUnread: (state) => state.conversations.reduce((sum, c) => sum + (isWorkThread(c) ? badgeOf(c) : 0), 0),
         desksUnread: (state) => state.conversations.reduce((sum, c) => sum + (isWorkThread(c) || countsEveryMessage(c) ? 0 : badgeOf(c)), 0) + state.slackDesks.reduce((sum, desk) => sum + desk.mentions, 0),
+        desksWithNew: (state) => state.conversations.filter((c) => !isWorkThread(c) && !countsEveryMessage(c) && !c.is_alerts_feed && !c.team?.is_archived && !c.is_muted && !c.my_left_at && c.unread_count > 0).length + state.slackDesks.filter((desk) => !desk.is_muted && desk.unread > 0 && (desk.is_private || desk.is_starred || isChatStarred("slack-" + desk.id))).length,
         alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + badgeOf(c), 0),
         openWindowsVisible: (state) => state.openWindows.filter((w) => !w.minimised),
         slackDirectOf: (state) => (conversation: StaffConversation | null | undefined) => {

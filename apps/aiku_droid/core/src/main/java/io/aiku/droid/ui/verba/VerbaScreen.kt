@@ -551,7 +551,8 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                 preview = channel.lastMessage.orEmpty(),
                 time = VerbaTime.listLabel(channel.lastMessageAt, today, yesterday),
                 unread = hub.deskBadgeOf(channel),
-                isUnread = channel.isUnread && !hub.isDeskMuted(channel),
+                isUnread = channel.isUnread && !hub.isDeskMuted(channel) && !hub.hasFaintNew(channel),
+                hasFaintNew = hub.hasFaintNew(channel),
                 isStarred = channel.starKey in hub.starred,
                 hasMention = channel.mentions > 0 && !hub.isDeskMuted(channel),
                 tag = when {

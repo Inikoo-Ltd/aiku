@@ -92,6 +92,21 @@ class VerbaDeskMuteAndForwardTest {
     }
 
     @Test
+    fun `the V·Desks tab counts new messages only in desks that are private or starred`() {
+        val desks = VerbaSlackDesks(
+            channels = listOf(VerbaSlackChannel(id = 1, unread = 4), VerbaSlackChannel(id = 2, unread = 2), VerbaSlackChannel(id = 3, unread = 1, mentions = 1)),
+            privateChannels = listOf(VerbaSlackChannel(id = 4, unread = 3), VerbaSlackChannel(id = 5, unread = 3)),
+        )
+        val hub = VerbaHubState(settings = VerbaSettings(userId = 3, starred = listOf("slack-2"), mutedDesks = listOf(5)), desks = desks)
+
+        assertEquals(2, hub.desksWithNew)
+        assertTrue(hub.hasFaintNew(desks.channels[0]))
+        assertFalse(hub.hasFaintNew(desks.channels[1]))
+        assertFalse(hub.hasFaintNew(desks.channels[2]))
+        assertFalse(hub.hasFaintNew(hub.deskChannels.first { it.id == 4L }))
+    }
+
+    @Test
     fun `a muted desk shows no mentions and its list is saved whole`() {
         val desks = VerbaSlackDesks(
             channels = listOf(VerbaSlackChannel(id = 9, mentions = 2, unread = 4), VerbaSlackChannel(id = 8, mentions = 1, isMuted = true), VerbaSlackChannel(id = 7, mentions = 3)),

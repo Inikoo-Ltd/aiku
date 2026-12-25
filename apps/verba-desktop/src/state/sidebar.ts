@@ -37,6 +37,7 @@ export interface SidebarRow {
     avatarUrl: string | null
     unread: number
     hasNew?: boolean
+    hasFaintNew?: boolean
     hasMention: boolean
     hasDraft?: boolean
     isMuted: boolean
@@ -80,6 +81,10 @@ export function conversationRow(conversation: Conversation): SidebarRow {
     }
 }
 
+const privateDeskIds = computed(() => new Set((verba.desks?.slack_private_channels ?? []).map((desk) => desk.id)))
+
+const isFollowed = (desk: SlackDesk) => privateDeskIds.value.has(desk.id) || isStarred({ kind: "slack", id: desk.id })
+
 const isListed = (desk: SlackDesk) => (desk.in_list !== false && !desk.is_closed) || desk.unread_count > 0 || (!desk.is_hidden && isStarred({ kind: "slack", id: desk.id })) || isSameTarget(verba.active, { kind: "slack", id: desk.id })
 
 function deskRow(desk: SlackDesk): SidebarRow {
@@ -98,6 +103,7 @@ function deskRow(desk: SlackDesk): SidebarRow {
         hasMention: !isDeskMuted(desk) && desk.unread_mentions > 0,
         hasDraft: hasDraftIn(`slack-${desk.id}`),
         hasNew: desk.unread_count > 0,
+        hasFaintNew: !isDirect && !isFollowed(desk) && desk.unread_count > 0 && desk.unread_mentions === 0,
         isMuted: isDeskMuted(desk),
         isOnline: isDirect && !desk.is_notes ? isOnline(desk.other_user_id) : null,
         isQuiet: isDirect && isQuiet(desk.other_user_id),
@@ -207,7 +213,7 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
 
 export const orderedRows = computed(() => sidebarSections.value.filter((section) => !section.startsClosed).flatMap((section) => section.rows))
 
-export const hasUnreadDesks = computed(() => allDesks.value.some((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && desk.unread_count > 0) || verba.conversations.some((conversation) => isNamedDesk(conversation) && !conversation.is_muted && conversation.unread_count > 0))
+export const unreadDeskCount = computed(() => allDesks.value.filter((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && !isDeskMuted(desk) && desk.unread_count > 0 && isFollowed(desk)).length + verba.conversations.filter((conversation) => isNamedDesk(conversation) && !conversation.is_muted && !conversation.my_left_at && conversation.unread_count > 0).length)
 
 export const unreadBySection = computed(() => {
     const counts: Record<"verbs" | "ops" | "desks", number> = { verbs: 0, ops: 0, desks: 0 }

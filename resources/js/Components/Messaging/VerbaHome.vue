@@ -75,7 +75,7 @@ interface Person {
     avatar: object | null
 }
 
-type HomeDesk = { key: string; label: string; workspace: string | null; href: string; visit: Record<string, unknown>; icon: string; unread: number; mentions: number }
+type HomeDesk = { key: string; label: string; workspace: string | null; href: string; visit: Record<string, unknown>; icon: string; unread: number; mentions: number; isFaint?: boolean }
 const props = defineProps<{ tab?: VerbaTab; desks?: HomeDesk[]; privateOptIn?: boolean; canCreatePublic?: boolean; canCreateDesks?: boolean }>()
 
 const { offersPush, busy, failed, enable } = useVerbaDeviceOffers()
@@ -399,7 +399,7 @@ onMounted(async () => {
                             v-bind="desk.visit"
                             class="flex items-center gap-x-3 px-5 py-1.5 text-sm hover:bg-gray-50">
                             <FontAwesomeIcon :icon="desk.icon" class="text-gray-400" fixed-width aria-hidden="true" />
-                            <span class="min-w-0 flex-1 truncate" :class="desk.unread > 0 ? 'font-semibold text-gray-900' : 'text-gray-600'">{{ desk.label }}<span v-if="desk.workspace && sharedDeskLabels.has(desk.label)" class="ml-2 font-normal text-gray-400">{{ desk.workspace }}</span></span>
+                            <span class="min-w-0 flex-1 truncate" :class="desk.unread > 0 && !desk.isFaint ? 'font-semibold text-gray-900' : 'text-gray-600'">{{ desk.label }}<span v-if="desk.workspace && sharedDeskLabels.has(desk.label)" class="ml-2 font-normal text-gray-400">{{ desk.workspace }}</span></span>
                             <span v-if="desk.mentions > 0" class="shrink-0 rounded-full bg-red-500 px-1.5 text-xs font-semibold leading-5 text-white">@{{ desk.mentions }}</span>
                             <span v-else-if="desk.unread > 0" class="shrink-0 rounded-full bg-gray-100 px-1.5 text-xs leading-5 text-gray-700">{{ desk.unread }}</span>
                         </Link>

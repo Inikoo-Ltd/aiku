@@ -358,7 +358,7 @@ fun HeaderIconButton(
 }
 
 @Composable
-fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+fun CountBadge(count: Int, modifier: Modifier = Modifier, isQuiet: Boolean = false) {
     val colors = LocalAikuColors.current
 
     Box(
@@ -367,10 +367,10 @@ fun CountBadge(count: Int, modifier: Modifier = Modifier) {
             .heightIn(min = 18.dp)
             .widthIn(min = 18.dp)
             .clip(CircleShape)
-            .background(colors.dangerDot)
+            .background(if (isQuiet) colors.onNavSecondary else colors.dangerDot)
             .padding(horizontal = 5.dp),
     ) {
-        Text(text = badgeText(count), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1)
+        Text(text = badgeText(count), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (isQuiet) colors.nav else Color.White, maxLines = 1)
     }
 }
 
@@ -482,7 +482,7 @@ fun ScanSquareButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: D
     }
 }
 
-private data class BarItem(val tab: MainTab, @StringRes val label: Int, @DrawableRes val icon: Int, val badge: Int? = null, val hasVerbaUnread: Boolean? = null, @StringRes val pulse: Int? = null)
+private data class BarItem(val tab: MainTab, @StringRes val label: Int, @DrawableRes val icon: Int, val badge: Int? = null, val quietBadge: Int? = null, val hasVerbaUnread: Boolean? = null, @StringRes val pulse: Int? = null)
 
 @Composable
 fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
@@ -551,7 +551,7 @@ private fun RowScope.VerbaBarTabs(active: MainTab?) {
         BarItem(MainTab.Home, R.string.verba_section_home, R.drawable.ic_ui_home),
         BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ticket, visibleBadgeCount(hub.unreadOps)),
         BarItem(MainTab.VerbaVerbs, R.string.verba_section_verbs, R.drawable.ic_ui_chat, visibleBadgeCount(hub.unreadVerbs)),
-        BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks)),
+        BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks), quietBadge = visibleBadgeCount(hub.desksWithNew)),
         BarItem(MainTab.VerbaAlerts, R.string.verba_section_alerts, R.drawable.ic_verba_siren, pulse = R.string.verba_alerts_needs_look.takeIf { hub.hasUnreadAlerts }).takeIf { hub.alertsFeed != null },
     )
     items.forEach { item ->
@@ -600,9 +600,10 @@ private fun RowScope.BarTab(item: BarItem, isActive: Boolean, onClick: () -> Uni
                 style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto, lineBreak = LineBreak.Paragraph),
             )
         }
-        if (item.badge != null) {
+        if (item.badge != null || item.quietBadge != null) {
             CountBadge(
-                count = item.badge,
+                count = item.badge ?: item.quietBadge ?: 0,
+                isQuiet = item.badge == null,
                 modifier = Modifier.align(Alignment.TopCenter).offset(x = 15.dp, y = (-1).dp).padding(3.dp),
             )
         }

@@ -8,7 +8,7 @@ import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
 import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
-import { alertsFeed, hasUnreadDesks, unreadBySection } from "../state/sidebar"
+import { alertsFeed, unreadBySection, unreadDeskCount } from "../state/sidebar"
 import { avatarUrlOf, hasSomethingUnreadIn, isDoNotDisturb, markSectionRead, openTarget, saveMyPresence, verba, type ReadableSection, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -132,7 +132,7 @@ function choose(action: () => unknown) {
         >
             <span class="rail-icon"><VOpsIcon v-if="item.section === 'ops'" :solid="verba.section === 'ops'" /><Icon v-else :icon="item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) ? item.activeIcon : item.icon" /></span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
-            <span v-else-if="item.section === 'desks' && hasUnreadDesks" class="alert-dot quiet" aria-hidden="true" />
+            <span v-else-if="item.section === 'desks' && unreadDeskCount > 0" class="badge quiet">{{ unreadDeskCount > 99 ? "99+" : unreadDeskCount }}</span>
             <span class="rail-tip" aria-hidden="true">{{ t(item.label) }}</span>
         </button>
         <button type="button" class="rail-item" :class="{ active: verba.section === 'notes' }" :aria-label="t('My notes')" @click="verba.section = 'notes'">
@@ -324,8 +324,11 @@ function choose(action: () => unknown) {
     animation: alert-pulse 1.8s ease-in-out infinite;
 }
 
-.alert-dot.quiet {
-    animation: none;
+.badge.quiet {
+    background: var(--desk-chip-strong);
+    background: color-mix(in srgb, var(--desk-strong) 30%, var(--desk-rail));
+    color: var(--desk-strong);
+    font-weight: 700;
 }
 
 @keyframes alert-pulse {

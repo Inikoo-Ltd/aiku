@@ -47,3 +47,28 @@ struct VerbaLiveReloadTests {
         #expect(reloads == 1)
     }
 }
+
+struct VerbaDeskFollowTests {
+    @Test func aPublicDeskCountsOnTheTabOnlyWhenStarred() {
+        var general = VerbaChat(id: "slack-1", title: "general", kind: .desk(isPrivate: false))
+        general.slackChannelID = 1
+        general.unread = 4
+        #expect(general.hasFaintNew)
+        #expect(!general.hasNewToFollow)
+
+        general.isStarred = true
+        #expect(!general.hasFaintNew)
+        #expect(general.hasNewToFollow)
+
+        var team = VerbaChat(id: "slack-2", title: "team", kind: .desk(isPrivate: true))
+        team.unread = 1
+        #expect(team.hasNewToFollow)
+        team.isMuted = true
+        #expect(!team.hasNewToFollow)
+
+        var openInVerba = VerbaChat(id: "c-3", title: "open desk", kind: .desk(isPrivate: false))
+        openInVerba.unread = 2
+        #expect(openInVerba.hasNewToFollow)
+        #expect(!openInVerba.hasFaintNew)
+    }
+}

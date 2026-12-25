@@ -1676,6 +1676,10 @@ final class VerbaStore {
         callsEnabled ? missedCalls + callSummariesUnread : 0
     }
 
+    var desksWithNew: Int {
+        chats.filter { section(of: $0) == .desks && $0.hasNewToFollow }.count
+    }
+
     func unreadCount(in section: VerbaSection) -> Int {
         switch section {
         case .ops, .verbs, .desks:

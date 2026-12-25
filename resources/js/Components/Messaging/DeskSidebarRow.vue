@@ -38,6 +38,7 @@ const props = defineProps<{
     isActive?: boolean
     isMuted?: boolean
     hasMutedBell?: boolean
+    isFaint?: boolean
     isStarred?: boolean
     hasDraft?: boolean
     compact?: boolean
@@ -70,8 +71,8 @@ const onContextMenu = (event: MouseEvent) => {
     emit("menu", event)
 }
 
-const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
-const railUnread = computed(() => loudUnread(props.unread, props.isMuted))
+const hasDot = () => (props.isFaint && !props.isMuted ? props.unread ?? 0 : props.mentions ?? props.unread ?? 0) > 0
+const railUnread = computed(() => (props.isFaint ? 0 : loudUnread(props.unread, props.isMuted)))
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
 const isPerson = computed(() => !props.team && !props.iconOnly && (!!props.userId || !!props.avatar || !!props.groupSize || props.icon === undefined || props.icon === "fab fa-slack"))
 const now = useNow({ scheduler: (tick) => useIntervalFn(tick, 60_000) })
@@ -147,10 +148,11 @@ const onClick = (event: MouseEvent) => {
             </span>
             <span
                 v-if="hasDot() && !hasMutedBell && !isActive && !railAge"
-                class="absolute -top-0.5 right-0 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
+                class="absolute -top-0.5 right-0 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)]"
+                :class="isFaint ? 'bg-[var(--desk-strong)]' : 'bg-[var(--desk-badge)]'"
                 :aria-label="ctrans(':count unread', { count: unreadText() })" />
         </span>
-        <span v-if="railAge" class="whitespace-nowrap text-[9px] leading-none tabular-nums" :class="railUnread > 0 ? 'font-bold text-[var(--desk-badge)]' : 'text-[var(--desk-text)] opacity-60'">
+        <span v-if="railAge" class="whitespace-nowrap text-[9px] leading-none tabular-nums" :class="railUnread > 0 && !isFaint ? 'font-bold text-[var(--desk-badge)]' : 'text-[var(--desk-text)] opacity-60'">
             <template v-if="railUnread > 0">{{ unreadText() }} · </template>{{ railAge }}
         </span>
     </component>
@@ -159,7 +161,7 @@ const onClick = (event: MouseEvent) => {
             :is="linkAs()"
             v-bind="linkProps()"
             class="flex h-[28px] w-full items-center gap-x-2 rounded-md pl-4 text-left"
-            :class="[linkPadding, isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : [unread && !isMuted && 'font-bold text-[var(--desk-strong)]', isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']]"
+            :class="[linkPadding, isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : [unread && !isMuted && !isFaint && 'font-bold text-[var(--desk-strong)]', isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']]"
             @click="onClick"
             @mouseenter="startPrefetch"
             @mouseleave="stopPrefetch">
@@ -192,7 +194,8 @@ const onClick = (event: MouseEvent) => {
                 :aria-label="ctrans(':count unread', { count: unreadText() })">{{ unreadText() }}</span>
             <span
                 v-else-if="hasDot() && !isActive"
-                class="h-2 w-2 shrink-0 rounded-full bg-[var(--desk-badge)] group-hover/row:hidden"
+                class="shrink-0 rounded-full group-hover/row:hidden"
+                :class="isFaint ? 'h-1.5 w-1.5 bg-[var(--desk-strong)] opacity-80' : 'h-2 w-2 bg-[var(--desk-badge)]'"
                 :aria-label="ctrans(':count unread', { count: unreadText() })" />
         </component>
         <button

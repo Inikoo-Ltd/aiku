@@ -130,6 +130,15 @@ data class VerbaHubState(
 
     val unreadDesks: Int get() = deskConversations.sumOf { badgeOf(it) } + deskChannels.sumOf(::deskBadgeOf)
 
+    fun isFollowed(channel: VerbaSlackChannel): Boolean = channel.isPrivate || channel.starKey in starred
+
+    fun hasFaintNew(channel: VerbaSlackChannel): Boolean =
+        channel.directType == null && !isFollowed(channel) && !isDeskMuted(channel) && channel.unread > 0 && channel.mentions == 0
+
+    val desksWithNew: Int
+        get() = deskConversations.count { !it.isMuted && it.unreadCount > 0 } +
+            deskChannels.count { !it.isArchived && !isDeskMuted(it) && it.unread > 0 && isFollowed(it) }
+
     fun nameOf(userId: Long?, name: String): String {
         val known = userId ?: coworkers.filter { it.name == name }.singleOrNull()?.id
         return known?.let { settings?.nicknameOf(it) } ?: name
