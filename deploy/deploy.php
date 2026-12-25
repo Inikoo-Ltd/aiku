@@ -57,7 +57,7 @@ task('deploy:check-fe-changes', function () {
         $changedFiles = 'resources'; // force detection
     }
 
-    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'tailwind.config', 'postcss.config', 'tsconfig.json', 'public/chat-widget', 'public/appointment-widget'];
+    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'deploy/precompress-assets.mjs', 'tailwind.config', 'postcss.config', 'tsconfig.json', 'public/chat-widget', 'public/appointment-widget'];
     $frontEndChanged = false;
     foreach ($triggerFiles as $triggerFile) {
         if (str_contains($changedFiles, $triggerFile)) {
@@ -124,10 +124,29 @@ task('deploy:build', function () {
     }
     if ($frontEndChanged) {
         run("cd {{release_path}} && NODE_OPTIONS=--max-old-space-size=12288 {{bin/npm}} run build.parallel");
+        // Brotli 11 copies for nginx (brotli_static) of what this build made. It runs before the
+        // old assets are carried forward: those arrive with the .br they were built with, and the
+        // old chunks that never had one are not compressed now. Never fatal: a file without a .br
+        // goes out plain, as before.
+        $carryForwardExcludes = "--exclude='*.map'";
+        try {
+            writeln(run(
+                'cd {{release_path}} && UV_THREADPOOL_SIZE=$(nproc) nice -n 10 node deploy/precompress-assets.mjs '
+                .'public/retina/assets public/iris/assets public/grp/assets public/pupil/assets public/aiku-public/assets '
+                .'public/chat-widget public/appointment-widget',
+                timeout: 600
+            ));
+        } catch (\Throwable $e) {
+            // Some files of this build have no .br of their own now. The previous release's .br
+            // must not land beside one of them: a name that stays while its content changes (the
+            // x.rtl.css twins) would go out with the old bytes. So no .br is carried this time.
+            $carryForwardExcludes .= " --exclude='*.br'";
+            writeln('<comment>precompress-assets skipped: '.$e->getMessage().'</comment>');
+        }
         run(
             'for dir in retina iris grp pupil aiku-public; do '
             .'if [ -d {{previous_release}}/public/$dir/assets ]; then '
-            .'rsync -a --ignore-existing --exclude=\'*.map\' --link-dest={{previous_release}}/public/$dir/assets/ {{previous_release}}/public/$dir/assets/ {{release_path}}/public/$dir/assets/; '
+            .'rsync -a --ignore-existing '.$carryForwardExcludes.' --link-dest={{previous_release}}/public/$dir/assets/ {{previous_release}}/public/$dir/assets/ {{release_path}}/public/$dir/assets/; '
             .'fi; done'
         );
     } else {

@@ -44,6 +44,11 @@ INSTALL_SCHEDULER="${INSTALL_SCHEDULER:-0}"
 export OCTANE_PORT="${OCTANE_PORT:-8000}"
 export IMGPROXY_ACCEL_UPSTREAM="${IMGPROXY_ACCEL_UPSTREAM:-127.0.0.1:8094}"
 
+# The nginx site uses brotli_static. Unless nginx loads the module it refuses the whole config:
+# the running nginx carries on, but it would not start again after a restart or a reboot.
+grep -qs ngx_http_brotli_static_module /etc/nginx/nginx.conf /etc/nginx/modules-enabled/*.conf \
+  || { echo "nginx does not load the brotli static module: apt-get install libnginx-mod-http-brotli-static"; exit 1; }
+
 # place <src> <dst> [mode]
 # Substitutes every {{VAR}} from the environment (dies on an unset placeholder,
 # which catches a missed secret), then installs — or previews under DRY_RUN.

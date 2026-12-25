@@ -41,7 +41,7 @@ apt-get install -y \
   php8.4-cli php8.4-bcmath php8.4-curl php8.4-gd php8.4-igbinary php8.4-intl php8.4-mbstring \
   php8.4-mysql php8.4-opcache php8.4-pgsql php8.4-readline php8.4-redis php8.4-soap \
   php8.4-sqlite3 php8.4-xml php8.4-zip composer \
-  nginx haproxy varnish redis-server supervisor ghostscript rclone \
+  nginx libnginx-mod-http-brotli-static haproxy varnish redis-server supervisor ghostscript rclone \
   docker-ce docker-ce-cli docker-compose-plugin \
   libnspr4 libnss3 libatk1.0-0t64 libatk-bridge2.0-0t64 libatspi2.0-0t64 libxcomposite1 libxdamage1 \
   libxext6 libxfixes3 libxrandr2 libgbm1 libasound2t64
