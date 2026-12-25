@@ -140,8 +140,8 @@ test("every plural key gives Slovak its three forms and falls back to English", 
 	assert.equal(slovak[":number passed"].split("|").length, 3)
 	assert.deepEqual(pluralKeys.filter((key) => english[key] !== key || (key in slovak && slovak[key].split("|").length !== 3)), [])
 
-	const placeholders = (text: string) => [...new Set(text.match(/:[a-z_]+/g) ?? [])].sort().join()
-	const formsByLocale: Record<string, number> = { cs: 3, hr: 3, lv: 3, pl: 3, ro: 3, sk: 3, sl: 4, uk: 3 }
+	const placeholders = (text: string) => [...new Set(text.match(/(?<![A-Za-z]):[a-z_]+/g) ?? [])].sort().join()
+	const formsByLocale: Record<string, number> = { cs: 3, hr: 3, lt: 3, lv: 3, pl: 3, ro: 3, sk: 3, sl: 4, uk: 3 }
 
 	for (const name of languageFiles.filter((name) => name !== "en.json" && !name.startsWith("php_") && name !== "texts_to_translate.json")) {
 		const locale = name.replace(/\.json$/, "")

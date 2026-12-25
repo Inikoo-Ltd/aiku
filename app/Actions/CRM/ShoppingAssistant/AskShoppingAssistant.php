@@ -177,6 +177,12 @@ class AskShoppingAssistant
         'cs' => 'formally, with "vy"',
         'hr' => 'formally, with "vi"',
         'hu' => 'formally, with "Ön"',
+        'el' => 'formally, with "εσείς"',
+        'da' => 'with "du"',
+        'fi' => 'informally, with "sinä"',
+        'lt' => 'formally, with "jūs"',
+        'nb' => 'with "du"',
+        'et' => 'formally, with "teie"',
     ];
 
     private const string NUMBER_PATTERN = '/\d+(?:[.,]\d+)?/';

@@ -137,17 +137,18 @@ test('the mobile api language is read from Accept-Language among the lang files 
     'chinese as in lang'         => ['zh-Hans', 'zh-Hans'],
     'any case or underscore'     => ['ZH_hans', 'zh-Hans'],
     'region of a lang locale'    => ['pt-BR', 'pt'],
-    'first acceptable by weight' => ['el, de;q=0.5, fr;q=0.8', 'fr'],
+    'first acceptable by weight' => ['ko, de;q=0.5, fr;q=0.8', 'fr'],
     'refused language'           => ['de;q=0', null],
-    'not a lang locale'          => ['el', null],
+    'not a lang locale'          => ['ko', null],
     'chinese without script'     => ['zh-CN', null],
     'any language'               => ['*', null],
     'empty'                      => ['', null],
     'no header'                  => [null, null],
 ]);
 
-test('the mobile api offers the 24 Aiku languages', function () {
+test('the mobile api offers the 30 Aiku languages', function () {
     expect(array_values(SetMobileApiLocale::supportedLocales()))->toEqualCanonicalizing([
         'en', 'bg', 'cs', 'de', 'es', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'ja', 'lv', 'ne', 'nl', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'tr', 'uk', 'zh-Hans',
+        'el', 'da', 'fi', 'lt', 'nb', 'et',
     ]);
 });

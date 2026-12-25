@@ -26497,5 +26497,23 @@
     },
     "sl": {
         "This will overwrite :count products dimensions, are you sure want to continue ?": "S tem boste prepisali mere izbranih izdelkov (:count). Ali res želite nadaljevati?"
+    },
+    "el": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Αυτή η ενέργεια θα αντικαταστήσει τις διαστάσεις :count προϊόντων, θέλετε σίγουρα να συνεχίσετε;"
+    },
+    "da": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette overskriver målene på produkterne (antal: :count). Er du sikker på, at du vil fortsætte?"
+    },
+    "fi": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tämä korvaa tuotteiden (:count) mitat. Haluatko varmasti jatkaa?"
+    },
+    "lt": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Bus perrašyti prekių (:count) matmenys. Ar tikrai norite tęsti?"
+    },
+    "nb": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette vil overskrive produktmålene. Antall produkter: :count. Er du sikker på at du vil fortsette?"
+    },
+    "et": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "See kirjutab üle :count toote mõõdud. Kas soovite kindlasti jätkata?"
     }
 }

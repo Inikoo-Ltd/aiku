@@ -1,46 +1,71 @@
-<template>
-    <div class="">
-        <div class="relative">
-            <Multiselect
-                track-by="id" label="label"
-                v-model="form[fieldName]"
-                :options="props.options"
-                :class="{ 'pr-8': form.errors[fieldName] || form.recentlySuccessful }"
-                :placeholder="props.fieldData.placeholder ?? 'Select your language'"
-                :searchable="true"
-                :canClear="!props.fieldData.required"
-                :canDeselect="!props.fieldData.required"
-            />
-            <div v-if="form.errors[fieldName] || form.recentlySuccessful"
-                class="absolute inset-y-2/4 right-0 pr-3 flex items-center pointer-events-none bg-red-500">
-                <FontAwesomeIcon icon="fas fa-exclamation-circle" v-if="form.errors[fieldName]" class="h-5 w-5 text-red-500"
-                    fixed-width aria-hidden="true" />
-                <FontAwesomeIcon icon="fas fa-check-circle" v-if="form.recentlySuccessful"
-                    class="mt-1.5  h-5 w-5 text-green-500" fixed-width aria-hidden="true" />
-            </div>
-        </div>
-        <p v-if="form.errors[fieldName]" class="mt-2 text-sm text-red-600" id="email-error">{{ form.errors[fieldName] }}</p>
-    </div>
-</template>
-
 <script setup lang="ts">
-import Multiselect from '@vueform/multiselect'
-import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faExclamationCircle, faCheckCircle } from '@fas'
-import { library } from '@fortawesome/fontawesome-svg-core'
-library.add(faExclamationCircle, faCheckCircle);
+import { computed } from "vue"
+import DataTable from "primevue/datatable"
+import Column from "primevue/column"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { faCheck } from "@fas"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import { ctrans } from "@/Composables/useTrans"
+
+library.add(faCheck)
+
+interface LanguageOption {
+    id: number
+    code: string
+    name: string
+    native_name?: string | null
+    flag?: string | null
+}
 
 const props = defineProps<{
-    'form',
-    'fieldName',
-    'options',
+    form: any
+    fieldName: string
+    options: Record<number, LanguageOption> | LanguageOption[]
     fieldData?: {
-        placeholder: string,
-        required: boolean,
-} }>()
+        noSaveButton?: boolean
+    }
+    submit?: () => void
+}>()
 
-// Note:
-// Value of the language (form[fieldName]) is a number
+const languages = computed(() => Object.values(props.options ?? {}).sort((a, b) => a.name.localeCompare(b.name)))
+const selected = computed(() => languages.value.find((language) => language.id === Number(props.form[props.fieldName])) ?? null)
+
+const pick = (language: LanguageOption) => {
+    if (props.form.processing) {
+        return
+    }
+    props.form[props.fieldName] = language.id
+    if (props.fieldData?.noSaveButton) {
+        props.submit?.()
+    }
+}
 </script>
 
-<style src="@vueform/multiselect/themes/default.css"></style>
+<template>
+    <div class="w-full max-w-xl">
+        <DataTable :value="languages" :selection="selected" selectionMode="single" dataKey="id" size="small"
+            class="w-full text-sm" :pt="{ thead: { class: 'whitespace-nowrap' } }"
+            @row-click="(event) => pick(event.data)">
+            <Column :header="ctrans('Language')">
+                <template #body="{ data }">
+                    <span class="flex items-center gap-2 whitespace-nowrap font-medium" :lang="data.code">
+                        <img v-if="data.flag" :src="`/flags/${data.flag}`" alt="" class="h-3 w-4 rounded-sm object-cover" />
+                        <span v-else class="inline-block w-4" />
+                        {{ data.native_name || data.name }}
+                    </span>
+                </template>
+            </Column>
+            <Column field="name" :header="ctrans('In English')" bodyClass="whitespace-nowrap text-gray-500" />
+            <Column bodyClass="w-8 text-right">
+                <template #body="{ data }">
+                    <template v-if="selected?.id === data.id">
+                        <LoadingIcon v-if="form.processing" />
+                        <FontAwesomeIcon v-else icon="fas fa-check" class="text-green-600" fixed-width :aria-label="ctrans('Selected')" />
+                    </template>
+                </template>
+            </Column>
+        </DataTable>
+        <p v-if="form.errors[fieldName]" class="mt-2 text-xs text-red-600">{{ form.errors[fieldName] }}</p>
+    </div>
+</template>
