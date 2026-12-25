@@ -188,13 +188,6 @@ test('org stock hydrator', function () {
     HydrateOrgStock::run($orgStock);
 
     expect($orgStock->fresh()->packed_in)->toBe(4321);
-
-    $this->artisan('repair:org-stocks-packed-in');
-    expect($orgStock->fresh()->packed_in)->toBe(4321);
-
-    $orgStock->updateQuietly(['packed_in' => null]);
-    $this->artisan('repair:org-stocks-packed-in')->assertExitCode(0);
-    expect($orgStock->fresh()->packed_in)->toBe(1);
 });
 
 test('org stock families  hydrator', function () {

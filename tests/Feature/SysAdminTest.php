@@ -29,7 +29,6 @@ use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Actions\HumanResources\JobPosition\SyncEmployeeJobPositions;
 use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Actions\UI\Grp\ShowGrpRoutesScript;
-use App\Actions\Maintenance\Appearance\ResetModelColours;
 use App\Actions\Maintenance\SysAdmin\RepairUsersAdminsAuth;
 use App\Actions\SysAdmin\Admin\StoreAdmin;
 use App\Actions\SysAdmin\CleanUserCaches;
@@ -1790,13 +1789,6 @@ test('Hydrate guests', function () {
 
 test('sysadmin hydrator', function () {
     $this->artisan('hydrate -s sys')->assertExitCode(0);
-});
-
-test('reset colours', function () {
-    ResetModelColours::run();
-    $this->artisan('reset:colours')->assertSuccessful();
-    $organisation = Organisation::orderBy('id')->first();
-    expect($organisation->colour)->toBeString();
 });
 
 

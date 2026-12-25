@@ -1831,88 +1831,16 @@ parameters:
 			path: app/Actions/Iris/Catalogue/IndexIrisCatalogue.php
 
 		-
-			message: '#^Anonymous function has an unused use \$command\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Maintenance/Catalogue/RepairProductCategoryIsReviewed.php
-
-		-
-			message: '#^Anonymous function has an unused use \$command\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Maintenance/Catalogue/RepairProductIsReviewed.php
-
-		-
 			message: '#^Variable \$progress in isset\(\) always exists and is always null\.$#'
 			identifier: isset.variable
 			count: 2
 			path: app/Actions/Maintenance/Catalogue/RepairProductOrgStocks.php
 
 		-
-			message: '#^Variable \$percentage might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: app/Actions/Maintenance/Dropshipping/RepairPortfoliosSKUBarcodes.php
-
-		-
-			message: '#^Variable \$portfolio might not be defined\.$#'
-			identifier: variable.undefined
-			count: 2
-			path: app/Actions/Maintenance/Dropshipping/RepairPortfoliosSKUBarcodes.php
-
-		-
-			message: '#^Method App\\Actions\\Maintenance\\Dropshipping\\RepairShopifyUsers\:\:handle\(\) invoked with 2 parameters, 1 required\.$#'
-			identifier: arguments.count
-			count: 1
-			path: app/Actions/Maintenance/Dropshipping/RepairShopifyUsers.php
-
-		-
-			message: '#^Anonymous function has an unused use \$recurringBill\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Maintenance/Fulfilment/RepairPalletDeliveriesAndReturns.php
-
-		-
-			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
-			identifier: larastan.noUnnecessaryCollectionCall
-			count: 1
-			path: app/Actions/Maintenance/Goods/AddMissingStatsToTradeUnits.php
-
-		-
 			message: '#^Access to undefined constant App\\Enums\\Dispatching\\Picking\\PickingTypeEnum\:\:RETURN\.$#'
 			identifier: classConstant.notFound
 			count: 2
 			path: app/Actions/Maintenance/GoodsIn/MigratePickingReturnsToSowing.php
-
-		-
-			message: '#^Anonymous function has an unused use \$command\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Maintenance/Inventory/OrgStockHistory/RepairLastSold.php
-
-		-
-			message: '#^Anonymous function has an unused use \$bar\.$#'
-			identifier: closure.unusedUse
-			count: 1
-			path: app/Actions/Maintenance/Masters/RepairMasterProductUnits.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Maintenance\\Reviews\\RepairReviewsWebImages\:\:get\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Maintenance/Reviews/RepairReviewsWebImages.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Maintenance\\Reviews\\RepairReviewsWebImages\:\:has\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Maintenance/Reviews/RepairReviewsWebImages.php
-
-		-
-			message: '#^Call to an undefined method App\\Actions\\Maintenance\\Reviews\\RepairReviewsWebImages\:\:set\(\)\.$#'
-			identifier: method.notFound
-			count: 1
-			path: app/Actions/Maintenance/Reviews/RepairReviewsWebImages.php
 
 		-
 			message: '#^Variable \$product in empty\(\) is never defined\.$#'

@@ -1829,25 +1829,6 @@ test('generated employee pins are unique within the organisation', function () {
     }
 });
 
-test('repairing pins leaves a valid pin untouched and replaces an invalid one', function () {
-    $valid = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id'        => $this->group->id,
-    ]);
-    $valid->updateQuietly(['pin' => $this->organisation->id.':XYZ987']);
-
-    $invalid = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id'        => $this->group->id,
-    ]);
-    $invalid->updateQuietly(['pin' => null]);
-
-    $this->artisan('employees:repair_pins')->assertExitCode(0);
-
-    expect($valid->fresh()->pin)->toBe($this->organisation->id.':XYZ987')
-        ->and($invalid->fresh()->pin)->toMatch('/^'.$this->organisation->id.':[A-GX-Z]{3}\d{3}$/');
-});
-
 test('a repeated kiosk scan within the duplicate window does not create a second clocking', function () {
     $suffix = 'L'.rand(10000, 99999);
 

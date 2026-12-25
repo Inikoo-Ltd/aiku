@@ -3150,9 +3150,6 @@ test('a digital agency organisation runs a CRM only shop that no selling organis
             ])
         );
 
-    $digitalAgency->catalogueStats()->delete();
-    $this->artisan('maintenance:add_missing_stats_to_digital_agency_organisation')->assertSuccessful();
-    $this->artisan('maintenance:add_missing_stats_to_digital_agency_organisation')->assertSuccessful();
     $digitalAgency->refresh();
 
     expect($digitalAgency->catalogueStats)->not->toBeNull()
