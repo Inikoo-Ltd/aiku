@@ -115,17 +115,17 @@ struct ClockingView: View {
                 ClockingNoCodeMessage(method: .pin)
             }
         case .barcode:
-            if let code = store.employeeCode {
+            if let code = store.employeeCode, let modules = ClockingCodes.barcode(code) {
                 ClockingCodePanel(instruction: "Show this barcode to the scanner to clock in or out") {
-                    ClockingBarcodeImage(code: code)
+                    ClockingBarcodeImage(code: code, modules: modules)
                 }
             } else {
                 ClockingNoCodeMessage(method: .barcode)
             }
         case .cameraQr:
-            if store.employeeCode != nil {
+            if let image = store.employeeCode.flatMap(ClockingCodes.qrCode) {
                 ClockingCodePanel(instruction: "Show this QR code to the camera to clock in or out") {
-                    ClockingQrImage()
+                    ClockingQrImage(image: image)
                 }
             } else {
                 ClockingNoCodeMessage(method: .cameraQr)

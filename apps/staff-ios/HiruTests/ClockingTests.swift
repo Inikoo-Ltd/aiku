@@ -1,6 +1,8 @@
+import CoreImage
 import Foundation
 import os
 import Testing
+import UIKit
 @testable import Hiru
 
 private actor ClockingCalls {
@@ -416,10 +418,32 @@ struct ClockingTests {
         #expect(await store.saveNote("note", for: ClockingEvent(time: 0, kind: .clockOut)) == false)
     }
 
-    @Test("The clocking codes match the design pattern size")
-    func codePatternSizes() {
-        #expect(ClockingCodePattern.bars.count == 44)
-        #expect(ClockingCodePattern.qrCells.count == 121)
+    @Test("The clocking barcode is the employee's code as Code 128, with its quiet zones")
+    func barcodeHoldsTheEmployeeCode() throws {
+        let quiet = ClockingCodes.quietZoneModules
+        let modules = try #require(ClockingCodes.barcode("ARTHA"))
+        let bars = Array(modules.dropFirst(quiet).dropLast(quiet))
+        let stop = "1100011101011".map { $0 == "1" }
+
+        #expect(modules.prefix(quiet).allSatisfy { !$0 })
+        #expect(modules.suffix(quiet).allSatisfy { !$0 })
+        #expect(bars.count == 11 * (5 + 2) + 13)
+        #expect(bars.first == true)
+        #expect(Array(bars.suffix(13)) == stop)
+        #expect(ClockingCodes.barcode("KADEK") != modules)
+        #expect(ClockingCodes.barcode("ARTHA") == modules)
+        #expect(ClockingCodes.barcode("Ārtha") == nil)
+    }
+
+    @Test("The clocking QR code reads back as the employee's code")
+    func qrCodeHoldsTheEmployeeCode() throws {
+        let image = try #require(ClockingCodes.qrCode("EMP-0042"))
+        let picture = try #require(image.cgImage)
+        let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+        let found = detector.features(in: CIImage(cgImage: picture)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+
+        #expect(found == ["EMP-0042"])
+        #expect(ClockingCodes.qrCode("   ") == nil)
     }
 }
 
