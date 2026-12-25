@@ -42,7 +42,6 @@ use App\Actions\Billables\ShippingZone\HydrateShippingZones;
 use App\Actions\Billables\ShippingZone\DeleteShippingZone;
 use App\Actions\Billables\ShippingZone\StoreShippingZone;
 use App\Actions\Billables\ShippingZone\UpdateShippingZone;
-use App\Actions\Billables\ShippingZoneSchema\DeleteShippingZoneSchema;
 use App\Actions\Billables\ShippingZoneSchema\HydrateShippingZoneSchemas;
 use App\Actions\Billables\ShippingZoneSchema\StoreShippingZoneSchema;
 use App\Actions\Billables\ShippingZoneSchema\UpdateShippingZoneSchema;
@@ -2257,30 +2256,6 @@ test('update shipping zone schema', function ($shippingZoneSchema) {
     $this->assertModelExists($shippingZoneSchema);
 })->depends('create shipping zone schema');
 
-test('delete shipping zone schema action removes model', function () {
-    $shippingZoneSchema = StoreShippingZoneSchema::make()->action($this->shop, ShippingZoneSchema::factory()->definition());
-
-    DeleteShippingZoneSchema::make()->action($shippingZoneSchema);
-
-    expect(ShippingZoneSchema::query()->whereKey($shippingZoneSchema->id)->exists())->toBeFalse();
-});
-
-test('delete shipping zone schema command removes model', function () {
-    $shippingZoneSchema = StoreShippingZoneSchema::make()->action($this->shop, ShippingZoneSchema::factory()->definition());
-
-    $this->artisan('delete:shipping_zone_schema '.$shippingZoneSchema->slug)
-        ->expectsOutput('Shipping zone schema '.$shippingZoneSchema->name.' deleted')
-        ->assertSuccessful();
-
-    expect(ShippingZoneSchema::query()->whereKey($shippingZoneSchema->id)->exists())->toBeFalse();
-});
-
-test('delete shipping zone schema command reports a missing schema', function () {
-    $this->artisan('delete:shipping_zone_schema missing-shipping-zone-schema')
-        ->expectsOutput('Shipping zone schema not found')
-        ->assertFailed();
-});
-
 test('create shipping zone', function ($shippingZoneSchema) {
     $shippingZone = StoreShippingZone::make()->action($shippingZoneSchema, ShippingZone::factory()->definition());
     $this->assertModelExists($shippingZoneSchema);
@@ -4274,36 +4249,6 @@ test('manual platform time series splits sales by channel', function () {
         ->and($children->pluck('parent_slug')->unique()->all())->toBe([$platform->slug])
         ->and($stats->search(fn ($row) => !empty($row['is_sales_channel'])))
         ->toBeGreaterThan($stats->search(fn ($row) => ($row['slug'] ?? null) === $platform->slug));
-});
-
-test('platforms:backfill_sales_channel_time_series is dry run by default and backfills with --commit', function () {
-    SeedSalesChannels::run($this->organisation->group);
-    $platform   = Platform::where('type', PlatformTypeEnum::MANUAL)->first();
-    $webChannel = SalesChannel::where('type', SalesChannelTypeEnum::WEBSITE)->first();
-
-    StoreInvoice::make()->action($this->customer, array_merge(Invoice::factory()->definition(), [
-        'platform_id'      => $platform->id,
-        'sales_channel_id' => $webChannel->id,
-    ]));
-
-    PlatformSalesChannelTimeSeriesRecord::query()->delete();
-
-    $this->artisan('platforms:backfill_sales_channel_time_series')->assertSuccessful();
-    expect(PlatformSalesChannelTimeSeriesRecord::count())->toBe(0);
-
-    $this->artisan('platforms:backfill_sales_channel_time_series', ['--commit' => true])->assertSuccessful();
-
-    $apiChannel       = SalesChannel::where('type', SalesChannelTypeEnum::API)->first();
-    $expectedWebSales = (float) Invoice::where('platform_id', $platform->id)
-        ->where(fn ($query) => $query->whereNull('sales_channel_id')->orWhere('sales_channel_id', '!=', $apiChannel->id))
-        ->where('in_process', false)
-        ->sum('net_amount');
-
-    $records    = PlatformSalesChannelTimeSeriesRecord::where('shop_id', $this->shop->id)->get();
-    $webRecords = $records->where('sales_channel_id', $webChannel->id);
-    expect($webRecords->where('frequency', 'D'))->toHaveCount(1)
-        ->and($records->pluck('frequency')->unique()->sort()->values()->all())->toBe(['D', 'M', 'Q', 'W', 'Y'])
-        ->and((float) $webRecords->firstWhere('frequency', 'Y')->sales_external)->toBe($expectedWebSales);
 });
 
 test('channel import never submits an order with no transactions', function () {

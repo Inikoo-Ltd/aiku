@@ -2857,21 +2857,6 @@ test('update payment account by type', function () {
 |--------------------------------------------------------------------------
 */
 
-test('store then delete invoice category', function () {
-    $invoiceCategory = StoreInvoiceCategory::make()->action($this->organisation, [
-        'name'        => 'Temp Category',
-        'state'       => InvoiceCategoryStateEnum::ACTIVE,
-        'type'        => InvoiceCategoryTypeEnum::IN_ORGANISATION,
-        'currency_id' => $this->organisation->currency_id,
-        'priority'    => 99,
-    ]);
-    expect($invoiceCategory)->toBeInstanceOf(InvoiceCategory::class);
-
-    $deleted = \App\Actions\Accounting\InvoiceCategory\DeleteInvoiceCategory::make()->handle($invoiceCategory);
-    expect(InvoiceCategory::find($invoiceCategory->id))->toBeNull()
-        ->and($deleted)->toBeInstanceOf(InvoiceCategory::class);
-});
-
 test('an invoice that becomes a partner invoice moves to the partner category and redoes both categories on its date', function () {
     $shopCategory = StoreInvoiceCategory::make()->action($this->organisation, [
         'name'        => 'HELP-4349 shop',

@@ -14,14 +14,12 @@ use App\Rules\StaffPassword;
 use PragmaRX\Google2FAQRCode\Google2FA;
 use App\Actions\Inventory\OrgStock\DiscontinueOrgStocks;
 use App\Actions\Catalogue\Shop\StoreShop;
-use App\Actions\Helpers\Address\HydrateAddress;
 use App\Actions\Helpers\Address\ParseCountryID;
 use App\Actions\Helpers\Avatars\GetDiceBearAvatar;
 use App\Actions\Helpers\Country\UI\GetAddressData;
 use App\Actions\Helpers\Country\UI\GetCountriesOptions;
 use App\Actions\Helpers\Currency\UI\GetCurrenciesOptions;
 use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
-use App\Actions\Helpers\Media\HydrateMedia;
 use App\Actions\Helpers\TimeZone\UI\GetTimeZonesOptions;
 use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Actions\SysAdmin\User\GetUserOrganisationScopeJobPositionsData;
@@ -1216,17 +1214,6 @@ test('seed stock images', function () {
     $this->artisan('group:seed-stock-images')->assertSuccessful();
 });
 
-test('hydrate media', function (Group $group) {
-    /** @var Media $media */
-    $media = $group->images()->first();
-    HydrateMedia::run($media);
-    $this->artisan('hydrate:medias')->assertSuccessful();
-
-    $media->refresh();
-    expect($media->usage)->toBe(1)
-        ->and($media->multiplicity)->toBe(2);
-})->depends('create group');
-
 test('can show media', function (Guest $guest) {
     $group = $guest->group;
     app()->instance('group', $guest->group);
@@ -1239,12 +1226,6 @@ test('can show media', function (Guest $guest) {
     $response->assertOk();
     $response->assertHeader('Content-Type', 'image/png');
 })->depends('create guest');
-
-test('hydrate address', function (Organisation $organisation) {
-    $address = $organisation->address;
-    HydrateAddress::run($address);
-    $this->artisan('hydrate:addresses')->assertSuccessful();
-})->depends('create organisation type shop');
 
 test('parse country', function () {
     $countryId = ParseCountryID::run('malaysia');

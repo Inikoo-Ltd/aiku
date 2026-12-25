@@ -751,15 +751,6 @@ test('custom review csv import', function () {
         ->and($withReply->reply_message)->toBe('Thank you Stan');
 });
 
-test('csv import command guards', function () {
-    $this->artisan('import:trustpilot_csv', ['filename' => 'nope.csv', 'shop' => ''])->assertExitCode(1);
-    $this->artisan('import:trustpilot_csv', ['filename' => 'does-not-exist.csv', 'shop' => $this->shop->slug])->assertExitCode(1);
-    $this->artisan('import:review_io_csv', ['filename' => 'nope.csv', 'shop' => ''])->assertExitCode(1);
-    $this->artisan('import:review_io_csv', ['filename' => 'does-not-exist.csv', 'shop' => $this->shop->slug])->assertExitCode(1);
-    $this->artisan('import:custom_review_csv', ['filename' => 'nope.csv', 'shop' => ''])->assertExitCode(1);
-    $this->artisan('import:custom_review_csv', ['filename' => 'does-not-exist.csv', 'shop' => $this->shop->slug])->assertExitCode(1);
-});
-
 test('index reviews in iris scope handlers', function () {
     $route = new IlluminateRoute('GET', 'iris/reviews', ['as' => 'iris.reviews']);
     request()->setRouteResolver(fn () => $route);

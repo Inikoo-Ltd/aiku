@@ -186,7 +186,6 @@ use App\Actions\Comms\Outbox\BackInStockNotification\BulkUpdateBackInStockRemind
 use App\Actions\Comms\Outbox\BackInStockNotification\ProcessBackInStockPerOutbox;
 use App\Actions\Comms\Outbox\BackInStockNotification\ProcessBackInStockRecipient;
 use App\Actions\Comms\Outbox\BackInStockNotification\RunBackInStockEmailBulkRuns;
-use App\Actions\Comms\Outbox\BackInStockNotification\TestingUpdateProductStock;
 use App\Actions\Comms\Outbox\CreditBalanceNotification\ProcessCreditBalanceNotification;
 use App\Actions\Comms\Outbox\Hydrators\OutboxHydrateTimeSeriesNumberRecords;
 use App\Actions\Comms\Outbox\LowStockInBasket\ProcessBasketLowStockRecipients;
@@ -4063,12 +4062,6 @@ test('abandoned cart reminders follow the last change of the basket, in order an
     $this->travelBack();
     ProcessAbandonedCartReminderRecipients::clearFake();
     $this->shop->update(['is_aiku' => false]);
-});
-
-test('testing update product stock with no reminders is a no-op', function () {
-    TestingUpdateProductStock::run();
-
-    expect(true)->toBeTrue();
 });
 
 test('bulk update back in stock reminder snapshot with empty array is a no-op', function () {

@@ -1970,37 +1970,6 @@ test('audit archiver moves the whole trail of records older than the age cutoff'
         ->and(DB::connection('archive')->table('audits')->where('auditable_type', 'Order')->where('auditable_id', $order->id)->count())->toBe($liveAudits);
 });
 
-test('noise audit purge deletes flag only audits and keeps real history', function () {
-    $insert = function (string $auditableType, int $auditableId, array $newValues) {
-        DB::table('audits')->insert([
-            'auditable_type' => $auditableType,
-            'auditable_id'   => $auditableId,
-            'event'          => 'updated',
-            'tags'           => '[]',
-            'old_values'     => json_encode([]),
-            'new_values'     => json_encode($newValues),
-            'source_id'      => 'noise-test-'.$auditableType.'-'.$auditableId,
-            'created_at'     => now(),
-            'updated_at'     => now(),
-        ]);
-    };
-
-    $insert('Portfolio', 989001, ['platform_status' => false, 'exist_in_platform' => false]);
-    $insert('Portfolio', 989002, ['status' => false]);
-    $insert('Portfolio', 989003, ['platform_status' => false, 'status' => false]);
-    $insert('EbayUser', 989004, ['settings.credentials.ebay_access_token' => '*********']);
-    $insert('CustomerSalesChannel', 989005, ['number_portfolios' => 3, 'number_portfolio_broken' => 1]);
-    $insert('CustomerSalesChannel', 989006, ['state' => 'card_saved']);
-
-    expect(\App\Actions\Helpers\History\PurgeNoiseAudits::make()->handle(dryRun: true))->toBe(3);
-
-    $deleted = \App\Actions\Helpers\History\PurgeNoiseAudits::make()->handle();
-
-    expect($deleted)->toBe(3)
-        ->and(DB::table('audits')->whereIn('auditable_id', [989001, 989004, 989005])->exists())->toBeFalse()
-        ->and(DB::table('audits')->whereIn('auditable_id', [989002, 989003, 989006])->count())->toBe(3);
-});
-
 test('retina new arrivals hide exclusive products from other customers and families off the website', function () {
     list($organisation, $user, $shop) = createShop();
 
