@@ -16,6 +16,7 @@ import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
 import { startUiUsage } from '@/Composables/useUiUsage'
 import { ctrans } from '@/Composables/useTrans'
+import { isRightToLeft } from '@/Composables/isRightToLeft'
 
 const PRIVATE_ROUTE_PREFIXES = ['grp.chat.staff.show', 'grp.chat.staff.ops.show', 'grp.chat.staff.groups.show', 'grp.chat.staff.groups.slack.show', 'grp.chat.staff.direct.slack.show', 'grp.chat.staff.access.', 'grp.chat.staff.help.', 'grp.chat.staff.calls.window']
 
@@ -153,8 +154,18 @@ export const initialiseApp = () => {
         })
     }
 
+    let isFirstLanguage = true
     watch(() => usePage().props.localeData?.language?.code, (code) => {
-        if (code) loadLanguageAsync(code)
+        const isPageLoad = isFirstLanguage
+        isFirstLanguage = false
+        if (!code) return
+
+        const pageIsRightToLeft = document.documentElement.dir === 'rtl'
+        if (!isPageLoad && isRightToLeft(code) !== pageIsRightToLeft) {
+            window.location.reload()
+            return
+        }
+        loadLanguageAsync(code)
     }, { immediate: true })
 
     const applyBadges = (badges: Record<string, any>) => {
