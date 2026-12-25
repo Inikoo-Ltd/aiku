@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.verba
 
+import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -105,6 +106,7 @@ fun PrivateInput(isPrivate: Boolean = true, content: @Composable () -> Unit) {
     )
 }
 
+@SuppressLint("MissingPermission")
 @Composable
 fun rememberDeviceConfirm(notes: NotesController): (Cipher, (Cipher?) -> Unit) -> Unit {
     val activity = LocalActivity.current
