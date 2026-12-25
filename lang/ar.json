@@ -38491,5 +38491,6 @@
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} يتغير معه منتج المتجر الوحيد الذي يتبع هذا المنتج الرئيسي.|[2,*] عدد منتجات المتاجر التي تتبع هذا المنتج الرئيسي وتتغير معه: :count",
     "Yes": "نعم",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "هل أعددت المجلد \"Hidden\" (مخفي) على هاتفك؟ افتحه هناك واضغط \"Save my 7 words\" (حفظ كلماتي السبع).",
-    "Public channels": "القنوات العامة"
+    "Public channels": "القنوات العامة",
+    "R&D": "البحث والتطوير"
 }

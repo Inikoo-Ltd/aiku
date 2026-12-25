@@ -38491,5 +38491,6 @@
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} 이 마스터를 따르는 쇼핑몰 상품 1개가 함께 변경됩니다.|[2,*] 이 마스터를 따르는 쇼핑몰 상품 :count개가 함께 변경됩니다.",
     "Yes": "예",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "휴대전화에서 숨김 폴더를 설정하셨습니까? 휴대전화에서 열고 \"내 7개 단어 저장\"을 누르세요.",
-    "Public channels": "공개 채널"
+    "Public channels": "공개 채널",
+    "R&D": "연구개발"
 }

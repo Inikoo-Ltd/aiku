@@ -38491,5 +38491,6 @@
     "{1} The 1 shop product following this master changes with it.|[2,*] The :count shop products following this master change with it.": "{1} Вместе с эталоном изменится 1 товар магазина, который ему следует.|[2,*] Вместе с эталоном изменятся следующие ему товары магазинов: :count.",
     "Yes": "Да",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Вы настраивали «Скрыто» на телефоне? Откройте эту папку там и нажмите «Сохранить мои 7 слов».",
-    "Public channels": "Общедоступные каналы"
+    "Public channels": "Общедоступные каналы",
+    "R&D": "НИОКР"
 }
