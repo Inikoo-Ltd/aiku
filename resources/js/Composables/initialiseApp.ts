@@ -208,6 +208,7 @@ export const initialiseApp = () => {
 
     // Compared by identity so a colour the user has just picked in their profile is not immediately
     // overwritten by the props of the page load they picked it on
+    let appliedAppTheme: string[] | undefined
     let appliedOrganisationColours: { [key: string]: string } | undefined
     let appliedChatTheme: string | undefined
 
@@ -235,8 +236,11 @@ export const initialiseApp = () => {
 
 
         // Set App theme
-        if (usePage().props.layout?.app_theme) {
-            layout.app.theme = usePage().props.layout?.app_theme
+        const propAppTheme = usePage().props.layout?.app_theme
+
+        if (propAppTheme && propAppTheme !== appliedAppTheme) {
+            appliedAppTheme = propAppTheme
+            layout.app.theme = propAppTheme
         }
 
         /*
