@@ -26,6 +26,14 @@ struct SignedInMeanwhileTransport: HTTPTransport {
     }
 }
 
+final class CountingURLCache: URLCache, @unchecked Sendable {
+    private(set) var clears = 0
+
+    override func removeAllCachedResponses() {
+        clears += 1
+    }
+}
+
 struct APIClientTests {
     private let configuration = AppConfiguration(apiBaseURL: URL(string: "https://example.test/app/api")!)
 
@@ -81,6 +89,22 @@ struct APIClientTests {
         let profile = try await client.send(.profile, as: Profile.self)
 
         #expect(profile.userName == "artha")
+    }
+
+    @Test func apiAnswersAreNeverSavedInTheURLCacheAndTheOldOnesAreRemovedAfterTheUpdate() throws {
+        #expect(URLSession.withoutURLCache.configuration.urlCache == nil)
+        #expect(APIClient(configuration: configuration).transport as? URLSession === URLSession.withoutURLCache)
+        #expect(APIClient.shared.transport as? URLSession === URLSession.withoutURLCache)
+
+        let suite = "api-client-tests-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let cache = CountingURLCache()
+        for _ in 0..<(URLCache.startsThatClearSavedAPIResponses + 2) {
+            cache.removeSavedAPIResponsesAfterUpdate(defaults: defaults)
+        }
+
+        #expect(cache.clears == URLCache.startsThatClearSavedAPIResponses)
     }
 
     @Test func readsBaseURLFromInfoPlist() {

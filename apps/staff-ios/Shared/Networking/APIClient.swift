@@ -53,18 +53,42 @@ protocol HTTPTransport: Sendable {
 
 extension URLSession: HTTPTransport {}
 
+extension URLSession {
+    static let withoutURLCache: URLSession = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        return URLSession(configuration: configuration)
+    }()
+}
+
+extension URLCache {
+    private static let clearedStartsKey = "io.aiku.url-cache-cleared-starts"
+    static let startsThatClearSavedAPIResponses = 3
+
+    /// iOS clears the file in the background, so an app killed right after the update clears it again on its next starts.
+    func removeSavedAPIResponsesAfterUpdate(defaults: UserDefaults = .standard) {
+        let starts = defaults.integer(forKey: Self.clearedStartsKey)
+        guard starts < Self.startsThatClearSavedAPIResponses else { return }
+        removeAllCachedResponses()
+        defaults.set(starts + 1, forKey: Self.clearedStartsKey)
+    }
+}
+
 final class APIClient: Sendable {
-    static let shared = APIClient(
-        configuration: .current,
-        tokenProvider: { KeychainTokenStore.shared.load() },
-        languageProvider: { LanguageStore.savedLanguageID() },
-        clientIdentity: .current,
-        responseObserver: OfflineNetworkObserver.shared,
-        supportReferences: .shared
-    )
+    static let shared: APIClient = {
+        URLCache.shared.removeSavedAPIResponsesAfterUpdate()
+        return APIClient(
+            configuration: .current,
+            tokenProvider: { KeychainTokenStore.shared.load() },
+            languageProvider: { LanguageStore.savedLanguageID() },
+            clientIdentity: .current,
+            responseObserver: OfflineNetworkObserver.shared,
+            supportReferences: .shared
+        )
+    }()
 
     private let configuration: AppConfiguration
-    private let transport: HTTPTransport
+    let transport: HTTPTransport
     private let tokenProvider: @Sendable () -> String?
     private let languageProvider: @Sendable () -> String?
     private let clientIdentity: APIClientIdentity?
@@ -73,7 +97,7 @@ final class APIClient: Sendable {
 
     init(
         configuration: AppConfiguration,
-        transport: HTTPTransport = URLSession.shared,
+        transport: HTTPTransport = URLSession.withoutURLCache,
         tokenProvider: @escaping @Sendable () -> String? = { nil },
         languageProvider: @escaping @Sendable () -> String? = { nil },
         clientIdentity: APIClientIdentity? = nil,
