@@ -20,6 +20,7 @@ import { router } from '@inertiajs/vue3'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { formatDuration, intervalToDuration } from 'date-fns'
 import { useMediaQuery } from '@vueuse/core'
+import ProfileDeviceNotifications from '@/Components/Profile/ProfileDeviceNotifications.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import { appearance, setAppearance, type Appearance } from '@/Composables/useAppearance'
 
@@ -313,7 +314,7 @@ onMounted(async () => {
                     </div>
                 </div>
 
-                <dl class="mt-6 grid grid-cols-1 gap-4" :class="profile?.holiday ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'">
+                <dl class="mt-6 grid grid-cols-1 gap-4" :class="profile?.holiday ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'">
                     <div class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
                             <FontAwesomeIcon icon="fal fa-calendar-alt" fixed-width aria-hidden="true" />
@@ -364,6 +365,8 @@ onMounted(async () => {
                             <FontAwesomeIcon icon="fal fa-pen" fixed-width aria-hidden="true" />
                         </button>
                     </div>
+
+                    <ProfileDeviceNotifications />
 
                     <div v-if="profile?.holiday" class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">

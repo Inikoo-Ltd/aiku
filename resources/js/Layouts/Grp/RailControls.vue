@@ -25,7 +25,6 @@ import ReviewTaskBadgeList from './ReviewTaskBadgeList.vue';
 import RailBadgeVisibilityToggle from './RailBadgeVisibilityToggle.vue';
 import DevelopmentBadgeList from './DevelopmentBadgeList.vue';
 import NotificationBadgeList from './NotificationBadgeList.vue';
-import DesktopAlertsSwitch from './DesktopAlertsSwitch.vue';
 import { unreadRailNotifications } from '@/Composables/useRailNotifications'
 import { useFittedName } from '@/Composables/useFittedName'
 import axios from 'axios'
@@ -195,7 +194,6 @@ onBeforeUnmount(clearCollapseTimer)
             <span class="sr-only">{{ ctrans("Open user menu") }}</span>
             <Image class="h-8 w-8 rounded-full" :src="layout.avatar_thumbnail" alt="" />
         </div>
-        <DesktopAlertsSwitch v-if="!layout.messagingSidebar.show" compact class="order-first" />
         <slot v-if="!layout.messagingSidebar.show" name="afterAvatar" />
         <span v-if="layout.messagingSidebar.show" ref="nameElement" v-tooltip="fullName" class="min-w-0 flex-1 truncate text-sm text-[var(--chat-text)]">{{ fittedName }}</span>
         <button
@@ -209,7 +207,6 @@ onBeforeUnmount(clearCollapseTimer)
             <template v-if="isEditingRail">{{ ctrans("Done") }}</template>
             <FontAwesomeIcon v-else icon="fal fa-pencil" fixed-width :aria-label="ctrans('Choose which counters to show')" />
         </button>
-        <DesktopAlertsSwitch v-if="layout.messagingSidebar.show" />
         </div>
 
         <div v-if="layout.messagingSidebar.show" class="border-t border-[var(--chat-line)]" aria-hidden="true" />
