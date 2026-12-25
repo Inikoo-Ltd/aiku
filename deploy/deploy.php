@@ -57,7 +57,7 @@ task('deploy:check-fe-changes', function () {
         $changedFiles = 'resources'; // force detection
     }
 
-    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'tailwind.config', 'postcss.config', 'tsconfig.json'];
+    $triggerFiles    = ['resources', 'vite.', 'package.json', 'package-lock.json', 'patches/', 'lang/', 'build-parallel.mjs', 'tailwind.config', 'postcss.config', 'tsconfig.json', 'public/chat-widget', 'public/appointment-widget'];
     $frontEndChanged = false;
     foreach ($triggerFiles as $triggerFile) {
         if (str_contains($changedFiles, $triggerFile)) {
@@ -109,10 +109,12 @@ task('deploy:build', function () {
             '{{previous_release}}/public/grp',
             '{{previous_release}}/public/pupil',
             '{{previous_release}}/public/aiku-public',
+            '{{previous_release}}/public/chat-widget/v1.js',
+            '{{previous_release}}/public/appointment-widget/v1.js',
             '{{previous_release}}/bootstrap/ssr',
         ];
         foreach ($requiredArtifacts as $artifact) {
-            if (!test("[ -d $artifact ]")) {
+            if (!test("[ -e $artifact ]")) {
                 writeln("Previous release is missing $artifact (failed/cancelled/first deploy). Forcing build.");
                 $frontEndChanged = true;
                 set('front_end_changed', true);
@@ -129,10 +131,11 @@ task('deploy:build', function () {
             .'fi; done'
         );
     } else {
-        // No FE changes: reuse built assets from the previous release
+        // No FE changes: reuse built assets from the previous release. The two widgets too: they
+        // are built, not kept in git, and without them this release would have no widget at all.
         writeln('No front-end changes detected. Reusing built assets from previous release if available.');
         run(
-            'cd {{release_path}}/public && for dir in retina iris grp pupil aiku-public; do '
+            'cd {{release_path}}/public && for dir in retina iris grp pupil aiku-public chat-widget appointment-widget; do '
             .'rsync -a --link-dest={{previous_release}}/public/$dir/ {{previous_release}}/public/$dir/ $dir/ || exit 1; done'
         );
 
