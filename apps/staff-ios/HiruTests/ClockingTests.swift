@@ -296,6 +296,16 @@ struct ClockingTests {
         #expect(store.location == .needed)
     }
 
+    @Test("Signing out forgets the location that was found")
+    func resetForgetsTheLocation() {
+        let store = ClockingStore(service: service(), clock: { nowAt1415 })
+        store.setLocation(ClockingCoordinate(latitude: 1, longitude: 2))
+
+        store.reset()
+
+        #expect(store.location == .needed)
+    }
+
     @Test("No connection while clocking is reported as offline")
     func offlineClocking() async {
         let store = ClockingStore(service: service(qr: .failure(.offline)), clock: { nowAt1415 })

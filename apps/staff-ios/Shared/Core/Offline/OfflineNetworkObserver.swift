@@ -34,8 +34,10 @@ final class OfflineNetworkObserver: APIResponseObserving, @unchecked Sendable {
     }
 
     func observe(request: URLRequest, response: HTTPURLResponse, data: Data) {
-        let dateHeader = response.value(forHTTPHeaderField: "Date")
-        clock.record(dateHeader: dateHeader)
+        let seenAt = ServerClockHeader.date(response.value(forHTTPHeaderField: "Date"))
+        if let seenAt {
+            clock.record(seenAt)
+        }
         guard let url = request.url, let route = OfflineRoutes.mobileRoute(of: url) else { return }
         if response.statusCode == 401 {
             screens.clear()
@@ -45,7 +47,6 @@ final class OfflineNetworkObserver: APIResponseObserving, @unchecked Sendable {
         guard let token = request.value(forHTTPHeaderField: "Authorization")?.replacingOccurrences(of: "Bearer ", with: ""),
               !token.isEmpty,
               let userID = sessions.userID(forToken: token) else { return }
-        let seenAt = ServerClockHeader.date(dateHeader)
 
         if response.statusCode == 401 {
             downloads.clear()
@@ -144,10 +145,6 @@ struct DownloadPrefetch: Sendable {
 enum ServerClockHeader {
     static func date(_ header: String?) -> Date? {
         guard let header else { return nil }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "GMT")
-        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return formatter.date(from: header)
+        return DateTexts.date(header, pattern: "EEE, dd MMM yyyy HH:mm:ss zzz", locale: Locale(identifier: "en_US_POSIX"), timeZone: .gmt)
     }
 }

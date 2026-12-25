@@ -7,11 +7,7 @@ enum ClockingMapper {
 
     static func date(fromISO text: String?) -> Date? {
         guard let text else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        if let date = formatter.date(from: text) { return date }
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.date(from: text)
+        return ServerInstant.date(text)
     }
 
     static func secondsSinceMidnight(_ text: String?, in timeZone: TimeZone) -> Int? {

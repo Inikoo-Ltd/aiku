@@ -118,12 +118,12 @@ struct GoodsOutScanToPickView: View {
                 stepButton("+", label: "More", isEnabled: pickAmount < line.remaining) { amount = pickAmount + 1 }
                 AikuButton(L10n.format("Pick %lld", pickAmount), kind: .primary, size: .regular) {
                     amount = 1
-                    guard let lineID = line.apiID else { return }
-                    guard let location = line.defaultStockLocation?.locationOrgStockID else {
+                    guard line.apiID != nil else { return }
+                    guard let action = line.defaultStockLocation.flatMap({ line.pickAction(adding: Double(pickAmount), from: $0) }) else {
                         toasts.show(L10n.format("No location of %@ holds stock", line.sko), tone: .warn)
                         return
                     }
-                    GoodsOutRun.action(.pick(line: lineID, locationOrgStockID: location, quantity: Double(pickAmount)), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, pickAmount), toasts: toasts)
+                    GoodsOutRun.action(action, on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, pickAmount), toasts: toasts)
                 }
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)

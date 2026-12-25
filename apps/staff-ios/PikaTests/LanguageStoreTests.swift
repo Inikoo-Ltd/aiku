@@ -169,3 +169,40 @@ struct LanguageStoreTests {
         #expect(defaults.string(forKey: LanguageStore.pendingKey) == nil)
     }
 }
+
+struct ServerDateTests {
+    private let moment = Date(timeIntervalSince1970: 1798107072)
+
+    @Test func readsAnInstantWithAndWithoutFractions() {
+        #expect(ServerInstant.date("2026-12-24T10:11:12+00:00") == moment)
+        #expect(ServerInstant.date("2026-12-24T10:11:12Z") == moment)
+        #expect(ServerInstant.date("2026-12-24T18:11:12.000000+08:00") == moment)
+        #expect(ServerInstant.date("2026-12-24T10:11:12.250Z") == moment.addingTimeInterval(0.25))
+        #expect(ServerInstant.date("24 Dec 2026") == nil)
+        #expect(ServerInstant.date("") == nil)
+    }
+
+    @Test func aKeptFormatterStillFollowsPatternLocaleAndTimeZone() throws {
+        let british = Locale(identifier: "en_GB")
+        let bali = try #require(TimeZone(identifier: "Asia/Makassar"))
+        let evening = moment.addingTimeInterval(8 * 3600)
+
+        #expect(DateTexts.text(evening, pattern: "d MMM yyyy", locale: british, timeZone: .gmt) == "24 Dec 2026")
+        #expect(DateTexts.text(evening, pattern: "d MMM yyyy", locale: british, timeZone: bali) == "25 Dec 2026")
+        #expect(DateTexts.text(evening, pattern: "HH:mm", locale: british, timeZone: .gmt) == "18:11")
+        #expect(DateTexts.text(evening, pattern: "d MMM yyyy", locale: Locale(identifier: "es"), timeZone: .gmt) == "24 dic 2026")
+        #expect(DateTexts.text(evening, pattern: "d MMM yyyy", locale: british, timeZone: .gmt) == "24 Dec 2026")
+    }
+
+    @Test func readsTheDateHeaderOfAnAnswer() {
+        #expect(ServerClockHeader.date("Thu, 24 Dec 2026 10:11:12 GMT") == moment)
+        #expect(ServerClockHeader.date("yesterday") == nil)
+        #expect(ServerClockHeader.date(nil) == nil)
+    }
+
+    @Test func aRecordDateReadsAnInstantOrADay() {
+        #expect(ListDates.recordDate("2026-12-24T10:11:12+00:00", in: .gmt) == ListDates.text(moment, in: .gmt))
+        #expect(ListDates.recordDate("2026-12-24", in: .gmt) == ListDates.text(moment, in: .gmt))
+        #expect(ListDates.recordDate("  ", in: .gmt) == nil)
+    }
+}

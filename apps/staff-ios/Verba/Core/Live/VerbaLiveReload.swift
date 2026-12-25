@@ -43,6 +43,36 @@ enum VerbaLiveEvent {
     }
 }
 
+enum VerbaLiveSettle {
+    @MainActor
+    static func settled(
+        _ hints: AsyncStream<Void>,
+        after settle: Duration = LiveUpdates.settle,
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) -> AsyncStream<Void> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let listening = Task {
+                var pending: Task<Void, Never>?
+                for await _ in hints {
+                    pending?.cancel()
+                    pending = Task {
+                        do {
+                            try await sleep(settle)
+                        } catch {
+                            return
+                        }
+                        guard !Task.isCancelled else { return }
+                        continuation.yield()
+                    }
+                }
+                pending?.cancel()
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in listening.cancel() }
+        }
+    }
+}
+
 private struct VerbaLiveReloadKey: Equatable {
     let channels: [String]
     let events: Set<String>
@@ -66,16 +96,9 @@ private struct VerbaLiveReloadModifier: ViewModifier {
                     }
                 }
             }
-            var pending: Task<Void, Never>?
-            for await _ in hints {
-                pending?.cancel()
-                pending = Task { @MainActor in
-                    try? await Task.sleep(for: LiveUpdates.settle)
-                    guard !Task.isCancelled else { return }
-                    await action()
-                }
+            for await _ in VerbaLiveSettle.settled(hints) {
+                await action()
             }
-            pending?.cancel()
             listeners.forEach { $0.cancel() }
             hint.finish()
         }

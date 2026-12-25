@@ -126,10 +126,14 @@ final class APIClient: Sendable {
             request.httpBody = body
             request.setValue(endpoint.contentType ?? "application/json", forHTTPHeaderField: "Content-Type")
         }
-        if let token = tokenProvider() {
-            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        if let authorization = authorization() {
+            request.setValue(authorization, forHTTPHeaderField: "Authorization")
         }
         return request
+    }
+
+    private func authorization() -> String? {
+        tokenProvider().map { "Bearer \($0)" }
     }
 
     func send(_ endpoint: Endpoint) async throws -> Data {
@@ -149,6 +153,9 @@ final class APIClient: Sendable {
         }
         guard let httpResponse = response as? HTTPURLResponse else {
             throw APIError.invalidResponse
+        }
+        if httpResponse.statusCode == 401, request.value(forHTTPHeaderField: "Authorization") != authorization() {
+            throw CancellationError()
         }
         responseObserver?.observe(request: request, response: httpResponse, data: data)
         supportReferences?.observe(statusCode: httpResponse.statusCode, data: data)

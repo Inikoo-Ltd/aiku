@@ -875,9 +875,9 @@ struct VerbaChatView: View {
 
     private func mentionCandidates(_ chat: VerbaChat?) -> [VerbaPerson] {
         let memberIDs = chat?.memberIDs ?? []
-        let ids = memberIDs.isEmpty ? store.people.map(\.id) : memberIDs + [VerbaStore.aikuID]
         var seen = Set<Int>()
-        return ids.compactMap { id in
+        guard !memberIDs.isEmpty else { return store.people.filter { seen.insert($0.id).inserted } }
+        return (memberIDs + [VerbaStore.aikuID]).compactMap { id in
             guard seen.insert(id).inserted else { return nil }
             return store.person(id)
         }

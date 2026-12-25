@@ -95,7 +95,7 @@ struct LocationsWarehouse: Hashable, Sendable {
 
     func allQuantities(of code: String) -> [String: Double] {
         guard let location = location(code: code) else { return [:] }
-        return Dictionary(uniqueKeysWithValues: location.slots.map { ($0.skoReference, max($0.quantity, 0)) })
+        return Dictionary(location.slots.map { ($0.skoReference, max($0.quantity, 0)) }, uniquingKeysWith: { first, _ in first })
     }
 
     @discardableResult

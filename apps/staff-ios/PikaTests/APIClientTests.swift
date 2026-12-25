@@ -12,6 +12,20 @@ struct StubTransport: HTTPTransport {
     }
 }
 
+struct SignedInMeanwhileTransport: HTTPTransport {
+    let tokens: InMemoryTokenStore
+    var next: String? = "next person"
+
+    func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        if let next {
+            tokens.save(next, persist: false)
+        } else {
+            tokens.clear()
+        }
+        return (Data(), HTTPURLResponse(url: request.url!, statusCode: 401, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
 struct APIClientTests {
     private let configuration = AppConfiguration(apiBaseURL: URL(string: "https://example.test/app/api")!)
 
@@ -71,5 +85,26 @@ struct APIClientTests {
 
     @Test func readsBaseURLFromInfoPlist() {
         #expect(AppConfiguration.current.apiBaseURL.path() == "/app/api")
+    }
+
+    @Test func anUnauthorisedAnswerForTheCurrentTokenIsUnauthorised() async {
+        let tokens = InMemoryTokenStore(token: "current")
+        let client = APIClient(configuration: configuration, transport: StubTransport(statusCode: 401, body: ""), tokenProvider: { tokens.load() })
+
+        await #expect(throws: APIError.unauthorized) { try await client.send(.ping) }
+    }
+
+    @Test func anUnauthorisedAnswerForATokenThatWasReplacedMeanwhileEndsNoSession() async {
+        let tokens = InMemoryTokenStore(token: "previous person")
+        let client = APIClient(configuration: configuration, transport: SignedInMeanwhileTransport(tokens: tokens), tokenProvider: { tokens.load() })
+
+        await #expect(throws: CancellationError.self) { try await client.send(.ping) }
+    }
+
+    @Test func anUnauthorisedAnswerAfterSigningOutEndsNoSession() async {
+        let tokens = InMemoryTokenStore(token: "previous person")
+        let client = APIClient(configuration: configuration, transport: SignedInMeanwhileTransport(tokens: tokens, next: nil), tokenProvider: { tokens.load() })
+
+        await #expect(throws: CancellationError.self) { try await client.send(.ping) }
     }
 }

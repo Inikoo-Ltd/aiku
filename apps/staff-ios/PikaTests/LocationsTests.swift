@@ -241,4 +241,13 @@ struct LocationsTests {
         #expect(store.warehouse.location(code: "A-03-02")?.slot("SKO-00733")?.quantity == 30)
         #expect(store.warehouse.location(code: "A-09-04")?.slots.isEmpty == true)
     }
+
+    @Test func aLocationHoldingTheSameSkoCodeTwiceGivesOneQuantity() {
+        var warehouse = LocationsFixtures.warehouse
+        let code = warehouse.locations[0].code
+        let first = LocationsFixtures.bathBomb(5)
+        warehouse.locations[0].slots = [first, LocationsFixtures.bathBomb(7)]
+
+        #expect(warehouse.allQuantities(of: code) == [first.skoReference: 5])
+    }
 }

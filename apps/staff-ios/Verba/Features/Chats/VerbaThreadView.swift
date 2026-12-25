@@ -323,7 +323,7 @@ struct VerbaThreadView: View {
 
     private var mentionCandidates: [VerbaPerson] {
         let memberIDs = store.chat(chatID)?.memberIDs ?? []
-        return (memberIDs.isEmpty ? store.people.map(\.id) : memberIDs).compactMap(store.person)
+        return memberIDs.isEmpty ? store.people : memberIDs.compactMap(store.person)
     }
 
     private func loadMoreReplies() {

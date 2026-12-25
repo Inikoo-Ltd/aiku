@@ -515,7 +515,7 @@ final class VerbaNotesStore {
             var fresh: [VerbaNoteItem] = []
             for note in sealed {
                 let local = notes.first { $0.id == note.id }
-                if let local, isPending(note.id) || local.version == note.version {
+                if let local, isPending(note.id) || local.version >= note.version {
                     fresh.append(local)
                 } else {
                     fresh.append(item(note, key: key))

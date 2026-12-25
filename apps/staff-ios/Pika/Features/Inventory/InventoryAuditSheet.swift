@@ -30,7 +30,7 @@ struct InventoryAuditSheet: View {
         self.onCancel = onCancel
         self.onSave = onSave
         self.onDone = onDone
-        _counts = State(initialValue: Dictionary(uniqueKeysWithValues: sko.locations.map { ($0.code, $0.quantity) }))
+        _counts = State(initialValue: Dictionary(sko.locations.map { ($0.code, $0.quantity) }, uniquingKeysWith: { first, _ in first }))
     }
 
     var body: some View {
@@ -83,7 +83,7 @@ struct InventoryAuditSheet: View {
     }
 
     private var countedValues: [String: Double] {
-        Dictionary(uniqueKeysWithValues: auditedLocations.map { ($0.code, counted($0)) })
+        Dictionary(auditedLocations.map { ($0.code, counted($0)) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func counted(_ location: InventorySkoLocation) -> Double {

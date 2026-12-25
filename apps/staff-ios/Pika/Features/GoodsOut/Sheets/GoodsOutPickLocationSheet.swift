@@ -48,9 +48,8 @@ struct GoodsOutPickLocationSheet: View {
         } footer: {
             AikuButton(selected.map { L10n.format("Pick from %@", $0) } ?? "Pick from another location") {
                 guard let selected else { return }
-                if let lineID = line.apiID {
-                    guard let location = locations.first(where: { $0.code == selected })?.locationOrgStockID else { return }
-                    let action = GoodsOutNoteAction.pick(line: lineID, locationOrgStockID: location, quantity: line.remainingQuantity)
+                if line.apiID != nil {
+                    guard let action = locations.first(where: { $0.code == selected }).flatMap({ line.pickAction(adding: line.remainingQuantity, from: $0) }) else { return }
                     GoodsOutRun.action(action, on: note.reference, fallback: L10n.format("%@ picked ×%lld from %@", line.sko, line.remaining, selected), toasts: toasts) { close() }
                     return
                 }

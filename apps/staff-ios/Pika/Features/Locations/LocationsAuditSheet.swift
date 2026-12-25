@@ -35,7 +35,7 @@ struct LocationsAuditSheet: View {
             let slots = location.slots.filter { $0.skoReference == onlySko }
             LocationsAuditReviewSheet(
                 slots: slots,
-                counted: Dictionary(uniqueKeysWithValues: slots.map { ($0.skoReference, max($0.quantity, 0)) }),
+                counted: Dictionary(slots.map { ($0.skoReference, max($0.quantity, 0)) }, uniquingKeysWith: { first, _ in first }),
                 title: L10n.format("Audit %@ in %@", onlySko, location.code),
                 subtitle: "Count this SKO in the location",
                 cancelTitle: "Cancel",

@@ -935,11 +935,13 @@ final class VerbaCallCenter {
             startRingTimeout()
         }
         await switchMicrophone(of: room, isOn: !call.isMuted)
-        await room.apply(call.dataMode)
-        if call.dataMode == .audio {
+        guard roomKey == key, let dataMode = active?.dataMode else { return }
+        await room.apply(dataMode)
+        guard roomKey == key, let connected = active else { return }
+        if connected.dataMode == .audio {
             active?.isCameraOn = false
-        } else if call.isCameraOn {
-            await startCamera(call.dataMode)
+        } else if connected.isCameraOn {
+            await startCamera(connected.dataMode)
         }
         refreshTiles()
     }

@@ -2087,7 +2087,7 @@ final class VerbaStore {
     func joinOpenChannel(ulid: String) async -> String? {
         do {
             _ = try await api.joinOpenChannel(ulid: ulid)
-            await refresh()
+            await refreshAfterChange()
             deskDirectory.removeAll { $0.ulid == ulid }
             return nil
         } catch {
@@ -2112,7 +2112,7 @@ final class VerbaStore {
         guard let ulid = chat(chatID)?.ulid, let identity, !personIDs.isEmpty else { return (nil, nil) }
         do {
             let answer = try await api.addMembers(ulid: ulid, userIDs: personIDs.map(identity.remote))
-            await refresh()
+            await refreshAfterChange()
             return (nil, answer.notInvited)
         } catch {
             return (error.localizedDescription, nil)
@@ -2123,7 +2123,7 @@ final class VerbaStore {
         guard let ulid = chat(chatID)?.ulid else { return nil }
         do {
             try await api.setAccess(ulid: ulid, isOpen: isOpen)
-            await refresh()
+            await refreshAfterChange()
             return nil
         } catch {
             return error.localizedDescription
@@ -2158,7 +2158,7 @@ final class VerbaStore {
         guard let ulid = chat(chatID)?.ulid, let identity else { return nil }
         do {
             try await change(api, ulid, identity)
-            await refresh()
+            await refreshAfterChange()
             return nil
         } catch {
             return error.localizedDescription
@@ -2237,7 +2237,7 @@ final class VerbaStore {
             return error.localizedDescription
         }
         update(chatID) { $0.canAttachSlack = false }
-        await refresh()
+        await refreshAfterChange()
         return nil
     }
 
@@ -2269,11 +2269,11 @@ final class VerbaStore {
                 let identity = identity
                 let typed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
                 let conversation = try await api.createPrivateDesk(name: typed, purpose: trimmedTopic.isEmpty ? nil : String(trimmedTopic.prefix(500)), userIDs: personIDs.map { identity?.remote($0) ?? $0 })
-                await refresh()
+                await refreshAfterChange()
                 return VerbaDeskCreation(chatID: chatID(forULID: conversation.ulid), problem: nil, warning: nil)
             }
             let created = try await api.createPublicDesk(name: title, description: trimmedTopic.isEmpty ? nil : trimmedTopic)
-            await refresh()
+            await refreshAfterChange()
             return VerbaDeskCreation(chatID: "slack-\(created.id)", problem: nil, warning: created.warning)
         } catch {
             return VerbaDeskCreation(chatID: nil, problem: error.localizedDescription, warning: nil)
@@ -2296,7 +2296,7 @@ final class VerbaStore {
             default: break
             }
         }
-        await refresh()
+        await refreshAfterChange()
         return nil
     }
 
@@ -3130,11 +3130,13 @@ final class VerbaStore {
     }
 
     func setDoNotDisturb(_ choice: VerbaDoNotDisturb) async -> String? {
+        let previous = VerbaSettings.shared.doNotDisturb
         do {
             VerbaSettings.shared.doNotDisturb = choice
             applyPresence(try await api.updateFocus(minutes: choice.focusMinutes))
             return nil
         } catch {
+            VerbaSettings.shared.doNotDisturb = previous
             return error.localizedDescription
         }
     }

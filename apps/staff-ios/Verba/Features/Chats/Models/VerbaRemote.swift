@@ -17,13 +17,8 @@ struct VerbaRemoteIdentity: Sendable {
 enum VerbaRemote {
     static func date(_ text: String?) -> Date? {
         guard let text, !text.isEmpty else { return nil }
-        let precise = ISO8601DateFormatter()
-        precise.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = precise.date(from: text) { return date }
-        let plain = ISO8601DateFormatter()
-        if let date = plain.date(from: text) { return date }
-        let trimmed = text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression)
-        return plain.date(from: trimmed)
+        if let date = ServerInstant.date(text) { return date }
+        return ServerInstant.date(text.replacingOccurrences(of: #"\.\d+"#, with: "", options: .regularExpression))
     }
 
     static func dayLabel(_ date: Date?, now: Date = Date()) -> String {
@@ -31,10 +26,7 @@ enum VerbaRemote {
         let calendar = Calendar.current
         if calendar.isDate(date, inSameDayAs: now) { return "Today" }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now), calendar.isDate(date, inSameDayAs: yesterday) { return "Yesterday" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
-        formatter.dateFormat = "EEEE d MMMM"
-        return formatter.string(from: date)
+        return DateTexts.text(date, pattern: "EEEE d MMMM", locale: Locale(identifier: "en_GB"))
     }
 
     static func dayTitle(_ day: String) -> String {
@@ -80,10 +72,7 @@ enum VerbaRemote {
 
     static func time(_ date: Date?) -> String {
         guard let date else { return "" }
-        let formatter = DateFormatter()
-        formatter.locale = L10n.formatLocale
-        formatter.dateFormat = "HH:mm"
-        return formatter.string(from: date)
+        return DateTexts.text(date, pattern: "HH:mm", locale: L10n.formatLocale)
     }
 
     static func person(_ coworker: VerbaAPICoworker, now: Date) -> VerbaPerson {

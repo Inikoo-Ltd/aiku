@@ -71,6 +71,7 @@ final class LanguageStore {
     private(set) var languageID: String
     private(set) var pendingID: String?
     private var translations: Bundle?
+    @ObservationIgnored private let sourceTexts: Bundle?
     @ObservationIgnored private var accountLanguageID: String?
     @ObservationIgnored private var accountConfirmedAt: Date?
     @ObservationIgnored private var isSendingPending = false
@@ -86,6 +87,7 @@ final class LanguageStore {
         languageID = id
         pendingID = AppLanguages.supportedID(defaults.string(forKey: Self.pendingKey))
         translations = Self.translations(for: id, in: bundle)
+        sourceTexts = Self.sourceTexts(in: bundle)
     }
 
     var current: AppLanguage { AppLanguages.language(id: languageID) }
@@ -159,12 +161,12 @@ final class LanguageStore {
     }
 
     func text(_ key: String) -> String {
-        guard !key.isEmpty, let catalogue = translations ?? Self.sourceTexts(in: bundle) else { return key }
+        guard !key.isEmpty, let catalogue = translations ?? sourceTexts else { return key }
         return catalogue.localizedString(forKey: key, value: key, table: nil)
     }
 
     func format(_ key: String, _ arguments: [any CVarArg]) -> String {
-        let catalogue = translations ?? Self.sourceTexts(in: bundle)
+        let catalogue = translations ?? sourceTexts
         let template = catalogue?.localizedString(forKey: key, value: key, table: nil) ?? key
         return String(format: template, locale: locale, arguments: arguments)
     }
@@ -204,8 +206,7 @@ enum L10n {
 
     static func datePattern(_ pattern: String, locale: Locale = formatLocale) -> String {
         guard locale.language.languageCode?.identifier != "en" else { return pattern }
-        let template = pattern.filter(\.isLetter)
-        return DateFormatter.dateFormat(fromTemplate: template, options: 0, locale: locale) ?? pattern
+        return DateTexts.localised(pattern, locale: locale)
     }
 
     static func dateRange(from start: Date, to end: Date, template: String, timeZone: TimeZone, locale: Locale = formatLocale) -> String {

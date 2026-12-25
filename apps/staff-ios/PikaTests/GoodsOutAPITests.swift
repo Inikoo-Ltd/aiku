@@ -482,4 +482,29 @@ struct GoodsOutAPITests {
         #expect(fresh.notes.isEmpty)
         #expect(fresh.backlogRows.isEmpty)
     }
+
+    @Test func pickingAnAmountSendsTheTotalPickedAtThatLocation() throws {
+        let dto = try decode(GoodsOutDeliveryNoteDTO.self, handlingNoteJSON)
+        let note = GoodsOutMapper.note(from: dto, currentUserID: 7, currentUser: "Artha (me)", now: GoodsOutDateFormat.date(day: 11, hour: 10, minute: 0))
+        let line = try #require(note.lines.first { $0.apiID == 11 })
+        let partlyPicked = try #require(line.stockLocations.first { $0.code == "B-02" })
+        let untouched = try #require(line.stockLocations.first { $0.code == "A-01" })
+
+        #expect(partlyPicked.quantityPicked == 2)
+        #expect(line.defaultStockLocation == partlyPicked)
+
+        let one = try #require(line.pickAction(adding: 1, from: partlyPicked))
+        #expect(one.path == "lines/11/pick")
+        #expect(one.body?["location_org_stock_id"]?.intValue == 91)
+        #expect(one.body?["quantity"]?.numberValue == 3)
+
+        let rest = try #require(line.pickAction(adding: line.remainingQuantity, from: partlyPicked))
+        #expect(rest.body?["quantity"]?.numberValue == 6)
+
+        let elsewhere = try #require(line.pickAction(adding: 4, from: untouched))
+        #expect(elsewhere.body?["location_org_stock_id"]?.intValue == 90)
+        #expect(elsewhere.body?["quantity"]?.numberValue == 4)
+
+        #expect(GoodsOutLineWork(one)?.kind == .pick(locationOrgStockID: 91, quantity: 3))
+    }
 }

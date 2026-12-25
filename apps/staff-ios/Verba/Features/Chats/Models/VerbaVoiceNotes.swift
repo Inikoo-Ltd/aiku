@@ -11,7 +11,9 @@ struct VerbaRecordedVoice: Sendable {
 @Observable
 final class VerbaVoiceRecorder {
     static let maxSeconds = 180
-    private(set) static var isAnyRecording = false
+    private static weak var recording: VerbaVoiceRecorder?
+
+    static var isAnyRecording: Bool { recording?.recorder?.isRecording == true }
 
     private(set) var isRecording = false
     private(set) var elapsed: TimeInterval = 0
@@ -47,7 +49,7 @@ final class VerbaVoiceRecorder {
             self.recorder = recorder
             elapsed = 0
             isRecording = true
-            Self.isAnyRecording = true
+            Self.recording = self
             ticker = Task { [weak self] in
                 while !Task.isCancelled {
                     try? await Task.sleep(for: .milliseconds(200))
@@ -87,7 +89,9 @@ final class VerbaVoiceRecorder {
         ticker = nil
         self.recorder = nil
         isRecording = false
-        Self.isAnyRecording = false
+        if Self.recording === self {
+            Self.recording = nil
+        }
         elapsed = 0
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }

@@ -252,6 +252,7 @@ struct RootView: View {
         PalletDeliveriesFeed.shared.reset()
         WorkBadgesStore.shared.reset()
         ShellInboxStore.shared.reset()
+        SystemSyncStore.shared.reset()
         RecentSearches().clear()
     }
 

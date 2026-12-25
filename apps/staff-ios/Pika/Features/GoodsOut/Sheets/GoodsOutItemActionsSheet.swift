@@ -139,17 +139,17 @@ struct GoodsOutItemActionsSheet: View {
     }
 
     private func pick(_ quantity: Int) {
-        guard let lineID = line.apiID else {
+        guard line.apiID != nil else {
             let previous = store.pick(note.reference, line: line.id, quantity: quantity)
             close()
             GoodsOutFeedback.done(L10n.format("%@ picked ×%lld", line.sko, quantity), previous: previous, toasts: toasts)
             return
         }
-        guard let location = line.defaultStockLocation?.locationOrgStockID else {
+        guard let action = line.defaultStockLocation.flatMap({ line.pickAction(adding: Double(quantity), from: $0) }) else {
             toasts.show(L10n.format("No location of %@ holds stock", line.sko), tone: .warn)
             return
         }
-        GoodsOutRun.action(.pick(line: lineID, locationOrgStockID: location, quantity: Double(quantity)), on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, quantity), toasts: toasts) { close() }
+        GoodsOutRun.action(action, on: note.reference, fallback: L10n.format("%@ picked ×%lld", line.sko, quantity), toasts: toasts) { close() }
     }
 
     private var notPickedMessage: String {
