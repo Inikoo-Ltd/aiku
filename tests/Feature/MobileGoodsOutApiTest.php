@@ -615,6 +615,58 @@ test('mobile pick sets the absolute quantity taken from a location of the line, 
         ->assertJsonPath('result.status', 'nothing_changed');
 });
 
+test('mobile pick applies the total of a location to every picking the line has there', function () {
+    setGoodsOutPickingSettings($this->organisation, ['allow_picker_choose_location' => false]);
+    $clerk = actingAsGoodsOutUser($this->group, $this->warehouse, [RolesEnum::DISPATCH_CLERK]);
+    [$deliveryNote, [$single, $raised, $lowered]] = goodsOutPickingNote($this, [10, 10, 10, 1], $clerk);
+    $pick     = fn (DeliveryNoteItem $line, float $quantity, array $extra = []) => postGoodsOut('grp.api.mobile.delivery_notes.lines.pick', [$deliveryNote->id, $line->id], ['location_org_stock_id' => goodsOutLineLocation($line)->id, 'quantity' => $quantity, ...$extra]);
+    $lineOf   = fn ($response, DeliveryNoteItem $line) => collect($response->json('data.lines'))->firstWhere('id', $line->id);
+    $pickings = fn (DeliveryNoteItem $line) => Picking::where('delivery_note_item_id', $line->id)->orderBy('id')->pluck('quantity')->map(fn ($quantity) => (float) $quantity)->all();
+
+    $pick($single, 2)->assertOk()->assertJsonPath('result.status', 'done');
+    $pickingId = Picking::where('delivery_note_item_id', $single->id)->value('id');
+    expect($lineOf($pick($single, 5)->assertOk()->assertJsonPath('result.status', 'done'), $single)['quantity_picked'])->toEqual(5)
+        ->and($lineOf($pick($single, 3)->assertOk()->assertJsonPath('result.status', 'done'), $single)['quantity_picked'])->toEqual(3)
+        ->and(Picking::where('delivery_note_item_id', $single->id)->pluck('id')->all())->toBe([$pickingId])
+        ->and((float) goodsOutLineLocation($single)->quantity)->toBe(27.0);
+
+    foreach ([4, 1] as $quantity) {
+        StorePicking::make()->action($raised->refresh(), $clerk, ['location_org_stock_id' => goodsOutLineLocation($raised)->id, 'quantity' => $quantity, 'picker_user_id' => $clerk->id]);
+    }
+    $clientRequestId = (string) Str::uuid();
+    $response        = $pick($raised, 7, ['client_request_id' => $clientRequestId])->assertOk()->assertJsonPath('result.status', 'done');
+    expect($lineOf($response, $raised)['quantity_picked'])->toEqual(7)
+        ->and($lineOf($response, $raised)['locations'][0]['quantity_picked'])->toEqual(7)
+        ->and($pickings($raised))->toBe([4.0, 3.0])
+        ->and((float) goodsOutLineLocation($raised)->quantity)->toBe(23.0);
+
+    $pick($raised, 7, ['client_request_id' => $clientRequestId])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.message', 'Already done.');
+    $pick($raised, 7)->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.message', 'Nothing changed on this line.');
+    expect($pickings($raised))->toBe([4.0, 3.0]);
+
+    expect($lineOf($pick($raised, 15)->assertOk()->assertJsonPath('result.status', 'done'), $raised)['quantity_picked'])->toEqual(10)
+        ->and($pickings($raised))->toBe([4.0, 6.0])
+        ->and((float) goodsOutLineLocation($raised)->quantity)->toBe(20.0);
+
+    $pick($lowered, 4)->assertOk();
+    postGoodsOut('grp.api.mobile.delivery_notes.lines.pick_all', [$deliveryNote->id, $lowered->id], ['location_org_stock_id' => goodsOutLineLocation($lowered)->id])->assertOk();
+    expect($pickings($lowered))->toBe([4.0, 6.0]);
+
+    $response = $pick($lowered, 3)->assertOk()->assertJsonPath('result.status', 'done');
+    expect($lineOf($response, $lowered)['quantity_picked'])->toEqual(3)
+        ->and($lineOf($response, $lowered)['locations'][0]['quantity_picked'])->toEqual(3)
+        ->and($pickings($lowered))->toBe([3.0])
+        ->and((float) goodsOutLineLocation($lowered)->quantity)->toBe(27.0);
+
+    expect($lineOf($pick($lowered, 0)->assertOk()->assertJsonPath('result.status', 'done'), $lowered)['quantity_picked'])->toEqual(0)
+        ->and($pickings($lowered))->toBe([])
+        ->and((float) goodsOutLineLocation($lowered)->quantity)->toBe(30.0);
+});
+
 test('mobile line actions mark a line not picked, set it waiting and undo a pick, each behind its setting', function () {
     setGoodsOutPickingSettings($this->organisation, ['allow_waiting' => true, 'allow_picker_set_not_picked' => false]);
     $clerk = actingAsGoodsOutUser($this->group, $this->warehouse, [RolesEnum::DISPATCH_CLERK]);

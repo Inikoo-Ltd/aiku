@@ -14,6 +14,7 @@ use App\Actions\Dispatching\Picking\UpsertPicking;
 use App\Enums\Dispatching\Picking\PickingTypeEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
+use App\Models\Dispatching\Picking;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
@@ -52,19 +53,10 @@ class PickMobileDeliveryNoteItem
 
     private function pick(DeliveryNote $deliveryNote, DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock, User $user, float $quantity): JsonResponse
     {
-        $pickingId = $deliveryNoteItem->pickings()->where('location_id', $locationOrgStock->location_id)->orderBy('id')->value('id');
-
         $before         = $this->lineSnapshot($deliveryNoteItem);
         $leftBeforePick = PickDeliveryNoteItemByScan::quantityLeftToPick($deliveryNoteItem->refresh());
 
-        if ($pickingId || $quantity > 0) {
-            UpsertPicking::make()->action($deliveryNoteItem, $user, array_filter([
-                'location_org_stock_id' => $locationOrgStock->id,
-                'quantity'              => $quantity,
-                'picking_id'            => $pickingId,
-                'picker_user_id'        => $user->id,
-            ], fn ($value) => $value !== null));
-        }
+        $this->setTotalPickedAt($deliveryNoteItem, $locationOrgStock, $user, $quantity);
 
         return $this->respond(
             $deliveryNote,
@@ -77,6 +69,53 @@ class PickMobileDeliveryNoteItem
             ]),
             $leftBeforePick <= 0 && $quantity > 0 ? __('Nothing left to pick on this line.') : __('Nothing changed on this line.')
         );
+    }
+
+    private function setTotalPickedAt(DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock, User $user, float $total): void
+    {
+        $pickings = $deliveryNoteItem->pickings()
+            ->where('type', PickingTypeEnum::PICK)
+            ->where('location_id', $locationOrgStock->location_id)
+            ->orderByDesc('id')
+            ->get(['id', 'quantity']);
+
+        $difference = round($total - (float) $pickings->sum('quantity'), 6);
+
+        if ($difference > 0) {
+            $newest = $pickings->first();
+            $this->setPickingQuantity($deliveryNoteItem, $locationOrgStock, $user, $newest?->id, (float) $newest?->quantity + $difference);
+
+            return;
+        }
+
+        $leftToTakeOff = -$difference;
+        foreach ($pickings as $picking) {
+            $pickedBefore = (float) $picking->quantity;
+            if ($leftToTakeOff <= 0) {
+                break;
+            }
+            if ($pickedBefore <= 0) {
+                continue;
+            }
+
+            $this->setPickingQuantity($deliveryNoteItem, $locationOrgStock, $user, $picking->id, round($pickedBefore - min($pickedBefore, $leftToTakeOff), 6));
+
+            $takenOff = round($pickedBefore - (float) Picking::whereKey($picking->id)->value('quantity'), 6);
+            if ($takenOff <= 0) {
+                break;
+            }
+            $leftToTakeOff = round($leftToTakeOff - $takenOff, 6);
+        }
+    }
+
+    private function setPickingQuantity(DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock, User $user, ?int $pickingId, float $quantity): void
+    {
+        UpsertPicking::make()->action($deliveryNoteItem, $user, array_filter([
+            'location_org_stock_id' => $locationOrgStock->id,
+            'quantity'              => $quantity,
+            'picking_id'            => $pickingId,
+            'picker_user_id'        => $user->id,
+        ], fn ($value) => $value !== null));
     }
 
     private function pickedAt(DeliveryNoteItem $deliveryNoteItem, LocationOrgStock $locationOrgStock): float
