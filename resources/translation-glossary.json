@@ -16173,6 +16173,7 @@
         "Open customer orders": "Pesanan pelanggan terbuka"
     },
     "sk": {
+        "AI": "AI",
         " Products for sale": " Produkty na predaj",
         " Slots": " Sloty",
         "0m": "0m",
@@ -22042,6 +22043,7 @@
         "workshop": "工作室"
     },
     "bg": {
+        "AI": "ИИ",
         "Auth Store": "Авторизирай магазина",
         "(SKO is a pack of :packs)": "(SKO е опаковка от :packs)",
         "404 visits": "Посещения с 404",
@@ -22102,6 +22104,7 @@
         "will receive :count unit|will receive :count units": "ще получи :count единица|ще получи :count единици"
     },
     "cs": {
+        "AI": "AI",
         "Auth Store": "Autorizovat obchod",
         "(SKO is a pack of :packs)": "(SKO je balení po :packs)",
         "404 visits": "Návštěvy s 404",
@@ -22166,6 +22169,7 @@
         "Could not sign in with passkey": "Nepodařilo se přihlásit přístupovým klíčem"
     },
     "hr": {
+        "AI": "AI",
         "Auth Store": "Autoriziraj trgovinu",
         "(SKO is a pack of :packs)": "(SKO je pakiranje od :packs)",
         "404 visits": "Posjeti s 404",
@@ -22322,6 +22326,7 @@
         "will receive :count unit|will receive :count units": ":count egységet kap|:count egységet kap"
     },
     "it": {
+        "AI": "IA",
         " Products for sale": " Prodotti in vendita",
         " Slots": " Slot",
         " is handling this chat": " sta gestendo questa chat",
@@ -26435,6 +26440,7 @@
         "This device already has a passkey for this account": "Den här enheten har redan en nyckel för det här kontot"
     },
     "uk": {
+        "AI": "ШІ",
         "Auth Store": "Авторизувати магазин",
         "This will overwrite :count products dimensions, are you sure want to continue ?": "Це перезапише розміри товарів (:count). Ви впевнені, що хочете продовжити?",
         "(SKO is a pack of :packs)": "(SKO — це упаковка по :packs)",
@@ -26517,6 +26523,7 @@
         "This will overwrite :count products dimensions, are you sure want to continue ?": "See kirjutab üle :count toote mõõdud. Kas soovite kindlasti jätkata?"
     },
     "ar": {
+        "AI": "AI",
         "This will overwrite :count products dimensions, are you sure want to continue ?": "سيؤدي هذا إلى استبدال أبعاد المنتجات وعددها :count، هل أنت متأكد من المتابعة؟"
     },
     "he": {

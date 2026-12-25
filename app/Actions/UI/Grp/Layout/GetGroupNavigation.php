@@ -458,7 +458,7 @@ class GetGroupNavigation
         ];
 
         $groupNavigation['ai'] = [
-            'label'   => 'Aura & AI',
+            'label'   => 'Aura & '.__('AI'),
             'tooltip' => __('AI spend and usage'),
             'icon'    => ['fal', 'fa-robot'],
             'root'    => 'grp.ai.',
