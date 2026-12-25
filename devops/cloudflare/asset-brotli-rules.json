@@ -1,0 +1,18 @@
+{
+  "http_request_cache_settings": {
+    "rules": [
+      {
+        "description": "Assets and widgets: bypass Cache Reserve so the origin is asked for Brotli (25 Dec 2026)",
+        "expression": "(http.request.uri.path.extension in {\"js\" \"css\" \"svg\"} and (starts_with(http.request.uri.path, \"/grp/assets/\") or starts_with(http.request.uri.path, \"/iris/assets/\") or starts_with(http.request.uri.path, \"/retina/assets/\") or starts_with(http.request.uri.path, \"/pupil/assets/\") or starts_with(http.request.uri.path, \"/aiku-public/assets/\") or starts_with(http.request.uri.path, \"/chat-widget/\") or starts_with(http.request.uri.path, \"/appointment-widget/\")))",
+        "action": "set_cache_settings",
+        "action_parameters": {
+          "cache": true,
+          "cache_reserve": {
+            "eligible": false
+          }
+        },
+        "enabled": true
+      }
+    ]
+  }
+}

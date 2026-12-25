@@ -77,3 +77,22 @@ test("a folder the build did not make is named and the others are still compress
 	assert.match(report, /4 of 4 files in 1 folders compressed/)
 	assert.equal(decoded(file("app-abc123.js")), contents["app-abc123.js"])
 })
+
+test("every folder the deploy compresses is in the Cloudflare rule that keeps a Cache Reserve zone asking for Brotli", () => {
+	const root = path.resolve(import.meta.dirname, "../..")
+	const deploy = fs.readFileSync(path.join(root, "deploy/deploy.php"), "utf8")
+	const command = deploy.match(/precompress-assets\.mjs '([\s\S]*?)timeout:/)?.[1] ?? ""
+	const folders = [...command.matchAll(/public\/([\w\/-]+)/g)].map((match) => match[1])
+	const rule = JSON.parse(fs.readFileSync(path.join(root, "devops/cloudflare/asset-brotli-rules.json"), "utf8"))
+		.http_request_cache_settings.rules[0]
+
+	assert.ok(folders.length >= 7, `folders found in deploy.php: ${folders.join(", ")}`)
+	for (const folder of folders) {
+		assert.ok(
+			rule.expression.includes(`starts_with(http.request.uri.path, "/${folder}/")`),
+			`/${folder}/ is compressed by the deploy but missing from devops/cloudflare/asset-brotli-rules.json`
+		)
+	}
+	assert.match(rule.expression, /extension in \{"js" "css" "svg"\}/)
+	assert.deepEqual(rule.action_parameters, { cache: true, cache_reserve: { eligible: false } })
+})
