@@ -66,7 +66,7 @@ class ShowShippingZoneSchema extends OrgAction
                         $this->canEdit ? [
                             'type'  => 'button',
                             'style' => 'create',
-                            'label' => 'Create shipping zone',
+                            'label' => __('Create shipping zone'),
                             'route' => [
                                 'name'       => $shippingZoneSchema->is_current ? "grp.org.shops.show.billables.shipping.current.show.shipping-zone.create" : "grp.org.shops.show.billables.shipping.discount.show.shipping-zone.create" ,
                                 'parameters' => array_values($request->route()->originalParameters())

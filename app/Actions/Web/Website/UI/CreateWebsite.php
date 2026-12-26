@@ -126,13 +126,13 @@ class CreateWebsite extends OrgAction
                                     'type'        => 'input',
                                     'label'       => __('Code'),
                                     'required'    => true,
-                                    'placeholder' => 'Enter code',
+                                    'placeholder' => __('Enter code'),
                                     'value'       => ''
                                 ],
                                 'name' => [
                                     'type'        => 'input',
                                     'label'       => __('Name'),
-                                    'placeholder' => 'Enter name',
+                                    'placeholder' => __('Enter name'),
                                     'required'    => true,
                                     'value'       => '',
                                 ],

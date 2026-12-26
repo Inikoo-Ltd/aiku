@@ -170,7 +170,7 @@ const onSubmitToFamily = () => {
             :disabled="compSelectedProductsId.length < 1"
             type="tertiary"
             icon="fas fa-plus"
-            label="Add to Family"
+            :label="ctrans('Add to Family')"
             v-tooltip="ctrans('Select at least one product')"
         />
     </template>
@@ -194,7 +194,7 @@ const onSubmitToFamily = () => {
                 <!-- Grid for Price & RRP -->
                 <div class="grid grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1">
-                        <label class="text-sm" for="price">Price</label>
+                        <label class="text-sm" for="price">{{ ctrans("Price") }}</label>
                         <InputNumber v-model="form.price" mode="currency" :currency="currency" :step="0.25" showButtons
                             button-layout="horizontal" inputClass="w-full text-xs">
                             <template #incrementbuttonicon>
@@ -221,12 +221,12 @@ const onSubmitToFamily = () => {
                 </div>
 
                 <div class="flex flex-col gap-1">
-                    <label class="text-sm" for="unit">Unit</label>
+                    <label class="text-sm" for="unit">{{ ctrans("Unit") }}</label>
                     <PureInput v-model="form.unit" />
                 </div>
 
                 <div class="flex justify-end gap-2 mt-4">
-                    <Button type="tertiary" label="Cancel" @click="isOpenModalEditProducts = false" />
+                    <Button type="tertiary" :label="ctrans('Cancel')" @click="isOpenModalEditProducts = false" />
                     <Button type="save" @click="onSaveEditBulkProduct" :loading="loadingSave"/>
                 </div>
             </form>
@@ -262,7 +262,7 @@ const onSubmitToFamily = () => {
         </div>
         <Button
             @click="() => onSubmitToFamily()"
-            label="Submit"
+            :label="ctrans('Submit')"
             :loading="loadingSave"
             full
         />

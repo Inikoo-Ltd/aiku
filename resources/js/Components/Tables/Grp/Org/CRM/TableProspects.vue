@@ -148,7 +148,7 @@ function prospectRoute(prospect: Prospect) {
                     :onCreate="(value : tag, event : any)=>onCreateTag(value,event,prospect)"
                     :key="prospect.id"
                     mode="tags"
-                    placeholder="Select the tag"
+                    :placeholder="ctrans('Select the tag')"
                     valueProp="name"
                     trackBy="name"
                     label="name"

@@ -952,14 +952,14 @@ const zoomOut = () => {
 			<button
 				class="search-btn"
 				:disabled="searchResultKeys.length === 0"
-				title="Previous result"
+				:title="ctrans('Previous result')"
 				@click="focusPreviousSearchResult">
 				↑
 			</button>
 			<button
 				class="search-btn"
 				:disabled="searchResultKeys.length === 0"
-				title="Next result"
+				:title="ctrans('Next result')"
 				@click="focusNextSearchResult">
 				↓
 			</button>
@@ -967,10 +967,10 @@ const zoomOut = () => {
 				class="search-btn search-find-btn"
 				:disabled="searchResultKeys.length === 0"
 				@click="runSearch">
-				Find
+				{{ ctrans("Find") }}
 			</button>
 			<button v-if="searchQuery" class="search-btn search-clear-btn" @click="clearSearch">
-				Clear
+				{{ ctrans("Clear") }}
 			</button>
 			<span class="search-count">
 				{{
@@ -982,7 +982,7 @@ const zoomOut = () => {
 		</div>
 
 		<div class="org-chart-controls">
-			<button class="control-btn" @click="zoomIn" title="Zoom In">
+			<button class="control-btn" @click="zoomIn" :title="ctrans('Zoom In')">
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
 					viewBox="0 0 24 24"
@@ -995,7 +995,7 @@ const zoomOut = () => {
 					<line x1="8" y1="11" x2="14" y2="11"></line>
 				</svg>
 			</button>
-			<button class="control-btn" @click="zoomOut" title="Zoom Out">
+			<button class="control-btn" @click="zoomOut" :title="ctrans('Zoom Out')">
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
 					viewBox="0 0 24 24"
@@ -1007,7 +1007,7 @@ const zoomOut = () => {
 					<line x1="8" y1="11" x2="14" y2="11"></line>
 				</svg>
 			</button>
-			<button class="control-btn" @click="resetView" title="Reset View">
+			<button class="control-btn" @click="resetView" :title="ctrans('Reset View')">
 				<svg
 					xmlns="http://www.w3.org/2000/svg"
 					viewBox="0 0 24 24"

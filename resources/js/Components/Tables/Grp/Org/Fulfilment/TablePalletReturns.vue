@@ -318,7 +318,7 @@ const locale = inject('locale', aikuLocaleStructure)
                     <Link
                         :href="pickingSessionRoute(palletReturn)"
                         class="primaryLink"
-                        v-tooltip="`Picking session: ${palletReturn.picking_session_slug}`"
+                        v-tooltip="ctrans('Picking session: :reference', { reference: palletReturn.picking_session_slug })"
                     >
                         <FontAwesomeIcon icon="fab fa-stack-overflow" class="text-yellow-500" fixed-width aria-hidden="true" />
                     </Link>

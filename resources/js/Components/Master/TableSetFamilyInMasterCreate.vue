@@ -28,7 +28,7 @@ const toggleCheckAll = (value: boolean) => {
     <div class="bg-white border rounded-md shadow-sm p-3">
         <div class="flex justify-between items-center mb-3">
             <h3 class="text-base font-semibold text-gray-800 flex items-center gap-2">
-                Shops ({{ modelValue.data.length }})
+                {{ ctrans("Shops") }} ({{ modelValue.data.length }})
             </h3>
         </div>
         
@@ -36,7 +36,7 @@ const toggleCheckAll = (value: boolean) => {
             <table class="w-full border-collapse text-xs">
                 <thead>
                     <tr class="bg-gray-50 text-left font-medium text-gray-600 border-b border-gray-200">
-                        <th class="px-2 py-1">Name</th>
+                        <th class="px-2 py-1">{{ ctrans("Name") }}</th>
                         <th class="px-2 py-1 text-center">
                             <div class="flex justify-center items-center gap-1">
                                 <input 

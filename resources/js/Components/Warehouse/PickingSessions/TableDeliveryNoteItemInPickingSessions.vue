@@ -925,7 +925,7 @@ onUnmounted(() => {
             </div>
 
             <div v-else>
-                <div class="text-xs text-gray-400 italic">No items</div>
+                <div class="text-xs text-gray-400 italic">{{ ctrans("No items") }}</div>
             </div>
 
         </template>

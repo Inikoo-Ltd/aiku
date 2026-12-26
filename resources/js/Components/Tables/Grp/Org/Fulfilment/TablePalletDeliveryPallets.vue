@@ -197,7 +197,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
                     label="label"
                     valueProp="value"
                     fieldName="type"
-                    placeholder="Enter customer type"
+                    :placeholder="ctrans('Enter customer type')"
                 />
             </div>
 		</template>
@@ -210,7 +210,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
                     :data="item"
                     @onSave="onSaved"
                     fieldName="customer_reference"
-					placeholder="Enter customer reference"
+					:placeholder="ctrans('Enter customer reference')"
                 />
 			</div>
 
@@ -232,7 +232,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
                     :data="item"
                     @onSave="onSaved"
                     fieldName="notes"
-                    placeholder="Enter pallet notes"
+                    :placeholder="ctrans('Enter pallet notes')"
                 />
 			</div>
 			<div v-else>{{ item["notes"] }}</div>
@@ -345,7 +345,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
                     @onSave="onSavedRental"
                     fieldType="select"
                     fieldName="rental_id"
-                    placeholder="Select rental"
+                    :placeholder="ctrans('Select rental')"
                     label="name"
                     value-prop="id"
                 />
@@ -363,7 +363,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
                     preserve-scroll
                     as="div"
                     @start="() => isLoading = 'delete' + pallet.id"
-                    v-tooltip="'Delete this pallet'"
+                    v-tooltip="ctrans('Delete this pallet')"
                 >
                     <Button icon="far fa-trash-alt" :loading="isLoading === 'delete' + pallet.id" type="negative" />
 				</Link>
@@ -372,7 +372,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
 
 			<!-- State: not received -->
 			<div v-else-if="pallet.state == 'not_received'">
-				<ButtonEditTable class="mx-2" type="secondary" label="Undo" :capitalize="false" :size="'xs'"
+				<ButtonEditTable class="mx-2" type="secondary" :label="ctrans('Undo')" :capitalize="false" :size="'xs'"
 					:key="pallet.index" routeName="undoNotReceivedRoute" :data="pallet"
 					@onSuccess="() => emits('renderTableKey')" />
 			</div>
@@ -381,7 +381,7 @@ const sendToServer = async (sendRoute: routeType, data : {}, replaceData?: boole
 			<!-- State: Received -->
 			<div v-else-if="(props.state == 'received' || props.state == 'booking_in' || props.state == 'not_received') && !pallet.location_id" class="flex">
 				<ButtonEditTable class="mx-2" :type="pallet.state == 'not_received' ? 'secondary' : 'negative'"
-					:icon="['fal', 'times']" tooltip="Set as not received" :size="'xs'" :key="pallet.index"
+					:icon="['fal', 'times']" :tooltip="ctrans('Set as not received')" :size="'xs'" :key="pallet.index"
 					routeName="notReceivedRoute" :data="pallet" @onSuccess="() => emits('renderTableKey')" />
 			</div>
 		</template>

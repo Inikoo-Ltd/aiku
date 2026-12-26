@@ -423,11 +423,11 @@ onMounted(async () => {
         <!-- Header -->
         <div class="px-3 py-2 border-b flex items-center justify-between">
             <span class="text-sm font-semibold text-gray-700">
-                Contacts
+                {{ ctrans("Contacts") }}
             </span>
 
             <button class="p-1.5 rounded hover:bg-gray-100 text-gray-500" @click="openGlobalChatSettings"
-                title="Chat settings" :aria-label="ctrans('Chat settings')">
+                :title="ctrans('Chat settings')" :aria-label="ctrans('Chat settings')">
                 <FontAwesomeIcon :icon="faCog" class="text-sm" fixed-width />
             </button>
         </div>

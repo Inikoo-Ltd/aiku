@@ -211,7 +211,7 @@ const status = computed(() => {
 
     <div class="space-y-6 p-6">
         <div class="space-y-2">
-            <TicketsCreatedInterval :options="intervals" :selected="dashboard.interval" storage-key="claims-dashboard-interval" label="Made" compact />
+            <TicketsCreatedInterval :options="intervals" :selected="dashboard.interval" storage-key="claims-dashboard-interval" :label="ctrans('Created')" compact />
             <p class="text-xs text-gray-500">{{ status.join(" · ") }}</p>
         </div>
 

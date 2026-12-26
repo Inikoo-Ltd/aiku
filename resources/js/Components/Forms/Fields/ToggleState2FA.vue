@@ -256,8 +256,8 @@ const copyTextToClipboard = () =>  {
 
         <!-- Section: 2 buttons (cancel & submit) -->
         <div class="grid grid-cols-2 gap-4 mt-8" tabindex="0">
-            <Button @click="() => (openModal = false, value.has_2fa = initialValue, resetSecret())" label="Cancel" type="negative" full :disabled="props.form.processing"/>
-            <Button @click="() => validateSave()" :loading="props.form.processing" label="Continue" full icon="fad fa-save" />
+            <Button @click="() => (openModal = false, value.has_2fa = initialValue, resetSecret())" :label="ctrans('Cancel')" type="negative" full :disabled="props.form.processing"/>
+            <Button @click="() => validateSave()" :loading="props.form.processing" :label="ctrans('Continue')" full icon="fad fa-save" />
         </div>
     </Modal>
 </template>

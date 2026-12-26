@@ -274,7 +274,7 @@ class ShowFamily extends OrgAction
                                     'department'   => $family->department->slug
                                 ]
                             ],
-                            'tooltip' => 'Department',
+                            'tooltip' => __('Department'),
                             'icon'    => ['fal', 'folder-tree']
                         ] : [],
                         ($family->subDepartment && $family->department) ? [

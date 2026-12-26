@@ -11,8 +11,7 @@ import "../css/grp-dark.css";
 import { createApp, h } from "vue";
 import { createInertiaApp, http, router, usePage } from "@inertiajs/vue3";
 import axios from "axios";
-import { i18nVue } from "laravel-vue-i18n";
-import { loadDateLocale } from "@/Composables/loadDateLocale";
+import { startTranslations } from "@/Composables/startTranslations";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import * as Sentry from "@sentry/vue";
@@ -41,6 +40,8 @@ import { prefetchInboxListOnVisit } from "@/Composables/inboxListPrefetch";
 import { startFreezeRecording } from "@/Composables/useInboxTimings";
 import { lazyPlainTextTooltips, startSharedTooltip } from "@/Composables/sharedTooltip";
 import { formatAppTitle } from "@/Composables/useAppTitle";
+
+const translationsReady = startTranslations();
 
 Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 skipUnchangedTooltips(vTooltip);
@@ -128,7 +129,7 @@ createInertiaApp(
       const pages = import.meta.glob("./Pages/Grp/**/*.vue");
       if (!pages) console.error(
         `File './Pages/Grp/${name}.vue' is not exist`);
-      const [page] = await Promise.all([pages[`./Pages/Grp/${name}.vue`](), nightStylesheetsOnTheirWay()]);
+      const [page] = await Promise.all([pages[`./Pages/Grp/${name}.vue`](), nightStylesheetsOnTheirWay(), translationsReady]);
       page.default.layout = page.default?.layout || Layout;
       return page;
     },
@@ -194,6 +195,7 @@ createInertiaApp(
       }
 
       app.use(plugin);
+      app.config.globalProperties.$t = ctrans;
       app.config.globalProperties.ctrans = ctrans;  // global function for <template> -- Custom translation
       
       app.use(createPinia()).
@@ -208,14 +210,6 @@ createInertiaApp(
             options: {
               darkModeSelector: ".dark"
             }
-          }
-        }).
-        use(i18nVue, {
-          resolve: async (lang) => {
-            loadDateLocale(lang);
-            const languages = import.meta.glob(
-              "../../lang/*.json");
-            return await languages[`../../lang/${lang}.json`]();
           }
         }).
         mount(el);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -36,7 +37,7 @@ const onChangeProperty = (index, data) => {
             <Disclosure v-slot="{ open }">
                 <DisclosureButton
                     class="flex w-full mb-1 justify-between bg-gray-100 px-4 py-2 text-left text-sm font-medium text-gray-900 hover:bg-gray-200 focus:outline-none focus-visible:ring focus-visible:ring-gray-500/75">
-                    <span>Block {{ index + 1 }}</span>
+                    <span>{{ ctrans("Block :number", { number: index + 1 }) }}</span>
                 </DisclosureButton>
                 <DisclosurePanel class="px-4 pb-2 pt-4 text-sm text-gray-500">
                    <TimelineProperty :modelValue="modelValue[index]"  @update:model-value="(data) => onChangeProperty(index, data)"/>

@@ -154,7 +154,7 @@ defineOptions({
 
                         <div
                             class="flex flex-wrap justify-between gap-x-10 text-sm font-medium text-gray-600 mt-1 mb-1">
-                            <div>Product code: {{ product.code }}</div>
+                            <div>{{ ctrans("Product code") }}: {{ product.code }}</div>
                             <div class="flex items-center gap-[1px]"></div>
                         </div>
 

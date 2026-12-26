@@ -279,13 +279,13 @@ class EditWebpage extends OrgAction
         if ($webpage->sub_type == WebpageSubTypeEnum::FAMILY) {
             $informationWarning = [
                 [
-                    'description' => "Structure @type 'ProductGroup' or @type 'Product' inside @graph will have no effect, as it will be overwritten by the system.",
+                    'description' => __("Structure @type 'ProductGroup' or @type 'Product' inside @graph will have no effect, as it will be overwritten by the system."),
                 ]
             ];
         } elseif ($webpage->sub_type == WebpageSubTypeEnum::PRODUCT) {
             $informationWarning = [
                 [
-                    'description' => "Structure @type 'Product' inside @graph will have no effect, as it will be overwritten by the system.",
+                    'description' => __("Structure @type 'Product' inside @graph will have no effect, as it will be overwritten by the system."),
                 ]
             ];
         }

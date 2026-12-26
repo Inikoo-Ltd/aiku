@@ -197,7 +197,7 @@ const onSaveNameForNewStoredItem = async () => {
 					:filterOptions="filterOptionsStoredItems"
 					:urlRoute="route(storedItemsRoute.index.name, storedItemsRoute.index.parameters)"
 					:value="form"
-					:placeholder="'Select or add item'"
+					:placeholder="ctrans('Select or add item')"
 					:required="true"
 					:trackBy="'reference'"
 					:label="'reference'"
@@ -253,10 +253,10 @@ const onSaveNameForNewStoredItem = async () => {
 					<template #singlelabel="{ value }">
 						<div v-if="!loadingAddStoredItem" class="flex justify-start w-full px-2 gap-3">
 							{{ value["reference"] }}
-							<Tag label="New" :theme="4" v-if="newStoredItem" >
+							<Tag :label="ctrans('New')" :theme="4" v-if="newStoredItem" >
 								<template #label>
-									<font-awesome-icon  :icon="faSparkles" v-tooltip="'New Stored Item'" class="text-xs  text-yellow-500" fixed-width/>
-									New
+									<font-awesome-icon  :icon="faSparkles" v-tooltip="ctrans('New Stored Item')" class="text-xs  text-yellow-500" fixed-width/>
+									{{ ctrans("New") }}
 								</template>
 							</Tag>
 						</div>
@@ -357,7 +357,7 @@ const onSaveNameForNewStoredItem = async () => {
 			<Button full type="tertiary" label="No" @click="()=>emits('closeModal')"></Button>
 		</div>
 		<div class="col-span-1">
-			<Button full @click="deleteStoredItems(true)" label="Yes" :loading="props.form.processing"></Button>
+			<Button full @click="deleteStoredItems(true)" :label="ctrans('Yes')" :loading="props.form.processing"></Button>
 		</div>
 	</div>
 

@@ -839,7 +839,7 @@ const locationRoute = (item: any) => {
                 </Tag>
             </div>
             <div v-else class="text-gray-400 text-xs italic">
-                No items
+                {{ ctrans("No items") }}
             </div>
         </template>
 
@@ -901,7 +901,7 @@ const locationRoute = (item: any) => {
                             v-tooltip="ctrans('Undo pick')"
                             class="flex items-center justify-center"
                         >
-                            <Button icon="fal fa-undo" label="Undo picking" type="tertiary" size="xs" :loading="isPickingLoading === item.id" class="py-0" />
+                            <Button icon="fal fa-undo" :label="ctrans('Undo picking')" type="tertiary" size="xs" :loading="isPickingLoading === item.id" class="py-0" />
                         </Link>
                     </div>
                     <div v-else-if="item.state === 'lost'" class="text-red-300 italic">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import Editor from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
 import { getStyles } from "@/Composables/styles"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -75,7 +76,7 @@ const getBackgroundStyle = (bg: any): Record<string, string> => {
 												Blueprint?.blueprint?.[1]?.key?.join('-')
 											)
 									"
-									>Put image here</span
+									>{{ ctrans("Put image here") }}</span
 								>
 								<hr class="flex-grow border-gray-300" />
 							</div>

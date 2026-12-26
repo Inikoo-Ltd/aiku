@@ -598,7 +598,7 @@ const createPolicy = (): void => {
 
             <template #cell(is_active)="{ item: policy }">
                 <Tag
-                    :label="policy.is_active ? 'Active' : 'Inactive'"
+                    :label="policy.is_active ? ctrans('Active') : ctrans('Inactive')"
                     :class="policy.is_active ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'"
                 />
             </template>

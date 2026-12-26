@@ -227,7 +227,7 @@ class ShowDispatchHub extends OrgAction
             'grand_total' => [
                 'value' => $total,
                 'icon'  => ['fal', 'fa-arrow-from-left'],
-                'tooltip' => 'Total'
+                'tooltip' => __('Total')
             ],
         ];
     }

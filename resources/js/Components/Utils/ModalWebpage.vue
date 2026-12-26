@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes } from "@fal"
@@ -77,7 +78,7 @@ const submitForm = () => {
             <form @submit.prevent="submitForm">
                 <!-- Name Input -->
                 <div class="mb-4 mt-4">
-                    <label class="block text-sm font-medium text-gray-700">Code</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ ctrans("Code") }}</label>
                     <input 
                         v-model="formData.name" 
                         type="text" 
@@ -88,7 +89,7 @@ const submitForm = () => {
 
                 <!-- Email Input -->
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700">Title</label>
+                    <label class="block text-sm font-medium text-gray-700">{{ ctrans("Title") }}</label>
                     <input 
                         v-model="formData.email" 
                         type="text"
@@ -104,10 +105,10 @@ const submitForm = () => {
         <!-- Modal Footer -->
         <div class="flex justify-end px-4 py-3 bg-gray-100 border-t">
             <button @click="closeModal" class="px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600">
-                Cancel
+                {{ ctrans("Cancel") }}
             </button>
             <button @click="submitForm" class="ml-2 px-4 py-2 bg-blue-500 text-white rounded-md hover:bg-blue-600">
-                Submit
+                {{ ctrans("Submit") }}
             </button>
         </div>
         

@@ -395,13 +395,13 @@ const getIntervalStateColor = (isPositive: boolean) => {
                         v-if="collection.products_status === 'discontinuing'"
                         :icon="faExclamationTriangle"
                         class="text-orange-500"
-                        v-tooltip="'Products are being discontinued'" fixed-width
+                        v-tooltip="ctrans('Products are being discontinued')" fixed-width
                     />
                     <FontAwesomeIcon
                         v-else-if="collection.products_status === 'discontinued'"
                         :icon="faExclamationTriangle"
                         class="text-red-600"
-                        v-tooltip="'Products are discontinued'" fixed-width
+                        v-tooltip="ctrans('Products are discontinued')" fixed-width
                     />
                 </template>
             </div>
@@ -549,7 +549,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     collection: item.id
                 }" preserve-scroll @start="() => isLoadingDetach.push('detach' + item.id)"
                       @finish="() => loRemove(isLoadingDetach, (xx) => xx == 'detach' + item.id)">
-                    <Button icon="fal fa-times" type="negative" size="xs" v-tooltip="'Delete collection'"
+                    <Button icon="fal fa-times" type="negative" size="xs" v-tooltip="ctrans('Delete collection')"
                             :loading="isLoadingDetach.includes('detach' + item.id)" />
                 </Link>
             </div>
@@ -559,15 +559,15 @@ const getIntervalStateColor = (isPositive: boolean) => {
     <Dialog v-model:visible="showOfflineModal" modal header="Setup Webpage Rerouting" :style="{ width: '500px' }"
             @hide="resetModalState" :contentStyle="{ overflowY: 'visible'}">
         <div class="text-gray-700 text-sm mb-4">
-            You're about to reroute this webpage.<br />
-            Please confirm where it should redirect to.
+            {{ ctrans("You're about to reroute this webpage.") }}<br />
+            {{ ctrans("Please confirm where it should redirect to.") }}
         </div>
 
 
         <SelectQuery
             :urlRoute="route(routes?.indexWebpage?.name, routes?.indexWebpage?.parameters)"
             :value="reroute"
-            :placeholder="'Select url'"
+            :placeholder="ctrans('Select url')"
             :required="true"
             :trackBy="'href'"
             :label="'href'"
@@ -579,8 +579,8 @@ const getIntervalStateColor = (isPositive: boolean) => {
         />
 
         <div class="flex justify-end mt-4 mb-2 gap-2">
-            <Button type="secondary" label="Cancel" @click="resetModalState" />
-            <Button type="save" label="Save" @click="SetOffline" />
+            <Button type="secondary" :label="ctrans('Cancel')" @click="resetModalState" />
+            <Button type="save" :label="ctrans('Save')" @click="SetOffline" />
         </div>
     </Dialog>
 

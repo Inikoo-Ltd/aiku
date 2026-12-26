@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { computed } from 'vue'
 import PureRadio from '@/Components/Pure/PureRadio.vue'
 import { BannerWorkshop } from '@/types/BannerWorkshop'
@@ -71,7 +72,7 @@ const bottomNavOptions = [
     <!-- colors -->
     <div class="ml-3 w-fit bg-gray-100 border border-gray-300 rounded px-2 py-2 space-y-2 mb-2">
       <div class="leading-none text-xs text-gray-500">
-        Colors
+        {{ ctrans("Colors") }}
       </div>
 
       <div class="flex gap-x-1">

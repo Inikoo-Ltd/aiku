@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { faBorderTop, faBorderLeft, faBorderBottom, faBorderRight, faBorderOuter } from "@fad";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import { faLink, faUnlink } from "@fal";
@@ -44,25 +45,25 @@ watch(
 </script>
 
 <template>
-    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">Width</div>
+    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">{{ ctrans("Width") }}</div>
     <PureInputNumber v-model="value.width" suffix="px"></PureInputNumber>
 
-    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">Height</div>
+    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">{{ ctrans("Height") }}</div>
     <PureInputNumber v-model="value.height" suffix="px"></PureInputNumber>
 
-    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">Top Position
+    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">{{ ctrans("Top Position") }}
     </div>
     <PureInputNumber v-model="value.position.top" suffix="px"></PureInputNumber>
 
-    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">Left Position
+    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">{{ ctrans("Left Position") }}
     </div>
     <PureInputNumber v-model="value.position.left" suffix="px"></PureInputNumber>
 
-    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">Right Position
+    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">{{ ctrans("Right Position") }}
     </div>
     <PureInputNumber v-model="value.position.right" suffix="px"></PureInputNumber>
 
-    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">Bottom Position
+    <div class="w-full my-2 text-start pb-1 font-semibold select-none text-sm border-b border-gray-300">{{ ctrans("Bottom Position") }}
     </div>
     <PureInputNumber v-model="value.position.bottom" suffix="px"></PureInputNumber>
 </template>

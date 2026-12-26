@@ -151,7 +151,7 @@ const updateSnapshot = () => {
   <PageHeading :data="pageHead">
     <template #other>
       <Button v-if="props.data.label" :label="'set live'" :icon="faAlbumCollection" @click="confirm1"></Button>
-      <Button type="edit" label="Set Label" @click="visible = true"></Button>
+      <Button type="edit" :label="ctrans('Set Label')" @click="visible = true"></Button>
     </template>
   </PageHeading>
   <div class="px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -164,7 +164,7 @@ const updateSnapshot = () => {
             <FontAwesomeIcon :icon="['fal', filterBlock ? 'user' : 'user-slash']" fixed-width />
             <InputSwitch v-model="filterBlock" :true-value="true" :false-value="false" />
             <span class="text-sm font-medium text-gray-800">
-              {{ filterBlock ? 'Logged In' : 'Logged Out' }}
+              {{ filterBlock ? ctrans('Logged In') : ctrans('Logged Out') }}
             </span>
           </div>
 
@@ -206,9 +206,9 @@ const updateSnapshot = () => {
 
 
   <Dialog v-model:visible="visible" modal header="Set up label" :style="{ width: '25rem' }">
-    <span class="text-surface-500 dark:text-surface-400 block mb-2">Label : </span>
-    <PureInput v-model="props.data.label" placeholder="Enter label" class="mb-4" />
-    <Button label="Save" full :type="'save'" @click="updateSnapshot" />
+    <span class="text-surface-500 dark:text-surface-400 block mb-2">{{ ctrans("Label") }} : </span>
+    <PureInput v-model="props.data.label" :placeholder="ctrans('Enter label')" class="mb-4" />
+    <Button :label="ctrans('Save')" full :type="'save'" @click="updateSnapshot" />
   </Dialog>
 </template>
 

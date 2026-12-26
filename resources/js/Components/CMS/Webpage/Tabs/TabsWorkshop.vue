@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { ref, computed, inject, watch } from "vue";
 import { ulid } from "ulid"
 import { faCube, faLink } from "@fal";
@@ -93,7 +94,7 @@ watch(
   </div>
 
   <div v-else>
-    No tabs found
+    {{ ctrans("No tabs found") }}
   </div>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { inject, computed, ref } from 'vue'
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay } from 'swiper/modules'
@@ -72,7 +73,7 @@ const layout: any = inject("layout", {})
             ...getStyles(modelValue.container?.properties, screenType)
         }">
             <div class="carousel-cta-content">
-                <button type="button" class="carousel-cta-nav carousel-cta-nav-prev" aria-label="Previous"
+                <button type="button" class="carousel-cta-nav carousel-cta-nav-prev" :aria-label="ctrans('Previous')"
                     :disabled="!isLooping && isBeginning" @click.stop="slidePrev">
                     <FontAwesomeIcon :icon="faChevronLeft" fixed-width />
                 </button>
@@ -150,7 +151,7 @@ const layout: any = inject("layout", {})
                     </SwiperSlide>
                 </Swiper>
 
-                <button type="button" class="carousel-cta-nav carousel-cta-nav-next" aria-label="Next"
+                <button type="button" class="carousel-cta-nav carousel-cta-nav-next" :aria-label="ctrans('Next')"
                     :disabled="!isLooping && isEnd" @click.stop="slideNext">
                     <FontAwesomeIcon :icon="faChevronRight" fixed-width />
                 </button>

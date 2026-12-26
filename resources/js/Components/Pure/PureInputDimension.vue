@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, watch } from "vue"
 import NumberInput from "primevue/inputnumber"
 import Dropdown from "primevue/dropdown"
@@ -117,7 +118,7 @@ const unitOptions = [
       :options="typeOptions"
       optionLabel="label"
       optionValue="value"
-      placeholder="Select Type"
+      :placeholder="ctrans('Select Type')"
     />
 
     <div class="flex flex-wrap items-center gap-3">
@@ -160,7 +161,7 @@ const unitOptions = [
         :options="unitOptions"
         optionLabel="label"
         optionValue="value"
-        placeholder="Units"
+        :placeholder="ctrans('Units')"
       />
     </div>
   </div>

@@ -57,7 +57,7 @@ const isModalAddress = ref(false)
                         <!-- Field: Contact name -->
                         <div v-if="data?.customer?.contact_name" class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Contact name')" class="flex-none">
-                                <span class="sr-only">Contact name</span>
+                                <span class="sr-only">{{ ctrans("Contact name") }}</span>
                                 <FontAwesomeIcon icon='fal fa-user' class='text-gray-400' fixed-width aria-hidden='true' />
                             </dt>
                             <dd class="text-gray-500">{{ data?.customer?.contact_name }}</dd>
@@ -66,7 +66,7 @@ const isModalAddress = ref(false)
                         <!-- Field: Contact name -->
                         <div v-if="data?.customer?.company_name" class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Company name')" class="flex-none">
-                                <span class="sr-only">Company name</span>
+                                <span class="sr-only">{{ ctrans("Company name") }}</span>
                                 <FontAwesomeIcon icon='fal fa-building' class='text-gray-400' fixed-width aria-hidden='true' />
                             </dt>
                             <dd class="text-gray-500">{{ data?.customer?.company_name }}</dd>
@@ -75,7 +75,7 @@ const isModalAddress = ref(false)
                         <!-- Field: Created at -->
                         <div v-if="data?.customer?.created_at" class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Created at')" class="flex-none">
-                                <span class="sr-only">Created at</span>
+                                <span class="sr-only">{{ ctrans("Created at") }}</span>
                                 <FontAwesomeIcon icon='fal fa-calendar-alt' class='text-gray-400' fixed-width aria-hidden='true' />
                             </dt>
                             <dd class="text-gray-500">
@@ -86,7 +86,7 @@ const isModalAddress = ref(false)
                         <!-- Field: Email -->
                         <div v-if="data?.customer?.email" class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Email')" class="flex-none">
-                                <span class="sr-only">Email</span>
+                                <span class="sr-only">{{ ctrans("Email") }}</span>
                                 <FontAwesomeIcon icon='fal fa-envelope' class='text-gray-400' fixed-width aria-hidden='true' />
                             </dt>
                             <dd class="text-gray-500">{{ data?.customer?.email }}</dd>
@@ -95,7 +95,7 @@ const isModalAddress = ref(false)
                         <!-- Field: Phone -->
                         <div v-if="data?.customer?.phone" class="flex items-center w-full flex-none gap-x-4 px-6">
                             <dt v-tooltip="ctrans('Phone')" class="flex-none">
-                                <span class="sr-only">Phone</span>
+                                <span class="sr-only">{{ ctrans("Phone") }}</span>
                                 <FontAwesomeIcon icon='fal fa-phone' class='text-gray-400' fixed-width aria-hidden='true' />
                             </dt>
                             <dd class="text-gray-500">{{ data?.customer?.phone }}</dd>
@@ -103,7 +103,7 @@ const isModalAddress = ref(false)
 
                         <!-- Field: Address -->
                         <div v-if="data?.customer?.address" class="relative flex items w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="'Address'" class="flex-none">
+                            <dt v-tooltip="ctrans('Address')" class="flex-none">
                                 <FontAwesomeIcon icon='fal fa-map-marker-alt' class='text-gray-400' fixed-width aria-hidden='true' />
                             </dt>
                             <dd class="w-full text-gray-500">

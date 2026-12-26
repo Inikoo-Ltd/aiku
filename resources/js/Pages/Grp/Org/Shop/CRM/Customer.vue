@@ -201,12 +201,12 @@ const layout = inject('layout')
     <PageHeading :data="pageHead">
         <template #other>
             <ModalCreateCustomerOffers v-if="currentTab === 'offers'" :shop_data="props.shop_data" :customer_id="props.shop_data.customer_id" />
-            <Button v-if="currentTab === 'attachments'" @click="() => isModalUploadOpen = true" label="Attach"
+            <Button v-if="currentTab === 'attachments'" @click="() => isModalUploadOpen = true" :label="ctrans('Attach')"
                 icon="upload" />
             <ModalCreateCustomerProductFromArtefact v-if="can_make_custom_product" :customer-id="shop_data.customer_id"
                 :currency-code="shop_data.currency_code" :artefacts="custom_product_artefacts"
                 :preselected-artefact-id="custom_product_artefact_id" />
-            <Button v-if="can_add_order" @click="isOrderModalOpen = true" label="Add Order" style="create"
+            <Button v-if="can_add_order" @click="isOrderModalOpen = true" :label="ctrans('Add Order')" style="create"
                 icon="plus" />
             <StaffTaskPanel v-if="staff_task" :model-type="staff_task.model_type" :model-id="staff_task.model_id" class="mr-2" />
         </template>

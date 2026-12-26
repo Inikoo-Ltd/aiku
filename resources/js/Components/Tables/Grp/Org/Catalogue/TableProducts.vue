@@ -862,7 +862,7 @@ const familyRoute = (item) => {
                             <FontAwesomeIcon :icon="faWarning" fixed-width/> {{ ctrans('Error fetching Trade Unit details') }}
                         </span>
                         <span class="mt-2">
-                            Unable to modify trade unit here. Please access it from the Product Edit page
+                            {{ ctrans("Unable to modify trade unit here. Please access it from the Product Edit page") }}
                         </span>
                     </div>
                     <div v-else>
@@ -1008,7 +1008,7 @@ const familyRoute = (item) => {
         </template>
 
         <template #cell(sold)="{ item }">
-            <div class="inline" v-tooltip="'Number if outers sold'">{{ item.sold }}</div>
+            <div class="inline" v-tooltip="ctrans('Number of outers sold')">{{ item.sold }}</div>
         </template>
 
         <template #cell(sales_grp_currency_external)="{ item: product }">

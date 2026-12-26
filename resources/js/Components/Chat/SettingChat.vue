@@ -152,13 +152,13 @@ onMounted(async () => {
             <div class="flex flex-col gap-1">
                 <label class="text-xs text-gray-500">{{ ctrans("Specialization") }}</label>
                 <Dropdown v-model="specializationValue" :options="specializations" optionLabel="label" optionValue="value"
-                    placeholder="Select specialization" class="w-full" @change="saveSettings" />
+                    :placeholder="ctrans('Select specialization')" class="w-full" @change="saveSettings" />
             </div>
 
             <div class="flex flex-col gap-1">
                 <label class="text-xs text-gray-500">{{ ctrans("Default Language") }}</label>
                 <Dropdown v-model="form.language_id" :options="languages" optionLabel="name" optionValue="id"
-                    placeholder="Select language" class="w-full" @change="saveSettings" />
+                    :placeholder="ctrans('Select language')" class="w-full" @change="saveSettings" />
             </div>
 
             <div class="flex flex-col gap-1">

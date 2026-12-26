@@ -166,7 +166,7 @@ const modalTitle = computed(() =>
 			<div class="flex justify-end gap-2">
 				<Button
 					type="secondary"
-					label="Edit"
+					:label="ctrans('Edit')"
 					icon="fal fa-pencil"
 					size="xs"
 					v-tooltip="ctrans('Edit leave type')"
@@ -186,7 +186,7 @@ const modalTitle = computed(() =>
 					<template #default="{ changeModel }">
 						<Button
 							type="negative"
-							label="Delete"
+							:label="ctrans('Delete')"
 							:icon="faTrash"
 							size="xs"
 							v-tooltip="ctrans('Delete leave type')"

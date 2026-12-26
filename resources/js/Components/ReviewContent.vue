@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { computed } from "vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
 import { faImage, faCheck, faTimesCircle } from "@fas";
@@ -37,10 +38,10 @@ const statusIcon = (filled: boolean) => (filled ? faCheck : faTimesCircle);
     <!-- Status Row -->
     <div class="flex items-center gap-3 p-2 rounded-lg bg-gray-50">
       <div class="flex-1 text-sm font-semibold text-gray-800 cursor-help">
-        Content Status
+        {{ ctrans("Content Status") }}
         <FontAwesomeIcon
           :icon="faInfoCircle"
-          v-tooltip="'Filling all fields will improve page quality & SEO'" fixed-width
+          v-tooltip="ctrans('Filling all fields will improve page quality & SEO')" fixed-width
         />
         :
       </div>
@@ -51,7 +52,7 @@ const statusIcon = (filled: boolean) => (filled ? faCheck : faTimesCircle);
             'flex items-center justify-center w-7 h-7 rounded-full',
             dotClass(status.name),
           ]"
-          v-tooltip="'Review name'"
+          v-tooltip="ctrans('Review name')"
         >
           <FontAwesomeIcon
             :icon="statusIcon(status.name)" fixed-width
@@ -64,7 +65,7 @@ const statusIcon = (filled: boolean) => (filled ? faCheck : faTimesCircle);
             'flex items-center justify-center w-7 h-7 rounded-full',
             dotClass(status.title),
           ]"
-          v-tooltip="'Review description title'"
+          v-tooltip="ctrans('Review description title')"
         >
           <FontAwesomeIcon
             :icon="statusIcon(status.title)" fixed-width
@@ -77,7 +78,7 @@ const statusIcon = (filled: boolean) => (filled ? faCheck : faTimesCircle);
             'flex items-center justify-center w-7 h-7 rounded-full',
             dotClass(status.description),
           ]"
-          v-tooltip="'Review description'"
+          v-tooltip="ctrans('Review description')"
         >
           <FontAwesomeIcon
             :icon="statusIcon(status.description)" fixed-width
@@ -90,7 +91,7 @@ const statusIcon = (filled: boolean) => (filled ? faCheck : faTimesCircle);
             'flex items-center justify-center w-7 h-7 rounded-full',
             dotClass(status.extra),
           ]"
-          v-tooltip="'Review description extra'"
+          v-tooltip="ctrans('Review description extra')"
         >
           <FontAwesomeIcon
             :icon="statusIcon(status.extra)" fixed-width

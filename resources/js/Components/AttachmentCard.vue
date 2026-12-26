@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import {
@@ -55,7 +56,7 @@ const getIcon = (type?: string) => {
     <div class="bg-white  shadow-sm border border-gray-200 overflow-hidden">
       <div class="flex items-center gap-2 px-4 py-3 border-b border-gray-100 bg-gray-50">
         <FontAwesomeIcon :icon="faLock" class="text-red-500 text-base" fixed-width />
-        <h3 class="text-sm font-semibold text-gray-700 uppercase">Private Attachments</h3>
+        <h3 class="text-sm font-semibold text-gray-700 uppercase">{{ ctrans("Private Attachments") }}</h3>
       </div>
 
       <ul v-if="props.private.filter(i => i.attachment).length" class="divide-y divide-gray-100">
@@ -87,12 +88,12 @@ const getIcon = (type?: string) => {
                 {{ item.attachment.name }}
               </a>
             </template>
-            <span v-else class="text-xs italic text-gray-400">Not Uploaded</span>
+            <span v-else class="text-xs italic text-gray-400">{{ ctrans("Not Uploaded") }}</span>
           </div>
         </li>
       </ul>
 
-      <p v-else class="text-xs text-gray-400 italic px-4 py-3">No private attachments available</p>
+      <p v-else class="text-xs text-gray-400 italic px-4 py-3">{{ ctrans("No private attachments available") }}</p>
     </div>
   </div>
 </template>

@@ -160,11 +160,11 @@ class GetChatActivity
                 break;
 
             case ChatEventTypeEnum::SPAM:
-                $formatted['details'] = ['description' => 'Chat session was marked as spam'];
+                $formatted['details'] = ['description' => __('Chat session was marked as spam')];
                 break;
 
             case ChatEventTypeEnum::NOT_SPAM:
-                $formatted['details'] = ['description' => 'Chat session was removed from spam'];
+                $formatted['details'] = ['description' => __('Chat session was removed from spam')];
                 break;
 
             case ChatEventTypeEnum::PHONE_CALL:
@@ -173,7 +173,16 @@ class GetChatActivity
         }
 
         if ($this->isEmail($chatSession) && isset($formatted['details']['description'])) {
-            $formatted['details']['description'] = str_replace('Chat session', 'Email conversation', $formatted['details']['description']);
+            $formatted['details']['description'] = match ($event->event_type) {
+                ChatEventTypeEnum::OPEN              => __('Email conversation was created'),
+                ChatEventTypeEnum::CLOSE             => __('Email conversation was closed'),
+                ChatEventTypeEnum::REOPEN            => __('Email conversation was reopened'),
+                ChatEventTypeEnum::SPAM              => __('Email conversation was marked as spam'),
+                ChatEventTypeEnum::NOT_SPAM          => __('Email conversation was removed from spam'),
+                ChatEventTypeEnum::TRANSFER_TO_AGENT => __('Email conversation was transferred'),
+                ChatEventTypeEnum::PRIORITY          => __('Email conversation priority was updated to :priority', ['priority' => $formatted['details']['priority']]),
+                default                              => $formatted['details']['description'],
+            };
         }
 
         return $formatted;
@@ -189,7 +198,7 @@ class GetChatActivity
         $payload = $event->payload ?? [];
 
         return [
-            'description'      => 'Phone call with '.(Arr::get($payload, 'contact_name') ?: 'this contact'),
+            'description'      => __('Phone call with :name', ['name' => Arr::get($payload, 'contact_name') ?: __('this contact')]),
             'notes'            => Arr::get($payload, 'notes'),
             'duration_seconds' => Arr::get($payload, 'duration_seconds'),
             'agent_name'       => Arr::get($payload, 'agent_name'),
@@ -199,7 +208,7 @@ class GetChatActivity
     private function formatReopenEvent($event): array
     {
         return [
-            'description' => 'Chat session was reopened',
+            'description' => __('Chat session was reopened'),
         ];
     }
 
@@ -208,7 +217,7 @@ class GetChatActivity
         $payload = $event->payload ?? [];
 
         return [
-            'description'   => 'Ticket '.Arr::get($payload, 'key', '').' created',
+            'description'   => __('Ticket :reference created', ['reference' => Arr::get($payload, 'key', '')]),
             'ticket_key'    => Arr::get($payload, 'key'),
             'ticket_url'    => Arr::get($payload, 'url'),
             'summary'       => Arr::get($payload, 'summary'),
@@ -222,7 +231,7 @@ class GetChatActivity
         $payload = $event->payload ?? [];
 
         return [
-            'description' => 'Guest profile was submitted ',
+            'description' => __('Guest profile was submitted'),
             'name' => $payload['name'] ?? 'Unknown Name',
             'email' => $payload['email'] ?? 'Unknown Email',
             'phone' => $payload['phone'] ?? 'Unknown Phone',
@@ -235,7 +244,7 @@ class GetChatActivity
         $payload = $event->payload ?? [];
 
         return [
-            'description' => 'Chat session was created',
+            'description' => __('Chat session was created'),
             'is_guest' => $payload['is_guest'] ?? false,
             'ip_address' => $payload['ip_address'] ?? 'Unknown IP',
             'guest_identifier' => $chatSession->guest_identifier ?? 'Guest',
@@ -249,7 +258,7 @@ class GetChatActivity
         $priority = $values['priority'] ?? 'unknown';
 
         return [
-            'description' => 'Chat session priority was updated to ' . $priority,
+            'description' => __('Chat session priority was updated to :priority', ['priority' => $priority]),
             'priority' => $priority,
             'priority_previous' => $payload['priority_previous'] ?? '',
             'priority_current' => $payload['priority_current'] ?? '',
@@ -261,7 +270,7 @@ class GetChatActivity
     private function formatCloseEvent(): array
     {
         return [
-            'description' => 'Chat session was closed',
+            'description' => __('Chat session was closed'),
         ];
     }
 
@@ -283,7 +292,7 @@ class GetChatActivity
             ?? 'Agent';
 
         return [
-            'description' => 'Chat session was transferred',
+            'description' => __('Chat session was transferred'),
             'from_agent_name' => $getName($payload['from_agent_id'] ?? null),
             'to_agent_name' => $getName($payload['to_agent_id'] ?? null),
         ];

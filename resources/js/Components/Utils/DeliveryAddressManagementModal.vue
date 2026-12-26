@@ -217,7 +217,7 @@ const onDeleteAddress = (addressID: number) => {
 
       <div class="flex gap-x-2 h-fit">
         <Button v-if="isCreateNewAddress || isEditAddress" type="cancel" @click="() => (selectedAddress = {country_id: null}, isCreateNewAddress = false, isEditAddress = false)"></Button>
-        <Button v-else label="New address" type="create" @click="() => (selectedAddress = {country_id: null}, isCreateNewAddress = true)"></Button>
+        <Button v-else :label="ctrans('New address')" type="create" @click="() => (selectedAddress = {country_id: null}, isCreateNewAddress = true)"></Button>
       </div>
     </div>
 
@@ -233,7 +233,7 @@ const onDeleteAddress = (addressID: number) => {
           <div class="mt-6 flex justify-center gap-x-2">
             <Button
               @click="() => onSubmitNewAddress(selectedAddress)"
-              label="Create new and select"
+              :label="ctrans('Create new and select')"
               :loading="isSubmitAddressLoading"
               full
               :disabled="!selectedAddress?.country_id"
@@ -315,7 +315,7 @@ const onDeleteAddress = (addressID: number) => {
               >
                 <div class="flex gap-x-1 items-center relative">
                   <div class="font-semibold text-sm whitespace-nowrap">
-                    <FontAwesomeIcon icon="fal fa-house" class="" v-tooltip="'Contact Address'" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-house" class="" v-tooltip="ctrans('Contact Address')" fixed-width aria-hidden="true" />
                   </div>
 
                   <div class="relative">
@@ -383,7 +383,7 @@ const onDeleteAddress = (addressID: number) => {
                           size="xxs"
                           type="tertiary"
                           :loading="isSelectAddressLoading == address.id"
-                          v-tooltip="'Apply to this section only'"
+                          v-tooltip="ctrans('Apply to this section only')"
                         />
                       </Transition>
                     </div>

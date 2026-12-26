@@ -40,7 +40,7 @@ class GetOrgStockBarcodes
         return [
             [
                 'level'      => 'unit',
-                'label'      => 'Unit EAN13',
+                'label'      => __('Unit EAN13'),
                 'number'     => $orgStock->unit_barcode,
                 'quantity'   => 1,
                 'weight'     => $tradeUnit?->marketing_weight,
@@ -62,7 +62,7 @@ class GetOrgStockBarcodes
             ],
             [
                 'level'      => 'carton',
-                'label'      => 'Carton (supplier outer box, same in every organisation)',
+                'label'      => __('Carton (supplier outer box, same in every organisation)'),
                 'number'     => $orgStock->stock?->carton_barcode,
                 'quantity'   => $unitsPerCarton,
                 'weight'     => null,

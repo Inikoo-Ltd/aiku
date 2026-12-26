@@ -436,7 +436,7 @@ const markAsValid = () => {
                     hideCancel
                 >
                     <template #default="{ isOpenModal, changeModel }">
-                        <Button :style="'secondary'" :icon="faCheck" :loading="isLoadingMarkValid" :label="'Mark as Valid'" @click="() => changeModel()" />
+                        <Button :style="'secondary'" :icon="faCheck" :loading="isLoadingMarkValid" :label="ctrans('Mark as Valid')" @click="() => changeModel()" />
                     </template>
                     <template #btn-yes="{ closeModal }">
                         <Button

@@ -785,10 +785,10 @@ const isModalProductForSale = ref(false)
         </div>
 		<div class="grid grid-cols-3 mt-3 text-sm font-bold">
 			<div class="text-left">
-				Shop
+				{{ ctrans("Shop") }}
 			</div>
 			<div class="text-left">
-				Code
+				{{ ctrans("Code") }}
 			</div>
 			<div class="text-right">
 			</div>

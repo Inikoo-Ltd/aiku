@@ -1,5 +1,6 @@
 <script setup lang='ts'>
 
+import { ctrans } from "@/Composables/useTrans";
 import { faDollarSign } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { inject, computed, unref } from 'vue'
@@ -137,7 +138,7 @@ const severity = computed(() => {
 
                     <span>
                         <FontAwesomeIcon icon="fal fa-candle-holder" class="" fixed-width aria-hidden="true" />
-                        Gold Reward Amnesty
+                        {{ ctrans("Gold Reward Amnesty") }}
                     </span>
                     <div class="flex items-center gap-2">
                         <span>
@@ -152,16 +153,16 @@ const severity = computed(() => {
                     </div>
 
                     <span>
-                        <b>Duration:</b>
+                        <b>{{ ctrans("Duration") }}:</b>
                         {{ durationDays }} days
                     </span>
 
                     <span v-if="campaignStatus !== 'expired'" class="font-medium">
-                        Ends in {{ remainingDays }} days
+                        {{ ctrans("Ends in :count days", { count: remainingDays }) }}
                     </span>
 
                     <span v-else class="text-yellow-400">
-                        Campaign expired
+                        {{ ctrans("Campaign expired") }}
                     </span>
 
                 </div>
@@ -170,9 +171,9 @@ const severity = computed(() => {
                 <div class="flex gap-2 ml-auto">
 
 
-                    <ButtonWithLink type="yellow" label="Show" size="md" :bindToLink="{ preserveScroll: true }"
+                    <ButtonWithLink type="yellow" :label="ctrans('Show')" size="md" :bindToLink="{ preserveScroll: true }"
                         :routeTarget="data.show_amnesty_route" />
-                    <ButtonWithLink type="yellow" label="Edit" size="md" :bindToLink="{ preserveScroll: true }"
+                    <ButtonWithLink type="yellow" :label="ctrans('Edit')" size="md" :bindToLink="{ preserveScroll: true }"
                         :routeTarget="data.edit_amnesty_route" />
 
                 </div>

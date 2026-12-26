@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, inject } from "vue"
 import axios from "axios"
 import Button from "@/Components/Elements/Buttons/Button.vue";
@@ -89,7 +90,7 @@ const submit = async () => {
 			<Button
 				:loading="loading"
 				@click="submit"
-				:label="'Submit'"
+				:label="ctrans('Submit')"
 				:full="true"
 				>
 			</Button

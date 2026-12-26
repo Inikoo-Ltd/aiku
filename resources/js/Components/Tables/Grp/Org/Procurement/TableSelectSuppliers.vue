@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { router } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
@@ -37,7 +38,7 @@ function onAdd(supplier: Supplier) {
             <AddressLocation :data="supplier['location']" />
         </template>
         <template #cell(add)="{ item: supplier }">
-            <Button style="secondary" label="Add" @click="onAdd(supplier)" />
+            <Button style="secondary" :label="ctrans('Add')" @click="onAdd(supplier)" />
         </template>
     </Table>
 </template>

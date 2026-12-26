@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { ctrans } from "@/Composables/useTrans"
 import ToggleSwitch from "primevue/toggleswitch"
 import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
@@ -32,7 +33,7 @@ const props = defineProps<{
           {{ option.type.label }}
         </span>
         <ToggleSwitch v-model="form[fieldName][option.type.key_value]" :true-value="true" :false-value="false"
-          aria-label="Toggle Option">
+          :aria-label="ctrans('Toggle Option')">
           <template #handle="{ checked }">
             <FontAwesomeIcon :icon="checked ? faCheck : faTimes" :class="checked ? 'text-green-500' : 'text-red-500'" class="h-3 w-3" fixed-width/>
           </template>
@@ -47,7 +48,7 @@ const props = defineProps<{
             {{ option.format.label }}
           </label>
           <InputText v-model="form[fieldName][option.format.key_value]" :id="`${fieldName}-format-${index}`"
-            input-class="w-full" placeholder="Enter format" />
+            input-class="w-full" :placeholder="ctrans('Enter format')" />
         </div>
 
         <!-- Sequence -->
@@ -56,7 +57,7 @@ const props = defineProps<{
             {{ option.sequence.label }}
           </label>
           <InputNumber v-model="form[fieldName][option.sequence.key_value]" :id="`${fieldName}-sequence-${index}`"
-            input-class="w-full" :min="0" placeholder="Enter sequence" showButtons />
+            input-class="w-full" :min="0" :placeholder="ctrans('Enter sequence')" showButtons />
         </div>
       </div>
     </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import { ref } from "vue";
@@ -61,7 +62,7 @@ const removeImage = (index: number) => {
               class="flex w-full items-center justify-between bg-gray-100 px-4 py-2 text-left text-sm font-medium text-gray-900 hover:bg-gray-200 focus:outline-none focus-visible:ring focus-visible:ring-gray-500/75"
             >
               <span class="drag-handle cursor-move text-gray-500">☰</span>
-              <span>Image {{ index + 1 }}</span>
+              <span>{{ ctrans("Image") }} {{ index + 1 }}</span>
               <FontAwesomeIcon
                 :icon="faTrash"
                 class="text-red-500 hover:text-red-700"
@@ -83,7 +84,7 @@ const removeImage = (index: number) => {
     <div class="my-2">
       <Button
         type="dashed"
-        label="Add image"
+        :label="ctrans('Add image')"
         :icon="faPlus"
         full
         @click="addImage"

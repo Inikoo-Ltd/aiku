@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { RadioGroup, RadioGroupLabel, RadioGroupOption, RadioGroupDescription } from '@headlessui/vue'
 import { get } from 'lodash-es'
 import { computed } from 'vue'
@@ -37,7 +38,7 @@ const gridClass = computed(() => {
             <!-- Mode: Compact -->
             <div v-if="fieldData.mode === 'compact'" :class="get(form, ['errors', fieldName]) ? 'errorShake' : ''">
                 <RadioGroup v-model="form[fieldName]">
-                    <RadioGroupLabel class="sr-only">Choose the radio</RadioGroupLabel>
+                    <RadioGroupLabel class="sr-only">{{ ctrans("Choose an option") }}</RadioGroupLabel>
                     <div :class="['grid gap-1', gridClass]">
                         <RadioGroupOption as="template" v-for="option in fieldData.options" :key="option.value"
                             :value="fieldData.valueProp === 'object' || !fieldData.valueProp ? option : option[fieldData.valueProp]"
@@ -57,7 +58,7 @@ const gridClass = computed(() => {
             <!-- Mode: Card -->
             <div v-else-if="fieldData.mode === 'card'">
                 <RadioGroup v-model="form[fieldName]" :disabled="fieldData.readonly">
-                    <RadioGroupLabel class="sr-only">Select the radio</RadioGroupLabel>
+                    <RadioGroupLabel class="sr-only">{{ ctrans("Choose an option") }}</RadioGroupLabel>
                     <div :class="['grid gap-1', gridClass]">
                         <template v-for="option in fieldData.options" :key="option.value">
                         <p v-if="option.heading" class="col-span-full mt-2 text-xs text-gray-500">{{ option.heading }}</p>

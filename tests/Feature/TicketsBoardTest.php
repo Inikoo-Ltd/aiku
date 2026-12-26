@@ -25,6 +25,7 @@ use App\Enums\Helpers\Ticket\TicketStatusEnum;
 use App\Enums\Helpers\Ticket\TicketTypeEnum;
 use App\Actions\SysAdmin\Guest\StoreGuest;
 use App\Models\SysAdmin\User;
+use App\Models\Helpers\Language;
 use App\Models\Helpers\Media;
 use App\Models\Helpers\Ticket;
 use App\Models\SysAdmin\Guest;
@@ -142,6 +143,20 @@ test('tickets dashboard counts created, done, status and assignees', function ()
     get(route('grp.tickets.reports', ['created' => 'lm']))->assertInertia(
         fn (AssertableInertia $page) => $page->component('Tickets/TicketsReports')->where('stats.interval', 'lm')->where('stats.timezone', $this->user->timezone_name)->has('stats.daily', now()->subMonth()->daysInMonth)
     );
+});
+
+test('the tickets reports send their labels in the language of the viewer', function () {
+    $languageId = $this->user->language_id;
+    $this->user->update(['language_id' => Language::where('code', 'es')->value('id')]);
+
+    get(route('grp.tickets.reports'))->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->where('labels.report_tabs.0', ['key' => 'overview', 'label' => trans('Overview', locale: 'es')])
+            ->where('labels.engineer_columns.0', ['key' => 'short_name', 'label' => trans('Engineer', locale: 'es')])
+            ->whereNot('labels.report_tabs.0.label', 'Overview')
+    );
+
+    $this->user->update(['language_id' => $languageId]);
 });
 
 test('tickets dashboard counts created, started and resolved tickets by the quarter hour of the day in the viewer timezone', function () {

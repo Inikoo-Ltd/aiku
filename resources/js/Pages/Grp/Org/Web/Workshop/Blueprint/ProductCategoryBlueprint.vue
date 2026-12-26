@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import SetVisibleList from "@/Components/DepartmentAndFamily/SetVisibleList.vue"
 import EditPreviewBluprintData from "@/Components/DepartmentAndFamily/EditPreviewBluprintData.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -114,13 +115,13 @@ const confirmFollowMaster = (item) => {
                     class="mb-4"
                 />
 
-                <EditPreviewBluprintData :title="productCategory.data.type !== 'family' ? 'Department' : 'Family'"
+                <EditPreviewBluprintData :title="productCategory.data.type !== 'family' ? ctrans('Department') : ctrans('Family')"
                                          :data="productCategory.data" :update_route="updateRoute" :web_block_types="web_block_types"
                                          :upload_image_route="upload_image_route" :disabled="productCategory.data.follow_master" />
             </div>
 
             <SetVisibleList
-                :title="productCategory.data.type != 'family' ? 'Family List' : 'Products List'"
+                :title="productCategory.data.type != 'family' ? ctrans('Family List') : ctrans('Products List')"
                 :list_data="families.data"
                 :update-route="updateRoute"
                 :disabled="productCategory.data.follow_master"

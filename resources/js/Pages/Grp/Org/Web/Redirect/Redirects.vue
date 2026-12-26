@@ -225,7 +225,7 @@ const submitForm = () => {
 
                     <!-- Action Buttons -->
                     <div class="flex justify-end space-x-2">
-                        <Button label="Cancel" @click="() => openModal = false" type="white" />
+                        <Button :label="ctrans('Cancel')" @click="() => openModal = false" type="white" />
                         <Button type="save" :label="ctrans('Create Redirect')" full :disabled="form.processing"  @click="() => submitForm()" />
                     </div>
                 </form>

@@ -123,7 +123,7 @@ const cleanCanonicalPath = (url) => {
 
       <!-- TYPE -->
       <div class="space-y-3">
-        <div class="text-sm font-semibold text-gray-700">Link Type</div>
+        <div class="text-sm font-semibold text-gray-700">{{ ctrans("Link Type") }}</div>
 
         <div class="grid grid-cols-2 gap-3">
           <label v-for="option in typeOptions" :key="option.value" class="group flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition
@@ -147,7 +147,7 @@ const cleanCanonicalPath = (url) => {
 
       <!-- TARGET -->
       <div class="space-y-3">
-        <div class="text-sm font-semibold text-gray-700">Open Link In</div>
+        <div class="text-sm font-semibold text-gray-700">{{ ctrans("Open Link In") }}</div>
 
         <div class="grid grid-cols-2 gap-3">
           <label v-for="option in targetOptions" :key="option.value" class="group flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition
@@ -171,7 +171,7 @@ const cleanCanonicalPath = (url) => {
 
       <!-- LINK -->
       <div class="space-y-2">
-        <div class="text-sm font-medium text-gray-700">Link</div>
+        <div class="text-sm font-medium text-gray-700">{{ ctrans("Link") }}</div>
 
         <!-- Internal -->
         <div v-if="form.type === 'internal' && internalLinkRoute">
@@ -219,14 +219,14 @@ const cleanCanonicalPath = (url) => {
           <!-- SEO -->
           <div class="space-y-2">
             <div class="text-sm font-medium text-gray-700">
-              SEO (rel attribute)
+              {{ ctrans("SEO (rel attribute)") }}
             </div>
 
             <PureMultiselect v-model="form.rel" :options="relOptions" label="label" valueProp="value" mode="single"
-              placeholder="Default (no rel)" clearable />
+              :placeholder="ctrans('Default (no rel)')" clearable />
 
             <p class="text-xs text-gray-500">
-              Leave empty for default behavior.
+              {{ ctrans("Leave empty for default behavior.") }}
             </p>
           </div>
 
@@ -238,8 +238,8 @@ const cleanCanonicalPath = (url) => {
     <!-- ACTIONS -->
     <template #footer>
       <div class="flex justify-end gap-3 pt-4 border-t w-full">
-        <Button type="white" label="Cancel" @click="closeDialog" />
-        <Button type="black" label="Apply" @click="update" />
+        <Button type="white" :label="ctrans('Cancel')" @click="closeDialog" />
+        <Button type="black" :label="ctrans('Apply')" @click="update" />
       </div>
     </template>
   </Dialog>

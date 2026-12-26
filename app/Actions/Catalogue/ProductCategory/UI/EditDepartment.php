@@ -66,7 +66,7 @@ class EditDepartment extends OrgAction
             $warning = [
                 'warning' => [
                     'type'  => 'warning',
-                    'title' => 'Warning',
+                    'title' => __('Warning'),
                     'text'  => __('This shop has enabled the Department force follow master setting. Updates made on master will overwrite local changes'),
                     'icon'  => ['fas', 'fa-exclamation-triangle'],
                 ]

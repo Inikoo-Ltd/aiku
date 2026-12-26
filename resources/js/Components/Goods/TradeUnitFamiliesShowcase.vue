@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { faAlbumCollection } from "@fal";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import ProductCategoryCard from "@/Components/ProductCategoryCard.vue";
@@ -22,7 +23,7 @@ const props = withDefaults(defineProps<{
 		<span class="text-xl font-semibold text-gray-800 whitespace-pre-wrap">
 			<span class="flex align-middle">
 				{{ data.tradeUnitFamily?.name }} 
-                <span v-if="data.brand?.name" v-tooltip="'Click to go to Brand'"
+                <span v-if="data.brand?.name" v-tooltip="ctrans('Click to go to Brand')"
                     class="border border-gray-400 bg-gray-200 rounded-md px-2 py-1 font-light text-sm cursor-pointer hover:opacity-[80%] transition ease-in-out whitespace-nowrap">
                     {{ data.brand?.name }}
                 </span>

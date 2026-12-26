@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { routeType } from '@/types/route';
 import { faImage, faEye, faEyeSlash, faExclamationTriangle } from '@far';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
@@ -36,7 +37,7 @@ const confirmHideAndShow = (event: MouseEvent, item: { id: number; name: string;
             outlined: true,
         },
         acceptProps: {
-            label: item.show ? 'Yes, hide it' : 'Yes, show it',
+            label: item.show ? ctrans('Yes, hide it') : ctrans('Yes, show it'),
             severity: 'danger',
         },
         accept: () => SaveShowAndHide(item),
@@ -97,7 +98,7 @@ const SaveShowAndHide = (item) => {
                         </div>
                     </div>
 
-                    <div v-if="!disabled" class="text-gray-500 hover:text-primary cursor-pointer transition" title="Toggle visibility"
+                    <div v-if="!disabled" class="text-gray-500 hover:text-primary cursor-pointer transition" :title="ctrans('Toggle visibility')"
                         v-tooltip="'visibility'" @click="(e) => disabled ? null : confirmHideAndShow(e, item)">
                         <FontAwesomeIcon :icon="item.show_in_website ? faEye : faEyeSlash" fixed-width />
                     </div>

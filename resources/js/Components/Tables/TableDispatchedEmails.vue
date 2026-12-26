@@ -230,11 +230,11 @@ const locale = inject("locale", aikuLocaleStructure);
        <!-- Email Preview Modal -->
     <Modal :isOpen="showEmailPreview" @onClose="showEmailPreview = false" width="w-auto max-w-4xl px-4">
       <div class="p-4">
-        <h3 class="text-lg font-medium text-gray-900 mb-4">Email Preview</h3>
+        <h3 class="text-lg font-medium text-gray-900 mb-4">{{ ctrans("Email Preview") }}</h3>
         <div v-if="selectedEmail" class="space-y-4">
           <div>
             <p class="text-sm text-gray-500">To: {{ selectedEmail?.email_address }}</p>
-            <p class="text-sm text-gray-500">Sent: {{ formatDate(selectedEmail?.sent_at) }}</p>
+            <p class="text-sm text-gray-500">{{ ctrans("Sent") }}: {{ formatDate(selectedEmail?.sent_at) }}</p>
           </div>
           <div class="border-t border-gray-200 pt-4">
             <div class="bg-gray-50 p-4 rounded authored" v-html="selectedEmail?.body_preview"></div>

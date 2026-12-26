@@ -203,7 +203,7 @@ const changeValue = (async () => {
             :class="controlClass"
             :disabled="isDisabled"
             rows="3"
-            placeholder="Translation..."
+            :placeholder="ctrans('Translation...')"
             class="w-full pr-16 text-sm bg-gray-50 border border-gray-200 rounded-md
                    focus:outline-none focus:bg-white focus:border-primary-500
                    disabled:opacity-60"
@@ -215,7 +215,7 @@ const changeValue = (async () => {
             :class="controlClass"
             :disabled="isDisabled"
             type="text"
-            placeholder="Translation..."
+            :placeholder="ctrans('Translation...')"
             class="w-full pr-16 text-sm bg-gray-50 border border-gray-200 rounded-md
                    focus:outline-none focus:bg-white focus:border-primary-500
                    disabled:opacity-60"

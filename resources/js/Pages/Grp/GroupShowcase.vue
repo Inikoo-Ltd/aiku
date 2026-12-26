@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -23,6 +24,6 @@ const props = defineProps<{
 
 <template>
     <div class="px-4 py-6">
-        Group Showcase
+        {{ ctrans("Group Showcase") }}
     </div>
 </template>

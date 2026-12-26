@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { routeType } from '@/types/route'
 import { getStyles } from "@/Composables/styles"
 
@@ -36,9 +37,9 @@ const props = defineProps<{
       <!-- Notification -->
       <a :href="routeList.announcementRoute?.name ? route(routeList.announcementRoute.name, routeList.announcementRoute.parameters) : '#'" target="_blank">
         <div class="group relative w-full h-8 bg-gray-200 text-gray-700 text-xxs flex items-center justify-center cursor-point">
-          <span>Announcement</span>
+          <span>{{ ctrans("Announcement") }}</span>
           <div class="inset-0 absolute items-center justify-center hidden group-hover:flex gap-x-1.5 bg-black/50 text-white text-xs whitespace-nowrap">
-            <span>Open Announcement workshop</span>
+            <span>{{ ctrans("Open Announcement workshop") }}</span>
             <FontAwesomeIcon :icon="['fal', 'external-link']" fixed-width />
             <!-- Coming soon.. -->
           </div>
@@ -52,19 +53,19 @@ const props = defineProps<{
         :style="{ backgroundColor: theme?.color?.[0], color: theme?.color?.[1] }"
         target="_blank"
       >
-        <div class="bg-gray-100 text-black border border-gray-400 px-0.5 aspect-square rounded-sm flex items-center text-[12px]">Logo</div>
+        <div class="bg-gray-100 text-black border border-gray-400 px-0.5 aspect-square rounded-sm flex items-center text-[12px]">{{ ctrans("Logo") }}</div>
 
         <div class="flex justify-center gap-x-2">
-          <div class="w-[200px] bg-white rounded-sm px-2 text-[15px] text-gray-500">Search</div>
+          <div class="w-[200px] bg-white rounded-sm px-2 text-[15px] text-gray-500">{{ ctrans("Search") }}</div>
         </div>
 
         <div class="text-xs flex gap-x-1.5">
-          <span>Register</span>
-          <span>Login</span>
+          <span>{{ ctrans("Register") }}</span>
+          <span>{{ ctrans("Login") }}</span>
         </div>
 
         <div class="inset-0 absolute hidden group-hover:flex items-center justify-center gap-x-1.5 bg-black/50">
-          <span>Open Header workshop</span>
+          <span>{{ ctrans("Open Header workshop") }}</span>
           <FontAwesomeIcon :icon="['fal', 'external-link']" fixed-width />
         </div>
       </a>
@@ -80,20 +81,20 @@ const props = defineProps<{
 
         <div class="flex justify-center gap-x-2">
           <div class="relative px-1 flex justify-center">
-            <span class="text-xs">Menu</span>
+            <span class="text-xs">{{ ctrans("Menu") }}</span>
             <div class="absolute -bottom-0.5 h-[2px] w-full rounded-full" :style="{ backgroundColor: theme?.color?.[2] }"></div>
           </div>
           <div class="relative px-1 flex justify-center">
-            <span class="text-xs">Product</span>
+            <span class="text-xs">{{ ctrans("Product") }}</span>
           </div>
           <div class="relative px-1 flex justify-center">
-            <span class="text-xs">Contact Us</span>
+            <span class="text-xs">{{ ctrans("Contact Us") }}</span>
             <div class="absolute -bottom-0.5 h-[2px] w-full rounded-full" :style="{ backgroundColor: theme?.color?.[2] + '33' }"></div>
           </div>
         </div>
 
         <div class="inset-0 absolute hidden group-hover:flex items-center justify-center gap-x-1.5 bg-black/50">
-          <span>Open Menu workshop</span>
+          <span>{{ ctrans("Open Menu workshop") }}</span>
           <FontAwesomeIcon :icon="['fal', 'external-link']" fixed-width />
         </div>
       </a>
@@ -115,7 +116,7 @@ const props = defineProps<{
               <div class="text-sm">Basic</div>
               <div class="text-2xl font-black">$74<span class="text-xs font-normal">/month</span></div>
               <div class="text-xs mt-2">Ideal for small businesses or startups with moderate storage needs.</div>
-              <div class="mt-3 rounded w-fit px-4 text-sm" :style="{ color: theme?.color?.[5], backgroundColor: theme?.color?.[4] }">Buy</div>
+              <div class="mt-3 rounded w-fit px-4 text-sm" :style="{ color: theme?.color?.[5], backgroundColor: theme?.color?.[4] }">{{ ctrans("Buy") }}</div>
             </div>
 
             <!-- Pro Plan -->
@@ -123,12 +124,12 @@ const props = defineProps<{
               <div class="text-sm">Pro</div>
               <div class="text-2xl font-black">$279<span class="text-xs font-normal">/month</span></div>
               <div class="text-xs mt-2">Perfect for growing businesses with increased storage demands.</div>
-              <div class="mt-3 text-white rounded w-fit px-4 text-sm" :style="{ backgroundColor: theme?.color?.[3], color: theme?.color?.[2] }">Buy</div>
+              <div class="mt-3 text-white rounded w-fit px-4 text-sm" :style="{ backgroundColor: theme?.color?.[3], color: theme?.color?.[2] }">{{ ctrans("Buy") }}</div>
             </div>
           </div>
 
           <div class="inset-0 absolute hidden group-hover:flex items-center justify-center gap-x-1.5 bg-black/50 text-white">
-            <span>Open Webpage workshop</span>
+            <span>{{ ctrans("Open Webpage workshop") }}</span>
             <FontAwesomeIcon :icon="['fal', 'external-link']" fixed-width />
           </div>
         </a>
@@ -143,14 +144,14 @@ const props = defineProps<{
       >
         <div class="w-full h-full grid grid-cols-4 px-6 py-3 text-xxs">
           <div class="flex flex-col gap-1">
-            <span>Home</span>
-            <span>About</span>
-            <span>Contact us</span>
+            <span>{{ ctrans("Home") }}</span>
+            <span>{{ ctrans("About us") }}</span>
+            <span>{{ ctrans("Contact us") }}</span>
           </div>
 
           <div class="flex flex-col gap-1">
-            <span>Terms of use</span>
-            <span>Privacy Policy</span>
+            <span>{{ ctrans("Terms of use") }}</span>
+            <span>{{ ctrans("Privacy Policy") }}</span>
           </div>
 
           <div class="text-justify text-[8px]">
@@ -158,12 +159,12 @@ const props = defineProps<{
           </div>
 
           <div class="flex justify-end">
-            <div class="bg-gray-100 text-black border border-gray-400 px-0.5 aspect-square rounded-sm flex items-center text-[14px]">Logo</div>
+            <div class="bg-gray-100 text-black border border-gray-400 px-0.5 aspect-square rounded-sm flex items-center text-[14px]">{{ ctrans("Logo") }}</div>
           </div>
         </div>
 
         <div class="inset-0 absolute hidden group-hover:flex items-center justify-center gap-x-1.5 bg-black/50 text-white">
-          <span>Open Footer workshop</span>
+          <span>{{ ctrans("Open Footer workshop") }}</span>
           <FontAwesomeIcon :icon="['fal', 'external-link']" fixed-width />
         </div>
       </a>

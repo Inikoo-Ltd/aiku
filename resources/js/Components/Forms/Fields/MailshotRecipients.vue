@@ -132,7 +132,7 @@ onMounted(() => {
                                 <PureInputNumber v-model="queryData.day" :min-value="1"></PureInputNumber>
                             </div>
                             <div class="w-3/4">
-                                <PureMultiselect v-model="queryData.range" placeholder="Interval" :options="Intervals"
+                                <PureMultiselect v-model="queryData.range" :placeholder="ctrans('Interval')" :options="Intervals"
                                     caret :required="true" label="label" valueProp="value" :mode="'single'" />
                             </div>
                         </div>
@@ -163,13 +163,13 @@ onMounted(() => {
         <div class="p-2 bg-gray-100 rounded-lg">
             <Accordion value="0">
                 <AccordionPanel value="0">
-                    <AccordionHeader>Tags</AccordionHeader>
+                    <AccordionHeader>{{ ctrans("Tags") }}</AccordionHeader>
                     <AccordionContent>
                         <div>
                             <div class="mb-2">
                                 <span class="font-bold text-sm block mb-1">{{ ctrans("Included Tags") }} :</span>
                                 <Multiselect v-model="form[fieldName].custom_prospects_query.tags.tag_ids" mode="tags"
-                                    placeholder="Select the tag" valueProp="id" trackBy="name" label="name"
+                                    :placeholder="ctrans('Select the tag')" valueProp="id" trackBy="name" label="name"
                                     :close-on-select="false" :searchable="true" :caret="false" :options="options.tags.data"
                                     noResultsText="No one left. Type to add new one.">
 
@@ -205,7 +205,7 @@ onMounted(() => {
                             <div>
                                 <span class="font-bold text-sm block mb-2">{{ ctrans("Tags not included") }} :</span>
                                 <Multiselect v-model="form[fieldName].custom_prospects_query.tags.negative_tag_ids"
-                                    mode="tags" placeholder="Select the tag" valueProp="id" trackBy="name" label="name"
+                                    mode="tags" :placeholder="ctrans('Select the tag')" valueProp="id" trackBy="name" label="name"
                                     :close-on-select="false" :searchable="true" :caret="false" :options="options.tags.data"
                                     noResultsText="No one left. Type to add new one.">
 
@@ -225,7 +225,7 @@ onMounted(() => {
                 </AccordionPanel>
 
                 <AccordionPanel value="1">
-                    <AccordionHeader>Prospect Last Contacted</AccordionHeader>
+                    <AccordionHeader>{{ ctrans("Prospect Last Contacted") }}</AccordionHeader>
                     <AccordionContent>
                         <div>
                             <fieldset>
@@ -252,7 +252,7 @@ onMounted(() => {
                                     <div class="w-full">
                                         <PureMultiselect
                                             v-model="props.form[props.fieldName].custom_prospects_query.last_contact.interval.range"
-                                            placeholder="Interval" :options="Intervals" caret :required="true"
+                                            :placeholder="ctrans('Interval')" :options="Intervals" caret :required="true"
                                             label="label" valueProp="value" :mode="'single'" />
                                     </div>
                                 </div>

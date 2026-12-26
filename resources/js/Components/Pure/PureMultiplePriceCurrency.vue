@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Popover, PopoverButton, PopoverPanel } from '@headlessui/vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -605,7 +606,7 @@ const saveRebel = async (rebel: PriceRebel) => {
             <span
                 class="absolute left-2 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full transition-colors"
                 :class="highlightedMajorCode === baseCurrency.code ? 'bg-[var(--app-accent)]' : 'bg-gray-300'"
-                v-tooltip="'Base Ratio'"
+                v-tooltip="ctrans('Base Ratio')"
                 aria-hidden="true"
             />
 

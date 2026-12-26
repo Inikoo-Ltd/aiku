@@ -633,7 +633,7 @@ const showBlockVisibilityOptions = computed(
 								:icon="faPlus"
 								class="text-xs text-theme border-theme"
 								:size="'xs'"
-								label="Block" />
+								:label="ctrans('Blocks')" />
 							<select
 								id="block-visibility-filter"
 								:aria-label="ctrans('Show')"
@@ -641,7 +641,7 @@ const showBlockVisibilityOptions = computed(
 								class="flex-1 min-w-0 text-xs border border-slate-300 rounded px-1.5 py-0.5 bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-slate-400"
 								:value="filterBlock"
 								@change="(event: { target: { value: any } }) => filterBlock = event.target.value">
-								<option disabled value="">Filter</option>
+								<option disabled value="">{{ ctrans("Filter") }}</option>
 								<option
 									v-for="option in filterOptions"
 									:key="option.value"

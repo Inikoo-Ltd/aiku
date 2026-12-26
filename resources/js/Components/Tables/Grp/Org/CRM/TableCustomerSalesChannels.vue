@@ -272,7 +272,7 @@ function confirmDelete(event: MouseEvent, customerSalesChannel: CustomerSalesCha
                     }"
                 >
                     <template #default="{ isOpenModal, changeModel }">
-                        <Button @click.stop="changeModel" label="Reset channel" type="negative" icon="fal fa-undo-alt"></Button>
+                        <Button @click.stop="changeModel" :label="ctrans('Reset channel')" type="negative" icon="fal fa-undo-alt"></Button>
                     </template>
                 </ModalConfirmationDelete>
 

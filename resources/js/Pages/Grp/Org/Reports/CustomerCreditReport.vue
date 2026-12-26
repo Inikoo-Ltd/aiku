@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -61,21 +62,21 @@ const exportExcel = () => {
                     v-model="beforeDate"
                     dateFormat="yy-mm-dd"
                     :showIcon="true"
-                    placeholder="Select date"
+                    :placeholder="ctrans('Select date')"
                 />
             </div>
             <Button
                 @click="applyFilter"
                 :disabled="!beforeDate"
                 :style="'primary'"
-                label="Apply"
+                :label="ctrans('Apply')"
             />
             <Button
                 v-if="before_date"
                 @click="exportExcel"
                 :style="'secondary'"
                 icon="fal fa-file-download"
-                label="Export Excel"
+                :label="ctrans('Export Excel')"
             />
         </div>
 

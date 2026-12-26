@@ -902,11 +902,11 @@ const onAddLocationShow = () => {
                     <Button
                         @click="() => _popoverNotes?.hide()"
                         type="tertiary"
-                        label="Cancel"
+                        :label="ctrans('Cancel')"
                     />
                     <Button
                         @click="() => onSaveNote(tempLocToEdit)"
-                        label="Save"
+                        :label="ctrans('Save')"
                         full
                     />
                 </div>

@@ -385,7 +385,7 @@ const isModalUploadFileOpen = ref(false)
                                 <label :for="typeData.value" class="pl-2 cursor-pointer select-none">{{ typeData.label }}</label>
                             </div>
                         </div>
-                        <span class="text-xs  my-2">Number of pallets: </span>
+                        <span class="text-xs  my-2">{{ ctrans("Number of pallets") }}: </span>
                         <div>
                             <PureInput v-model="formMultiplePallet.number_pallets" autofocus placeholder="1-100"
                                 type="number" :minValue="1" :maxValue="100"
@@ -444,7 +444,7 @@ const isModalUploadFileOpen = ref(false)
                             </div>
                             <span class="text-xs px-1 my-2">{{ ctrans('Reference') }}: </span>
                             <div>
-                                <PureInput v-model="formAddPallet.customer_reference" autofocus placeholder="Reference"
+                                <PureInput v-model="formAddPallet.customer_reference" autofocus :placeholder="ctrans('Reference')"
                                     @keydown.enter="() => handleFormSubmitAddPallet(action, closed)" />
                                 <p v-if="get(formAddPallet, ['errors', 'customer_reference'])"
                                     class="mt-2 text-sm text-red-600">
@@ -455,7 +455,7 @@ const isModalUploadFileOpen = ref(false)
                                 <span class="text-xs px-1 my-2">{{ ctrans('Notes') }}: </span>
                                 <textarea
                                     class="placeholder:text-gray-400 block w-full rounded-md border-gray-300 shadow-sm focus:border-gray-500 focus:ring-gray-500 sm:text-sm"
-                                    v-model="formAddPallet.notes" placeholder="Notes">
+                                    v-model="formAddPallet.notes" :placeholder="ctrans('Notes')">
                                 </textarea>
                                 <p v-if="get(formAddPallet, ['errors', 'notes'])" class="mt-2 text-sm text-red-600">
                                     {{ formAddPallet.errors.notes }}

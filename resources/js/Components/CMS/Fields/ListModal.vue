@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { ref, onMounted } from 'vue';
 import { faPresentation, faCube, faText, faImage, faImages, faPaperclip, faShoppingBasket, faStar, faHandHoldingBox, faBoxFull, faBars, faBorderAll, faLocationArrow } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -52,7 +53,7 @@ const currentTopbarCode = props.currentTopbar?.code
                                 </div>
 
                                 <div class="hidden group-hover/template:flex absolute inset-0 bg-black/20 justify-center items-center">
-                                    <Button @click="() => onSelectBlock(block)" label="Select this template" />
+                                    <Button @click="() => onSelectBlock(block)" :label="ctrans('Select this template')" />
                                 </div>
                             </div>
                         </slot>

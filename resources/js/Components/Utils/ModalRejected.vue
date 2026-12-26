@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, watch } from "vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { router } from "@inertiajs/vue3"
@@ -84,14 +85,14 @@ const onReject = () => {
 	<Modal :isOpen="model" @onClose="closeModal" :closeButton="true" width="w-[800px]">
 		<div class="flex flex-col h-full p-8 space-y-6">
 			<div class="border-b pb-4">
-				<h2 class="text-3xl font-bold mb-2">Reject Customer</h2>
+				<h2 class="text-3xl font-bold mb-2">{{ ctrans("Reject Customer") }}</h2>
 				<p class="text-gray-500">
 					<span class="font-medium">{{ customerName }}</span>
 				</p>
 			</div>
 
 			<div>
-				<p class="text-lg font-semibold mb-3">Select a reason for rejection:</p>
+				<p class="text-lg font-semibold mb-3">{{ ctrans("Select a reason for rejection") }}:</p>
 				<div class="space-y-4">
 					<label class="flex items-center space-x-3">
 						<input
@@ -99,7 +100,7 @@ const onReject = () => {
 							class="form-radio h-5 w-5 text-indigo-600"
 							value="spam"
 							v-model="selectedOption" />
-						<span class="text-gray-700 text-base">Spam</span>
+						<span class="text-gray-700 text-base">{{ ctrans("Spam") }}</span>
 					</label>
 					<label class="flex items-center space-x-3">
 						<input
@@ -107,7 +108,7 @@ const onReject = () => {
 							class="form-radio h-5 w-5 text-indigo-600"
 							value="duplicated"
 							v-model="selectedOption" />
-						<span class="text-gray-700 text-base">Duplicated</span>
+						<span class="text-gray-700 text-base">{{ ctrans("Duplicated") }}</span>
 					</label>
 					<label class="flex items-center space-x-3">
 						<input
@@ -115,20 +116,20 @@ const onReject = () => {
 							class="form-radio h-5 w-5 text-indigo-600"
 							value="other"
 							v-model="selectedOption" />
-						<span class="text-gray-700 text-base">Other</span>
+						<span class="text-gray-700 text-base">{{ ctrans("Other") }}</span>
 					</label>
 				</div>
 			</div>
 
 			<div v-if="selectedOption === 'other'">
 				<label for="otherReason" class="block text-sm font-medium text-gray-700 mb-2">
-					Please specify your reason:
+					{{ ctrans("Please specify your reason") }}:
 				</label>
 				<textarea
 					type="text"
 					id="otherReason"
 					v-model="otherText"
-					placeholder="Enter your reason here..."
+					:placeholder="ctrans('Enter your reason here...')"
 					class="w-full px-4 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring focus:border-indigo-300" />
 			</div>
 
@@ -136,14 +137,14 @@ const onReject = () => {
 				<button
 					@click="closeModal"
 					class="px-6 py-2 bg-gray-200 text-gray-800 font-medium rounded-md hover:bg-gray-300 transition">
-					Cancel
+					{{ ctrans("Cancel") }}
 				</button>
 				<button
 					@click="onReject"
 					:disabled="isRejectDisabled"
 					class="px-6 py-2 bg-red-500 text-white font-medium rounded-md hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition">
-					<span v-if="loading">Rejecting...</span>
-					<span v-else>Reject</span>
+					<span v-if="loading">{{ ctrans("Rejecting...") }}</span>
+					<span v-else>{{ ctrans("Reject") }}</span>
 				</button>
 			</div>
 		</div>

@@ -91,7 +91,7 @@ class ShowMasterSubDepartment extends OrgAction
                                     'masterDepartment' => $masterSubDepartment->masterDepartment->slug
                                 ]
                             ],
-                            'tooltip' => 'Master Department',
+                            'tooltip' => __('Master Department'),
                             'icon'    => ['fal', 'folder-tree']
                         ],
                         [

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
 import Dialog from "primevue/dialog"
 import InputNumber from "primevue/inputnumber"
@@ -48,7 +49,7 @@ function onSubmit() {
     <form @submit.prevent="onSubmit" class="space-y-5">
       <div class="flex flex-row gap-4">
         <div class="flex-1">
-          <Label for="input-table-columns">Columns</Label>
+          <Label for="input-table-columns">{{ ctrans("Columns") }}</Label>
           <InputNumber
             id="input-table-columns"
             v-model="inputColumnsRef"
@@ -59,7 +60,7 @@ function onSubmit() {
         </div>
 
         <div class="flex-1">
-          <Label for="input-table-rows">Rows</Label>
+          <Label for="input-table-rows">{{ ctrans("Rows") }}</Label>
           <InputNumber
             id="input-table-rows"
             v-model="inputRowsRef"
@@ -73,19 +74,19 @@ function onSubmit() {
       <div class="flex items-center gap-3">
         <InputSwitch v-model="inputWithHeaderRef" inputId="with-header" />
         <Label for="with-header" class="text-sm text-gray-700 select-none">
-          Table Header
+          {{ ctrans("Table Header") }}
         </Label>
       </div>
 
       <div class="flex justify-end gap-3 pt-3">
         <Button
-          label="Cancel"
+          :label="ctrans('Cancel')"
           text
           severity="secondary"
           @click="emit('close')"
         />
         <Button
-          label="Create"
+          :label="ctrans('Create')"
           icon="pi pi-check"
           type="submit"
         />

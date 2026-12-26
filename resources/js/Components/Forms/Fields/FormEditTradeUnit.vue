@@ -58,7 +58,7 @@ const compSelectedTradeUnit = computed(() => {
             <template #legend>
                 <div class="flex items-center gap-2 font-bold">
                     <FontAwesomeIcon icon="fal fa-atom" class="text-gray-400" fixed-width />
-                    Trade units
+                    {{ ctrans("Trade units") }}
                 </div>
             </template>
 
@@ -67,7 +67,7 @@ const compSelectedTradeUnit = computed(() => {
                     <template v-if="props.fieldData.trade_units.length">
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-4">
                             <Select v-model="selectedTradeUnit" :options="props.fieldData.trade_units"
-                                optionLabel="tradeUnit.name" optionValue="tradeUnit.code" placeholder="Select a City"
+                                optionLabel="tradeUnit.name" optionValue="tradeUnit.code" :placeholder="ctrans('Select a City')"
                                 class="w-full sm:w-80" />
                             <Link v-if="compSelectedTradeUnit?.tradeUnit?.slug"
                                 :href="route('grp.trade_units.units.show', compSelectedTradeUnit?.tradeUnit.slug)"

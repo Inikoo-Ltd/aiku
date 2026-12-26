@@ -130,7 +130,7 @@ const onLogoutAuth = () => {
 
 <template>
 
-    <Head title="Two Factor Authentication" />
+    <Head :title="ctrans('Two Factor Authentication')" />
     <div class="space-y-6">
         <div>
             <span for="login" class="block text-sm font-medium text-gray-700">{{ ctrans("Your account needs a passkey or a code app before you can continue.") }}</span>
@@ -228,8 +228,8 @@ const onLogoutAuth = () => {
         </div>
         <!-- Section: 2 buttons (cancel & submit) -->
         <div class="grid grid-cols-2 gap-4 mt-8" tabindex="0">
-            <Button @click="() => (openModal = false, resetSecret())" label="Cancel" type="negative" full xdisabled="props.form.processing"/>
-            <Button @click="() => submit()" xloading="props.form.processing" label="Verify & Continue" :style="'blue-bk-outline'" full icon="fad fa-save"/>
+            <Button @click="() => (openModal = false, resetSecret())" :label="ctrans('Cancel')" type="negative" full xdisabled="props.form.processing"/>
+            <Button @click="() => submit()" xloading="props.form.processing" :label="ctrans('Verify & Continue')" :style="'blue-bk-outline'" full icon="fad fa-save"/>
         </div>
     </Modal>
 

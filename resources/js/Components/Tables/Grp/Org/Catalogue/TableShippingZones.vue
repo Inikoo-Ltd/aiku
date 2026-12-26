@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import type { Links, Meta } from "@/types/Table"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
@@ -269,7 +270,7 @@ onUnmounted(() => {
 							<div v-else
 								class="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2 py-1 text-sm font-medium text-gray-600"
 								:class="canEdit ? 'drag-handle transition hover:border-gray-300 hover:bg-gray-100 hover:text-gray-800 cursor-move' : ''"
-								v-tooltip="`Position: ${zone.position}`">
+								v-tooltip="ctrans('Position: :number', { number: zone.position })">
 								<FontAwesomeIcon v-if="canEdit" :icon="faBars" class="text-xs opacity-70" fixed-width />
 
 								<span class="tabular-nums">
@@ -389,7 +390,7 @@ onUnmounted(() => {
 												{{ ctrans('TBC') }}
 											</span>
 											<span v-else-if="priceStep.price === 0">
-												Free
+												{{ ctrans("Free shipping") }}
 											</span>
 											<span v-else-if="typeof priceStep.price == 'number'"> {{
 												locale.currencyFormat(zone.currency_code, priceStep.price) }} </span>

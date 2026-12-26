@@ -54,7 +54,7 @@ class GetOfferCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'Total Offers'
+                           'label' => __('Total Offers')
                        ]
                    ]
                ],
@@ -85,7 +85,7 @@ class GetOfferCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'In Process'
+                           'label' => __('In Process')
                        ]
                    ],
                    [
@@ -110,7 +110,7 @@ class GetOfferCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'Active'
+                           'label' => __('Active')
                        ]
                    ]
                ],
@@ -141,7 +141,7 @@ class GetOfferCampaignOverview
                            ]
                        ],
                        'information' => [
-                           'label' => 'Finished'
+                           'label' => __('Finished')
                        ]
                    ]
                ],
@@ -160,7 +160,7 @@ class GetOfferCampaignOverview
                            'icon'    => 'fal fa-users',
                        ],
                        'information' => [
-                           'label' => 'Customer Usage'
+                           'label' => __('Customer Usage')
                        ]
                    ],
                    [
@@ -173,7 +173,7 @@ class GetOfferCampaignOverview
                            'icon'    => 'fal fa-shopping-cart',
                        ],
                        'information' => [
-                           'label' => 'Order Usage'
+                           'label' => __('Order Usage')
                        ]
                    ]
                ],

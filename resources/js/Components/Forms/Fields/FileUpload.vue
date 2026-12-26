@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { computed, ref } from "vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faExclamationCircle, faCheckCircle, faFile } from '@fas'
@@ -145,7 +146,7 @@ function mediaRoute(media_ulid: string ) {
         <div v-if="hasFile" class="mt-2 flex w-[350px] items-start gap-1 truncate text-sm text-gray-600">
             <FontAwesomeIcon icon="fas fa-check-circle" class="mt-0.5 h-4 w-4 shrink-0 text-green-500" fixed-width />
             <span class="min-w-0 truncate" :title="fileName">
-                {{ isPendingUpload ? 'File selected:' : 'Uploaded:' }}
+                {{ isPendingUpload ? ctrans('File selected:') : ctrans('Uploaded:') }}
                 <span class="font-medium hover:underline cursor-pointer transition-all" v-if="fieldData.media_ulid">
                     <a target="_blank" :href="mediaRoute(fieldData.media_ulid) || '#'">
                         {{ fileName }}

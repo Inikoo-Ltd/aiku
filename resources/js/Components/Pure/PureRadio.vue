@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { RadioGroup, RadioGroupLabel, RadioGroupOption, RadioGroupDescription } from '@headlessui/vue'
 import { inject } from 'vue'
@@ -28,7 +29,7 @@ const layout = inject('layout', layoutStructure)
                     <RadioGroup class="mt-2"
                         v-model="model"
                     >
-                        <RadioGroupLabel class="sr-only">Choose the radio</RadioGroupLabel>
+                        <RadioGroupLabel class="sr-only">{{ ctrans("Choose the radio") }}</RadioGroupLabel>
                         <div class="flex gap-x-1.5 gap-y-1 flex-wrap">
                             <RadioGroupOption as="template" v-for="(option, index) in options" :key="option.value"
                                 :value="by ? option[by] : option" v-slot="{ active, checked }">
@@ -51,7 +52,7 @@ const layout = inject('layout', layoutStructure)
                         v-model="model"
                         :by="by ?? 'name'"
                     >
-                        <RadioGroupLabel class="text-base font-semibold leading-6 text-gray-700 sr-only">Select the radio</RadioGroupLabel>
+                        <RadioGroupLabel class="text-base font-semibold leading-6 text-gray-700 sr-only">{{ ctrans("Select the radio") }}</RadioGroupLabel>
                         <div class="flex gap-x-4 justify-around">
                             <RadioGroupOption as="template" v-for="(option, index) in options" :key="option.value" :value="option" v-slot="{ active, checked }">
                                 <div :class="[

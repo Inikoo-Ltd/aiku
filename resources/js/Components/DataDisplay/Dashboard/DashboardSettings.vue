@@ -261,7 +261,7 @@ const updateTopCustomersLimit = (value: number) => {
                 <nav
                     ref="navElement"
                     class="isolate rounded border py-1 px-1 sm:px-2 flex gap-1 items-center w-full overflow-x-scroll scrollbar-hide"
-                    aria-label="Tabs">
+                    :aria-label="ctrans('Tabs')">
                     <div>
                         <DashboardCustomDateRange :intervals="intervals" :currentTab="currentTab" :reloadOnly="reloadOnly" />
                     </div>

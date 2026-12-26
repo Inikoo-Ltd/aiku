@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, watch, onBeforeUnmount } from "vue"
 import { Cropper } from "vue-advanced-cropper"
 import "vue-advanced-cropper/dist/style.css"
@@ -234,8 +235,8 @@ onBeforeUnmount(() => {
 		<!-- CROPPER MODE -->
 		<div v-if="isCropping" class="w-full">
 			<div class="flex flex-col items-center gap-4">
-				<h2 class="font-semibold text-gray-700 text-lg" aria-label="Crop and adjust image before upload">
-					Adjust Image Before Upload
+				<h2 class="font-semibold text-gray-700 text-lg" :aria-label="ctrans('Crop and adjust image before upload')">
+					{{ ctrans("Adjust Image Before Upload") }}
 				</h2>
 
 				<!-- Aspect ratio selector -->
@@ -253,11 +254,11 @@ onBeforeUnmount(() => {
 
 				<!-- Action buttons -->
 				<div class="flex justify-center gap-3">
-					<Button @click="cancelCrop" type="negative" label="Cancel" aria-label="Cancel cropping" />
+					<Button @click="cancelCrop" type="negative" :label="ctrans('Cancel')" :aria-label="ctrans('Cancel cropping')" />
 
 					<Button @click="confirmCrop" :disabled="isLoadingSubmit" :loading="isLoadingSubmit"
-						:label="isLoadingSubmit ? 'Uploading...' : 'Confirm & Upload'"
-						aria-label="Confirm and upload cropped image" />
+						:label="isLoadingSubmit ? ctrans('Uploading...') : ctrans('Confirm & Upload')"
+						:aria-label="ctrans('Confirm and upload cropped image')" />
 				</div>
 			</div>
 		</div>

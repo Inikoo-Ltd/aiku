@@ -6,6 +6,7 @@
 
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { ref } from "vue";
 import Password from "@//Components/Forms/Fields/Password.vue";
 import { useCopyText } from "@/Composables/useCopyText";
@@ -90,7 +91,7 @@ const generatePassword = () => {
         type="button"
             class="mt-4 text-sm bg-gray-200 inline-block select-none rounded-xs border w-full py-2 text-center hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 cursor-pointer"
             @click="generatePassword">
-            <FontAwesomeIcon class="mr-1" :icon="faSync" fixed-width /> Generate
+            <FontAwesomeIcon class="mr-1" :icon="faSync" fixed-width /> {{ ctrans("Generate") }}
         </div>
     </div>
 </template>

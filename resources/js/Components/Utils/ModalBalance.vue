@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref } from "vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { routeType } from "@/types/route"
@@ -87,38 +88,38 @@ const onSubmit = () => {
 	<Modal :isOpen="model" @onClose="closeModal" :closeButton="true" width="w-[800px]">
 		<div class="p-6">
 			<template v-if="props.type === 'increase'">
-				<h2 class="text-3xl font-bold text-gray-800 mb-4">Increase Balance</h2>
-				<p class="text-lg text-gray-600 mb-6">Enter the details to increase balance:</p>
+				<h2 class="text-3xl font-bold text-gray-800 mb-4">{{ ctrans("Increase Balance") }}</h2>
+				<p class="text-lg text-gray-600 mb-6">{{ ctrans("Enter the details to increase balance") }}:</p>
 				<div class="space-y-6">
 					<Select
 						v-model="increaseBalance"
 						:options="increase"
 						optionLabel="name"
-						placeholder="Select your reason"
+						:placeholder="ctrans('Select your reason')"
 						class="w-full" />
 
 					<div>
 						<label for="amount" class="block text-gray-700 font-medium mb-2">
-							Amount to deposit
+							{{ ctrans("Amount to deposit") }}
 						</label>
 						<input
 							type="number"
 							id="amount"
 							name="amount"
-							placeholder="Enter amount"
+							:placeholder="ctrans('Enter amount')"
 							v-model.number="amount"
 							class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
 					</div>
 
 					<div>
 						<label for="privateNote" class="block text-gray-700 font-medium mb-2">
-							Private Note
+							{{ ctrans("Private Note") }}
 						</label>
 						<textarea
 							id="privateNote"
 							name="privateNote"
 							rows="4"
-							placeholder="Add any private notes here..."
+							:placeholder="ctrans('Add any private notes here...')"
 							v-model="privateNote"
 							class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
 					</div>
@@ -128,51 +129,51 @@ const onSubmit = () => {
 					<button
 						@click="closeModal"
 						class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition">
-						Cancel
+						{{ ctrans("Cancel") }}
 					</button>
 					<Button
 						type="button"
 						@click="onSubmit"
 						:disabled=" !amount || amount <= 0 || !increaseBalance"
 						class="px-6 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">
-						Save
+						{{ ctrans("Save") }}
 					</Button>
 				</div>
 			</template>
 
 			<template v-else-if="props.type === 'decrease'">
-				<h2 class="text-3xl font-bold text-gray-800 mb-4">Decrease Balance</h2>
-				<p class="text-lg text-gray-600 mb-6">Enter the details to decrease balance:</p>
+				<h2 class="text-3xl font-bold text-gray-800 mb-4">{{ ctrans("Decrease Balance") }}</h2>
+				<p class="text-lg text-gray-600 mb-6">{{ ctrans("Enter the details to decrease balance") }}:</p>
 				<div class="space-y-6">
 					<Select
 						v-model="decreaseBalance"
 						:options="decrease"
 						optionLabel="name"
-						placeholder="Select your reason"
+						:placeholder="ctrans('Select your reason')"
 						class="w-full" />
 
 					<div>
 						<label for="amount" class="block text-gray-700 font-medium mb-2">
-							Amount to withdraw
+							{{ ctrans("Amount to withdraw") }}
 						</label>
 						<input
 							type="number"
 							id="amount"
 							name="amount"
-							placeholder="Enter amount"
+							:placeholder="ctrans('Enter amount')"
 							v-model.number="amount"
 							class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
 					</div>
 
 					<div>
 						<label for="privateNote" class="block text-gray-700 font-medium mb-2">
-							Private Note
+							{{ ctrans("Private Note") }}
 						</label>
 						<textarea
 							id="privateNote"
 							name="privateNote"
 							rows="4"
-							placeholder="Add any private notes here..."
+							:placeholder="ctrans('Add any private notes here...')"
 							v-model="privateNote"
 							class="w-full border border-gray-300 rounded-md p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
 					</div>
@@ -182,20 +183,20 @@ const onSubmit = () => {
 					<button
 						@click="closeModal"
 						class="px-6 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition">
-						Cancel
+						{{ ctrans("Cancel") }}
 					</button>
 					<Button
 						type="button"
 						@click="onSubmit"
 						:disabled=" !amount || amount <= 0 || !decreaseBalance"
 						class="px-6 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">
-						Save
+						{{ ctrans("Save") }}
 					</Button>
 				</div>
 			</template>
 
 			<template v-else>
-				<p class="text-gray-700">No valid type provided.</p>
+				<p class="text-gray-700">{{ ctrans("No valid type provided.") }}</p>
 			</template>
 		</div>
 	</Modal>

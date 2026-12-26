@@ -319,7 +319,7 @@ const onEditBrand = () => {
 <template>
     <div class="w-full max-w-md py-4">
         <div for="">
-            Tags:
+            {{ ctrans("Tags") }}:
         </div>
 
         <div v-if="props.tags?.length" class="flex flex-wrap mb-2 gap-x-2 gap-y-1">
@@ -353,7 +353,7 @@ const onEditBrand = () => {
                 :options="optionsList.length ? optionsList : props.tags"
                 optionLabel="name"
                 optionValue="id"
-                placeholder="Select Tags"
+                :placeholder="ctrans('Select Tags')"
                 :maxSelectedLabels="3"
                 filter
                 class="w-full md:w-80"
@@ -440,7 +440,7 @@ const onEditBrand = () => {
                     <div class="w-full p-2 border-t border-gray-300">
                         <Button
                             @click="() => (isModalBrand = true)"
-                            label="Add new brand"
+                            :label="ctrans('Add new brand')"
                             icon="fas fa-plus"
                             full
                             type="secondary"
@@ -503,7 +503,7 @@ const onEditBrand = () => {
             <div class="mt-6 mb-4 relative">
                 <Button
                     @click="() => onCreateNewTag()"
-                    label="Submit"
+                    :label="ctrans('Submit')"
                     :disabled="!newTagName"
                     :loading="isLoadingCreateTag"
                     full
@@ -547,7 +547,7 @@ const onEditBrand = () => {
             <div class="mt-6 mb-4 relative">
                 <Button
                     @click="() => onEditTag()"
-                    label="Update tag"
+                    :label="ctrans('Update tag')"
                     :disabled="!selectedUpdateTag?.name"
                     :loading="isLoadingUpdateTag"
                     full
@@ -602,7 +602,7 @@ const onEditBrand = () => {
             <div class="mt-6 mb-4 relative">
                 <Button
                     @click="() => onCreateNewBrand()"
-                    label="Create"
+                    :label="ctrans('Create')"
                     :disabled="!newBrandName"
                     :loading="isLoadingCreateBrand"
                     full
@@ -655,7 +655,7 @@ const onEditBrand = () => {
             <div class="mt-6 mb-4 relative">
                 <Button
                     @click="() => onEditBrand()"
-                    label="Edit Brand"
+                    :label="ctrans('Edit Brand')"
                     :disabled="!selectedBrandToUpdate?.reference || !selectedBrandToUpdate?.name"
                     :loading="isLoadingCreateBrand"
                     full

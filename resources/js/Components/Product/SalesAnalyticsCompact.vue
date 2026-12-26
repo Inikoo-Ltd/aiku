@@ -178,12 +178,12 @@ const getDeltaIndicator = (delta: number) => {
                     <span class="text-sm font-semibold tabular-nums text-gray-900">{{ formattedTotalSales }}</span>
                 </div>
                 <!-- Total Invoices -->
-                <div class="cursor-pointer whitespace-nowrap" v-tooltip="'Total Invoices'">
+                <div class="cursor-pointer whitespace-nowrap" v-tooltip="ctrans('Total Invoices')">
                     <FontAwesomeIcon :icon="faFileInvoice" class="text-gray-500 mr-1" fixed-width />
                     <span class="text-sm font-medium tabular-nums text-gray-700">{{ formattedTotalInvoices }}</span>
                 </div>
                 <!-- Customers with icon -->
-                <div class="cursor-pointer whitespace-nowrap" v-tooltip="'Customers'">
+                <div class="cursor-pointer whitespace-nowrap" v-tooltip="ctrans('Customers')">
                     <FontAwesomeIcon :icon="faUsers" class="text-gray-500 mr-1" fixed-width />
                     <span class="text-sm font-medium tabular-nums text-gray-700">{{ formattedTotalCustomers }}</span>
                 </div>

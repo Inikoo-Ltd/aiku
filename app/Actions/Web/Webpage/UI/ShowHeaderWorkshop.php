@@ -151,7 +151,7 @@ class ShowHeaderWorkshop extends OrgAction
                         ],
                         'model' => [
                             'route' => $routeParameters['model'],
-                            'label' => 'Header',
+                            'label' => __('Header'),
                         ],
 
                     ],

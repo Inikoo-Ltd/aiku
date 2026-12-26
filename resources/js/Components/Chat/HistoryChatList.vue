@@ -71,7 +71,7 @@ const onScroll = (event: Event) => {
 <template>
 	<div class="flex-1 min-h-0 overflow-y-auto" @scroll="onScroll">
 		<div v-if="loading" class="p-3 text-sm text-gray-400">
-			Loading...
+			{{ ctrans("Loading...") }}
 		</div>
 
 		<div
@@ -85,10 +85,10 @@ const onScroll = (event: Event) => {
 					<span v-if="s.channel === 'whatsapp'" class="shrink-0 text-green-500" title="WhatsApp">
 						<FontAwesomeIcon :icon="faWhatsapp" class="text-xs" fixed-width />
 					</span>
-					<span v-else-if="s.channel === 'email'" class="shrink-0 text-blue-500" title="Email">
+					<span v-else-if="s.channel === 'email'" class="shrink-0 text-blue-500" :title="ctrans('Email')">
 						<FontAwesomeIcon :icon="faEnvelope" class="text-xs" fixed-width />
 					</span>
-					<span v-else-if="s.channel === 'website'" class="shrink-0 text-blue-500" title="Website">
+					<span v-else-if="s.channel === 'website'" class="shrink-0 text-blue-500" :title="ctrans('Website')">
 						<FontAwesomeIcon :icon="faGlobe" class="text-xs" fixed-width />
 					</span>
 					<span class="truncate">{{ s.contact_name || s.guest_identifier }}</span>
@@ -133,7 +133,7 @@ const onScroll = (event: Event) => {
 						</p>
 						<p class="text-xs text-gray-700 leading-relaxed">{{ s.ai_summary.summary }}</p>
 						<template v-if="s.ai_summary.key_points?.length">
-							<p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-2.5 mb-1.5">Key Points</p>
+							<p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-2.5 mb-1.5">{{ ctrans("Key Points") }}</p>
 							<ul class="space-y-1">
 								<li v-for="(point, i) in s.ai_summary.key_points" :key="i"
 									class="flex items-start gap-1.5 text-xs text-gray-600">
@@ -148,7 +148,7 @@ const onScroll = (event: Event) => {
 		</div>
 
 		<div v-if="loadingMore" class="p-3 text-center text-xs text-gray-400">
-			Loading more...
+			{{ ctrans("Loading more...") }}
 		</div>
 	</div>
 </template>

@@ -304,7 +304,7 @@ watch(
                 @update:model-value="(e) => form.clearErrors(`poll_replies.${idx}`)"
                 rows="5"
                 cols="30"
-                placeholder="Your answer…"
+                :placeholder="ctrans('Your answer…')"
                 class="w-full border rounded-md p-2" />
         </div>
         <p v-if="form.errors[`poll_replies.${idx}`]" class="mt-1 text-sm text-red-600">

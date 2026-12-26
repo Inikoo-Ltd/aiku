@@ -126,8 +126,8 @@ const onUpdateCustomerReference = () => {
 					])
 				"
 				class="flex items-center w-fit flex-none gap-x-2 cursor-pointer secondaryLink">
-				<dt v-tooltip="'Company name'" class="flex-none">
-					<span class="sr-only">Reference</span>
+				<dt v-tooltip="ctrans('Company name')" class="flex-none">
+					<span class="sr-only">{{ ctrans("Reference") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-id-card-alt"
 						size="xs"
@@ -142,8 +142,8 @@ const onUpdateCustomerReference = () => {
 			<div
 				v-if="boxStats?.fulfilment_customer?.customer.contact_name"
 				class="flex items-center w-full flex-none gap-x-2">
-				<dt v-tooltip="'Contact name'" class="flex-none">
-					<span class="sr-only">Contact name</span>
+				<dt v-tooltip="ctrans('Contact name')" class="flex-none">
+					<span class="sr-only">{{ ctrans("Contact name") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-user"
 						size="xs"
@@ -160,8 +160,8 @@ const onUpdateCustomerReference = () => {
 			<div
 				v-if="boxStats?.fulfilment_customer?.customer.company_name"
 				class="flex items-center w-full flex-none gap-x-2">
-				<dt v-tooltip="'Company name'" class="flex-none">
-					<span class="sr-only">Company name</span>
+				<dt v-tooltip="ctrans('Company name')" class="flex-none">
+					<span class="sr-only">{{ ctrans("Company name") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-building"
 						size="xs"
@@ -179,7 +179,7 @@ const onUpdateCustomerReference = () => {
 				v-if="boxStats?.fulfilment_customer?.customer.email"
 				class="flex items-center w-full flex-none gap-x-2">
 				<dt v-tooltip="ctrans('Email')" class="flex-none">
-					<span class="sr-only">Email</span>
+					<span class="sr-only">{{ ctrans("Email") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-envelope"
 						size="xs"
@@ -198,8 +198,8 @@ const onUpdateCustomerReference = () => {
 			<div
 				v-if="boxStats?.fulfilment_customer?.customer.phone"
 				class="flex items-center w-full flex-none gap-x-2">
-				<dt v-tooltip="'Phone'" class="flex-none">
-					<span class="sr-only">Phone</span>
+				<dt v-tooltip="ctrans('Phone')" class="flex-none">
+					<span class="sr-only">{{ ctrans("Phone") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-phone"
 						size="xs"
@@ -246,7 +246,7 @@ const onUpdateCustomerReference = () => {
 
 			<!-- Set estimated date -->
 			<div class="flex items-center w-full gap-x-2">
-				<dt v-tooltip="'Estimated received date'" class="flex-none">
+				<dt v-tooltip="ctrans('Estimated received date')" class="flex-none">
 					<span class="sr-only">{{ boxStats?.delivery_state.tooltip }}</span>
 					<FontAwesomeIcon
 						:icon="['fal', 'calendar-day']"
@@ -393,7 +393,7 @@ const onUpdateCustomerReference = () => {
 							)
 						"
 						method="get"
-						v-tooltip="'Invoice'"
+						v-tooltip="ctrans('Invoice')"
 						class="primaryLink">
 						{{ boxStats?.invoice?.reference }}
 					</Link>
@@ -407,7 +407,7 @@ const onUpdateCustomerReference = () => {
 							)
 						"
 						method="get"
-						v-tooltip="'Recurring Bill'"
+						v-tooltip="ctrans('Recurring Bill')"
 						class="primaryLink">
 						{{ boxStats?.recurring_bill?.reference }}
 					</Link>

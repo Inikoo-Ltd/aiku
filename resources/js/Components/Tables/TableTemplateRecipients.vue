@@ -506,7 +506,7 @@ watch(
 
                 <Button :label="ctrans('Apply Filters')" :type="'primary'" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap" @click="() => fetchCustomers()" />
 
-                <Button v-if="Object.keys(activeFilters).length" label="Clear filters" type="warning" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap"
+                <Button v-if="Object.keys(activeFilters).length" :label="ctrans('Clear filters')" type="warning" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap"
                     @click="clearAllFilters" />
             </div>
             <!-- right side -->
@@ -592,12 +592,12 @@ watch(
                             { label: 'Last 7 Days', value: 7 },
                             { label: 'Last 14 Days', value: 14 },
                             { label: 'Custom range', value: 'custom' }
-                        ]" optionLabel="label" optionValue="value" placeholder="Select time frame" class="w-full mb-2"
+                        ]" optionLabel="label" optionValue="value" :placeholder="ctrans('Select time frame')" class="w-full mb-2"
                             appendTo="body" @change="onBasketModeChange(filter, $event)" />
 
                         <!-- DATE RANGE (only custom) -->
                         <Calendar v-if="filter.value.mode === 'custom'" v-model="filter.value.date_range"
-                            placeholder="Select a date range" selectionMode="range" dateFormat="yy-mm-dd" showIcon
+                            :placeholder="ctrans('Select a date range')" selectionMode="range" dateFormat="yy-mm-dd" showIcon
                             showClear class="w-full" appendTo="body" />
 
                     </template>
@@ -609,14 +609,14 @@ watch(
                         <!-- PRESET SELECT (if exists) -->
                         <Dropdown v-if="filter.config.options.date_range.presets"
                             :options="filter.config.options.date_range.presets" v-model="filter.value.date_range_preset"
-                            class="w-full mb-2" placeholder="Select time frame"
+                            class="w-full mb-2" :placeholder="ctrans('Select time frame')"
                             @change="onPresetChange(filter, $event)" />
 
                         <!-- CALENDAR -->
                         <Calendar
                             v-if="filter.value.date_range_preset === 'custom' || !filter.config.options.date_range_presets"
                             v-model="filter.value.date_range" selectionMode="range" dateFormat="yy-mm-dd" showIcon
-                            showClear placeholder="Select a date range" class="w-full" appendTo="body"
+                            showClear :placeholder="ctrans('Select a date range')" class="w-full" appendTo="body"
                             :invalid="isDateRangeMissing(filter)" />
                         <small v-if="isDateRangeMissing(filter)" class="block text-red-500 mt-1">
                             {{ ctrans("Pick a start date, this filter is ignored until then.") }}
@@ -636,11 +636,11 @@ watch(
 
                     <!-- AMOUNT RANGE -->
                     <div v-if="filter.config.options?.amount_range" class="grid grid-cols-2 gap-2 mt-2">
-                        <InputNumber :min="0" v-model="filter.value.amount_range.min" placeholder="Minimum amount"
+                        <InputNumber :min="0" v-model="filter.value.amount_range.min" :placeholder="ctrans('Minimum amount')"
                             mode="currency" currency="GBP" locale="en-GB" class="w-full" inputClass="w-full"
                             :class="{ 'p-invalid': isAmountRangeInvalid(filter) }"
                             :max="filter.value.amount_range.max ?? undefined" />
-                        <InputNumber v-model="filter.value.amount_range.max" placeholder="Maximum amount"
+                        <InputNumber v-model="filter.value.amount_range.max" :placeholder="ctrans('Maximum amount')"
                             mode="currency" currency="GBP" locale="en-GB" class="w-full" inputClass="w-full"
                             :min="filter.value.amount_range.min ?? undefined" />
 
@@ -652,7 +652,7 @@ watch(
 
                 <!-- SELECT -->
                 <Dropdown v-else-if="filter.config.type === 'select'" v-model="filter.value"
-                    :options="filter.config.options" optionLabel="label" optionValue="value" placeholder="Select"
+                    :options="filter.config.options" optionLabel="label" optionValue="value" :placeholder="ctrans('Select')"
                     class="w-full" appendTo="body" />
 
                 <!-- MULTISELECT -->
@@ -756,10 +756,10 @@ watch(
 
                             <Dropdown v-model="filter.value.radius"
                                 :options="Object.entries(filter.config.fields.radius.options).map(([value, label]) => ({ value, label }))"
-                                optionLabel="label" optionValue="value" class="w-full" placeholder="Radius in km" />
+                                optionLabel="label" optionValue="value" class="w-full" :placeholder="ctrans('Radius in km')" />
 
                             <InputNumber v-if="filter.value.radius === 'custom'" v-model="filter.value.radius_custom"
-                                placeholder="Radius in km" class="w-full" />
+                                :placeholder="ctrans('Radius in km')" class="w-full" />
 
                             <Button :label="ctrans('Find On Map')" :disabled="!!findOnMapErrors[key]"
                                 :loading="!!filter.value.loadingMap" :tooltip="findOnMapErrors[key]" @click="() => {
@@ -789,8 +789,8 @@ watch(
                                             :draggable="true" @dragend="(e: any) => onMarkerDrag(e, filter)">
                                             <l-tooltip :permanent="true" direction="top" :offset="[0, -10]">
                                                 📍 {{ ctrans("This is your point") }}<br>
-                                                Lat: {{ Number(filter.value.lat).toFixed(5) }}<br>
-                                                Lng: {{ Number(filter.value.lng).toFixed(5) }}
+                                                {{ ctrans("Lat") }}: {{ Number(filter.value.lat).toFixed(5) }}<br>
+                                                {{ ctrans("Lng") }}: {{ Number(filter.value.lng).toFixed(5) }}
                                             </l-tooltip>
                                         </l-marker>
                                         <l-circle v-if="filter.value.mode === 'radius'"

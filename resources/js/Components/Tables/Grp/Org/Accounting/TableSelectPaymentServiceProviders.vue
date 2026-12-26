@@ -163,7 +163,7 @@ const selectImage = (code: string) => {
                     <div v-if="item.number_payment_accounts && item.number_payment_accounts > 0" v-tooltip="ctrans('Account')">
                         <FontAwesomeIcon icon='fal fa-check-double' class='' fixed-width aria-hidden='true' />
                     </div>
-                    <div v-else v-tooltip="'Create Account'">
+                    <div v-else v-tooltip="ctrans('Create Account')">
                         <Button @click="() => onOpenModal(item)" icon="fas fa-plus" size="xs" type="tertiary" />
                     </div>
                 </template>

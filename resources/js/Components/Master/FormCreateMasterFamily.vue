@@ -229,7 +229,7 @@ const toggleFull = () => {
                                 <!-- Kalau kosong -->
                                 <div v-else class="flex flex-col items-center text-gray-400 text-xs">
                                     <FontAwesomeIcon :icon="faCamera" class="text-lg mb-1" fixed-width />
-                                    <span>Upload</span>
+                                    <span>{{ ctrans("Upload") }}</span>
                                 </div>
 
                                 <!-- Tombol remove -->
@@ -245,7 +245,7 @@ const toggleFull = () => {
                         <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-6">
                             <!-- Code -->
                             <div>
-                                <label class="font-medium block mb-1 text-sm">Code</label>
+                                <label class="font-medium block mb-1 text-sm">{{ ctrans("Code") }}</label>
                                 <PureInput type="text" v-model="form.code" @update:model-value="form.errors.code = null"
                                     class="w-full" />
                                 <small v-if="form.errors.code"
@@ -257,7 +257,7 @@ const toggleFull = () => {
 
                             <!-- Name -->
                             <div>
-                                <label class="font-medium block mb-1 text-sm">Name</label>
+                                <label class="font-medium block mb-1 text-sm">{{ ctrans("Name") }}</label>
                                 <PureInput type="text" v-model="form.name" @update:model-value="form.errors.name = null"
                                     class="w-full" />
                                 <small v-if="form.errors.name"
@@ -269,7 +269,7 @@ const toggleFull = () => {
 
                             <!-- Description: Title -->
                             <div class="md:col-span-2">
-                                <label class="font-medium block mb-1 text-sm">Description Title</label>
+                                <label class="font-medium block mb-1 text-sm">{{ ctrans("Description Title") }}</label>
                                 <PureInput v-model="form.description_title"
                                     @update:model-value="form.errors.description_title = null" class="w-full" />
                                 <small v-if="form.errors.description_title"
@@ -281,7 +281,7 @@ const toggleFull = () => {
 
                             <!-- Description -->
                             <div class="md:col-span-2">
-                                <label class="font-medium block mb-1 text-sm">Description</label>
+                                <label class="font-medium block mb-1 text-sm">{{ ctrans("Description") }}</label>
                                 <SideEditorInputHTML rows="3" v-model="form.description" :key="key"
                                     @update:model-value="form.errors.description = null" class="w-full" />
                                 <small v-if="form.errors.description"
@@ -293,7 +293,7 @@ const toggleFull = () => {
 
                             <!-- Description Extra -->
                             <div class="md:col-span-2">
-                                <label class="font-medium block mb-1 text-sm">Description Extra</label>
+                                <label class="font-medium block mb-1 text-sm">{{ ctrans("Description Extra") }}</label>
                                 <SideEditorInputHTML rows="3" v-model="form.description_extra" :key="key"
                                     @update:model-value="form.errors.description_extra = null" class="w-full" />
                                 <small v-if="form.errors.description_extra"

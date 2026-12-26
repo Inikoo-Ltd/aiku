@@ -55,7 +55,7 @@ const selectedCurrency = ref(currencyList[0])
             class="group inline-flex items-center px-3 h-full font-medium gap-x-1">
             <FontAwesomeIcon icon='fal fa-money-bill-alt' class='' fixed-width aria-hidden='true' />
             <div class="h-full font-extralight text-xs flex items-center leading-none">
-                Organisation (<FontAwesomeIcon :icon='selectedCurrency.symbol' class='' fixed-width aria-hidden='true' />)
+                {{ ctrans("Organisation") }} (<FontAwesomeIcon :icon='selectedCurrency.symbol' class='' fixed-width aria-hidden='true' />)
             </div>
 
         </PopoverButton>

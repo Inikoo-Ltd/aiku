@@ -286,7 +286,7 @@ class IndexBatchCodes extends OrgAction
                         'channel'         => 'grp.personal.'.$request->user()->id,
                         'required_fields' => ['code', 'expiry_date', 'sku'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route' => [
                             'upload' => [

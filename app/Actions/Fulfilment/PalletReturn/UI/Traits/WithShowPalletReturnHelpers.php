@@ -81,7 +81,7 @@ trait WithShowPalletReturnHelpers
             'channel'         => 'grp.personal.'.$this->organisation->id,
             'required_fields' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'],
             'template'        => [
-                'label' => 'Download template (.xlsx)',
+                'label' => __('Download template (.xlsx)'),
             ],
             'route'           => [
                 'upload'   => [

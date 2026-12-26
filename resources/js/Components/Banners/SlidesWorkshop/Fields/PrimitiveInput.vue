@@ -5,6 +5,7 @@
   -->
 
   <script setup lang="ts">
+  import { ctrans } from "@/Composables/useTrans"
   import { set, get } from 'lodash-es';
   import { ref, watch, toRefs } from "vue";
   
@@ -92,9 +93,9 @@
           <!-- Counter: Letters and Words -->
           <div v-if="counter && fieldData?.[fieldName]"
               class="grid grid-flow-col text-xs italic text-gray-500 mt-2 space-x-12 justify-start">
-              <p class="">Letters: {{ fieldData?.[fieldName].length }}</p>
+              <p class="">{{ ctrans("Letters") }}: {{ fieldData?.[fieldName].length }}</p>
               <p class="">
-                  Words: {{ fieldData?.[fieldName].trim().split(/\s+/).filter(Boolean).length }}
+                  {{ ctrans("Words") }}: {{ fieldData?.[fieldName].trim().split(/\s+/).filter(Boolean).length }}
               </p>
           </div>
       </div>

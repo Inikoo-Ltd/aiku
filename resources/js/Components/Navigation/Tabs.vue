@@ -290,7 +290,7 @@ const placeMobileTabOptions = () => {
 			<div class="border-b border-gray-200 flex">
 				<!-- Left section -->
 				<div class="relative isolate -mb-px flex min-w-0 flex-1 ml-4">
-				<nav ref="leftTabsElement" class="flex min-w-0 flex-1 gap-x-6 pr-4 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="Tabs">
+				<nav ref="leftTabsElement" class="flex min-w-0 flex-1 gap-x-6 pr-4 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" :aria-label="ctrans('Tabs')">
 					<template v-for="(tab, tabSlug) in navigation" :key="tabSlug">
 						<button
 							v-if="tab.align !== 'right'"
@@ -374,7 +374,7 @@ const placeMobileTabOptions = () => {
 				</div>
 
 				<!-- Right section -->
-				<nav class="flex shrink-0 flex-row-reverse mr-4" aria-label="Secondary Tabs">
+				<nav class="flex shrink-0 flex-row-reverse mr-4" :aria-label="ctrans('Secondary Tabs')">
 					<template v-for="(tab, tabSlug) in navigation" :key="tabSlug">
 						<button
 							v-if="tab.align === 'right'"

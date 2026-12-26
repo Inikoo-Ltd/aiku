@@ -372,7 +372,7 @@ watch(target, () => {
                         <DatePicker v-model="endTime" timeOnly hourFormat="24" :stepMinute="15" showClear class="w-full mt-2" :placeholder="ctrans('End of day')" />
 
                         <p v-if="startDate && endDate && endDate < startDate" class="text-red-500 text-sm">
-                            End date must be after start date
+                            {{ ctrans("End date must be after start date") }}
                         </p>
                     </div>
                 </div>

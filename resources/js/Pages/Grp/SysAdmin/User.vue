@@ -123,7 +123,7 @@ const onClickCopyButton = async (text: string) => {
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead">
         <template #otherBefore>
-            <Button v-if="apiRoutes.createToken" @click="() => isModalApiToken = true" label="Generate API Token" type="tertiary">
+            <Button v-if="apiRoutes.createToken" @click="() => isModalApiToken = true" :label="ctrans('Generate API Token')" type="tertiary">
 
             </Button>
         </template>
@@ -179,7 +179,7 @@ const onClickCopyButton = async (text: string) => {
                 v-else
 
                 @click="onGenerateApiToken"
-                label="Click to Generate"
+                :label="ctrans('Click to Generate')"
                 type="tertiary"
                 :loading="isLoadingGenerate"
             />

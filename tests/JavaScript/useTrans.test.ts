@@ -1,4 +1,5 @@
 import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
 import test from "node:test"
 import { nextTick } from "vue"
 import { I18n } from "laravel-vue-i18n"
@@ -38,4 +39,12 @@ test("leaves no effect behind that re-runs when another request loads its langua
 
 	assert.equal(lookups, 0)
 	assert.equal(ctrans("Download File"), "Stáhnout soubor")
+})
+
+test("the staff app and the customer area wait for the language before their first page, so labels in constants are translated", () => {
+	for (const app of ["grp", "retina"]) {
+		const entry = readFileSync(new URL(`../../resources/js/app-${app}.js`, import.meta.url), "utf8")
+		assert.match(entry, /const translationsReady = startTranslations\(\)/)
+		assert.match(entry, /await Promise\.all\(\[[^\n]*translationsReady\]\)/)
+	}
 })

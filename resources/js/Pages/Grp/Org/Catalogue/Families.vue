@@ -375,7 +375,7 @@ const submitCloneFromMaster = async () => {
 
         <Button
             @click="() => onSubmitToDepartment()"
-            label="Submit"
+            :label="ctrans('Submit')"
             :loading="isLoadingButton"
             full
         />

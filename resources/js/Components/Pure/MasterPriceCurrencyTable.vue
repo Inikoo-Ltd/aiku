@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { computed } from "vue";
 import PureMultiplePriceCurrencyTable from "./PureMultiplePriceCurrencyTable.vue";
 import OrgCostPopover from "./Supports/OrgCostPopover.vue";
@@ -51,7 +52,7 @@ const costs = computed(() => {
         :currencies="currencies"
         :units-per-outer="unitsPerOuter"
         :costs="costs"
-        label="Price"
+        :label="ctrans('Price')"
         color="blue"
         edit-on="outer"
         margin-label="Profit margin"

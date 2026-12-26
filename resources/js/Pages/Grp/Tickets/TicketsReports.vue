@@ -33,6 +33,16 @@ const props = defineProps<{
     createdIntervals: Record<string, string>
     assigneeOptions: { label: string; value: string }[]
     typeOptions: { label: string; value: string }[]
+    labels: {
+        report_tabs: { key: ReportTab; label: string }[]
+        people_tabs: { key: "assignees" | "reporters"; label: string }[]
+        involvement_tabs: { key: Involvement; label: string }[]
+        module_mode_tabs: { key: "count" | "share"; label: string }[]
+        slot_options: { value: SlotMinutes; label: string }[]
+        time_of_day_series: Record<"created" | "started" | "done" | "closed", string>
+        reporter_columns: { key: string; label: string }[]
+        engineer_columns: { key: string; label: string }[]
+    }
     stats: {
         interval: string
         assignee: string | null
@@ -141,24 +151,18 @@ const lineOptions = computed(() => ({
     },
 }))
 
-const HOURLY_SERIES: { key: "created" | "started" | "done" | "closed"; label: string; color: string }[] = [
-    { key: "created", label: ctrans("Created"), color: "#c0399f" },
-    { key: "started", label: ctrans("Work started"), color: "#3b82f6" },
-    { key: "done", label: ctrans("Resolved"), color: "#1f845a" },
-    { key: "closed", label: ctrans("Closed"), color: "#d97706" },
-]
+const HOURLY_SERIES = [
+    { key: "created", color: "#c0399f" },
+    { key: "started", color: "#3b82f6" },
+    { key: "done", color: "#1f845a" },
+    { key: "closed", color: "#d97706" },
+] as const
 
 const averagePerDay = (total: number) => Math.round((total / Math.max(props.stats.weekdays, 1)) * 100) / 100
 
 type SlotMinutes = "15" | "30" | "60"
 
 const slotMinutes = ref<SlotMinutes>("60")
-
-const slotOptions: { label: string; value: SlotMinutes }[] = [
-    { label: ctrans("15 minutes"), value: "15" },
-    { label: ctrans("30 minutes"), value: "30" },
-    { label: ctrans("1 hour"), value: "60" },
-]
 
 const timeLabel = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
 
@@ -185,7 +189,7 @@ type HourlySeriesKey = (typeof HOURLY_SERIES)[number]["key"]
 const timeOfDayChart = (keys: HourlySeriesKey[]) => ({
     labels: timeSlots.value.map((slot) => timeLabel(slot.from)),
     datasets: HOURLY_SERIES.filter((series) => keys.includes(series.key)).map((series) => ({
-        label: series.label,
+        label: props.labels.time_of_day_series[series.key],
         data: timeSlots.value.map((slot) => averagePerDay(slot[series.key])),
         totals: timeSlots.value.map((slot) => slot[series.key]),
         borderColor: series.color,
@@ -199,7 +203,7 @@ const timeOfDayChart = (keys: HourlySeriesKey[]) => ({
 const dailyAverages = (keys: HourlySeriesKey[]) => HOURLY_SERIES.filter((series) => keys.includes(series.key)).map((series) => {
     const total = props.stats.by_quarter_hour.reduce((sum, quarter) => sum + quarter[series.key], 0)
 
-    return { ...series, total, average: averagePerDay(total) }
+    return { ...series, label: props.labels.time_of_day_series[series.key], total, average: averagePerDay(total) }
 })
 
 const timeOfDayKeys = HOURLY_SERIES.map((series) => series.key)
@@ -235,17 +239,9 @@ const MODULE_PALETTE = ["#3b82f6", "#c0399f", "#16a34a", "#f59e0b", "#8b5cf6", "
 
 type ReportTab = "overview" | "modules" | "kinds" | "reporters" | "time_of_day"
 
-const reportTabs: { key: ReportTab; label: string }[] = [
-    { key: "overview", label: ctrans("Overview") },
-    { key: "modules", label: ctrans("By module") },
-    { key: "kinds", label: ctrans("By kind") },
-    { key: "reporters", label: ctrans("By reporter") },
-    { key: "time_of_day", label: ctrans("By time of day") },
-]
-
 const requestedTab = new URLSearchParams(window.location.search).get("tab")
 
-const reportTab = ref<ReportTab>(reportTabs.some((tab) => tab.key === requestedTab) ? (requestedTab as ReportTab) : "overview")
+const reportTab = ref<ReportTab>(props.labels.report_tabs.some((tab) => tab.key === requestedTab) ? (requestedTab as ReportTab) : "overview")
 
 const groupBy = computed<Dimension>(() => (reportTab.value === "kinds" ? "kind" : "module"))
 
@@ -292,11 +288,6 @@ const chipTotals = computed(() =>
 )
 
 const moduleMode = ref<"count" | "share">("count")
-
-const moduleModeTabs: { key: "count" | "share"; label: string }[] = [
-    { key: "count", label: ctrans("Count") },
-    { key: "share", label: ctrans("Share %") },
-]
 
 const activeValues = computed(() => dimensionOptions(groupBy.value).filter((row) => isSelected(groupBy.value, row.value)))
 
@@ -513,12 +504,6 @@ type Involvement = "assignee" | "collaborator" | "involved"
 
 const involvement = ref<Involvement>("assignee")
 
-const involvementTabs: { key: Involvement; label: string }[] = [
-    { key: "assignee", label: ctrans("Assigned") },
-    { key: "collaborator", label: ctrans("Collaborating") },
-    { key: "involved", label: ctrans("Both") },
-]
-
 const INVOLVEMENT_COUNT_KEYS = ["assigned", "in_progress", "open", "done"] as const
 
 const involvementFor = (mode: "assignees" | "resolvers"): Involvement => (mode === "assignees" ? involvement.value : "assignee")
@@ -544,35 +529,8 @@ const sharePercent = (value: number, total: number) => (total && value ? `${((va
 
 const inDays = (hoursValue: number | null) => (hoursValue === null ? "-" : (hoursValue / 24).toFixed(1))
 
-const peopleTabs = [
-    { key: "assignees", label: ctrans("Engineers") },
-    { key: "reporters", label: ctrans("Reporters") },
-]
-
-const reporterColumns = [
-    { key: "name", label: ctrans("Reporter") },
-    { key: "created", label: ctrans("Created") },
-    { key: "open", label: ctrans("Still open") },
-    { key: "resolved", label: ctrans("Resolved") },
-    { key: "cancelled", label: ctrans("Cancelled") },
-    { key: "median_hours", label: ctrans("Median time to resolve (days)") },
-    { key: "longest_wait_days", label: ctrans("Longest wait (days)") },
-    { key: "rating", label: ctrans("Average rating") },
-]
-
-const assigneeColumns = [
-    { key: "short_name", label: ctrans("Engineer") },
-    { key: "assigned", label: ctrans("To do") },
-    { key: "in_progress", label: ctrans("Working on") },
-    { key: "open", label: ctrans("Still open") },
-    { key: "done", label: ctrans("Resolved") },
-    { key: "median_hours", label: ctrans("Median time to resolve (days)") },
-    { key: "longest_wait_days", label: ctrans("Longest wait (days)") },
-    { key: "rating", label: ctrans("Average rating") },
-]
-
 const engineerColumns = (mode: "assignees" | "resolvers") =>
-    mode === "resolvers" ? assigneeColumns.filter((column) => !["assigned", "in_progress", "open", "longest_wait_days"].includes(column.key)) : assigneeColumns
+    mode === "resolvers" ? props.labels.engineer_columns.filter((column) => !["assigned", "in_progress", "open", "longest_wait_days"].includes(column.key)) : props.labels.engineer_columns
 
 const assigneeFilter = (mode: "assignees" | "resolvers", username: string, role: "assignee" | "collaborator" | "involved" = "assignee") =>
     mode === "resolvers" ? { [role]: username, resolved_since: props.stats.from } : { [role]: username, created_since: props.stats.from }
@@ -641,7 +599,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
 
         <div class="flex flex-wrap items-center gap-1 border-b border-gray-200" role="tablist">
             <button
-                v-for="tab in reportTabs"
+                v-for="tab in labels.report_tabs"
                 :key="tab.key"
                 type="button"
                 role="tab"
@@ -718,7 +676,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
         <template v-if="reportTab === 'time_of_day'">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs text-gray-400">{{ ctrans("Tickets per time slot, averaged over the :days weekdays of this period, weekends left out", { days: stats.weekdays }) }} · {{ stats.timezone }}</span>
-                <SegmentedToggle v-model="slotMinutes" :options="slotOptions" :ariaLabel="ctrans('Time slot')" />
+                <SegmentedToggle v-model="slotMinutes" :options="labels.slot_options" :ariaLabel="ctrans('Time slot')" />
             </div>
             <DashboardWidgetBox storageKey="tickets_reports_by_hour_collapsed">
                 <template #header>
@@ -763,7 +721,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
             <div class="mb-3 flex flex-wrap items-center gap-1.5">
                 <span v-if="reportTab !== 'reporters'" class="ml-auto inline-flex overflow-hidden rounded-full border border-gray-200 text-xs">
                     <button
-                        v-for="tab in moduleModeTabs"
+                        v-for="tab in labels.module_mode_tabs"
                         :key="tab.key"
                         type="button"
                         class="px-2.5 py-px transition duration-200"
@@ -867,7 +825,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                     </span>
                     <span class="flex items-center gap-1.5">
                         <button
-                            v-for="tab in peopleTabs"
+                            v-for="tab in labels.people_tabs"
                             :key="tab.key"
                             type="button"
                             class="rounded-full border px-2.5 py-px text-xs"
@@ -878,7 +836,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
                     </span>
                     <span v-if="peopleTab === 'assignees'" class="ml-2 inline-flex overflow-hidden rounded-full border border-gray-200 text-xs">
                         <button
-                            v-for="tab in involvementTabs"
+                            v-for="tab in labels.involvement_tabs"
                             :key="tab.key"
                             type="button"
                             class="px-2.5 py-px transition duration-200"
@@ -902,7 +860,7 @@ const dashboardBoxes = computed(() => (props.stats.interval === "all" ? (["peopl
             <table class="min-w-full text-sm tabular-nums">
                 <thead class="text-xs text-gray-500 text-left">
                     <tr>
-                        <th v-for="(column, index) in reporterColumns" :key="column.key" class="px-4 py-2 cursor-pointer select-none hover:text-gray-700" :class="{ 'text-right': index > 0 }" @click="toggleSort('reporters', column.key)">
+                        <th v-for="(column, index) in labels.reporter_columns" :key="column.key" class="px-4 py-2 cursor-pointer select-none hover:text-gray-700" :class="{ 'text-right': index > 0 }" @click="toggleSort('reporters', column.key)">
                             {{ column.label }}{{ sortArrow("reporters", column.key) }}
                         </th>
                     </tr>

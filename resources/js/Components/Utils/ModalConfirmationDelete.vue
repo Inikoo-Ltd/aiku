@@ -145,7 +145,7 @@ const messageDelete = ref("")
 										type="button"
 										class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-hidden"
 										@click="isOpenModal = false">
-										<span class="sr-only">Close</span>
+										<span class="sr-only">{{ ctrans("Close") }}</span>
 										<FontAwesomeIcon
 											:icon="icon || 'fal fa-times'"
 											class=""

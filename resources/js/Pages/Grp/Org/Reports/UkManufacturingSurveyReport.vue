@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { Head } from "@inertiajs/vue3";
 import PageHeading from "@/Components/Headings/PageHeading.vue";
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -134,17 +135,17 @@ const selectedRangeText = computed(() => {
                     </div>
                     <div class="flex-1 min-w-0">
                         <h2 class="text-base font-semibold text-gray-900 mb-1.5">
-                            UK Manufacturing Survey
+                            {{ ctrans("UK Manufacturing Survey") }}
                         </h2>
                         <p class="text-sm text-gray-600 mb-3">
-                            Export an Excel report of sales grouped by 6-digit tariff code for submission to the ONS UK Manufacturing Survey.
+                            {{ ctrans("Export an Excel report of sales grouped by 6-digit tariff code for submission to the ONS UK Manufacturing Survey.") }}
                         </p>
                         <div class="text-xs text-gray-500 space-y-1">
-                            <p class="font-medium">Sheets included:</p>
+                            <p class="font-medium">{{ ctrans("Sheets included") }}:</p>
                             <ul class="list-disc list-inside ml-2 space-y-0.5">
-                                <li>All Data – full breakdown by tariff code and product</li>
-                                <li>Manufactured – goods produced by AW Aromatics</li>
-                                <li>Merchanted – goods purchased for resale without processing</li>
+                                <li>{{ ctrans("All Data – full breakdown by tariff code and product") }}</li>
+                                <li>{{ ctrans("Manufactured – goods produced by AW Aromatics") }}</li>
+                                <li>{{ ctrans("Merchanted – goods purchased for resale without processing") }}</li>
                             </ul>
                         </div>
                     </div>
@@ -155,11 +156,11 @@ const selectedRangeText = computed(() => {
             <div class="bg-white shadow-sm ring-1 ring-gray-900/5 rounded-lg p-5">
                 <div class="flex items-center gap-2 mb-4">
                     <FontAwesomeIcon :icon="['fal', 'calendar']" class="text-gray-400 text-sm" fixed-width />
-                    <h3 class="text-sm font-semibold text-gray-900">Select Date Range</h3>
+                    <h3 class="text-sm font-semibold text-gray-900">{{ ctrans("Select Date Range") }}</h3>
                 </div>
 
                 <div class="mb-5">
-                    <label class="block text-xs font-medium text-gray-700 mb-2">Quick Presets</label>
+                    <label class="block text-xs font-medium text-gray-700 mb-2">{{ ctrans("Quick Presets") }}</label>
                     <div class="flex flex-wrap gap-2">
                         <button
                             v-for="preset in presets"
@@ -175,7 +176,7 @@ const selectedRangeText = computed(() => {
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
                         <label for="start-date" class="block text-xs font-medium text-gray-700 mb-1.5">
-                            Start Date
+                            {{ ctrans("Start Date") }}
                         </label>
                         <Calendar
                             v-model="startDate"
@@ -188,7 +189,7 @@ const selectedRangeText = computed(() => {
                     </div>
                     <div>
                         <label for="end-date" class="block text-xs font-medium text-gray-700 mb-1.5">
-                            End Date
+                            {{ ctrans("End Date") }}
                         </label>
                         <Calendar
                             v-model="endDate"
@@ -203,7 +204,7 @@ const selectedRangeText = computed(() => {
 
                 <div class="p-2.5 bg-slate-50 border border-slate-200 rounded">
                     <p class="text-xs text-gray-700">
-                        <span class="font-medium">Selected Range:</span>
+                        <span class="font-medium">{{ ctrans("Selected Range") }}:</span>
                         {{ selectedRangeText }}
                     </p>
                 </div>
@@ -220,15 +221,15 @@ const selectedRangeText = computed(() => {
                 >
                     <template v-if="!isDownloading">
                         <FontAwesomeIcon :icon="['fal', 'file-excel']" class="mr-2" fixed-width />
-                        Download Excel Report
+                        {{ ctrans("Download Excel Report") }}
                     </template>
                     <template v-else>
                         <FontAwesomeIcon :icon="['fal', 'download']" class="mr-2 animate-bounce" fixed-width />
-                        Generating Report...
+                        {{ ctrans("Generating Report...") }}
                     </template>
                 </Button>
                 <p class="mt-3 text-center text-xs text-gray-500">
-                    Report will be downloaded as an Excel file (.xlsx) with 3 sheets
+                    {{ ctrans("Report will be downloaded as an Excel file (.xlsx) with 3 sheets") }}
                 </p>
             </div>
         </div>

@@ -313,17 +313,17 @@ const onPickImageGalery = (image: any) => {
                         <div class="flex justify-center items-center pr-2 justify-self-end">
                             <button v-if="!slide.visibility"
                                 class="px-2 py-1 bg-grays-500 text-red-500/60 hover:text-red-500" type="button" @click="(e)=>{ e.stopPropagation()
-                                    removeComponent(slide)}" title="Delete this slide">
+                                    removeComponent(slide)}" :title="ctrans('Delete this slide')">
                                 <FontAwesomeIcon :icon="['fal', 'fa-trash-alt']" class="text-xs sm:text-sm" fixed-width />
                             </button>
                             <button class="qwezxcpx-2 py-1 text-gray-400 hover:text-gray-500" type="button"
-                                @click="changeVisibility(slide)" title="Show/hide this slide">
+                                @click="changeVisibility(slide)" :title="ctrans('Show/hide this slide')">
                                 <FontAwesomeIcon v-if="slide.hasOwnProperty('visibility') ? slide.visibility : true"
                                     icon="fas fa-eye" class="text-xs sm:text-sm " fixed-width />
                                 <FontAwesomeIcon v-else icon="fas fa-eye-slash" class="text-xs sm:text-sm" fixed-width />
                             </button>
                             <button class="px-2 py-1 text-gray-400 hover:text-gray-500" type="button"
-                                @click="duplicateSlide(slide)" title="Duplicate this slide">
+                                @click="duplicateSlide(slide)" :title="ctrans('Duplicate this slide')">
                                 <FontAwesomeIcon icon="fad fa-clone" class="text-xs sm:text-sm " fixed-width />
                             </button>
                         </div>
@@ -334,7 +334,7 @@ const onPickImageGalery = (image: any) => {
             <!-- Button: Add slide, Gallery -->
             <div class="flex flex-wrap md:flex-row gap-x-2 gap-y-1 lg:gap-y-0 w-full justify-between">
                 <Button @click="isOpenGalleryImages = true" :style="`tertiary`" icon="fal fa-photo-video"
-                    label="Gallery" size="xs" class="relative w-full flex justify-center lg:w-fit lg:inline space-x-2"
+                    :label="ctrans('Gallery')" size="xs" class="relative w-full flex justify-center lg:w-fit lg:inline space-x-2"
                     id="gallery" />
 
                 <Button :style="`secondary`" size="xs" @click="addNewSlide"
@@ -343,7 +343,7 @@ const onPickImageGalery = (image: any) => {
                     <span>{{ ctrans("Add slide") }}</span>
                 </Button>
             </div>
-            <div class="text-xs text-gray-400 pt-2">Max file size 25 MB</div>
+            <div class="text-xs text-gray-400 pt-2">{{ ctrans("Max file size 25 MB") }}</div>
             <ImageUploadRecommendationHint v-bind="bannerImageUploadHint(modelValue.type, 'desktop')" />
         </div>
      

@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import { Employee } from "@/types/employee"
@@ -40,7 +41,7 @@ function employeeRoute(employee: Employee) {
 		<template #cell(is_on_probation)="{ item: employee }">
 			<Tag
 				v-if="employee.is_on_probation"
-				label="Probation"
+				:label="ctrans('Probation')"
 				class="bg-yellow-100 text-yellow-800" />
             <span v-else ></span>
 		</template>

@@ -141,7 +141,7 @@ const percent = (value: number) => Math.round(value * 100) + "%"
         </div>
 
         <template v-else-if="data.customer && data.orders">
-            <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[var(--app-accent)] p-5 text-[var(--app-accent-text)]" aria-label="Customer">
+            <section class="flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[var(--app-accent)] p-5 text-[var(--app-accent-text)]" :aria-label="ctrans('Customer')">
                 <div class="flex items-center gap-4">
                     <span class="flex h-12 w-12 items-center justify-center rounded-lg bg-white/20" aria-hidden="true">
                         <FontAwesomeIcon icon="fal fa-user" class="text-xl" />

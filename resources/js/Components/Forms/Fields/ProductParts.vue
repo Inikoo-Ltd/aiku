@@ -41,15 +41,15 @@ const onDeleteParcel = (index: number) => {
                 <div class="flex items-center gap-x-6 mb-2">
     
                     <div class="ml-12 w-16 flex items-center space-x-1">
-                        <span>Qty</span>
+                        <span>{{ ctrans("Qty") }}</span>
                     </div>
 
                     <div class="w-64 flex items-center space-x-1">
-                        <span>Stock name</span>
+                        <span>{{ ctrans("Stock name") }}</span>
                     </div>
 
                     <div class="w-72 flex items-center space-x-1">
-                        <span>Note</span>
+                        <span>{{ ctrans("Note") }}</span>
                     </div>
                 </div>
 

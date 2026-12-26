@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
             <FontAwesomeIcon icon="fal fa-chevron-right" class="text-sm" fixed-width aria-hidden="true" />
         </button>
 
-        <nav ref="_scroller" @scroll.passive="updateScrollIndicators" aria-label="Tabs"
+        <nav ref="_scroller" @scroll.passive="updateScrollIndicators" :aria-label="ctrans('Tabs')"
             class="tabsScroller -mb-px flex gap-x-6 overflow-x-auto overflow-y-hidden px-4 whitespace-nowrap">
             <button v-for="{ slug, tab } in orderedTabs" :key="slug" type="button" @click="onChangeTab(slug)"
                 :aria-current="slug === currentTab ? 'page' : undefined"

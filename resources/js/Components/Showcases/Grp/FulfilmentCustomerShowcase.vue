@@ -214,9 +214,9 @@ const isModalBalanceIncrease = ref(false)
     <div v-if="data.status === 'pending_approval'" class="w-full max-w-md justify-self-end">
       <div class="p-5 border rounded-lg bg-white">
         <div class="flex flex-col items-center text-center gap-2">
-          <h3 class="text-lg font-semibold text-gray-800">Pending Application</h3>
+          <h3 class="text-lg font-semibold text-gray-800">{{ ctrans("Pending Application") }}</h3>
           <p class="text-sm text-gray-600">
-            This application is currently awaiting approval.
+            {{ ctrans("This application is currently awaiting approval.") }}
           </p>
         </div>
 
@@ -231,7 +231,7 @@ const isModalBalanceIncrease = ref(false)
               size="small"
               variant="outlined">
               <FontAwesomeIcon :icon="faCheck" @click="visible = false" fixed-width />
-              <span> Approve </span>
+              <span> {{ ctrans("Approve") }} </span>
             </ButtonPrimeVue>
           </Link>
 
@@ -242,7 +242,7 @@ const isModalBalanceIncrease = ref(false)
             variant="outlined"
             @click="() => openRejectedModal(data.fulfilment_customer.customer)">
             <FontAwesomeIcon :icon="faTimes" @click="visible = false" fixed-width />
-            <span> Reject </span>
+            <span> {{ ctrans("Reject") }} </span>
           </ButtonPrimeVue>
         </div>
       </div>
@@ -261,7 +261,7 @@ const isModalBalanceIncrease = ref(false)
                   <div
                     v-if="data.fulfilment_customer.customer.contact_name"
                     class="flex items-center w-full flex-none gap-x-4 px-6">
-                    <dt v-tooltip="'Contact name'" class="flex-none">
+                    <dt v-tooltip="ctrans('Contact name')" class="flex-none">
                       <FontAwesomeIcon
                         icon="fal fa-address-card"
                         class="text-gray-400"
@@ -277,7 +277,7 @@ const isModalBalanceIncrease = ref(false)
                   <div
                     v-if="data.fulfilment_customer.customer.company_name"
                     class="flex items-center w-full flex-none gap-x-4 px-6">
-                    <dt v-tooltip="'Company name'" class="flex-none">
+                    <dt v-tooltip="ctrans('Company name')" class="flex-none">
                       <FontAwesomeIcon
                         icon="fal fa-building"
                         class="text-gray-400"
@@ -293,7 +293,7 @@ const isModalBalanceIncrease = ref(false)
                   <div
                     v-if="data.fulfilment_customer.customer?.email"
                     class="flex items-center w-full flex-none gap-x-4 px-6">
-                    <dt v-tooltip="'Email'" class="flex-none">
+                    <dt v-tooltip="ctrans('Email')" class="flex-none">
                       <FontAwesomeIcon
                         icon="fal fa-envelope"
                         class="text-gray-400"
@@ -302,7 +302,7 @@ const isModalBalanceIncrease = ref(false)
                     </dt>
                     <a
                       :href="`mailto:${data.fulfilment_customer.customer?.email}`"
-                      v-tooltip="'Click to send email'"
+                      v-tooltip="ctrans('Click to send email')"
                       class="text-gray-500 hover:text-gray-700"
                     >{{ data.fulfilment_customer.customer?.email }}</a
                     >
@@ -312,7 +312,7 @@ const isModalBalanceIncrease = ref(false)
                   <div
                     v-if="data.fulfilment_customer.customer?.phone"
                     class="flex items-center w-full flex-none gap-x-4 px-6">
-                    <dt v-tooltip="'Phone'" class="flex-none">
+                    <dt v-tooltip="ctrans('Phone')" class="flex-none">
                       <FontAwesomeIcon
                         icon="fal fa-phone"
                         class="text-gray-400"
@@ -321,7 +321,7 @@ const isModalBalanceIncrease = ref(false)
                     </dt>
                     <a
                       :href="`tel:${data.fulfilment_customer.customer?.phone}`"
-                      v-tooltip="'Click to make a phone call'"
+                      v-tooltip="ctrans('Click to make a phone call')"
                       class="text-gray-500 hover:text-gray-700"
                     >{{ data.fulfilment_customer.customer?.phone }}</a
                     >
@@ -331,7 +331,7 @@ const isModalBalanceIncrease = ref(false)
                   <div
                     v-if="data.fulfilment_customer.customer?.address"
                     class="flex items w-full flex-none gap-x-4 px-6">
-                    <dt v-tooltip="'Address'" class="flex-none">
+                    <dt v-tooltip="ctrans('Address')" class="flex-none">
                       <FontAwesomeIcon
                         icon="fal fa-map-marker-alt"
                         class="text-gray-400"
@@ -372,25 +372,25 @@ const isModalBalanceIncrease = ref(false)
           <div class="w-full">
             <div class="rounded-lg shadow-lg ring-1 ring-gray-300 bg-white p-6">
               <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-semibold text-gray-900">Information</h2>
+                <h2 class="text-xl font-semibold text-gray-900">{{ ctrans("Information") }}</h2>
               </div>
               <div
                 class="relative px-5 py-2 ring-1 ring-gray-300 rounded-lg bg-gray-50 shadow-sm space-y-2">
                 <!-- Field: Product -->
                 <div class="text-gray-600">
-                  <strong class="text-gray-500">Product:</strong>
+                  <strong class="text-gray-500">{{ ctrans("Product") }}:</strong>
                   {{ get(data, ["additional_data", "product"], false) }}
                 </div>
 
                 <!-- Field: Size and Weight -->
                 <div class="text-gray-600">
-                  <strong class="text-gray-500">Size & Weight:</strong>
+                  <strong class="text-gray-500">{{ ctrans("Size & Weight") }}:</strong>
                   {{ get(data, ["additional_data", "size_and_weight"], false) }}
                 </div>
 
                 <!-- Field: Shipments Per Week -->
                 <div class="text-gray-600">
-                  <strong class="text-gray-500">Shipments Per Week:</strong>
+                  <strong class="text-gray-500">{{ ctrans("Shipments Per Week") }}:</strong>
                   {{
                     get(data, ["additional_data", "shipments_per_week"], false)
                   }}
@@ -427,13 +427,13 @@ const isModalBalanceIncrease = ref(false)
                         <div @click="() => isModalBalanceIncrease = true"
                             v-tooltip="ctrans('Increase customer balance')"
                             class="cursor-pointer text-gray-400 hover:text-indigo-600">
-                            <FontAwesomeIcon :icon="faArrowAltFromBottom" class="text-base" tooltip="Increase Balance" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon :icon="faArrowAltFromBottom" class="text-base" :tooltip="ctrans('Increase Balance')" fixed-width aria-hidden="true" />
                         </div>
                         <span class="mx-2 text-gray-400">|</span>
                         <div @click="() => isModalBalanceDecrease = true"
                             v-tooltip="ctrans('Decrease customer balance')"
                             class="cursor-pointer text-gray-400 hover:text-indigo-600">
-                            <FontAwesomeIcon :icon="faArrowAltFromTop" class="text-base" tooltip="Decrease Balance" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon :icon="faArrowAltFromTop" class="text-base" :tooltip="ctrans('Decrease Balance')" fixed-width aria-hidden="true" />
                         </div>
                     </div>
                 </div>
@@ -513,7 +513,7 @@ const isModalBalanceIncrease = ref(false)
                 :type="'tertiary'"
                 :loading="isLoading === 'loadingVisitRecurring'"
                 size="s"
-                label="See details"
+                :label="ctrans('See details')"
                 iconRight="fal fa-external-link" />
             </Link>
           </div>
@@ -572,7 +572,7 @@ const isModalBalanceIncrease = ref(false)
 
           <div v-else class="text-center py-16">
             <div class="text-gray-500 text-xs mb-1">
-              The rental agreement is not created yet.
+              {{ ctrans("The rental agreement is not created yet.") }}
             </div>
             <Link
               :href="
@@ -585,7 +585,7 @@ const isModalBalanceIncrease = ref(false)
               @cancel="() => (isLoadingButtonRentalAgreement = false)">
               <Button
                 type="secondary"
-                label="Create Rental Agreement"
+                :label="ctrans('Create Rental Agreement')"
                 :loading="isLoadingButtonRentalAgreement" />
             </Link>
           </div>

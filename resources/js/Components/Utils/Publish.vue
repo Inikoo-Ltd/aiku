@@ -36,7 +36,7 @@ const emits = defineEmits<{
     <div class="flex items-center gap-2 relative" tabindex="-1">
 
         <!-- If first time Publishing, the Popover is not appear -->
-        <Button v-if="firstPublish" :label="isDataFirstTimeCreated ? 'No change made' : 'Publish'"
+        <Button v-if="firstPublish" :label="isDataFirstTimeCreated ? ctrans('No change made') : ctrans('Publish')"
             :style="isDataFirstTimeCreated ? 'disabled' : isHashSame ? 'disabled' : 'primary'"
             :key="compRandomKey" :icon="isDataFirstTimeCreated ? '' : 'far fa-rocket-launch'" @click="saveFunction()" />
 
@@ -45,7 +45,7 @@ const emits = defineEmits<{
             <template #button="{ isOpen }">
                 <!-- Style: Compare the hash from current data with hash from empty data -->
                 <Button v-if="!isOpen"
-                    :label="isHashSame ? 'No change made' : 'Publish'"
+                    :label="isHashSame ? ctrans('No change made') : ctrans('Publish')"
                     :style="isHashSame
                             ? 'disabled'
                             : isOpen
@@ -54,7 +54,7 @@ const emits = defineEmits<{
                     :key="compRandomKey"
                     :icon="isHashSame ? '' : 'far fa-rocket-launch'"
                 />
-                <Button v-else :style="`cancel`" icon="fal fa-times" label="Cancel" />
+                <Button v-else :style="`cancel`" icon="fal fa-times" :label="ctrans('Cancel')" />
             </template>
 
             <!-- Section: Popover -->
@@ -70,7 +70,7 @@ const emits = defineEmits<{
                             class="block w-64 lg:w-96 rounded-md shadow-sm border-gray-300 focus:border-gray-500 focus:ring-gray-500 sm:text-sm" />
                     </div>
                     <div class="flex justify-end">
-                        <Button size="xs" @click="saveFunction()" icon="far fa-rocket-launch" label="Publish"
+                        <Button size="xs" @click="saveFunction()" icon="far fa-rocket-launch" :label="ctrans('Publish')"
                             :key="modelValue.length" :style="modelValue.length ? 'primary' : 'disabled'">
                             <template #icon>
                                 <FontAwesomeIcon v-if="isLoading" icon='fad fa-spinner-third' class='animate-spin'

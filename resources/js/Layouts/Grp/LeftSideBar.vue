@@ -136,7 +136,7 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
             @click="handleToggleLeftBar"
             class="hidden absolute z-10 right-0 -translate-y-1/2 translate-x-1/2 w-8 lg:w-5 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
             :class="layout.hasTopBanner ? 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-4rem)]' : 'top-[calc(50dvh-2.75rem)] lg:top-[calc(50dvh-2.5rem)]'"
-            :title="layout.leftSidebar.show ? 'Collapse the bar' : 'Expand the bar'"
+            :title="layout.leftSidebar.show ? ctrans('Collapse the bar') : ctrans('Expand the bar')"
             :style="{
 				'background-color': `color-mix(in srgb, ${menuTheme(layout.app.navigation_theme)[0]} 85%, black)`,
 				color: menuTheme(layout.app.navigation_theme)[1],

@@ -4,6 +4,7 @@
   - Copyright (c) 2024, Raul A Perusquia Flores
   -->
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
 import Table from '@/Components/Table/Table.vue'
 import EmployeeAvatar from '@/Components/HumanResources/EmployeeAvatar.vue'
@@ -83,7 +84,7 @@ const timesheetRoute = (timesheet: Timesheet) => {
                     v-if="(timesheet as any).subject_has_left"
                     class="inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium bg-gray-100 text-gray-500"
                 >
-                    Left
+                    {{ ctrans("Has left") }}
                 </span>
             </div>
         </template>

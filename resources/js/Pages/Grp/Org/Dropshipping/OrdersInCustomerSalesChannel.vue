@@ -75,7 +75,7 @@ const onSubmitAddOrder = (close: Function) => {
                 <template #content="{ close: closed }">
                     <div class="w-[350px]">
                         <div class="font-semibold text-center text-xl mb-4">
-                            Add order
+                            {{ ctrans("Add order") }}
                         </div>
                         <span class="text-sm px-1 my-2 flex items-start">
 								<FontAwesomeIcon icon="fas fa-asterisk" class="-ml-2 -mr-0.5 mt-1 text-red-500 h-[7px]" fixed-width aria-hidden="true" />
@@ -115,7 +115,7 @@ const onSubmitAddOrder = (close: Function) => {
                                 :type="'save'"
                                 :loading="isLoadingSubmit"
                                 :disabled="!selectedClient"
-                                label="Submit"
+                                :label="ctrans('Submit')"
                                 full
                             />
                         </div>

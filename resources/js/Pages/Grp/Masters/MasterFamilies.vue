@@ -123,7 +123,7 @@ const resetSelectionByScope = {
         <template #other v-if="accessedFromCollection">
             <Button
                 type="secondary"
-                label="Attach Families"
+                :label="ctrans('Attach Families')"
                 icon="fal fa-plus"
                 @click="isModalOpen.families.value = true"
                 :tooltip="ctrans('Attach families to this collections')"

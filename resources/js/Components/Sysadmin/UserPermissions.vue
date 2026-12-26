@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import Tag from '@/Components/Tag.vue'
 
 const props = defineProps<{
@@ -11,7 +12,7 @@ const props = defineProps<{
         <div class="grid grid-cols-2">
             <div>
                 <div class="font-semibold text-lg">
-                    Permissions ({{ data.length }}):
+                    {{ ctrans("Permissions") }} ({{ data.length }}):
                 </div>
                 
                 <div class="flex gap-x-2.5 gap-y-2 flex-wrap">

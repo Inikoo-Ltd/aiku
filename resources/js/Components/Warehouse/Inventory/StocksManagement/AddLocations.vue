@@ -92,10 +92,10 @@ defineExpose({
             <template v-if="props.locations.length > 0">
                 <div class="grid grid-cols-7 gap-x-3 items-center gap-2 border-b pb-2 pt-1 font-semibold sticky top-0 z-10 bg-white">
                     <div class="col-span-2 flex items-center gap-x-2 font-semibold">
-                        Location code
+                        {{ ctrans("Location code") }}
                     </div>
                     <div class="col-span-5 text-end font-semibold">
-                        Current stock
+                        {{ ctrans("Current stock") }}
                     </div>
                 </div>
                 <div v-for="(loc, idx) in props.locations" :key="'existing-' + loc.id"

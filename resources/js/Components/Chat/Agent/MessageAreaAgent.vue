@@ -2280,7 +2280,7 @@ const handleClickOutside = (e: MouseEvent) => {
                border rounded-full hover:bg-gray-100 disabled:opacity-50">
                     <FontAwesomeIcon v-if="isLoadingMore" :icon="faSpinner" class="animate-spin text-[10px]" fixed-width />
                     <span>
-                        {{ isLoadingMore ? 'Loading messages…' : 'Load older messages' }}
+                        {{ isLoadingMore ? ctrans('Loading messages…') : ctrans('Load older messages') }}
                     </span>
                 </button>
             </div>

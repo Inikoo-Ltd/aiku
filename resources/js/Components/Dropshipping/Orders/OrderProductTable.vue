@@ -544,7 +544,7 @@ const isOffersData = (offersData: any): boolean => {
                         <div v-if="item.upcoming_transaction_public_notes">{{ item.upcoming_transaction_public_notes }}</div>
                         <div v-if="item.upcoming_transaction_private_notes">{{ item.upcoming_transaction_private_notes }}</div>
 
-                        <div>Units/SKO: {{ toInteger(item.product_units) }}</div>
+                        <div>{{ ctrans("Units/SKO") }}: {{ toInteger(item.product_units) }}</div>
                     </div>
                     <Discount 
                         v-if="isOffersData(item.offers_data)" 
@@ -860,8 +860,8 @@ const isOffersData = (offersData: any): boolean => {
                     <div v-if="state !== 'creating' && allow_order_modification && !locked" class="flex gap-2 items-center">
                         <button v-if="!editingIds.has(item.id)"
                             class="h-9 align-bottom text-center" 
-                            aria-label="Edit Product Order" 
-                            v-tooltip="'Edit Product Order'"
+                            :aria-label="ctrans('Edit Product Order')" 
+                            v-tooltip="ctrans('Edit Product Order')"
                             @click="startEdit(item)"
                         >
                             <FontAwesomeIcon :icon="faPencil" class="h-5 text-gray-500 hover:text-gray-700" fixed-width aria-hidden="true" />
@@ -869,19 +869,19 @@ const isOffersData = (offersData: any): boolean => {
                         <Button 
                             v-if="editingIds.has(item.id)" 
                             type="negative" 
-                            v-tooltip="'Cancel edit'"
+                            v-tooltip="ctrans('Cancel edit')"
                             :icon="faTimes" 
                             @click="onCancel(item)" 
                             size="sm" 
-                            aria-label="Cancel edit" 
+                            :aria-label="ctrans('Cancel edit')" 
                         />
                         <Button 
                             v-if="editingIds.has(item.id)" 
                             :style="'save'"
                             :hide_label="true"
-                            v-tooltip="'Save changes'"
+                            v-tooltip="ctrans('Save changes')"
                             size="sm"
-                            aria-label="Save changes"
+                            :aria-label="ctrans('Save changes')"
                             :loading="loadingsaveModify"
                             @click="updateQuantityOrdered(createNewQty[item.id], item.is_cut_view)"
                         />
@@ -897,7 +897,7 @@ const isOffersData = (offersData: any): boolean => {
         <!-- Section: Modal edit discretionary discount -->
         <Modal v-if="!(['finalised', 'dispatched', 'cancelled'].includes(state)) && !is_shop_external" :isOpen="isOpenModalEditNetAmount" @onClose="() => onCloseModalNetAmount()" width="w-full max-w-lg">
             <div class="text-center mb-4">
-                <div class="font-semibold text-2xl">Update for {{ selectedItemToEditNetAmount?.asset_code }}:</div>
+                <div class="font-semibold text-2xl">{{ ctrans("Update for :name", { name: selectedItemToEditNetAmount?.asset_code }) }}:</div>
                 <div class="opacity-80 italic text-sm">
                     {{ selectedItemToEditNetAmount?.asset_name }}
                 </div>
@@ -956,7 +956,7 @@ const isOffersData = (offersData: any): boolean => {
                     </Button>
 
                     <Button type="primary" size="md" :loading="isLoadingSubmitNetAmount" icon="fad fa-save"
-                            @click="onSubmitEditNetAmount" full label="Save">
+                            @click="onSubmitEditNetAmount" full :label="ctrans('Save')">
                     </Button>
                 </div>
             </div>

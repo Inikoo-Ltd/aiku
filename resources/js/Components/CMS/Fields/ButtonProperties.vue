@@ -80,7 +80,7 @@ const model = defineModel<ModelButtonProperties>()
         <TextProperty v-model="model.container.properties.text" />
         <div class="px-3 flex gap-x-2 flex-nowrap">
             <PureInput
-                placeholder="Enter a text"
+                :placeholder="ctrans('Enter a text')"
                 :modelValue="get(model, 'text', '')"
                 @update:modelValue="(text: string) => set(model, 'text', text)"
             />

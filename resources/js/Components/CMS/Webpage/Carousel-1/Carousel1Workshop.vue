@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Swiper, SwiperSlide } from 'swiper/vue'
 import { Autoplay } from 'swiper/modules'
 import Image from "@common/Components/Image.vue"
@@ -181,7 +182,7 @@ const openCardInSideEditor = (index: number, childBlockArrayBlock: string) => {
     }">
       <button v-if="swiperInstance?.allowSlidePrev && isLooping" ref="prevEl"
         class="absolute left-6 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full cursor-pointer text-gray-500"
-        @click.stop="scrollLeft" @keydown="onArrowKeyLeft" aria-label="Scroll left" type="button">
+        @click.stop="scrollLeft" @keydown="onArrowKeyLeft" :aria-label="ctrans('Scroll left')" type="button">
         <FontAwesomeIcon :icon="faChevronLeft" fixed-width />
       </button>
       
@@ -254,7 +255,7 @@ const openCardInSideEditor = (index: number, childBlockArrayBlock: string) => {
       </div>
       <button v-if="swiperInstance?.allowSlideNext && isLooping" ref="nextEl"
         class="absolute right-6 top-1/2 -translate-y-1/2 z-20 p-2 rounded-full cursor-pointer text-gray-500"
-        @click.stop="scrollRight" @keydown="onArrowKeyRight" aria-label="Scroll right" type="button">
+        @click.stop="scrollRight" @keydown="onArrowKeyRight" :aria-label="ctrans('Scroll right')" type="button">
         <FontAwesomeIcon :icon="faChevronRight" fixed-width />
       </button>
     </div>

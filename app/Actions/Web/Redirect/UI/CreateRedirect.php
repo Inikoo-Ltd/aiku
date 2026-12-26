@@ -113,7 +113,7 @@ class CreateRedirect extends OrgAction
                     ],
                     'route'      => $route,
                     'additionalSubmitButton' => [
-                        'label' => 'Save & Create Another One',
+                        'label' => __('Save & Create Another One'),
                         'param' => [
                             'disableReload' => true
                         ],

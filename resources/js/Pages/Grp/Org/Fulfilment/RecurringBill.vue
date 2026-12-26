@@ -291,7 +291,7 @@ const isLoading = ref(false)
                                         !formAddService.service_id
                                         || !(formAddService.quantity > 0)
                                         || dataServiceList?.find(list => list.id === formAddService.service_id)?.is_pallet_handling ? (!formAddService.pallet_id || !formAddService.handle_date) : false"
-                                    label="Save"
+                                    :label="ctrans('Save')"
                                     full
                                 />
                             </div>
@@ -338,7 +338,7 @@ const isLoading = ref(false)
                                 <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }} <span class="text-red-500">*</span>: </span>
                                 <PureInput
                                     v-model="formAddPhysicalGood.quantity"
-                                    placeholder="Quantity"
+                                    :placeholder="ctrans('Quantity')"
                                     @keydown.enter="() => onSubmitAddPhysicalGood(action, closed)"
                                 />
                                 <p v-if="get(formAddPhysicalGood, ['errors', 'quantity'])"
@@ -379,7 +379,7 @@ const isLoading = ref(false)
                         <FontAwesomeIcon icon='far fa-wave-sine' class='' fixed-width aria-hidden='true' />
                     </div>
                     <div v-if="status_rb === 'current'" class="flex gap-x-1 text-xs italic text-green-700/70">
-                        <div>Today is invoice day</div>
+                        <div>{{ ctrans("Today is invoice day") }}</div>
                         <div>
                             <Transition name="spin-to-down">
                                 <span :key="timeline_rb.end_date">{{ useDaysLeftFromToday(timeline_rb.end_date) }}</span>
@@ -396,7 +396,7 @@ const isLoading = ref(false)
                     @finish="() => isLoading = false"
                     :method="consolidateRoute?.method"
                 >
-                    <Button label="Consolidate now" :loading="isLoading" />
+                    <Button :label="ctrans('Consolidate now')" :loading="isLoading" />
                 </component>
             </div>
 

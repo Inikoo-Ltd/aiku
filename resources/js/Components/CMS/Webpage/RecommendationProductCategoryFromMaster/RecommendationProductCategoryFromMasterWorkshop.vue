@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount, inject } from "vue"
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faCube, faLink, faChevronCircleLeft, faChevronCircleRight } from '@fortawesome/free-solid-svg-icons'
@@ -167,7 +168,7 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
     <div class="relative w-full">
       <button v-if="showNavigation" ref="prevEl" type="button"
         class="absolute left-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full  transition  hover:text-gray-950 md:flex"
-        aria-label="Previous category">
+        :aria-label="ctrans('Previous category')">
         <FontAwesomeIcon :icon="faChevronLeft" class="text-xl" fixed-width />
       </button>
 
@@ -199,7 +200,7 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
 
       <button v-if="showNavigation" ref="nextEl" type="button"
         class="absolute right-0 top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 iitems-center justify-center rounded-full  transition  hover:text-gray-950 md:flex"
-        aria-label="Next category">
+        :aria-label="ctrans('Next category')">
         <FontAwesomeIcon :icon="faChevronRight" class="text-xl" fixed-width />
       </button>
     </div>
@@ -208,13 +209,11 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
     <!-- Empty -->
   <div v-else class="px-4 py-10 text-center text-gray-400 bg-gray-200">
     <p class="font-semibold text-gray-700">
-      Related Products Category Block Hidden
+      {{ ctrans("Related Products Category Block Hidden") }}
     </p>
 
     <p class="mt-2 text-sm text-gray-500">
-      Add at least
-      {{ modelValue?.recommendation_settings?.min_amt_shown || 5 }}
-      products to display this section.
+      {{ ctrans("Add at least :count products to display this section.", { count: modelValue?.recommendation_settings?.min_amt_shown || 5 }) }}
     </p>
   </div>
 </template>

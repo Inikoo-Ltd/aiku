@@ -97,7 +97,7 @@ class ShowWebsite extends OrgAction
                         ]
                     ],
                     'icon'    => 'fal fa-window-frame',
-                    'tooltip' => 'Family overview pages under department',
+                    'tooltip' => __('Family overview pages under department'),
                     'count'   => $website->webStats->number_webpages_families_overview
                 ]
             ],

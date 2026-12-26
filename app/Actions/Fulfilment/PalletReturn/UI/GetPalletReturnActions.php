@@ -440,7 +440,7 @@ class GetPalletReturnActions
                 [
                     'type'    => 'button',
                     'style'   => 'delete',
-                    'label'   => 'Delete',
+                    'label'   => __('Delete'),
                     'tooltip' => __('Delete return'),
                     'key'     => 'delete_return',
                     'route'   => [
@@ -468,7 +468,7 @@ class GetPalletReturnActions
             $actions[] = [
                 'type'   => 'button',
                 'style'  => 'delete',
-                'label'  => 'Cancel',
+                'label'  => __('Cancel'),
                 'icon'   => 'fal fa-align-slash',
                 'key'    => 'cancel-pallet-return',
                 'route'  => [

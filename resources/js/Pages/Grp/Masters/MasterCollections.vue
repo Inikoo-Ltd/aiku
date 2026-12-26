@@ -115,7 +115,7 @@ const resetSelectionByScope = {
         <template #other v-if="accessedFromCollection">
             <Button
                 type="secondary"
-                label="Attach Collections"
+                :label="ctrans('Attach Collections')"
                 icon="fal fa-plus"
                 @click="isModalOpen.collections.value = true"
                 :tooltip="ctrans('Link another collection to this collections')"

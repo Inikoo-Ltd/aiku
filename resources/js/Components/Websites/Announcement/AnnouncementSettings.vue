@@ -232,7 +232,7 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                                     'contain',
                                     // 'matches'
                                 ]"
-                                placeholder="When?"
+                                :placeholder="ctrans('When?')"
                                 class="w-full"
                             />
                         </div>
@@ -251,12 +251,12 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                                 class="placeholder:text-gray-200"
                             />
                         </div>
-                        <Button @click="() => addSpecificPage()" :style="'secondary'" label="Add" :disabled="!specificNew.url" />
+                        <Button @click="() => addSpecificPage()" :style="'secondary'" :label="ctrans('Add')" :disabled="!specificNew.url" />
                     </div>
 
                     <div v-show="specificNew.when === 'matches'" class="text-xs italic mt-2 text-gray-500">
                         <FontAwesomeIcon icon='fal fa-info-circle' class='text-sm' fixed-width aria-hidden='true' />
-                        Put '*' to select the subpages as well (example: blog/subpage/* will affect blog/subpage/aromatheraphy/diffuser/lavender)
+                        {{ ctrans("Put '*' to select the subpages as well (example: blog/subpage/* will affect blog/subpage/aromatherapy/diffuser/lavender)") }}
                     </div>
                 </div>
 
@@ -359,7 +359,7 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
 
     <!-- Section: target_users -->
     <fieldset class="mb-6 bg-white px-7 pt-4 pb-7 border border-gray-200 rounded-xl">
-        <div class="text-xl font-semibold">User</div>
+        <div class="text-xl font-semibold">{{ ctrans("User") }}</div>
         <p class="text-sm/6 text-gray-600">
             {{ ctrans("Select who will receive the Announcement") }}
         </p>
@@ -433,7 +433,7 @@ const routeAnnouncement = (announcement: { id: number, website_id: number }) => 
                             type="radio"
                             class="cursor-pointer h-4 w-4 border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]"
                         />
-                        <label for="inp-publish-now" class="block text-sm/6 cursor-pointer ">Publish now</label>
+                        <label for="inp-publish-now" class="block text-sm/6 cursor-pointer ">{{ ctrans("Publish now") }}</label>
                     </div>
                     
                     <div  class="flex items-center gap-x-3">

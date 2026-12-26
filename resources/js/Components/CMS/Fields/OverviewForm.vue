@@ -123,7 +123,7 @@ const deleteImages = (index: number) => {
 							</div>
 							<h3
 								class="lg:text-sm text-xs font-medium select-none text-gray-700">
-								Text {{ index + 1 }}
+								{{ ctrans("Text") }} {{ index + 1 }}
 							</h3>
 						</div>
 						<div
@@ -131,7 +131,7 @@ const deleteImages = (index: number) => {
 							<FontAwesomeIcon
 								@click="() => deleteText(index)"
 								icon="fal fa-times"
-								v-tooltip="'Delete this block'"
+								v-tooltip="ctrans('Delete this block')"
 								class="text-base sm:text-lg md:text-xl lg:text-2xl"
 								fixed-width
 								aria-hidden="true" />
@@ -148,7 +148,7 @@ const deleteImages = (index: number) => {
 				<FontAwesomeIcon :icon="faPlus" class="text-gray-500 group-hover:text-blue-500" fixed-width />
 				<h3
 					class="lg:text-sm text-xs font-medium select-none text-gray-700 group-hover:text-blue-500">
-					Add Text
+					{{ ctrans("Add Text") }}
 				</h3>
 			</div>
 		</div>
@@ -178,7 +178,7 @@ const deleteImages = (index: number) => {
 							</div>
 							<h3
 								class="lg:text-sm text-xs font-medium select-none text-gray-700">
-								Images {{ index + 1 }}
+								{{ ctrans("Images") }} {{ index + 1 }}
 							</h3>
 						</div>
 						<div
@@ -186,7 +186,7 @@ const deleteImages = (index: number) => {
 							<FontAwesomeIcon
 								@click="() => deleteImages(index)"
 								icon="fal fa-times"
-								v-tooltip="'Delete this block'"
+								v-tooltip="ctrans('Delete this block')"
 								class="text-base sm:text-lg md:text-xl lg:text-2xl"
 								fixed-width
 								aria-hidden="true" />
@@ -203,7 +203,7 @@ const deleteImages = (index: number) => {
 				<FontAwesomeIcon :icon="faPlus" class="text-gray-500 group-hover:text-blue-500" fixed-width />
 				<h3
 					class="lg:text-sm text-xs font-medium select-none text-gray-700 group-hover:text-blue-500">
-					Add Image
+					{{ ctrans("Add Image") }}
 				</h3>
 			</div>
 		</div>

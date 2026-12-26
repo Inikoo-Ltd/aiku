@@ -597,8 +597,7 @@ watch(() => model.value, async (newValue) => {
 
 								<template #footer>
 									<div class="text-center">
-										Showing
-										{{ products ? products.length : 0 }} {{ typeModel === 'service' ? 'services' : 'products' }}.
+										{{ typeModel === 'service' ? ctrans("Services") : ctrans("Products") }}: {{ products ? products.length : 0 }}
 									</div>
 								</template>
 							</DataTable>

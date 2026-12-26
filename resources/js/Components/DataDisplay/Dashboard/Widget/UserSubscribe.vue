@@ -388,7 +388,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 						type="text"
 						v-model="newExternalEmailInputs[index]"
 						@input="hasChanges = true"
-						placeholder="Enter External Email"
+						:placeholder="ctrans('Enter External Email')"
 						class="w-full border border-gray-300 rounded p-2" />
 				</div>
 				<!-- Delete icon beside the external email input -->
@@ -403,7 +403,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 			<div class="mt-4 flex items-center space-x-4 mb-12">
 				<!-- Disable Add User if either input exists -->
 				<Button
-					label="Add User"
+					:label="ctrans('Add User')"
 					type="secondary"
 					size="s"
 					@click="addUser"
@@ -411,7 +411,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 					iconRight="far fa-plus" />
 				<!-- Disable Add External Email if either input exists -->
 				<Button
-					label="Add External Email"
+					:label="ctrans('Add External Email')"
 					type="secondary"
 					size="s"
 					@click="addExternalEmail"

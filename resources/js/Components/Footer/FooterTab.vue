@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faThumbtack } from '@fas'
 import { library } from '@fortawesome/fontawesome-svg-core'
@@ -39,9 +40,9 @@ const onPinTab = () => {
                 @click="onPinTab()"
                 class="px-1.5 h-full flex items-center leading-none cursor-pointer"
                 :class="[layout.rightSidebar[tabName]?.show ? 'text-white' : 'text-white/50  hover:text-white/75' ]"
-                v-tooltip="'Pin to right side bar'"
+                v-tooltip="ctrans('Pin to right side bar')"
             >
-                <FontAwesomeIcon icon="fas fa-thumbtack" class="h-3" title="Pin tab to right side layout" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon icon="fas fa-thumbtack" class="h-3" :title="ctrans('Pin tab to right side layout')" fixed-width aria-hidden="true" />
             </div>
         </div>
 

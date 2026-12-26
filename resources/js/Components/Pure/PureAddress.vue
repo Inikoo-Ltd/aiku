@@ -50,7 +50,7 @@ const addressFields = (countryID: number) => {
             <label for="selectCountry" class="mb-1 block text-xs font-medium">
                 {{ ctrans('Label') }}
             </label>
-            <PureInput v-model="modelValue.label" placeholder="Enter address name" />
+            <PureInput v-model="modelValue.label" :placeholder="ctrans('Enter address name')" />
         </div>
         
         <!-- Country Options -->

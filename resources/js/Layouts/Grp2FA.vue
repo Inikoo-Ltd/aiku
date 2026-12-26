@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { provide } from "vue"
 import { useLayoutStore } from "@/Stores/layout"
 import { usePage } from '@inertiajs/vue3'
@@ -35,7 +36,7 @@ useLightOnly()
           class="relative min-h-[100dvh] w-screen flex items-center justify-center bg-[#fbf7ee] sm:px-6 lg:px-8">
         <Head><link rel="stylesheet" href="https://fonts.bunny.net/css?family=caveat:400&display=swap" /></Head>
         <AuthQuote :public-site-url="publicSiteUrl" />
-        <a :href="publicSiteUrl" class="absolute top-8 left-10 flex items-center gap-x-3 select-none hover:opacity-80" title="About aiku">
+        <a :href="publicSiteUrl" class="absolute top-8 left-10 flex items-center gap-x-3 select-none hover:opacity-80" :title="ctrans('About aiku')">
             <img class="h-14 w-auto" src="/art/invader-sketch.svg" alt="aiku" fetchpriority="high" decoding="async" />
             <span style="font-family: Georgia, 'Times New Roman', serif" class="text-4xl font-semibold text-[#1c1b22] leading-none tracking-tight">aiku</span>
         </a>

@@ -53,7 +53,7 @@ defineProps<{
                         name: 'grp.models.brand.delete',
                         parameters: [brand.id],
                     }"
-                    :title="`Delete brand &quot;${brand.name}&quot;?`"
+                    :title="ctrans('Delete brand :name?', { name: brand.name })"
                     @success="router.reload()"
                 >
                     <template #warning>

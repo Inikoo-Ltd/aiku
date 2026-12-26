@@ -1,4 +1,5 @@
 <script setup>
+import { ctrans } from "@/Composables/useTrans";
 import {ref} from 'vue'
 import {FontAwesomeIcon} from '@fortawesome/vue-fontawesome';
 
@@ -36,7 +37,7 @@ const listTheme = [
                     class="text-xs text-slate-800" />
             </div>
         </div>
-        <div class="text-[8px] leading-none pt-1 text-gray-500 italic">Theme is for button color.</div>
+        <div class="text-[8px] leading-none pt-1 text-gray-500 italic">{{ ctrans("The theme sets the button colour.") }}</div>
     </div>
 </template>
 

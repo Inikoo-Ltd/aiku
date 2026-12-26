@@ -235,7 +235,7 @@ const formatRatioLabel = (ratio: number | null) => {
 
     <!-- Buttons -->
     <div class="flex justify-between gap-2 mt-2">
-        <Button id="gallery" style="tertiary" icon="fal fa-photo-video" label="Open gallery" size="xs"
+        <Button id="gallery" style="tertiary" icon="fal fa-photo-video" :label="ctrans('Open gallery')" size="xs"
             @click="(event) => { event.stopPropagation(); isOpenGalleryImages = true }" />
         <Button v-if="modelValue" type="negative" icon="far fa-trash-alt" size="xs"
             @click="(event) => { event.stopPropagation(); deleteImage() }" />
@@ -263,9 +263,9 @@ const formatRatioLabel = (ratio: number | null) => {
             <ImageUploadRecommendationHint :recommendation="recommendation" :aspectRatio="selectedRatio" class="max-w-2xl mx-auto" />
 
             <div class="flex justify-center gap-2 mt-3">
-                <Button label="Cancel" type="negative" @click="cancelCrop" />
+                <Button :label="ctrans('Cancel')" type="negative" @click="cancelCrop" />
                 <Button @click="confirmCrop" :disabled="isLoadingSubmit" :loading="isLoadingSubmit"
-                    :label="isLoadingSubmit ? 'Uploading...' : 'Confirm & Upload'" />
+                    :label="isLoadingSubmit ? ctrans('Uploading...') : ctrans('Confirm & Upload')" />
             </div>
         </div>
     </Dialog>

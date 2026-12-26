@@ -235,7 +235,7 @@ class GetStaffMessageRecordCards
                 'context'  => $record->shop?->name,
                 'status'   => ProductStateEnum::labels()[$record->state->value] ?? null,
                 'amount'   => $record->price === null ? null : ['value' => (float) $record->price, 'currency' => $record->currency?->code],
-                'figures'  => [['label' => 'Available', 'value' => $record->available_quantity]],
+                'figures'  => [['label' => __('Available'), 'value' => $record->available_quantity]],
             ],
             $record instanceof OrgStock => [
                 'kind'     => 'org_stock',
@@ -243,8 +243,8 @@ class GetStaffMessageRecordCards
                 'subtitle' => $record->name,
                 'status'   => OrgStockStateEnum::labels()[$record->state->value] ?? null,
                 'figures'  => [
-                    ['label' => 'In locations', 'value' => $record->quantity_in_locations === null ? null : (float) $record->quantity_in_locations],
-                    ['label' => 'Available', 'value' => (float) $record->quantity_available],
+                    ['label' => __('In locations'), 'value' => $record->quantity_in_locations === null ? null : (float) $record->quantity_in_locations],
+                    ['label' => __('Available'), 'value' => (float) $record->quantity_available],
                 ],
             ],
             $record instanceof PurchaseOrder => [

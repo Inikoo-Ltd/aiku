@@ -296,15 +296,15 @@ const formatMetadataValue = (value: unknown): string => {
                                 <!-- Order: amount details -->
                                 <template v-else-if="['order_placed', 'order_dispatched', 'order_cancelled'].includes(event.type)">
                                     <div v-if="event.metadata.net_amount" class="flex gap-2">
-                                        <span class="font-medium text-gray-700">Net:</span>
+                                        <span class="font-medium text-gray-700">{{ ctrans("Net") }}:</span>
                                         <span>{{ event.metadata.currency_code }} {{ event.metadata.net_amount }}</span>
                                     </div>
                                     <div v-if="event.metadata.total_amount" class="flex gap-2">
-                                        <span class="font-medium text-gray-700">Total:</span>
+                                        <span class="font-medium text-gray-700">{{ ctrans("Total") }}:</span>
                                         <span>{{ event.metadata.currency_code }} {{ event.metadata.total_amount }}</span>
                                     </div>
                                     <div v-if="event.metadata.state" class="flex gap-2">
-                                        <span class="font-medium text-gray-700">State:</span>
+                                        <span class="font-medium text-gray-700">{{ ctrans("State") }}:</span>
                                         <span>{{ String(event.metadata.state).replace(/_/g, ' ') }}</span>
                                     </div>
                                 </template>
@@ -312,11 +312,11 @@ const formatMetadataValue = (value: unknown): string => {
                                 <!-- Payment: amount, state -->
                                 <template v-else-if="event.type === 'payment'">
                                     <div v-if="event.metadata.amount" class="flex gap-2">
-                                        <span class="font-medium text-gray-700">Amount:</span>
+                                        <span class="font-medium text-gray-700">{{ ctrans("Amount") }}:</span>
                                         <span>{{ event.metadata.amount }}</span>
                                     </div>
                                     <div v-if="event.metadata.state" class="flex gap-2">
-                                        <span class="font-medium text-gray-700">State:</span>
+                                        <span class="font-medium text-gray-700">{{ ctrans("State") }}:</span>
                                         <span>{{ String(event.metadata.state).replace(/_/g, ' ') }}</span>
                                     </div>
                                 </template>
@@ -325,11 +325,11 @@ const formatMetadataValue = (value: unknown): string => {
                                 <template v-else-if="event.type === 'email'">
                                     <div class="flex gap-4">
                                         <div class="flex gap-2">
-                                            <span class="font-medium text-gray-700">Reads:</span>
+                                            <span class="font-medium text-gray-700">{{ ctrans("Reads") }}:</span>
                                             <span>{{ event.metadata.number_reads ?? 0 }}</span>
                                         </div>
                                         <div class="flex gap-2">
-                                            <span class="font-medium text-gray-700">Clicks:</span>
+                                            <span class="font-medium text-gray-700">{{ ctrans("Clicks") }}:</span>
                                             <span>{{ event.metadata.number_clicks ?? 0 }}</span>
                                         </div>
                                     </div>
@@ -357,7 +357,7 @@ const formatMetadataValue = (value: unknown): string => {
                                             <span>{{ event.metadata.quantity }}</span>
                                         </div>
                                         <div v-if="event.metadata.product_id" class="flex gap-2">
-                                            <span class="font-medium text-gray-700 w-24 flex-none">Product ID:</span>
+                                            <span class="font-medium text-gray-700 w-24 flex-none">{{ ctrans("Product ID") }}:</span>
                                             <span>{{ event.metadata.product_id }}</span>
                                         </div>
                                     </div>

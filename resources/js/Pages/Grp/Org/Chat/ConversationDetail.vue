@@ -315,7 +315,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                         <button
                             class="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-md transition-colors"
                             @click="showContactDetail = !showContactDetail"
-                            aria-label="Toggle contact details"
+                            :aria-label="ctrans('Toggle contact details')"
                         >
                             <FontAwesomeIcon :icon="['fal', 'fa-user']" class="text-sm" fixed-width />
                         </button>
@@ -378,14 +378,14 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                         class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700"
                                     >
                                         <FontAwesomeIcon :icon="['fal', 'fa-robot']" class="text-[10px]" fixed-width />
-                                        AI generated
+                                        {{ ctrans("AI generated") }}
                                     </span>
                                     <span
                                         v-else
                                         class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700"
                                     >
                                         <FontAwesomeIcon :icon="['fal', 'fa-shield-check']" class="text-[10px]" fixed-width />
-                                        Verified
+                                        {{ ctrans("Verified") }}
                                     </span>
                                 </div>
 
@@ -395,7 +395,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                         :class="isFromAgent(msg) ? 'text-white/70 bg-white/10' : ''"
                                     >
                                         <FontAwesomeIcon :icon="['fal', 'fa-shield-check']" class="text-[10px]" fixed-width />
-                                        Not verified yet
+                                        {{ ctrans("Not verified yet") }}
                                     </span>
                                 </div>
                             </template>
@@ -424,7 +424,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
 
                 <div v-if="!messages.length" class="flex flex-col items-center justify-center py-16 text-gray-400">
                     <FontAwesomeIcon :icon="['fal', 'fa-comments']" class="text-4xl mb-2" fixed-width />
-                    <p class="text-sm">No messages in this conversation</p>
+                    <p class="text-sm">{{ ctrans("No messages in this conversation") }}</p>
                 </div>
             </div>
         </div>
@@ -450,7 +450,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                         :class="chatSession.is_guest ? 'bg-blue-100 text-blue-800' : ''"
                         :style="!chatSession.is_guest ? badgeStyle : {}"
                     >
-                        {{ chatSession.is_guest ? 'Guest' : 'Customer' }}
+                        {{ chatSession.is_guest ? ctrans('Guest') : ctrans('Customer') }}
                     </span>
                 </div>
 
@@ -479,20 +479,20 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
 
                         <!-- Contact Info -->
                         <div class="px-4 py-3 space-y-2.5">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Contact</p>
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{{ ctrans("Contact") }}</p>
                             <div class="grid grid-cols-3 gap-2 items-start">
-                                <div class="text-gray-500 text-xs">Name</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Name") }}</div>
                                 <div class="col-span-2 text-xs font-medium text-gray-800">{{ chatSession.contact_name || '-' }}</div>
                             </div>
                             <div v-if="chatSession.shop_name" class="grid grid-cols-3 gap-2 items-start">
-                                <div class="text-gray-500 text-xs">Shop</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Shop") }}</div>
                                 <div class="col-span-2 text-xs font-medium text-gray-800">{{ chatSession.shop_name }}</div>
                             </div>
                             <div class="grid grid-cols-3 gap-2 items-center">
-                                <div class="text-gray-500 text-xs">Chat ID</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Chat ID") }}</div>
                                 <div class="col-span-2 flex items-center gap-1">
                                     <code class="text-[11px] font-mono text-gray-700 bg-gray-100 rounded px-1.5 py-0.5 truncate">{{ chatSession.ulid }}</code>
-                                    <button class="shrink-0 text-gray-400 hover:text-gray-600 transition-colors" @click="copyChatId" aria-label="Copy chat ID">
+                                    <button class="shrink-0 text-gray-400 hover:text-gray-600 transition-colors" @click="copyChatId" :aria-label="ctrans('Copy chat ID')">
                                         <FontAwesomeIcon :icon="isCopied ? ['fal', 'fa-check'] : ['fal', 'fa-copy']" class="text-xs" fixed-width />
                                     </button>
                                 </div>
@@ -501,9 +501,9 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
 
                         <!-- Session Info -->
                         <div class="px-4 py-3 space-y-2.5">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Session</p>
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">{{ ctrans("Session") }}</p>
                             <div class="grid grid-cols-3 gap-2 items-center">
-                                <div class="text-gray-500 text-xs">Status</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Status") }}</div>
                                 <div class="col-span-2">
                                     <span
                                         class="text-xs font-medium capitalize rounded-full px-2 py-0.5"
@@ -514,27 +514,27 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                 </div>
                             </div>
                             <div class="grid grid-cols-3 gap-2 items-center">
-                                <div class="text-gray-500 text-xs">Priority</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Priority") }}</div>
                                 <div class="col-span-2 text-xs font-medium text-gray-800 capitalize">{{ chatSession.priority }}</div>
                             </div>
                             <div v-if="chatSession.assigned_agent" class="grid grid-cols-3 gap-2 items-center">
-                                <div class="text-gray-500 text-xs">Agent</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Agent") }}</div>
                                 <div class="col-span-2 text-xs font-medium text-gray-800">{{ chatSession.assigned_agent }}</div>
                             </div>
                             <div v-if="chatSession.created_at" class="grid grid-cols-3 gap-2 items-center">
-                                <div class="text-gray-500 text-xs">Started</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Started") }}</div>
                                 <div class="col-span-2 text-xs font-medium text-gray-800">{{ chatSession.created_at.formatted }}</div>
                             </div>
                             <div v-if="chatSession.closed_at" class="grid grid-cols-3 gap-2 items-center">
-                                <div class="text-gray-500 text-xs">Closed</div>
+                                <div class="text-gray-500 text-xs">{{ ctrans("Closed") }}</div>
                                 <div class="col-span-2 text-xs font-medium text-gray-800">{{ chatSession.closed_at.formatted }}</div>
                             </div>
                         </div>
 
                         <!-- Tags (registered customers only) -->
                         <div v-if="!chatSession.is_guest" class="px-4 py-3">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Tags</p>
-                            <div v-if="isLoadingProfile" class="text-xs text-gray-400">Loading...</div>
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">{{ ctrans("Tags") }}</p>
+                            <div v-if="isLoadingProfile" class="text-xs text-gray-400">{{ ctrans("Loading...") }}</div>
                             <div v-else-if="customerProfile.tags.length" class="flex flex-wrap gap-1.5">
                                 <span
                                     v-for="tag in customerProfile.tags"
@@ -545,7 +545,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                     {{ tag.name }}
                                 </span>
                             </div>
-                            <div v-else class="text-xs text-gray-400 italic">No tags</div>
+                            <div v-else class="text-xs text-gray-400 italic">{{ ctrans("No tags") }}</div>
                         </div>
 
                         <!-- AI Summary -->
@@ -567,7 +567,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                             </p>
                             <p class="text-xs text-gray-700 leading-relaxed">{{ chatSession.ai_summary.summary }}</p>
                             <template v-if="chatSession.ai_summary.key_points?.length">
-                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1.5">Key Points</p>
+                                <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mt-3 mb-1.5">{{ ctrans("Key Points") }}</p>
                                 <ul class="space-y-1">
                                     <li
                                         v-for="(point, i) in chatSession.ai_summary.key_points"
@@ -583,11 +583,11 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
 
                         <!-- Customer Internal Note -->
                         <div v-if="customerNote" class="px-4 py-3 border-t border-gray-100">
-                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">Internal Note</p>
+                            <p class="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-2">{{ ctrans("Internal Note") }}</p>
                             <textarea
                                 v-model="internalNote"
                                 rows="3"
-                                placeholder="Add an internal note about this customer..."
+                                :placeholder="ctrans('Add an internal note about this customer...')"
                                 class="w-full text-xs rounded-md border border-gray-200 px-2.5 py-2 focus:border-indigo-400 focus:ring-1 focus:ring-indigo-400 resize-y"
                             ></textarea>
                             <div class="mt-2 flex justify-end">
@@ -597,7 +597,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                     @click="saveInternalNote"
                                     class="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-500 disabled:opacity-50"
                                 >
-                                    {{ isSavingNote ? 'Saving...' : 'Save note' }}
+                                    {{ isSavingNote ? ctrans('Saving...') : ctrans('Save note') }}
                                 </button>
                             </div>
                         </div>
@@ -607,44 +607,44 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                     <!-- Statistics Tab -->
                     <div v-if="activeTab === 'statistics'" class="p-4">
                         <div v-if="isLoadingProfile" class="flex items-center justify-center py-10 text-gray-400 text-xs">
-                            Loading...
+                            {{ ctrans("Loading...") }}
                         </div>
                         <div v-else-if="!customerProfile.stats" class="flex flex-col items-center justify-center py-10 text-gray-400">
                             <FontAwesomeIcon :icon="['fal', 'fa-chart-line']" class="text-2xl mb-2 opacity-30" fixed-width />
-                            <p class="text-xs">No statistics available</p>
+                            <p class="text-xs">{{ ctrans("No statistics available") }}</p>
                         </div>
                         <div v-else class="space-y-2.5">
-                            <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Sales Attributes</div>
+                            <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">{{ ctrans("Sales Attributes") }}</div>
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Last Invoice</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Last Invoice") }}</span>
                                 <span class="text-xs font-medium text-gray-800">{{ formatStatDate(customerProfile.stats.last_invoiced_at) }}</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">First Order</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("First Order") }}</span>
                                 <span class="text-xs font-medium text-gray-800">{{ formatStatDate(customerProfile.stats.first_order_date) }}</span>
                             </div>
                             <div v-if="customerProfile.stats.number_returns > 0" class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Returns</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Returns") }}</span>
                                 <span class="text-xs font-medium text-gray-800">{{ customerProfile.stats.number_returns.toLocaleString() }}</span>
                             </div>
                             <div v-if="customerProfile.stats.number_invoices > 0" class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Invoices</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Invoices") }}</span>
                                 <span class="text-xs font-medium text-gray-800">{{ customerProfile.stats.number_invoices.toLocaleString() }}</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Total Orders</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Total Orders") }}</span>
                                 <span class="text-xs font-semibold text-gray-800">{{ customerProfile.stats.number_orders.toLocaleString() }}</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Total Spend</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Total Spend") }}</span>
                                 <span class="text-xs font-semibold text-gray-800">{{ formatCurrency(customerProfile.stats.sales_all, customerProfile.stats.currency_symbol) }}</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Avg Order Value</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Avg Order Value") }}</span>
                                 <span class="text-xs font-medium text-gray-800">{{ formatCurrency(customerProfile.stats.average_order_value, customerProfile.stats.currency_symbol) }}</span>
                             </div>
                             <div class="flex items-center justify-between">
-                                <span class="text-xs text-gray-500">Orders in Basket</span>
+                                <span class="text-xs text-gray-500">{{ ctrans("Orders in Basket") }}</span>
                                 <span class="text-xs font-medium text-gray-800">{{ customerProfile.stats.number_orders_state_creating.toLocaleString() }}</span>
                             </div>
                         </div>

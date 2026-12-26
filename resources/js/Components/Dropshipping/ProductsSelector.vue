@@ -228,14 +228,14 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
 
                                                     <div v-if="item.reference" v-tooltip="ctrans('Reference')"
                                                         class="w-fit text-xs text-gray-400 italic">
-                                                        <span class="font-medium">Reference:</span> {{ item.reference ||
+                                                        <span class="font-medium">{{ ctrans("Reference") }}:</span> {{ item.reference ||
                                                             'no reference' }}
                                                     </div>
 
                                                     <!-- Show Weight in KG -->
                                                     <div v-if="item.gross_weight" v-tooltip="ctrans('Weight')"
                                                         class="w-fit text-xs text-gray-400 italic">
-                                                        <span class="font-medium">Weight:</span> {{ (item.gross_weight /
+                                                        <span class="font-medium">{{ ctrans("Weight") }}:</span> {{ (item.gross_weight /
                                                         1000).toFixed(2) }} kg
                                                     </div>
 
@@ -246,7 +246,7 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
                                                             'text-orange-500': item.available_quantity > 0 && item.available_quantity <= 5,
                                                             'text-red-500': !item.available_quantity || item.available_quantity === 0
                                                         }">
-                                                        <span class="font-medium">Stock:</span> {{
+                                                        <span class="font-medium">{{ ctrans("Stock") }}:</span> {{
                                                         item.available_quantity || 'Empty' }}
                                                     </div>
 
@@ -262,7 +262,7 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
                                                     <!-- Show Normal Price -->
                                                     <div v-if="item.price" xclick="() => selectProduct(item)"
                                                         v-tooltip="ctrans('Price')" class="w-fit text-xs text-blue-500">
-                                                        <span class="font-medium">Price:</span> <IndicativePrice :currency="item.currency_code || 'usd'" :amount="item.price || 0" />
+                                                        <span class="font-medium">{{ ctrans("Price") }}:</span> <IndicativePrice :currency="item.currency_code || 'usd'" :amount="item.price || 0" />
                                                     </div>
                                                 </div>
 

@@ -417,7 +417,7 @@ const saveBarcode = (value: string | null) => {
             <div class="sm:flex sm:items-center">
                 <div class="sm:flex-auto">
                     <h1 class="font-semibold leading-6">
-                        Pallet that contain this item <span class="font-light">({{ data.pieData.stats.length }})</span>
+                        {{ ctrans("Pallets that contain this item") }} <span class="font-light">({{ data.pieData.stats.length }})</span>
                     </h1>
                 </div>
             </div>
@@ -439,7 +439,7 @@ const saveBarcode = (value: string | null) => {
             <div class="sm:flex sm:items-center mt-4">
                 <div class="sm:flex-auto">
                     <h1 class="font-semibold leading-6">
-                        Total Stored Item Quantity: <span class="font-light">{{ totalQty }}</span>
+                        {{ ctrans("Total Stored Item Quantity") }}: <span class="font-light">{{ totalQty }}</span>
                     </h1>
                 </div>
             </div>

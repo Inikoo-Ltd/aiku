@@ -99,7 +99,7 @@ const xxx = ref('')
                 v-if="fieldData.current_state === 'closed' || fieldData.current_state === 'live'"
                 icon="far fa-trash-alt"
                 :key="form[fieldName].redirect_webpage_id ?? 'storefront-1'"
-                label="Delete Webpage"
+                :label="ctrans('Delete Webpage')"
                 type="negative"
                 method="patch"
                 :body="{redirects : form[fieldName].redirect_webpage_id }"
@@ -112,7 +112,7 @@ const xxx = ref('')
                 v-else
                 icon="far fa-trash-alt"
                 :key="form[fieldName].redirect_webpage_id  ?? 'storefront-2'"
-                label="Delete Webpage"
+                :label="ctrans('Delete Webpage')"
                 type="negative"
                 :routeTarget="fieldData.route_delete"
                 :body="{redirects : form[fieldName].redirect_webpage_id }"

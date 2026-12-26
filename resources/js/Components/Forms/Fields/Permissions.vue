@@ -427,7 +427,7 @@ const organisationPositionCounts = ref({})
                         />
                     </div>
                     <div v-else class="text-center border border-gray-300 rounded-md mb-2">
-                        No data positions
+                        {{ ctrans("No data positions") }}
                     </div>
                 </Collapse>
             </div>

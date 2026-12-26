@@ -1080,12 +1080,12 @@ onMounted(async () => {
                         <!-- History -->
                         <TiptapToolbarGroup v-if="toggle.includes('undo') || toggle.includes('redo')"
                             class="px-1 first:pl-0">
-                            <TiptapToolbarButton v-if="toggle.includes('undo')" label="Undo"
+                            <TiptapToolbarButton v-if="toggle.includes('undo')" :label="ctrans('Undo')"
                                 @click="editorInstance?.chain().focus().undo().run()"
                                 :disabled="!editorInstance?.can().chain().focus().undo().run()">
                                 <FontAwesomeIcon :icon="faUndo" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
-                            <TiptapToolbarButton v-if="toggle.includes('redo')" label="Redo"
+                            <TiptapToolbarButton v-if="toggle.includes('redo')" :label="ctrans('Redo')"
                                 @click="editorInstance?.chain().focus().redo().run()"
                                 :disabled="!editorInstance?.can().chain().focus().redo().run()">
                                 <FontAwesomeIcon :icon="faRedo" class="h-4 w-4" fixed-width />
@@ -1095,7 +1095,7 @@ onMounted(async () => {
                         <!-- Typeface -->
                         <TiptapToolbarGroup v-if="toggle.includes('fontFamily') || toggle.includes('fontSize')"
                             class="px-1 first:pl-0">
-                            <TiptapToolbarDropdown v-if="toggle.includes('fontFamily')" label="Font family"
+                            <TiptapToolbarDropdown v-if="toggle.includes('fontFamily')" :label="ctrans('Font family')"
                                 :menu-height="240"
                                 :is-active="!!editorInstance?.getAttributes('textStyle').fontFamily">
                                 <template #trigger>
@@ -1128,7 +1128,7 @@ onMounted(async () => {
                                 </template>
                             </TiptapToolbarDropdown>
 
-                            <TiptapToolbarDropdown v-if="toggle.includes('fontSize')" label="Font size"
+                            <TiptapToolbarDropdown v-if="toggle.includes('fontSize')" :label="ctrans('Font size')"
                                 :menu-height="240"
                                 :is-active="!!editorInstance?.getAttributes('textStyle').fontSize">
                                 <template #trigger>
@@ -1214,31 +1214,31 @@ onMounted(async () => {
                         <TiptapToolbarGroup
                             v-if="toggle.includes('bold') || toggle.includes('italic') || toggle.includes('underline') || toggle.includes('strikethrough') || toggle.includes('color') || toggle.includes('highlight')"
                             class="px-1 first:pl-0">
-                            <TiptapToolbarButton v-if="toggle.includes('bold')" label="Bold"
+                            <TiptapToolbarButton v-if="toggle.includes('bold')" :label="ctrans('Bold')"
                                 :is-active="editorInstance?.isActive('bold')"
                                 @click="editorInstance?.chain().focus().toggleBold().run()">
                                 <FontAwesomeIcon :icon="faBold" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
 
-                            <TiptapToolbarButton v-if="toggle.includes('italic')" label="Italic"
+                            <TiptapToolbarButton v-if="toggle.includes('italic')" :label="ctrans('Italic')"
                                 :is-active="editorInstance?.isActive('italic')"
                                 @click="editorInstance?.chain().focus().toggleItalic().run()">
                                 <FontAwesomeIcon :icon="faItalic" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
 
-                            <TiptapToolbarButton v-if="toggle.includes('underline')" label="Underline"
+                            <TiptapToolbarButton v-if="toggle.includes('underline')" :label="ctrans('Underline')"
                                 :is-active="editorInstance?.isActive('underline')"
                                 @click="editorInstance?.chain().focus().toggleUnderline().run()">
                                 <FontAwesomeIcon :icon="faUnderline" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
 
-                            <TiptapToolbarButton v-if="toggle.includes('strikethrough')" label="Strikethrough"
+                            <TiptapToolbarButton v-if="toggle.includes('strikethrough')" :label="ctrans('Strikethrough')"
                                 :is-active="editorInstance?.isActive('strike')"
                                 @click="editorInstance?.chain().focus().toggleStrike().run()">
                                 <FontAwesomeIcon :icon="faStrikethrough" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
 
-                            <TiptapToolbarButton v-if="toggle.includes('color')" label="Text Color" :preserve-selection="false">
+                            <TiptapToolbarButton v-if="toggle.includes('color')" :label="ctrans('Text Color')" :preserve-selection="false">
                                 <EditorColorPicker :color="textColorValue" :label="ctrans('Text Color')" @open="onColorPickerOpen"
                                     @close="onColorPickerClose" @changeColor="applyTextColor">
                                     <template #button>
@@ -1251,7 +1251,7 @@ onMounted(async () => {
                                 </EditorColorPicker>
                             </TiptapToolbarButton>
 
-                            <TiptapToolbarButton v-if="toggle.includes('highlight')" label="Text highlight" :preserve-selection="false">
+                            <TiptapToolbarButton v-if="toggle.includes('highlight')" :label="ctrans('Text highlight')" :preserve-selection="false">
                                 <EditorColorPicker :color="highlightColorValue" :label="ctrans('Text highlight')" @open="onColorPickerOpen"
                                     @close="onColorPickerClose" @changeColor="applyHighlightColor">
                                     <template #button>
@@ -1300,18 +1300,18 @@ onMounted(async () => {
                         <!-- Links -->
                         <TiptapToolbarGroup v-if="toggle.includes('link') || toggle.includes('customLink')"
                             class="px-1 first:pl-0">
-                            <TiptapToolbarButton v-if="toggle.includes('link')" label="Link" @click="openLinkDialog"
+                            <TiptapToolbarButton v-if="toggle.includes('link')" :label="ctrans('Link')" @click="openLinkDialog"
                                 :is-active="editorInstance?.isActive('link')">
                                 <FontAwesomeIcon :icon="faLink" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
 
                             <TiptapToolbarButton v-if="toggle.includes('customLink')"
-                                label="Link Internal & External" @click="openLinkDialogCustom"
+                                :label="ctrans('Link Internal & External')" @click="openLinkDialogCustom"
                                 :is-active="editorInstance?.isActive('link')">
                                 <FontAwesomeIcon :icon="faLink" class="h-4 w-4" fixed-width />
                             </TiptapToolbarButton>
 
-                            <TiptapToolbarButton label="Unlink"
+                            <TiptapToolbarButton :label="ctrans('Unlink')"
                                 @click="editorInstance.chain().focus().unsetLink().run()"
                                 :disabled="!editorInstance?.isActive('link')">
                                 <FontAwesomeIcon :icon="faUnlink" class="h-4 w-4" fixed-width />
@@ -1582,7 +1582,7 @@ onMounted(async () => {
 
                         <span class="mx-0.5 h-5 w-px shrink-0 bg-gray-200" aria-hidden="true" />
 
-                        <TiptapToolbarButton label="Add column before"
+                        <TiptapToolbarButton :label="ctrans('Add column before')"
                             @click="editorInstance?.commands.addColumnBefore()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
@@ -1590,7 +1590,7 @@ onMounted(async () => {
                                     d="M13,2A2,2 0 0,0 11,4V20A2,2 0 0,0 13,22H22V2H13M20,10V14H13V10H20M20,16V20H13V16H20M20,4V8H13V4H20M9,11H6V8H4V11H1V13H4V16H6V13H9V11Z" />
                             </svg>
                         </TiptapToolbarButton>
-                        <TiptapToolbarButton label="Add column after"
+                        <TiptapToolbarButton :label="ctrans('Add column after')"
                             @click="editorInstance?.commands.addColumnAfter()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
@@ -1598,7 +1598,7 @@ onMounted(async () => {
                                     d="M11,2A2,2 0 0,1 13,4V20A2,2 0 0,1 11,22H2V2H11M4,10V14H11V10H4M4,16V20H11V16H4M4,4V8H11V4H4M15,11H18V8H20V11H23V13H20V16H18V13H15V11Z" />
                             </svg>
                         </TiptapToolbarButton>
-                        <TiptapToolbarButton label="Remove column" @click="editorInstance?.commands.deleteColumn()">
+                        <TiptapToolbarButton :label="ctrans('Remove column')" @click="editorInstance?.commands.deleteColumn()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
                                 <path
@@ -1608,21 +1608,21 @@ onMounted(async () => {
 
                         <span class="mx-0.5 h-5 w-px shrink-0 bg-gray-200" aria-hidden="true" />
 
-                        <TiptapToolbarButton label="Add row before" @click="editorInstance?.commands.addRowBefore()">
+                        <TiptapToolbarButton :label="ctrans('Add row before')" @click="editorInstance?.commands.addRowBefore()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
                                 <path
                                     d="M22,14A2,2 0 0,0 20,12H4A2,2 0 0,0 2,14V21H4V19H8V21H10V19H14V21H16V19H20V21H22V14M4,14H8V17H4V14M10,14H14V17H10V14M20,14V17H16V14H20M11,10H13V7H16V5H13V2H11V5H8V7H11V10Z" />
                             </svg>
                         </TiptapToolbarButton>
-                        <TiptapToolbarButton @click="editorInstance?.commands.addRowAfter()" label="Add row after">
+                        <TiptapToolbarButton @click="editorInstance?.commands.addRowAfter()" :label="ctrans('Add row after')">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
                                 <path
                                     d="M22,10A2,2 0 0,1 20,12H4A2,2 0 0,1 2,10V3H4V5H8V3H10V5H14V3H16V5H20V3H22V10M4,10H8V7H4V10M10,10H14V7H10V10M20,10V7H16V10H20M11,14H13V17H16V19H13V22H11V19H8V17H11V14Z" />
                             </svg>
                         </TiptapToolbarButton>
-                        <TiptapToolbarButton label="Remove row" @click="editorInstance?.commands.deleteRow()">
+                        <TiptapToolbarButton :label="ctrans('Remove row')" @click="editorInstance?.commands.deleteRow()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
                                 <path
@@ -1632,7 +1632,7 @@ onMounted(async () => {
 
                         <span class="mx-0.5 h-5 w-px shrink-0 bg-gray-200" aria-hidden="true" />
 
-                        <TiptapToolbarButton label="Merge or split cell"
+                        <TiptapToolbarButton :label="ctrans('Merge or split cell')"
                             @click="editorInstance?.commands.mergeOrSplit()">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
@@ -1640,7 +1640,7 @@ onMounted(async () => {
                                     d="M5,10H3V4H11V6H5V10M19,18H13V20H21V14H19V18M5,18V14H3V20H11V18H5M21,4H13V6H19V10H21V4M8,13V15L11,12L8,9V11H3V13H8M16,11V9L13,12L16,15V13H21V11H16Z" />
                             </svg>
                         </TiptapToolbarButton>
-                        <TiptapToolbarButton @click="editorInstance?.commands.deleteTable()" label="Remove table">
+                        <TiptapToolbarButton @click="editorInstance?.commands.deleteTable()" :label="ctrans('Remove table')">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="h-4 w-4"
                                 fill="currentColor">
                                 <path

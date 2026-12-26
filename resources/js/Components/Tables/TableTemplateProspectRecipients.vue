@@ -165,7 +165,7 @@ watch(
 
                 <Button :label="ctrans('Apply Filters')" :type="'primary'" class="h-10 px-4" @click="fetchCustomers" />
 
-                <Button v-if="Object.keys(activeFilters).length" label="Clear filters" type="warning" class="h-10 px-4"
+                <Button v-if="Object.keys(activeFilters).length" :label="ctrans('Clear filters')" type="warning" class="h-10 px-4"
                     @click="clearAllFilters" />
             </div>
             <!-- center side -->
@@ -205,13 +205,13 @@ watch(
                         <!-- PRESET SELECT (if exists) -->
                         <Dropdown v-if="filter.config.options.date_range.presets"
                             :options="filter.config.options.date_range.presets" v-model="filter.value.date_range_preset"
-                            class="w-full mb-2" placeholder="Select time frame" />
+                            class="w-full mb-2" :placeholder="ctrans('Select time frame')" />
 
                         <!-- CALENDAR -->
                         <Calendar
                             v-if="filter.value.date_range_preset === 'custom' || !filter.config.options.date_range_presets"
                             v-model="filter.value.date_range" selectionMode="range" dateFormat="yy-mm-dd" showIcon
-                            placeholder="Select a date range" class="w-full" appendTo="body" />
+                            :placeholder="ctrans('Select a date range')" class="w-full" appendTo="body" />
                     </template>
 
                     <!-- COUNT -->
@@ -229,24 +229,24 @@ watch(
                             {{ filter.config.options.weeks.label }}
                         </label>
                         <Dropdown v-model="filter.value.mode" :options="filter.config.options.weeks.presets"
-                            optionLabel="label" optionValue="value" placeholder="Select time period" class="w-full mb-2"
+                            optionLabel="label" optionValue="value" :placeholder="ctrans('Select time period')" class="w-full mb-2"
                             appendTo="body"
                             @update:modelValue="(newMode) => handleLastContactedModeChange(key, newMode)" />
 
                         <!-- CUSTOM DATE (only when mode is custom) -->
                         <Calendar v-if="filter.value.mode === 'custom'" v-model="filter.value.custom_date"
-                            placeholder="Select date" dateFormat="yy-mm-dd" showIcon class="w-full" appendTo="body" />
+                            :placeholder="ctrans('Select date')" dateFormat="yy-mm-dd" showIcon class="w-full" appendTo="body" />
 
                         <!-- DISPLAY CALCULATED DATE (for presets) -->
                         <div v-else-if="filter.value.custom_date" class="text-xs text-gray-600 mt-1">
-                            Date: {{ filter.value.custom_date }}
+                            {{ ctrans("Date") }}: {{ filter.value.custom_date }}
                         </div>
                     </div>
                 </template>
 
                 <!-- SELECT -->
                 <Dropdown v-else-if="filter.config.type === 'select'" v-model="filter.value"
-                    :options="filter.config.options" optionLabel="label" optionValue="value" placeholder="Select"
+                    :options="filter.config.options" optionLabel="label" optionValue="value" :placeholder="ctrans('Select')"
                     class="w-full" appendTo="body" />
             </div>
         </div>

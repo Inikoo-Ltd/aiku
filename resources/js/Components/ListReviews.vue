@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import { Table as TableTS } from "@/types/Table"
 import { GridProducts } from "@/Components/Product"
@@ -185,7 +186,7 @@ const toggleReaction = (item: any, target: "review" | "review_reply", isLike: bo
 												<FontAwesomeIcon :icon="item.review.is_public ? faEye : faEyeSlash" fixed-width />
 											</template>
 
-											{{ item.review.is_public ? 'Public' : 'Private' }}
+											{{ item.review.is_public ? ctrans('Public') : ctrans('Private') }}
 										</Tag>
 									</div>
 								</div>

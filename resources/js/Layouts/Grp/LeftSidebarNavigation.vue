@@ -100,7 +100,7 @@ const iconList: { [key: string]: string } = {
 
 <template>
     <div class="relative flex flex-grow flex-col h-full min-h-0">
-    <nav ref="navigationScroll" class="text-white isolate relative flex flex-grow flex-col pt-3 pb-4 px-2 h-full overflow-y-auto custom-hide-scrollbar flex-1 gap-y-1.5" aria-label="Sidebar" @scroll.passive="measureNavigationScroll">
+    <nav ref="navigationScroll" class="text-white isolate relative flex flex-grow flex-col pt-3 pb-4 px-2 h-full overflow-y-auto custom-hide-scrollbar flex-1 gap-y-1.5" :aria-label="ctrans('Sidebar')" @scroll.passive="measureNavigationScroll">
         <div class="hidden">
             {{ get(layout, ['navigation', 'org', layout.currentParams?.organisation], false) }}
         </div>

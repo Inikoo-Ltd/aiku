@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { computed, inject, ref, watch, toRefs, nextTick, onMounted } from "vue"
@@ -145,7 +146,7 @@ onMounted(async () => {
           <!-- TITLE -->
           <div class="space-y-2">
             <h1 class="product-title">
-                <textarea ref="titleRef" v-model="name" @input="autoResize" rows="1" placeholder="Family Title" class="w-full resize-none overflow-hidden bg-transparent border-none p-0 m-0
+                <textarea ref="titleRef" v-model="name" @input="autoResize" rows="1" :placeholder="ctrans('Family Title')" class="w-full resize-none overflow-hidden bg-transparent border-none p-0 m-0
            text-2xl md:text-3xl font-semibold text-gray-900
            leading-tight
            focus:outline-none focus:ring-0

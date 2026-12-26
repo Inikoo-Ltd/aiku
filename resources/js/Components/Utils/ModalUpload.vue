@@ -341,7 +341,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                     fixed-width aria-hidden="true" />
                                 {{ selectedFile?.name }}
                             </div>
-                            <Button @click="() => clearAll()" label="Remove file" type="negative" size="s" />
+                            <Button @click="() => clearAll()" :label="ctrans('Remove file')" type="negative" size="s" />
                         </div>
 
                         <!-- Section: Upload (empty state) -->
@@ -353,7 +353,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                     accept=".xlsx, .xls, .csv" />
                                 <div v-if="isDraggedFile"
                                     class="text-2xl text-gray-500 h-full flex justify-center items-center">
-                                    Drop your file here
+                                    {{ ctrans("Drop your file here") }}
                                 </div>
                             </label>
 
@@ -423,7 +423,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                 </div>
                             </div>
                             <div class="flex justify-end mt-3 w-full">
-                                <Button @click="() => submitUpload()" label="Submit" size="s" full :loading="isLoadingUpload" />
+                                <Button @click="() => submitUpload()" :label="ctrans('Submit')" size="s" full :loading="isLoadingUpload" />
                             </div>
                         </div>
                         <div v-else />

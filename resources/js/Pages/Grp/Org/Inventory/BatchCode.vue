@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
@@ -56,7 +57,7 @@ const component = computed(() => {
                     name: 'grp.models.batch_code.delete',
                     parameters: [batch_code.id],
                 }"
-                :title="`Delete batch code &quot;${batch_code.code}&quot;?`"
+                :title="ctrans('Delete batch code :code?', { code: batch_code.code })"
             >
                 <template #default="{ changeModel }">
                     <Button :style="'delete'" :icon="['far', 'fa-trash-alt']" @click="changeModel" />

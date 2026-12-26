@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import codemirrorPkg from 'vue-codemirror'
 import { json } from "@codemirror/lang-json"
 import { computed } from 'vue'
@@ -31,7 +32,7 @@ const codeValue = computed({
   <div class="max-w-2xl rounded-md">
     <div class="mt-3">
       <label class="text-gray-600 font-semibold cursor-pointer">
-        SEO Structured Data (JSON-LD)
+        {{ ctrans("SEO Structured Data (JSON-LD)") }}
       </label>
       <Codemirror
         v-model="codeValue"

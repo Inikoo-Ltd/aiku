@@ -262,12 +262,12 @@ const handleDelete = async () => {
     <Dialog v-model:visible="visibleEmailTestModal" modal :closable="false" :showHeader="false"
         :style="{ width: '25rem' }">
         <div class="pt-4">
-            <div class="font-semibold mb-3">Email</div>
-            <PureInput v-model="email" placeholder="Email" />
+            <div class="font-semibold mb-3">{{ ctrans("Email") }}</div>
+            <PureInput v-model="email" :placeholder="ctrans('Email')" />
             <div class="flex justify-end mt-3 gap-3">
-                <Button :type="'tertiary'" label="Cancel" @click="visibleEmailTestModal = false"
+                <Button :type="'tertiary'" :label="ctrans('Cancel')" @click="visibleEmailTestModal = false"
                     :disabled="isLoading"></Button>
-                <Button @click="sendTestToServer" :icon="faPaperPlane" label="Send" :loading="isLoading"
+                <Button @click="sendTestToServer" :icon="faPaperPlane" :label="ctrans('Send')" :loading="isLoading"
                     :disabled="!email"></Button>
             </div>
         </div>
@@ -276,11 +276,11 @@ const handleDelete = async () => {
     <Dialog v-model:visible="visibleSAveEmailTemplateModal" modal :closable="false" :showHeader="false"
         :style="{ width: '25rem' }">
         <div class="pt-4">
-            <div class="font-semibold mb-3">Template Name</div>
-            <PureInput v-model="templateName" placeholder="Template Name" :disabled="isLoadingTemplate" />
+            <div class="font-semibold mb-3">{{ ctrans("Template Name") }}</div>
+            <PureInput v-model="templateName" :placeholder="ctrans('Template Name')" :disabled="isLoadingTemplate" />
             <div v-if="saveTemplateError" class="mt-1 text-xs text-red-500">{{ saveTemplateError }}</div>
             <div class="flex justify-end mt-3 gap-3">
-                <Button :type="'tertiary'" label="Cancel" @click="visibleSAveEmailTemplateModal = false" :disabled="isLoadingTemplate"></Button>
+                <Button :type="'tertiary'" :label="ctrans('Cancel')" @click="visibleSAveEmailTemplateModal = false" :disabled="isLoadingTemplate"></Button>
                 <Button type="save" @click="saveTemplate" :loading="isLoadingTemplate" :disabled="isLoadingTemplate"></Button>
             </div>
         </div>

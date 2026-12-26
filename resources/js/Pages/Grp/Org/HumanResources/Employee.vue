@@ -269,11 +269,11 @@ const createUser = () => {
 
                     <template #content="{ close: closed }">
                         <div class="w-full whitespace-nowrap">
-                            <strong>Pin</strong> : {{ data.label }}
+                            <strong>{{ ctrans("PIN") }}</strong> : {{ data.label }}
                         </div>
                     </template>
                 </Popover>
-                <div v-else>Not Set</div>
+                <div v-else>{{ ctrans("Not Set") }}</div>
             </div>
         </template>
         <template #other>

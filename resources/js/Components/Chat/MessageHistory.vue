@@ -215,7 +215,7 @@ onMounted(async () => {
 					{{ ctrans("Load more") }}
 				</button>
 				<span v-if="isLoadingMore" class="text-xs text-gray-500 ml-2">
-					Loading...
+					{{ ctrans("Loading...") }}
 				</span>
 			</div>
 

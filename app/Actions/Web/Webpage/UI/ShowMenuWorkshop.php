@@ -128,7 +128,7 @@ class ShowMenuWorkshop extends OrgAction
                         ],
                         'model' => [
                             'route' => $routeParameters['model'],
-                            'label' => 'Menu',
+                            'label' => __('Menu'),
                         ],
 
                     ],

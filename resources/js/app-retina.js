@@ -10,8 +10,7 @@ import "../css/app.css";
 import { createApp, h } from "vue";
 import { createInertiaApp, router } from "@inertiajs/vue3";
 import { ZiggyVue } from "ziggy-js";
-import { i18nVue } from "laravel-vue-i18n";
-import { loadDateLocale } from "@/Composables/loadDateLocale";
+import { startTranslations } from "@/Composables/startTranslations";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import FloatingVue from "floating-vue";
@@ -24,6 +23,8 @@ import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
+
+const translationsReady = startTranslations();
 
 Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 
@@ -133,7 +134,7 @@ createInertiaApp(
       };
       let page;
       try {
-        page = await pages?.[`./Pages/Retina/${name}.vue`]?.();
+        [page] = await Promise.all([pages?.[`./Pages/Retina/${name}.vue`]?.(), translationsReady]);
       } catch (error) {
         return recoverFromFailedLoad(error);
       }
@@ -201,14 +202,6 @@ createInertiaApp(
                                                       // depends .my-add-dark
                                                       // in <html>
             }
-          }
-        }).
-        use(i18nVue, {
-          resolve: async (lang) => {
-            loadDateLocale(lang);
-            const languages = import.meta.glob(
-              "../../lang/*.json");
-            return await languages[`../../lang/${lang}.json`]();
           }
         }).
         mount(el);

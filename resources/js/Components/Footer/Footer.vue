@@ -71,7 +71,7 @@ const deploymentTooltip = computed(() => {
                     class="flex items-center font-normal leading-none tabular-nums hover:text-white">
                     {{ layout?.app?.last_deployment_version ?? ctrans('unreleased') }}
                 </Link>
-                <Link :href="route('grp.docs')" v-tooltip="ctrans('Docs')" aria-label="Docs" class="flex items-center leading-none hover:text-white">
+                <Link :href="route('grp.docs')" v-tooltip="ctrans('Docs')" :aria-label="ctrans('Docs')" class="flex items-center leading-none hover:text-white">
                     <FontAwesomeIcon icon="fal fa-file-alt" fixed-width aria-hidden="true" />
                 </Link>
                 <Link :href="route('grp.what_aiku_records')" v-tooltip="ctrans('What Aiku records')" :aria-label="ctrans('What Aiku records')" data-track="footer:what_aiku_records" class="-ml-2.5 flex items-center leading-none hover:text-white">

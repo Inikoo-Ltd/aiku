@@ -517,8 +517,8 @@ const submitEditAddress = async () => {
                 <Link as="a" v-if="box_stats?.customer.reference"
                       :href="route(box_stats?.customer.route.name, box_stats?.customer.route.parameters)"
                       class="pl-1 flex items-center w-fit flex-none gap-x-2 cursor-pointer primaryLink">
-                    <dt v-tooltip="'Company name'" class="flex-none">
-                        <span class="sr-only">Registration number</span>
+                    <dt v-tooltip="ctrans('Company name')" class="flex-none">
+                        <span class="sr-only">{{ ctrans("Registration number") }}</span>
                         <FontAwesomeIcon icon="fal fa-id-card-alt" size="xs" class="text-gray-400" fixed-width
                                          aria-hidden="true"/>
                     </dt>
@@ -529,7 +529,7 @@ const submitEditAddress = async () => {
             <!-- Field: Fiscal Name -->
             <dl v-if="box_stats?.customer.fiscal_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
                 <dt v-tooltip="ctrans('Fiscal name')" class="flex-none">
-                    <span class="sr-only">{{'Fiscal name'}}</span>
+                    <span class="sr-only">{{ctrans('Fiscal name')}}</span>
                     <FontAwesomeIcon icon="far fa-id-card" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true"/>
                 </dt>
@@ -549,7 +549,7 @@ const submitEditAddress = async () => {
             <!-- Field: Contact name -->
             <dl v-if="box_stats?.customer.contact_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
                 <dt v-tooltip="ctrans('Customer contact name')" class="flex-none">
-                    <span class="sr-only">{{'Customer contact name'}}</span>
+                    <span class="sr-only">{{ctrans('Customer contact name')}}</span>
                     <FontAwesomeIcon icon="fal fa-address-card" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true"/>
                 </dt>
@@ -558,8 +558,8 @@ const submitEditAddress = async () => {
 
             <!-- Field: Phone -->
             <dl v-if="box_stats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Phone'" class="flex-none">
-                    <span class="sr-only">Phone</span>
+                <dt v-tooltip="ctrans('Phone')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Phone") }}</span>
                     <FontAwesomeIcon icon="fal fa-phone" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true"/>
                 </dt>
@@ -569,7 +569,7 @@ const submitEditAddress = async () => {
             <!-- Field: Tax Number -->
             <dl v-if="invoice.tax_number || props.can?.editTaxNumber" class="pl-1 flex items-center w-full flex-none gap-x-2">
                 <dt v-tooltip="ctrans('Tax Number')" class="flex-none">
-                    <span class="sr-only">Tax Number</span>
+                    <span class="sr-only">{{ ctrans("Tax Number") }}</span>
                     <FontAwesomeIcon icon="fal fa-receipt" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true"/>
                 </dt>
@@ -623,7 +623,7 @@ const submitEditAddress = async () => {
 
             <!-- Field: Address -->
             <dl class="pl-1 flex items-start w-full gap-x-2">
-                <dt v-tooltip="'Invoice address'" class="flex-none">
+                <dt v-tooltip="ctrans('Invoice address')" class="flex-none">
                     <FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true"/>
                 </dt>
@@ -642,7 +642,7 @@ const submitEditAddress = async () => {
                     </div>
 
                     <div v-else class="text-gray-400 italic flex items-center gap-x-2">
-                        <span>No address</span>
+                        <span>{{ ctrans("No address") }}</span>
                         <FontAwesomeIcon
                             v-if="props.can?.editInvoiceAddress"
                             icon="fal fa-pencil"

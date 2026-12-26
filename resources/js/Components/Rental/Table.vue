@@ -112,7 +112,7 @@ const showAll = () => {
                 class="text-base leading-none font-medium cursor-pointer select-none"
                 :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'text-gray-400' : 'text-[var(--app-accent)]'"
             >
-                Modified
+                {{ ctrans("Modified") }}
             </div>
             <Switch
                 @click="() => props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? showEdited() : showAll()"
@@ -126,13 +126,13 @@ const showAll = () => {
                 class="text-base leading-none font-medium cursor-pointer select-none"
                 :class="props.fieldData[props.blueprint.key].data.length == props.form[props.fieldName][props.blueprint.key].length ? 'text-[var(--app-accent)]' : ' text-gray-400'"
             >
-                Show All
+                {{ ctrans("Show All") }}
             </div>
         </div>
 
         <Popover class="relative h-full">
             <template #button>
-                <Button v-if="bulkData.length" :key="bulkData.length" label="Set all discount (%)"
+                <Button v-if="bulkData.length" :key="bulkData.length" :label="ctrans('Set all discount (%)')"
                     :type="bulkData.length > 0 ? 'edit' : 'disabled'" :icon="['fal', 'list-alt']" class="" />
             </template>
 
@@ -150,7 +150,7 @@ const showAll = () => {
                     </PureInputNumber>
 
                     <div class="flex justify-end mt-3">
-                        <Button type="save" label="Set All" @click="() => onBulkDiscount(closed)" />
+                        <Button type="save" :label="ctrans('Set All')" @click="() => onBulkDiscount(closed)" />
                     </div>
                 </div>
             </template>
@@ -206,7 +206,7 @@ const showAll = () => {
                                 </div>
 
                                 <div v-else-if="column.type == 'inputPrice'" class="w-28">
-                                    <PureInputNumber v-model="itemData[column.key]" :placeholder="'Input price'" 
+                                    <PureInputNumber v-model="itemData[column.key]" :placeholder="ctrans('Input price')" 
                                         :maxValue="itemData['price']" :prefix="true" :minValue="0" 
                                         @input="(value) => column?.propsOptions?.onChange(value, column, itemData)">
                                         <template #prefix>
@@ -226,7 +226,7 @@ const showAll = () => {
 
 
                                 <div v-else-if="column.type == 'inputDiscount'" class="w-28">
-                                    <PureInputNumber v-model="itemData[column.key]" placeholder="Input Discount" 
+                                    <PureInputNumber v-model="itemData[column.key]" :placeholder="ctrans('Input Discount')" 
                                         :suffix="true" :minValue="0" :key="index" :max-value="100"
                                         @input="(value) => column?.propsOptions?.onChange(value, column, itemData)">
                                         <template #suffix>

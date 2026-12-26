@@ -34,8 +34,8 @@ const props = defineProps<{
             <div class="space-y-1">
                 <div v-if="boxStats.customer.data.customer.contact_name && layout?.app?.name != 'retina'"
                     class="flex items-center w-full flex-none gap-x-2">
-                    <dt v-tooltip="'Contact name'" class="flex-none">
-                        <span class="sr-only">Contact name</span>
+                    <dt v-tooltip="ctrans('Contact name')" class="flex-none">
+                        <span class="sr-only">{{ ctrans("Contact name") }}</span>
                         <FontAwesomeIcon icon='fal fa-user' size="xs" class='pl-1 text-gray-400' fixed-width
                             aria-hidden='true' />
                     </dt>
@@ -45,8 +45,8 @@ const props = defineProps<{
                 <!-- Field: Company name -->
                 <div v-if="boxStats.customer.data.customer.company_name"
                     class="flex items-center w-full flex-none gap-x-2">
-                    <dt v-tooltip="'Company name'" class="flex-none">
-                        <span class="sr-only">Company name</span>
+                    <dt v-tooltip="ctrans('Company name')" class="flex-none">
+                        <span class="sr-only">{{ ctrans("Company name") }}</span>
                         <FontAwesomeIcon icon='fal fa-building' size="xs" class='pl-1 text-gray-400' fixed-width
                             aria-hidden='true' />
                     </dt>
@@ -55,8 +55,8 @@ const props = defineProps<{
 
                 <!-- Field: Email -->
                 <div v-if="boxStats.customer.data?.customer.email" class="flex items-center w-full flex-none gap-x-2">
-                    <dt v-tooltip="'Email'" class="flex-none">
-                        <span class="sr-only">Email</span>
+                    <dt v-tooltip="ctrans('Email')" class="flex-none">
+                        <span class="sr-only">{{ ctrans("Email") }}</span>
                         <FontAwesomeIcon icon='fal fa-envelope' size="xs" class='pl-1 text-gray-400' fixed-width
                             aria-hidden='true' />
                     </dt>
@@ -65,8 +65,8 @@ const props = defineProps<{
 
                 <!-- Field: Phone -->
                 <div v-if="boxStats.customer.data?.customer.phone" class="flex items-center w-full flex-none gap-x-2">
-                    <dt v-tooltip="'Phone'" class="flex-none">
-                        <span class="sr-only">Phone</span>
+                    <dt v-tooltip="ctrans('Phone')" class="flex-none">
+                        <span class="sr-only">{{ ctrans("Phone") }}</span>
                         <FontAwesomeIcon icon='fal fa-phone' size="xs" class='pl-1 text-gray-400' fixed-width
                             aria-hidden='true' />
                     </dt>
@@ -117,7 +117,7 @@ const props = defineProps<{
 							)
 						"
 						method="get"
-						v-tooltip="'Invoice'"
+						v-tooltip="ctrans('Invoice')"
 						class="primaryLink">
 						{{ boxStats?.invoice?.reference }}
 					</Link>

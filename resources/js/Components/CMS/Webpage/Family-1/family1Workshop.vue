@@ -87,12 +87,12 @@ watch(name, (val) => {
       class="py-4  px-[10px] sm:px-[50px]">
 
       <!-- Description Title -->
-      <input v-model="name" type="text" placeholder="Family Title"
+      <input v-model="name" type="text" :placeholder="ctrans('Family Title')"
         class="w-full appearance-none bg-transparent border-none p-0 m-0 text-[1.5rem] leading-[2rem] font-semibold text-gray-800 focus:outline-none focus:ring-0 shadow-none" />
 
 
       <!-- Main Description Editor -->
-      <EditorV2 :modelValue="modelValue?.family?.description" placeholder="Family Description"
+      <EditorV2 :modelValue="modelValue?.family?.description" :placeholder="ctrans('Family Description')"
         @update:model-value="(e) => saveDescription('description', e)" :uploadImageRoute="{
           name: webpageData?.images_upload_route?.name,
           parameters: { modelHasWebBlocks: blockData?.id }
@@ -102,7 +102,7 @@ watch(name, (val) => {
       <div class="rounded-lg">
         <transition name="fade">
           <div v-if="showExtra">
-            <EditorV2 v-model="modelValue.family.description_extra" placeholder="Extra Description"
+            <EditorV2 v-model="modelValue.family.description_extra" :placeholder="ctrans('Extra Description')"
               @update:model-value="(e) => saveDescription('description_extra', e)" :uploadImageRoute="{
                 name: webpageData?.images_upload_route?.name,
                 parameters: { modelHasWebBlocks: blockData?.id }

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import Button from '@/Components/Elements/Buttons/Button.vue';
 import InputText from 'primevue/inputtext';
 
@@ -28,7 +29,7 @@ const removeItem = (index: number) => {
             <InputText 
                 type="text" 
                 v-model="modelValue[index]" 
-                placeholder="Enter value" 
+                :placeholder="ctrans('Enter value')" 
                 class="w-full p-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-400"
             />
             <Button 
@@ -40,7 +41,7 @@ const removeItem = (index: number) => {
         
         <!-- Add button -->
         <Button 
-            label="Add Item" 
+            :label="ctrans('Add Item')" 
             icon="fa fa-plus" 
             @click="addItem" 
             type="dashed"

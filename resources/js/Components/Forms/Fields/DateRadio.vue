@@ -76,7 +76,7 @@ const onSaveRecurringBills = (updateAll: boolean) => {
                                 class="col-span-3 px-3 py-2 flex items-center justify-center rounded border border-gray-300 cursor-pointer select-none"
                                 :class="form[fieldName].date == 'last_day'  ? 'bg-indigo-600 text-white' : 'bg-white hover:bg-gray-100'"
                             >
-                                Last day of month
+                                {{ ctrans("Last day of month") }}
                             </div>
                         </div>
                     </div>

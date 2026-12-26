@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 
 const props = defineProps<{
@@ -82,7 +83,7 @@ const statusOptions = props.options?.status_options ?? [
 					class="text-red-500 text-xxs !text-[0.5rem] align-middle mr-1"
 					fixed-width
 					aria-hidden="true" />
-				Contact Name
+				{{ ctrans("Contact Name") }}
 			</label>
 			<input
 				@input="handleChange('contact')"
@@ -96,7 +97,7 @@ const statusOptions = props.options?.status_options ?? [
 						? 'border-red-500'
 						: ''
 				"
-				placeholder="Emergency contact name" />
+				:placeholder="ctrans('Emergency contact name')" />
 			<span v-if="form.errors[`${fieldName}.contact`]" class="mt-1 text-sm text-red-600">{{
 				form.errors[`${fieldName}.contact`]
 			}}</span>
@@ -112,7 +113,7 @@ const statusOptions = props.options?.status_options ?? [
 					class="text-red-500 text-xxs !text-[0.5rem] align-middle mr-1"
 					fixed-width
 					aria-hidden="true" />
-				Phone Number
+				{{ ctrans("Phone Number") }}
 			</label>
 			<input
 				@input="handleChange('phone_number')"
@@ -126,7 +127,7 @@ const statusOptions = props.options?.status_options ?? [
 						? 'border-red-500'
 						: ''
 				"
-				placeholder="Emergency contact phone number" />
+				:placeholder="ctrans('Emergency contact phone number')" />
 			<span
 				v-if="form.errors[`${fieldName}.phone_number`]"
 				class="mt-1 text-sm text-red-600"
@@ -142,7 +143,7 @@ const statusOptions = props.options?.status_options ?? [
 					class="text-red-500 text-xxs !text-[0.5rem] align-middle mr-1"
 					fixed-width
 					aria-hidden="true" />
-				Address
+				{{ ctrans("Address") }}
 			</label>
 			<input
 				@input="handleChange('address')"
@@ -156,7 +157,7 @@ const statusOptions = props.options?.status_options ?? [
 						? 'border-red-500'
 						: ''
 				"
-				placeholder="Emergency contact address" />
+				:placeholder="ctrans('Emergency contact address')" />
 			<span v-if="form.errors[`${fieldName}.address`]" class="mt-1 text-sm text-red-600">{{
 				form.errors[`${fieldName}.address`]
 			}}</span>
@@ -170,7 +171,7 @@ const statusOptions = props.options?.status_options ?? [
 					class="text-red-500 text-xxs !text-[0.5rem] align-middle mr-1"
 					fixed-width
 					aria-hidden="true" />
-				Status
+				{{ ctrans("Status") }}
 			</label>
 			<select
 				@change="handleChange('status')"
@@ -183,7 +184,7 @@ const statusOptions = props.options?.status_options ?? [
 						? 'border-red-500'
 						: ''
 				">
-				<option value="" disabled>Select relationship</option>
+				<option value="" disabled>{{ ctrans("Select relationship") }}</option>
 				<option v-for="option in statusOptions" :key="option.value" :value="option.value">
 					{{ option.label }}
 				</option>

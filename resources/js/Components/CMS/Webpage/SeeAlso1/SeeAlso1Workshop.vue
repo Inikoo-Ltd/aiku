@@ -132,7 +132,7 @@ const isTrendingNow = computed(() => props.modelValue?.settings?.products_data?.
             </div>
 
             <div v-else class="flex-1 flex items-center justify-center text-gray-400">
-              No Product
+              {{ ctrans("No Product") }}
             </div>
           </div>
         </SwiperSlide>

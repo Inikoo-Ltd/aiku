@@ -364,7 +364,7 @@ onMounted(() => {
                         <Button
                             v-if="portfoliosList?.length"
                             @click="() => bulkUpload()"
-                            :label="`Sync all to ${platform_data.name} (${portfoliosList?.length})`"
+                            :label="ctrans('Sync all to :platform (:count)', { platform: platform_data.name, count: portfoliosList?.length })"
                             icon="fal fa-upload"
                             xsize="s"
                             v-tooltip="is_platform_connected ? null : ctrans('Platform is not connected yet')"

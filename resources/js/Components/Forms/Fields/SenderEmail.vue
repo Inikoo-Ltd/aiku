@@ -6,6 +6,7 @@
 
 <!-- Duplicated from Input.vue -->
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faExclamationCircle, faCheckCircle } from '@fas'
@@ -105,9 +106,9 @@ const resendEmail = async () => {
         <!-- Counter: Letters and Words -->
         <div v-if="props.options?.counter"
             class="grid grid-flow-col text-xs italic text-gray-500 mt-2 space-x-12 justify-start">
-            <p class="">Letters: {{ form[fieldName]?.length ?? 0 }}</p>
+            <p class="">{{ ctrans("Letters") }}: {{ form[fieldName]?.length ?? 0 }}</p>
             <p class="">
-                Words: {{ form[fieldName]?.trim().split(/\s+/).filter(Boolean).length ?? 0 }}
+                {{ ctrans("Words") }}: {{ form[fieldName]?.trim().split(/\s+/).filter(Boolean).length ?? 0 }}
             </p>
         </div>
 
@@ -119,8 +120,8 @@ const resendEmail = async () => {
             <div>
                 <span>{{ fieldData.options.senderEmail?.message }}</span>
                 <div v-if="fieldData.options.senderEmail?.state != 'verified'">
-                    <div v-if="!resendInterval" @click="resendEmail" class="w-fit underline hover:text-amber-500 cursor-pointer">Resend email</div>
-                    <div v-else class="tabular-nums w-fit">Wait for {{ resendInterval }} seconds.</div>
+                    <div v-if="!resendInterval" @click="resendEmail" class="w-fit underline hover:text-amber-500 cursor-pointer">{{ ctrans("Resend email") }}</div>
+                    <div v-else class="tabular-nums w-fit">{{ ctrans("Wait for :count seconds.", { count: resendInterval }) }}</div>
                 </div>
             </div>
         </div>

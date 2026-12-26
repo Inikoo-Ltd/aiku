@@ -396,7 +396,7 @@ class IndexLocations extends OrgAction
                         'channel'         => 'grp.personal.'.$this->organisation->id,
                         'required_fields' => ['code', 'max_weight', 'max_volume'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route'           => [
                             'upload' => match ($this->parent::class) {

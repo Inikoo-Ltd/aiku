@@ -72,18 +72,18 @@ const routeProduct = (gift: { id: string }) => {
             <!-- Section: Trigger -->
             <div class="max-w-lg first:pt-0 pr-2 flex flex-col first:border-t-0 gap-y-1 pt-1 pb-1.5">
                 <div class="bg-amber-100 font-bold border-b border-gray-200 text-amber-700 text-center mb-1 py-1">
-                    Trigger
+                    {{ ctrans("Trigger") }}
                 </div>
                 
                 <!-- Trigger: Item Quantity -->
                 <div v-if="(typeof data.offer.trigger_data.item_quantity !== 'undefined')" class="mb-2 grid grid-cols-7 gap-x-4 items-center justify-between">
                     <dt class="col-span-4 flex flex-col">
                         <div class="flex items-center leading-none">
-                            <span>Item quantity</span>
-                            <FontAwesomeIcon icon='fal fa-question-circle' v-tooltip="'Minimum of quantity the item ordered'" class='ml-1 cursor-pointer text-gray-400 hover:text-gray-500' fixed-width aria-hidden='true' />
+                            <span>{{ ctrans("Item quantity") }}</span>
+                            <FontAwesomeIcon icon='fal fa-question-circle' v-tooltip="ctrans('Minimum quantity of the item ordered')" class='ml-1 cursor-pointer text-gray-400 hover:text-gray-500' fixed-width aria-hidden='true' />
                         </div>
-                        <span v-tooltip="'Minimum of quantity the item ordered'" class="text-xs text-gray-400 truncate">
-                            Minimum of quantity the item ordered
+                        <span v-tooltip="ctrans('Minimum quantity of the item ordered')" class="text-xs text-gray-400 truncate">
+                            {{ ctrans("Minimum quantity of the item ordered") }}
                         </span>
                     </dt>
             
@@ -98,11 +98,11 @@ const routeProduct = (gift: { id: string }) => {
                 <div v-if="(typeof data.offer.trigger_data.min_amount !== 'undefined')" class="mb-2 grid grid-cols-7 gap-x-4 items-center justify-between">
                     <dt class="col-span-4 flex flex-col">
                         <div class="flex items-center leading-none">
-                            <span>Order amount</span>
-                            <FontAwesomeIcon icon='fal fa-question-circle' v-tooltip="'Minimum of amount of the order'" class='ml-1 cursor-pointer text-gray-400 hover:text-gray-500' fixed-width aria-hidden='true' />
+                            <span>{{ ctrans("Order amount") }}</span>
+                            <FontAwesomeIcon icon='fal fa-question-circle' v-tooltip="ctrans('Minimum order amount')" class='ml-1 cursor-pointer text-gray-400 hover:text-gray-500' fixed-width aria-hidden='true' />
                         </div>
-                        <span v-tooltip="'Minimum of amount of the order'" class="text-xs text-gray-400 truncate">
-                            Minimum of amount of the order
+                        <span v-tooltip="ctrans('Minimum order amount')" class="text-xs text-gray-400 truncate">
+                            {{ ctrans("Minimum order amount") }}
                         </span>
                     </dt>
             
@@ -117,11 +117,11 @@ const routeProduct = (gift: { id: string }) => {
                 <div v-if="(typeof data.offer.trigger_data.order_number !== 'undefined')" class="mb-2 grid grid-cols-7 gap-x-4 items-center justify-between">
                     <dt class="col-span-4 flex flex-col">
                         <div class="flex items-center leading-none">
-                            <span>Minimum order</span>
-                            <FontAwesomeIcon icon='fal fa-question-circle' v-tooltip="'Minimum order required to activate the discount'" class='ml-1 cursor-pointer text-gray-400 hover:text-gray-500' fixed-width aria-hidden='true' />
+                            <span>{{ ctrans("Minimum order") }}</span>
+                            <FontAwesomeIcon icon='fal fa-question-circle' v-tooltip="ctrans('Minimum number of orders required to activate the discount')" class='ml-1 cursor-pointer text-gray-400 hover:text-gray-500' fixed-width aria-hidden='true' />
                         </div>
-                        <span v-tooltip="`The order count required to activate the discount (e.g., '7' is mean their 7th order)`" class="text-xs text-gray-400 truncate">
-                            The order count required to activate the discount (e.g., 7 = 7th order)
+                        <span v-tooltip="ctrans('The number of orders required to activate the discount (for example, 7 means their 7th order)')" class="text-xs text-gray-400 truncate">
+                            {{ ctrans("The order count required to activate the discount (e.g., 7 = 7th order)") }}
                         </span>
                     </dt>
             
@@ -136,7 +136,7 @@ const routeProduct = (gift: { id: string }) => {
             <!-- Section: product as free gift -->
             <div class="ml-4 max-w-lg first:pt-0 pr-2 flex flex-col first:border-t-0 gap-y-1 pt-1 pb-1.5">
                 <div class="bg-green-100 font-bold border-b border-gray-200 text-green-700 text-center mb-1 py-1">
-                    Products as free gift ({{ data.products?.length }})
+                    {{ ctrans("Products as free gift") }} ({{ data.products?.length }})
                 </div>
                 <div class="flex flex-col gap-2 w-96">
                     <div
@@ -149,7 +149,7 @@ const routeProduct = (gift: { id: string }) => {
                         </div>
                         <label :for="gift.id.toString()" class="">
                             <Link :href="routeProduct(gift)" class="secondaryLink font-bold text-sm">{{ gift.code }}</Link>
-                            <span v-if="gift.default" v-tooltip="ctrans(`This product will auto selected in Customer's order`)" class="ml-2 bg-pink-500 text-white text-xs rounded-sm px-1">Default</span>
+                            <span v-if="gift.default" v-tooltip="ctrans(`This product will auto selected in Customer's order`)" class="ml-2 bg-pink-500 text-white text-xs rounded-sm px-1">{{ ctrans("Default") }}</span>
                             <br />
                             <span class="text-xs leading-4 inline-block opacity-80">{{ gift.name }}</span>
                         </label>

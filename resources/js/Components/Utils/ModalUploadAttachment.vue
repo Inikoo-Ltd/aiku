@@ -323,7 +323,7 @@ onMounted(() => {
 							<div class="flex justify-end mt-4">
 								<Button
 									@click="() => submitUpload()"
-									label="Submit"
+									:label="ctrans('Submit')"
 									size="l"
 									full
 									:disabled="!selectedFiles.length || !selectedType || isCaptionMissing"

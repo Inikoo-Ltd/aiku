@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from '@/Composables/capitalize'
@@ -110,7 +111,7 @@ function formatFileSize(bytes: number | null): string {
     <div class="px-6 py-4 max-w-4xl mx-auto">
         <div class="bg-white shadow rounded-lg p-4 mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <div class="flex items-center gap-x-1.5">
-                <span class="text-gray-500">Status:</span>
+                <span class="text-gray-500">{{ ctrans("Status") }}:</span>
                 <span
                     class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize"
                     :class="statusColors[chatSession.status] ?? 'bg-gray-100 text-gray-600'"
@@ -120,15 +121,15 @@ function formatFileSize(bytes: number | null): string {
             </div>
             <div v-if="chatSession.assigned_agent" class="flex items-center gap-x-1.5">
                 <FontAwesomeIcon icon="fal fa-headset" class="text-gray-400" fixed-width />
-                <span class="text-gray-500">Agent:</span>
+                <span class="text-gray-500">{{ ctrans("Agent") }}:</span>
                 <span class="font-medium">{{ chatSession.assigned_agent }}</span>
             </div>
             <div v-if="chatSession.created_at" class="flex items-center gap-x-1.5">
-                <span class="text-gray-500">Started:</span>
+                <span class="text-gray-500">{{ ctrans("Started") }}:</span>
                 <span>{{ chatSession.created_at.formatted }}</span>
             </div>
             <div v-if="chatSession.closed_at" class="flex items-center gap-x-1.5">
-                <span class="text-gray-500">Closed:</span>
+                <span class="text-gray-500">{{ ctrans("Closed") }}:</span>
                 <span>{{ chatSession.closed_at.formatted }}</span>
             </div>
         </div>
@@ -209,7 +210,7 @@ function formatFileSize(bytes: number | null): string {
             </template>
 
             <div v-if="!messages.length" class="text-center text-gray-400 py-12">
-                No messages in this session.
+                {{ ctrans("No messages in this session.") }}
             </div>
         </div>
     </div>

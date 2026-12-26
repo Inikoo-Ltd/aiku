@@ -158,7 +158,7 @@ const confirmLocation = () => {
     <div v-if="modelValue" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50">
         <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-5 space-y-4 animate-fadeIn">
             <div class="flex justify-between items-center border-b pb-2">
-                <h3 class="font-semibold text-lg">Pick Location</h3>
+                <h3 class="font-semibold text-lg">{{ ctrans("Pick Location") }}</h3>
                 <Button type="exit" @click="close">✕</Button>
             </div>
 
@@ -170,9 +170,8 @@ const confirmLocation = () => {
                         <font-awesome-icon :icon="faMapPin" fixed-width />
                     </div>
                     <p class="text-sm text-gray-600">
-                        The location has not been selected. <br>
-                        Please press <b>Use My Location</b><br>
-                        or click on the map after the location appears.
+                        {{ ctrans("The location has not been selected.") }} <br>
+                        {{ ctrans("Press Use My Location, or click on the map after the location appears.") }}
                     </p>
                 </div>
             </div>
@@ -191,16 +190,16 @@ const confirmLocation = () => {
             </div>
 
             <div class="bg-gray-50 border rounded p-2 text-xs text-gray-600">
-                <div><b>Latitude:</b> {{ filter.lat }}</div>
-                <div><b>Longitude:</b> {{ filter.lng }}</div>
-                <div><b>Address:</b> {{ filter.location || "Find Address..." }}</div>
+                <div><b>{{ ctrans("Latitude") }}:</b> {{ filter.lat }}</div>
+                <div><b>{{ ctrans("Longitude") }}:</b> {{ filter.lng }}</div>
+                <div><b>{{ ctrans("Address") }}:</b> {{ filter.location || "Find Address..." }}</div>
             </div>
 
             <div class="flex justify-between items-center gap-2">
-                <Button label="Use My Location" :type="'secondary'" :icon="faMapPin" @click="detectMyLocation" />
+                <Button :label="ctrans('Use My Location')" :type="'secondary'" :icon="faMapPin" @click="detectMyLocation" />
                 <div class="flex gap-2">
-                    <Button label="Cancel" type="exit" @click="close" />
-                    <Button label="Use This Location" type="primary" @click="confirmLocation" />
+                    <Button :label="ctrans('Cancel')" type="exit" @click="close" />
+                    <Button :label="ctrans('Use This Location')" type="primary" @click="confirmLocation" />
                 </div>
             </div>
         </div>

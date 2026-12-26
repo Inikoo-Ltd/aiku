@@ -115,7 +115,7 @@ class EditEmployee extends OrgAction
                 'state' => [
                     'type' => 'employeeState',
                     'mode' => 'card',
-                    'label' => 'Employee status',
+                    'label' => __('Employee status'),
                     'required' => true,
                     'options' => [
                         [
@@ -312,39 +312,39 @@ class EditEmployee extends OrgAction
                     'placeholder' => __('Select Religion'),
                     'options' => [
                         [
-                            'title' => 'Islam',
+                            'title' => __('Islam'),
                             'value' => 'Islam',
                             'label' => __('Islam')
                         ],
                         [
-                            'title' => 'Christianity',
+                            'title' => __('Christianity'),
                             'value' => 'Christianity',
                             'label' => __('Christianity'),
                         ],
                         [
-                            'title' => 'Catholicism',
+                            'title' => __('Catholicism'),
                             'value' => 'Catholicism',
                             'label' => __('Catholicism')
                         ],
                         [
-                            'title' => 'Hinduism',
+                            'title' => __('Hinduism'),
                             'value' => 'Hinduism',
                             'label' => __('Hinduism')
                         ],
                         [
-                            'title' => 'Buddhism',
+                            'title' => __('Buddhism'),
                             'value' => 'Buddhism',
                             'label' => __('Buddhism')
                         ],
                         [
-                            'title' => 'Confucianism',
+                            'title' => __('Confucianism'),
                             'value' => 'Confucianism',
-                            'label' => 'Confucianism',
+                            'label' => __('Confucianism'),
                         ],
                         [
-                            'title' => 'Other',
+                            'title' => __('Other'),
                             'value' => 'Other',
-                            'label' => 'Other',
+                            'label' => __('Other'),
                         ],
                     ],
                 ],

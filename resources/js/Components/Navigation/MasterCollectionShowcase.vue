@@ -125,8 +125,8 @@ const attachToparent = async (key : string , data: { id: number }[]) => {
         <div class="bg-white border border-gray-200 rounded-xl shadow p-4 space-y-4">
           <div>
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-gray-800">Department</h2>
-              <Button type="create" size="xs" v-if="data?.can_edit"  @click="isModalOpenDepartment = true" :label="'Department'" />
+              <h2 class="text-sm font-semibold text-gray-800">{{ ctrans("Department") }}</h2>
+              <Button type="create" size="xs" v-if="data?.can_edit"  @click="isModalOpenDepartment = true" :label="ctrans('Department')" />
             </div>
             <hr class="mt-2 border-gray-200" />
           </div>
@@ -138,13 +138,13 @@ const attachToparent = async (key : string , data: { id: number }[]) => {
                 <h3 class="text-sm font-medium text-gray-800 truncate">{{ dept.code || dept.name }}</h3>
                 <p class="text-xs text-gray-500 line-clamp-2">{{ dept.name || 'No name' }}</p>
               </div>
-              <Button type="negative" size="xs" :icon="faUnlink" v-tooltip="'Unassign'" v-if="data?.can_edit" 
+              <Button type="negative" size="xs" :icon="faUnlink" v-tooltip="ctrans('Unassign')" v-if="data?.can_edit" 
                 :loading="unassignLoadingIds.includes(dept.id)" @click="UnassignCollectionFormWebpage(dept.id)"
                 class="shrink-0" />
             </div>
           </div>
           <div v-else class="text-xs text-gray-400 italic text-center py-2">
-            No departments assigned.
+            {{ ctrans("No departments assigned.") }}
           </div>
         </div>
 
@@ -152,8 +152,8 @@ const attachToparent = async (key : string , data: { id: number }[]) => {
         <div class="bg-white border border-gray-200 rounded-xl shadow p-4 space-y-4">
           <div>
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold text-gray-800">Sub Department</h2>
-              <Button type="create" size="xs" @click="isModalOpenSubDepartment = true"  v-if="data?.can_edit"  :label="'Sub-Department'" />
+              <h2 class="text-sm font-semibold text-gray-800">{{ ctrans("Sub Department") }}</h2>
+              <Button type="create" size="xs" @click="isModalOpenSubDepartment = true"  v-if="data?.can_edit"  :label="ctrans('Sub-Department')" />
             </div>
             <hr class="mt-2 border-gray-200" />
           </div>
@@ -165,13 +165,13 @@ const attachToparent = async (key : string , data: { id: number }[]) => {
                 <h3 class="text-sm font-medium text-gray-800 truncate">{{ dept.code || dept.name }}</h3>
                 <p class="text-xs text-gray-500 line-clamp-2">{{ dept.name || 'No Name' }}</p>
               </div>
-              <Button type="negative" size="xs" :icon="faUnlink" v-tooltip="'Unassign'"
+              <Button type="negative" size="xs" :icon="faUnlink" v-tooltip="ctrans('Unassign')"
                 :loading="unassignLoadingIds.includes(dept.id)" v-if="data?.can_edit"  @click="UnassignCollectionFormWebpage(dept.id)"
                 class="shrink-0" />
             </div>
           </div>
           <div v-else class="text-xs text-gray-400 italic text-center py-2">
-            No sub departments assigned.
+            {{ ctrans("No sub departments assigned.") }}
           </div>
         </div>
       </div>

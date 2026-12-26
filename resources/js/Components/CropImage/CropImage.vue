@@ -235,7 +235,7 @@ watch(aspectRatios, (newRatios) => {
     </div>
     <div class="">
         <Button :style="`primary`" icon="fas fa-upload" class="relative" :disabled="loadingState" size="xs"
-            @click="addComponent" label="Save Image" :loading="loadingState" />
+            @click="addComponent" :label="ctrans('Save Image')" :loading="loadingState" />
     </div>
 </template>
 

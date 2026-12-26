@@ -145,7 +145,7 @@ const sanitizeVariants = () => {
             <div>
                 <PureVariantField v-model="form.data_variants" :master_assets_route="master_assets_route" :master_asset="master_asset" />
             </div>
-            <Button full class="bg-blue-600 text-white disabled:opacity-50" :loading="form.processing" @click="save" :disabled="isValid" :label="'Save Variants'"></Button>
+            <Button full class="bg-blue-600 text-white disabled:opacity-50" :loading="form.processing" @click="save" :disabled="isValid" :label="ctrans('Save Variants')"></Button>
         </div>
     </div>
 </template>

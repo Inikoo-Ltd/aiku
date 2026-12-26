@@ -310,13 +310,13 @@ onUnmounted(() => {
         </div>
       </template>
 
-      <template #empty> No Product found. </template>
+      <template #empty> {{ ctrans("No Product found.") }} </template>
 
       <!-- Loading Icon -->
       <template #loading>
         <div>
           <FontAwesomeIcon icon="fal fa-spinner" class="text-2xl animate-spin mb-2" fixed-width />
-          <span>Loading Products...</span>
+          <span>{{ ctrans("Loading Products...") }}</span>
         </div>
       </template>
 
@@ -343,8 +343,7 @@ onUnmounted(() => {
 
       <template #footer>
         <div class="text-center">
-          In total there are
-          {{ products ? products.length : 0 }} products.
+          {{ ctrans("Products") }}: {{ products ? products.length : 0 }}
         </div>
       </template>
     </DataTable>

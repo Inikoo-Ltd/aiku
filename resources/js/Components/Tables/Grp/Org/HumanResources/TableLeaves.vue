@@ -739,7 +739,7 @@ const submitEdit = () => {
 						{{ leaveForm.errors.type }}
 					</p>
 					<p v-if="maxDaysPerYear" class="mt-1 text-sm text-gray-500">
-						Maximum allowance: {{ maxDaysPerYear }} days
+						{{ ctrans("Maximum allowance: :count days", { count: maxDaysPerYear }) }}
 					</p>
 				</div>
 
@@ -803,10 +803,7 @@ const submitEdit = () => {
 				</div>
 
 				<p v-if="exceedsLimit" class="text-sm text-red-600">
-					Selected dates ({{
-						calculateBusinessDays(leaveForm.start_date, leaveForm.end_date)
-					}}
-					days) exceed the maximum allowance of {{ maxDaysPerYear }} days
+					{{ ctrans("The selected dates (:selected days) are over the maximum allowance of :maximum days", { selected: calculateBusinessDays(leaveForm.start_date, leaveForm.end_date), maximum: maxDaysPerYear }) }}
 				</p>
 
 				<p v-if="isSingleDateLeave" class="text-xs text-gray-500">

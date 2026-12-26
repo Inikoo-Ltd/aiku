@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -268,7 +269,7 @@ function pickingSessionRoute(palletReturn: any) {
                 <Link
                     :href="pickingSessionRoute(palletReturn)"
                     class="secondaryLink"
-                    v-tooltip="`Picking session: ${palletReturn.picking_session_slug}`"
+                    v-tooltip="ctrans('Picking session: :reference', { reference: palletReturn.picking_session_slug })"
                 >
                     <FontAwesomeIcon icon="fab fa-stack-overflow" class="text-yellow-500" fixed-width aria-hidden="true" />
                 </Link>

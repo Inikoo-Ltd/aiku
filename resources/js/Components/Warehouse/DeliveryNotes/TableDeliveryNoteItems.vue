@@ -1919,7 +1919,7 @@ const onSaveSplitBoxes = async () => {
                         v-if="!itemValue.is_handled"
                         type="negative"
                         v-tooltip="ctrans('No quantity to pick. Click to ignore.')"
-                        label="Click to ignore"
+                        :label="ctrans('Click to ignore')"
                         :size="screenType == 'desktop' ? 'sm' : 'lg'"
                         :routeTarget="itemValue.not_picking_route"
                         :bindToLink="{preserveScroll: true}"
@@ -2062,7 +2062,7 @@ const onSaveSplitBoxes = async () => {
                         class="ml-4"
                         icon="fal fa-debug"
                         :size="screenType == 'desktop' ? 'xs' : 'lg'"
-                        v-tooltip="'Packing info'"
+                        v-tooltip="ctrans('Packing info')"
                         @click="openPackingModal(item)"
                     />
                     </div>
@@ -2080,7 +2080,7 @@ const onSaveSplitBoxes = async () => {
         width="w-full max-w-4xl"
     >
         <div class="text-center text-xl font-semibold mb-4">
-            Packing Info — {{ selectedPackingItem?.org_stock_code }}
+            {{ ctrans("Packing Info") }} — {{ selectedPackingItem?.org_stock_code }}
         </div>
         <Table :resource="modalResource" :name="tab" class="mt-5" rowAlignTop>
             <!-- Column: state -->
@@ -2099,7 +2099,7 @@ const onSaveSplitBoxes = async () => {
                 <ButtonWithLink
                     type="negative"
                     v-tooltip="ctrans('No quantity to pick. Click to ignore.')"
-                    label="Click to ignore"
+                    :label="ctrans('Click to ignore')"
                     :size="screenType == 'desktop' ? 'sm' : 'lg'"
                     :routeTarget="item.not_picking_route"
                     :bindToLink="{preserveScroll: true}"
@@ -2111,7 +2111,7 @@ const onSaveSplitBoxes = async () => {
         <Button
             class="mt-6"
             full
-            label="Close"
+            :label="ctrans('Close')"
             @click="closePackingModal"
         />
     </Modal>
@@ -2304,7 +2304,7 @@ const onSaveSplitBoxes = async () => {
                     type="button"
                     class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 focus:outline-hidden"
                     @click="isOpenModalUndoWaitingWarehouse = false">
-                    <span class="sr-only">Close</span>
+                    <span class="sr-only">{{ ctrans("Close") }}</span>
                     <FontAwesomeIcon
                         :icon="'fal fa-times'"
                         class=""

@@ -183,7 +183,7 @@ const locale = inject('locale', aikuLocaleStructure)
 		<template #cell(actions)="{ item }">
 			<Button v-if="canEdit && item.data.type !== 'Pallet' && item.data.type !== 'Space'" @click="() => onDeleteTransaction(item.id,item.fulfilment_transaction_id)"
 				:loading="isLoading === 'buttonReset' + item.id" icon="fal fa-trash-alt" type="negative"
-				v-tooltip="'Unselect this field'" />
+				v-tooltip="ctrans('Unselect this field')" />
 		</template>
     </Table>
 </template>

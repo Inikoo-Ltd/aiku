@@ -364,7 +364,7 @@ const saveProductReview = async () => {
 
             <template v-if="can_edit_offers && currentTab === 'offers'">
                 <ModalCreateGiftOffers
-                    v-tooltip="'Create New Offer'"
+                    v-tooltip="ctrans('Create New Offer')"
                     :shop_data="props.shop_data"
                     :product_id="props.product_id"
                     />
@@ -373,7 +373,7 @@ const saveProductReview = async () => {
                     class="relative inline-flex"
                 >
                     <ModalCreateStepDiscountProduct
-                        v-tooltip="'Create New Offer'"
+                        v-tooltip="ctrans('Create New Offer')"
                         :shop_data="props.shop_data"
                         :product_id="props.product_id"
                         :product_units="props.product_units"
@@ -473,8 +473,8 @@ const saveProductReview = async () => {
         <FormReview v-model="reviewPayload" :schema="props.rating_labels" :use_customer="true" :errors="reviewErrors"/>
         <template #footer>
             <div class="flex justify-end gap-5">
-                <Button label="Close" type="secondary" @click="isOpenDialog = false" />
-                <Button label="Save" type="save" @click="saveProductReview"/>
+                <Button :label="ctrans('Close')" type="secondary" @click="isOpenDialog = false" />
+                <Button :label="ctrans('Save')" type="save" @click="saveProductReview"/>
             </div>
         </template>
     </Dialog>

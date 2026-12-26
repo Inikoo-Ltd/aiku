@@ -167,7 +167,7 @@ const saveGROffer = () => {
                             class="mb-1 grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-2 rounded-md border border-amber-400 px-3 py-2 font-semibold"
                         >
                             <span>{{ ctrans('Trigger Quantity') }}</span>
-                            <span class="whitespace-nowrap">: {{ props.master_vol_gr_reward?.gr_vol_discount_quantity }} Qty</span>
+                            <span class="whitespace-nowrap">: {{ props.master_vol_gr_reward?.gr_vol_discount_quantity }} {{ ctrans("Qty") }}</span>
                             <span>{{ ctrans('Discount Percentage') }}</span>
                             <span class="whitespace-nowrap">: {{ parseFloat(props.master_vol_gr_reward?.gr_vol_discount_percentage as any) }} %</span>
                         </div>

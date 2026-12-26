@@ -202,7 +202,7 @@ const xxxx = [
                         full
                         :key="1"
                         size="s"
-                        :label="'Remove color'"
+                        :label="ctrans('Remove color')"
                         class="mb-2"
                     />
                 </template>

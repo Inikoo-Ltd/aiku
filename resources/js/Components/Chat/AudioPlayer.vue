@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, onMounted, onBeforeUnmount } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlay, faPause, faMicrophone, faDownload } from "@far"
@@ -164,7 +165,7 @@ onBeforeUnmount(() => {
     <div class="relative flex items-center" :class="isVoice ? 'w-fit gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5' : 'mt-0.5 gap-2 min-w-[200px] max-w-xs'">
         <span v-if="isVoice" class="absolute inset-0 rounded-full bg-current opacity-[0.06]"></span>
         <button type="button" @click.stop="toggle"
-            :aria-label="isPlaying ? 'Pause' : 'Play'"
+            :aria-label="isPlaying ? ctrans('Pause') : ctrans('Play')"
             :class="isVoice ? 'w-6 h-6' : 'w-7 h-7'"
             class="relative rounded-full shrink-0 flex items-center justify-center transition hover:opacity-80">
             <span class="absolute inset-0 rounded-full bg-current opacity-10"></span>

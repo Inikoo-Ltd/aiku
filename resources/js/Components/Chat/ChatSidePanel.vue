@@ -474,7 +474,7 @@ onMounted(async () => {
 				<div v-if="activeTab === 'history'" class="h-full">
 					<template v-if="!selectedHistory">
 						<div v-if="isLoadingHistory" class="text-sm px-4 py-2 text-center text-gray-500">
-							Loading...
+							{{ ctrans("Loading...") }}
 						</div>
 						<div v-else class="px-3 py-3 space-y-3">
 							<div v-for="s in userSessions" :key="s.ulid"

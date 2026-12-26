@@ -340,7 +340,7 @@ resetForm()
                         {{ ctrans('Select product') }}:
                     </label>
                     <PureMultiselectInfiniteScroll v-model="productId" :fetchRoute="productFetchRoute"
-                        labelProp="name" placeholder="Select product" valueProp="id" :required="true" mode="single"
+                        labelProp="name" :placeholder="ctrans('Select product')" valueProp="id" :required="true" mode="single"
                         @selectedObject="(product) => selectedProduct = product">
                         <template #singlelabel>
                             <div class="w-full text-left pl-4 leading-4 truncate mr-2">

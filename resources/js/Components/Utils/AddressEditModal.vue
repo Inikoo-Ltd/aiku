@@ -93,7 +93,7 @@ const onSubmitEditAddress = (address: Address) => {
 
         <div v-if="copyAddress" @click="selectedAddress = {...copyAddress}" class="ml-2 border-b border-dashed border-gray-300 flex w-full pb-1.5 mb-2">
             <slot name="copy_address" :address="selectedAddress" :isEqual="isEqual(selectedAddress, copyAddress)">
-                Copy from address
+                {{ ctrans("Copy from address") }}
             </slot>
         </div>
 

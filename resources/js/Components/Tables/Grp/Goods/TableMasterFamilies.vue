@@ -280,7 +280,7 @@ const chevronClass = (masterFamily: MasterFamily) =>
         </template>
         <template #add-on-button>
             <div v-if="selectedFamily.length != 0 && routeParams.masterShop">
-                <Button :icon="faFolderTree" label="Assign to another" @click="visibleDialog = true" :size="'xs'"
+                <Button :icon="faFolderTree" :label="ctrans('Assign to another')" @click="visibleDialog = true" :size="'xs'"
                     type="secondary" />
             </div>
         </template>
@@ -306,7 +306,7 @@ const chevronClass = (masterFamily: MasterFamily) =>
         </template>
 
         <template #cell(sold)="{ item }">
-            <div class="inline" v-tooltip="'Number if outers sold'">{{ item.sold }}</div>
+            <div class="inline" v-tooltip="ctrans('Number of outers sold')">{{ item.sold }}</div>
         </template>
 
         <template #cell(sales_grp_currency_external)="{ item: family }">
@@ -436,8 +436,8 @@ const chevronClass = (masterFamily: MasterFamily) =>
         </div>
 
         <div class="flex justify-end gap-2 mt-4">
-            <Button type="tertiary" label="Cancel" @click="visibleDialog = false" />
-            <Button type="save" label="Save" @click="onSaveChangeParent" :loading="loadingChangeParent" />
+            <Button type="tertiary" :label="ctrans('Cancel')" @click="visibleDialog = false" />
+            <Button type="save" :label="ctrans('Save')" @click="onSaveChangeParent" :loading="loadingChangeParent" />
         </div>
     </Dialog>
 

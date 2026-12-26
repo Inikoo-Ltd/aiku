@@ -167,7 +167,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
         </template>
 
         <template #cell(sold)="{ item }">
-            <div class="inline" v-tooltip="'Number if outers sold'">{{ item.sold }}</div>
+            <div class="inline" v-tooltip="ctrans('Number of outers sold')">{{ item.sold }}</div>
         </template>
 
         <template #cell(sales_grp_currency_external)="{ item: subDepartment }">
@@ -268,8 +268,8 @@ const getIntervalStateColor = (isPositive: boolean) => {
         </div>
 
         <div class="flex justify-end gap-2 mt-4">
-            <Button type="tertiary" label="Cancel" @click="visibleDialog = false" />
-            <Button type="save" label="Save" @click="onSaveChangeParent"  :loading="loadingChangeParent"/>
+            <Button type="tertiary" :label="ctrans('Cancel')" @click="visibleDialog = false" />
+            <Button type="save" :label="ctrans('Save')" @click="onSaveChangeParent"  :loading="loadingChangeParent"/>
         </div>
     </Dialog>
 </template>

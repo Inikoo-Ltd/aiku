@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import {
     COMPARISON_TEMPLATES,
     type ComparisonTemplate,
@@ -116,7 +117,7 @@ watch([selectedTemplate, editableTemplate], () => {
         <!-- Template -->
         <div class="flex items-center gap-2">
             <span class="text-xs font-medium text-gray-600">
-                Template
+                {{ ctrans("Template") }}
             </span>
 
             <select
@@ -139,11 +140,11 @@ watch([selectedTemplate, editableTemplate], () => {
                 <thead class="bg-gray-50">
                     <tr class="border-b border-gray-200">
                         <th class="w-12 px-2 py-1.5 text-center font-medium text-gray-500">
-                            Show
+                            {{ ctrans("Show") }}
                         </th>
 
                         <th class="px-2 py-1.5 text-left font-medium text-gray-500">
-                            Key
+                            {{ ctrans("Key") }}
 
                             <FontAwesomeIcon
                                 v-tooltip="{ content: keyRulesHint, html: true }"
@@ -155,11 +156,11 @@ watch([selectedTemplate, editableTemplate], () => {
                         </th>
 
                         <th class="px-2 py-1.5 text-left font-medium text-gray-500">
-                            Label
+                            {{ ctrans("Label") }}
                         </th>
 
                         <th class="px-2 py-1.5 text-left font-medium text-gray-500">
-                            Value
+                            {{ ctrans("Value") }}
                         </th>
                     </tr>
                 </thead>
@@ -202,7 +203,7 @@ watch([selectedTemplate, editableTemplate], () => {
                                 :key="`${key}-${keyInputRevision}`"
                                 :model-value="key"
                                 class="w-full"
-                                placeholder="Key"
+                                :placeholder="ctrans('Key')"
                                 @blur="(newKey: string) => renameKey(key, newKey)"
                             />
                         </td>
@@ -221,7 +222,7 @@ watch([selectedTemplate, editableTemplate], () => {
                                 v-if="'value' in item"
                                 v-model="item.value"
                                 class="w-full"
-                                placeholder="Value"
+                                :placeholder="ctrans('Value')"
                             />
                         </td>
                     </tr>

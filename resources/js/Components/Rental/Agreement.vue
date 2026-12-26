@@ -160,7 +160,7 @@ const onSavedAgreement = (updateAll: boolean) => {
                 </div>
 
                 <div class="self-end flex gap-x-3 items-center">
-                    <Button v-if="reset" label="Reset" size="s" :icon="['fal', 'history']" type="tertiary" @click="resetValue" />
+                    <Button v-if="reset" :label="ctrans('Reset')" size="s" :icon="['fal', 'history']" type="tertiary" @click="resetValue" />
 
                     <div class="">
                         <LoadingIcon v-if="form.processing" class="text-[23px]" />

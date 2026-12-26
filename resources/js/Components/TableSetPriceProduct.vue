@@ -179,7 +179,7 @@ function roundDown2(num: number) {
     <div class="bg-white border rounded-md shadow-sm p-3">
         <div class="flex justify-between items-center mb-3">
             <h3 class="text-base font-semibold text-gray-800 flex items-center gap-2">
-                Products ({{ modelValue.data.length }})
+                {{ ctrans("Products") }} ({{ modelValue.data.length }})
             </h3>
         </div>
 
@@ -204,12 +204,12 @@ function roundDown2(num: number) {
                     <!-- GROUP HEADER -->
                     <tr class="text-[11px] uppercase tracking-wide text-gray-500">
                         <th colspan="4" class="border-b-0 border border-gray-400 border-b-1 border-l-2 bg-gray-200">
-                            Inventory
+                            {{ ctrans("Inventory") }}
                         </th>
 
                         <th colspan="3"
                             class="border bg-blue-100 text-blue-700 text-center border-blue-400 border-l-2 ">
-                            Price
+                            {{ ctrans("Price") }}
                         </th>
 
                         <th colspan="3"

@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { bannerVideo } from "@/Composables/bannerVideo"
 import { ref, watch, computed, onMounted, onBeforeUnmount } from 'vue'
 import { get } from 'lodash-es'
@@ -348,7 +349,7 @@ onBeforeUnmount(() => {
                             <span v-if="get(component, ['visibility'], true) === false"
                                 class="text-orange-400/60 text-sm italic select-none" aria-hidden='true'>
                                 <FontAwesomeIcon icon='far fa-exclamation-triangle' class='' fixed-width aria-hidden='true' />
-                                Not visible
+                                {{ ctrans("Not visible") }}
                             </span>
                         </div>
                         <a

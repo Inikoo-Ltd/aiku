@@ -96,14 +96,14 @@ const exportAeatAnyway = () => {
                     <Button
                         :style="'secondary'"
                         icon="fal fa-file-export"
-                        label="Export XML"
+                        :label="ctrans('Export XML')"
                     />
                 </a>
                 <a :href="route('grp.org.reports.intrastat.exports.export-slovakia', route().params)" download target="_blank">
                     <Button
                         :style="'secondary'"
                         icon="fal fa-file-export"
-                        label="Export Slovakia XML"
+                        :label="ctrans('Export Slovakia XML')"
                     />
                 </a>
                 <Button
@@ -111,13 +111,13 @@ const exportAeatAnyway = () => {
                     :loading="isAeatChecking"
                     :style="'secondary'"
                     icon="fal fa-file-export"
-                    label="Export Spain AEAT"
+                    :label="ctrans('Export Spain AEAT')"
                 />
                 <Button
                     @click="exportExcel"
                     :style="'secondary'"
                     icon="fal fa-file-excel"
-                    label="Export Excel"
+                    :label="ctrans('Export Excel')"
                 />
             </div>
         </template>
@@ -193,7 +193,7 @@ const exportAeatAnyway = () => {
                 'bg-blue-100 text-blue-800': item.delivery_note_type === 'order',
                 'bg-orange-100 text-orange-800': item.delivery_note_type === 'replacement'
             }">
-                {{ item.delivery_note_type === 'order' ? 'Order' : 'Replacement' }}
+                {{ item.delivery_note_type === 'order' ? ctrans('Order') : ctrans('Replacement') }}
             </span>
         </template>
 

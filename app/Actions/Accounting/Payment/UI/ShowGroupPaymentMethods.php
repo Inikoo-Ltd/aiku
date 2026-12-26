@@ -275,9 +275,9 @@ class ShowGroupPaymentMethods extends OrgAction
         $present = fn (array $methods) => array_values(array_filter($methods, fn (string $method) => $sum($scopeIds, [$method], null, 0) > 0));
         $offline = array_values(array_diff($allMethods, $online));
         $matrix  = array_merge(
-            array_map(fn (string $method) => $row($method, self::METHODS[$method]['label'], 'online', [$method]), $present($online)),
+            array_map(fn (string $method) => $row($method, __(self::METHODS[$method]['label']), 'online', [$method]), $present($online)),
             [$row('online_total', 'Online total', 'subtotal', $online)],
-            array_map(fn (string $method) => $row($method, self::METHODS[$method]['label'], 'offline', [$method]), $present($offline)),
+            array_map(fn (string $method) => $row($method, __(self::METHODS[$method]['label']), 'offline', [$method]), $present($offline)),
             [$row('all', 'All customer payments', 'total', $allMethods)],
             $sum($scopeIds, [self::BALANCE], null, 0) > 0 ? [$row(self::BALANCE, 'Balance', 'memo', [self::BALANCE])] : [],
         );
@@ -311,10 +311,10 @@ class ShowGroupPaymentMethods extends OrgAction
             'group_currency'  => $currencies[$group->currency_id],
             'months'          => $monthKeys,
             'complete_months' => ['last_three' => $lastThree, 'three_before' => $threeBefore, 'last' => $lastComplete, 'same_days_cut' => $sameDaysCut->toDateString()],
-            'methods'         => collect(self::METHODS)->map(fn (array $method, string $key) => ['key' => $key, 'label' => $method['label'], 'colour' => self::GROUPS[$method['group']]['colour'], 'online' => $method['online']])->values()
-                ->merge(collect(self::GROUPS)->map(fn (array $groupData, string $key) => ['key' => $key, 'label' => $groupData['label'], 'colour' => $groupData['colour'], 'online' => null])->values())
+            'methods'         => collect(self::METHODS)->map(fn (array $method, string $key) => ['key' => $key, 'label' => __($method['label']), 'colour' => self::GROUPS[$method['group']]['colour'], 'online' => $method['online']])->values()
+                ->merge(collect(self::GROUPS)->map(fn (array $groupData, string $key) => ['key' => $key, 'label' => __($groupData['label']), 'colour' => $groupData['colour'], 'online' => null])->values())
                 ->unique('key')->values()->all(),
-            'series'          => collect(self::GROUPS)->map(fn (array $groupData, string $key) => ['key' => $key, 'label' => $groupData['label'], 'colour' => $groupData['colour']])->values()->all(),
+            'series'          => collect(self::GROUPS)->map(fn (array $groupData, string $key) => ['key' => $key, 'label' => __($groupData['label']), 'colour' => $groupData['colour']])->values()->all(),
             'organisations'   => $organisationCards->all(),
             'weeks'           => $weekKeys,
             'chart'           => array_merge(

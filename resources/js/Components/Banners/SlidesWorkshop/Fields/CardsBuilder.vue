@@ -153,7 +153,7 @@ const normalizedCards = computed(() => Object.fromEntries(
     <div class="space-y-4">
 
         <!-- ADD -->
-        <Button label="Add Card" type="primary" full icon="fas fa-plus" @click="addCard" class="w-full" />
+        <Button :label="ctrans('Add Card')" type="primary" full icon="fas fa-plus" @click="addCard" class="w-full" />
 
         <!-- EMPTY -->
         <div v-if="Object.keys(cards ?? {}).length === 0" class="text-center text-gray-400">
@@ -193,31 +193,31 @@ const normalizedCards = computed(() => Object.fromEntries(
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                             <div>
-                                <label class="block mb-2">Width ({{ card.width }}%)</label>
+                                <label class="block mb-2">{{ ctrans("Width") }} ({{ card.width }}%)</label>
                                 <Slider :modelValue="card.width" @update:modelValue="v => updateCard(key, { width: v })"
                                     :min="10" :max="100" :step="5" />
                             </div>
 
                             <div>
-                                <label class="block mb-2">Height ({{ card.height }}px)</label>
+                                <label class="block mb-2">{{ ctrans("Height") }} ({{ card.height }}px)</label>
                                 <Slider :modelValue="card.height" @update:modelValue="v => updateCard(key, { height: v })"
                                     :min="10" :max="800" :step="5" />
                             </div>
 
                             <div>
-                                <label class="block mb-2">Padding ({{ card.padding }}px)</label>
+                                <label class="block mb-2">{{ ctrans("Padding") }} ({{ card.padding }}px)</label>
                                 <Slider :modelValue="card.padding" @update:modelValue="v => updateCard(key, { padding: v })"
                                     :min="0" :max="100" :step="5" />
                             </div>
 
                             <div>
-                                <label class="block mb-2">Border Radius ({{ card.radius }}px)</label>
+                                <label class="block mb-2">{{ ctrans("Border Radius") }} ({{ card.radius }}px)</label>
                                 <Slider :modelValue="card.radius" @update:modelValue="v => updateCard(key, { radius: v })"
                                     :min="0" :max="50" />
                             </div>
 
                             <div>
-                                <label class="block mb-2">Opacity ({{ card.opacity }})</label>
+                                <label class="block mb-2">{{ ctrans("Opacity") }} ({{ card.opacity }})</label>
                                 <Slider :modelValue="card.opacity" @update:modelValue="v => updateCard(key, { opacity: v })"
                                     :min="0" :max="1" :step="0.1" />
                             </div>
@@ -228,7 +228,7 @@ const normalizedCards = computed(() => Object.fromEntries(
 
                         <!-- COLOR -->
                         <div>
-                            <label class="block mb-2 font-medium">Background</label>
+                            <label class="block mb-2 font-medium">{{ ctrans("Background") }}</label>
                             <ColorPicker :modelValue="card.background"
                                 @update:modelValue="v => updateCard(key, { background: v })" />
                         </div>
@@ -239,40 +239,40 @@ const normalizedCards = computed(() => Object.fromEntries(
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                             <div>
-                                <label class="block mb-2 font-medium">Horizontal</label>
+                                <label class="block mb-2 font-medium">{{ ctrans("Horizontal") }}</label>
                                 <div class="flex gap-3">
                                     <RadioButton :modelValue="card.horizontal" value="left"
-                                        @update:modelValue="v => updateCard(key, { horizontal: v })" /><label>Left</label>
+                                        @update:modelValue="v => updateCard(key, { horizontal: v })" /><label>{{ ctrans("Left") }}</label>
                                     <RadioButton :modelValue="card.horizontal" value="center"
-                                        @update:modelValue="v => updateCard(key, { horizontal: v })" /><label>Center</label>
+                                        @update:modelValue="v => updateCard(key, { horizontal: v })" /><label>{{ ctrans("Center") }}</label>
                                     <RadioButton :modelValue="card.horizontal" value="right"
-                                        @update:modelValue="v => updateCard(key, { horizontal: v })" /><label>Right</label>
+                                        @update:modelValue="v => updateCard(key, { horizontal: v })" /><label>{{ ctrans("Right") }}</label>
                                 </div>
                             </div>
 
                             <div>
-                                <label class="block mb-2 font-medium">Vertical</label>
+                                <label class="block mb-2 font-medium">{{ ctrans("Vertical") }}</label>
                                 <div class="flex gap-3">
                                     <RadioButton :modelValue="card.vertical" value="top"
-                                        @update:modelValue="v => updateCard(key, { vertical: v })" /><label>Top</label>
+                                        @update:modelValue="v => updateCard(key, { vertical: v })" /><label>{{ ctrans("Align top") }}</label>
                                     <RadioButton :modelValue="card.vertical" value="middle"
-                                        @update:modelValue="v => updateCard(key, { vertical: v })" /><label>Middle</label>
+                                        @update:modelValue="v => updateCard(key, { vertical: v })" /><label>{{ ctrans("Middle") }}</label>
                                     <RadioButton :modelValue="card.vertical" value="bottom"
-                                        @update:modelValue="v => updateCard(key, { vertical: v })" /><label>Bottom</label>
+                                        @update:modelValue="v => updateCard(key, { vertical: v })" /><label>{{ ctrans("Bottom") }}</label>
                                 </div>
                             </div>
 
                             <div class="md:col-span-2">
-                                <label class="block mb-2 font-medium">Content inside card</label>
+                                <label class="block mb-2 font-medium">{{ ctrans("Content inside card") }}</label>
                                 <div class="flex flex-wrap gap-3">
                                     <RadioButton :modelValue="card.contentAlign ?? 'top'" value="top"
-                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>Top</label>
+                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>{{ ctrans("Align top") }}</label>
                                     <RadioButton :modelValue="card.contentAlign ?? 'top'" value="middle"
-                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>Middle</label>
+                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>{{ ctrans("Middle") }}</label>
                                     <RadioButton :modelValue="card.contentAlign ?? 'top'" value="bottom"
-                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>Bottom</label>
+                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>{{ ctrans("Bottom") }}</label>
                                     <RadioButton :modelValue="card.contentAlign ?? 'top'" value="spread"
-                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>Text top, button bottom</label>
+                                        @update:modelValue="v => updateCard(key, { contentAlign: v })" /><label>{{ ctrans("Text top, button bottom") }}</label>
                                 </div>
                             </div>
                         </div>
@@ -282,12 +282,12 @@ const normalizedCards = computed(() => Object.fromEntries(
                         <!-- OFFSET -->
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label class="block mb-2">Adjust Horizontal ({{ card.offsetX }}px)</label>
+                                <label class="block mb-2">{{ ctrans("Adjust Horizontal") }} ({{ card.offsetX }}px)</label>
                                 <Slider :modelValue="card.offsetX" @update:modelValue="v => updateCard(key, { offsetX: v })"
                                     :min="-800" :max="800" />
                             </div>
                             <div>
-                                <label class="block mb-2">Adjust Vertical ({{ card.offsetY }}px)</label>
+                                <label class="block mb-2">{{ ctrans("Adjust Vertical") }} ({{ card.offsetY }}px)</label>
                                 <Slider :modelValue="card.offsetY" @update:modelValue="v => updateCard(key, { offsetY: v })"  :min="-800" :max="800" />
                             </div>
                         </div>
@@ -296,7 +296,7 @@ const normalizedCards = computed(() => Object.fromEntries(
 
                         <!-- TEXT -->
                         <div class="space-y-3">
-                            <label class="block mb-2 font-medium">Texts</label>
+                            <label class="block mb-2 font-medium">{{ ctrans("Texts") }}</label>
                             <div v-for="(item, index) in (card.titles || [])" :key="index"
                                 class="space-y-2 mb-4 border p-3 rounded">
 
@@ -309,7 +309,7 @@ const normalizedCards = computed(() => Object.fromEntries(
 
                         <!-- BUTTON -->
                         <div class="space-y-3">
-                            <label class="block mb-2 font-medium">Button</label>
+                            <label class="block mb-2 font-medium">{{ ctrans("Button") }}</label>
 
                             <ToggleButton :modelValue="card.button.show"
                                 @update:modelValue="v => updateButton(key, { show: v })" onLabel="Button Visible"
@@ -318,43 +318,43 @@ const normalizedCards = computed(() => Object.fromEntries(
                             <div v-if="card.button.show" class="space-y-4 border rounded p-3">
 
                                 <div>
-                                    <label class="block mb-2 font-medium">Button Text</label>
+                                    <label class="block mb-2 font-medium">{{ ctrans("Button Text") }}</label>
                                     <InputText :modelValue="card.button.text"
                                         @update:modelValue="v => updateButton(key, { text: v })" class="w-full" />
                                 </div>
 
                                 <div>
-                                    <label class="block mb-2 font-medium">Button Link</label>
+                                    <label class="block mb-2 font-medium">{{ ctrans("Button Link") }}</label>
                                     <InputText :modelValue="card.button.link"
                                         @update:modelValue="v => updateButton(key, { link: v })" class="w-full" />
                                 </div>
 
                                 <div>
-                                    <label class="block mb-2 font-medium">Align</label>
+                                    <label class="block mb-2 font-medium">{{ ctrans("Align") }}</label>
                                     <div class="flex gap-4">
                                         <RadioButton :modelValue="card.button.align" value="left"
-                                            @update:modelValue="v => updateButton(key, { align: v })" /><label>Left</label>
+                                            @update:modelValue="v => updateButton(key, { align: v })" /><label>{{ ctrans("Left") }}</label>
                                         <RadioButton :modelValue="card.button.align" value="center"
-                                            @update:modelValue="v => updateButton(key, { align: v })" /><label>Center</label>
+                                            @update:modelValue="v => updateButton(key, { align: v })" /><label>{{ ctrans("Center") }}</label>
                                         <RadioButton :modelValue="card.button.align" value="right"
-                                            @update:modelValue="v => updateButton(key, { align: v })" /><label>Right</label>
+                                            @update:modelValue="v => updateButton(key, { align: v })" /><label>{{ ctrans("Right") }}</label>
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label class="block mb-2 font-medium">Width</label>
+                                    <label class="block mb-2 font-medium">{{ ctrans("Width") }}</label>
                                     <div class="flex gap-4">
                                         <RadioButton :modelValue="card.button.width" value="auto"
-                                            @update:modelValue="v => updateButton(key, { width: v })" /><label>Auto</label>
+                                            @update:modelValue="v => updateButton(key, { width: v })" /><label>{{ ctrans("Auto") }}</label>
                                         <RadioButton :modelValue="card.button.width" value="full"
-                                            @update:modelValue="v => updateButton(key, { width: v })" /><label>Full</label>
+                                            @update:modelValue="v => updateButton(key, { width: v })" /><label>{{ ctrans("Full") }}</label>
                                         <RadioButton :modelValue="card.button.width" value="custom"
-                                            @update:modelValue="v => updateButton(key, { width: v })" /><label>Custom</label>
+                                            @update:modelValue="v => updateButton(key, { width: v })" /><label>{{ ctrans("Custom") }}</label>
                                     </div>
                                 </div>
 
                                 <div v-if="card.button.width === 'custom'">
-                                    <label class="block mb-2">Custom Width ({{ card.button.customWidth }}px)</label>
+                                    <label class="block mb-2">{{ ctrans("Custom Width") }} ({{ card.button.customWidth }}px)</label>
                                     <Slider :modelValue="card.button.customWidth"
                                         @update:modelValue="v => updateButton(key, { customWidth: v })" :min="50"
                                         :max="600" />
@@ -362,31 +362,31 @@ const normalizedCards = computed(() => Object.fromEntries(
 
                                 <div class="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label class="block mb-2">Padding X</label>
+                                        <label class="block mb-2">{{ ctrans("Padding X") }}</label>
                                         <Slider :modelValue="card.button.paddingX"
                                             @update:modelValue="v => updateButton(key, { paddingX: v })" :min="0" :max="80" />
                                     </div>
                                     <div>
-                                        <label class="block mb-2">Padding Y</label>
+                                        <label class="block mb-2">{{ ctrans("Padding Y") }}</label>
                                         <Slider :modelValue="card.button.paddingY"
                                             @update:modelValue="v => updateButton(key, { paddingY: v })" :min="0" :max="60" />
                                     </div>
                                 </div>
 
                                 <div>
-                                    <label class="block mb-2">Radius</label>
+                                    <label class="block mb-2">{{ ctrans("Radius") }}</label>
                                     <Slider :modelValue="card.button.radius"
                                         @update:modelValue="v => updateButton(key, { radius: v })" :min="0" :max="40" />
                                 </div>
 
                                 <div class="grid grid-cols-2 gap-4">
                                     <div>
-                                        <label class="block mb-2">Background</label>
+                                        <label class="block mb-2">{{ ctrans("Background") }}</label>
                                         <ColorPicker :modelValue="card.button.bgColor"
                                             @update:modelValue="v => updateButton(key, { bgColor: v })" />
                                     </div>
                                     <div>
-                                        <label class="block mb-2">Text Color</label>
+                                        <label class="block mb-2">{{ ctrans("Text Color") }}</label>
                                         <ColorPicker :modelValue="card.button.textColor"
                                             @update:modelValue="v => updateButton(key, { textColor: v })" />
                                     </div>

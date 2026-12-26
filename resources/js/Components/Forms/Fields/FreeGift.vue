@@ -313,7 +313,7 @@ const onRemoveItem = (item) => {
 
             <!-- footer -->
             <template #footer>
-                <Button type="tertiary" full @click="showDialog = false" label="Close"></Button>
+                <Button type="tertiary" full @click="showDialog = false" :label="ctrans('Close')"></Button>
             </template>
         </Dialog>
 

@@ -39,7 +39,7 @@ import {
     faPaperclip,
 } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { ctrans as trans } from "@/Composables/useTrans"
+import { ctrans } from "@/Composables/useTrans"
 import { taxNumberCheckResult, taxNumberCheckDisplay } from "@/Composables/useTaxNumberValidation"
 import { inject, ref, computed, onMounted, watch } from "vue"
 import axios from "axios"
@@ -242,7 +242,7 @@ function openRejectedModal(customer: any) {
 const links = ref([])
 if (props.data.editWebUser) {
     links.value.push({
-        label: trans("Edit Web User"),
+        label: ctrans("Edit Web User"),
         route_target: props.data.editWebUser,
         icon: "fal fa-pencil"
     })
@@ -288,17 +288,17 @@ const getStatusIcon = (status: string, valid: boolean, type?: string) => taxNumb
 
 const getStatusColor = (status: string, valid: boolean, type?: string) => taxNumberCheckDisplay[taxNumberCheckResult(status, valid, type)].colorClass
 
-const getStatusText = (status: string, valid: boolean, type?: string) => trans(taxNumberCheckDisplay[taxNumberCheckResult(status, valid, type)].label)
+const getStatusText = (status: string, valid: boolean, type?: string) => ctrans(taxNumberCheckDisplay[taxNumberCheckResult(status, valid, type)].label)
 
 const churnRiskLevel = computed(() => {
     const risk = props.data?.stats?.churn_risk_prediction ?? 0
     if (risk < 0.33) {
-        return { label: trans("Low"), color: "text-green-700", bg: "bg-green-50", border: "border-green-200", icon: "text-green-400" }
+        return { label: ctrans("Low"), color: "text-green-700", bg: "bg-green-50", border: "border-green-200", icon: "text-green-400" }
     }
     if (risk < 0.66) {
-        return { label: trans("Medium"), color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200", icon: "text-amber-400" }
+        return { label: ctrans("Medium"), color: "text-amber-700", bg: "bg-amber-50", border: "border-amber-200", icon: "text-amber-400" }
     }
-    return { label: trans("High"), color: "text-red-700", bg: "bg-red-50", border: "border-red-200", icon: "text-red-400" }
+    return { label: ctrans("High"), color: "text-red-700", bg: "bg-red-50", border: "border-red-200", icon: "text-red-400" }
 })
 
 function tagColorClass(scope?: string) {
@@ -427,7 +427,7 @@ const submitNote = async () => {
         isModalNote.value = false
         router.reload({ only: ["timeline"] })
     } catch (error: any) {
-        noteError.value = error?.response?.data?.message || error.message || trans("Please try again or contact administrator")
+        noteError.value = error?.response?.data?.message || error.message || ctrans("Please try again or contact administrator")
     } finally {
         isSubmittingNote.value = false
     }
@@ -440,7 +440,7 @@ const submitNote = async () => {
          class="px-4 py-4 md:px-6 lg:px-8">
         <div class="p-5 border rounded-lg bg-white">
             <div class="flex flex-col items-center text-center gap-2">
-                <h3 class="text-lg font-semibold text-gray-800">Pending Application</h3>
+                <h3 class="text-lg font-semibold text-gray-800">{{ ctrans("Pending Application") }}</h3>
                 <p class="text-sm text-gray-600">
                     {{ ctrans("This application is currently awaiting approval.") }}
                 </p>
@@ -469,7 +469,7 @@ const submitNote = async () => {
             <BoxNote v-if="data.shop.type !== 'external' && data.permissions.edit" :noteData="data.internal_note" :updateRoute="data.update_route" :alternativeStyle="true" class="h-full">
                 <template #mainIcon>
                     <FontAwesomeIcon icon="fal fa-sticky-note" class="text-amber-500 text-xs" fixed-width />
-                    {{ trans("Add Note") }}
+                    {{ ctrans("Add Note") }}
                 </template>
             </BoxNote>
             <Link
@@ -478,7 +478,7 @@ const submitNote = async () => {
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
                 <FontAwesomeIcon icon="fal fa-list-alt" class="text-gray-400 text-xs" fixed-width />
-                {{ trans("View Orders") }}
+                {{ ctrans("View Orders") }}
             </Link>
             <button
                 v-if="handleTabUpdate"
@@ -486,7 +486,7 @@ const submitNote = async () => {
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
                 <FontAwesomeIcon icon="fal fa-code-branch" class="text-green-500 text-xs" fixed-width />
-                {{ trans("Full Timeline") }}
+                {{ ctrans("Full Timeline") }}
             </button>
             <button
                 v-if="openEmailCustomer"
@@ -494,7 +494,7 @@ const submitNote = async () => {
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
                 <FontAwesomeIcon icon="fal fa-envelope" class="text-blue-500 text-xs" fixed-width />
-                {{ trans("Send Email") }}
+                {{ ctrans("Send Email") }}
             </button>
             <a
                 v-else-if="data.customer.email && data.shop.type !== 'external'"
@@ -502,7 +502,7 @@ const submitNote = async () => {
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
                 <FontAwesomeIcon icon="fal fa-envelope" class="text-blue-500 text-xs" fixed-width />
-                {{ trans("Send Email") }}
+                {{ ctrans("Send Email") }}
             </a>
             <button
                 v-if="data.store_note_route"
@@ -510,7 +510,7 @@ const submitNote = async () => {
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
                 <FontAwesomeIcon icon="fal fa-history" class="text-rose-500 text-xs" fixed-width />
-                {{ trans("Add History Note") }}
+                {{ ctrans("Add History Note") }}
             </button>
 
             <UpcomingTransactionsPanel
@@ -562,11 +562,11 @@ const submitNote = async () => {
 
                         <!-- Field: Gold reward manual extension -->
                         <div v-if="gr_data?.shop_has_gr && data.permissions.edit" class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Manually extend gold reward membership until a given date')" class="flex-none">
+                            <dt v-tooltip="ctrans('Manually extend gold reward membership until a given date')" class="flex-none">
                                 <FontAwesomeIcon icon="fas fa-medal" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-sm flex items-center gap-x-2">
-                                <span class="text-gray-500">{{ trans("GR extension") }}</span>
+                                <span class="text-gray-500">{{ ctrans("GR extension") }}</span>
                                 <input
                                     type="date"
                                     v-model="localGrExtendedUntil"
@@ -585,15 +585,15 @@ const submitNote = async () => {
                                         @click="onSaveGrExtension(localGrExtendedUntil)"
                                         class="text-xs text-blue-500 underline hover:text-blue-700"
                                     >
-                                        {{ trans("Save") }}
+                                        {{ ctrans("Save") }}
                                     </button>
                                     <button
                                         v-if="gr_data?.gr_extended_until"
                                         @click="onSaveGrExtension('')"
                                         class="text-xs text-gray-400 underline hover:text-red-500"
-                                        v-tooltip="trans('Remove gold reward extension')"
+                                        v-tooltip="ctrans('Remove gold reward extension')"
                                     >
-                                        {{ trans("Remove") }}
+                                        {{ ctrans("Remove") }}
                                     </button>
                                 </template>
                             </dd>
@@ -602,8 +602,8 @@ const submitNote = async () => {
                         <!-- Field: Contact name -->
                         <div v-if="data?.customer?.contact_name"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Contact name')" class="flex-none">
-                                <span class="sr-only">Contact name</span>
+                            <dt v-tooltip="ctrans('Contact name')" class="flex-none">
+                                <span class="sr-only">{{ ctrans("Contact name") }}</span>
                                 <FontAwesomeIcon icon="fal fa-male" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500">{{ data?.customer?.contact_name }}</dd>
@@ -613,8 +613,8 @@ const submitNote = async () => {
                         <!-- Field: Company name -->
                         <div v-if="data?.customer?.company_name"
                              class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Company name')" class="flex-none">
-                                <span class="sr-only">Company name</span>
+                            <dt v-tooltip="ctrans('Company name')" class="flex-none">
+                                <span class="sr-only">{{ ctrans("Company name") }}</span>
                                 <FontAwesomeIcon icon="fal fa-building" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500">{{ data?.customer?.company_name }}</dd>
@@ -623,8 +623,8 @@ const submitNote = async () => {
 
                         <!-- Field: Created at -->
                         <div v-if="data?.customer?.created_at" class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Created at')" class="flex-none">
-                                <span class="sr-only">Created at</span>
+                            <dt v-tooltip="ctrans('Created at')" class="flex-none">
+                                <span class="sr-only">{{ ctrans("Created at") }}</span>
                                 <FontAwesomeIcon icon="fal fa-calendar-alt" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500">
@@ -635,8 +635,8 @@ const submitNote = async () => {
 
                         <!-- Field: Email -->
                         <div v-if="data?.customer?.email" class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Email')" class="flex-none">
-                                <span class="sr-only">Email</span>
+                            <dt v-tooltip="ctrans('Email')" class="flex-none">
+                                <span class="sr-only">{{ ctrans("Email") }}</span>
                                 <FontAwesomeIcon icon="fal fa-envelope" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500">
@@ -647,8 +647,8 @@ const submitNote = async () => {
 
                         <!-- Field: Phone -->
                         <div v-if="data?.customer?.phone" class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Phone')" class="flex-none">
-                                <span class="sr-only">Phone</span>
+                            <dt v-tooltip="ctrans('Phone')" class="flex-none">
+                                <span class="sr-only">{{ ctrans("Phone") }}</span>
                                 <FontAwesomeIcon icon="fal fa-phone" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500">
@@ -659,8 +659,8 @@ const submitNote = async () => {
 
                         <!-- Field: Website -->
                         <div v-if="data?.customer?.contact_website" class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Website')" class="flex-none">
-                                <span class="sr-only">Website</span>
+                            <dt v-tooltip="ctrans('Website')" class="flex-none">
+                                <span class="sr-only">{{ ctrans("Website") }}</span>
                                 <FontAwesomeIcon icon="fal fa-globe" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500">
@@ -672,7 +672,7 @@ const submitNote = async () => {
                         <!-- Field: Address -->
                         <div v-if="data?.customer?.address"
                              class="relative flex items-start w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="'Address'" class="flex-none pt-2">
+                            <dt v-tooltip="ctrans('Address')" class="flex-none pt-2">
                                 <FontAwesomeIcon icon="fal fa-map-marker-alt" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="w-full text-gray-500">
@@ -681,7 +681,7 @@ const submitNote = async () => {
                                     <div v-if="data.address_management.can_open_address_management && data.shop.type !== 'external'"
                                          @click="() => isModalAddress = true"
                                          class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-gray-700 underline cursor-pointer">
-                                        <span>{{ trans("Edit") }}</span>
+                                        <span>{{ ctrans("Edit") }}</span>
                                     </div>
                                 </div>
                             </dd>
@@ -689,17 +689,17 @@ const submitNote = async () => {
 
                         <div v-if="data?.customer?.delivery_address_id && data.customer.delivery_address_id !== data.customer.address_id"
                              class="relative flex items-start w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Delivery address')" class="flex-none pt-2">
+                            <dt v-tooltip="ctrans('Delivery address')" class="flex-none pt-2">
                                 <FontAwesomeIcon icon="fal fa-truck" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="w-full text-gray-500">
-                                <div class="text-xs text-gray-400 mb-1">{{ trans("Delivery address") }}</div>
+                                <div class="text-xs text-gray-400 mb-1">{{ ctrans("Delivery address") }}</div>
                                 <div class="relative px-2.5 py-2 ring-1 ring-gray-300 rounded bg-gray-50">
                                     <span v-html="data.customer.delivery_address.formatted_address" />
                                     <div v-if="data.address_management.can_open_address_management && data.shop.type !== 'external'"
                                          @click="() => isModalAddress = true"
                                          class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-gray-700 underline cursor-pointer">
-                                        <span>{{ trans("Edit") }}</span>
+                                        <span>{{ ctrans("Edit") }}</span>
                                     </div>
                                 </div>
                             </dd>
@@ -707,7 +707,7 @@ const submitNote = async () => {
 
                         <!-- Field: Tags -->
                         <div v-if="data.tags.length > 0" class="relative flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="'Tags'" class="flex-none pt-2">
+                            <dt v-tooltip="ctrans('Tags')" class="flex-none pt-2">
                                 <FontAwesomeIcon icon="fal fa-tags" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="flex items-center gap-2 w-full flex-wrap">
@@ -725,7 +725,7 @@ const submitNote = async () => {
 
                         <!-- Field: Last Order -->
                         <div v-if="data.last_order" class="flex items-center w-full flex-none gap-x-4 px-6">
-                            <dt v-tooltip="trans('Last Order')" class="flex-none">
+                            <dt v-tooltip="ctrans('Last Order')" class="flex-none">
                                 <FontAwesomeIcon icon="fal fa-shopping-cart" class="text-gray-400" fixed-width aria-hidden="true" />
                             </dt>
                             <dd class="text-gray-500 flex items-center gap-2 min-w-0">
@@ -747,10 +747,10 @@ const submitNote = async () => {
                             </dt>
                             <dd class="text-sm flex items-center gap-x-2">
                                 <span :class="localGiftOptedOut ? 'text-gray-400 line-through' : 'text-green-500'">
-                                    {{ trans("Free gift") }}
+                                    {{ ctrans("Free gift") }}
                                 </span>
                                 <span v-if="localGiftOptedOut" class="text-xs text-red-500 font-medium">
-                                    {{ trans("Opted out") }}
+                                    {{ ctrans("Opted out") }}
                                 </span>
                                 <template v-if="data.permissions.edit_gift_opt_out">
                                 <button
@@ -764,17 +764,17 @@ const submitNote = async () => {
                                     v-else-if="localGiftOptedOut"
                                     @click="onToggleGiftOptOut(false)"
                                     class="text-xs text-blue-500 underline hover:text-blue-700"
-                                    v-tooltip="trans('Allow customer to receive free gift')"
+                                    v-tooltip="ctrans('Allow customer to receive free gift')"
                                 >
-                                    {{ trans("Re-enable") }}
+                                    {{ ctrans("Re-enable") }}
                                 </button>
                                 <button
                                     v-else
                                     @click="onToggleGiftOptOut(true)"
                                     class="text-xs text-gray-400 underline hover:text-red-500"
-                                    v-tooltip="trans('Opt out customer from receiving free gift')"
+                                    v-tooltip="ctrans('Opt out customer from receiving free gift')"
                                 >
-                                    {{ trans("Opt out") }}
+                                    {{ ctrans("Opt out") }}
                                 </button>
                                 </template>
                             </dd>
@@ -786,8 +786,8 @@ const submitNote = async () => {
             <!-- Field: Tax Number -->
             <div v-if="data?.customer.tax_number && data.customer.tax_number.number"
                  class="flex items-start w-full flex-none gap-x-4 px-6 mt-6">
-                <dt v-tooltip="trans('Tax Number')" class="flex-none pt-1">
-                    <span class="sr-only">Tax Number</span>
+                <dt v-tooltip="ctrans('Tax Number')" class="flex-none pt-1">
+                    <span class="sr-only">{{ ctrans("Tax Number") }}</span>
                     <FontAwesomeIcon icon="fal fa-receipt" class="text-gray-400" fixed-width aria-hidden="true" />
                 </dt>
                 <dd class="w-full text-gray-500">
@@ -795,7 +795,7 @@ const submitNote = async () => {
                         <div class="flex items-center gap-x-2">
                             <div class="text-gray-900 font-medium">{{ data.customer.tax_number.number }}</div>
                             <CopyButton :text="data.customer.tax_number.number" />
-                            <span class="text-xs text-gray-400 ml-1">{{ trans("Tax number") }}</span>
+                            <span class="text-xs text-gray-400 ml-1">{{ ctrans("Tax number") }}</span>
                         </div>
                         <div class="p-3 bg-gray-50 rounded-lg border">
                             <div class="flex items-start justify-between">
@@ -815,15 +815,15 @@ const submitNote = async () => {
                                                     <div class="p-1 max-w-xs">
                                                         <div class="space-y-2">
                                                             <div class="text-sm space-y-1">
-                                                                <p><span class="font-medium">{{ trans("Country") }}:</span> {{ data.customer.tax_number.country.data.name }}</p>
-                                                                <p><span class="font-medium">{{ trans("Country Code") }}:</span> {{ data.customer.tax_number.country.data.code }}</p>
+                                                                <p><span class="font-medium">{{ ctrans("Country") }}:</span> {{ data.customer.tax_number.country.data.name }}</p>
+                                                                <p><span class="font-medium">{{ ctrans("Country Code") }}:</span> {{ data.customer.tax_number.country.data.code }}</p>
                                                             </div>
                                                         </div>
                                                     </div>
                                                 </template>
                                             </Tooltip>
                                             <span v-if="data.customer.tax_number.checked_at"
-                                                  v-tooltip="trans('Last checked :date', { date: formatDate(data.customer.tax_number.checked_at) })"
+                                                  v-tooltip="ctrans('Last checked :date', { date: formatDate(data.customer.tax_number.checked_at) })"
                                                   class="ml-1 cursor-default hover:underline">
                                                 {{ formatDate(data.customer.tax_number.checked_at) }}
                                             </span>
@@ -881,7 +881,7 @@ const submitNote = async () => {
                 </dt>
                 <dd class="text-gray-500">
                     {{ data?.customer?.fiscal_name }}
-                    <span class="text-xs text-gray-400">{{trans('Fiscal name')}}</span>
+                    <span class="text-xs text-gray-400">{{ctrans('Fiscal name')}}</span>
                 </dd>
             </div>
 
@@ -890,14 +890,14 @@ const submitNote = async () => {
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
                         <FontAwesomeIcon icon="fal fa-badge-percent" class="text-gray-400" fixed-width />
-                        {{ trans("Offers") }}
+                        {{ ctrans("Offers") }}
                     </span>
                     <button
                         v-if="handleTabUpdate"
                         @click="() => handleTabUpdate('offers')"
                         class="text-xs text-gray-500 hover:text-gray-700 transition-colors"
                     >
-                        {{ trans("View all") }} →
+                        {{ ctrans("View all") }} →
                     </button>
                 </div>
                 <div class="space-y-2">
@@ -935,7 +935,7 @@ const submitNote = async () => {
                                     style="font-size: 10px;"
                                     :class="offer.is_active ? 'bg-green-50 text-green-600' : 'bg-amber-50 text-amber-600'"
                                 >
-                                    {{ offer.is_active ? trans('Active') : offer.state_value }}
+                                    {{ offer.is_active ? ctrans('Active') : offer.state_value }}
                                 </span>
                             </div>
                             <div class="text-xs text-gray-500 font-medium mt-0.5 truncate">{{ offer.label }}</div>
@@ -963,7 +963,7 @@ const submitNote = async () => {
                 <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3">
                     <FontAwesomeIcon icon="fal fa-chart-line" class="text-lg text-gray-400 flex-shrink-0" fixed-width />
                     <div class="min-w-0">
-                        <div class="text-xs text-gray-500">{{ trans("Lifetime Value") }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Lifetime Value") }}</div>
                         <div class="text-sm font-semibold text-gray-800 tabular-nums truncate">
                             <CountUp
                                 :endVal="parseFloat(data.stats.historic_clv_amount ?? 0)"
@@ -980,7 +980,7 @@ const submitNote = async () => {
                 <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3">
                     <FontAwesomeIcon icon="fal fa-shopping-cart" class="text-lg text-blue-400 flex-shrink-0" fixed-width />
                     <div class="min-w-0">
-                        <div class="text-xs text-gray-500">{{ trans("Avg Order Value") }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Avg Order Value") }}</div>
                         <div class="text-sm font-semibold text-gray-800 tabular-nums truncate">
                             <CountUp
                                 :endVal="parseFloat(data.stats.average_order_value ?? 0)"
@@ -998,7 +998,7 @@ const submitNote = async () => {
                      :class="[churnRiskLevel.bg, churnRiskLevel.border]">
                     <FontAwesomeIcon icon="fal fa-exclamation-triangle" class="text-lg flex-shrink-0" :class="churnRiskLevel.icon" fixed-width />
                     <div class="min-w-0">
-                        <div class="text-xs text-gray-500">{{ trans("Churn Risk") }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Churn Risk") }}</div>
                         <div class="text-sm font-semibold tabular-nums" :class="churnRiskLevel.color">
                             {{ ((data.stats.churn_risk_prediction ?? 0) * 100).toFixed(0) }}%
                             <span class="text-xs font-normal ml-1">{{ churnRiskLevel.label }}</span>
@@ -1015,7 +1015,7 @@ const submitNote = async () => {
                 >
                     <FontAwesomeIcon icon="fal fa-box-open" class="text-lg text-emerald-400 flex-shrink-0" fixed-width />
                     <div class="min-w-0">
-                        <div class="text-xs text-gray-500">{{ trans("Total Orders") }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Total Orders") }}</div>
                         <div class="text-sm font-semibold text-gray-800 tabular-nums">
                             <CountUp
                                 :endVal="data.stats.number_orders ?? 0"
@@ -1031,12 +1031,12 @@ const submitNote = async () => {
                 <div class="col-span-2 flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3">
                     <FontAwesomeIcon icon="fal fa-clock" class="text-lg text-gray-400 flex-shrink-0" fixed-width />
                     <div class="min-w-0">
-                        <div class="text-xs text-gray-500">{{ trans("Last Active") }}</div>
+                        <div class="text-xs text-gray-500">{{ ctrans("Last Active") }}</div>
                         <div class="text-sm font-semibold text-gray-800 truncate">
                             <span v-if="data.last_order?.submitted_at">
                                 {{ useFormatTime(data.last_order.submitted_at, { formatTime: "short-datetime" }) }}
                             </span>
-                            <span v-else class="text-gray-400 font-normal">{{ trans("No activity") }}</span>
+                            <span v-else class="text-gray-400 font-normal">{{ ctrans("No activity") }}</span>
                         </div>
                     </div>
                 </div>
@@ -1044,7 +1044,7 @@ const submitNote = async () => {
 
             <!-- Mini Timeline -->
             <div class="rounded-lg border border-gray-200 p-4 flex flex-col gap-3">
-                <h3 class="text-sm font-semibold text-gray-700">{{ trans("Recent Activity") }}</h3>
+                <h3 class="text-sm font-semibold text-gray-700">{{ ctrans("Recent Activity") }}</h3>
                 <CustomerMiniTimeline
                     v-if="timeline?.events"
                     :events="timeline.events"
@@ -1070,7 +1070,7 @@ const submitNote = async () => {
                 <div class="w-full flex justify-between items-center">
                     <div>
                         <div class="text-base">
-                            {{ trans("Balance") }}
+                            {{ ctrans("Balance") }}
                         </div>
                     </div>
                     <div class="flex flex-col items-end">
@@ -1083,26 +1083,26 @@ const submitNote = async () => {
                         </div>
                         <div v-if="data.permissions.edit_balance" class="flex items-center">
                             <div @click="() => isModalBalanceIncrease = true"
-                                 v-tooltip="trans('Increase customer balance')"
+                                 v-tooltip="ctrans('Increase customer balance')"
                                  class="cursor-pointer text-gray-400 hover:text-gray-600">
                                 <FontAwesomeIcon :icon="faArrowAltFromBottom" class="text-base"
-                                                 tooltip="Decrease Balance" fixed-width aria-hidden="true" />
+                                                 :tooltip="ctrans('Decrease Balance')" fixed-width aria-hidden="true" />
                             </div>
                             <span class="mx-2 text-gray-400">|</span>
                             <div @click="() => isModalBalanceDecrease = true"
-                                 v-tooltip="trans('Decrease customer balance')"
+                                 v-tooltip="ctrans('Decrease customer balance')"
                                  class="cursor-pointer text-gray-400 hover:text-gray-600">
                                 <FontAwesomeIcon :icon="faArrowAltFromTop" class="text-base"
-                                                 tooltip="Decrease Balance" fixed-width aria-hidden="true" />
+                                                 :tooltip="ctrans('Decrease Balance')" fixed-width aria-hidden="true" />
                             </div>
                         </div>
                     </div>
                 </div>
                 <div v-if="refundableToCard !== null && data.permissions.edit_balance" class="mt-2 flex items-center justify-between gap-2 text-sm">
-                    <span class="text-gray-500" v-tooltip="trans('What of the balance can go back automatically to the cards that paid it, through Checkout.com. The rest needs refunding another way.')">
-                        {{ trans(":amount can go back to card", { amount: locale.currencyFormat(data.currency?.code, refundableToCard) }) }}
+                    <span class="text-gray-500" v-tooltip="ctrans('What of the balance can go back automatically to the cards that paid it, through Checkout.com. The rest needs refunding another way.')">
+                        {{ ctrans(":amount can go back to card", { amount: locale.currencyFormat(data.currency?.code, refundableToCard) }) }}
                     </span>
-                    <Button v-if="refundableToCard > 0" type="tertiary" size="xs" :label="trans('Refund to card')" @click="isModalRefundBalance = true">
+                    <Button v-if="refundableToCard > 0" type="tertiary" size="xs" :label="ctrans('Refund to card')" @click="isModalRefundBalance = true">
                         <template #icon>
                             <FontAwesomeIcon :icon="faUndoAlt" class="text-gray-500" fixed-width aria-hidden="true" />
                         </template>
@@ -1112,15 +1112,15 @@ const submitNote = async () => {
                     </Button>
                 </div>
                 <div v-if="Number(data.customer.credit_limit) > 0" class="mt-2 text-sm text-gray-500">
-                    {{ trans("Credit limit") }}: {{ locale.currencyFormat(data.currency?.code, data.customer.credit_limit) }}
-                    <span v-if="data.customer.payment_terms_days"> · {{ trans(":days days terms", { days: data.customer.payment_terms_days }) }}</span>
+                    {{ ctrans("Credit limit") }}: {{ locale.currencyFormat(data.currency?.code, data.customer.credit_limit) }}
+                    <span v-if="data.customer.payment_terms_days"> · {{ ctrans(":days days terms", { days: data.customer.payment_terms_days }) }}</span>
                     <div>
-                        {{ trans("Available") }}: <span class="font-semibold">{{ locale.currencyFormat(data.currency?.code, Number(data.customer.balance) + Number(data.customer.credit_limit)) }}</span>
+                        {{ ctrans("Available") }}: <span class="font-semibold">{{ locale.currencyFormat(data.currency?.code, Number(data.customer.balance) + Number(data.customer.credit_limit)) }}</span>
                     </div>
                 </div>
                 <div v-if="handleTabUpdate" @click="() => handleTabUpdate('credit_transactions')"
                      class="w-fit text-xs text-gray-400 hover:text-gray-700 mt-2 italic underline cursor-pointer">
-                    {{ trans("See all transactions list") }}
+                    {{ ctrans("See all transactions list") }}
                 </div>
             </div>
 
@@ -1169,13 +1169,13 @@ const submitNote = async () => {
     <!-- Modal: Add History Note -->
     <Modal v-if="data.store_note_route" :isOpen="isModalNote" @onClose="() => (isModalNote = false)" width="max-w-lg w-full">
         <div class="p-1">
-            <h3 class="text-base font-semibold text-gray-800 mb-1">{{ trans("Add History Note") }}</h3>
-            <p class="text-xs text-gray-500 mb-3">{{ trans("Record what happened when communicating with this customer. It will appear in the timeline.") }}</p>
+            <h3 class="text-base font-semibold text-gray-800 mb-1">{{ ctrans("Add History Note") }}</h3>
+            <p class="text-xs text-gray-500 mb-3">{{ ctrans("Record what happened when communicating with this customer. It will appear in the timeline.") }}</p>
 
             <textarea
                 v-model="noteText"
                 rows="4"
-                :placeholder="trans('Write your note...')"
+                :placeholder="ctrans('Write your note...')"
                 class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-400 focus:ring-gray-400"
             />
 
@@ -1183,7 +1183,7 @@ const submitNote = async () => {
             <div class="mt-3">
                 <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700 hover:underline">
                     <FontAwesomeIcon icon="fal fa-paperclip" fixed-width />
-                    {{ trans("Attach images") }}
+                    {{ ctrans("Attach images") }}
                     <input type="file" accept="image/*" multiple class="hidden" @change="onSelectNoteImages" />
                 </label>
 
@@ -1193,7 +1193,7 @@ const submitNote = async () => {
                         <button
                             type="button"
                             @click="() => removeNoteImage(index)"
-                            v-tooltip="trans('Remove')"
+                            v-tooltip="ctrans('Remove')"
                             class="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center hover:bg-red-600"
                         >
                             <FontAwesomeIcon :icon="faTimes" fixed-width />
@@ -1206,11 +1206,11 @@ const submitNote = async () => {
 
             <div class="mt-4 flex justify-end gap-2">
                 <ButtonPrimeVue severity="secondary" size="small" variant="outlined" @click="() => (isModalNote = false)">
-                    {{ trans("Cancel") }}
+                    {{ ctrans("Cancel") }}
                 </ButtonPrimeVue>
                 <ButtonPrimeVue severity="info" size="small" :disabled="isSubmittingNote || !noteText.trim()" @click="submitNote">
                     <FontAwesomeIcon v-if="isSubmittingNote" icon="fad fa-spinner-third" class="animate-spin mr-1" fixed-width />
-                    {{ trans("Save Note") }}
+                    {{ ctrans("Save Note") }}
                 </ButtonPrimeVue>
             </div>
         </div>

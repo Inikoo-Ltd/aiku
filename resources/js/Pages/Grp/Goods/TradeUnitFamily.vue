@@ -203,8 +203,8 @@ const handleMassAssign = () => {
         @click="isBulkEditVisible = true"
       />
       <BulkTranslateTradeUnitNamesButton v-if="bulk_edit && currentTab === 'trade_units'" :tradeUnits="selectedTradeUnits" />
-      <Button v-if="can_edit" @click="isModalOpenMassAssign = true" :icon="faHandHoldingMagic" label="Edit Brand/Tag" :style="'secondary'"/>
-      <Button v-if="can_edit" @click="isModalOpen = true" :icon="faPlus" label="Trade Unit"/>
+      <Button v-if="can_edit" @click="isModalOpenMassAssign = true" :icon="faHandHoldingMagic" :label="ctrans('Edit Brand/Tag')" :style="'secondary'"/>
+      <Button v-if="can_edit" @click="isModalOpen = true" :icon="faPlus" :label="ctrans('Trade Unit')"/>
     </template>
   </PageHeading>
 
@@ -241,12 +241,12 @@ const handleMassAssign = () => {
         {{ ctrans('Modifying this value would affect all of the corresponding children Trade Units') }}
       </span>
     </Message>
-    <div class="mb-3 font-medium">Brands</div>
+    <div class="mb-3 font-medium">{{ ctrans("Brands") }}</div>
     <PureMultiselectInfiniteScroll v-model="brands" :fetchRoute="{ name: 'grp.json.brands.index', parameters: {} }"
       :placeholder="ctrans('Select brand')" valueProp="id" :mode="'single'" :object="true" />
 
     <!-- TAGS -->
-    <div class="mt-5 mb-3 font-medium">Tags</div>
+    <div class="mt-5 mb-3 font-medium">{{ ctrans("Tags") }}</div>
 
     <!-- Selected Tags -->
     <div class="flex flex-wrap gap-2 mb-3">
@@ -266,8 +266,8 @@ const handleMassAssign = () => {
     <!-- Footer -->
     <template #footer>
       <div class="flex justify-end gap-3 w-full">
-        <Button label="Cancel" type="negative" @click="isModalOpenMassAssign = false" />
-        <Button type="save" label="Save" @click="handleMassAssign" :loading="loadingMassAssign" :disabled="!isModified"/>
+        <Button :label="ctrans('Cancel')" type="negative" @click="isModalOpenMassAssign = false" />
+        <Button type="save" :label="ctrans('Save')" @click="handleMassAssign" :loading="loadingMassAssign" :disabled="!isModified"/>
       </div>
     </template>
   </Dialog>
@@ -323,7 +323,7 @@ const handleMassAssign = () => {
     <template #footer>
       <div class="flex justify-end gap-3 border-t pt-3 w-full">
         <Button
-          label="Cancel"
+          :label="ctrans('Cancel')"
           type="negative"
           class="!px-5"
           @click="isModalOpen = false"
@@ -331,7 +331,7 @@ const handleMassAssign = () => {
         <Button
           :loading="loadingAttach"
           type="save"
-          :label="`Attach to ${title}`"
+          :label="ctrans('Attach to :name', { name: title })"
           :disabled="tradeUnits.length < 1 || loadingAttach"
           class="!px-6"
           @click="attachTradeUnit"

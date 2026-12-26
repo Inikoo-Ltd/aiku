@@ -185,7 +185,7 @@ const onUpdateStatus=(routes,data)=>{
           popper-class="movePalletPopper">
           <Button
             @click="initPalletSelected(item)"
-            type="tertiary" tooltip="Move pallet to another location" label="Move"
+            type="tertiary" :tooltip="ctrans('Move pallet to another location')" :label="ctrans('Move')"
             :size="'xs'" />
 
           <template #popper="{ hide }">
@@ -204,7 +204,7 @@ const onUpdateStatus=(routes,data)=>{
                   @click="() => onMovePallet(route(item.updateLocationRoute.name, item.updateLocationRoute.parameters), palletSelected[item.reference], item.reference, hide)"
                   type="primary"
                   full
-                  tooltip="Move pallet"
+                  :tooltip="ctrans('Move pallet')"
                   :loading="isLoadingMove"
                   label="save"
                   :disabled="palletSelected[item.reference] == item.location_id" />

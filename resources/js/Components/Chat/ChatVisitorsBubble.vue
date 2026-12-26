@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, onMounted, onUnmounted } from "vue"
 import axios from "axios"
 import MultiSelect from "primevue/multiselect"
@@ -151,12 +152,12 @@ onUnmounted(() => {
         <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
             <div v-if="!websiteId" class="flex items-center gap-2">
                 <FontAwesomeIcon :icon="['fal', 'fa-globe']" class="text-gray-400" fixed-width />
-                <h3 class="text-sm font-semibold text-gray-700">Live Visitors</h3>
+                <h3 class="text-sm font-semibold text-gray-700">{{ ctrans("Live Visitors") }}</h3>
                 <span class="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-gray-600">
                     {{ grandTotal.toLocaleString() }}
                 </span>
                 <span v-if="date" class="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-xs font-semibold text-amber-700">
-                    Demo · {{ date }}
+                    {{ ctrans("Demo") }} · {{ date }}
                 </span>
             </div>
 
@@ -187,13 +188,13 @@ onUnmounted(() => {
 
                 <!-- Website filter -->
                 <div v-if="!websiteId" class="sticky top-0 z-10 flex flex-wrap items-center gap-3 px-4 py-2.5 border-b border-gray-100 bg-gray-50">
-                    <span class="text-xs text-gray-400 shrink-0">Website:</span>
+                    <span class="text-xs text-gray-400 shrink-0">{{ ctrans("Website") }}:</span>
                     <MultiSelect
                         v-model="selectedIds"
                         :options="websiteOptions"
                         option-label="label"
                         option-value="website_id"
-                        :placeholder="'All websites'"
+                        :placeholder="ctrans('All websites')"
                         :max-selected-labels="3"
                         :selected-items-label="'{0} websites selected'"
                         filter
@@ -216,7 +217,7 @@ onUnmounted(() => {
 
                 <!-- Empty filter result -->
                 <div v-if="!visibleWebsites.length" class="flex flex-col items-center justify-center h-32 text-gray-400">
-                    <p class="text-xs">No websites selected</p>
+                    <p class="text-xs">{{ ctrans("No websites selected") }}</p>
                 </div>
 
                 <!-- Per-website sections -->
@@ -286,13 +287,13 @@ onUnmounted(() => {
             <!-- Empty data -->
             <div v-else class="flex flex-col items-center justify-center h-full text-gray-400">
                 <FontAwesomeIcon :icon="['fal', 'fa-globe']" class="text-4xl mb-2 opacity-30" fixed-width />
-                <p class="text-xs">No visitor data available</p>
+                <p class="text-xs">{{ ctrans("No visitor data available") }}</p>
             </div>
         </div>        
         <!-- Footer -->
         <div v-if="!loading && websites.length && !websiteId" class="px-5 py-2 border-t border-gray-100 text-xs text-gray-400 text-right">
-            <template v-if="date">Historical data for {{ date }}</template>
-            <template v-else>Auto-refreshes every {{ POLL_INTERVAL_MS / 1000 }}s</template>
+            <template v-if="date">{{ ctrans("Historical data for :date", { date }) }}</template>
+            <template v-else>{{ ctrans("Refreshes every :count seconds", { count: POLL_INTERVAL_MS / 1000 }) }}</template>
         </div>
     </div>
 </template>

@@ -36,7 +36,7 @@ const triggersLabel = computed<string>(() => props.offer?.triggers_labels?.join(
 </script>
 
 <template>
-    <section class="vd-label" aria-label="Volume Discount Offer Label">
+    <section class="vd-label" :aria-label="ctrans('Volume Discount Offer Label')">
         <div class="vd-title">
             <span>{{ ctrans('Volume') }}</span>
             <span>{{ ctrans('Discount') }}</span>

@@ -150,7 +150,7 @@ const clear = (sec: any) => {
                     <!-- locked -->
                     <div v-if="isCornerLocked(cornerSection.id)" class="flex flex-col items-center gap-1 text-xs">
                         <font-awesome-icon :icon="['fas', 'lock']" class="text-gray-400" fixed-width />
-                        <span class="italic">Used in common</span>
+                        <span class="italic">{{ ctrans("Used in common") }}</span>
                     </div>
 
                     <!-- label -->

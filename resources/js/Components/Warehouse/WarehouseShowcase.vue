@@ -47,7 +47,7 @@ const props = defineProps<{
 
                 <div v-if="data?.address?.formatted_address" v-html="data?.address?.formatted_address" class="text-gray-500"></div>
                 <div v-else class="italic opacity-60">
-                    Address not set yet
+                    {{ ctrans("Address not set yet") }}
                 </div>
             </Fieldset>
         </div>
@@ -55,7 +55,7 @@ const props = defineProps<{
         <div class="mt-1.5">
             <SimpleBox v-if="data?.box_stats" :box_stats="data.box_stats" />
             <div v-else>
-                Warehouse Showcase
+                {{ ctrans("Warehouse Showcase") }}
             </div>
         </div>
     </div>

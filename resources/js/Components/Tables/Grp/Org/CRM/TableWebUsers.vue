@@ -121,7 +121,7 @@ function webUserEditRoute(webUser: WebUser) {
         <template #cell(action)="{ item: webUser }">
             <div class='flex items-center'>
                 <Link v-if="webUser.can_edit" :href="webUserEditRoute(webUser) as string">
-                    <Button :style="'edit'" size="xs" v-tooltip="'Edit'" />
+                    <Button :style="'edit'" size="xs" v-tooltip="ctrans('Edit')" />
                 </Link>
                 <ModalConfirmationDelete
                         v-if="webUser.delete_route"

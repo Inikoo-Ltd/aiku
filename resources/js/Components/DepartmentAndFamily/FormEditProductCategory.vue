@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { reactive } from 'vue'
 import InputText from 'primevue/inputtext'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -74,20 +75,20 @@ const submitForm = async () => {
 <template>
   <div>
     <div class="mb-6">
-      <label for="name" class="block mb-1 text-sm font-semibold text-gray-700">Department Name</label>
-      <InputText id="name" v-model="form.name" class="w-full" placeholder="Enter name"
+      <label for="name" class="block mb-1 text-sm font-semibold text-gray-700">{{ ctrans("Department Name") }}</label>
+      <InputText id="name" v-model="form.name" class="w-full" :placeholder="ctrans('Enter name')"
         @update:model-value="form.errors.name = undefined" />
       <p v-if="form.errors.name" class="text-xs text-red-500">{{ form.errors.name }}</p>
     </div>
 
 
     <div class="mb-6">
-      <label for="description_title" class="block mb-1 text-sm font-semibold text-gray-700">Description Title</label>
+      <label for="description_title" class="block mb-1 text-sm font-semibold text-gray-700">{{ ctrans("Description Title") }}</label>
       <PureInput v-model="form.description_title" />
     </div>
 
     <div class="mb-6">
-      <label for="description" class="block mb-1 text-sm font-semibold text-gray-700">Description</label>
+      <label for="description" class="block mb-1 text-sm font-semibold text-gray-700">{{ ctrans("Description") }}</label>
       <Editor v-model="form.description">
         <template #editor-content="{ editor }">
           <div class="editor-wrapper border-2 border-gray-300 rounded-lg p-3 shadow-sm focus-within:border-blue-400">
@@ -98,7 +99,7 @@ const submitForm = async () => {
     </div>
 
     <div class="mb-6">
-      <label for="description_extra" class="block mb-1 text-sm font-semibold text-gray-700">Description extra</label>
+      <label for="description_extra" class="block mb-1 text-sm font-semibold text-gray-700">{{ ctrans("Description extra") }}</label>
       <Editor v-model="form.description_extra">
         <template #editor-content="{ editor }">
           <div class="editor-wrapper border-2 border-gray-300 rounded-lg p-3 shadow-sm focus-within:border-blue-400">
@@ -109,7 +110,7 @@ const submitForm = async () => {
     </div>
 
     <div class="mb-6">
-      <label class="block mb-2 text-sm font-semibold text-gray-700">Image</label>
+      <label class="block mb-2 text-sm font-semibold text-gray-700">{{ ctrans("Image") }}</label>
       <ImageCropper :form="form" fieldName="image" :fieldData="{
         options: {
           aspectRatio: { width: 1, height: 1 }
@@ -117,6 +118,6 @@ const submitForm = async () => {
       }" />
     </div>
 
-    <Button label="Submit" icon="pi pi-check" full @click="submitForm" />
+    <Button :label="ctrans('Submit')" icon="pi pi-check" full @click="submitForm" />
   </div>
 </template>

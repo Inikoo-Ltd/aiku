@@ -734,20 +734,20 @@ watch(
                 </span>
                 <span class="text-sm font-medium text-gray-700 whitespace-nowrap"
                     v-if="!props.isHasParentMailshot && !showWaveSettings && props.status === 'sent' && props.secondWaveStatus === 'sent'">
-                    Recipients: {{ numberSecondWaveRecipients }}
+                    {{ ctrans("Recipients") }}: {{ numberSecondWaveRecipients }}
                 </span>
             </template>
             <template v-if="showWaveSettings">
                 <ToggleSwitch v-model="checked" @update:modelValue="handleToggleSecondWave"
                     :disabled="isSavingToggle" />
 
-                <Button v-if="checked" type="edit" label="Edit" class="!px-2 !py-1 text-xs h-8"
+                <Button v-if="checked" type="edit" :label="ctrans('Edit')" class="!px-2 !py-1 text-xs h-8"
                     @click="isEditingSecond = !isEditingSecond" />
 
                 <span class="h-4 w-px bg-gray-300"></span>
                 <template v-if="checked">
-                    <label class="block text-sm text-gray-600 mb-1 font-medium">Subject</label>
-                    <InputText v-model="subject" placeholder="Subject" :disabled="!checked || !isEditingSecond"
+                    <label class="block text-sm text-gray-600 mb-1 font-medium">{{ ctrans("Subject") }}</label>
+                    <InputText v-model="subject" :placeholder="ctrans('Subject')" :disabled="!checked || !isEditingSecond"
                         class="!h-8 !py-1 !text-sm w-44" />
 
                     <div class="flex items-center gap-1 shrink-0">

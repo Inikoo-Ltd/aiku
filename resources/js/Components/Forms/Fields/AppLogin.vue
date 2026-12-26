@@ -85,13 +85,13 @@ const setCountdown = (duration: number) => {
 <template>
     <div class="relative flex justify-center">
         <div v-if="!isQrCode" class="mt-10">
-            <Button label="Show QR code" :style="isLoading ? 'disabled' : 'rainbow'" :key="isLoading.toString()" @click="onGenerateQr" :loading="isLoading" size="xl" />
+            <Button :label="ctrans('Show QR code')" :style="isLoading ? 'disabled' : 'rainbow'" :key="isLoading.toString()" @click="onGenerateQr" :loading="isLoading" size="xl" />
         </div>
         <div v-else class="">
             <template v-if="!isRegenerating">
                 <div class="relative w-fit mx-auto flex items-center justify-center gap-x-3">
                     <QrcodeVue :value="qrValue" :size="200" level="L" render-as="svg" foreground="#334155" />
-                    <div @click="onRegenerateQr()" v-tooltip="'Regenerate QR Code'" class="absolute -right-8 cursor-pointer p-0.5 text-gray-400 hover:text-gray-600">
+                    <div @click="onRegenerateQr()" v-tooltip="ctrans('Regenerate QR Code')" class="absolute -right-8 cursor-pointer p-0.5 text-gray-400 hover:text-gray-600">
                         <FontAwesomeIcon icon='fal fa-sync' :class="isRegenerating ? 'animate-spin' : ''" class='h-5' fixed-width aria-hidden='true' />
                     </div>
                 </div>

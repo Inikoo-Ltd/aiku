@@ -334,7 +334,7 @@ const setNewMarkerDate = (newVal: Date) => {
 
                 <span v-if="order.is_intercompany"
                     v-tooltip="ctrans('Partner order: raised from the partner shopping list, not placed by an outside customer')"
-                    class="rounded bg-sky-100 border border-sky-300 px-1 text-xs font-semibold text-sky-700 leading-tight">Partner</span>
+                    class="rounded bg-sky-100 border border-sky-300 px-1 text-xs font-semibold text-sky-700 leading-tight">{{ ctrans("Partner") }}</span>
 
                 <span v-if="order.held_reason"
                     v-tooltip="ctrans('Held, not sent to the warehouse: :reason', { reason: order.held_reason })"
@@ -357,7 +357,7 @@ const setNewMarkerDate = (newVal: Date) => {
 
                 <span v-if="order.handled_in_aurora"
                     v-tooltip="ctrans('Submitted in Aurora: process it in Aurora, not here')"
-                    class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">Aurora</span>
+                    class="rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white">{{ ctrans("Aurora") }}</span>
 
                 <FontAwesomeIcon v-if="order.is_premium_dispatch" v-tooltip="ctrans('Premium dispatch')" icon="fas fa-star"
                                  class="text-yellow-500" fixed-width aria-hidden="true" />

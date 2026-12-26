@@ -18,7 +18,7 @@ const _popoverInfoCircle = ref<InstanceType<any>[] | null>(null)
 </script>
 
 <template>
-<section class="volume-discount-label" :class="notFollowMaster ? 'not-follow-master' : ''" aria-label="Volume Discount Offer Label">
+<section class="volume-discount-label" :class="notFollowMaster ? 'not-follow-master' : ''" :aria-label="ctrans('Volume Discount Offer Label')">
 
     <div class="discount-percentage">
         <span v-if="offer?.max_percentage_discount || offer_allowances?.[0]?.data?.percentage_off" class="percentage-text">

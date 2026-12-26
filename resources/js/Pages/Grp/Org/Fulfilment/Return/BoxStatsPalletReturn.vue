@@ -594,7 +594,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				"
 				class="flex items-center w-fit flex-none gap-x-2 cursor-pointer secondaryLink">
 				<dt v-tooltip="ctrans('Customer Reference')" class="flex-none">
-					<span class="sr-only">Reference</span>
+					<span class="sr-only">{{ ctrans("Reference") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-id-card-alt"
 						size="xs"
@@ -611,7 +611,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				v-if="boxStats.is_platform ? (boxStats.platform_customer?.first_name || boxStats.platform_customer?.last_name) : boxStats?.fulfilment_customer?.customer?.contact_name"
 				class="flex items-center w-full flex-none gap-x-2">
 				<dt v-tooltip="ctrans('Contact name')" class="flex-none">
-					<span class="sr-only">Contact name</span>
+					<span class="sr-only">{{ ctrans("Contact name") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-user"
 						size="xs"
@@ -628,7 +628,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				v-if="boxStats?.fulfilment_customer?.customer?.company_name && !boxStats.is_platform"
 				class="flex items-center w-full flex-none gap-x-2">
 				<dt v-tooltip="ctrans('Company name')" class="flex-none">
-					<span class="sr-only">Company name</span>
+					<span class="sr-only">{{ ctrans("Company name") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-building"
 						size="xs"
@@ -644,7 +644,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				v-if="(boxStats.is_platform ? boxStats.platform_customer?.email : boxStats?.fulfilment_customer?.customer.email) && !isWarehouseDispatchingPalletReturnPage"
 				class="flex items-center w-full flex-none gap-x-2">
 				<dt v-tooltip="ctrans('Email')" class="flex-none">
-					<span class="sr-only">Email</span>
+					<span class="sr-only">{{ ctrans("Email") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-envelope"
 						size="xs"
@@ -671,7 +671,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				v-if="(boxStats?.is_platform ? boxStats?.platform_customer?.phone : boxStats?.fulfilment_customer?.customer?.phone) && !isWarehouseDispatchingPalletReturnPage"
 				class="flex items-center w-full flex-none gap-x-2">
 				<dt v-tooltip="ctrans('Phone')" class="flex-none">
-					<span class="sr-only">Phone</span>
+					<span class="sr-only">{{ ctrans("Phone") }}</span>
 					<FontAwesomeIcon
 						icon="fal fa-phone"
 						size="xs"
@@ -722,7 +722,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				<!-- Top Row: Icon dan Switch -->
 				<div v-if="!boxStats?.is_platform" class="flex items-center gap-x-2">
 					<dt v-tooltip="ctrans(`Pallet Return's address`)" class="flex-none">
-						<span class="sr-only">Delivery address</span>
+						<span class="sr-only">{{ ctrans("Delivery address") }}</span>
 						<FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width aria-hidden="true" />
 					</dt>
 					<div v-if="!isWarehouseDispatchingPalletReturnPage" class="flex items-center">
@@ -759,7 +759,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 							rows="5"
 							class="w-full"
 							cols="30"
-							placeholder="Type additional notes..."
+							:placeholder="ctrans('Type additional notes...')"
 						/>
 					</div>
 					<div v-else-if="collectionBy === 'thirdParty' && isWarehouseDispatchingPalletReturnPage" class="mt-3">
@@ -770,7 +770,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				</div>
 
 				<div v-else class="w-full text-xs text-gray-500" :class="listError.box_stats_delivery_address ? 'errorShake' : ''">
-					Send to:
+					{{ ctrans("Send to") }}:
 					<div class="relative px-2.5 py-2 ring-1 ring-gray-300 rounded bg-gray-50">
 						<span v-html="boxStats?.fulfilment_customer?.address?.value?.formatted_address" />
 						<div
@@ -925,7 +925,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 									{{ sments.name }}
 
 									<a v-tooltip="ctrans('Click to open file')" target="_blank" :href="sments.combined_label_url" class="w-fit cursor-pointer text-gray-400 hover:text-gray-600 hover:underline">
-										<span class="">Open barcode</span>
+										<span class="">{{ ctrans("Open barcode") }}</span>
 										<FontAwesomeIcon icon="fal fa-external-link" class="ml-1" fixed-width aria-hidden="true" />
 									</a>
 								</div>
@@ -940,7 +940,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 									</span>
 
 									<a :href="sments.label_url" target="_blank" v-tooltip="ctrans('Click to download file')" class="block w-fit cursor-pointer text-gray-400 hover:text-gray-600 hover:underline">
-										<span class="">Open barcode</span>
+										<span class="">{{ ctrans("Open barcode") }}</span>
 										<FontAwesomeIcon icon="fal fa-external-link" class="ml-1" fixed-width aria-hidden="true" />
 									</a>
 								</div>
@@ -955,7 +955,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 									</span>
 
 									<div @click="() => base64HtmlToPdf(sments.label, shipmentIdx)" v-tooltip="ctrans('Click to download file')" class="w-fit cursor-pointer text-gray-400 hover:text-gray-600 hover:underline">
-										<span class="">Open barcode</span>
+										<span class="">{{ ctrans("Open barcode") }}</span>
 										<FontAwesomeIcon icon="fal fa-external-link" class="ml-1" fixed-width aria-hidden="true" />
 									</div>
 
@@ -1073,7 +1073,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 							)
 						"
 						method="get"
-						v-tooltip="'Invoice'"
+						v-tooltip="ctrans('Invoice')"
 						class="primaryLink">
 						{{ boxStats?.invoice?.reference }}
 					</Link>
@@ -1087,7 +1087,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 							)
 						"
 						method="get"
-						v-tooltip="'Recurring Bill'"
+						v-tooltip="ctrans('Recurring Bill')"
 						class="primaryLink">
 						{{ boxStats?.recurring_bill?.reference }}
 					</Link>
@@ -1122,7 +1122,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 					v-if="pickersListRoute"
 					v-model="selectedPicker"
 					:fetchRoute="pickersListRoute"
-					placeholder="Select picker"
+					:placeholder="ctrans('Select picker')"
 					labelProp="contact_name"
 					valueProp="id"
 					object
@@ -1147,7 +1147,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 					v-if="packersListRoute"
 					v-model="selectedPacker"
 					:fetchRoute="packersListRoute"
-					placeholder="Select packer"
+					:placeholder="ctrans('Select packer')"
 					labelProp="contact_name"
 					valueProp="id"
 					object

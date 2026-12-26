@@ -400,7 +400,7 @@ const getIcon = (type?: string) => {
                             </dd>
                         </div>
                         <div class="flex justify-between">
-                            <dt v-tooltip="'Harmonized Tariff Schedule of the United States Code'"
+                            <dt v-tooltip="ctrans('Harmonized Tariff Schedule of the United States Code')"
                                 class="text-gray-500">{{
                                 ctrans("HTS US") }}
                                 <img class="inline-block h-[14px] w-[20px] object-cover rounded-sm"
@@ -702,7 +702,7 @@ const getIcon = (type?: string) => {
             <AccordionPanel value="7">
                 <AccordionHeader>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-gray-700">Attachments (Private) ({{ props.attachments?.private?.filter(i => i.attachment)?.length ?? 0}})</span>
+                        <span class="text-sm font-semibold text-gray-700">{{ ctrans("Attachments (Private)") }} ({{ props.attachments?.private?.filter(i => i.attachment)?.length ?? 0}})</span>
                         <FontAwesomeIcon icon="fal fa-lock" class="text-red-500" fixed-width />
                     </div>
                 </AccordionHeader>
@@ -737,12 +737,12 @@ const getIcon = (type?: string) => {
                                     {{ item.attachment.name }}
                                 </a>
                                 </template>
-                                <span v-else class="text-xs italic text-gray-400">Not Uploaded</span>
+                                <span v-else class="text-xs italic text-gray-400">{{ ctrans("Not Uploaded") }}</span>
                             </div>
                             </li>
                         </ul>
 
-                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">No private attachments available</p>
+                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">{{ ctrans("No private attachments available") }}</p>
                     </div>
                 </AccordionContent>
             </AccordionPanel>
@@ -751,7 +751,7 @@ const getIcon = (type?: string) => {
             <AccordionPanel value="8">
                 <AccordionHeader>
                     <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-gray-700">Attachments (Public) ({{ props.attachments?.public?.filter(i => i.attachment)?.length ?? 0 }})</span>
+                        <span class="text-sm font-semibold text-gray-700">{{ ctrans("Attachments (Public)") }} ({{ props.attachments?.public?.filter(i => i.attachment)?.length ?? 0 }})</span>
                         <FontAwesomeIcon icon="fal fa-lock" class="text-blue-500" fixed-width />
                     </div>
                 </AccordionHeader>
@@ -786,12 +786,12 @@ const getIcon = (type?: string) => {
                                     {{ item.attachment.name }}
                                 </a>
                                 </template>
-                                <span v-else class="text-xs italic text-gray-400">Not Uploaded</span>
+                                <span v-else class="text-xs italic text-gray-400">{{ ctrans("Not Uploaded") }}</span>
                             </div>
                             </li>
                         </ul>
 
-                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">No public attachments available</p>
+                        <p v-else class="text-xs text-gray-400 italic px-4 py-3">{{ ctrans("No public attachments available") }}</p>
                     </div>
                 </AccordionContent>
             </AccordionPanel>

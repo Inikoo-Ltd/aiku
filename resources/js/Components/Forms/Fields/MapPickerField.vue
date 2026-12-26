@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { defineAsyncComponent, ref } from "vue"
 const MapPickerModal = defineAsyncComponent(() => import("@/Components/HumanResources/MapPickerModal.vue"))
 import { InputText } from "primevue";
@@ -35,7 +36,7 @@ const onSelected = (pos: any) => {
     <div class="flex flex-col gap-2">
         <div class="flex items-center gap-3">
             <InputText class="w-full" :value="form[fieldName]" />
-            <Button label="Find On Map" class="!p-1" @click="show = true" />
+            <Button :label="ctrans('Find On Map')" class="!p-1" @click="show = true" />
         </div>
 
         <MapPickerModal v-model="show" @selected="onSelected" :lat="selected?.lat" :lng="selected?.lng" />

@@ -188,7 +188,7 @@ resetForm();
                     </label>
 
 
-                    <PureMultiselectInfiniteScroll v-model="offerProductId"  labelProp="name" :fetchRoute="productFetchRoute" placeholder="Select product" valueProp="id" :required="true">
+                    <PureMultiselectInfiniteScroll v-model="offerProductId"  labelProp="name" :fetchRoute="productFetchRoute" :placeholder="ctrans('Select product')" valueProp="id" :required="true">
                         <template #singlelabel="{ value }">
                             <div class="w-full text-left pl-4 leading-4 truncate mr-2">
                                 {{ value.code }}

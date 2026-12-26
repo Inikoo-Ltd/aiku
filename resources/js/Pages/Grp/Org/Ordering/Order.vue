@@ -1620,7 +1620,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
 
         <template #other>
             <div v-if="can_edit && !is_shop_external && currentTab === 'attachments'" class="flex">
-                <Button @click="() => isModalUploadOpen = true" label="Attach"
+                <Button @click="() => isModalUploadOpen = true" :label="ctrans('Attach')"
                     icon="upload" />
             </div>
             <Button v-if="email_customer" :label="ctrans('Email customer')" icon="fal fa-envelope" type="tertiary" @click="openEmailCustomer" />
@@ -1694,7 +1694,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             </p>
                             <div class="flex justify-end mt-3">
                                 <Button @click="() => onSubmitNote(closed)" :style="'save'"
-                                    :loading="isLoadingButton === 'submitNote'" :disabled="!noteToSubmit.value || !noteToSubmit.selectedNote" label="Save"
+                                    :loading="isLoadingButton === 'submitNote'" :disabled="!noteToSubmit.value || !noteToSubmit.selectedNote" :label="ctrans('Save')"
                                     full />
                             </div>
                             <div v-if="isLoadingButton === 'submitNote'"
@@ -1931,7 +1931,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             <FontAwesomeIcon icon="fal fa-envelope" class="text-gray-400" fixed-width
                                 aria-hidden="true" />
                         </dt>
-                        <a :href="`mailto:${box_stats?.customer.email}`" v-tooltip="'Click to send email'"
+                        <a :href="`mailto:${box_stats?.customer.email}`" v-tooltip="ctrans('Click to send email')"
                             class="text-sm text-gray-500 hover:text-gray-700 truncate">{{
                                 box_stats?.customer.email
                             }}</a>
@@ -1943,7 +1943,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                         <dt v-tooltip="ctrans('Customer phone')" class="flex-none">
                             <FontAwesomeIcon icon="fal fa-phone" class="text-gray-400" fixed-width aria-hidden="true" />
                         </dt>
-                        <a :href="`tel:${box_stats?.customer.phone}`" v-tooltip="'Click to make a phone call'"
+                        <a :href="`tel:${box_stats?.customer.phone}`" v-tooltip="ctrans('Click to make a phone call')"
                             class="text-sm text-gray-500 hover:text-gray-700">{{ box_stats?.customer.phone }}</a>
                         <CopyButton :text="box_stats?.customer.phone" />
                     </dl>
@@ -2016,7 +2016,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             <div v-if="collectionBy === 'thirdParty'" class="mt-3">
                                 <textarea v-model="textValue" @blur="updateCollectionNotes" rows="5" :readonly="isEditLocked"
                                     class="w-full border border-gray-300 rounded-md p-2"
-                                    placeholder="Type additional notes..."></textarea>
+                                    :placeholder="ctrans('Type additional notes...')"></textarea>
                             </div>
                         </div>
 
@@ -2512,7 +2512,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             <template v-if="!(['finalised', 'dispatched', 'cancelled'].includes(data?.data?.state || 'xxxxxxxxx')) && !is_shop_external && !isEditLocked">
                                 <div class="text-right text-purple-600 w-full mr-1">{{ ctrans('Global discount') }}</div>
                                 <button
-                                    class="ml-auto h-6 mr-2 text-purple-400 hover:text-purple-600" @click="openEditAllPercentageModal" aria-label="Edit Percentage"
+                                    class="ml-auto h-6 mr-2 text-purple-400 hover:text-purple-600" @click="openEditAllPercentageModal" :aria-label="ctrans('Edit Percentage')"
                                     v-tooltip="ctrans('Apply discount to all products')">
                                     <FontAwesomeIcon :icon="faMoneyCheckEditAlt"
                                         class="h-4" fixed-width />
@@ -2536,7 +2536,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                     </FontAwesomeLayers>
                                 </button>
                                 <button
-                                    class="ml-auto h-6 mr-2 text-red-500 hover:text-red-700" @click="restoreAllDiscount" aria-label="Edit Percentage"
+                                    class="ml-auto h-6 mr-2 text-red-500 hover:text-red-700" @click="restoreAllDiscount" :aria-label="ctrans('Edit Percentage')"
                                     v-tooltip="ctrans('Restore original discount to all products')">
                                     <FontAwesomeIcon :icon="falUndo"
                                         class="h-4" fixed-width />
@@ -3060,7 +3060,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
             </div>
 
             <div class="mt-6 mb-4 relative">
-                <Button @click="() => onSubmitPayment()" label="Submit" :disabled="!(!!paymentData.payment_method)"
+                <Button @click="() => onSubmitPayment()" :label="ctrans('Submit')" :disabled="!(!!paymentData.payment_method)"
                     :loading="isLoadingPayment" full />
                 <Transition name="spin-to-down">
                     <p v-if="errorPaymentMethod" class="absolute text-red-500 italic text-sm mt-1">*{{
@@ -3124,7 +3124,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
             </div>
 
             <div class="mt-6 mb-4 relative">
-                <Button @click="() => onSubmitPayment(true)" label="Submit" :disabled="!(!!paymentData.payment_method)"
+                <Button @click="() => onSubmitPayment(true)" :label="ctrans('Submit')" :disabled="!(!!paymentData.payment_method)"
                     :loading="isLoadingPayment" full />
                 <Transition name="spin-to-down">
                     <p v-if="errorPaymentMethod" class="absolute text-red-500 italic text-sm mt-1">
@@ -3344,11 +3344,11 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
             </div>
 
             <div class="absolute top-2 right-4">
-                <Button @click="() => isOpenModalAddCharges = true" type="dashed" size="xs" label="Add discretionary charges" icon="fal fa-plus" full />
+                <Button @click="() => isOpenModalAddCharges = true" type="dashed" size="xs" :label="ctrans('Add discretionary charges')" icon="fal fa-plus" full />
             </div>
 
             <div class="absolute top-2 left-4">
-                <Button @click="() => isOpenModalDiscretionaryCharge = false" type="negative" size="xs" label="Close" icon="far fa-arrow-left" full />
+                <Button @click="() => isOpenModalDiscretionaryCharge = false" type="negative" size="xs" :label="ctrans('Close')" icon="far fa-arrow-left" full />
             </div>
 
         </div>
@@ -3391,7 +3391,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
             </div>
 
             <div>
-                <Button @click="submitNewCharge" label="Add Charge" full :loading="isLoadingAddNewCharge"
+                <Button @click="submitNewCharge" :label="ctrans('Add Charge')" full :loading="isLoadingAddNewCharge"
                     v-tooltip="dataNewChargeToAdd.amount <= 0 ? 'Amount can not be 0 or less' : ''"
                     :disabled="dataNewChargeToAdd.amount <= 0"
                 />

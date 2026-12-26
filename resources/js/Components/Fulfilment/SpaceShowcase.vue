@@ -49,7 +49,7 @@ const layout = inject('layout', layoutStructure)
                     <div class="flex justify-between gap-x-4 py-3">
                         <dt class="text-gray-500">{{ ctrans("Exclude weekend") }}</dt>
                         <dd class="flex items-start gap-x-2">
-                            <div class="font-medium">{{ data.exclude_weekend ? 'Yes' : 'No' }}</div>
+                            <div class="font-medium">{{ data.exclude_weekend ? ctrans('Yes') : ctrans('No') }}</div>
                         </dd>
                     </div>
 

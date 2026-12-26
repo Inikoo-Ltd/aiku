@@ -135,7 +135,7 @@ const sentimentColor: Record<string, string> = {
                         <!-- Key points -->
                         <template v-if="item.ai_summary.key_points?.length">
                             <p class="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-                                Key Points
+                                {{ ctrans("Key Points") }}
                             </p>
                             <ul class="space-y-1">
                                 <li

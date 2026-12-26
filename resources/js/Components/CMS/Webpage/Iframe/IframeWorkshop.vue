@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { onMounted, onUnmounted, ref, computed, inject } from "vue";
 import { faPaperclip } from "@fal";
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -54,7 +55,7 @@ const bKeys = Blueprint?.blueprint?.map(b => b?.key?.join("-")) || [];
 			@click="() => sendMessageToParent('activeBlock', props.indexBlock)"
 		>
 			<font-awesome-icon :icon="['fal', 'paperclip']" class="mx-auto h-12 w-12 text-gray-400" fixed-width />
-			<span class="mt-2 block text-sm font-semibold text-gray-900">I Frame</span>
+			<span class="mt-2 block text-sm font-semibold text-gray-900">{{ ctrans("I Frame") }}</span>
 		</div>
 
 		<iframe

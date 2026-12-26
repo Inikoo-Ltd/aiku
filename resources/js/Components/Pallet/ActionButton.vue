@@ -97,7 +97,7 @@ const typePallet = [
 
                 <label for="message" class="text-xs">{{ ctrans("Message") }}:</label>
                 <div class="mt-1">
-                    <PureTextarea v-model.trim="form.message" name="message" placeholder="Add detail about the pallet's status" />
+                    <PureTextarea v-model.trim="form.message" name="message" :placeholder="ctrans('Add detail about the pallet\'s status')" />
                 </div>
 
                 <div v-if="errorMessage" class="text-red-500 text-xs italic">

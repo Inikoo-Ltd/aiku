@@ -102,7 +102,7 @@ watch(name, (val) => {
       <div class="rounded-lg">
         <transition name="fade">
           <div v-if="showExtra">
-            <EditorV2 v-model="modelValue.department.description_extra" placeholder="Extra Description"
+            <EditorV2 v-model="modelValue.department.description_extra" :placeholder="ctrans('Extra Description')"
               @update:model-value="(e) => saveDescription('description_extra', e)" :uploadImageRoute="{
                 name: webpageData?.images_upload_route?.name,
                 parameters: { modelHasWebBlocks: blockData?.id }

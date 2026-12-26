@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { ref } from 'vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { cloneDeep } from 'lodash-es'
@@ -128,7 +129,7 @@ const handleDisclosureToggle = (index) => {
                                 <div class="space-y-4">
                                     <!-- Icon Selection -->
                                     <div>
-                                        <span class="block text-xs font-semibold text-gray-500">Icon:</span>
+                                        <span class="block text-xs font-semibold text-gray-500">{{ ctrans("Icon") }}:</span>
                                         <Button type="dashed" @click="toggle" :full="true"
                                             class="w-full mt-1 text-center bg-white border border-gray-300 rounded-lg shadow-sm">
                                             <FontAwesomeIcon :icon="item.icon" fixed-width />
@@ -150,8 +151,8 @@ const handleDisclosureToggle = (index) => {
 
                                     <!-- Link Input -->
                                     <div>
-                                        <span class="block text-xs font-semibold text-gray-500 mb-2">Link:</span>
-                                        <PureInput v-model="item.link" placeholder="Link"/>
+                                        <span class="block text-xs font-semibold text-gray-500 mb-2">{{ ctrans("Link") }}:</span>
+                                        <PureInput v-model="item.link" :placeholder="ctrans('Link')"/>
                                     </div>
                                 </div>
                             </div>
@@ -161,7 +162,7 @@ const handleDisclosureToggle = (index) => {
 
             </template>
         </draggable>
-        <Button type="dashed" icon="fal fa-plus" label="Add Social Media" full size="s" class="mt-2" @click="toggleAdd" />
+        <Button type="dashed" icon="fal fa-plus" :label="ctrans('Add Social Media')" full size="s" class="mt-2" @click="toggleAdd" />
         <Popover ref="_addop">
             <div class="grid grid-cols-3 gap-6 p-1">
                 <div v-for="icon in icons" :key="icon.type" @click="() => AddItem(icon)"

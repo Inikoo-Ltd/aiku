@@ -79,7 +79,7 @@ const redirectToTarget = (engine: string) => {
             <Button
                 type="primary"
                 :style="'create'"
-                label="External Shop"
+                :label="ctrans('External Shop')"
                 @click="() => {
                     isCreateShopModal = true
                     engines = action?.options

@@ -89,7 +89,7 @@ onBeforeUnmount(() => {
 
 <template>
 
-    <Head title="Login" />
+    <Head :title="ctrans('Login')" />
     <div v-if="connectingAssistant" class="mb-6 rounded-md border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-4 py-3 text-sm">
         {{ ctrans('Log in to Aiku to connect :assistant. You will come straight back to finish.', { assistant: connectingAssistant }) }}
     </div>
@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
             <label for="password" class="block text-sm font-medium text-gray-700"> {{ ctrans('Password') }} </label>
             <div class="mt-1 flex flex-col rounded-md">
                 <LoginPassword class="max-md:min-h-[44px] max-md:!text-[16px]" @keydown.enter="submit" :showProcessing="false" id="password" name="password" :form=form fieldName='password' placeholder="********" />
-                <Link href="/resetpassword" class="w-fit text-xs max-md:text-[14px] max-md:py-3 mt-2 italic text-gray-600 hover:underline cursor-pointer">Forgot password?</Link>
+                <Link href="/resetpassword" class="w-fit text-xs max-md:text-[14px] max-md:py-3 mt-2 italic text-gray-600 hover:underline cursor-pointer">{{ ctrans("Forgot password?") }}</Link>
             </div>
         </div>
 
@@ -122,7 +122,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="space-y-2">
-            <Button full @click.prevent="submit" :loading="isLoading" :disabled="isLoading" label="Sign in" type="indigo"/>
+            <Button full @click.prevent="submit" :loading="isLoading" :disabled="isLoading" :label="ctrans('Sign in')" type="indigo"/>
             <Button v-if="isPasskeySupported" full @click.prevent="loginWithPasskey" :loading="isPasskeyLoading" :disabled="isPasskeyLoading" :label="ctrans('Sign in with passkey')" type="white-w-outline"/>
             <p v-if="passkeyError" class="text-sm text-red-500">{{ passkeyError }}</p>
         </div>

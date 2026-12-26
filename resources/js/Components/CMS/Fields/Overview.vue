@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, watch } from "vue";
 import { Disclosure, DisclosureButton, DisclosurePanel } from "@headlessui/vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
@@ -91,7 +92,7 @@ const onChangeProperty = (index, data) => {
             <Disclosure v-slot="{ open }">
                 <DisclosureButton
                     class="flex w-full mb-1 justify-between bg-gray-100 px-4 py-2 text-left text-sm font-medium text-gray-900 hover:bg-gray-200 focus:outline-none focus-visible:ring focus-visible:ring-gray-500/75">
-                    <span>{{ type == 'text' ? 'Text' : 'Image' }} {{ index + 1 }}</span>
+                    <span>{{ type == 'text' ? ctrans('Text') : ctrans('Image') }} {{ index + 1 }}</span>
                     <FontAwesomeIcon :icon="faTrash" class="text-red-500"
                         @click="(event) => deleteText(event, index)" fixed-width />
                 </DisclosureButton>

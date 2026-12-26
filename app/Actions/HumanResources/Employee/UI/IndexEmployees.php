@@ -262,7 +262,7 @@ class IndexEmployees extends OrgAction
                     'channel' => 'grp.personal.' . $request->user()->id,
                     'required_fields' => ['worker_number', 'alias', 'job_title', 'positions', 'starting_date', 'state'],
                     'template' => [
-                        'label' => 'Download template (.xlsx)',
+                        'label' => __('Download template (.xlsx)'),
                     ],
                     'route' => [
                         'upload' => [

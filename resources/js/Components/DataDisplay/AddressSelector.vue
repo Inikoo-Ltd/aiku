@@ -1,4 +1,5 @@
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import { ref } from 'vue'
 import Modal from '@/Components/Utils/Modal.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
@@ -83,7 +84,7 @@ const xxxx = [
 
 <template>
     <div @click="isModalAddress = true" class="underline cursor-pointer">
-        Select address
+        {{ ctrans("Select address") }}
     </div>
 
     <Modal :isOpen="isModalAddress" @onClose="() => (isModalAddress = false)">
@@ -91,7 +92,7 @@ const xxxx = [
         <template v-if="addressList.length">
             <div>
                 <div class="text-center font-semibold mb-4">
-                    Select address
+                    {{ ctrans("Select address") }}
                 </div>
 
                 <div class="grid grid-cols-2 gap-x-4">
@@ -119,7 +120,7 @@ const xxxx = [
                                 aria-hidden='true' />
                         </div>
                         <div class="mt-6 flex justify-center">
-                            <Button @click="() => onSubmitEditAddress()" label="Edit address"
+                            <Button @click="() => onSubmitEditAddress()" :label="ctrans('Edit address')"
                                 :loading="isSubmitAddressLoading" full />
                         </div>
                     </div>
@@ -128,7 +129,7 @@ const xxxx = [
         </template>
 
         <div v-else class="text-sm flex items-center justify-center h-3/4 font-medium text-center text-gray-400">
-            No address found
+            {{ ctrans("No address found") }}
         </div>
     </Modal>
 </template>

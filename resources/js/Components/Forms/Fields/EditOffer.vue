@@ -94,7 +94,7 @@ const offerType = props.fieldData.offer.type
                             @input="(e) => set(form, [fieldName, 'trigger_item_quantity'], e.value)"
                             inputId="trigger_item_quantity"
                             :min="1"
-                            placeholder="Enter a number"
+                            :placeholder="ctrans('Enter a number')"
                             :suffix="' ' + (get(form, [fieldName, 'trigger_item_quantity'], 1) > 1 ? ctrans('items') : ctrans('item'))"
                         />
                     </div>
@@ -112,7 +112,7 @@ const offerType = props.fieldData.offer.type
                             @input="(e) => set(form, [fieldName, 'trigger_min_amount'], e.value)"
                             inputId="trigger_min_amount"
                             :min="1"
-                            placeholder="Enter a number"
+                            :placeholder="ctrans('Enter a number')"
                             mode="currency"
                             :currency="props.fieldData?.currency_code || ''"
                             :max-fraction-digits="2"
@@ -132,7 +132,7 @@ const offerType = props.fieldData.offer.type
                             @input="(e) => set(form, [fieldName, 'trigger_order_number'], e.value)"
                             inputId="trigger_order_number"
                             :min="1"
-                            placeholder="Enter a number"
+                            :placeholder="ctrans('Enter a number')"
                             :suffix="' ' + (get(form, [fieldName, 'trigger_order_number'], 1) > 1 ? ctrans('orders') : ctrans('order'))"
                         />
                     </div>
@@ -158,7 +158,7 @@ const offerType = props.fieldData.offer.type
                             :min="0"
                             :max="100"
                             suffix="%"
-                            placeholder="Enter between 0-100"
+                            :placeholder="ctrans('Enter between 0-100')"
                         />
                     </div>
                 </div>

@@ -165,7 +165,7 @@ const isOpenModalAddShop = ref(false)
         <div>
           <PureMultiselect
             v-model="selectedOrganisation"
-            placeholder="Select one option"
+            :placeholder="ctrans('Select one option')"
             :options="organisationList"
             required
           />
