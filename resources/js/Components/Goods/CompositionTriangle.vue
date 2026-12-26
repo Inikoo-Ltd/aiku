@@ -3,7 +3,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref } from "vue"
+import { computed, onMounted, onBeforeUnmount, ref, useId } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 
 // The holy triangle from the whiteboard: TU on top, SKO and P below, an eye in the
@@ -68,7 +68,7 @@ const CENTER = { x: 150, y: 172 }
 
 // Eye follows the mouse anywhere on the page
 const svgEl = ref<SVGSVGElement>()
-const uid = Math.random().toString(36).slice(2, 8)
+const uid = useId()
 const eyeClipId = 'eye-clip-' + uid
 const irisGradientId = 'eye-iris-' + uid
 const scleraGradientId = 'eye-sclera-' + uid

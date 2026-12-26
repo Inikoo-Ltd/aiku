@@ -4,7 +4,7 @@ const localesDir = new URL("../src/i18n/locales/", import.meta.url)
 const english = JSON.parse(readFileSync(new URL("en.json", localesDir), "utf8"))
 const only = process.argv.slice(2)
 const placeholdersOf = (text) => [...String(text).matchAll(/:[a-zA-Z_]+/g)].map((match) => match[0]).sort().join(" ")
-const SAME_ALLOWED = /^(:[a-zA-Z_]+|[\s:·.,()%#+×→←↑↓-]|Verba|aiku|V·Ops|V·Desks?|V·Home|V·Teams|Verbs|GIF|PDF|OK|Ctrl|Alt|Shift|Enter|Esc|Tab|Cmd|\d)+$/u
+const SAME_ALLOWED = /^(:[a-zA-Z_]+(?![a-zA-Z_])|:(?![a-zA-Z_])|[\s·.,()%#+×→←↑↓-]|Verba|aiku|V·Ops|V·Desks?|V·Home|V·Teams|Verbs|GIF|PDF|OK|Ctrl|Alt|Shift|Enter|Esc|Tab|Cmd|\d)+$/u
 let failed = false
 
 for (const name of readdirSync(localesDir).sort()) {

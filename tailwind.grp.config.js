@@ -181,7 +181,7 @@ const ZONES = {
 };
 
 const isFaint = (modifier) => {
-    const amount = parseFloat(String(modifier ?? '').replace('[', ''));
+    const amount = parseFloat(String(modifier ?? '').replace(/^\[/, ''));
     return !Number.isNaN(amount) && (amount <= 1 ? amount * 100 : amount) < 50;
 };
 
