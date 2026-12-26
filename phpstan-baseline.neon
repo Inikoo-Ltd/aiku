@@ -9187,12 +9187,6 @@ parameters:
 			path: app/Models/Dropshipping/TiktokUser.php
 
 		-
-			message: '#^Class App\\Models\\HumanResources\\Overtime\\OvertimeRequestApprover not found\.$#'
-			identifier: class.notFound
-			count: 1
-			path: app/Models/HumanResources/OvertimeRequest.php
-
-		-
 			message: '#^Access to an undefined property App\\Providers\\AppServiceProvider\:\:\$preloadedAssets\.$#'
 			identifier: property.notFound
 			count: 1

@@ -34,7 +34,6 @@ const KNOWN_UNRESOLVED = [
     'App\Enums\Portfolio\Banner\BannerStateEnum',
     'App\Http\Resources\Portfolio\BannerResource',
     'App\Http\Resources\Web\AnnouncementStatusenum',
-    'App\Models\HumanResources\Overtime\OvertimeRequestApprover',
     'App\Models\Portfolio\Banner',
     'App\Models\Portfolio\PortfolioWebsite',
     'App\Models\Traits\GetPortfolioWebsitesOptions',
