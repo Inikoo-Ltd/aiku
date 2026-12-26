@@ -643,6 +643,24 @@ test('an email reply does not also send a chat notification, and carries the sho
             && collect($parts)->contains(fn ($part) => str_contains($part, "Answered by email\n\nKind regards,\nSig Agent") && !str_contains($part, '<img'))
             && collect($parts)->contains(fn ($part) => str_contains($part, '<img src="https://media.aiku.io/logo.png"'));
     });
+
+    \App\Actions\Chat\UpdateShopEmailFooters::make()->handle($this->shop->fresh(), ['footers' => [['language' => null, 'text' => 'Ancient Wisdom, Sheffield']]]);
+    $auraReply = SendChatMessage::make()->handle($emailSession->fresh(), [
+        'message_text'   => 'Answered by Aura',
+        'message_type'   => ChatMessageTypeEnum::TEXT->value,
+        'sender_type'    => ChatSenderTypeEnum::AGENT->value,
+        'sender_id'      => null,
+        'signed_by_aura' => true,
+    ]);
+    \App\Actions\Comms\Mailbox\SendChatMessageByGmail::run($auraReply->fresh());
+
+    \Illuminate\Support\Facades\Http::assertSent(function (\Illuminate\Http\Client\Request $request) {
+        $raw = base64_decode(strtr((string) ($request['raw'] ?? ''), '-_', '+/'));
+
+        return str_contains($raw, "Answered by Aura\n\nAncient Wisdom, Sheffield")
+            || str_contains((string) base64_decode(\Illuminate\Support\Str::after($raw, "base64\r\n\r\n")), "Answered by Aura\n\nAncient Wisdom, Sheffield");
+    });
+    \App\Actions\Chat\UpdateShopEmailFooters::make()->handle($this->shop->fresh(), ['footers' => []]);
 });
 
 test('formatting an agent picks reaches the customer as html beside the readable text', function () {

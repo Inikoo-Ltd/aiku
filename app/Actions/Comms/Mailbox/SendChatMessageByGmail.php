@@ -395,7 +395,7 @@ class SendChatMessageByGmail
 
         $signature = '';
 
-        if ($chatMessage->sender_type === ChatSenderTypeEnum::AGENT && $chatMessage->sender_id) {
+        if ($chatMessage->sender_type === ChatSenderTypeEnum::AGENT && ($chatMessage->sender_id || $chatMessage->isSignedByAura())) {
             $agent     = ChatAgent::find($chatMessage->sender_id);
             $signature = self::withShopFooter($agent?->signature ?: '', UpdateShopEmailFooters::footerFor($mailboxShop, self::emailLanguageCode($session)));
         }

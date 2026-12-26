@@ -151,7 +151,7 @@ class ShowOrgChatConversation extends OrgAction
         return $chatSession->messages->map(function ($msg) use ($agentNames) {
             $data = (new ChatMessageResource($msg))->resolve();
             $data['sender_name'] = match ($msg->sender_type) {
-                ChatSenderTypeEnum::AGENT => $agentNames[$msg->sender_id] ?? __('Agent'),
+                ChatSenderTypeEnum::AGENT => $agentNames[$msg->sender_id] ?? $msg->sender_name ?? __('Agent'),
                 default                   => null,
             };
             return $data;

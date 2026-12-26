@@ -4451,6 +4451,33 @@ describe('customer service tools', function () {
             ->and(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::make()->handle($change, $this->user))->toThrow(Illuminate\Validation\ValidationException::class);
     });
 
+    test('a reply as Aura is hers, holds the chat for nobody and closes it, and is refused when a colleague holds it', function () {
+        Illuminate\Support\Facades\Queue::fake();
+        $reply = ['action' => 'reply', 'as_aura' => true, 'message' => 'Your invoice is under Invoices.'];
+        $sent  = ['confirm' => true, 'request_text' => 'send it as Aura'];
+        $count = $this->chat->messages()->where('sender_type', 'agent')->count();
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, $reply)->assertOk()->assertSee('Aura')->assertSee('Nothing was changed');
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, [...$reply, ...$sent])->assertOk()->assertSee('change_log_id');
+
+        $message = $this->chat->messages()->where('sender_type', 'agent')->latest('id')->first();
+
+        expect($this->chat->messages()->where('sender_type', 'agent')->count())->toBe($count + 1)
+            ->and($message->sender_id)->toBeNull()
+            ->and($message->sender_name)->toBe('Aura')
+            ->and($this->chat->assignments()->count())->toBe(0)
+            ->and($this->chat->refresh()->status)->toBe(App\Enums\CRM\Livechat\ChatSessionStatusEnum::CLOSED);
+
+        $this->chat->update(['status' => App\Enums\CRM\Livechat\ChatSessionStatusEnum::WAITING, 'closed_at' => null, 'closed_by' => null]);
+        $colleague = App\Models\Chat\ChatAgent::where('user_id', '!=', $this->user->id)->first()
+            ?? App\Models\Chat\ChatAgent::create(['user_id' => App\Models\SysAdmin\User::where('id', '!=', $this->user->id)->value('id') ?? App\Models\SysAdmin\User::factory()->create(['group_id' => $this->user->group_id])->id]);
+        $this->chat->assignments()->create(['chat_agent_id' => $colleague->id, 'status' => 'active', 'assigned_by' => 'agent', 'assigned_at' => now()]);
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, [...$reply, ...$sent, 'message' => 'Another answer'])->assertHasErrors(['handling this chat']);
+
+        expect($this->chat->messages()->where('sender_type', 'agent')->count())->toBe($count + 1);
+    });
+
     test('waits for the customer, then closes the chat', function () {
         Illuminate\Support\Facades\Queue::fake();
         ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, ['action' => 'assign_to_me', 'confirm' => true, 'request_text' => 'take it'])->assertOk();
