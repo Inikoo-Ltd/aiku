@@ -1708,6 +1708,57 @@ test('closing a page with an old redirect repoints it and forgets the cached pat
     expect(Cache::has($pathKey))->toBeFalse();
 });
 
+test('a closed page with an empty live layout is published when it reopens', function (string $route, bool $hasOldTemplate) {
+    [, $product] = createProduct($this->shop);
+    $user        = createAdminGuest($this->organisation->group)->getUser();
+    $this->actingAs($user);
+    $this->website->refresh()->storefront->update(['state' => WebpageStateEnum::LIVE]);
+
+    $webpage  = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $template = \App\Actions\Web\Website\Layouts\FetchUsedProductWebBlock::run($webpage->website);
+
+    if ($hasOldTemplate) {
+        $oldTemplate = collect(\App\Enums\Web\WebBlockType\WebBlockTemplateEnum::PRODUCT->templateCodes())->first(fn (string $code) => $code !== $template);
+        $webpage->webBlocks()->whereHas('webBlockType', fn ($query) => $query->where('code', $template))->firstOrFail()
+            ->update(['web_block_type_id' => \App\Models\Web\WebBlockType::where('code', $oldTemplate)->firstOrFail()->id]);
+    } else {
+        $webpage->modelHasWebBlocks()->delete();
+    }
+    $webpage->update(['state' => WebpageStateEnum::CLOSED, 'published_layout' => ['web_blocks' => []]]);
+    $webpage->refresh();
+
+    match ($route) {
+        'reopen' => ReopenWebpage::run($webpage),
+        'update' => \App\Actions\Web\Webpage\UpdateWebpage::make()->action($webpage, ['state_data' => ['state' => WebpageStateEnum::LIVE->value]]),
+    };
+
+    $types = collect($webpage->refresh()->published_layout['web_blocks'])->pluck('type');
+
+    expect($webpage->state)->toBe(WebpageStateEnum::LIVE)
+        ->and($types->first())->toBe($template)
+        ->and($types->filter(fn (string $type) => str_starts_with($type, 'product-')))->toHaveCount(1)
+        ->and($webpage->is_dirty)->toBeFalse()
+        ->and(\App\Models\Tasks\StaffTask::where('data->kind', \App\Actions\Web\Webpage\AskWebEditorsToReviewWebpage::TASK_KIND)->where('data->shop_id', $webpage->shop_id)->exists())->toBeFalse();
+})->with(['reopen', 'update'])->with(['no blocks' => false, 'old template' => true]);
+
+test('reopening a page that has live content leaves its unpublished changes unpublished', function () {
+    [, $product] = createProduct($this->shop);
+    $webpage     = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    PublishWebpage::make()->action($webpage, ['comment' => 'live']);
+    $webpage->refresh()->modelHasWebBlocks()->orderByDesc('position')->first()->delete();
+    \App\Actions\Web\Webpage\UpdateWebpageContent::run($webpage->refresh());
+    $webpage->update(['state' => WebpageStateEnum::CLOSED]);
+    $liveSnapshotId = $webpage->refresh()->live_snapshot_id;
+    $liveLayout     = $webpage->published_layout;
+
+    ReopenWebpage::run($webpage);
+
+    expect($webpage->refresh()->state)->toBe(WebpageStateEnum::LIVE)
+        ->and($webpage->live_snapshot_id)->toBe($liveSnapshotId)
+        ->and($webpage->published_layout)->toEqual($liveLayout)
+        ->and($webpage->is_dirty)->toBeTrue();
+});
+
 test('a collection only under departments gets its canonical url under the department it was attached to first', function () {
     [, $product]     = createProduct($this->shop);
     $firstDepartment = $product->department;

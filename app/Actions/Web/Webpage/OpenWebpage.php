@@ -25,6 +25,8 @@ class OpenWebpage extends OrgAction
 
     public function handle(Webpage $webpage): Webpage
     {
+        PublishBlankWebpage::run($webpage);
+
         $webpage->redirectedTo->delete();
 
         $webpage->update([
