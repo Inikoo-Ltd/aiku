@@ -17,6 +17,30 @@ html.dark {
     --vx-heat-3: color-mix(in srgb, var(--vx-head-accent, #969ca7) 75%, #3b3f47) !important;
     --vx-heat-4: var(--vx-head-accent, #c9cdd4) !important;
     --vx-own-bubble: color-mix(in srgb, var(--vx-head-accent, var(--app-accent)) 24%, #1b1d21) !important;
+    /* The right rail and the chat windows: grey like the left menu, whatever the chat theme; only its accent stays. */
+    --chat-bg: #202328 !important;
+    --chat-bg-alt: #1b1d21 !important;
+    --chat-line: #2f3238 !important;
+    --chat-muted: #969ca7 !important;
+    --chat-label: #8d939e !important;
+    --chat-text: #e9ebee !important;
+    --chat-accent: color-mix(in srgb, var(--vx-sidebar-active, #bd93f9) 70%, #ffffff) !important;
+    --chat-green: #4ade80 !important;
+    --chat-cyan: #56c2e6 !important;
+    --chat-red: #f25858 !important;
+    --chat-yellow: #f5c451 !important;
+    --chat-lime: #bef264 !important;
+    --chat-teal: #5eead4 !important;
+    --chat-purple: #d8b4fe !important;
+    --chat-rose: #fda4af !important;
+    /* Verba's side bar and the headings in its colour, likewise; the selected row keeps the theme's colour. */
+    --vx-sidebar: #202328 !important;
+    --vx-sidebar-hover: #2a2d33 !important;
+    --vx-sidebar-chip: #2f3238 !important;
+    --vx-sidebar-chip-strong: #3a3e46 !important;
+    --vx-sidebar-text: #b3b8c1 !important;
+    --vx-sidebar-strong: #e9ebee !important;
+    --vx-sidebar-border: #2f3238 !important;
 }
 
 html.dark .verba-own-bubble {

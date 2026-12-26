@@ -102,7 +102,7 @@ const idleClass = "text-[var(--vx-sidebar-text,rgba(255,255,255,0.7))]"
                 :class="isActive(item.roots) ? 'bg-gray-100 font-bold' : 'hover:bg-gray-50'"
                 :aria-current="isActive(item.roots) ? 'page' : undefined"
                 @click="isVerbaPhoneSearchOpen = false; isMoreOpen = false">
-                <FontAwesomeIcon :icon="item.icon" class="text-lg text-[var(--vx-sidebar,#3f0e40)]" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon :icon="item.icon" class="text-lg text-[var(--vx-sidebar,#3f0e40)] night:text-gray-600" fixed-width aria-hidden="true" />
                 <span class="flex-1">{{ item.label }}</span>
                 <span
                     v-if="item.unread"
@@ -110,7 +110,7 @@ const idleClass = "text-[var(--vx-sidebar-text,rgba(255,255,255,0.7))]"
                     :aria-label="ctrans(':count unread', { count: String(item.unread) })">{{ item.unread > 99 ? "99+" : item.unread }}</span>
             </Link>
             <button type="button" role="menuitem" class="flex min-h-[52px] items-center gap-x-3 rounded-xl px-3 text-left text-base sm:hidden" :class="isSearching ? 'bg-gray-100 font-bold' : 'hover:bg-gray-50'" @click="openSearch">
-                <FontAwesomeIcon icon="fal fa-search" class="text-lg text-[var(--vx-sidebar,#3f0e40)]" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon icon="fal fa-search" class="text-lg text-[var(--vx-sidebar,#3f0e40)] night:text-gray-600" fixed-width aria-hidden="true" />
                 <span class="flex-1">{{ ctrans("Search V·Desks") }}</span>
             </button>
         </div>
