@@ -1301,8 +1301,7 @@ test('the files of a website or email conversation come back newest first, witho
 });
 
 test('moving a conversation to another shop is refused for a shop the user cannot act on chat on', function () {
-    $otherShop = \App\Models\Catalogue\Shop::where('organisation_id', $this->organisation->id)->where('id', '!=', $this->shop->id)->where('type', \App\Enums\Catalogue\Shop\ShopTypeEnum::B2B)->first()
-        ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, array_merge(\App\Models\Catalogue\Shop::factory()->definition(), ['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::B2B]));
+    [, , $otherShop] = createOwnShop('move-chat-other-shop');
     $originalState = $otherShop->state;
     $otherShop->update(['state' => \App\Enums\Catalogue\Shop\ShopStateEnum::OPEN]);
 
