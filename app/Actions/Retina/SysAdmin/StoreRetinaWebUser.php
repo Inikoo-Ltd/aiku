@@ -78,7 +78,7 @@ class StoreRetinaWebUser extends RetinaAction
     public function afterValidator(Validator $validator, ActionRequest $request): void
     {
         if ($this->customer->webUsers->count() > 20) {
-            $validator->errors()->add('username', 'Maximum number of web users reached');
+            $validator->errors()->add('username', __('Maximum number of web users reached'));
         }
     }
 

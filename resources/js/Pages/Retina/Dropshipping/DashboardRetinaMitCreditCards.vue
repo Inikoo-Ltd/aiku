@@ -39,6 +39,7 @@ const props = defineProps<{
         }[]
   }
   delete_route: routeType
+  table_labels: { card_type: string; expires_at: string; last_four_digits: string; added_at: string }
   head_title?: string
   head_subtitle?: string
 }>();
@@ -75,10 +76,10 @@ const page = usePage<PagePropsWithFlash>();
           <table class="min-w-full divide-y divide-gray-300">
             <thead>
             <tr>
-              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Card type</th>
-              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Expired</th>
-              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Last 4 digits</th>
-              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">Added date</th>
+              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">{{ table_labels.card_type }}</th>
+              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">{{ table_labels.expires_at }}</th>
+              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">{{ table_labels.last_four_digits }}</th>
+              <th scope="col" class="px-3 py-3.5 text-left text-sm font-semibold ">{{ table_labels.added_at }}</th>
               <th scope="col" class="relative py-3.5 pl-3 pr-4 sm:pr-0">
                 
               </th>

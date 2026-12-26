@@ -140,6 +140,21 @@ class ShowRetinaPallet extends RetinaAction
                     'current'    => $this->tab,
                     'navigation' => $navigation,
                 ],
+                'showcase_labels' => [
+                    'note' => __('Note'),
+                    'reference' => __('Reference'),
+                    'customer' => __('Customer'),
+                    'location' => __('Location'),
+                    'items' => __('Items'),
+                    'notes' => __('Notes'),
+                    'info' => __('Info'),
+                    'state' => __('State'),
+                    'status' => __('Status'),
+                    'barcode' => __('Barcode'),
+                    'customer_reference' => __('Customer Reference'),
+                    'state_value' => $pallet->state->labels()[$pallet->state->value],
+                    'status_value' => $pallet->status->labels()[$pallet->status->value],
+                ],
                 PalletTabsEnum::SHOWCASE->value => $this->tab == PalletTabsEnum::SHOWCASE->value ?
                     fn () => $this->jsonResponse($pallet) : Inertia::optional(fn () => $this->jsonResponse($pallet)),
 

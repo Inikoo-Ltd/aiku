@@ -188,7 +188,7 @@ const activeRatings = computed(() => {
 		grouped.set(dimension, {
 			dimension,
 			field,
-			label: item.label?.trim() || `Rating ${dimension.toUpperCase()}`,
+			label: item.label?.trim() || ctrans("Rating :name", { name: dimension.toUpperCase() }),
 			required: item.is_required ?? false,
 		})
 	})

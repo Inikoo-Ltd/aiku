@@ -5,6 +5,7 @@
     -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import TableCustomerClients from "@/Components/Tables/Grp/Org/CRM/TableCustomerClients.vue"
@@ -54,7 +55,7 @@ const component = computed(() => {
 				<Button
 					v-if="upload_spreadsheet"
 					@click="() => (isModalUploadOpen = true)"
-					:label="'Upload File'"
+					:label="ctrans('Upload file')"
 					xstyle="'upload'"
 					type="tertiary"
 					icon="fas fa-upload"
@@ -77,8 +78,8 @@ const component = computed(() => {
 		v-model="isModalUploadOpen"
 		scope="Supplier Product"
 		:title="{
-			label: 'Import your clients',
-			information: 'The list of column file: contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code',
+			label: ctrans('Import your clients'),
+			information: ctrans('The file needs these columns: :columns', { columns: 'contact_name, company_name, email, phone, address_line_1, address_line_2, postal_code, locality, country_code' }),
 		}"
         progressDescription="Adding Products to Supplier"        
         :upload_spreadsheet="upload_spreadsheet" />

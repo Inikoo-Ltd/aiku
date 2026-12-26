@@ -271,7 +271,7 @@ const compTableFilterForSale = computed(() => {
 			<Button
 				@click="onClickFilterOutOfStock('discontinued')"
 				v-tooltip="ctrans('Filter the product that discontinued')"
-				label="Discontinued"
+				:label="ctrans('Discontinued')"
 				size="xs"
 				class="whitespace-nowrap"
 				:key="compTableFilterStatus"
@@ -282,7 +282,7 @@ const compTableFilterForSale = computed(() => {
 			<Button
 				@click="onClickFilterOutOfStock('out-of-stock')"
 				v-tooltip="ctrans('Filter the product that out of stock')"
-				label="Out of stock"
+				:label="ctrans('Out of stock')"
 				size="xs"
 				class="whitespace-nowrap"
 				:key="compTableFilterStatus"
@@ -354,18 +354,18 @@ const compTableFilterForSale = computed(() => {
 							platform: props.platform_data.name,
 						})
 					"
-					label="Create new"
+					:label="ctrans('Create new')"
 					icon="fal fa-plus"
 					type="tertiary"
 					size="xxs" />
-				<span class="px-2 text-gray-500">or</span>
+				<span class="px-2 text-gray-500">{{ ctrans("or") }}</span>
 				<Button
 					v-tooltip="
 						ctrans('Will sync the product and prioritize our product', {
 							platform: props.platform_data.name,
 						})
 					"
-					label="Use Existing"
+					:label="ctrans('Use Existing')"
 					icon="fal fa-sync-alt"
 					:disabled="data?.product_availability?.options === 'use_existing'"
 					:type="

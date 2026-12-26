@@ -48,7 +48,7 @@ trait WithPlaceOrderByPaymentMethod
         if (!$hasProducts) {
             return [
                 'success' => false,
-                'reason'  => 'Order has not items',
+                'reason'  => 'Order has no items',
                 'order'   => null,
             ];
         }

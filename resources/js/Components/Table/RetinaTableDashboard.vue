@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { Link } from "@inertiajs/vue3"
@@ -40,7 +41,7 @@ const printLabelByType = (label?: string, data: {}) => {
 		<div>
 			<template v-if="filteredData.length">
 				<div class="font-bold">
-					Unpaid invoices ({{ filteredData.length }})
+					{{ ctrans("Unpaid invoices") }} ({{ filteredData.length }})
 				</div>
 				<div class="grid grid-cols-12 gap-1.5">
 					<div
@@ -68,7 +69,7 @@ const printLabelByType = (label?: string, data: {}) => {
 				</div>
 			</template>
 			<template v-else>
-				<div class="text-center text-gray-500 py-4">All invoice already paid</div>
+				<div class="text-center text-gray-500 py-4">{{ ctrans("All invoices are paid") }}</div>
 			</template>
 		</div>
 	</div>

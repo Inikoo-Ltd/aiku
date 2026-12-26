@@ -242,7 +242,7 @@ const debounceUpdateName = debounce((description: string) => {
     <Modal :isOpen="isModalDescription" @onClose="isModalDescription = false" closeButton :isClosableInBackground="false" width="w-full max-w-3xl max-h-[85vh]">
         <div>
             <div class=" text-lg text-center mb-4">
-                Edit Description for <span class="font-semibold">{{ selectedDataToEditDescription.code }}</span>
+                {{ ctrans("Edit description of :name", { name: selectedDataToEditDescription.code }) }}
             </div>
 
             <div class="relative">
@@ -272,7 +272,7 @@ const debounceUpdateName = debounce((description: string) => {
                 <Button
                     @click="() => isModalDescription = false"
                     type="tertiary"
-                    label="Done"
+                    :label="ctrans('Done')"
                     full
                 />
             </div>
@@ -283,7 +283,7 @@ const debounceUpdateName = debounce((description: string) => {
     <Modal :isOpen="isModalName" @onClose="isModalName = false" closeButton :isClosableInBackground="false" width="w-full max-w-3xl max-h-[85vh]">
         <div>
             <div class=" text-lg text-center mb-4">
-                Edit Name for <span class="font-semibold">{{ selectedDataToEditName.code }}</span>
+                {{ ctrans("Edit name of :name", { name: selectedDataToEditName.code }) }}
             </div>            
 
             <div class="relative">
@@ -299,7 +299,7 @@ const debounceUpdateName = debounce((description: string) => {
                 <Button
                     @click="() => isModalName = false"
                     type="tertiary"
-                    label="Done"
+                    :label="ctrans('Done')"
                     full
                 />
             </div>

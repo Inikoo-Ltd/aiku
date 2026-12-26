@@ -113,7 +113,7 @@ class EditRetinaWebUser extends RetinaAction
                                 'delete' => [
                                     'type'  => 'action',
                                     'action' => [
-                                        'label' => 'delete',
+                                        'label' => __('Delete'),
                                         'type' => 'delete',
                                         'route' => [
                                             'name' => 'retina.models.web-users.delete',

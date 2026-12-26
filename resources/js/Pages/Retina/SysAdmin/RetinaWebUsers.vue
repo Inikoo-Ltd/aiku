@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, Link } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeadingPublic.vue'
 import { capitalize } from "@/Composables/capitalize"
@@ -72,7 +73,7 @@ function webUserRoute(webUser: {}) {
             <div class="flex space-x-2 text-lg text-gray-700">
                 <AddressLocation v-if="webUser?.last_location != null && !webUser.server" :data="webUser.last_location" />
                 <FontAwesomeIcon v-else-if="webUser?.last_location != null" :icon="['fas', 'server']" v-tooltip="'server'" fixed-width aria-hidden="true"/>
-                <FontAwesomeIcon v-else :icon="['far', 'fa-question-circle']" v-tooltip="'Unknown location'" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon v-else :icon="['far', 'fa-question-circle']" v-tooltip="ctrans('Unknown location')" fixed-width aria-hidden="true" />
             </div>
         </template>
 
@@ -80,7 +81,7 @@ function webUserRoute(webUser: {}) {
             <div class="flex space-x-2 text-lg text-gray-700">
                 <Icon v-if="webUser.last_device?.[0]" :data="webUser.last_device[0]"></Icon>
                 <Icon v-if="webUser.last_device?.[1]" :data="webUser.last_device[1]"></Icon>
-                <FontAwesomeIcon v-else :icon="['far', 'fa-question-circle']" v-tooltip="'Unknown device & os'" fixed-width aria-hidden="true" />
+                <FontAwesomeIcon v-else :icon="['far', 'fa-question-circle']" v-tooltip="ctrans('Unknown device and operating system')" fixed-width aria-hidden="true" />
             </div>
         </template>
 

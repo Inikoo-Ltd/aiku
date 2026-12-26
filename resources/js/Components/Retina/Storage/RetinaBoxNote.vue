@@ -34,8 +34,8 @@ const onSubmitNote = async () => {
         props.noteData.note = noteModalValue.value
     } catch (error) {
         notify({
-			title: "Failed",
-			text: "Failed to update the note, try again.",
+			title: ctrans("Failed"),
+			text: ctrans("Failed to update the note, try again."),
 			type: "error",
 		})
     }
@@ -92,14 +92,14 @@ const onSubmitNote = async () => {
             <div class="text-xl font-semibold mb-2">{{ noteData.label }}</div>
 			<div class="relative">
                 <div v-if="noteModalValue" @click="() => noteModalValue = ''" class="absolute top-1 right-1 text-red-400 hover:text-red-600 text-xxs cursor-pointer">
-                    Clear
+                    {{ ctrans("Clear") }}
                 </div>
                 <PureTextarea v-model="noteModalValue" counter rows="6" @keydown.ctrl.enter="() => onSubmitNote()" maxLength="5000" />
             </div>
 
             <div class="flex justify-end gap-x-2 mt-3">
                 <Button label="cancel" @click="() => (isModalOpen = false, noteModalValue = noteData.note)" :style="'tertiary'" />
-                <Button label="Save" @click="() => onSubmitNote()" :loading="isSubmitNoteLoading" :disabled="noteModalValue == noteData.note" />
+                <Button :label="ctrans('Save')" @click="() => onSubmitNote()" :loading="isSubmitNoteLoading" :disabled="noteModalValue == noteData.note" />
             </div>
 		</div>
 	</Modal>

@@ -71,7 +71,7 @@ class ShowRetinaStoredItem extends RetinaAction
                             'icon'  => ['fal', 'fa-narwhal'],
                             'title' => __('Stored Item')
                         ],
-                    'model'  => 'Stored Item',
+                    'model'  => __('Stored Item'),
                     'title'  => $storedItem->slug,
                 ],
                 'tabs'        => [

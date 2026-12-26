@@ -36,7 +36,7 @@ const handleToggleLeftBar = () => {
         id="leftSidebar"
     >
         <!-- Reference -->
-        <div class="hidden md:block absolute bottom-full left-3" :class="layout.leftSidebar.show ? '' : 'px-2' " v-tooltip="layout.leftSidebar.show ? '' : `Reference: #${layout?.iris_variables?.reference}`">
+        <div class="hidden md:block absolute bottom-full left-3" :class="layout.leftSidebar.show ? '' : 'px-2' " v-tooltip="layout.leftSidebar.show ? '' : ctrans('Reference: #:reference', { reference: layout?.iris_variables?.reference })">
             <div v-if="layout.leftSidebar.show" class="text-xxs text-gray-500 -mb-1 italic">
                 {{ ctrans("Customer reference:") }}
             </div>
@@ -78,7 +78,7 @@ const handleToggleLeftBar = () => {
 
             <div @click="handleToggleLeftBar"
                 class="hidden absolute z-10 right-1/2 bottom-0 xtop-2/4 translate-y-1/2 translate-x-1/2 w-6 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
-                :title="layout.leftSidebar.show ? 'Collapse the bar' : 'Expand the bar'"
+                :title="layout.leftSidebar.show ? ctrans('Collapse the bar') : ctrans('Expand the bar')"
                 :style="{
                     'background-color':  `color-mix(in srgb, ${layout.app.theme[0]} 85%, black)`,
                     'color': layout.app.theme[1]

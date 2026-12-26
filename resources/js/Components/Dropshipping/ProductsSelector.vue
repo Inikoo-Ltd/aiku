@@ -247,7 +247,7 @@ watch(() => props.idxSubmitSuccess, (newVal, oldVal) => {
                                                             'text-red-500': !item.available_quantity || item.available_quantity === 0
                                                         }">
                                                         <span class="font-medium">{{ ctrans("Stock") }}:</span> {{
-                                                        item.available_quantity || 'Empty' }}
+                                                        item.available_quantity || ctrans('Empty') }}
                                                     </div>
 
                                                 </div>

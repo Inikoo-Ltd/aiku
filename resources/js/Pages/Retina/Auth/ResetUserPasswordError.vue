@@ -25,7 +25,7 @@ defineProps({
 
 <template>
 
-  <Head title="Reset Password" />
+  <Head :title="ctrans('Reset Password')" />
 
   <Link :href="route('retina.reset-password.edit')" class="absolute left-4 top-4 text-sm text-gray-600 hover:underline">
     <FontAwesomeIcon icon='fal fa-arrow-left' class='' fixed-width aria-hidden='true' />

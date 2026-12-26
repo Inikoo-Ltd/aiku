@@ -31,6 +31,7 @@ const props = defineProps<{
     movements?: {}
     history?: {}
     showcase?: {}
+    showcase_labels: Record<string, string>
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -52,6 +53,6 @@ const component = computed(() => {
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead"></PageHeading>
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate" />
-    <component :is="component" :data="props[currentTab]" :tab="currentTab"></component>
+    <component :is="component" :data="props[currentTab]" :tab="currentTab" :labels="showcase_labels"></component>
 </template>
   

@@ -160,7 +160,7 @@ const selectedManualChannelSlug = ref(props.data?.shortcut?.order?.manual_data?.
                                 <!-- Information: Tax Number -->
                                 <div v-if="data?.customer.tax_number && data.customer.tax_number.number" class="flex items-start w-full flex-none gap-x-1.5">
                                     <dt v-tooltip="ctrans('Tax Number')" class="flex-none xpt-1">
-                                        <span class="sr-only">Tax Number</span>
+                                        <span class="sr-only">{{ ctrans("Tax Number") }}</span>
                                         <FontAwesomeIcon icon="fas fa-receipt" class="text-gray-600" fixed-width aria-hidden="true" />
                                     </dt>
 
@@ -206,7 +206,7 @@ const selectedManualChannelSlug = ref(props.data?.shortcut?.order?.manual_data?.
                                                 {{ channel.name }}
                                             </p>
                                             <p v-if="channel.baskets_count" class="xmt-1 truncate text-xs/5 text-gray-500">
-                                                {{ channel.baskets_count ?? 0 }} in Baskets
+                                                {{ channel.baskets_count ?? 0 }} {{ ctrans("in baskets") }}
                                             </p>
                                         </div>
                                         <ButtonWithLink
@@ -284,7 +284,7 @@ const selectedManualChannelSlug = ref(props.data?.shortcut?.order?.manual_data?.
                         :routeTarget="{
                             name: 'retina.dropshipping.customer_sales_channels.create'
                         }"
-                        label="Get started"
+                        :label="ctrans('Get Started')"
                         iconRight="far fa-arrow-right"
                     />
                 </div>
@@ -350,7 +350,7 @@ const selectedManualChannelSlug = ref(props.data?.shortcut?.order?.manual_data?.
 
                     <Button
                         @click="() => onSubmitCreateOrder()"
-                        label="Create Order"
+                        :label="ctrans('Create Order')"
                         full
                         :loading="isLoadingSubmit"
                         :disabled="!selectedCustomerClientId"
@@ -374,7 +374,7 @@ const selectedManualChannelSlug = ref(props.data?.shortcut?.order?.manual_data?.
                     })"
                 >
                     <Button
-                        label="Create new client"
+                        :label="ctrans('Create new client')"
                         full
                         type="tertiary"
                         xloading="isLoadingSubmit"

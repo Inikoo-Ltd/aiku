@@ -81,13 +81,13 @@ const isLoading = ref(false)
 const submit = () => {
     const fieldsOfSelectedCountry = get(props.countriesAddressData, [get(form, ['contact_address', 'country_id'], []), 'fields'], {});
 	if (props.requiresPhoneNumber && !form.phone) {
-		form.setError('phone', 'Phone number is required')
+		form.setError('phone', ctrans("Phone number is required"))
 		return
 	}
     let isAddressFieldFailedPass = false
     for (const [fieldName, fieldData] of Object.entries(fieldsOfSelectedCountry)) {
         if (fieldData.required && !get(form, ['contact_address', fieldName])) {
-            form.setError(fieldName, `${fieldName} is required`);
+            form.setError(fieldName, ctrans(":name is required", { name: fieldName }));
             isAddressFieldFailedPass = true;
         } else {
             form.clearErrors(fieldName);
@@ -130,8 +130,8 @@ const submit = () => {
 			}
 		})
 	} else {
-		form.setError("password", "password not match")
-		form.setError("password_confirmation", "Password does not match")
+		form.setError("password", ctrans("The passwords do not match"))
+		form.setError("password_confirmation", ctrans("The passwords do not match"))
 	}
 }
 
@@ -158,7 +158,7 @@ const isUserInputPassed = (dataToCheck: {}) => {
 		const inputValue = dataToCheck[key]
 		if (/<script>/i.test(inputValue)) {
 			isModalRemoveScript.value = true
-			form.errors[key] = "Script tags are not allowed."
+			form.errors[key] = ctrans("Script tags are not allowed.")
 			return true // Stop further checks if a script tag is found
 		}
 	}
@@ -168,7 +168,7 @@ const isUserInputPassed = (dataToCheck: {}) => {
 		const inputValue = dataToCheck[key]
 		if (/<[^>]+>/i.test(inputValue) && !/<script>/i.test(inputValue)) {
 			isModalRemoveHtml.value = true
-			form.errors[key] = "HTML tags are not allowed."
+			form.errors[key] = ctrans("HTML tags are not allowed.")
 			return true // Stop further checks if HTML tags are found
 		}
 	}

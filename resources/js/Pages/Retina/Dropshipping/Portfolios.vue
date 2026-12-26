@@ -92,6 +92,7 @@ const props = defineProps<{
 	pageHead: PageHeadingTypes
 	tabs: TSTabs
 	download_route: any
+	export_options: Record<"columns" | "product_states" | "product_availabilities", { key: string; label: string }[]>
 	is_closed: boolean
 	product_texts_language?: {
 		name: string
@@ -244,7 +245,7 @@ const onUploadToShopify = () => {
 				router.reload({ only: ["pageHead", "products"] })
 				notify({
 					title: ctrans("Success!"),
-					text: `Portfolios successfully uploaded to ${props.platform_data.name}`,
+					text: ctrans("Products uploaded to :name", { name: props.platform_data.name }),
 					type: "success",
 				})
 				props.step.current = 1
@@ -288,8 +289,8 @@ const onClickReconnect = async (customerSalesChannel: CustomerSalesChannel) => {
 		}
 	} catch (error: any) {
 		notify({
-			title: "Something went wrong",
-			text: error.message || "Please try again later.",
+			title: ctrans("Something went wrong"),
+			text: error.message || ctrans("Please try again later."),
 			type: "error",
 		})
 	}
@@ -706,8 +707,8 @@ const initSocketListener = () => {
 		isModalReadyDownloadImages.value = true
 
 		notify({
-			title: "Your download images is ready",
-			text: "Click download button to get your files.",
+			title: ctrans("Your images are ready for download."),
+			text: ctrans("Click the download button to get your files."),
 			type: "success",
 		})
 
@@ -861,8 +862,8 @@ const handleDownloadClick = async (type: string, event: Event) => {
 		const response = await axios.get(urlString, {})
 		if (response.status !== 200) {
 			notify({
-				title: "Something went wrong.",
-				text: "An error occurred.",
+				title: ctrans("Something went wrong."),
+				text: ctrans("An error occurred."),
 				type: "error",
 			})
 			return
@@ -875,8 +876,8 @@ const handleDownloadClick = async (type: string, event: Event) => {
 	} catch (error) {
 		console.error("Download failed:", error)
 		notify({
-			title: "Something went wrong.",
-			text: "An error occurred.",
+			title: ctrans("Something went wrong."),
+			text: ctrans("An error occurred."),
 			type: "error",
 		})
 	}
@@ -903,7 +904,7 @@ const setCountdown = (expiryDate: Date) => {
 			if (countdownInterval.value !== null) {
 				clearInterval(countdownInterval.value)
 			}
-			timeCountdown.value = "Expired"
+			timeCountdown.value = ctrans("Expired")
 		}
 	}, 1000)
 }
@@ -911,7 +912,7 @@ const setCountdown = (expiryDate: Date) => {
 // Update the time left
 const updateTimeLeft = () => {
 	if (!props.last_created_at_download_portfolio_customer_sales_channel) {
-		timeCountdown.value = "Download link is ready"
+		timeCountdown.value = ctrans("Download link is ready")
 		return
 	}
 
@@ -922,7 +923,7 @@ const updateTimeLeft = () => {
 	const now = new Date()
 
 	if (now > expiryDate) {
-		timeCountdown.value = "Expired"
+		timeCountdown.value = ctrans("Expired")
 		return
 	}
 
@@ -988,65 +989,10 @@ onBeforeUnmount(() => {
 	}
 })
 
-const productAvailibility = [
-	{
-		key: "exclude_not_for_sale",
-		label: ctrans("Exclude products that are not for sale"),
-	},
-	{
-		key: "exclude_out_of_stocks",
-		label: ctrans("Exclude products that are out of stock"),
-	},
-	{
-		key: "only_not_for_sale",
-		label: ctrans("Only products that are not for sale"),
-	},
-]
-
-// add the Extended Properties for Products
-const productStates = [
-	{
-		key: "active",
-		label: "Active",
-	},
-	{
-		key: "discontinuing",
-		label: "Discontinuing",
-	},
-	{
-		key: "discontinued",
-		label: "Discontinued",
-	},
-]
-
 const showExtendedPicker = ref(false)
 const isDownloadingExtendedProperties = ref(false)
-const extendedColumns = [
-	{ key: "product_code", label: "Product code" },
-	{ key: "product_user_reference", label: "Product user reference" },
-	{ key: "department_code", label: "Department code" },
-	{ key: "department_name", label: "Department name" },
-	{ key: "subdepartment_code", label: "Sub Department code" },
-	{ key: "subdepartment_name", label: "Sub Department name" },
-	{ key: "family_code", label: "Family code" },
-	{ key: "family_name", label: "Family name" },
-	{ key: "product_name", label: "Product name" },
-	{ key: "barcode", label: "Barcode (EAN/GTIN)" },
-	{ key: "materials_ingredients", label: "Materials/Ingredients" },
-	{ key: "unit_dimensions", label: "Unit dimensions" },
-	{ key: "unit_net_weight", label: "Unit net weight" },
-	{ key: "package_weight_shipping", label: "Package weight (shipping)" },
-	{ key: "country_of_origin", label: "Country of origin" },
-	{ key: "tariff_code", label: "Tariff code" },
-	{ key: "duty_rate", label: "Duty rate" },
-	{ key: "hts_us", label: "HTS US" },
-	{ key: "available_quantity", label: "Stock" },
-	{ key: "status", label: "Status" },
-	{ key: "for_sale", label: "For sale" },
-	{ key: "data_updated", label: "Data updated" },
-]
 
-const selectedExtendedColumns = ref<string[]>(extendedColumns.map((c) => c.key))
+const selectedExtendedColumns = ref<string[]>(props.export_options.columns.map((c) => c.key))
 
 const selectedProductStates = ref<string[]>(["active"])
 const selectedProductAvailibility = ref<string[]>([])
@@ -1055,17 +1001,17 @@ const csvDownloadUrl = computed(
 	() => downloadUrl("csv", { include_bundles: includeBundles.value ? 1 : 0 }) as string
 )
 const excludedColumns = computed(() => {
-	return extendedColumns.filter((col) => !selectedExtendedColumns.value.includes(col.key))
+	return props.export_options.columns.filter((col) => !selectedExtendedColumns.value.includes(col.key))
 })
 const allSelected = computed(() => {
-	return selectedExtendedColumns.value.length === extendedColumns.length
+	return selectedExtendedColumns.value.length === props.export_options.columns.length
 })
 
 function toggleSelectAll() {
 	if (allSelected.value) {
 		selectedExtendedColumns.value = []
 	} else {
-		selectedExtendedColumns.value = extendedColumns.map((c) => c.key)
+		selectedExtendedColumns.value = props.export_options.columns.map((c) => c.key)
 	}
 }
 
@@ -1240,7 +1186,7 @@ const layout = inject("layout", layoutStructure)
 								</div>
 								<div class="space-y-2">
 									<label
-										v-for="col in extendedColumns"
+										v-for="col in export_options.columns"
 										:key="col.key"
 										class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
 										<input
@@ -1254,7 +1200,7 @@ const layout = inject("layout", layoutStructure)
 													col.key
 												),
 											}">
-											{{ ctrans(col.label) }}
+											{{ col.label }}
 										</span>
 									</label>
 								</div>
@@ -1266,7 +1212,7 @@ const layout = inject("layout", layoutStructure)
 								</div>
 								<div class="space-y-2">
 									<label
-										v-for="state in productStates"
+										v-for="state in export_options.product_states"
 										:key="state.key"
 										class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
 										<input
@@ -1274,7 +1220,7 @@ const layout = inject("layout", layoutStructure)
 											:value="state.key"
 											v-model="selectedProductStates"
 											class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
-										<span>{{ ctrans(state.label) }}</span>
+										<span>{{ state.label }}</span>
 									</label>
 								</div>
 							</div>
@@ -1285,7 +1231,7 @@ const layout = inject("layout", layoutStructure)
 								</div>
 								<div class="space-y-2">
 									<label
-										v-for="availibility in productAvailibility"
+										v-for="availibility in export_options.product_availabilities"
 										:key="availibility.key"
 										class="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
 										<input
@@ -1293,7 +1239,7 @@ const layout = inject("layout", layoutStructure)
 											:value="availibility.key"
 											v-model="selectedProductAvailibility"
 											class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
-										<span>{{ ctrans(availibility.label) }}</span>
+										<span>{{ availibility.label }}</span>
 									</label>
 								</div>
 							</div>
@@ -1382,7 +1328,7 @@ const layout = inject("layout", layoutStructure)
 					}
 				"
 				isWithError
-				:label="'Fetch Products'"
+				:label="ctrans('Fetch Products')"
 				icon="fas fa-sync-alt"
 				type="tertiary" />
 			<div class="rounded-md" v-if="channels?.data?.length">
@@ -1706,7 +1652,7 @@ const layout = inject("layout", layoutStructure)
 							customer_sales_channel.type !== 'ebay' &&
 							!customer_sales_channel.ban_stock_update_until
 						"
-						label="Upload all as new product"
+						:label="ctrans('Upload all as new products')"
 						size="xs"
 						:routeTarget="{
 							name: props.routes.batch_all.name,
@@ -2079,12 +2025,11 @@ const layout = inject("layout", layoutStructure)
 
 					<div class="mt-3 text-center sm:mt-5">
 						<div as="h3" class="font-semibold text-2xl">
-							Your download images request is being processed.
+							{{ ctrans("Your images are being prepared for download.") }}
 						</div>
 
 						<div xv-if="selectedModal?.description" class="mt-2 text-sm opacity-75">
-							This may take around 10 seconds. You'll receive a notification once it's
-							ready.
+							{{ ctrans("This may take around 10 seconds. You'll receive a notification once it's ready.") }}
 						</div>
 					</div>
 				</div>
@@ -2117,11 +2062,11 @@ const layout = inject("layout", layoutStructure)
 
 					<div class="mt-3 text-center sm:mt-5">
 						<div as="h3" class="font-semibold text-2xl">
-							Your images are ready for download.
+							{{ ctrans("Your images are ready for download.") }}
 						</div>
 
 						<div xv-if="selectedModal?.description" class="mt-2 text-sm opacity-75">
-							Click the button below to retrieve your files.
+							{{ ctrans("Click the button below to retrieve your files.") }}
 						</div>
 					</div>
 				</div>

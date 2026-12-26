@@ -50,11 +50,11 @@ const submit = async () => {
 
 <template>
 	<div class="p-4 space-y-3">
-		<div class="text-sm text-gray-700 font-medium">Please fill your details to start chat</div>
+		<div class="text-sm text-gray-700 font-medium">{{ ctrans("Please fill in your details to start the chat") }}</div>
 		<div class="space-y-3">
 			<div>
 				<label class="text-xs font-medium text-gray-700">
-					Name <span class="text-red-500">*</span>
+					{{ ctrans("Name") }} <span class="text-red-500">*</span>
 				</label>
 				<input
 					v-model="name"
@@ -65,7 +65,7 @@ const submit = async () => {
 
 			<div>
 				<label class="text-xs font-medium text-gray-700">
-					Email <span class="text-red-500">*</span>
+					{{ ctrans("Email") }} <span class="text-red-500">*</span>
 				</label>
 				<input
 					v-model="email"
@@ -76,7 +76,7 @@ const submit = async () => {
 
 			<div>
 				<label class="text-xs font-medium text-gray-500">
-					Phone <span class="text-gray-400">(optional)</span>
+					{{ ctrans("Phone") }} <span class="text-gray-400">({{ ctrans("optional") }})</span>
 				</label>
 				<input
 					v-model="phone"

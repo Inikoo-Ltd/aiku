@@ -41,7 +41,7 @@ const handleToggleLeftBar = () => {
         >
             <div @click="handleToggleLeftBar"
                 class="hidden absolute z-10 right-1/2 bottom-0 xtop-2/4 translate-y-1/2 translate-x-1/2 w-6 aspect-square border border-gray-300 rounded-full md:flex md:justify-center md:items-center cursor-pointer"
-                :title="layout.leftSidebar.show ? 'Collapse the bar' : 'Expand the bar'"
+                :title="layout.leftSidebar.show ? ctrans('Collapse the bar') : ctrans('Expand the bar')"
                 :style="{
                     'background-color':  `color-mix(in srgb, ${layout.app.theme[0]} 85%, black)`,
                     'color': layout.app.theme[1]

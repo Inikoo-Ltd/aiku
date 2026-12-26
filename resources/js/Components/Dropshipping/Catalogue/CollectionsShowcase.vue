@@ -136,7 +136,7 @@ const attachToparent = async (key : string , data: { id: number }[]) => {
               class="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-md p-3 hover:shadow-sm transition">
               <div class="flex-1 min-w-0">
                 <h3 class="text-sm font-medium text-gray-800 truncate">{{ dept.code || dept.name }}</h3>
-                <p class="text-xs text-gray-500 line-clamp-2">{{ dept.name || 'No name' }}</p>
+                <p class="text-xs text-gray-500 line-clamp-2">{{ dept.name || ctrans('No name') }}</p>
               </div>
               <Button type="negative" size="xs" :icon="faUnlink" v-if="data?.can_edit" v-tooltip="ctrans('Unassign')"
                 :loading="unassignLoadingIds.includes(dept.id)" @click="UnassignCollectionFormWebpage(dept.id)"
@@ -163,7 +163,7 @@ const attachToparent = async (key : string , data: { id: number }[]) => {
               class="flex items-center gap-3 bg-gray-50 border border-gray-200 rounded-md p-3 hover:shadow-sm transition">
               <div class="flex-1 min-w-0">
                 <h3 class="text-sm font-medium text-gray-800 truncate">{{ dept.code || dept.name }}</h3>
-                <p class="text-xs text-gray-500 line-clamp-2">{{ dept.name || 'No Name' }}</p>
+                <p class="text-xs text-gray-500 line-clamp-2">{{ dept.name || ctrans('No name') }}</p>
               </div>
               <Button type="negative" size="xs" :icon="faUnlink" v-tooltip="ctrans('Unassign')"
                 :loading="unassignLoadingIds.includes(dept.id)" @click="UnassignCollectionFormWebpage(dept.id)"

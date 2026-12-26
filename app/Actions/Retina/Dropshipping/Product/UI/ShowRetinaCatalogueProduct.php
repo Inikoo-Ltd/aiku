@@ -82,7 +82,7 @@ class ShowRetinaCatalogueProduct extends RetinaAction
                         [
                             'routes' => [
                                 [
-                                    'label' => 'images',
+                                    'label' => __('Images'),
                                     'key'   => 'images',
                                     'icon' => ['fal', 'fa-images'],
                                     'inside_popover' => true,

@@ -619,15 +619,15 @@ onMounted(() => {
              class="relative m-4 pr-10">
         <!-- Close Button -->
         <button @click="errorBluk = []" class="absolute top-0 right-2 text-red-400 hover:text-red-600 transition"
-                aria-label="Close">
+                :aria-label="ctrans('Close')">
             <FontAwesomeIcon :icon="faTimes" class="w-4 h-4" fixed-width/>
         </button>
 
         <!-- Message Content -->
-        <h3 class="font-semibold mb-2 text-red-700">Upload Error(s):</h3>
+        <h3 class="font-semibold mb-2 text-red-700">{{ ctrans("Upload errors") }}:</h3>
         <ul class="list-disc list-inside text-sm text-red-800">
             <li v-for="(item, index) in errorBluk" :key="index">
-                {{ `Error when uploading item with code: ${item}` }}
+                {{ ctrans("Error when uploading item with code: :code", { code: item }) }}
             </li>
         </ul>
     </Message>

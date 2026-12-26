@@ -348,7 +348,7 @@ const onSaveNameForNewStoredItem = async () => {
 			type="save"
 			:loading="props.form.processing"
 			:disabled="!(props.form.id || props.form.oldData?.id) || (newStoredItem ? !newStoredItemName : false)"
-			v-tooltip="(newStoredItem && !newStoredItemName ? 'Complete name to save' : '')"
+			v-tooltip="(newStoredItem && !newStoredItemName ? ctrans('Fill in the name to save') : '')"
 		/>
 	</div>
 

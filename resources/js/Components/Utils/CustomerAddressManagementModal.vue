@@ -241,7 +241,7 @@ const onDeleteAddress = (addressID: number) => {
                   <Button
                     v-else
                     @click="() => onSelectAddress(selectedAddress)"
-                    :label="isSelectAddressLoading == selectedAddress?.id ? '' : 'Select'"
+                    :label="isSelectAddressLoading == selectedAddress?.id ? '' : ctrans('Select')"
                     size="xxs"
                     type="tertiary"
                     :loading="isSelectAddressLoading == selectedAddress?.id"

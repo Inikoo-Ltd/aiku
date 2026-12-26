@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import AutoComplete from "primevue/autocomplete"
 import { computed, ref, watch } from "vue"
 
@@ -72,7 +73,7 @@ watch(
             dropdown
             :forceSelection="false"
             :disabled="fieldData?.readonly"
-            :placeholder="fieldData?.placeholder ?? 'Job Title'"
+            :placeholder="fieldData?.placeholder ?? ctrans('Job Title')"
             class="w-full"
             inputClass="w-full"
             @complete="complete"

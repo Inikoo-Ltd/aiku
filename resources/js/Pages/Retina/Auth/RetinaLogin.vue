@@ -236,7 +236,7 @@ const onCallbackGoogleLogin = async (e: GoogleLoginResponse) => {
 		<Modal :isOpen="isOpenModalRegistration" @close="isOpenModalRegistration = false" width="max-w-2xl w-full">
 			<div class="p-6">
 				<h2 class="text-lg mb-2 text-center">
-					Hello, <span class="font-semibold">{{ registerAccount?.name }}</span>!
+					{{ ctrans("Hello, :name!", { name: registerAccount?.name }) }}
 				</h2>
 
 				<div class="text-gray-600 mb-4 text-center">

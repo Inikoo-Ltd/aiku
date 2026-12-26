@@ -107,7 +107,7 @@ const locale = inject("locale", aikuLocaleStructure)
 
 <template>
 
-    <Head title="Checkout" />
+    <Head :title="ctrans('Checkout')" />
     <PageHeading
         :data="pageHead"
     />
@@ -208,13 +208,13 @@ const locale = inject("locale", aikuLocaleStructure)
                             :options="paymentMethods"
                             optionLabel="label"
                             optionValue="key"
-                            placeholder="Select a City"
+                            :placeholder="ctrans('Select a City')"
                             class="w-full"
                         />
                     </div>
 
                     <div class="hidden sm:block">
-                        <nav class="isolate flex divide-x divide-gray-200 rounded-b-lg shadow" aria-label="Tabs">
+                        <nav class="isolate flex divide-x divide-gray-200 rounded-b-lg shadow" :aria-label="ctrans('Tabs')">
                             <div
                                 v-for="(tab, tabIdx) in props.paymentMethods"
                                 @click="currentTab.index = tabIdx, currentTab.key = tab.key"

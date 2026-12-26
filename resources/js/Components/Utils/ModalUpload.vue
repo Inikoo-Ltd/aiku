@@ -471,7 +471,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                 <LoadingIcon v-if="isLoadingVisitHistory ? (isLoadingVisitHistory == history.id || isLoadingVisitHistory == history.action_id) : false" class="absolute top-3 right-2 z-10" />
                                 <div class="relative w-36 ring-1 ring-gray-300 rounded px-2 pt-2.5 pb-1 flex flex-col justify-start border-t-[3px] border-gray-500 "
                                     :class="!history.id ? 'bg-white' : 'bg-gray-100 hover:bg-gray-200 cursor-pointer'"
-                                    v-tooltip="!history.id ? 'Recently uploaded' : ''"
+                                    v-tooltip="!history.id ? ctrans('Recently uploaded') : ''"
                                 >
                                     <p class="text-lg leading-none text-gray-700 font-semibold">
                                         {{ history.number_rows ?? history.total }} <span

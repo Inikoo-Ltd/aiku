@@ -171,7 +171,7 @@ class ShowRetinaDropshippingBasket extends RetinaAction
                         'channel'         => 'retina.personal.'.request()->user()->id,
                         'required_fields' => ['code', 'quantity'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)'
+                            'label' => __('Download template (.xlsx)')
                         ],
                         'route'           => [
                             'upload'   => [

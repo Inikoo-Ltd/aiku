@@ -191,7 +191,7 @@ const component = computed(() => {
                 </label>
                 <Button
                     @click="onGenerateApiToken"
-                    label="Click to Generate"
+                    :label="ctrans('Click to Generate')"
                     type="tertiary"
                     :loading="isLoadingGenerate"
                 />

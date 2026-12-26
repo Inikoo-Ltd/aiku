@@ -202,7 +202,7 @@ onMounted(() => {
                 <div v-tooltip="ctrans('Email')" class="flex-none">
                     <FontAwesomeIcon icon='fal fa-envelope' class='text-gray-400' fixed-width aria-hidden='true'/>
                 </div>
-                <a :href="`mailto:${summary?.customer_client.email}`" v-tooltip="'Click to send email'"
+                <a :href="`mailto:${summary?.customer_client.email}`" v-tooltip="ctrans('Click to send email')"
                     class="text-sm text-gray-500 hover:text-gray-700 truncate">{{ summary?.customer_client.email }}</a>
             </div>
 
@@ -211,7 +211,7 @@ onMounted(() => {
                 <div v-tooltip="ctrans('Phone')" class="flex-none">
                     <FontAwesomeIcon icon='fal fa-phone' class='text-gray-400' fixed-width aria-hidden='true'/>
                 </div>
-                <a :href="`tel:${summary?.customer_client.phone}`" v-tooltip="'Click to make a phone call'"
+                <a :href="`tel:${summary?.customer_client.phone}`" v-tooltip="ctrans('Click to make a phone call')"
                     class="text-sm text-gray-500 hover:text-gray-700">{{ summary?.customer_client.phone }}</a>
             </div>
 

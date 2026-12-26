@@ -98,6 +98,7 @@ const props = defineProps<{
 			type: string
 		}[]
 		rental_agreement: {
+			billing_cycle_label: string | null
 			stats?: {
 				data: {
 					id: number
@@ -220,7 +221,7 @@ const radioValue = ref<string[]>(
 				<div
 					v-for="radio in optionRadio"
 					class="text-xs w-full sm:text-sm flex flex-auto items-center text-left gap-x-1.5 sm:gap-x-2 rounded-lg px-2 sm:px-3 py-2 select-none border disabled:bg-gray-300 disabled:cursor-default"
-					v-tooltip="radioValue.includes(radio.value) ? 'You subscribed this service' : ''"
+					v-tooltip="radioValue.includes(radio.value) ? ctrans('You are subscribed to this service') : ''"
 				>
 					<FontAwesomeIcon
 						v-if="radioValue.includes(radio.value)"
@@ -301,7 +302,7 @@ const radioValue = ref<string[]>(
 								:type="'tertiary'"
 								:loading="isLoading === 'loadingVisitRecurring'"
 								size="s"
-								label="See details"
+								:label="ctrans('See details')"
 								iconRight="fal fa-external-link" />
 						</Link>
 					</div>
@@ -340,7 +341,7 @@ const radioValue = ref<string[]>(
 						<div class="flex gap-x-1 items-center text-sm">
 							<div class="">{{ ctrans("Billing Cycle") }}:</div>
 							<div class="text-gray-500">
-								{{ data.rental_agreement.stats?.data.billing_cycle }}
+								{{ data.rental_agreement.billing_cycle_label }}
 							</div>
 						</div>
 						<div class="flex gap-x-1 items-center text-sm">

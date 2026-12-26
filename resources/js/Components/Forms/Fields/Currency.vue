@@ -5,7 +5,7 @@
                 v-model="form[fieldName]"
                 :options="toSelectOptions(props.options)"
                 :class="{ 'pr-8': form.errors[fieldName] || form.recentlySuccessful }"
-                :placeholder="props.fieldData.placeholder ?? 'Select your currency'"
+                :placeholder="props.fieldData.placeholder ?? ctrans('Select your currency')"
                 :searchable="true"
                 :canClear="!props.fieldData.required"
                 :canDeselect="!props.fieldData.required"
@@ -23,6 +23,7 @@
 </template>
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import Multiselect from '@vueform/multiselect'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faExclamationCircle, faCheckCircle } from '@fas'

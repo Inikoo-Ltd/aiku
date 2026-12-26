@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import Multiselect from "@vueform/multiselect"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faExclamationCircle, faCheckCircle } from '@fas'
@@ -84,7 +85,7 @@ onMounted(() => {
 				@search-change="(val) => searchQuery = val"
 				:class="{ 'pr-8': form.errors[fieldName] || form.recentlySuccessful }"
 				:options="filteredOptions"
-				:placeholder="props.fieldData.placeholder ?? 'Select your option'"
+				:placeholder="props.fieldData.placeholder ?? ctrans('Select your option')"
 				:canClear="!props.fieldData.required"
 				:mode="props.fieldData.mode ? props.fieldData.mode : 'single'"
 				:closeOnSelect="props.fieldData.mode == 'multiple' ? false : true"

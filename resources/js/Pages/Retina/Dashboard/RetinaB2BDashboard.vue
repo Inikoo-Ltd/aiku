@@ -138,7 +138,7 @@ const hasRangeAdvisorCard = computed(() => !!layout.iris?.shopping_assistant)
             </p>
             <div class="flex flex-1 justify-end">
                 <button type="button" @click="showBanner = false" class="-m-3 p-3 focus-visible:-outline-offset-4">
-                    <span class="sr-only">Dismiss</span>
+                    <span class="sr-only">{{ ctrans("Dismiss") }}</span>
                     <FontAwesomeIcon icon="fa-xmark" class="text-white" fixed-width />
                 </button>
             </div>

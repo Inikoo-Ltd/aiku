@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, router, useForm } from '@inertiajs/vue3'
 import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -132,12 +133,12 @@ const warehouseChange = (value) => {
                         leave-to="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
                         <DialogPanel
                             class="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-sm sm:p-6">
-                            <DialogTitle as="h3" class="text-lg font-medium leading-6 text-gray-900">Create web user
+                            <DialogTitle as="h3" class="text-lg font-medium leading-6 text-gray-900">{{ ctrans("Create web user") }}
                             </DialogTitle>
 
                             <div class="mt-6 grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
                                 <div class="sm:col-span-4">
-                                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                                    <label for="username" class="block text-sm font-medium text-gray-700">{{ ctrans("Username") }}</label>
                                     <div class="mt-1">
                                         <input v-model="webUserForm.username" id="username" name="username" type="text"
                                             autocomplete="email"

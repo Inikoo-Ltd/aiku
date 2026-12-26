@@ -106,7 +106,7 @@ const onExportPdf = () => {
         <Button
             :disabled="!startDate || !endDate || isLoadingExport"
             @click="onExportPdf"
-            label="Export invoices by date"
+            :label="ctrans('Export invoices by date')"
             class="flex items-center gap-2 bg-indigo-600 text-white px-3 py-1.5 rounded text-sm disabled:opacity-50"
         >
             <FontAwesomeIcon icon="fal fa-file-pdf" fixed-width />

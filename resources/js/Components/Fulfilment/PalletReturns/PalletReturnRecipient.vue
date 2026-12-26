@@ -23,10 +23,10 @@ const props = defineProps<{
 }>()
 
 const fields = [
-	{ key: "company_name", label: "Company", icon: faBuilding, type: "text" },
-	{ key: "contact_name", label: "Contact name", icon: faUser, type: "text" },
-	{ key: "email", label: "Email for tracking", icon: faEnvelope, type: "email" },
-	{ key: "phone", label: "Phone", icon: faPhone, type: "tel" },
+	{ key: "company_name", label: ctrans("Company"), icon: faBuilding, type: "text" },
+	{ key: "contact_name", label: ctrans("Contact name"), icon: faUser, type: "text" },
+	{ key: "email", label: ctrans("Email for tracking"), icon: faEnvelope, type: "email" },
+	{ key: "phone", label: ctrans("Phone"), icon: faPhone, type: "tel" },
 ] as const
 
 const isEmpty = computed(() => fields.every((field) => !props.recipient?.[field.key]))

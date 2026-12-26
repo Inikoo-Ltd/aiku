@@ -125,7 +125,7 @@ const locale = inject('locale', aikuLocaleStructure)
                         </p>
                         <div class="absolute inset-x-0 bottom-0 bg-gray-50 px-4 py-4 sm:px-6 text-sm">
                             <Link :href="route(platform.route.name, platform.route.parameters)" class="font-medium text-slate-600 hover:text-slate-500" >
-                                View all<span class="sr-only"> {{ platform.name }} stats</span>
+                                {{ ctrans("View all") }}<span class="sr-only"> {{ platform.name }}</span>
                                 <FontAwesomeIcon icon="fal fa-arrow-right" class="ml-1 text-gray-500 text-xs" fixed-width aria-hidden="true" />
                             </Link >
                         </div>

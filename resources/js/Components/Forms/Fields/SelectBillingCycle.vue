@@ -48,7 +48,7 @@ onMounted(() => {
                 @update:modelValue="() => form.errors[fieldName] = null"
 				:class="{ 'pr-8': form.errors[fieldName] || form.recentlySuccessful }"
 				:options="props.options"
-				:placeholder="props.fieldData.placeholder ?? 'Select your option'"
+				:placeholder="props.fieldData.placeholder ?? ctrans('Select your option')"
 				:canClear="!props.fieldData.required"
 				:mode="props.fieldData.mode ? props.fieldData.mode : 'single'"
 				:closeOnSelect="props.fieldData.mode == 'multiple' ? false : true"

@@ -542,6 +542,7 @@ class IndexRetinaPortfolios extends RetinaAction
                         'method'     => 'post'
                     ],
                 ],
+                'export_options' => self::exportOptions(),
                 'download_route' => [
                     'xlsx' => [
                         'name'       => 'retina.dropshipping.customer_sales_channels.portfolios.download',
@@ -727,7 +728,7 @@ class IndexRetinaPortfolios extends RetinaAction
                 ->withGlobalSearch()
                 ->withModelOperations($modelOperations)
                 ->withEmptyState([
-                    'title' => "No products found",
+                    'title' => __('No products found'),
                     'count' => $this->customerSalesChannel->number_portfolios
                 ]);
 
@@ -755,6 +756,49 @@ class IndexRetinaPortfolios extends RetinaAction
 
             $table->column(key: 'delete', label: '', canBeHidden: false);
         };
+    }
+
+    /**
+     * @return array<string, array<int, array{key: string, label: string}>>
+     */
+    public static function exportOptions(): array
+    {
+        return [
+            'columns'                => [
+                ['key' => 'product_code', 'label' => __('Product code')],
+                ['key' => 'product_user_reference', 'label' => __('Product user reference')],
+                ['key' => 'department_code', 'label' => __('Department code')],
+                ['key' => 'department_name', 'label' => __('Department name')],
+                ['key' => 'subdepartment_code', 'label' => __('Sub Department code')],
+                ['key' => 'subdepartment_name', 'label' => __('Sub Department name')],
+                ['key' => 'family_code', 'label' => __('Family code')],
+                ['key' => 'family_name', 'label' => __('Family name')],
+                ['key' => 'product_name', 'label' => __('Product name')],
+                ['key' => 'barcode', 'label' => __('Barcode (EAN/GTIN)')],
+                ['key' => 'materials_ingredients', 'label' => __('Materials/Ingredients')],
+                ['key' => 'unit_dimensions', 'label' => __('Unit dimensions')],
+                ['key' => 'unit_net_weight', 'label' => __('Unit net weight')],
+                ['key' => 'package_weight_shipping', 'label' => __('Package weight (shipping)')],
+                ['key' => 'country_of_origin', 'label' => __('Country of origin')],
+                ['key' => 'tariff_code', 'label' => __('Tariff code')],
+                ['key' => 'duty_rate', 'label' => __('Duty rate')],
+                ['key' => 'hts_us', 'label' => __('HTS US')],
+                ['key' => 'available_quantity', 'label' => __('Stock')],
+                ['key' => 'status', 'label' => __('Status')],
+                ['key' => 'for_sale', 'label' => __('For sale')],
+                ['key' => 'data_updated', 'label' => __('Data updated')],
+            ],
+            'product_states'         => [
+                ['key' => 'active', 'label' => __('Active')],
+                ['key' => 'discontinuing', 'label' => __('Discontinuing')],
+                ['key' => 'discontinued', 'label' => __('Discontinued')],
+            ],
+            'product_availabilities' => [
+                ['key' => 'exclude_not_for_sale', 'label' => __('Exclude products that are not for sale')],
+                ['key' => 'exclude_out_of_stocks', 'label' => __('Exclude products that are out of stock')],
+                ['key' => 'only_not_for_sale', 'label' => __('Only products that are not for sale')],
+            ],
+        ];
     }
 
     public function getBreadcrumbs(CustomerSalesChannel $customerSalesChannel): array
@@ -788,7 +832,7 @@ class IndexRetinaPortfolios extends RetinaAction
             'channel'         => 'retina.personal.'.$this->webUser->id,
             'required_fields' => ['sku', 'title'],
             'template'        => [
-                'label' => 'Download template (.xlsx)',
+                'label' => __('Download template (.xlsx)'),
             ],
             'route'           => [
                 'upload'   => [

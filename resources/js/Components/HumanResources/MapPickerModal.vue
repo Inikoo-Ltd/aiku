@@ -183,7 +183,7 @@ const confirmLocation = () => {
                     <l-tile-layer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                     <l-marker :lat-lng="[filter.lat, filter.lng]" draggable @dragend="onMarkerDrag">
                         <l-tooltip :permanent="true" direction="top">
-                            📍 {{ filter.location || "Resolving address..." }}
+                            📍 {{ filter.location || ctrans('Resolving address...') }}
                         </l-tooltip>
                     </l-marker>
                 </l-map>
@@ -192,7 +192,7 @@ const confirmLocation = () => {
             <div class="bg-gray-50 border rounded p-2 text-xs text-gray-600">
                 <div><b>{{ ctrans("Latitude") }}:</b> {{ filter.lat }}</div>
                 <div><b>{{ ctrans("Longitude") }}:</b> {{ filter.lng }}</div>
-                <div><b>{{ ctrans("Address") }}:</b> {{ filter.location || "Find Address..." }}</div>
+                <div><b>{{ ctrans("Address") }}:</b> {{ filter.location || ctrans('Find Address...') }}</div>
             </div>
 
             <div class="flex justify-between items-center gap-2">

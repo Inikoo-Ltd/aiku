@@ -265,7 +265,7 @@ const onDeleteAddress = (addressID: number) => {
                   <Button
                     v-else
                     @click="() => onSelectAddress(selectedAddress)"
-                    :label="isSelectAddressLoading == selectedAddress?.id ? '' : 'Select'"
+                    :label="isSelectAddressLoading == selectedAddress?.id ? '' : ctrans('Select')"
                     size="xxs"
                     type="tertiary"
                     :loading="isSelectAddressLoading == selectedAddress?.id"
@@ -324,7 +324,7 @@ const onDeleteAddress = (addressID: number) => {
                       <Button
                         v-else
                         @click="() => onSelectAddress(homeAddress)"
-                        :label="isSelectAddressLoading == homeAddress?.id ? '' : 'Use this'"
+                        :label="isSelectAddressLoading == homeAddress?.id ? '' : ctrans('Use this')"
                         size="xxs"
                         type="tertiary"
                         :loading="isSelectAddressLoading == homeAddress?.id" />
@@ -379,7 +379,7 @@ const onDeleteAddress = (addressID: number) => {
                         <Button
                           v-else
                           @click="() => onSelectAddress(address)"
-                          :label="isSelectAddressLoading == address.id ? '' : 'Use this'"
+                          :label="isSelectAddressLoading == address.id ? '' : ctrans('Use this')"
                           size="xxs"
                           type="tertiary"
                           :loading="isSelectAddressLoading == address.id"

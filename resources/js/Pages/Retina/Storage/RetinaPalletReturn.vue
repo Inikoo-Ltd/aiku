@@ -166,8 +166,8 @@ const onOpenModalAddService = async () => {
     } catch (error) {
         console.error(error)
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Services list',
+            title: ctrans("Something went wrong."),
+            text: ctrans("Failed to fetch the list of services"),
             type: 'error',
         })
     }
@@ -211,8 +211,8 @@ const onOpenModalAddPGood = async () => {
     } catch (error) {
         console.error(error)
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Physical Goods list',
+            title: ctrans("Something went wrong."),
+            text: ctrans("Failed to fetch the list of physical goods"),
             type: 'error',
         })
     }
@@ -408,7 +408,7 @@ const openModalAddPallet = ref(false)
                                     caret
                                     required
                                     searchable
-                                    placeholder="Physical Goods"
+                                    :placeholder="ctrans('Physical Goods')"
                                     :options="dataServiceList"
                                     label="name"
                                     valueProp="id"
@@ -485,7 +485,7 @@ const openModalAddPallet = ref(false)
                                     caret
                                     required
                                     searchable
-                                    placeholder="Physical Goods"
+                                    :placeholder="ctrans('Physical Goods')"
                                     :options="dataPGoodList"
                                     label="name"
                                     valueProp="id"
@@ -602,8 +602,8 @@ const openModalAddPallet = ref(false)
         v-model="isModalUploadFileOpen"
         scope="attachment"
         :title="{
-            label: 'Upload your file',
-            information: 'The list of column file: customer_reference, notes, stored_items'
+            label: ctrans('Upload your file'),
+            information: ctrans('The file needs these columns: :columns', { columns: 'customer_reference, notes, stored_items' })
         }"
         progressDescription="Adding Pallet Deliveries"
         :attachmentRoutes

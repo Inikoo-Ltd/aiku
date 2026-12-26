@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeadingPublic.vue'
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -61,7 +62,7 @@ const component = computed(() => {
             <div class="flex flex-col justify-center h-full w-full rounded-md px-4 py-2"
                 :class="[status_rb === 'current' ? 'bg-green-100 ring-1 ring-green-500 text-green-700' : 'bg-gray-200 ring-1 ring-gray-500 text-gray-700']"
             >
-                <div class="text-xs">Status</div>
+                <div class="text-xs">{{ ctrans("Status") }}</div>
                 <div class="font-semibold">{{ status_rb }}</div>
             </div>
         </div>

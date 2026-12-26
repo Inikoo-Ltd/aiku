@@ -1181,16 +1181,16 @@ onBeforeUnmount(() => {
 		class="relative m-4 pr-10">
 		<!-- Close Button -->
 		<button @click="errorBluk = []" class="absolute top-0 right-2 text-red-400 hover:text-red-600 transition"
-			aria-label="Close">
+			:aria-label="ctrans('Close')">
 			<FontAwesomeIcon :icon="faTimes" class="w-4 h-4" fixed-width />
 		</button>
 
 		<!-- Message Content -->
-		<h3 class="font-semibold mb-2 text-red-700">Upload Error(s):</h3>
+		<h3 class="font-semibold mb-2 text-red-700">{{ ctrans("Upload errors") }}:</h3>
 		<ul class="list-disc list-inside text-sm text-red-800">
 			<li v-for="(item, index) in errorBluk" :key="index">
 				{{
-					`Error when uploading item with code: ${item.item_code} - ${item.upload_warning}`
+					ctrans("Error when uploading item with code: :code", { code: `${item.item_code} - ${item.upload_warning}` })
 				}}
 			</li>
 		</ul>
@@ -1228,13 +1228,13 @@ onBeforeUnmount(() => {
 				:icon="compTableFilterForSale ? 'fas fa-filter' : 'fal fa-filter'" iconRight="fal fa-times"
 				:loading="isLoadingTable == 'discontinued'" />
 			<Button @click="onClickFilterOutOfStock('discontinued')"
-				v-tooltip="ctrans('Filter the product that discontinued')" label="Discontinued" size="xs"
+				v-tooltip="ctrans('Filter the product that discontinued')" :label="ctrans('Discontinued')" size="xs"
 				class="whitespace-nowrap" :key="compTableFilterStatus"
 				:type="compTableFilterStatus === 'discontinued' ? 'secondary' : 'tertiary'"
 				:icon="compTableFilterStatus === 'discontinued' ? 'fas fa-filter' : 'fal fa-filter'"
 				iconRight="fal fa-times" :loading="isLoadingTable == 'discontinued'" />
 			<Button @click="onClickFilterOutOfStock('out-of-stock')"
-				v-tooltip="ctrans('Filter the product that out of stock')" label="Out of stock" size="xs"
+				v-tooltip="ctrans('Filter the product that out of stock')" :label="ctrans('Out of stock')" size="xs"
 				class="whitespace-nowrap" :key="compTableFilterStatus"
 				:type="compTableFilterStatus === 'out-of-stock' ? 'secondary' : 'tertiary'"
 				:icon="compTableFilterStatus === 'out-of-stock' ? 'fas fa-filter' : 'fal fa-filter'"
@@ -1939,13 +1939,13 @@ onBeforeUnmount(() => {
 				<div class="flex gap-2 mt-3">
 					<Button @click="openExistingMedia" type="secondary">
 						<FontAwesomeIcon :icon="faImages" class="mr-2" fixed-width />
-						Select existing media
+						{{ ctrans("Select existing media") }}
 					</Button>
 
 					<Button @click="showGenerateModal = true" type="primary" icon="fal fa-arrow-left"
 						:disabled="!selectedMedia.length">
 						<FontAwesomeIcon :icon="faSparkles" class="mr-2" fixed-width />
-						Generate Image AI
+						{{ ctrans("Generate Image AI") }}
 					</Button>
 				</div>
 			</div>
@@ -2021,14 +2021,14 @@ onBeforeUnmount(() => {
 			</template>
 			<template v-else>
 				<div class="col-span-4 text-center text-gray-400 py-6">
-					No images yet
+					{{ ctrans("No images yet") }}
 				</div>
 			</template>
 		</div>
 
 		<template #footer>
 			<Button @click="showMediaModal = false" type="primary">
-				Done
+				{{ ctrans("Done") }}
 			</Button>
 		</template>
 
@@ -2038,7 +2038,7 @@ onBeforeUnmount(() => {
 
 		<div class="mb-4">
 			<div class="text-sm font-semibold mb-2">
-				Select images of products you want to include in generated image
+				{{ ctrans("Select images of products you want to include in generated image") }}
 			</div>
 
 			<div class="grid grid-cols-4 gap-3">
@@ -2070,17 +2070,17 @@ onBeforeUnmount(() => {
 
 		<div class="mb-4">
 			<div class="text-sm font-semibold mb-1">
-				Describe your image <span class="text-red-500">*</span>
+				{{ ctrans("Describe your image") }} <span class="text-red-500">*</span>
 			</div>
 
-			<Textarea v-model="aiPrompt" rows="3" class="w-full" placeholder="Input description" />
+			<Textarea v-model="aiPrompt" rows="3" class="w-full" :placeholder="ctrans('Enter a description')" />
 		</div>
 
 		 <div v-if="aiGenerateImagesError" class="text-xs text-red-500 mt-1">
                         {{ aiGenerateImagesError }}
                     </div>
 		<template #footer>
-			<Button label="Generate" @click="handleGenerateAIImages" :loading="isGeneratingAIImages"
+			<Button :label="ctrans('Generate')" @click="handleGenerateAIImages" :loading="isGeneratingAIImages"
 				:disabled="!selectedMediaForAI.length || !aiPrompt" />
 		</template>
 

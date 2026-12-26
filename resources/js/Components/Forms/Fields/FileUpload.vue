@@ -99,7 +99,7 @@ function mediaRoute(media_ulid: string ) {
                 <!-- Upload Text -->
                 <div class="flex w-full min-w-0 flex-wrap items-baseline justify-center gap-x-1 text-sm text-gray-600">
                     <span class="block min-w-0 max-w-full truncate font-medium text-org-600">
-                        {{ fileName || 'Upload a file' }}
+                        {{ fileName || ctrans('Upload a file') }}
                     </span>
                     <p v-if="!fileName" class="whitespace-nowrap">or drag and drop</p>
                     <p v-else class="whitespace-nowrap">— click to replace</p>

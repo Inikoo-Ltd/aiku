@@ -52,7 +52,7 @@ const isUserInputPassed = (dataToCheck: Record<string, any>) => {
 
         if (typeof inputValue === 'string' && /<script>/i.test(inputValue)) {
             isModalRemoveScript.value = true
-            form.errors[key] = "Script tags are not allowed."
+            form.errors[key] = ctrans("Script tags are not allowed.")
             return true
         }
     }
@@ -67,7 +67,7 @@ const isUserInputPassed = (dataToCheck: Record<string, any>) => {
             !/<script>/i.test(inputValue)
         ) {
             isModalRemoveHtml.value = true
-            form.errors[key] = "HTML tags are not allowed."
+            form.errors[key] = ctrans("HTML tags are not allowed.")
             return true
         }
     }

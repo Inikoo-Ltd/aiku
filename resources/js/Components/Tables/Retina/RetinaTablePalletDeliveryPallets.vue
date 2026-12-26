@@ -34,6 +34,7 @@ const props = defineProps<{
 	tab?: string
 	state: string
 	tableKey: number
+	pallet_type_options: { label: string; value: string }[]
     storedItemsRoute: {
 		index : routeType
 		store : routeType
@@ -75,7 +76,7 @@ const onSaveField = async (pallet: any, fieldName: string) => {
 			} else {
 				if (error.response.data.message)
 					notify({
-						title: "Failed to update",
+						title: ctrans("Failed to update"),
 						text: error.response.data.message,
 						type: "error",
 					})
@@ -89,11 +90,6 @@ const onSaveField = async (pallet: any, fieldName: string) => {
 	}
 }
 
-const typePallet = [
-    { label : 'Pallet', value : 'pallet'},
-    { label : 'Carton', value : 'box'},
-    { label : 'Oversize', value : 'oversize'}
-]
 
 </script>
 
@@ -110,7 +106,7 @@ const typePallet = [
                     :data="item"
                     @onSave="onSaveField"
                     fieldName="customer_reference"
-                    placeholder="Enter code 1-64 characters" />
+                    :placeholder="ctrans('Enter a code of 1-64 characters')" />
             </div>
 
 			<div v-else>
@@ -128,7 +124,7 @@ const typePallet = [
         <!-- Column: Notes -->
 		<template #cell(notes)="{ item }">
 			<div v-if="state == 'in_process'" class="min-w-40">
-				<FieldEditableTable :data="item" @onSave="onSaveField" fieldName="notes" placeholder="Enter notes"/>
+				<FieldEditableTable :data="item" @onSave="onSaveField" fieldName="notes" :placeholder="ctrans('Enter notes')"/>
 			</div>
 			<div v-else>
                 <div v-if="item.notes">
@@ -172,7 +168,7 @@ const typePallet = [
                     :onStart="() => isActionLoading = 'delete' + pallet.id"
 					:onSuccess="() => emits('renderTableKey')"
                     :onFinish="() => isActionLoading = false"
-                    v-tooltip="'Delete this items'"
+                    v-tooltip="ctrans('Delete this item')"
                     preserve-scroll
                     class="w-fit"
                 >
@@ -220,10 +216,10 @@ const typePallet = [
 				<FieldEditableTable
                     :data="pallet"
                     @onSave="onSaveField"
-                    :options="typePallet"
+                    :options="pallet_type_options"
                     :fieldType="'select'"
                     fieldName="type"
-                    placeholder="Enter customer type"
+                    :placeholder="ctrans('Enter customer type')"
                     valueProp="value"
                 />
 			</div>

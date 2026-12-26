@@ -617,16 +617,16 @@ const compTableFilterForSale = computed(() => {
 		<button
 			@click="errorBluk = []"
 			class="absolute top-0 right-2 text-red-400 hover:text-red-600 transition"
-			aria-label="Close">
+			:aria-label="ctrans('Close')">
 			<FontAwesomeIcon :icon="faTimes" class="w-4 h-4" fixed-width />
 		</button>
 
 		<!-- Message Content -->
-		<h3 class="font-semibold mb-2 text-red-700">Upload Error(s):</h3>
+		<h3 class="font-semibold mb-2 text-red-700">{{ ctrans("Upload errors") }}:</h3>
 		<ul class="list-disc list-inside text-sm text-red-800">
 			<li v-for="(item, index) in errorBluk" :key="index">
 				{{
-					`Error when uploading item with code: ${item.item_code} - ${item.upload_warning}`
+					ctrans("Error when uploading item with code: :code", { code: `${item.item_code} - ${item.upload_warning}` })
 				}}
 			</li>
 		</ul>
@@ -739,7 +739,7 @@ const compTableFilterForSale = computed(() => {
 			<Button
 				@click="onClickFilterOutOfStock('discontinued')"
 				v-tooltip="ctrans('Filter the product that discontinued')"
-				label="Discontinued"
+				:label="ctrans('Discontinued')"
 				size="xs"
 				class="whitespace-nowrap"
 				:key="compTableFilterStatus"
@@ -750,7 +750,7 @@ const compTableFilterForSale = computed(() => {
 			<Button
 				@click="onClickFilterOutOfStock('out-of-stock')"
 				v-tooltip="ctrans('Filter the product that out of stock')"
-				label="Out of stock"
+				:label="ctrans('Out of stock')"
 				size="xs"
 				class="whitespace-nowrap"
 				:key="compTableFilterStatus"

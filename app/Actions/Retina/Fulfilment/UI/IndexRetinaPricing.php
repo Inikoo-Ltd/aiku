@@ -58,7 +58,7 @@ class IndexRetinaPricing extends RetinaAction
                         'icon'    => ['fal', 'fa-usd-circle'],
                         'tooltip' => __('Prices')
                     ],
-                    'title'         => 'Prices',
+                    'title'         => __('Prices'),
                     'subNavigation' => $this->getPricingNavigation($fulfilmentCustomer->fulfilment),
                 ],
                 'currency'     => CurrencyResource::make($fulfilmentCustomer->fulfilment->shop->currency),

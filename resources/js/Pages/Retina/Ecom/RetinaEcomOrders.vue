@@ -72,7 +72,7 @@ const onSubmitCreateOrder = () => {
             <div>
                 <Button
                 @click="() => isModalCreateOrder = true"
-                    label="Create Order"
+                    :label="ctrans('Create Order')"
                     iconRight="fal fa-arrow-right"
                 />
             </div>
@@ -133,7 +133,7 @@ const onSubmitCreateOrder = () => {
 
                 <Button 
                     @click="() => onSubmitCreateOrder()"
-                    label="Create Order"
+                    :label="ctrans('Create Order')"
                     full
                     :loading="isLoadingSubmit"
                     :disabled="!selectedCustomerClientId"
@@ -147,7 +147,7 @@ const onSubmitCreateOrder = () => {
                     <div class="w-full border-t border-gray-300" />
                 </div>
                 <div class="relative flex justify-center">
-                    <span class="bg-white px-2 text-sm text-gray-500">Or create new client</span>
+                    <span class="bg-white px-2 text-sm text-gray-500">{{ ctrans("Or create new client") }}</span>
                 </div>
             </div>
 
@@ -158,7 +158,7 @@ const onSubmitCreateOrder = () => {
             >
                 <Button
                     xclick="() => onSubmitCreateOrder()"
-                    label="Create new client"
+                    :label="ctrans('Create new client')"
                     full
                     type="tertiary"
                     xloading="isLoadingSubmit"

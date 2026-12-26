@@ -58,7 +58,7 @@ class ShowRetinaUpload extends RetinaAction
                 'type'   => 'simple',
                 'simple' => [
                     'icon'  => 'fal fa-tachometer-alt-fast',
-                    'label' => 'Upload Records',
+                    'label' => __('Upload Records'),
                     'route' => [
                         'name' => 'retina.helpers.uploads.records.show',
                         'parameters' => request()->route()->originalParameters()

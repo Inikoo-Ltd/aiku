@@ -43,7 +43,7 @@ class ShowRetinaFulfilmentSysAdminDashboard extends RetinaAction
 
         if ($this->fulfilmentCustomer->currentRecurringBill) {
             $recurringBillData = [
-                'label'         => 'Recurring Bills',
+                'label'         => __('Recurring Bills'),
                 'start_date'    => $this->fulfilmentCustomer->currentRecurringBill->start_date ?? '',
                 'end_date'      => $this->fulfilmentCustomer->currentRecurringBill->end_date ?? '',
                 'total'         => $this->fulfilmentCustomer->currentRecurringBill->total_amount ?? '',

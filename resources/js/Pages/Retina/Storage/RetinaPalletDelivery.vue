@@ -56,6 +56,7 @@ interface UploadSection {
 const props = defineProps<{
     title: string
     tabs: TSTabs
+    pallet_type_options: { label: string; value: string }[]
 
     data: {
         data: PalletDelivery
@@ -234,8 +235,8 @@ const onOpenModalAddService = async () => {
         dataServiceList.value = xxx.data.data
     } catch (error) {
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Services list',
+            title: ctrans("Something went wrong."),
+            text: ctrans("Failed to fetch the list of services"),
             type: 'error',
         })
     }
@@ -258,8 +259,8 @@ const onSubmitAddService = (data: Action, closedPopover: Function) => {
             },
             onError: (errors) => {
                 notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to add service, please try again.',
+                    title: ctrans("Something went wrong."),
+                    text: ctrans("Failed to add service, please try again."),
                     type: 'error',
                 })
             },
@@ -283,8 +284,8 @@ const onOpenModalAddPGood = async () => {
         dataPGoodList.value = xxx.data.data
     } catch (error) {
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Physical Goods list',
+            title: ctrans("Something went wrong."),
+            text: ctrans("Failed to fetch the list of physical goods"),
             type: 'error',
         })
     }
@@ -306,8 +307,8 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
             },
             onError: (errors) => {
                 notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to add physical good, please try again.',
+                    title: ctrans("Something went wrong."),
+                    text: ctrans("Failed to add physical good, please try again."),
                     type: 'error',
                 })
             },
@@ -324,11 +325,6 @@ watch(() => props.data, (newValue) => {
     timeline.value = newValue.data
 }, { deep: true })
 
-const typePallet = [
-    { label : 'Carton', value : 'box'}, 
-    { label : 'Pallet', value : 'pallet'}, 
-    { label : 'Oversize', value : 'oversize'}
-]
 
 // To set error
 const deliveryListError = ref<string[]>([])
@@ -360,8 +356,8 @@ const onClickDisabledSubmit = () => {
 const isModalUploadFileOpen = ref(false)
 
 const palletLabel = computed(() => {
-  const selected = typePallet.find(item => item.value === formMultiplePallet.type)
-  return selected ? selected.label : 'pallets'
+  const selected = props.pallet_type_options.find(item => item.value === formMultiplePallet.type)
+  return selected ? selected.label : ctrans('Pallets')
 })
 
 // Section: Upload spreadsheet
@@ -453,7 +449,7 @@ const isModalUploadStoredItemOpen = ref(false)
                     <div class="w-[350px]">
                         <span class="text-xs  my-2">{{ ctrans('Type') }}: </span>
                         <div class="flex items-center">
-                            <div v-for="(typeData, typeIdx) in typePallet" :key="typeIdx" class="relative py-3 mr-4">
+                            <div v-for="(typeData, typeIdx) in pallet_type_options" :key="typeIdx" class="relative py-3 mr-4">
                                 <div>
                                     <input type="checkbox" :id="typeData.value" :value="typeData.value"
                                         :checked="formMultiplePallet.type == typeData.value"
@@ -467,7 +463,7 @@ const isModalUploadStoredItemOpen = ref(false)
                                 </div>
                             </div>
                         </div>
-                        <span class="text-xs px-1 my-2">Number of {{ palletLabel }} : </span>
+                        <span class="text-xs px-1 my-2">{{ ctrans("Quantity") }} ({{ palletLabel }}): </span>
                         <div>
                             <PureInput
                                 v-model="formMultiplePallet.number_pallets"
@@ -512,7 +508,7 @@ const isModalUploadStoredItemOpen = ref(false)
                         <div class="w-[350px]">
                             <span class="text-xs px-1 my-2">{{ ctrans('Type') }}: </span>
                             <div class="flex items-center">
-                                <div v-for="(typeData, typeIdx) in typePallet" :key="typeIdx"
+                                <div v-for="(typeData, typeIdx) in pallet_type_options" :key="typeIdx"
                                     class="relative py-3 mr-4">
                                     <div>
                                         <input type="checkbox" :id="typeData.value" :value="typeData.value"
@@ -529,7 +525,7 @@ const isModalUploadStoredItemOpen = ref(false)
                             </div>
                             <span class="text-xs px-1 my-2">{{ ctrans('Reference') }}: </span>
                             <div>
-                                <PureInput v-model="formAddPallet.customer_reference" placeholder="Reference"
+                                <PureInput v-model="formAddPallet.customer_reference" :placeholder="ctrans('Reference')"
                                     autofocus />
                                 <p v-if="get(formAddPallet, ['errors', 'customer_reference'])"
                                     class="mt-2 text-sm text-red-600">
@@ -539,7 +535,7 @@ const isModalUploadStoredItemOpen = ref(false)
 
                             <div class="mt-3">
                                 <span class="text-xs px-1 my-2">{{ ctrans('Notes') }}: </span>
-                                <textarea v-model="formAddPallet.notes" placeholder="Notes"
+                                <textarea v-model="formAddPallet.notes" :placeholder="ctrans('Notes')"
                                     class="block w-full rounded-md border-gray-300 shadow-sm placeholder:text-gray-400 focus:border-gray-500 focus:ring-gray-500 sm:text-sm" />
                                 <p v-if="get(formAddPallet, ['errors', 'notes'])" class="mt-2 text-sm text-red-600">
                                     {{ formAddPallet.errors.notes }}
@@ -589,7 +585,7 @@ const isModalUploadStoredItemOpen = ref(false)
                                     caret
                                     required
                                     searchable
-                                    placeholder="Select service"
+                                    :placeholder="ctrans('Select service')"
                                     :options="dataServiceList"
                                     label="name"
                                     valueProp="id"
@@ -610,7 +606,7 @@ const isModalUploadStoredItemOpen = ref(false)
                             </div>
                             <div class="mt-3">
                                 <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }} <span class="text-red-500">*</span>: </span>
-                                <PureInput v-model="formAddService.quantity" placeholder="Quantity" @keydown.enter="() => onSubmitAddService(action, closed)" />
+                                <PureInput v-model="formAddService.quantity" :placeholder="ctrans('Quantity')" @keydown.enter="() => onSubmitAddService(action, closed)" />
                                 <p v-if="get(formAddService, ['errors', 'quantity'])" class="mt-2 text-sm text-red-600">
                                     {{ formAddService.errors.quantity }}
                                 </p>
@@ -621,7 +617,7 @@ const isModalUploadStoredItemOpen = ref(false)
                                     :style="'save'"
                                     :loading="isLoadingButton == 'addService'"
                                     :disabled="!formAddService.service_id || !(formAddService.quantity > 0)"
-                                    label="Save"
+                                    :label="ctrans('Save')"
                                     full
                                 />
                             </div>
@@ -663,7 +659,7 @@ const isModalUploadStoredItemOpen = ref(false)
                                     caret
                                     searchable
                                     required
-                                    placeholder="Physical Goods"
+                                    :placeholder="ctrans('Physical Goods')"
                                     :options="dataPGoodList"
                                     label="name"
                                     valueProp="id"
@@ -685,7 +681,7 @@ const isModalUploadStoredItemOpen = ref(false)
                                 <span class="text-xs px-1 my-2">{{ ctrans('Quantity') }} <span class="text-red-500">*</span>: </span>
                                 <PureInput
                                     v-model="formAddPhysicalGood.quantity"
-                                    placeholder="Quantity"
+                                    :placeholder="ctrans('Quantity')"
                                     @keydown.enter="() => onSubmitAddPhysicalGood(action, closed)"
                                 />
                                 <p v-if="get(formAddPhysicalGood, ['errors', 'quantity'])"
@@ -806,6 +802,7 @@ const isModalUploadStoredItemOpen = ref(false)
         :tab="currentTab"
         :tableKey="tableKey"
         :storedItemsRoute="storedItemsRoute"
+        :pallet_type_options="pallet_type_options"
         @renderTableKey="() => changeTableKey()"
         :detachRoute="attachmentRoutes.detachRoute"
     >
@@ -824,8 +821,8 @@ const isModalUploadStoredItemOpen = ref(false)
         v-model="isModalUploadOpen"
         scope="Pallet delivery"
         :title="{
-            label: 'Upload your new pallet deliveries',
-            information: 'The list of column file: customer_reference, notes, stored_items'
+            label: ctrans('Upload your new pallet deliveries'),
+            information: ctrans('The file needs these columns: :columns', { columns: 'customer_reference, notes, stored_items' })
         }"
         progressDescription="Adding Pallet Deliveries"        
         :upload_spreadsheet
@@ -854,8 +851,8 @@ const isModalUploadStoredItemOpen = ref(false)
         v-model="isModalUploadFileOpen"
         scope="attachment"
         :title="{
-            label: 'Upload your file',
-            information: 'The list of column file: customer_reference, notes, stored_items'
+            label: ctrans('Upload your file'),
+            information: ctrans('The file needs these columns: :columns', { columns: 'customer_reference, notes, stored_items' })
         }"
         progressDescription="Adding Pallet Deliveries"
         :attachmentRoutes

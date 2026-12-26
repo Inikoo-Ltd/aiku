@@ -94,7 +94,7 @@ const submitForm = async () => {
 			<label :for="'shop-' + index" class="cursor-pointer">{{ shop.name }} ({{ shop.code }})</label>
 		</div>
 		<div class="flex justify-end">
-			<Button type="primary" size="sm" label="Save" @click="submitForm" />
+			<Button type="primary" size="sm" :label="ctrans('Save')" @click="submitForm" />
 		</div>
 	</div>
 </template>

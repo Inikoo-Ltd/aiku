@@ -608,7 +608,7 @@ onBeforeUnmount(() => {
                 <div class="p-4 border-b flex justify-between items-center">
                     <div class="flex items-center gap-2">
                         <div class="font-semibold text-lg">
-                            Create Your Bundle
+                            {{ ctrans("Create Your Bundle") }}
                         </div>
 
                         <!-- BETA BADGE -->
@@ -629,12 +629,12 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="mb-4">
                         <label class="block mb-2 text-sm font-semibold">
-                            Sales Channel <span class="text-red-500">*</span>
+                            {{ ctrans("Sales Channel") }} <span class="text-red-500">*</span>
                         </label>
 
                         <Select v-model="customerChannelsId" :options="customerChannelOptions"
                             optionValue="customer_sales_channel_id" optionLabel="customer_sales_channel_name"
-                            placeholder="Choose Customer Sales Channel" checkmark class="w-full">
+                            :placeholder="ctrans('Choose Customer Sales Channel')" checkmark class="w-full">
                             <template #loadingicon>
                                 <LoadingIcon />
                             </template>
@@ -642,7 +642,7 @@ onBeforeUnmount(() => {
                     </div>
                     <div class="mb-4">
                         <label class="text-sm font-semibold block mb-1">
-                            Bundle Title <span class="text-red-500">*</span>
+                            {{ ctrans("Bundle Title") }} <span class="text-red-500">*</span>
                         </label>
 
                         <div class="relative">
@@ -684,14 +684,14 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                     <div v-if="!bundle.products.value.length" class="text-center text-gray-400 text-sm py-10">
-                        No products added yet
+                        {{ ctrans("No products added yet") }}
                     </div>
 
                 </div>
 
                 <!-- FOOTER -->
                 <div class="border-t p-4 space-y-2">
-                    <small v-if="!customerChannelsId" class="text-red-500">Please Choose Customer Sales Channel For Calculate Bundle</small>
+                    <small v-if="!customerChannelsId" class="text-red-500">{{ ctrans("Choose a sales channel to calculate the bundle") }}</small>
                     <template v-if="bundle.isSummaryLoading.value">
                         <div class="space-y-2 py-1">
                             <div v-for="idx in 4" :key="idx" class="flex items-center justify-between">
@@ -703,7 +703,7 @@ onBeforeUnmount(() => {
 
                     <template v-else>
                         <div class="flex justify-between text-sm">
-                            <span class="text-gray-400">Cost Price (Individual Purchase)</span>
+                            <span class="text-gray-400">{{ ctrans("Cost Price (Individual Purchase)") }}</span>
                             <span class="font-medium">
                                 {{ formatIndicative(useLocaleStore(), layout, layout.iris.currency?.code ?? 'usd', bundle.summary.value.total_price ?? 0) }}
                             </span>
@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
 
                          <div class="flex justify-between text-sm">
                             <div class="flex gap-2">
-                                <span>Bundle Price</span>
+                                <span>{{ ctrans("Bundle Price") }}</span>
                             </div>
                             <span>
                                 {{ formatIndicative(useLocaleStore(), layout, layout.iris.currency?.code ?? 'usd', bundle.summary.value.total_bundle_price ?? 0) }}
@@ -726,7 +726,7 @@ onBeforeUnmount(() => {
                         </div>
 
                         <div class="flex justify-between text-xs">
-                            <span>Profit</span>
+                            <span>{{ ctrans("Profit") }}</span>
                             <span>
                                 {{ formatIndicative(useLocaleStore(), layout, layout.iris.currency?.code ?? 'usd', bundle.summary.value.profit ?? 0) }}
                                 ({{
@@ -734,7 +734,7 @@ onBeforeUnmount(() => {
                         </div>
                     </template>
 
-                    <Button @click="handleStoreBundle" :loading="bundle.isStoringBundle.value" label="Next"
+                    <Button @click="handleStoreBundle" :loading="bundle.isStoringBundle.value" :label="ctrans('Next')"
                         iconRight="fas fa-arrow-right"
                         :disabled="!bundle.products.value.length || !bundle.title.value.length || !customerChannelsId"
                         class="w-full text-white rounded" />
@@ -754,11 +754,11 @@ onBeforeUnmount(() => {
                                 class="flex items-center gap-2 text-gray-600 hover:text-black"
                             >
                                 <FontAwesomeIcon icon="fas fa-arrow-left" fixed-width />
-                                <span class="text-sm">Back</span>
+                                <span class="text-sm">{{ ctrans("Back") }}</span>
                             </button>
 
                             <div class="text-xl font-semibold flex items-center gap-2">
-                                Create Your Bundle
+                                {{ ctrans("Create Your Bundle") }}
                                 <FontAwesomeIcon
                                     v-tooltip="ctrans('Bundle generator')"
                                     icon="fas fa-layer-group"
@@ -793,14 +793,14 @@ onBeforeUnmount(() => {
                         </label>
 
                         <Textarea v-model="bundle.description.value" rows="6" autoResize class="w-full mt-1"
-                            placeholder="Input your description" />
+                            :placeholder="ctrans('Enter a description')" />
                         <div v-if="bundle.aiDescError" class="text-xs text-red-500 mt-1">
                             {{ bundle.aiDescError }}
                         </div>
                         <div class="flex justify-between items-center mt-2">
 
                             <div class="text-xs text-gray-400">
-                                Characters {{ bundle.description.value.length }} words
+                                {{ ctrans(":count characters", { count: bundle.description.value.length }) }}
                             </div>
 
                             <Button icon="fal fa-sparkles"
@@ -825,11 +825,11 @@ onBeforeUnmount(() => {
                                 aria-hidden='true' />
 
                             <div class="text-sm font-medium">
-                                Upload Media
+                                {{ ctrans("Upload Media") }}
                             </div>
 
                             <div class="text-xs">
-                                Drag & drop images or click
+                                {{ ctrans("Drag & drop images or click") }}
                             </div>
 
                         </div>
@@ -844,13 +844,13 @@ onBeforeUnmount(() => {
                         <div class="flex gap-2 mt-3">
                             <Button @click="openExistingMedia" type="secondary">
                                 <FontAwesomeIcon :icon="faImages" class="mr-2" fixed-width />
-                                Select existing media
+                                {{ ctrans("Select existing media") }}
                             </Button>
 
                             <Button @click="showGenerateModalAI = true" type="primary" icon="fal fa-arrow-left"
                                 :disabled="!selectedMedia.length">
                                 <FontAwesomeIcon :icon="faSparkles" class="mr-2" fixed-width />
-                                Generate Image AI
+                                {{ ctrans("Generate Image AI") }}
                             </Button>
                         </div>
                     </div>
@@ -913,14 +913,14 @@ onBeforeUnmount(() => {
                         </template>
                         <template v-else>
                             <div class="col-span-4 text-center text-gray-400 py-6">
-                                No images yet
+                                {{ ctrans("No images yet") }}
                             </div>
                         </template>
                     </div>
 
                     <template #footer>
                         <Button @click="showMediaModal = false" type="primary">
-                            Done
+                            {{ ctrans("Done") }}
                         </Button>
                     </template>
 
@@ -931,7 +931,7 @@ onBeforeUnmount(() => {
 
                     <div class="mb-4">
                         <div class="text-sm font-semibold mb-2">
-                            Select images of products you want to include in generated image
+                            {{ ctrans("Select images of products you want to include in generated image") }}
                         </div>
 
                         <div class="grid grid-cols-4 gap-3">
@@ -964,10 +964,10 @@ onBeforeUnmount(() => {
 
                     <div class="mb-4">
                         <div class="text-sm font-semibold mb-1">
-                            Describe your image
+                            {{ ctrans("Describe your image") }}
                         </div>
 
-                        <Textarea v-model="aiPrompt" rows="3" class="w-full" placeholder="Input description" />
+                        <Textarea v-model="aiPrompt" rows="3" class="w-full" :placeholder="ctrans('Enter a description')" />
                     </div>
 
                     <div v-if="aiGenerateImagesError" class="text-xs text-red-500 mt-1">
@@ -975,7 +975,7 @@ onBeforeUnmount(() => {
                     </div>
 
                     <template #footer>
-                        <Button label="Generate" @click="handleGenerateAIImages" :loading="isGeneratingAI"
+                        <Button :label="ctrans('Generate')" @click="handleGenerateAIImages" :loading="isGeneratingAI"
                             :disabled="!selectedMediaForAI.length || !aiPrompt" />
                     </template>
 
