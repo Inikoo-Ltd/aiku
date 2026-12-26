@@ -75,6 +75,8 @@ export const buildNavigationTheme = (colour?: string | null): string[] | null =>
 const DARK_CANVAS = '#1b1d21'
 const DARK_MENU = '#202328'
 const DARK_MENU_TEXT = '#c9cdd4'
+const DARK_MENU_ACTIVE = '#363a42'
+const DARK_MENU_ACTIVE_TEXT = '#f4f5f7'
 
 export const themeInk = (colour: string, minimum = 4.5) => {
     if (!isDark.value || !HEX_COLOUR.test(colour ?? '')) {
@@ -89,7 +91,7 @@ export const themeInk = (colour: string, minimum = 4.5) => {
     return mix(colour, '#ffffff', Math.min(weight, 1))
 }
 
-export const menuTheme = (theme: string[]) => (isDark.value ? [DARK_MENU, DARK_MENU_TEXT, ...theme.slice(2)] : theme)
+export const menuTheme = (theme: string[]) => (isDark.value ? [DARK_MENU, DARK_MENU_TEXT, DARK_MENU_ACTIVE, DARK_MENU_ACTIVE_TEXT, ...theme.slice(4)] : theme)
 
 export const menuStripColour = (navigationTheme: string[], appTheme: string[]) =>
     [navigationTheme[0], navigationTheme[2], appTheme[4]].find(colour => HEX_COLOUR.test(colour ?? '') && contrast(colour, DARK_MENU) > 1.6)

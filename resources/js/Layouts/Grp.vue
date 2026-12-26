@@ -645,10 +645,10 @@ const safeTheme = computed(() => {
 .navigationActive {
     @apply rounded py-2 font-semibold transition-all duration-0 ease-out;
     box-shadow: v-bind(
-        "`0 0 0 1px color-mix(in srgb, ${layout?.app?.navigation_theme[2]}, 20% white)`"
+        "`0 0 0 1px color-mix(in srgb, ${menuTheme(layout?.app?.navigation_theme)[2]}, 20% white)`"
     ) !important;
-    background-color: v-bind("layout?.app?.navigation_theme[2]");
-    color: v-bind("layout?.app?.navigation_theme[3]");
+    background-color: v-bind("menuTheme(layout?.app?.navigation_theme)[2]");
+    color: v-bind("menuTheme(layout?.app?.navigation_theme)[3]");
 }
 
 .navigation {
