@@ -55,12 +55,14 @@ watch(() => layout?.group?.timezones, tick)
 
 <template>
     <div class="contents">
-        <FooterAppearance />
-        <FooterLanguagePicker />
-        <p v-if="ownClock" class="hidden h-5 items-center whitespace-nowrap tabular-nums text-slate-200 sm:flex"
-            v-tooltip="ctrans('Your timezone') + ': ' + ownClock.zone">
-            {{ ownClock.place }}: {{ ownClock.time }}
-        </p>
+        <div class="flex items-center gap-x-2">
+            <FooterAppearance />
+            <FooterLanguagePicker />
+            <p v-if="ownClock" class="hidden h-5 items-center whitespace-nowrap tabular-nums text-slate-200 sm:flex"
+                v-tooltip="ctrans('Your timezone') + ': ' + ownClock.zone">
+                {{ ownClock.place }}: {{ ownClock.time }}
+            </p>
+        </div>
         <p v-for="clock in groupClocks" :key="clock.zone" class="hidden h-5 items-center whitespace-nowrap tabular-nums lg:flex" v-tooltip="clock.zone">
             {{ clock.place }}: {{ clock.time }}
         </p>
