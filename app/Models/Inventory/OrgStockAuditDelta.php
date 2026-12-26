@@ -11,7 +11,6 @@ namespace App\Models\Inventory;
 use App\Enums\Inventory\OrgStockAuditDelta\OrgStockAuditDeltaTypeEnum;
 use App\Models\Traits\InWarehouse;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -30,7 +29,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \App\Models\SysAdmin\Group|null $group
- * @property-read \App\Models\Inventory\OrgStockAudit|null $orgStockAudit
  * @property-read \App\Models\SysAdmin\Organisation $organisation
  * @property-read \App\Models\Inventory\Warehouse|null $warehouse
  * @method static \Illuminate\Database\Eloquent\Builder<static>|OrgStockAuditDelta newModelQuery()
@@ -53,10 +51,5 @@ class OrgStockAuditDelta extends Model
     protected $attributes = [
         'data' => '{}'
     ];
-
-    public function orgStockAudit(): BelongsTo
-    {
-        return $this->belongsTo(OrgStockAudit::class);
-    }
 
 }

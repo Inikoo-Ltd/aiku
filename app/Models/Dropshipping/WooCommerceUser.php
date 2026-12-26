@@ -11,7 +11,6 @@ namespace App\Models\Dropshipping;
 use App\Actions\Dropshipping\WooCommerce\Traits\WithWooCommerceApiRequest;
 use App\Enums\CRM\WebUser\WebUserAuthTypeEnum;
 use App\Enums\CRM\WebUser\WebUserTypeEnum;
-use App\Models\Catalogue\Product;
 use App\Models\Ordering\Order;
 use App\Models\Traits\HasHistory;
 use App\Models\Traits\InCustomer;
@@ -51,7 +50,6 @@ use Spatie\Sluggable\SlugOptions;
  * @property-read \App\Models\SysAdmin\Group|null $group
  * @property-read \Illuminate\Database\Eloquent\Collection<int, Order> $orders
  * @property-read \App\Models\SysAdmin\Organisation $organisation
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Product> $products
  * @property-read \App\Models\Catalogue\Shop|null $shop
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WooCommerceUser newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|WooCommerceUser newQuery()
@@ -95,12 +93,6 @@ class WooCommerceUser extends Model implements Auditable
             ->slugsShouldBeNoLongerThan(128)
             ->doNotGenerateSlugsOnUpdate();
     }
-
-    public function products(): BelongsToMany
-    {
-        return $this->belongsToMany(Product::class, 'wc_user_has_products')
-            ->withTimestamps();
-    } //UNUSED
 
     public function orders(): BelongsToMany
     {

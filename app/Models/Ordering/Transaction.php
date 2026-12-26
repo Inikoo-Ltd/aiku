@@ -18,7 +18,6 @@ use App\Models\Discounts\OfferAllowance;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Catalogue\Shop;
 use App\Models\GoodsIn\ReturnDeliveryNoteItem;
-use App\Models\Helpers\Feedback;
 use App\Models\Traits\InCustomer;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,7 +29,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -107,7 +105,6 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read Asset|null $asset
  * @property-read Customer|null $customer
  * @property-read Collection<int, DeliveryNoteItem> $deliveryNoteItems
- * @property-read Collection<int, Feedback> $feedbacks
  * @property-read \App\Models\SysAdmin\Group|null $group
  * @property-read HistoricAsset|null $historicAsset
  * @property-read InvoiceTransaction|null $invoiceTransaction
@@ -184,11 +181,6 @@ class Transaction extends Model
     public function getHistoricAssetWithTrashed(): HistoricAsset
     {
         return HistoricAsset::withTrashed()->where('id', $this->historic_asset_id)->first();
-    }
-
-    public function feedbacks(): MorphToMany
-    {
-        return $this->morphToMany(Feedback::class, 'model', 'model_has_feedbacks');
     }
 
     public function offerCampaigns(): BelongsToMany

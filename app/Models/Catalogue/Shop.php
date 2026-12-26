@@ -77,7 +77,6 @@ use App\Models\Helpers\Brand;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Currency;
 use App\Models\Helpers\CurrencyExchange;
-use App\Models\Helpers\InvoiceTransactionHasFeedback;
 use App\Models\Helpers\Language;
 use App\Models\Helpers\Query;
 use App\Models\Helpers\SerialReference;
@@ -218,7 +217,6 @@ use App\Models\HumanResources\WorkSchedule;
  * @property-read \App\Models\Catalogue\ShopDiscountsStats|null $discountsStats
  * @property-read \App\Models\Catalogue\ShopDropshippingStat|null $dropshippingStats
  * @property-read LaravelCollection<int, EmailTemplate> $emailTemplates
- * @property-read LaravelCollection<int, InvoiceTransactionHasFeedback> $feedbackBridges
  * @property-read Fulfilment|null $fulfilment
  * @property-read Group|null $group
  * @property-read \App\Models\Helpers\Media|null $image
@@ -834,11 +832,6 @@ class Shop extends Model implements HasMedia, Auditable
     public function queries(): HasMany
     {
         return $this->hasMany(Query::class);
-    }
-
-    public function feedbackBridges(): HasMany
-    {
-        return $this->hasMany(InvoiceTransactionHasFeedback::class);
     }
 
     public function aikuScopedSections(): MorphToMany

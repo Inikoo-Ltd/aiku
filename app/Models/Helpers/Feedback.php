@@ -10,14 +10,12 @@
 namespace App\Models\Helpers;
 
 use App\Models\Inventory\Warehouse;
-use App\Models\Ordering\Transaction;
 use App\Models\SysAdmin\User;
 use App\Models\Traits\HasHistory;
 use App\Models\Traits\InShop;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
-use Illuminate\Database\Eloquent\Relations\MorphToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -52,7 +50,6 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property-read \App\Models\SysAdmin\Organisation $organisation
  * @property-read Model|\Eloquent $origin
  * @property-read \App\Models\Catalogue\Shop|null $shop
- * @property-read \Illuminate\Database\Eloquent\Collection<int, Transaction> $transaction
  * @property-read User|null $user
  * @property-read Warehouse|null $warehouse
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Feedback newModelQuery()
@@ -100,11 +97,6 @@ class Feedback extends Model implements Auditable
     public function warehouse(): BelongsTo
     {
         return $this->belongsTo(Warehouse::class);
-    }
-
-    public function transaction(): MorphToMany
-    {
-        return $this->morphedByMany(Transaction::class, 'model', 'model_has_feedbacks');
     }
 
 

@@ -48,13 +48,11 @@ use Spatie\Sluggable\SlugOptions;
  * @property string|null $tiktok_shop_id
  * @property string|null $tiktok_warehouse_id
  * @property string|null $tiktok_shop_chiper
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Dropshipping\PlatformHasClient> $clients
  * @property-read \App\Models\CRM\Customer|null $customer
  * @property-read \App\Models\Dropshipping\CustomerSalesChannel|null $customerSalesChannel
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Dropshipping\DebugWebhooks> $debugWebhooks
  * @property-read \App\Models\SysAdmin\Group|null $group
  * @property-read \Illuminate\Notifications\DatabaseNotificationCollection<int, \Illuminate\Notifications\DatabaseNotification> $notifications
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Dropshipping\TiktokUserHasOrder> $orders
  * @property-read \App\Models\SysAdmin\Organisation|null $organisation
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \Spatie\Permission\Models\Permission> $permissions
  * @property-read \App\Models\Dropshipping\Platform|null $platform
@@ -113,19 +111,9 @@ class TiktokUser extends Model implements Auditable
             ->saveSlugsTo('username');
     }
 
-    public function clients(): MorphMany
-    {
-        return $this->morphMany(PlatformHasClient::class, 'userable');
-    }
-
     public function products(): HasMany
     {
         return $this->hasMany(TiktokUserHasProduct::class, 'tiktok_user_id');
-    }
-
-    public function orders(): HasMany
-    {
-        return $this->hasMany(TiktokUserHasOrder::class, 'tiktok_user_id');
     }
 
     public function customerSalesChannel(): BelongsTo

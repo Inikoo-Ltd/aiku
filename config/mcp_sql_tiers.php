@@ -23,7 +23,7 @@ return [
         'oauth_*', 'mcp_oauth_attempts', 'personal_access_tokens', 'passkeys', 'password_resets', 'web_user_password_resets',
         'mit_saved_cards', 'fcm_tokens', 'user_push_subscriptions', 'user_failed_log_ins', 'web_user_failed_logins',
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
-        'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
+        'shopify_user_has_fulfilments', 'tiktok_user_has_*',
         'shipper_accounts', 'carrier_rate_cards', 'carrier_invoice_lines', 'staff_messages', 'staff_message_*', 'staff_notes', 'staff_note_keys', 'staff_plain_notes', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
         'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices',
         'telescope_*', 'migrations', 'pg_stat_statements*',
@@ -183,7 +183,7 @@ return [
             'org_stocks', 'org_stock_families', 'org_stock_family_*', 'org_stock_stats', 'org_stock_time_series*', 'org_stock_has_org_supplier_products',
             'packagings', 'packaging_*', 'epr_*', 'leaflets', 'model_has_leaflets', 'boxes', 'artefact*', 'media', 'model_has_media', 'image_short_urls',
             '*_stats', '*_time_series', '*_time_series_records', '*tsr_*', 'sfsr_*', 'osfsr_*', 'pctr_*', 'mpctr_*', 'dashboard_time_series_aggregates',
-            'shop_sales_targets', 'sales_target_tips', 'sales_channels', 'shop_has_sales_channels', 'platforms', 'platform_has_clients',
+            'shop_sales_targets', 'sales_target_tips', 'sales_channels', 'shop_has_sales_channels', 'platforms',
             'job_positions', 'job_position_categories', 'workplaces', 'work_areas', 'org_post_rooms', 'post_rooms',
             'offers', 'offer_campaigns', 'offer_allowances',
             'tickets', 'ticket_*', 'staff_tasks', 'staff_task_*',
@@ -215,7 +215,7 @@ return [
          */
         'feedback' => [
             'chat_*', 'shopping_assistant_*', 'meta_chat_*', 'meta_channels', 'meta_message_templates', 'reviews', 'review_*', 'polls', 'poll_*',
-            'feedbacks', 'model_has_feedbacks', '*_has_feedback',
+            'feedbacks',
         ],
 
         'warehouse' => [

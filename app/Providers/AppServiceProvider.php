@@ -371,7 +371,6 @@ class AppServiceProvider extends ServiceProvider
                 'Holiday'                          => 'App\Models\HumanResources\Holiday',
 
                 // Inventory
-                'OrgStockAudit'                    => 'App\Models\Inventory\OrgStockAudit',
                 'PickedBay'                        => 'App\Models\Inventory\PickedBay',
                 'PackingBench'                     => 'App\Models\Dispatching\PackingBench',
                 'Warehouse'                        => 'App\Models\Inventory\Warehouse',
