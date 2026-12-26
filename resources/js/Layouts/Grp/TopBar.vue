@@ -193,10 +193,10 @@ const label = {
                     <button class="block md:hidden w-10 h-10 relative focus:outline-none" @click="$emit('sidebarOpen', !sidebarOpen)">
                         <span class="sr-only">Open sidebar</span>
                         <div class="block w-5 absolute left-1/2 top-1/2   transform  -translate-x-1/2 -translate-y-1/2">
-                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-200 ease-in-out"
+                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-current text-gray-900 transform transition duration-200 ease-in-out"
                                   :class="{'rotate-45': sidebarOpen,' -translate-y-1.5': !sidebarOpen }"></span>
-                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-100 ease-in-out" :class="{'opacity-0': sidebarOpen } "></span>
-                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-200 ease-in-out"
+                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-current text-gray-900 transform transition duration-100 ease-in-out" :class="{'opacity-0': sidebarOpen } "></span>
+                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-current text-gray-900 transform transition duration-200 ease-in-out"
                                   :class="{'-rotate-45': sidebarOpen, ' translate-y-1.5': !sidebarOpen}"></span>
                         </div>
                     </button>
