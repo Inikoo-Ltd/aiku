@@ -144,3 +144,26 @@ test('an old Verba Desktop left open is not staff activity, but what it writes i
     ['POST', '0.2.27', true],
     ['GET', '0.2.32', true],
 ]);
+
+test('what a Verba app does by itself is not staff activity, and opening a chat is', function (string $method, string $routeName, bool $countsAsActivity) {
+    Cache::forget('staff-last-active:1');
+
+    expect(app('router')->getRoutes()->getByName($routeName))->not->toBeNull();
+
+    $request = Request::create('/app/api/mobile', $method);
+    $request->setUserResolver(fn () => new User(['id' => 1]));
+    $request->setRouteResolver(fn () => (new Route([$method], '/app/api/mobile', []))->name($routeName));
+
+    (new \App\Http\Middleware\MarkStaffActive())->handle($request, fn () => response('ok'));
+
+    expect(Cache::has('staff-last-active:1'))->toBe($countsAsActivity);
+})->with([
+    ['POST', 'grp.api.mobile.broadcasting.auth', false],
+    ['POST', 'grp.api.mobile.verba.staff.conversations.delivered', false],
+    ['GET', 'grp.api.mobile.verba.staff.desktop.update', false],
+    ['GET', 'grp.api.mobile.verba.staff.desktop.update_file', false],
+    ['GET', 'grp.api.mobile.verba.staff.messages.attachments.show', false],
+    ['GET', 'grp.api.mobile.verba.staff.messages.file.show', false],
+    ['GET', 'grp.api.mobile.verba.staff.slack.files.show', false],
+    ['GET', 'grp.api.mobile.verba.staff.conversations.messages.index', true],
+]);
