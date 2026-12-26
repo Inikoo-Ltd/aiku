@@ -6,6 +6,7 @@ use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCRMAuthorisation;
 use App\Actions\Traits\WithCustomersSubNavigation;
+use App\Enums\UI\CRM\CrmDashboardTabsEnum;
 use App\Enums\UI\CRM\CustomerCountryTabsEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
@@ -132,8 +133,12 @@ class ShowCustomerCountry extends OrgAction
                     'modelWithIndex' => [
                         'index' => [
                             'route' => [
-                                'name'       => 'grp.org.shops.show.crm.countries.index',
-                                'parameters' => $routeParameters,
+                                'name'       => 'grp.org.shops.show.crm.dashboard',
+                                'parameters' => [
+                                    'organisation' => $routeParameters['organisation'],
+                                    'shop'         => $routeParameters['shop'],
+                                    'tab'          => CrmDashboardTabsEnum::COUNTRIES->value,
+                                ],
                             ],
                             'label' => __('Countries'),
                         ],

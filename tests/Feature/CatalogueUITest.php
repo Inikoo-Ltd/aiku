@@ -3718,6 +3718,11 @@ test('platform and country top listed and top sold tabs count portfolios and inv
     $countryUrl = route('grp.org.shops.show.crm.countries.show', [$this->organisation->slug, $this->shop->slug, 'AQ', 'tab' => 'top_products']);
     expect(get($countryUrl)->assertOk()->viewData('page')['props']['top_products']['data'])->toHaveCount(1)
         ->and($rowFor($countryUrl, 'top_products', $this->product->asset_id))->toMatchArray(['code' => $this->product->code, 'total_sold' => 6, 'total_amount' => 20]);
+
+    $countryBreadcrumb = collect(get($countryUrl)->viewData('page')['props']['breadcrumbs'])->last()['modelWithIndex'];
+    expect(\Illuminate\Support\Facades\Route::has($countryBreadcrumb['index']['route']['name']))->toBeTrue()
+        ->and($countryBreadcrumb['index']['route']['parameters']['tab'])->toBe('countries')
+        ->and(\Illuminate\Support\Facades\Route::has($countryBreadcrumb['model']['route']['name']))->toBeTrue();
 });
 
 test('reviews need website or CRM view to open and website or CRM edit to manage', function () {
