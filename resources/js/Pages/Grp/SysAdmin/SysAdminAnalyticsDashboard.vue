@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, Link } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import MiniBar from '@/Components/DataDisplay/Dashboard/Widget/MiniBar.vue'
@@ -28,6 +29,7 @@ type OnlineUser = { username: string, slug: string, last_route_name: string, las
 const props = defineProps<{
   title: string,
   pageHead: PageHeadingTypes
+  chart_labels: { requests: string; logins: string }
   analytics: {
     requests_today: number
     online_now: OnlineUser[]
@@ -126,8 +128,8 @@ const lineChartData = (series: DayCount[] | undefined, label: string, color: str
     ],
 })
 
-const requestsChartData = computed(() => lineChartData(props.analytics?.requests_per_day, 'Requests', '#6c5fc7', 'rgba(108,95,199,0.09)'))
-const loginsChartData = computed(() => lineChartData(props.analytics?.logins_per_day, 'Logins', '#a78bfa', 'rgba(167,139,250,0.09)'))
+const requestsChartData = computed(() => lineChartData(props.analytics?.requests_per_day, props.chart_labels.requests, '#6c5fc7', 'rgba(108,95,199,0.09)'))
+const loginsChartData = computed(() => lineChartData(props.analytics?.logins_per_day, props.chart_labels.logins, '#a78bfa', 'rgba(167,139,250,0.09)'))
 
 const minutesAgo = (dateIso: string) => Math.max(0, Math.round((Date.now() - new Date(dateIso).getTime()) / 60000))
 </script>

@@ -76,7 +76,7 @@ const createStoredItems = async (option, select) => {
 		_selectQuery.value._multiselectRef.close()
 		loadingAddStoredItem.value = false
 		notify({
-			title: "Failed to add new stored items",
+			title: ctrans("Failed to add new stored items"),
 			text: error.message ? error.message : 'failed to create stored item',
 			type: "error",
 		})
@@ -102,7 +102,7 @@ const deleteStoredItems = async (closeModal : boolean) => {
 		props.form.errors.id = error?.response?.data?.message
 		isDeleteStoredItem.value = false
 		notify({
-			title: "Failed to add new stored items",
+			title: ctrans("Failed to add new stored items"),
 			text: error.message ? error.message : 'failed to create stored item',
 			type: "error",
 		})

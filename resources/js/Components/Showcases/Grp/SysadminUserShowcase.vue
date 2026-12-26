@@ -112,15 +112,15 @@ const disable2FA = async () => {
         .then((response) => {
             props.twoFAStatus.has_2fa = false;
             notify({
-                title: "Success",
-                text: "Successfully updated the user data",
+                title: ctrans("Success"),
+                text: ctrans("Successfully updated the user data"),
                 type: "success",
             })
         })
         .catch((response) => {
             notify({
-                title: "Failed",
-                text: "Fail to update the user data",
+                title: ctrans("Failed"),
+                text: ctrans("Failed to update the user data"),
                 type: "error",
             })
         }).finally(() => {
@@ -134,15 +134,15 @@ const force2FA = async () => {
     })
         .then((response) => {
             notify({
-                title: "Success",
-                text: "Successfully updated the user data",
+                title: ctrans("Success"),
+                text: ctrans("Successfully updated the user data"),
                 type: "success",
             })
         })
         .catch((response) => {
             notify({
-                title: "Failed",
-                text: "Fail to update the user data",
+                title: ctrans("Failed"),
+                text: ctrans("Failed to update the user data"),
                 type: "error",
             })
         }).finally(() => {

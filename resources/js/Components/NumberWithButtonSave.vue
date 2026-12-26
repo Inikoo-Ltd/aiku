@@ -137,7 +137,7 @@ const onSaveViaForm = async () => {
 					emits("onError", errors)
 					if (!props.noErrorNotify) notify({
 						title: ctrans("Something went wrong"),
-						text: errors?.message || 'Failed to process this action',
+						text: errors?.message || ctrans('Failed to process this action'),
 						type: "error",
 					})
 				},

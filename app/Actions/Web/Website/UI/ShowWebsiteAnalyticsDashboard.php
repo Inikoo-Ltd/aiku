@@ -87,6 +87,10 @@ class ShowWebsiteAnalyticsDashboard extends OrgAction
                     'subNavigation' => $this->getWebsiteAnalyticsNavigation($website),
 
                 ],
+                'chart_labels' => [
+                    'visitors'   => __('Visitors'),
+                    'page_views' => __('Page views'),
+                ],
                 'data'        => array_merge(
                     GetWebsiteCloudflareAnalytics::make()->action($website, $analyticReq),
                     [

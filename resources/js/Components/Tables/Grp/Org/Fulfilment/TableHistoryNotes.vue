@@ -56,7 +56,7 @@ const addNotes = () => {
             },
             onError: (error) => {
                 notify({
-                    title: "Failed to add new notes",
+                    title: ctrans("Failed to add new notes"),
                     text: error.message ? error.message : 'failed to create notes',
                     type: "error",
                 })

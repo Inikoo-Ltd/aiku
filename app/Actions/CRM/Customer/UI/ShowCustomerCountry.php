@@ -97,6 +97,12 @@ class ShowCustomerCountry extends OrgAction
                 'country_code' => $data['country_code'],
                 'country_name' => $data['country_name'],
                 'stats'        => $data['stats'],
+                'stat_labels'  => [
+                    'customers' => __('Customers'),
+                    'invoices'  => __('Invoices'),
+                    'revenue'   => __('Revenue'),
+                    'orders'    => __('Orders'),
+                ],
 
                 CustomerCountryTabsEnum::TOP_PRODUCTS->value => $this->tab == CustomerCountryTabsEnum::TOP_PRODUCTS->value
                     ? fn () => IndexTopSoldProductsInCountry::run($this->shop, $data['country_code'], CustomerCountryTabsEnum::TOP_PRODUCTS->value)

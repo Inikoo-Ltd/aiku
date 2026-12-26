@@ -237,6 +237,7 @@ class ShowPalletDelivery extends OrgAction
                 ],
 
                 'can_edit_transactions' => $this->canEdit,
+                'pallet_type_options'   => PalletTypeEnum::options(),
                 'pallet_types'          => GetPalletTypes::options($palletDelivery->organisation),
                 'pallets_required'      => GetPalletTypes::goodsInRequired($palletDelivery->organisation, 'fulfilment_deliveries'),
 

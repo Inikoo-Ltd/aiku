@@ -379,9 +379,9 @@ const confirm = useConfirm()
 const handleClose = () => {
     confirm.require({
         message: 'close this modal will discard this bundle. You’ll need to start again.',
-        header: 'Discard bundle?',
-        acceptLabel: 'Discard',
-        rejectLabel: 'Stay',        
+        header: ctrans('Discard bundle?'),
+        acceptLabel: ctrans('Discard'),
+        rejectLabel: ctrans('Stay'),        
         accept: () => {
             handleDelete()
         },

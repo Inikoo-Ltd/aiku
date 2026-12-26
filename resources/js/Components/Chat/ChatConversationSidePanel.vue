@@ -626,7 +626,7 @@ const loadTimeline = async () => {
         timelineData.value = res.data
         timelineLoaded.value = true
     } catch (e: any) {
-        timelineError.value = e.response?.data?.message ?? e.message ?? 'Failed to load timeline'
+        timelineError.value = e.response?.data?.message ?? e.message ?? ctrans('Failed to load timeline')
     } finally {
         isLoadingTimeline.value = false
     }

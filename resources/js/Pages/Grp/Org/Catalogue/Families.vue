@@ -127,8 +127,8 @@ const onSubmitToDepartment = () => {
             onError: (errors) => {
                 console.error(errors)
                 notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to add Family, please try again.',
+                    title: ctrans('Something went wrong.'),
+                    text: ctrans('Failed to add Family, please try again.'),
                     type: 'error',
                 })
             },
@@ -148,7 +148,7 @@ const onSubmitAddItem = async (idProduct: number[]) => {
         onBefore: () => isLoadingSubmit.value = true,
         onError: (error) => {
             notify({
-                title: "Something went wrong.",
+                title: ctrans("Something went wrong."),
                 text: error.products || undefined,
                 type: "error"
             })

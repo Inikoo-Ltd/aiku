@@ -72,8 +72,8 @@ const formatDate = (timestamp: string) => {
 		a.getMonth() === b.getMonth() &&
 		a.getDate() === b.getDate()
 
-	if (isSameDay(date, today)) return "Today"
-	if (isSameDay(date, yesterday)) return "Yesterday"
+	if (isSameDay(date, today)) return ctrans("Today")
+	if (isSameDay(date, yesterday)) return ctrans("Yesterday")
 
 	return date.toLocaleDateString(dateLocale(), {
 		day: "2-digit",

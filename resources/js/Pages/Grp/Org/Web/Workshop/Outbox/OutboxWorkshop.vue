@@ -85,15 +85,15 @@ const onSendPublish = async (data) => {
 
         if (response && response.status === 200) {
             notify({
-                title: "Success",
-                text: "Saved successfully",
+                title: ctrans("Success"),
+                text: ctrans("Saved successfully"),
                 type: "success",
             });
         }
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });
@@ -134,7 +134,7 @@ const sendTestToServer = () => {
         temporaryData.value = null
         const errorMessage = error.response?.data?.message || error.message || "An unknown error occurred.";
         notify({
-            title: "Something went wrong",
+            title: ctrans("Something went wrong"),
             text: errorMessage,
             type: "error",
         });
@@ -167,7 +167,7 @@ const saveTemplate = async () => {
         })
         .catch((error) => {
             notify({
-                title: "Failed to save template",
+                title: ctrans("Failed to save template"),
                 type: "error",
             })
         })
@@ -252,7 +252,7 @@ const schedulePublish = async () => {
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });

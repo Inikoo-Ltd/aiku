@@ -4,6 +4,7 @@
 -->
 
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import { computed, ref, watch } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faChevronDown } from '@fal'
@@ -79,14 +80,14 @@ const columns = computed(() => {
         list.push({ kind: 'cost', label: props.costLabel ?? 'Cost' })
     }
 
-    list.push({ kind: 'outer', label: props.outerLabel ?? `Outer ${props.label}` })
+    list.push({ kind: 'outer', label: props.outerLabel ?? ctrans("Outer :price", { price: ctrans(props.label) }) })
 
     if (props.showUnit || props.editOn === 'unit') {
-        list.push({ kind: 'unit', label: props.unitLabel ?? `${props.label} / Unit` })
+        list.push({ kind: 'unit', label: props.unitLabel ?? ctrans(":price / Unit", { price: ctrans(props.label) }) })
     }
 
     if (props.showMargin) {
-        list.push({ kind: 'margin', label: props.marginLabel ?? `${props.label} Margin` })
+        list.push({ kind: 'margin', label: props.marginLabel ?? ctrans(":price Margin", { price: ctrans(props.label) }) })
     }
 
     return list

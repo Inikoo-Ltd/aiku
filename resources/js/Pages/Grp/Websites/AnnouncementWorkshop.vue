@@ -163,7 +163,7 @@ const onPublish = (addData: { bodyToSend: {} }) => {
             },
             onSuccess: () => {
                 notify({
-                    title: "Success",
+                    title: ctrans("Success"),
                     text: ctrans("Announcement is published"),
                     type: "success"
                 })
@@ -196,7 +196,7 @@ const onReset = async () => {
             },
             onError: (error) => {
                 notify({
-                    title: "Something went wrong",
+                    title: ctrans("Something went wrong"),
                     text: error.message,
                     type: "error"
                 })

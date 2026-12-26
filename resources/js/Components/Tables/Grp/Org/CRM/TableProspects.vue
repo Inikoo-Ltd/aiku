@@ -58,8 +58,8 @@ const onCreateTag = (option: tag, event: any, prospect: Prospect): Promise<tag |
                 },
                 onError: () => {
                     notify({
-                        title: "Failed to add new Tag",
-                        text: "Failed to update the Prospect",
+                        title: ctrans("Failed to add new tag"),
+                        text: ctrans("Failed to update the Prospect"),
                         type: "error",
                     });
                     reject(false); // Reject the Promise with false
@@ -80,7 +80,7 @@ const onUpdateTag = (idTag : Number, prospect : Prospect) =>{
             onSuccess : ()=> {}, 
             onError : ()=>{
                 notify({
-                    title: "Failed",
+                    title: ctrans("Failed"),
                     text: "failed to update the Prospect",
                     type: "error"
                 })

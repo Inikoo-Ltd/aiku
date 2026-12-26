@@ -17,6 +17,11 @@ import Button from 'primevue/button'
 
 library.add(faComments, faFileDownload)
 
+interface ExportOption {
+    label: string
+    value: string | number | null
+}
+
 interface ShopOption {
     id: number
     name: string
@@ -28,6 +33,12 @@ const props = defineProps<{
     title: string
     data: object
     exportRoute: { name: string; parameters: Record<string, string> } | null
+    exportOptions: {
+        shops: ExportOption[]
+        statuses: ExportOption[]
+        sentiments: ExportOption[]
+        formats: { value: 'csv' | 'jsonl'; label: string; description: string }[]
+    } | null
     shops: ShopOption[]
 }>()
 
@@ -42,25 +53,8 @@ const exportMinTurns = ref(2)
 const exportSystemPrompt = ref('You are a helpful customer service agent. Be professional, concise, and helpful.')
 
 const shopOptions = [
-    { label: 'All shops', value: null },
+    ...(props.exportOptions?.shops ?? []),
     ...props.shops.map(s => ({ label: `${s.name} (${s.code})`, value: s.id })),
-]
-
-const statusOptions = [
-    { label: 'Closed only (recommended)', value: 'closed' },
-    { label: 'All statuses', value: '' },
-]
-
-const sentimentOptions = [
-    { label: 'All sentiments', value: null },
-    { label: 'Positive only', value: 'positive' },
-    { label: 'Neutral only', value: 'neutral' },
-    { label: 'Negative only', value: 'negative' },
-]
-
-const formats: { value: 'csv' | 'jsonl'; label: string; desc: string }[] = [
-     { value: 'csv', label: 'CSV', desc: 'Spreadsheet' },
-     { value: 'jsonl', label: 'JSONL', desc: 'OpenAI / Fine-tuning' },
 ]
 
 function formatDate(date: Date | null): string {
@@ -111,7 +105,7 @@ function triggerExport(): void {
     <Dialog
         v-model:visible="showExportModal"
         modal
-        header="Export Data"
+        :header="ctrans('Export Data')"
         :style="{ width: '32rem' }"
         :draggable="false"
     >
@@ -122,7 +116,7 @@ function triggerExport(): void {
                 <label class="text-xs font-medium text-gray-700">{{ ctrans("Format") }}</label>
                 <div class="flex gap-2">
                     <button
-                        v-for="fmt in formats"
+                        v-for="fmt in exportOptions?.formats"
                         :key="fmt.value"
                         class="flex-1 rounded-lg border px-3 py-2.5 text-left transition-colors"
                         :class="exportFormat === fmt.value
@@ -131,7 +125,7 @@ function triggerExport(): void {
                         @click="exportFormat = fmt.value"
                     >
                         <p class="text-xs font-semibold text-gray-800">{{ fmt.label }}</p>
-                        <p class="text-[11px] text-gray-500">{{ fmt.desc }}</p>
+                        <p class="text-[11px] text-gray-500">{{ fmt.description }}</p>
                     </button>
                 </div>
             </div>
@@ -157,7 +151,7 @@ function triggerExport(): void {
                     <label class="text-xs font-medium text-gray-700">{{ ctrans("Status") }}</label>
                     <Select
                         v-model="exportStatus"
-                        :options="statusOptions"
+                        :options="exportOptions?.statuses"
                         option-label="label"
                         option-value="value"
                         class="w-full"
@@ -167,7 +161,7 @@ function triggerExport(): void {
                     <label class="text-xs font-medium text-gray-700">{{ ctrans("Sentiment") }}</label>
                     <Select
                         v-model="exportSentiment"
-                        :options="sentimentOptions"
+                        :options="exportOptions?.sentiments"
                         option-label="label"
                         option-value="value"
                         class="w-full"

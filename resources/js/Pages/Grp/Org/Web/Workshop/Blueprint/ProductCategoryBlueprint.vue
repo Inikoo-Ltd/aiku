@@ -52,16 +52,16 @@ const onSaveAll = () => {
             preserveScroll: true,
             onSuccess: () => {
                 notify({
-                    title: "Saved Successfully",
-                    text: "Your follow master setting has been updated.",
+                    title: ctrans("Saved successfully"),
+                    text: ctrans("Your follow master setting has been updated."),
                     type: "success"
                 })
             },
             onError: (errors) => {
                 console.error("Save failed:", errors)
                 notify({
-                    title: "Failed to Save",
-                    text: "Please check your input or try again.",
+                    title: ctrans("Failed to save"),
+                    text: ctrans("Please check your input and try again."),
                     type: "error"
                 })
             }
@@ -73,20 +73,20 @@ const onSaveAll = () => {
 const confirmFollowMaster = (item) => {
     confirm.require({
         message: item
-            ? "By following the master, this data will be synced from the master source and cannot be edited manually."
-            : "By setting this as Stand-alone, you will need to manage and edit the blueprint yourself.",
+            ? ctrans("By following the master, this data will be synced from the master source and cannot be edited manually.")
+            : ctrans("By setting this as Stand-alone, you will need to manage and edit the blueprint yourself."),
         header: item
-            ? "Follow Master Data?"
-            : "Set as Stand-alone?",
+            ? ctrans("Follow Master Data?")
+            : ctrans("Set as Stand-alone?"),
         icon: "pi pi-exclamation-triangle",
         group: "follow-master",
         rejectProps: {
-            label: "Cancel",
+            label: ctrans("Cancel"),
             severity: "secondary",
             outlined: true
         },
         acceptProps: {
-            label: "Save",
+            label: ctrans("Save"),
             severity: "primary"
         },
         accept: () => {

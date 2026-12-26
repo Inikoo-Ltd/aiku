@@ -98,7 +98,7 @@ const submitOrderPosition = async () => {
     } catch (error) {
         notify({
             title: ctrans("Something went wrong"),
-            text: "Failed to update picking position.",
+            text: ctrans("Failed to update picking position."),
             type: "error",
         })
     } finally {

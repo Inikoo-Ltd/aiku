@@ -146,14 +146,14 @@ const getGeolocationErrorMessage = (err?: GeolocationPositionError) => {
 	switch (err?.code) {
 		case err?.PERMISSION_DENIED:
 			return isIOS()
-				? "Location blocked. Go to Settings > Safari > Location > Allow"
-				: "Location blocked. Please enable location permission in browser settings."
+				? ctrans("Location blocked. Go to Settings > Safari > Location > Allow")
+				: ctrans("Location blocked. Please enable location permission in browser settings.")
 		case err?.POSITION_UNAVAILABLE:
-			return "Location unavailable"
+			return ctrans("Location unavailable")
 		case err?.TIMEOUT:
-			return "Location timeout"
+			return ctrans("Location timeout")
 		default:
-			return "Location error"
+			return ctrans("Location error")
 	}
 }
 
@@ -182,7 +182,7 @@ const detectMyLocation = () => {
 	errorMsg.value = null
 
 	if (!navigator.geolocation) {
-		errorMsg.value = "This browser does not support location access."
+		errorMsg.value = ctrans("This browser does not support location access.")
 		return
 	}
 
@@ -254,19 +254,19 @@ const openCamera = async () => {
 
 		if (err.name === "NotAllowedError") {
 			if (isIOS()) {
-				errorMsg.value = "Camera blocked. Go to Settings > Safari > Camera > Allow"
+				errorMsg.value = ctrans("Camera blocked. Go to Settings > Safari > Camera > Allow")
 			} else {
 				errorMsg.value =
-					"Camera blocked. Please enable camera permission in browser settings."
+					ctrans("Camera blocked. Please enable camera permission in browser settings.")
 			}
 		} else if (err.name === "NotFoundError") {
-			errorMsg.value = "No camera found"
+			errorMsg.value = ctrans("No camera found")
 		} else if (err.name === "NotReadableError") {
-			errorMsg.value = "Camera already in use"
+			errorMsg.value = ctrans("Camera already in use")
 		} else if (err.name === "OverconstrainedError") {
-			errorMsg.value = "Camera constraint not supported"
+			errorMsg.value = ctrans("Camera constraint not supported")
 		} else {
-			errorMsg.value = "Camera error occurred"
+			errorMsg.value = ctrans("Camera error occurred")
 		}
 	}
 }
@@ -333,7 +333,7 @@ const onDetect = async (detectedCodes: DetectedCode[]) => {
 			return
 		}
 
-		errorMsg.value = e.response?.data?.message || "QR invalid"
+		errorMsg.value = e.response?.data?.message || ctrans("QR invalid")
 		stopCamera()
 	} finally {
 		loading.value = false
@@ -346,13 +346,13 @@ const onStreamError = (err: Error) => {
 	console.error("Camera Error:", err)
 
 	if (err.name === "NotAllowedError") {
-		errorMsg.value = "Camera permission denied"
+		errorMsg.value = ctrans("Camera permission denied")
 	} else if (err.name === "NotFoundError") {
-		errorMsg.value = "No camera found"
+		errorMsg.value = ctrans("No camera found")
 	} else if (err.name === "NotSupportedError") {
-		errorMsg.value = "HTTPS required"
+		errorMsg.value = ctrans("HTTPS required")
 	} else {
-		errorMsg.value = "Camera error"
+		errorMsg.value = ctrans("Camera error")
 	}
 }
 

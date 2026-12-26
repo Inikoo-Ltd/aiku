@@ -51,37 +51,37 @@ watch(compGradient, (newValue) => {
 })
 
 const gradientLinearAngles = [
-    { label: 'Top to bottom', value: ['0deg', 'to bottom'] },
-    { label: 'Top right to bottom left', value: ['45deg', 'to left bottom'] },
-    { label: 'Right to left', value: ['90deg', 'to left'] },
-    { label: 'Bottom right to top left', value: ['135deg', 'to left top'] },
-    { label: 'Bottom to top', value: ['180deg', 'to top'] },
-    { label: 'Bottom left to top right', value: ['225deg', 'to right top'] },
-    { label: 'Left to right', value: ['270deg', 'to right'] },
-    { label: 'Top left to bottom right', value: ['315deg', 'to bottom right'] }
+    { label: ctrans('Top to bottom'), value: ['0deg', 'to bottom'] },
+    { label: ctrans('Top right to bottom left'), value: ['45deg', 'to left bottom'] },
+    { label: ctrans('Right to left'), value: ['90deg', 'to left'] },
+    { label: ctrans('Bottom right to top left'), value: ['135deg', 'to left top'] },
+    { label: ctrans('Bottom to top'), value: ['180deg', 'to top'] },
+    { label: ctrans('Bottom left to top right'), value: ['225deg', 'to right top'] },
+    { label: ctrans('Left to right'), value: ['270deg', 'to right'] },
+    { label: ctrans('Top left to bottom right'), value: ['315deg', 'to bottom right'] }
 ]
 const gradientConicAngles = [
-    { label: 'Center', value: 'at center' },
-    { label: 'Center Top', value: 'at center top' },
-    { label: 'Center Right', value: ['at center right', 'at right center'] },
-    { label: 'Center Bottom', value: 'at center bottom' },
-    { label: 'Center Left', value: 'at center left' },
-    { label: 'Top Left', value: 'at top left' },
-    { label: 'Top Right', value: 'at top right' },
-    { label: 'Bottom Left', value: 'at bottom left' },
-    { label: 'Bottom Right', value: 'at bottom right' }
+    { label: ctrans('Center'), value: 'at center' },
+    { label: ctrans('Top middle'), value: 'at center top' },
+    { label: ctrans('Middle right'), value: ['at center right', 'at right center'] },
+    { label: ctrans('Bottom middle'), value: 'at center bottom' },
+    { label: ctrans('Middle left'), value: 'at center left' },
+    { label: ctrans('Top left'), value: 'at top left' },
+    { label: ctrans('Top right'), value: 'at top right' },
+    { label: ctrans('Bottom left'), value: 'at bottom left' },
+    { label: ctrans('Bottom right'), value: 'at bottom right' }
 ]
 
 
 const gradientTypeList = [
     {
-        label: 'Linear',
+        label: ctrans('Linear'),
         name: 'linear'
     }, {
-        label: 'Radial',
+        label: ctrans('Radial'),
         name: 'radial'
     }, {
-        label: 'Conic',
+        label: ctrans('Conic'),
         name: 'conic'
     }
 ]

@@ -150,7 +150,7 @@ function confirmDelete(event: MouseEvent, customerSalesChannel: CustomerSalesCha
                     onError: (errors) => {
                         console.error("Delete failed:", errors)
                         notify({
-                            title: "Failed to Delete",
+                            title: ctrans("Failed to delete"),
                             text: "error",
                             type: "error"
                         })

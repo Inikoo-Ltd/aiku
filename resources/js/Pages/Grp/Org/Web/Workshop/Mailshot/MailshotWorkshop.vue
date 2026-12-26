@@ -154,14 +154,14 @@ const onSendPublish = async (data: any) => {
                 visibleUnsubscribeWarningModal.value = true
 
                 notify({
-                    title: "Warning",
-                    text: "Saved successfully, but no unsubscribe link was found.",
+                    title: ctrans("Warning"),
+                    text: ctrans("Saved successfully, but no unsubscribe link was found."),
                     type: "warning",
                 });
             } else {
                 notify({
-                    title: "Success",
-                    text: "Saved successfully",
+                    title: ctrans("Success"),
+                    text: ctrans("Saved successfully"),
                     type: "success",
                 });
             }
@@ -169,7 +169,7 @@ const onSendPublish = async (data: any) => {
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });
@@ -220,7 +220,7 @@ const sendTestToServer = () => {
         temporaryData.value = null
         const errorMessage = error.response?.data?.message || error.message || "An unknown error occurred.";
         notify({
-            title: "Something went wrong",
+            title: ctrans("Something went wrong"),
             text: errorMessage,
             type: "error",
         });
@@ -298,7 +298,7 @@ const schedulePublish = async () => {
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });

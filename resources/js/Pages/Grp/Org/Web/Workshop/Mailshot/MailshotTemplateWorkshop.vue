@@ -88,7 +88,7 @@ const sendTestToServer = () => {
         temporaryData.value = null
         const errorMessage = error.response?.data?.message || error.message || "An unknown error occurred.";
         notify({
-            title: "Something went wrong",
+            title: ctrans("Something went wrong"),
             text: errorMessage,
             type: "error",
         });
@@ -155,15 +155,15 @@ const onSave = async (data: any) => {
 
         if (response && response.status === 200) {
             notify({
-                title: "Success",
-                text: "Successfully updated template",
+                title: ctrans("Success"),
+                text: ctrans("Successfully updated template"),
                 type: "success",
             });
         }
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || "Unknown error occurred";
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             text: errorMessage,
             type: "error",
         });
@@ -182,8 +182,8 @@ const handleDelete = async () => {
 
     if (!props.deleteTemplateRoute) {
         notify({
-            title: 'Error',
-            text: 'Delete route not configured',
+            title: ctrans('Error'),
+            text: ctrans('Delete route not configured'),
         })
         inProgress.value = false;
         return;
@@ -200,13 +200,13 @@ const handleDelete = async () => {
         .catch((error) => {
             if (error.response) {
                 notify({
-                    title: 'Error',
-                    text: error.response.data.message || 'Failed to delete template',
+                    title: ctrans('Error'),
+                    text: error.response.data.message || ctrans('Failed to delete template'),
                 })
             } else {
                 notify({
-                    title: 'Error',
-                    text: 'Failed to delete template',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to delete template'),
                 })
             }
             inProgress.value = false;

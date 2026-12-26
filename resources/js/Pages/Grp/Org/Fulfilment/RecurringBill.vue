@@ -106,8 +106,8 @@ const onSubmitAddService = (data: Action, closedPopover: Function) => {
             },
             onError: (errors) => {
                 notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to add service, please try again.',
+                    title: ctrans('Something went wrong.'),
+                    text: ctrans('Failed to add service, please try again.'),
                     type: 'error',
                 })
             },
@@ -129,8 +129,8 @@ const onOpenModalAddPGood = async () => {
         dataPGoodList.value = xxx.data.data
     } catch (error) {
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Physical Goods list',
+            title: ctrans('Something went wrong.'),
+            text: ctrans('Failed to fetch Physical Goods list'),
             type: 'error',
         })
     }
@@ -151,8 +151,8 @@ const onSubmitAddPhysicalGood = (data: Action, closedPopover: Function) => {
             },
             onError: (errors) => {
                 notify({
-                    title: 'Something went wrong.',
-                    text: 'Failed to add physical good, please try again.',
+                    title: ctrans('Something went wrong.'),
+                    text: ctrans('Failed to add physical good, please try again.'),
                     type: 'error',
                 })
             },

@@ -117,14 +117,14 @@ async function copyStoredItemValue(item: { name?: string; reference?: string; qu
     try {
         await navigator.clipboard.writeText(copiedValue)
         notify({
-            title: "Copied",
-            text: `Copied item SKO value: ${copiedValue}`,
+            title: ctrans("Copied"),
+            text: ctrans("Copied item SKO value: :value", { value: copiedValue }),
             type: "success",
         })
     } catch {
         notify({
-            title: "Copy failed",
-            text: "Unable to copy item SKO value",
+            title: ctrans("Copy failed"),
+            text: ctrans("Unable to copy item SKO value"),
             type: "error",
         })
     }

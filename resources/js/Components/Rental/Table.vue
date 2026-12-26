@@ -174,7 +174,7 @@ const showAll = () => {
                             </th>
                             <th v-for="e in props.blueprint.column" cope="col"
                                 class="px-3 py-3.5 text-left text-sm font-semibold">
-                                {{ e.title }}
+                                {{ ctrans(e.title) }}
                             </th>
                         </tr>
                     </thead>

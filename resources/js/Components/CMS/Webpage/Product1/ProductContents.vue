@@ -70,13 +70,13 @@ const onAddContent = async (data: {
             data,
             { cancelToken: source.token }
         )
-        notify({ title: 'Success', text: 'Content added successfully.', type: 'success' })
+        notify({ title: ctrans('Success'), text: ctrans('Content added successfully.'), type: 'success' })
         localContents.value.push(response.data.data)
     } catch (error: any) {
         if (!axios.isCancel(error)) {
             notify({
-                title: 'Something went wrong',
-                text: error?.response?.data?.message ?? 'An error occurred while saving.',
+                title: ctrans('Something went wrong'),
+                text: error?.response?.data?.message ?? ctrans('An error occurred while saving.'),
                 type: 'error',
             })
         }
@@ -91,10 +91,10 @@ const onUpdateContent = (id: number, payload: any) => {
     router.patch(route('grp.models.model_has_content.update', { modelHasContent: id }), payload, {
         preserveScroll: true,
         onSuccess: () => {
-            notify({ title: 'Updated', text: 'Content updated successfully.', type: 'success' })
+            notify({ title: ctrans('Updated'), text: ctrans('Content updated successfully.'), type: 'success' })
         },
         onError: () => {
-            notify({ title: 'Error', text: 'Failed to update content.', type: 'error' })
+            notify({ title: ctrans('Error'), text: ctrans('Failed to update content.'), type: 'error' })
         },
     })
 }
@@ -130,14 +130,14 @@ const onDeleteContent = async (id: number) => {
 
     try {
         await axios.delete(route('grp.models.model_has_content.delete', { modelHasContent: id }))
-        notify({ title: 'Deleted', text: 'Content has been deleted.', type: 'success' })
+        notify({ title: ctrans('Deleted'), text: ctrans('Content has been deleted.'), type: 'success' })
 
         const index = localContents.value.findIndex((item) => item.id === id)
         if (index !== -1) localContents.value.splice(index, 1)
     } catch (error: any) {
         notify({
-            title: 'Error',
-            text: error?.response?.data?.message ?? 'Failed to delete content.',
+            title: ctrans('Error'),
+            text: error?.response?.data?.message ?? ctrans('Failed to delete content.'),
             type: 'error',
         })
     } finally {
@@ -147,8 +147,8 @@ const onDeleteContent = async (id: number) => {
 
 const confirmDelete = (id: number) => {
     confirm.require({
-        message: 'Are you sure you want to delete this content?',
-        header: 'Confirm Delete',
+        message: ctrans('Are you sure you want to delete this content?'),
+        header: ctrans('Confirm Delete'),
         icon: 'pi pi-exclamation-triangle',
         acceptClass: 'p-button-danger',
         accept: () => onDeleteContent(id),

@@ -57,11 +57,11 @@ const scopeIcon = (scope: string) => {
 const scopeLabel = (scope: string) => {
 	switch (scope) {
 		case "family":
-			return "Family Review"
+			return ctrans("Family Review")
 		case "order":
-			return "Order Review"
+			return ctrans("Order Review")
 		default:
-			return "Product Review"
+			return ctrans("Product Review")
 	}
 }
 

@@ -114,6 +114,9 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     chatSession: ChatSessionProp
     messages: MessageProp[]
+    statusLabels: Record<string, string>
+    senderLabels: { agent: string; system: string; customer: string }
+    sidePanelTabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[]
     customerNote?: {
         internal_notes: string | null
         update_route: { name: string; parameters: Record<string, string | number> }
@@ -131,8 +134,8 @@ const saveInternalNote = () => {
             preserveScroll: true,
             preserveState: true,
             onStart: () => (isSavingNote.value = true),
-            onSuccess: () => notify({ title: 'Saved', text: 'Internal note updated.', type: 'success' }),
-            onError: () => notify({ title: 'Something went wrong', text: 'Failed to save note.', type: 'error' }),
+            onSuccess: () => notify({ title: ctrans('Saved'), text: ctrans('Internal note updated.'), type: 'success' }),
+            onError: () => notify({ title: ctrans('Something went wrong'), text: ctrans('Failed to save note.'), type: 'error' }),
             onFinish: () => (isSavingNote.value = false),
         }
     )
@@ -189,7 +192,7 @@ const loadTimeline = async () => {
         timelineData.value = res.data
         timelineLoaded.value = true
     } catch (e: any) {
-        timelineError.value = e.response?.data?.message ?? e.message ?? 'Failed to load timeline'
+        timelineError.value = e.response?.data?.message ?? e.message ?? ctrans('Failed to load timeline')
     } finally {
         isLoadingTimeline.value = false
     }
@@ -217,10 +220,10 @@ function isFromAgent(msg: MessageProp): boolean {
 }
 
 function senderLabel(msg: MessageProp): string {
-    if (msg.is_agent) return msg.sender_name ?? 'Agent'
+    if (msg.is_agent) return msg.sender_name ?? props.senderLabels.agent
     if (msg.is_ai) return 'AI'
-    if (msg.is_system) return 'System'
-    return props.chatSession.contact_name || 'Customer'
+    if (msg.is_system) return props.senderLabels.system
+    return props.chatSession.contact_name || props.senderLabels.customer
 }
 
 function imageValidation(msg: MessageProp): { is_ai_generated: boolean | null; is_validated: boolean | null } {
@@ -273,13 +276,6 @@ function formatCurrency(amount: number | null | undefined, symbol: string): stri
 function getInitials(name: string): string {
     return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
 }
-
-const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
-    { key: 'profile',    label: 'Profile' },
-    { key: 'statistics', label: 'Statistics', onlyRegistered: true },
-    { key: 'timeline',   label: 'Timeline',   onlyRegistered: true },
-    { key: 'log',        label: 'Log' },
-]
 </script>
 
 <template>
@@ -304,7 +300,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                     class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize"
                                     :class="statusColors[chatSession.status] ?? 'bg-gray-100 text-gray-600'"
                                 >
-                                    {{ chatSession.status }}
+                                    {{ statusLabels[chatSession.status] ?? chatSession.status }}
                                 </span>
                                 <span v-if="chatSession.shop_name" class="text-xs text-gray-400">{{ chatSession.shop_name }}</span>
                             </div>
@@ -456,7 +452,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
 
                 <!-- Tabs -->
                 <div class="flex border-b border-gray-100 shrink-0 text-xs">
-                    <template v-for="tab in tabs" :key="tab.key">
+                    <template v-for="tab in sidePanelTabs" :key="tab.key">
                         <button
                             v-if="!tab.onlyRegistered || !chatSession.is_guest"
                             class="flex-1 py-2.5 font-medium transition-colors"
@@ -509,7 +505,7 @@ const tabs: { key: SidePanelTab; label: string; onlyRegistered?: boolean }[] = [
                                         class="text-xs font-medium capitalize rounded-full px-2 py-0.5"
                                         :class="statusColors[chatSession.status] ?? 'bg-gray-100 text-gray-600'"
                                     >
-                                        {{ chatSession.status }}
+                                        {{ statusLabels[chatSession.status] ?? chatSession.status }}
                                     </span>
                                 </div>
                             </div>

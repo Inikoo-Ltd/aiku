@@ -22,11 +22,11 @@ defineProps<{
 }>()
 
 const statusConfig: Record<string, { icon: string; color: string; label: string }> = {
-    active:      { icon: 'fal fa-comment-dots',   color: 'text-green-500',  label: 'Active' },
-    waiting:     { icon: 'fal fa-hourglass-half',  color: 'text-yellow-500', label: 'Waiting' },
-    closed:      { icon: 'fal fa-check-circle',    color: 'text-gray-400',   label: 'Closed' },
-    transferred: { icon: 'fal fa-exchange-alt',    color: 'text-purple-500', label: 'Transferred' },
-    resolved:    { icon: 'fal fa-check-circle',    color: 'text-blue-400',   label: 'Resolved' },
+    active:      { icon: 'fal fa-comment-dots',   color: 'text-green-500',  label: ctrans('Active') },
+    waiting:     { icon: 'fal fa-hourglass-half',  color: 'text-yellow-500', label: ctrans('Waiting') },
+    closed:      { icon: 'fal fa-check-circle',    color: 'text-gray-400',   label: ctrans('Closed') },
+    transferred: { icon: 'fal fa-exchange-alt',    color: 'text-purple-500', label: ctrans('Transferred') },
+    resolved:    { icon: 'fal fa-check-circle',    color: 'text-blue-400',   label: ctrans('Resolved') },
 }
 
 function formatDate(dateObj: any): string {

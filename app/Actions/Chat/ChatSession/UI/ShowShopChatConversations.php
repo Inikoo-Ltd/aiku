@@ -67,6 +67,7 @@ class ShowShopChatConversations extends OrgAction
                     ] : [],
                 ],
                 'exportRoute' => $exportRoute,
+                'exportOptions' => $exportRoute ? ShowChatConversations::exportOptions() : null,
                 'shops'       => [],
                 'data'        => ChatSessionResource::collection($chatSessions),
             ]

@@ -106,8 +106,8 @@ const removeFile = (index: number) => {
 const submitUpload = async () => {
 	if (!selectedType.value) {
 		notify({
-			title: "Type not selected",
-			text: "Please select a type before uploading.",
+			title: ctrans("Type not selected"),
+			text: ctrans("Please select a type before uploading."),
 			type: "error",
 		})
 		return
@@ -115,8 +115,8 @@ const submitUpload = async () => {
 
 	if (!props.attachmentRoutes?.attachRoute?.name) {
 		notify({
-			title: "Something went wrong.",
-			text: "Route is not set yet.",
+			title: ctrans("Something went wrong."),
+			text: ctrans("Route is not set yet."),
 			type: "error",
 		})
 		return

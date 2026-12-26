@@ -221,15 +221,15 @@ const materials = computed(() =>
 
 
 const hazardDefinitions = ref([
-    { key: "acuteToxicity", name: "Acute Toxicity", icon: "toxic-icon.png" },
-    { key: "corrosive", name: "Corrosive", icon: "corrosive-icon.png" },
-    { key: "explosive", name: "Explosive", icon: "explosive.jpg" },
-    { key: "flammable", name: "Flammable", icon: "flammable.png" },
-    { key: "gasUnderPressure", name: "Gas under pressure", icon: "gas.png" },
-    { key: "environmentHazard", name: "Hazards to the environment", icon: "hazard-env.png" },
-    { key: "healthHazard", name: "Health hazard", icon: "health-hazard.png" },
-    { key: "oxidising", name: "Oxidising", icon: "oxidising.png" },
-    { key: "seriousHealthHazard", name: "Serious Health hazard", icon: "serious-health-hazard.png" }
+    { key: "acuteToxicity", name: ctrans("Acute Toxicity"), icon: "toxic-icon.png" },
+    { key: "corrosive", name: ctrans("Corrosive"), icon: "corrosive-icon.png" },
+    { key: "explosive", name: ctrans("Explosive"), icon: "explosive.jpg" },
+    { key: "flammable", name: ctrans("Flammable"), icon: "flammable.png" },
+    { key: "gasUnderPressure", name: ctrans("Gas under pressure"), icon: "gas.png" },
+    { key: "environmentHazard", name: ctrans("Hazards to the environment"), icon: "hazard-env.png" },
+    { key: "healthHazard", name: ctrans("Health hazard"), icon: "health-hazard.png" },
+    { key: "oxidising", name: ctrans("Oxidising"), icon: "oxidising.png" },
+    { key: "seriousHealthHazard", name: ctrans("Serious Health hazard"), icon: "serious-health-hazard.png" }
 ])
 
 const getHazardIconPath = (iconName: string) => `/hazardIcon/${iconName}`

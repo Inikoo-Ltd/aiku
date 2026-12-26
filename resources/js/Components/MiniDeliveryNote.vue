@@ -179,7 +179,7 @@ const handleFinaliseAndDispatch = (routeName = 'grp.models.delivery_note.state.f
             onError: (e) => {
                 notify({
                     title: ctrans("Something went wrong"),
-                    text: e.message || "Please try again later or contact administrator.",
+                    text: e.message || ctrans("Please try again later or contact administrator."),
                     type: "error",
                 })
             },

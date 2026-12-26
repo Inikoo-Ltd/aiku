@@ -22,6 +22,8 @@ const props = defineProps<{
         priority: string
         is_guest: boolean
     }
+    statusLabels: Record<string, string>
+    senderLabels: { agent: string; system: string; customer: string; unknown: string }
     messages: Array<{
         id: number
         message_text: string | null
@@ -85,11 +87,11 @@ function isFromAgent(msg: typeof props.messages[0]): boolean {
 }
 
 function senderLabel(msg: typeof props.messages[0]): string {
-    if (msg.is_agent) return 'Agent'
+    if (msg.is_agent) return props.senderLabels.agent
     if (msg.is_ai) return 'AI'
-    if (msg.is_system) return 'System'
-    if (msg.is_user || msg.is_guest) return props.chatSession.contact_name || 'Customer'
-    return 'Unknown'
+    if (msg.is_system) return props.senderLabels.system
+    if (msg.is_user || msg.is_guest) return props.chatSession.contact_name || props.senderLabels.customer
+    return props.senderLabels.unknown
 }
 
 function formatTimestamp(raw: string): string {
@@ -116,7 +118,7 @@ function formatFileSize(bytes: number | null): string {
                     class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize"
                     :class="statusColors[chatSession.status] ?? 'bg-gray-100 text-gray-600'"
                 >
-                    {{ chatSession.status }}
+                    {{ statusLabels[chatSession.status] ?? chatSession.status }}
                 </span>
             </div>
             <div v-if="chatSession.assigned_agent" class="flex items-center gap-x-1.5">

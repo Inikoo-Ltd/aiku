@@ -83,15 +83,15 @@ const screenModeOptions = [
 
 const confirm1 = () => {
   confirm.require({
-    message: 'Are you sure you want to set Live ?',
-    header: 'Confirmation',
+    message: ctrans('Are you sure you want to set it live?'),
+    header: ctrans('Confirmation'),
     rejectProps: {
-      label: 'Cancel',
+      label: ctrans('Cancel'),
       severity: 'secondary',
       outlined: true,
     },
     acceptProps: {
-      label: 'Save',
+      label: ctrans('Save'),
     },
     accept: () => {
       if (props.data.label) {

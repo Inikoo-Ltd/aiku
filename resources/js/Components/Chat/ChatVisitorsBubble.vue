@@ -51,12 +51,12 @@ const selectedIds = ref<number[]>([])
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const STATUS: Record<VisitorStatus, { icon: string; barBg: string; chipBg: string; iconColor: string; textColor: string; label: string }> = {
-    active_chat:  { icon: "fa-headset",        barBg: "bg-emerald-500", chipBg: "bg-emerald-50",  iconColor: "text-emerald-500", textColor: "text-emerald-700", label: "Active Chat"  },
-    waiting_chat: { icon: "fa-hourglass-half",  barBg: "bg-amber-400",   chipBg: "bg-amber-50",    iconColor: "text-amber-500",   textColor: "text-amber-700",   label: "Waiting"      },
-    new_session:  { icon: "fa-comment-alt",     barBg: "bg-sky-400",     chipBg: "bg-sky-50",      iconColor: "text-sky-500",     textColor: "text-sky-700",     label: "New Session"  },
-    browsing:     { icon: "fa-eye",             barBg: "bg-blue-300",    chipBg: "bg-blue-50",     iconColor: "text-blue-400",    textColor: "text-blue-600",    label: "Browsing"     },
-    idle:         { icon: "fa-moon",            barBg: "bg-gray-300",    chipBg: "bg-gray-50",     iconColor: "text-gray-400",    textColor: "text-gray-500",    label: "Idle"         },
-    closed_chat:  { icon: "fa-check-circle",    barBg: "bg-gray-400",    chipBg: "bg-gray-100",    iconColor: "text-gray-400",    textColor: "text-gray-500",    label: "Closed"       },
+    active_chat:  { icon: "fa-headset",        barBg: "bg-emerald-500", chipBg: "bg-emerald-50",  iconColor: "text-emerald-500", textColor: "text-emerald-700", label: ctrans("Active Chat")  },
+    waiting_chat: { icon: "fa-hourglass-half",  barBg: "bg-amber-400",   chipBg: "bg-amber-50",    iconColor: "text-amber-500",   textColor: "text-amber-700",   label: ctrans("Waiting")      },
+    new_session:  { icon: "fa-comment-alt",     barBg: "bg-sky-400",     chipBg: "bg-sky-50",      iconColor: "text-sky-500",     textColor: "text-sky-700",     label: ctrans("New Session")  },
+    browsing:     { icon: "fa-eye",             barBg: "bg-blue-300",    chipBg: "bg-blue-50",     iconColor: "text-blue-400",    textColor: "text-blue-600",    label: ctrans("Browsing")     },
+    idle:         { icon: "fa-moon",            barBg: "bg-gray-300",    chipBg: "bg-gray-50",     iconColor: "text-gray-400",    textColor: "text-gray-500",    label: ctrans("Idle")         },
+    closed_chat:  { icon: "fa-check-circle",    barBg: "bg-gray-400",    chipBg: "bg-gray-100",    iconColor: "text-gray-400",    textColor: "text-gray-500",    label: ctrans("Closed")       },
 }
 
 const STATUSES = Object.keys(STATUS) as VisitorStatus[]
@@ -99,7 +99,7 @@ function formatCount(n: number): string {
 }
 
 function countryLabel(code: string): string {
-    if (code === "XX") return "Unknown"
+    if (code === "XX") return ctrans("Unknown")
     try {
         return regionNames.of(code) ?? code
     } catch {

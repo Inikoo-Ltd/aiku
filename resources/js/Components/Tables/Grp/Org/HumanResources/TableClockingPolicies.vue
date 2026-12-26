@@ -73,8 +73,8 @@ const hybridRuleForm = ref({
 })
 
 const scopeTypeOptions = [
-    { value: "organisation", label: "Organisation" },
-    { value: "employee", label: "Employee" },
+    { value: "organisation", label: ctrans("Organisation") },
+    { value: "employee", label: ctrans("Employee") },
 ]
 
 const policyModeOptions = [
@@ -89,23 +89,23 @@ const policyModeOptions = [
 ]
 
 const dayOfWeekOptions = [
-    { value: 1, label: "Monday" },
-    { value: 2, label: "Tuesday" },
-    { value: 3, label: "Wednesday" },
-    { value: 4, label: "Thursday" },
-    { value: 5, label: "Friday" },
-    { value: 6, label: "Saturday" },
-    { value: 7, label: "Sunday" },
+    { value: 1, label: ctrans("Monday") },
+    { value: 2, label: ctrans("Tuesday") },
+    { value: 3, label: ctrans("Wednesday") },
+    { value: 4, label: ctrans("Thursday") },
+    { value: 5, label: ctrans("Friday") },
+    { value: 6, label: ctrans("Saturday") },
+    { value: 7, label: ctrans("Sunday") },
 ]
 
 const modeOverrideOptions = [
-    { value: "onsite", label: "Onsite" },
-    { value: "remote", label: "Remote" },
+    { value: "onsite", label: ctrans("Onsite") },
+    { value: "remote", label: ctrans("Remote") },
 ]
 
 const ruleModeToggleOptions = [
-    { value: "onsite", label: "Onsite", icon: "fal fa-building" },
-    { value: "remote", label: "Remote", icon: "fal fa-user" },
+    { value: "onsite", label: ctrans("Onsite"), icon: "fal fa-building" },
+    { value: "remote", label: ctrans("Remote"), icon: "fal fa-user" },
 ]
 
 const modeLabel = (mode?: string | null): string => {

@@ -4,6 +4,7 @@
  * Copyright (c) 2023, Raul A Perusquia Flores
  */
 
+import { ctrans } from "@/Composables/useTrans"
 import { defineStore } from 'pinia'
 import { notify } from '@kyvg/vue3-notification'
 
@@ -27,7 +28,7 @@ export const useEchoGrpGeneral = defineStore(
                     listen('.notification', (e: NotificationData) => {
                         // console.log('From echo-org-general', e)
                         notify({
-                            title: e.title || 'General',
+                            title: e.title || ctrans('General'),
                             text: e.text || 'From echo-org-general',
                             type: e.type || 'success',
                         })

@@ -89,7 +89,7 @@ const onPublish = async (action: routeType, popover: Funcition) => {
 		const errorMessage =
 			error.response?.data?.message || error.message || "Unknown error occurred"
 		notify({
-			title: "Something went wrong.",
+			title: ctrans("Something went wrong."),
 			text: errorMessage,
 			type: "error",
 		})
@@ -155,7 +155,7 @@ const autoSave = async (value: any) => {
 		}
 
 		notify({
-			title: "Something went wrong.",
+			title: ctrans("Something went wrong."),
 			text: error.message,
 			type: "error",
 		})

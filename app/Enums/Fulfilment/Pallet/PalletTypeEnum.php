@@ -19,6 +19,18 @@ enum PalletTypeEnum: string
     case OVERSIZE = 'oversize';
 
 
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    public static function options(): array
+    {
+        return [
+            ['label' => __('Carton'), 'value' => self::BOX->value],
+            ['label' => __('Pallet'), 'value' => self::PALLET->value],
+            ['label' => __('Oversize'), 'value' => self::OVERSIZE->value],
+        ];
+    }
+
     public static function typeIcon(): array
     {
         return [

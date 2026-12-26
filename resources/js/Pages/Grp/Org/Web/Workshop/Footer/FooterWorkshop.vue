@@ -93,7 +93,7 @@ const onPublish = async (action: routeType, popover: Function) => {
     } catch (error) {
         const errorMessage = error.response?.data?.message || error.message || 'Unknown error occurred'
         notify({
-            title: 'Something went wrong.',
+            title: ctrans('Something went wrong.'),
             text: errorMessage,
             type: 'error',
         })

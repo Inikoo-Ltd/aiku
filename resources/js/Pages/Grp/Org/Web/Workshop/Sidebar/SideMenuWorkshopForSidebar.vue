@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, inject } from "vue"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -89,7 +90,7 @@ const autoSave = async (value) => {
     }
 
     notify({
-      title: "Something went wrong.",
+      title: ctrans("Something went wrong."),
       text: error.message,
       type: "error",
     })

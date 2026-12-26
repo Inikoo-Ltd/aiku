@@ -166,7 +166,7 @@ const onPinnedAddress = (addressID: number) => {
       },
       onError: () => notify({
         title: ctrans("Failed"),
-        text: "Failed to pinned the address, try again.",
+        text: ctrans("Failed to pin the address, try again."),
         type: "error"
       })
     }

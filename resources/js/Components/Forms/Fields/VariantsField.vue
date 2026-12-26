@@ -37,7 +37,7 @@ watch(
     if (!errorBag || !Object.keys(errorBag).length) return
 
     notify({
-      title: "Something went wrong",
+      title: ctrans("Something went wrong"),
       data: { html: [...new Set(Object.values(errorBag).flat())].join("<br>") },
       type: "error",
       duration: 5000
@@ -111,8 +111,8 @@ const handleSubmit = () => {
 
   if (!props.fieldData?.save_route?.name) {
     notify({
-      title: "Route missing",
-      text: "Save route is not defined",
+      title: ctrans("Route missing"),
+      text: ctrans("Save route is not defined"),
       type: "error"
     })
     return
@@ -132,14 +132,14 @@ const handleSubmit = () => {
       preserveScroll: true,
       onSuccess: () => {
         notify({
-          title: "Saved",
+          title: ctrans("Saved"),
           type: "success",
           duration: 3000
         })
       },
       onError: () => {
         notify({
-          title: "Something went wrong",
+          title: ctrans("Something went wrong"),
           text: ctrans("Please try again"),
           type: "error"
         })

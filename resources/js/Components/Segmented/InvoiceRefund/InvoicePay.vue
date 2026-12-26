@@ -124,7 +124,7 @@ const onSubmitPayment = () => {
                 isOpenModalInvoice.value = false;
                 notify({
                     title: ctrans("Success"),
-                    text: "Successfully add payment invoice",
+                    text: ctrans("Successfully add payment invoice"),
                     type: "success"
                 });
             },

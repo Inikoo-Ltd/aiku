@@ -214,7 +214,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 	confirm.require({
 		target: event.currentTarget,
 		appendTo: "body",
-		message: "Are you sure you want to delete this record?",
+		message: ctrans("Are you sure you want to delete this record?"),
 		icon: "pi pi-exclamation-triangle",
 		rejectProps: {
 			label: "No",
@@ -222,7 +222,7 @@ const confirmDeleteWidgetItem = (event: Event, item: any, index: number) => {
 			outlined: true,
 		},
 		acceptProps: {
-			label: "Yes",
+			label: ctrans("Yes"),
 			severity: "danger",
 		},
 		accept: () => {

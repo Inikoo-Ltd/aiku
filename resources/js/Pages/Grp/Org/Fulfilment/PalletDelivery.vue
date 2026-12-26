@@ -79,6 +79,7 @@ const props = defineProps<{
     can_edit_transactions?: boolean,
     pallet_types?: { id: number; code: string; name: string }[]
     pallets_required?: boolean
+    pallet_type_options: { label: string; value: string }[]
     data?: {
         data: PalletDelivery
     }
@@ -140,13 +141,6 @@ const formAddPallet = useForm({ notes: '', customer_reference: '', type : 'palle
 const formMultiplePallet = useForm({ number_pallets: 1, type : 'pallet' })
 
 const tableKey = ref(1)  // To re-render Table after click Confirm (so the Table retrieve the new props)
-const typePallet = [
-    { label : 'Carton', value : 'box'},
-    { label : 'Pallet', value : 'pallet'},
-    { label : 'Oversize', value : 'oversize'}
-]
-
-
 const component = computed(() => {
     const components: Component = {
         pallets: TablePalletDeliveryPallets,
@@ -376,7 +370,7 @@ const isModalUploadFileOpen = ref(false)
                     <div class="w-[350px]">
                         <span class="text-xs  my-2">{{ ctrans('Type') }}: </span>
                         <div class="flex items-center gap-x-2">
-                            <div v-for="(typeData, typeIdx) in typePallet" :key="typeIdx"
+                            <div v-for="(typeData, typeIdx) in pallet_type_options" :key="typeIdx"
                                 class="relative py-2 px-1 flex items-center">
                                 <input type="checkbox" :id="typeData.value" :value="typeData.value"
                                     :checked="formMultiplePallet.type == typeData.value"
@@ -431,7 +425,7 @@ const isModalUploadFileOpen = ref(false)
                         <div class="w-[350px]">
                             <span class="text-xs px-1 my-2">{{ ctrans('Type') }}: </span>
                             <div class="flex items-center">
-                                <div v-for="(typeData, typeIdx) in typePallet" :key="typeIdx"
+                                <div v-for="(typeData, typeIdx) in pallet_type_options" :key="typeIdx"
                                     class="relative py-3 mr-4 flex items-center">
                                     <input type="checkbox" :id="typeData.value" :value="typeData.value"
                                         :checked="formAddPallet.type == typeData.value"

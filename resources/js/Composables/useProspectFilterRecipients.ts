@@ -85,7 +85,7 @@ export function useProspectFilterRecipients(props: any) {
         if (conflictWith) {
             notify({
                 title: ctrans("Filter conflict"),
-                text: `"${config.label}" cannot be combined with "${activeFilters.value[conflictWith].config.label}"`,
+                text: ctrans('":filter" cannot be combined with ":other"', { filter: config.label, other: activeFilters.value[conflictWith].config.label }),
                 type: "error"
             })
             return

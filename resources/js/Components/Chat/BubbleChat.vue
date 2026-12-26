@@ -369,7 +369,7 @@ const readIconLabel = computed(() => {
 })
 
 const agentDisplayName = computed(() => {
-    return props.agentName ?? "Agent"
+    return props.agentName ?? ctrans("Agent")
 })
 
 const showSenderLabel = computed(() =>
@@ -385,10 +385,10 @@ const senderLabel = computed(() => {
     }
 
     if (props.message.sender_type === "agent") {
-        const fullName = props.message.sender_name ?? props.agentName ?? layout?.user?.contact_name ?? "Agent"
-        return firstName(fullName) || "Agent"
+        const fullName = props.message.sender_name ?? props.agentName ?? layout?.user?.contact_name ?? ctrans("Agent")
+        return firstName(fullName) || ctrans("Agent")
     }
-    return props.contactName ?? "Customer"
+    return props.contactName ?? ctrans("Customer")
 })
 
 // A status notice is a timeline marker, not something anyone replies to or reacts to,

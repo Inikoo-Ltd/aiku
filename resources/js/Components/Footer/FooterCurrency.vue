@@ -34,15 +34,15 @@ const onSelectCurrency = (currency) => {
 
 const currencyList = [
     {
-        label: 'Organisation',
+        label: ctrans('Organisation'),
         symbol: 'fal fa-pound-sign'
     },
     {
-        label: 'Shop',
+        label: ctrans('Shop'),
         symbol: 'fal fa-layer-group'
     },
     {
-        label: 'Group',
+        label: ctrans('Group'),
         symbol: 'fal fa-dollar'
     }
 ]

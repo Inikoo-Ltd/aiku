@@ -308,7 +308,7 @@ const toggleActive = (i: number) => {
 
   if (!v.active) {
     if (!isVariantValid(v)) {
-      alert("Variant name and at least one option are required")
+      alert(ctrans("Variant name and at least one option are required"))
       return
     }
   }

@@ -19,12 +19,12 @@ const props = defineProps<{
         name: string;
         parameters: any;
     };
+    rangePresets: { label: string; value: string }[];
 }>();
 
 const now = new Date();
 const currentYear = now.getFullYear();
 const currentMonth = now.getMonth();
-const currentQuarter = Math.floor(currentMonth / 3);
 
 const startDate = ref(new Date(currentYear - 1, 0, 1));
 const endDate = ref(new Date(currentYear - 1, 11, 31));
@@ -99,25 +99,8 @@ const setDateRange = (range: string) => {
     }
 };
 
-const presets = computed(() => {
-    const list = [];
-    list.push({ label: "Current Month", value: "current-month" });
-    list.push({ label: "Last Month", value: "last-month" });
-    for (let q = 1; q <= 4; q++) {
-        if (q <= currentQuarter + 1) {
-            list.push({ label: `Q${q} ${currentYear}`, value: `q${q}` });
-        }
-    }
-    list.push({ label: "Year to Date", value: "ytd" });
-    list.push({ label: `${currentYear - 1} (Full Year)`, value: "last-year" });
-    if (currentMonth === 11) {
-        list.push({ label: `${currentYear} (Full Year)`, value: "full-year" });
-    }
-    return list;
-});
-
 const selectedRangeText = computed(() => {
-    return `${formatDate(startDate.value)} to ${formatDate(endDate.value)}`;
+    return `${formatDate(startDate.value)} – ${formatDate(endDate.value)}`;
 });
 </script>
 
@@ -163,7 +146,7 @@ const selectedRangeText = computed(() => {
                     <label class="block text-xs font-medium text-gray-700 mb-2">{{ ctrans("Quick Presets") }}</label>
                     <div class="flex flex-wrap gap-2">
                         <button
-                            v-for="preset in presets"
+                            v-for="preset in rangePresets"
                             :key="preset.value"
                             @click="setDateRange(preset.value)"
                             class="px-2.5 py-1.5 text-xs bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-1"

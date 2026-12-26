@@ -77,7 +77,7 @@ const defaultNoteTypeConfigs = {
     customer: {
         bgColor: '#6996F2',
         textColor: '#6996F2',
-        title: "Customers Note",
+        title: "Customer Note",
         disableTitle: false
     },
     public: {
@@ -133,7 +133,7 @@ const getAvailableNoteTypes = computed(() => {
                 const config = defaultNoteTypeConfigs[key] || {
                     bgColor: fallbackBgColor,
                     textColor: fallbackColor,
-                    title: `${key.charAt(0).toUpperCase() + key.slice(1)} Notes`,
+                    title: "Notes",
                 }
 
                 noteTypes.push({
@@ -185,7 +185,7 @@ const closeNotesModal = () => {
     <div class="flex gap-2 items-center">
         <!-- Individual Notes Icons - Show separate icon for each note type -->
         <template v-for="noteType in getAvailableNoteTypes" :key="noteType.type">
-            <button @click="openNotesModal(noteType.type)" v-tooltip="`View ${noteType.title}`"
+            <button @click="openNotesModal(noteType.type)" v-tooltip="ctrans('View :note', { note: ctrans(noteType.title) })"
                 class="hover:opacity-80 transition-all duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-500 rounded">
                 <FontAwesomeIcon :icon="faStickyNote" class="text-sm cursor-pointer" fixed-width aria-hidden="true"
                     :style="{

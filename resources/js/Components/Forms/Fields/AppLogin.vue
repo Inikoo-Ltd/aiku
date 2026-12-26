@@ -37,7 +37,7 @@ const fetchQrCode = async () => {
         setCountdown(120)
     } catch (error: any) {
         notify({
-            title: 'Error',
+            title: ctrans('Error'),
             text: error,
             type: 'error'
         })

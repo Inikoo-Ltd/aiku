@@ -151,15 +151,15 @@ const submitNote =  () => {
     )
     .then((res) => {
         notify({
-            title: 'Success!',
-            text: 'Set up temporary Warehouse Note successfully.',
+            title: ctrans('Success!'),
+            text: ctrans('Set up temporary Warehouse Note successfully.'),
             type: 'success',
         });
     })
     .catch((res) => {
         notify({
-            title: 'Error',
-            text: 'Failed to set up temporary Warehouse Note.',
+            title: ctrans('Error'),
+            text: ctrans('Failed to set up temporary Warehouse Note.'),
             type: 'error',
         })
     })

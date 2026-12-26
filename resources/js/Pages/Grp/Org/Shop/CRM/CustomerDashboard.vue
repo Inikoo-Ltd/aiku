@@ -229,7 +229,7 @@ const buildBarOptions = (group: SegmentGroup) => ({
 		tooltip: {
 			callbacks: {
 				label: function (context: any) {
-					return `${context.dataset.label}: ${context.parsed.x} customers`
+					return `${context.dataset.label}: ${ctrans(":count customers", { count: context.parsed.x })}`
 				},
 				afterBody: function () {
 					return ctrans('Click to list these customers')

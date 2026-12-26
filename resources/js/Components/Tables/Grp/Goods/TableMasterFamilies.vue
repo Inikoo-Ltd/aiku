@@ -166,7 +166,7 @@ const onChangeCheked = (checked: boolean, item: {}) => {
 
 const onSaveChangeParent = async () => {
     if (!selectedParentId.value) {
-        alert("Please choose a parent first.");
+        alert(ctrans("Please choose a parent first."));
         return;
     }
 

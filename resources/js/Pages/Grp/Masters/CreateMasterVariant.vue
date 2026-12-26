@@ -60,7 +60,7 @@ const save = () => {
     form.post(route(props.save_route.name, props.save_route.parameters), {
         onSuccess: () => {
             notify({
-                title: "Success",
+                title: ctrans("Success"),
                 type: "success",
                 duration: 3000
             })
@@ -71,7 +71,7 @@ const save = () => {
                 : ctrans("Please try again")
 
             notify({
-                title: "Something went wrong",
+                title: ctrans("Something went wrong"),
                 data: { html: messages },
                 type: "error",
                 duration: 5000

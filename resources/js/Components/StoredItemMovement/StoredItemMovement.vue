@@ -31,7 +31,7 @@ const sendToServer = async (data) => {
     router.patch(route(props.updateRoute.name, props.updateRoute.parameters), { ...data }, {
         onError: (e) => {
             notify({
-                title: "Failed to move stored items",
+                title: ctrans("Failed to move stored items"),
                 text: e.quantity,
                 type: "error"
             })

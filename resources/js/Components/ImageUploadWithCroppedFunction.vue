@@ -104,8 +104,8 @@ const handleUpload = async (files: File[]) => {
 	// Validate file type (allow gif)
 	if (!file.type.startsWith("image/")) {
 		notify({
-			title: "Invalid File",
-			text: "Please upload a valid image file.",
+			title: ctrans("Invalid file"),
+			text: ctrans("Please upload a valid image file."),
 			type: "warn",
 		})
 		return
@@ -136,14 +136,14 @@ const handleUpload = async (files: File[]) => {
 			emits("dialog", false)
 
 			notify({
-				title: "Success",
-				text: "GIF uploaded successfully.",
+				title: ctrans("Success"),
+				text: ctrans("GIF uploaded successfully."),
 				type: "success",
 			})
 		} catch (error: any) {
-			const message = error.response?.data?.message || "Error uploading GIF"
+			const message = error.response?.data?.message || ctrans("Error uploading GIF")
 			notify({
-				title: "Upload Failed",
+				title: ctrans("Upload failed"),
 				text: message,
 				type: "error",
 			})
@@ -197,16 +197,16 @@ const confirmCrop = async () => {
 		emits("update:modelValue", updatedModelValue)
 		emits("dialog", false)
 		notify({
-			title: "Success",
-			text: `Image uploaded successfully as ${isPNG ? "PNG" : "JPEG"}.`,
+			title: ctrans("Success"),
+			text: ctrans("Image uploaded successfully as :format.", { format: isPNG ? "PNG" : "JPEG" }),
 			type: "success",
 		})
 
 		cancelCrop()
 	} catch (error: any) {
-		const message = error.response?.data?.message || "Errorzzz while uploading image"
+		const message = error.response?.data?.message || ctrans("Error while uploading image")
 		notify({
-			title: "Upload Failed",
+			title: ctrans("Upload failed"),
 			text: message,
 			type: "error",
 		})

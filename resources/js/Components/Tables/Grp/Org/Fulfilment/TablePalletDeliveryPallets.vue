@@ -124,7 +124,7 @@ const onSavedError = (error: {}, pallet: { form: {} }) => {
 	} else {
 		if (error.response.data.message)
 			notify({
-				title: "Failed to update",
+				title: ctrans("Failed to update"),
 				text: error.response.data.message,
 				type: "error",
 			})

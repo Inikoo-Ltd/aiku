@@ -147,7 +147,7 @@ const addComponent = async () => {
     } catch (error) {
         console.error(error)
         form.value = new FormData()
-        catchError.value = error.response.data.message || "Failed to Upload"
+        catchError.value = error.response.data.message || ctrans("Failed to upload")
         loadingState.value = false
     }
 }
@@ -173,7 +173,7 @@ const knownRatios: Record<number, string> = {
 }
 
 const formatRatioLabel = (ratio: number | null) => {
-    if (ratio === null) return "Custom"
+    if (ratio === null) return ctrans("Custom")
     const closest = Object.keys(knownRatios)
         .map(Number)
         .reduce((prev, curr) =>

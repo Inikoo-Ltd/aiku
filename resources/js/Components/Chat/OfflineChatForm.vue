@@ -113,7 +113,7 @@ const submitOffline = async () => {
         form.message = ""
         attachments.value = []
     } catch (e: any) {
-        error.value = e?.response?.data?.message || "Failed to submit"
+        error.value = e?.response?.data?.message || ctrans("Failed to submit")
     } finally {
         loading.value = false
     }

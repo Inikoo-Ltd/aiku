@@ -67,15 +67,15 @@ const logic = [
 ]
 const Intervals = [
     {
-        label: 'Day',
+        label: ctrans('Day'),
         value: 'day'
     },
     {
-        label: 'Week',
+        label: ctrans('Week'),
         value: 'week'
     },
     {
-        label: 'Month',
+        label: ctrans('Month'),
         value: 'month'
     }
 ]

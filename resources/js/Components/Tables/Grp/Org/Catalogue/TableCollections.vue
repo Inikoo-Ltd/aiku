@@ -56,17 +56,17 @@ function openOfflineModal(event: MouseEvent, item: any) {
 
     confirm.require({
         target,
-        message: "Are you sure you want to inactive this collection (webpage will set offline)?",
+        message: ctrans("Are you sure you want to deactivate this collection? Its webpage will go offline."),
         icon: "pi pi-exclamation-triangle",
-        acceptLabel: "Yes",
-        rejectLabel: "Cancel",
+        acceptLabel: ctrans("Yes"),
+        rejectLabel: ctrans("Cancel"),
         rejectProps: {
             label: "No",
             severity: "secondary",
             outlined: true
         },
         acceptProps: {
-            label: "Yes",
+            label: ctrans("Yes"),
             severity: "danger"
         },
         accept: () => {
@@ -91,17 +91,17 @@ function openOnlineModal(event: MouseEvent, item: any) {
 
     confirm.require({
         target,
-        message: "Are you sure you want to online this collection (webpage will set online again)?",
+        message: ctrans("Are you sure you want to put this collection back online? Its webpage will go online again."),
         icon: "pi pi-exclamation-triangle",
-        acceptLabel: "Yes",
-        rejectLabel: "Cancel",
+        acceptLabel: ctrans("Yes"),
+        rejectLabel: ctrans("Cancel"),
         rejectProps: {
             label: "No",
             severity: "secondary",
             outlined: true
         },
         acceptProps: {
-            label: "Yes",
+            label: ctrans("Yes"),
             severity: "success"
         },
         accept: () => {
@@ -258,16 +258,16 @@ const SetOffline = () => {
             onSuccess: () => {
                 resetModalState()
                 notify({
-                    title: "Success",
-                    text: "Webpage rerouted successfully.",
+                    title: ctrans("Success"),
+                    text: ctrans("Webpage rerouted successfully."),
                     type: "success"
                 })
             },
             onError: (errors) => {
                 console.error("Save failed:", errors)
                 notify({
-                    title: "Failed to Save",
-                    text: "Please check your input and try again.",
+                    title: ctrans("Failed to save"),
+                    text: ctrans("Please check your input and try again."),
                     type: "error"
                 })
             }
@@ -297,15 +297,15 @@ const SetOnline = () => {
             onSuccess: () => {
                 resetModalState()
                 notify({
-                    title: "Success",
-                    text: "Webpage back to Online",
+                    title: ctrans("Success"),
+                    text: ctrans("The webpage is online again."),
                     type: "success"
                 })
             },
             onError: (errors) => {
                 console.error("Save failed:", errors)
                 notify({
-                    title: "Failed",
+                    title: ctrans("Failed"),
                     text: "failed to set online",
                     type: "error"
                 })

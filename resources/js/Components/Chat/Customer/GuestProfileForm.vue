@@ -41,7 +41,7 @@ const submit = async () => {
 		localStorage.setItem("chat", JSON.stringify(data))
 		emit("submitted", { name: name.value, email: email.value, phone: phone.value })
 	} catch (e: any) {
-		error.value = e?.response?.data?.message || "Failed to submit profile"
+		error.value = e?.response?.data?.message || ctrans("Failed to submit profile")
 	} finally {
 		loading.value = false
 	}

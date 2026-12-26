@@ -17,7 +17,7 @@ const bottomNavigation = computed(() => [
         // Organisations
         show: layout.organisations.data?.length > 1 ? true : false,
         icon: 'fal fa-building',
-        label: 'Organisations',
+        label: ctrans('Organisations'),
         activeState: layout.currentParams?.organisation ?? false,
         data: layout.organisations.data,
     },
@@ -25,10 +25,10 @@ const bottomNavigation = computed(() => [
         // Shops
         show: (layout.currentParams?.organisation && (layout.organisations.data.find(organisation => organisation.slug == layout.currentParams?.organisation)?.authorised_shops?.length > 1)) ?? false,
         icon: 'fal fa-store-alt',
-        label: 'Shops',
+        label: ctrans('Shops'),
         activeState: layout.organisationsState?.[layout.currentParams?.organisation]?.currentShop,
         showAll: {
-            label: 'Show all shops',
+            label: ctrans('Show all shops'),
             route: {
                 name: layout.navigation.org?.[layout.currentParams?.organisation]?.shops_index?.route.name,
                 parameters: layout.navigation.org?.[layout.currentParams?.organisation]?.shops_index?.route.parameters
@@ -40,10 +40,10 @@ const bottomNavigation = computed(() => [
         // Warehouses
         show: (layout.currentParams?.organisation && (layout.organisations.data.find(organisation => organisation.slug == layout.currentParams?.organisation)?.authorised_warehouses.length > 1)) ?? false,
         icon: 'fal fa-warehouse-alt',
-        label: 'Warehouses',
+        label: ctrans('Warehouses'),
         activeState: layout.organisationsState.currentWarehouse,
         showAll: {
-            label: 'Show all warehouses',
+            label: ctrans('Show all warehouses'),
             route: {
                 name: layout.navigation.org?.[layout.currentParams?.organisation]?.warehouses_index?.route?.name,
                 parameters: layout.navigation.org?.[layout.currentParams?.organisation]?.warehouses_index?.route?.parameters

@@ -52,11 +52,11 @@ const setPalletStatus = (routes: routeType) => {
         onSuccess: () => {
             statusPopover.value?.hide()
             notify({
-                title: `Successfully set the pallet as ${palletStatus.value}.`,
+                title: palletStatus.value === "lost" ? ctrans("The pallet is now marked as lost.") : ctrans("The pallet is now marked as damaged."),
                 text: "",
                 type: "success",
                 data: {
-                    html: `<div class="hover:underline cursor-pointer">See ${palletStatus.value} pallets list</div>`,
+                    html: `<div class="hover:underline cursor-pointer">${palletStatus.value === "lost" ? ctrans("See lost pallets list") : ctrans("See damaged pallets list")}</div>`,
                     function: () => router.visit(routeToVisit)
                 }
             })
@@ -73,8 +73,8 @@ const setPalletStatus = (routes: routeType) => {
 
 
 const typePallet = [
-    { label: "Damaged", value: "damaged" },
-    { label: "Lost", value: "lost" }
+    { label: ctrans("Damaged"), value: "damaged" },
+    { label: ctrans("Lost"), value: "lost" }
 ]
 </script>
 

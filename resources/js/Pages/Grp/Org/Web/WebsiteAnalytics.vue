@@ -35,8 +35,7 @@ library.add(faArrowUp, faArrowDown, faHandSparkles, faEnvelope, faUser, faHdd, f
 const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
-
-
+    chart_labels: { visitors: string; page_views: string }
 	data: {
 		rumAnalyticsTimeseries: {
 			data: {
@@ -375,7 +374,7 @@ const setChartDataAndOptions = () => {
 			labels: labels,
 			datasets: [
 				{
-					label: "Visitors",
+					label: props.chart_labels.visitors,
 					data: dataPoints,
 					borderColor: "#007bff",
 					backgroundColor: "transparent",
@@ -421,7 +420,7 @@ const setChartDataAndOptions = () => {
 						},
 						// The label callback shows the count.
 						label: (tooltipItem) => {
-							return `Count: ${tooltipItem.parsed.y}`
+							return `${ctrans("Count")}: ${tooltipItem.parsed.y}`
 						},
 					},
 				},
@@ -525,7 +524,7 @@ const pageViewsChartData = computed(() => {
 		labels: labels,
 		datasets: [
 			{
-				label: "Page Views",
+				label: props.chart_labels.page_views,
 				data: dataPoints,
 				borderColor: "#3b82f6",
 				backgroundColor: "transparent",

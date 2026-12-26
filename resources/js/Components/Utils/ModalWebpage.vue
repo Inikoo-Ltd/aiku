@@ -43,9 +43,9 @@ const errors = ref({
 const submitForm = () => {
     errors.value = { name: "", email: "", message: "" } // Reset errors
 
-    if (!formData.value.name) errors.value.name = "Name is required."
-    if (!formData.value.email) errors.value.email = "Email is required."
-    if (!formData.value.message) errors.value.message = "Message is required."
+    if (!formData.value.name) errors.value.name = ctrans("Name is required.")
+    if (!formData.value.email) errors.value.email = ctrans("Email is required.")
+    if (!formData.value.message) errors.value.message = ctrans("Message is required.")
 
     if (!errors.value.name && !errors.value.email && !errors.value.message) {
         emit("submit", formData.value)

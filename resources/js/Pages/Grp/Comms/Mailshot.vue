@@ -191,8 +191,8 @@ const handleSendNow = async () => {
     if (!props.sendMailshotRoute) {
         notify({
             type: 'error',
-            title: 'Error',
-            text: 'Mailshot route not configured',
+            title: ctrans('Error'),
+            text: ctrans('This page is missing the link to send the mailshot'),
         })
         inProgress.value = false;
         return;
@@ -203,14 +203,14 @@ const handleSendNow = async () => {
             if (response.data) {
                 notify({
                     type: 'success',
-                    title: 'Success',
-                    text: 'Mailshot sent successfully',
+                    title: ctrans('Success'),
+                    text: ctrans('Mailshot sent successfully'),
                 })
             } else {
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Failed to send mailshot',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to send mailshot'),
                 })
             }
 
@@ -218,8 +218,8 @@ const handleSendNow = async () => {
         .catch((exception) => {
             notify({
                 type: 'error',
-                title: 'Error',
-                text: exception.response?.data?.message || 'Failed to send mailshot',
+                title: ctrans('Error'),
+                text: exception.response?.data?.message || ctrans('Failed to send mailshot'),
             })
         })
         .finally(() => {
@@ -233,8 +233,8 @@ const handleSchedule = async (event: Event) => {
     if (!props.scheduleMailshotRoute) {
         notify({
             type: 'error',
-            title: 'Error',
-            text: 'Mailshot route not configured',
+            title: ctrans('Error'),
+            text: ctrans('This page is missing the link to send the mailshot'),
         })
         return;
     }
@@ -256,7 +256,7 @@ const confirmSchedule = async () => {
     if (!preview || preview.isInThePast) {
         notify({
             type: 'error',
-            title: 'Error',
+            title: ctrans('Error'),
             text: ctrans('Pick a date and time in the future before scheduling'),
         })
         return;
@@ -275,8 +275,8 @@ const confirmSchedule = async () => {
             if (response.data) {
                 notify({
                     type: 'success',
-                    title: 'Success',
-                    text: `Mailshot scheduled for ${preview.inSelectedTimezone} (${selectedTimezone.value})`,
+                    title: ctrans('Success'),
+                    text: ctrans("Mailshot scheduled for :time", { time: `${preview.inSelectedTimezone} (${selectedTimezone.value})` }),
                 })
                 showSchedulePicker.value = false;
                 schedulePicker.value?.hide();
@@ -284,16 +284,16 @@ const confirmSchedule = async () => {
                 schedulePicker.value?.hide();
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Failed to schedule mailshot',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to schedule mailshot'),
                 })
             }
         })
         .catch((exception) => {
             notify({
                 type: 'error',
-                title: 'Error',
-                text: exception.response?.data?.message ?? 'Failed to schedule mailshot',
+                title: ctrans('Error'),
+                text: exception.response?.data?.message ?? ctrans('Failed to schedule mailshot'),
             })
         })
         .finally(() => {
@@ -377,8 +377,8 @@ const handleDelete = async () => {
     if (!props.deleteMailshotRoute) {
         notify({
             type: 'error',
-            title: 'Error',
-            text: 'Delete mailshot route not configured',
+            title: ctrans('Error'),
+            text: ctrans('Delete mailshot route not configured'),
         })
         return;
     }
@@ -388,16 +388,16 @@ const handleDelete = async () => {
             if (response.data) {
                 notify({
                     type: 'success',
-                    title: 'Success',
-                    text: 'Mailshot deleted successfully',
+                    title: ctrans('Success'),
+                    text: ctrans('Mailshot deleted successfully'),
                 })
                 // Redirect to newsletters index page
 
             } else {
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Failed to delete mailshot',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to delete mailshot'),
                 })
             }
             inProgress.value = false;
@@ -405,8 +405,8 @@ const handleDelete = async () => {
         .catch((exception) => {
             notify({
                 type: 'error',
-                title: 'Error',
-                text: 'Failed to delete mailshot',
+                title: ctrans('Error'),
+                text: ctrans('Failed to delete mailshot'),
             })
             inProgress.value = false;
         })
@@ -414,8 +414,8 @@ const handleDelete = async () => {
             if (!props.indexRoute) {
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Mailshot index route not configured',
+                    title: ctrans('Error'),
+                    text: ctrans('Mailshot index route not configured'),
                 })
                 return;
             }
@@ -428,8 +428,8 @@ const handleCancelSchedule = async () => {
     if (!props.cancelScheduleMailshotRoute) {
         notify({
             type: 'error',
-            title: 'Error',
-            text: 'Cancel schedule mailshot route not configured',
+            title: ctrans('Error'),
+            text: ctrans('Cancel schedule mailshot route not configured'),
         })
         return;
     }
@@ -445,14 +445,14 @@ const handleCancelSchedule = async () => {
             if (response.data) {
                 notify({
                     type: 'success',
-                    title: 'Success',
-                    text: 'Schedule cancelled successfully',
+                    title: ctrans('Success'),
+                    text: ctrans('Schedule cancelled successfully'),
                 })
             } else {
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Failed to cancel schedule',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to cancel schedule'),
                 })
             }
             inProgress.value = false;
@@ -460,8 +460,8 @@ const handleCancelSchedule = async () => {
         .catch((exception) => {
             notify({
                 type: 'error',
-                title: 'Error',
-                text: 'Failed to cancel schedule',
+                title: ctrans('Error'),
+                text: ctrans('Failed to cancel schedule'),
             })
             inProgress.value = false;
         })
@@ -566,8 +566,8 @@ const handleSaveSecond = async () => {
             if (!props.indexRoute) {
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Mailshot index route not configured',
+                    title: ctrans('Error'),
+                    text: ctrans('Mailshot index route not configured'),
                 })
                 return;
             }
@@ -597,15 +597,15 @@ const handleFetchActionWave = () => {
             onSuccess: () => {
                 notify({
                     type: 'success',
-                    title: 'Success',
-                    text: 'Wave data refreshed',
+                    title: ctrans('Success'),
+                    text: ctrans('Wave data refreshed'),
                 })
             },
             onError: () => {
                 notify({
                     type: 'error',
-                    title: 'Error',
-                    text: 'Failed to fetch wave data',
+                    title: ctrans('Error'),
+                    text: ctrans('Failed to fetch wave data'),
                 })
             }
         }
@@ -613,7 +613,7 @@ const handleFetchActionWave = () => {
 }
 
 const waveLabel = computed(() =>
-    props.isHasParentMailshot ? 'First Wave' : '2nd Wave'
+    props.isHasParentMailshot ? ctrans('First Wave') : ctrans('Second Wave')
 )
 const isWaveContext = computed(() =>
     props.isHasParentMailshot || props.isSecondWaveActive

@@ -54,7 +54,7 @@ const submitForm = async () => {
       headers: { 'Content-Type': 'multipart/form-data' }
     })
 
-    notify({ title: 'Success', text: 'The Product Category has been successfully updated.', type: 'success' })
+    notify({ title: ctrans('Success'), text: ctrans('The Product Category has been successfully updated.'), type: 'success' })
     form.recentlySuccessful = true
 
     emit('saved', {
@@ -67,7 +67,7 @@ const submitForm = async () => {
     })
   } catch (error) {
     form.errors = error?.response?.data?.errors || {}
-    notify({ title: 'Update Failed', text: 'Please fix the errors and try again.', type: 'error' })
+    notify({ title: ctrans('Update failed'), text: ctrans('Please fix the errors and try again.'), type: 'error' })
   }
 }
 </script>

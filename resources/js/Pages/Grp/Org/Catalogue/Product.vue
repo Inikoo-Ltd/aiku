@@ -263,16 +263,16 @@ const saveProductReview = async () => {
 
         router.reload({only: ['pageHead', 'reviews']})
         notify({
-            title: "Success",
-            text: "Review submitted successfully",
+            title: ctrans("Success"),
+            text: ctrans("Review submitted successfully"),
             type: "success",
         })
     } catch (error: any) {
         reviewErrors.value = error?.response?.data?.errors || {}
 
         notify({
-            title: "Error",
-            text: error?.response?.data?.message || "Failed to submit review",
+            title: ctrans("Error"),
+            text: error?.response?.data?.message || ctrans("Failed to submit review"),
             type: "error",
         })
     } finally {

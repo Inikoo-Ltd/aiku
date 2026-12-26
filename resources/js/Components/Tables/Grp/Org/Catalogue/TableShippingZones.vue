@@ -69,11 +69,11 @@ const isDragging = ref(false)
 const draggedPosition = ref<number | null>(null)
 
 const columns = ref([
-	{ key: 'position', label: 'Position', sortable: false, hidden: false, sorted: null },
-	{ key: 'code', label: 'Code', sortable: false, hidden: false, sorted: null },
-	{ key: 'name', label: 'Name', sortable: false, hidden: false, sorted: null },
-	{ key: 'territories', label: 'Territories', sortable: false, hidden: false, sorted: null },
-	{ key: 'price', label: 'Price', sortable: false, hidden: false, sorted: null },
+	{ key: 'position', label: ctrans('Position'), sortable: false, hidden: false, sorted: null },
+	{ key: 'code', label: ctrans('Code'), sortable: false, hidden: false, sorted: null },
+	{ key: 'name', label: ctrans('Name'), sortable: false, hidden: false, sorted: null },
+	{ key: 'territories', label: ctrans('Territories'), sortable: false, hidden: false, sorted: null },
+	{ key: 'price', label: ctrans('Price'), sortable: false, hidden: false, sorted: null },
 ])
 
 const routeParams = computed(() => {
@@ -142,8 +142,8 @@ const handleDragChange = async (event: any) => {
 	} catch (error) {
 		console.error("Failed to reorder shipping zones:", error)
 		notify({
-			title: "Failed to Save",
-			text: "Shipping zones reordered failed.",
+			title: ctrans("Failed to save"),
+			text: ctrans("Failed to reorder the shipping zones."),
 			type: "error",
 		})
 	}

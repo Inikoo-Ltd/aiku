@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\ChatSession\UI;
 
+use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\Chat\WithChatScopeNavigation;
 use App\Actions\OrgAction;
@@ -118,6 +119,14 @@ class ShowOrgChatConversation extends OrgAction
                     ],
                 ] : null,
                 'messages'         => $this->resolveMessagesWithSenderNames($chatSession),
+                'senderLabels'     => ShowChatSession::senderLabels(),
+                'statusLabels'     => ChatSessionStatusEnum::labels(),
+                'sidePanelTabs'    => [
+                    ['key' => 'profile', 'label' => __('Profile')],
+                    ['key' => 'statistics', 'label' => __('Statistics'), 'onlyRegistered' => true],
+                    ['key' => 'timeline', 'label' => __('Timeline'), 'onlyRegistered' => true],
+                    ['key' => 'log', 'label' => __('Log')],
+                ],
             ]
         );
     }

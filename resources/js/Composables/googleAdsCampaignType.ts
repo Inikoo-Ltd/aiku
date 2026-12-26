@@ -3,6 +3,8 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
+import { ctrans } from "@/Composables/useTrans"
+
 const labels: Record<string, string> = {
     SEARCH:          "Search",
     PERFORMANCE_MAX: "Performance Max",
@@ -22,8 +24,9 @@ const labels: Record<string, string> = {
 export const campaignTypeLabel = (type: string | null | undefined): string | null => {
     if (!type) return null
 
+    if (labels[type]) return ctrans(labels[type])
+
     return (
-        labels[type] ??
         type
             .toLowerCase()
             .split("_")

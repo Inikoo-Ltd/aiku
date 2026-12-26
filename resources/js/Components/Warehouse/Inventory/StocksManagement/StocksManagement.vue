@@ -335,12 +335,12 @@ const isLoadingQtyUpdate = ref<Number|null>(null)
 
 const updateStockLocation = async (stockLoc: StockLocation, body: {}) => {
     console.info(Object.keys(body));
-    let successMsg = `Successfully modified ${stockLoc.code} data`
-    let failMsg = `Failed to modify ${stockLoc.code} data`
+    let successMsg = ctrans("Successfully modified :location data", { location: stockLoc.code })
+    let failMsg = ctrans("Failed to modify :location data", { location: stockLoc.code })
 
     if (Object.keys(body).includes('notes')) {
-        successMsg = `Successfully updated '${stockLoc.code}' Note`
-        failMsg = `There was an error updating ${stockLoc.code} Note`
+        successMsg = ctrans("Successfully updated the note of :location", { location: stockLoc.code })
+        failMsg = ctrans("There was an error updating the note of :location", { location: stockLoc.code })
         isLoadingNoteUpdate.value = stockLoc.id;
     } else if (Object.keys(body).find(key =>
         ['min_stock', 'max_stock', 'replenishment_stock'].includes(key)
@@ -360,14 +360,14 @@ const updateStockLocation = async (stockLoc: StockLocation, body: {}) => {
         preserveScroll: true,
         onSuccess: () => {
             notify({
-                title: "Success",
+                title: ctrans("Success"),
                 text: successMsg,
                 type: "success"
             })
         },
         onError: (err) => {
             notify({
-                title: "Failed",
+                title: ctrans("Failed"),
                 text: failMsg,
                 type: "error"
             })

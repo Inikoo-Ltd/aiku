@@ -27,12 +27,12 @@ const confirmHideAndShow = (event: MouseEvent, item: { id: number; name: string;
         target: event.currentTarget, 
         group: "confirm-hide",
         message: item.show
-            ? `Are you sure you want to hide "${item.name}" from view Families?`
-            : `Are you sure you want to show "${item.name}" in view Families?`,
-        header: 'Confirm Action',
+            ? ctrans('Are you sure you want to hide ":name" from view Families?', { name: item.name })
+            : ctrans('Are you sure you want to show ":name" in view Families?', { name: item.name }),
+        header: ctrans('Confirm Action'),
         icon: 'pi pi-exclamation-triangle',
         rejectProps: {
-            label: 'Cancel',
+            label: ctrans('Cancel'),
             severity: 'secondary',
             outlined: true,
         },
@@ -62,7 +62,7 @@ const SaveShowAndHide = (item) => {
             },
             onError: (errors) => {
                 notify({
-                    title: "Failed to Update",
+                    title: ctrans("Failed to update"),
                     text: errors,
                     type: "error"
                 })

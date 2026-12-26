@@ -71,7 +71,7 @@ const onSaveAll = () => {
             onError: (errors) => {
                 console.error('Save failed:', errors);
                 notify({
-                    title: "Failed to Save",
+                    title: ctrans("Failed to save"),
                     text: errors,
                     type: "error"
                 })
@@ -86,17 +86,17 @@ const onSaveAll = () => {
 
 const confirmSave = () => {
     confirm.require({
-        message: 'Save changes? This will affect all webpages.',
-        header: 'Confirm Save',
+        message: ctrans('Save changes? This will affect all webpages.'),
+        header: ctrans('Confirm Save'),
         icon: 'pi pi-exclamation-triangle',
         group: "alert-save",
         rejectProps: {
-            label: 'Cancel',
+            label: ctrans('Cancel'),
             severity: 'secondary',
             outlined: true,
         },
         acceptProps: {
-            label: 'Save',
+            label: ctrans('Save'),
             severity: 'primary',
         },
         accept: () => {

@@ -247,7 +247,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", handleKey))
                         class="px-3 py-1.5 text-xs rounded-md transition flex items-center gap-1" :class="sortBy === option.key
                             ? 'bg-white shadow text-gray-900'
                             : 'text-gray-500 hover:text-gray-700'">
-                        {{ option.label }}
+                        {{ ctrans(option.label) }}
                         <span class="text-[10px]">{{ getArrow(option.key) }}</span>
                     </button>
                 </div>

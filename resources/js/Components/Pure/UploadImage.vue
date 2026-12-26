@@ -76,7 +76,7 @@ const handleUpload = async () => {
         }
         addedFiles.value = []
     } catch (error) {
-        notify({ title: "Failed", text: "Error while uploading data", type: "error" })
+        notify({ title: ctrans("Failed"), text: ctrans("Error while uploading data"), type: "error" })
     }
 }
 

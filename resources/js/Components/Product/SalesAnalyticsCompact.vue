@@ -137,11 +137,11 @@ const formattedTotalCustomers = computed(() => locale.number(props.salesData.tot
 
 // Helper to get tooltip text
 const getSalesTooltip = (item: YearlySales | QuarterlySales) => {
-    return `Sales: ${locale.currencyFormat(props.salesData.currency, item.total_sales)}\nPrevious: ${locale.currencyFormat(props.salesData.currency, item.previous_year_sales)}\nChange: ${item.sales_delta_percentage.toFixed(1)}%`
+    return `${ctrans("Sales")}: ${locale.currencyFormat(props.salesData.currency, item.total_sales)}\n${ctrans("Previous")}: ${locale.currencyFormat(props.salesData.currency, item.previous_year_sales)}\n${ctrans("Difference")}: ${item.sales_delta_percentage.toFixed(1)}%`
 }
 
 const getInvoicesTooltip = (item: YearlySales | QuarterlySales) => {
-    return `Invoices: ${locale.number(item.total_invoices)}\nPrevious: ${locale.number(item.previous_year_invoices)}\nChange: ${item.invoices_delta_percentage.toFixed(1)}%`
+    return `${ctrans("Invoices")}: ${locale.number(item.total_invoices)}\n${ctrans("Previous")}: ${locale.number(item.previous_year_invoices)}\n${ctrans("Difference")}: ${item.invoices_delta_percentage.toFixed(1)}%`
 }
 
 const getDeltaIndicator = (delta: number) => {

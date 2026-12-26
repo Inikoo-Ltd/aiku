@@ -64,8 +64,8 @@ const saveDescription = debounce(async (key: string, value: string) => {
   } catch (error: any) {
     console.error('Save failed:', error)
     notify({
-      title: 'Failed to Save',
-      text: error?.response?.data?.message || 'Please check your input and try again.',
+      title: ctrans('Failed to save'),
+      text: error?.response?.data?.message || ctrans('Please check your input and try again.'),
       type: 'error',
     })
   }

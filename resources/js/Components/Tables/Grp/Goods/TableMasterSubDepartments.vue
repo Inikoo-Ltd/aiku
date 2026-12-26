@@ -71,7 +71,7 @@ function masterSubDepartmentRoute(subDepartment: {}) {
 
 const onSaveChangeParent = async () => {
     if (!selectedParentId.value) {
-        alert("Please choose a parent first.");
+        alert(ctrans("Please choose a parent first."));
         return;
     }
 

@@ -88,18 +88,18 @@ function update() {
 const internalLinkRoute = computed(() => resolveRoute())
 
 const typeOptions = computed(() => [
-  ...(internalLinkRoute.value ? [{ label: "Internal", value: "internal" }] : []),
-  { label: "External", value: "external" },
+  ...(internalLinkRoute.value ? [{ label: ctrans("Internal"), value: "internal" }] : []),
+  { label: ctrans("External"), value: "external" },
 ])
 
 const targetOptions = [
-  { label: "In this page", value: "_self" },
-  { label: "New page", value: "_blank" },
+  { label: ctrans("In this page"), value: "_self" },
+  { label: ctrans("New page"), value: "_blank" },
 ]
 
 const relOptions = [
-  { label: "Follow", value: "follow" },
-  { label: "No Follow", value: "nofollow" },
+  { label: ctrans("Follow"), value: "follow" },
+  { label: ctrans("No Follow"), value: "nofollow" },
 ]
 
 const cleanCanonicalPath = (url) => {

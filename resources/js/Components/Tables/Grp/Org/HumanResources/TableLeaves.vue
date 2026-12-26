@@ -166,10 +166,10 @@ const displayedUnpaidCount = computed(() => {
 })
 
 const fallbackTypeOptions: Record<string, { label: string; category?: string }> = {
-	annual: { label: "Annual Leave", category: "annual" },
-	personal: { label: "Personal Leave", category: "personal" },
-	medical: { label: "Medical Leave", category: "medical" },
-	special: { label: "Special Leave", category: "special" },
+	annual: { label: ctrans("Annual Leave"), category: "annual" },
+	personal: { label: ctrans("Personal Leave"), category: "personal" },
+	medical: { label: ctrans("Medical Leave"), category: "medical" },
+	special: { label: ctrans("Special Leave"), category: "special" },
 }
 
 const isHalfDayLeave = (leave: any): boolean => {

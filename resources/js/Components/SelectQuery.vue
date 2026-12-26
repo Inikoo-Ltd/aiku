@@ -99,8 +99,8 @@ const getOptions = async () => {
     console.error(error)
     loading.value = false
     notify({
-      title: "Failed",
-      text: "Error while fetching data",
+      title: ctrans("Failed"),
+      text: ctrans("Error while fetching data"),
       type: "error",
     })
   }

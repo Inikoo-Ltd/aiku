@@ -88,8 +88,8 @@ const getDataBanner = async (): Promise<void> => {
 	} catch (error: any) {
 		console.error(error)
 		notify({
-			title: "Failed to fetch banners data",
-			text: error?.message || "An error occurred",
+			title: ctrans("Failed to fetch banners data"),
+			text: error?.message || ctrans("An error occurred"),
 			type: "error",
 		})
 		data.value = null

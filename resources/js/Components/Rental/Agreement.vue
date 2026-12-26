@@ -147,7 +147,7 @@ const onSavedAgreement = (updateAll: boolean) => {
                                     ? `text-[${layout.app.theme[0]}]`
                                     : `border-transparent text-[${layout.app.theme[0]}] hover:border-[${layout.app.theme[0]}]`,
                             ]">
-                            {{ tab.title }}
+                            {{ ctrans(tab.title) }}
                             <span v-if="reset">
                                 ({{
                                     props.form[props.fieldName][tab.tableBluprint.key].filter(xxx => xxx.price != xxx.agreed_price).length

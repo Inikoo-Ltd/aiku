@@ -74,8 +74,8 @@ const onDeletePortfolio = async (routeDelete: routeType, portfolioReference: str
                 },
                 onSuccess: () => {
                     notify({
-                        title: "Success",
-                        text: `Portfolio ${portfolioReference} has been deleted`,
+                        title: ctrans("Success"),
+                        text: ctrans("Portfolio :reference has been deleted", { reference: portfolioReference }),
                         type: "success"
                     })
                 }
@@ -83,7 +83,7 @@ const onDeletePortfolio = async (routeDelete: routeType, portfolioReference: str
 
     } catch {
         notify({
-            title: "Something went wrong.",
+            title: ctrans("Something went wrong."),
             type: "error"
         })
     }

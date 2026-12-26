@@ -284,6 +284,12 @@ class IndexMcpRequests extends OrgAction
                     ],
                 ],
                 'insights' => GetMcpAnalytics::run($this->group),
+                'chart_labels' => [
+                    'tool_queries' => __('Tool queries'),
+                    'sql_queries'  => __('SQL queries'),
+                    'errors'       => __('Errors'),
+                    'ok'           => __('Ok'),
+                ],
                 'data'     => McpRequestsResource::collection($mcpRequests),
                 'users'       => McpRequestUsersResource::collection($this->handleUsers($this->group)),
                 'connections' => McpOauthAttemptsResource::collection($this->handleConnections($this->group)),

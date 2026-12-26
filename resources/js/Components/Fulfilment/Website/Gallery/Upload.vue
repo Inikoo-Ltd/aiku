@@ -45,8 +45,8 @@ const onUpload = async () => {
         } catch (error) {
             console.error('error', error);
             notify({
-                title: "Failed",
-                text: "Error while Uploading data",
+                title: ctrans("Failed"),
+                text: ctrans("Error while uploading data"),
                 type: "error"
             })
         }

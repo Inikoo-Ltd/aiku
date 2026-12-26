@@ -64,15 +64,15 @@ const editableTemplate = ref<ComparisonTemplate>(
 const keyInputRevision = ref(0)
 
 const keyRulesHint = [
-    "Spaces are turned into underscores: <i>bath bomb</i> becomes <i>bath_bomb</i>",
-    "Must be unique inside the template",
-    "Cannot be empty",
-    "Saved when the input loses focus, an invalid key reverts to the previous one",
-    "The key identifies the row, the label is the text shown to the customer",
-    "Dynamic rows are filled in automatically, so their key is locked",
+    ctrans("Spaces are turned into underscores: <i>bath bomb</i> becomes <i>bath_bomb</i>"),
+    ctrans("Must be unique inside the template"),
+    ctrans("Cannot be empty"),
+    ctrans("Saved when the input loses focus, an invalid key reverts to the previous one"),
+    ctrans("The key identifies the row, the label is the text shown to the customer"),
+    ctrans("Dynamic rows are filled in automatically, so their key is locked"),
 ].map((rule) => `&bull; ${rule}`).join("<br>")
 
-const dynamicKeyHint = "Dynamic row, its value is filled in automatically and the key cannot be changed"
+const dynamicKeyHint = ctrans("Dynamic row, its value is filled in automatically and the key cannot be changed")
 
 const templateOptions = computed(() =>
     Object.keys(COMPARISON_TEMPLATES).map((key) => ({

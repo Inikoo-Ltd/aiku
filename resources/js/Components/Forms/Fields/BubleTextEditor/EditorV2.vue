@@ -751,9 +751,9 @@ function saveProductCarousel(attributes: ProductCarouselAttributes) {
 const isProductCarouselSelected = computed(() => !!editorInstance.value?.isActive(PRODUCT_CAROUSEL_NODE))
 
 const ctaButtonAlignmentOptions: Array<{ value: CtaButtonAlignment, label: string, icon: any }> = [
-    { value: 'left', label: 'Align Left', icon: faAlignLeft },
-    { value: 'center', label: 'Align Center', icon: faAlignCenter },
-    { value: 'right', label: 'Align Right', icon: faAlignRight },
+    { value: 'left', label: 'Align left', icon: faAlignLeft },
+    { value: 'center', label: 'Align center', icon: faAlignCenter },
+    { value: 'right', label: 'Align right', icon: faAlignRight },
 ]
 
 function openReplaceImageDialog() {
@@ -780,9 +780,9 @@ const selectedImageAttributes = computed(() =>
 const selectedImageWidthPercent = computed(() => imageWidthPercent(selectedImageAttributes.value?.width))
 
 const imageAlignmentOptions: Array<{ value: ImageAlignment, label: string, icon: any }> = [
-    { value: 'left', label: 'Align Left', icon: faAlignLeft },
-    { value: 'none', label: 'Align Center', icon: faAlignCenter },
-    { value: 'right', label: 'Align Right', icon: faAlignRight },
+    { value: 'left', label: 'Align left', icon: faAlignLeft },
+    { value: 'none', label: 'Align center', icon: faAlignCenter },
+    { value: 'right', label: 'Align right', icon: faAlignRight },
 ]
 
 function insertYoutubeVideo(url: string) {
@@ -862,9 +862,9 @@ const fontSizeOptions = ['8', '9', '12', '14', '16', '18', '20', '24', '28', '36
 const toRemFontSize = (fontSize: string) => (parseInt(fontSize) / 16).toFixed(4) + 'rem'
 
 const alignOptions = [
-    { value: 'left', label: 'Align Left', icon: faAlignLeft, toggleKey: 'alignLeft' },
-    { value: 'center', label: 'Align Center', icon: faAlignCenter, toggleKey: 'alignCenter' },
-    { value: 'right', label: 'Align Right', icon: faAlignRight, toggleKey: 'alignRight' },
+    { value: 'left', label: 'Align left', icon: faAlignLeft, toggleKey: 'alignLeft' },
+    { value: 'center', label: 'Align center', icon: faAlignCenter, toggleKey: 'alignCenter' },
+    { value: 'right', label: 'Align right', icon: faAlignRight, toggleKey: 'alignRight' },
 ]
 
 const availableAlignOptions = computed(() =>

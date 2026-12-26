@@ -933,11 +933,11 @@ const isVoucherAllowed = computed(() => {
 
 const labelToBePaid = (toBePaidValue: string) => {
     if (toBePaidValue.toLowerCase() === 'cash_on_delivery') {
-        return 'COD'
+        return ctrans('COD')
     }
 
     if (toBePaidValue.toLowerCase() === 'bank_transfer' || toBePaidValue.toLowerCase() === 'bank') {
-        return 'Bank Transfer'
+        return ctrans('Bank Transfer')
     }
 
     return ''

@@ -62,14 +62,14 @@ const handleChange = (field?: string) => {
 }
 
 const statusOptions = props.options?.status_options ?? [
-	{ label: "Spouse", value: "Spouse" },
-	{ label: "Partner", value: "Partner" },
-	{ label: "Parent", value: "Parent" },
-	{ label: "Sibling", value: "Sibling" },
-	{ label: "Child", value: "Child" },
-	{ label: "Friend", value: "Friend" },
-	{ label: "Neighbor", value: "Neighbor" },
-	{ label: "Other", value: "Other" },
+	{ label: ctrans("Spouse"), value: "Spouse" },
+	{ label: ctrans("Life partner"), value: "Partner" },
+	{ label: ctrans("Parent"), value: "Parent" },
+	{ label: ctrans("Sibling"), value: "Sibling" },
+	{ label: ctrans("Son or daughter"), value: "Child" },
+	{ label: ctrans("Friend"), value: "Friend" },
+	{ label: ctrans("Neighbor"), value: "Neighbor" },
+	{ label: ctrans("Other"), value: "Other" },
 ]
 </script>
 

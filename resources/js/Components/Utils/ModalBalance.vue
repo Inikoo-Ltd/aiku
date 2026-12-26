@@ -25,16 +25,16 @@ const increaseBalance = ref(null)
 const decreaseBalance = ref(null)
 
 const increase = ref([
-	{ name: "Pay for the shipping of a return", type: "pay_return" },
-	{ name: "Compensate Customer", type: "compensation" },
-	{ name: "Transfer from other customer account", type: "transfer_out" },
-	{ name: "Other Reason", type: "remove_funds_other" },
+	{ name: ctrans("Pay for the shipping of a return"), type: "pay_return" },
+	{ name: ctrans("Compensate Customer"), type: "compensation" },
+	{ name: ctrans("Transfer from other customer account"), type: "transfer_out" },
+	{ name: ctrans("Other Reason"), type: "remove_funds_other" },
 ])
 
 const decrease = ref([
-	{ name: "Customer requested a return of funds", type: "money_back" },
-	{ name: "Transfer to other customer account", type: "transfer_in" },
-	{ name: "Other Reason", type: "remove_funds_other" },
+	{ name: ctrans("Customer requested a return of funds"), type: "money_back" },
+	{ name: ctrans("Transfer to other customer account"), type: "transfer_in" },
+	{ name: ctrans("Other Reason"), type: "remove_funds_other" },
 ])
 
 // Function to reset form values

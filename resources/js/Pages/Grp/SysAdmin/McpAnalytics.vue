@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, Link } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -35,6 +36,7 @@ const props = defineProps<{
         top_tools: { tool: string; calls: number; errors: number; avg_ms: number }[]
         top_users: { username: string; sql_access: boolean; calls: number; errors: number; last_used_at: string }[]
     }
+    chart_labels: { tool_queries: string; sql_queries: string; errors: string; ok: string }
     data: any
     users: any
     connections: any
@@ -60,19 +62,19 @@ const dailyChart = computed(() => ({
     labels: props.insights.daily.map(day => day.date.slice(5)),
     datasets: [
         {
-            label: 'Tool queries',
+            label: props.chart_labels.tool_queries,
             data: props.insights.daily.map(day => day.tool_calls),
             backgroundColor: '#6366f1',
             stack: 'calls',
         },
         {
-            label: 'SQL queries',
+            label: props.chart_labels.sql_queries,
             data: props.insights.daily.map(day => day.sql_calls),
             backgroundColor: '#a5b4fc',
             stack: 'calls',
         },
         {
-            label: 'Errors',
+            label: props.chart_labels.errors,
             data: props.insights.daily.map(day => day.errors),
             backgroundColor: '#ef4444',
             stack: 'errors',
@@ -94,12 +96,12 @@ const toolsChart = computed(() => ({
     labels: props.insights.top_tools.map(tool => tool.tool),
     datasets: [
         {
-            label: 'Ok',
+            label: props.chart_labels.ok,
             data: props.insights.top_tools.map(tool => tool.calls - tool.errors),
             backgroundColor: '#6366f1',
         },
         {
-            label: 'Errors',
+            label: props.chart_labels.errors,
             data: props.insights.top_tools.map(tool => tool.errors),
             backgroundColor: '#ef4444',
         },
