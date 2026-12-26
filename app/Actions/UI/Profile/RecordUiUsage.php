@@ -11,12 +11,14 @@ namespace App\Actions\UI\Profile;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Staff UI usage, sent by each tab when it is hidden or left: active seconds and views per page
  * (element '') and clicks per named element, one ui_usage row per day, user, route and element.
+ * appearance_usage holds the active seconds per day, user, chosen appearance and the view it gave on screen.
  */
 class RecordUiUsage
 {
@@ -25,9 +27,12 @@ class RecordUiUsage
     /**
      * @param  array<int, array{route: string, views?: int, seconds?: int}>  $pages
      * @param  array<int, array{route: string, element: string, clicks: int}>  $clicks
+     * @param  array<int, array{choice: string, shown: string, seconds: int}>  $appearances
      */
-    public function handle(int $userId, array $pages, array $clicks): void
+    public function handle(int $userId, array $pages, array $clicks, array $appearances = []): void
     {
+        $this->recordAppearances($userId, $appearances);
+
         $rows = [];
 
         foreach ($pages as $page) {
@@ -77,6 +82,18 @@ class RecordUiUsage
         );
     }
 
+    /** @param  array<int, array{choice: string, shown: string, seconds: int}>  $appearances */
+    private function recordAppearances(int $userId, array $appearances): void
+    {
+        foreach (collect($appearances)->sortBy(['choice', 'shown']) as $appearance) {
+            DB::statement(
+                'INSERT INTO appearance_usage (date, user_id, choice, shown, seconds) VALUES (CURRENT_DATE, ?, ?, ?, ?)
+                 ON CONFLICT (date, user_id, choice, shown) DO UPDATE SET seconds = appearance_usage.seconds + EXCLUDED.seconds',
+                [$userId, $appearance['choice'], $appearance['shown'], (int) $appearance['seconds']]
+            );
+        }
+    }
+
     public function rules(): array
     {
         $route = ['required', 'string', 'max:150', 'regex:/\A[A-Za-z0-9_.\-]+\z/'];
@@ -90,12 +107,16 @@ class RecordUiUsage
             'clicks.*.route'   => $route,
             'clicks.*.element' => ['required', 'string', 'max:160', 'regex:/\A[A-Za-z0-9_.:\-]+\z/'],
             'clicks.*.clicks'  => ['required', 'integer', 'between:1,2000'],
+            'appearances'           => ['sometimes', 'array', 'max:6'],
+            'appearances.*.choice'  => ['required', Rule::in(['system', 'light', 'dark'])],
+            'appearances.*.shown'   => ['required', Rule::in(['light', 'dark'])],
+            'appearances.*.seconds' => ['required', 'integer', 'between:1,7200'],
         ];
     }
 
     public function asController(ActionRequest $request): Response
     {
-        $this->handle($request->user()->id, $request->validated('pages', []), $request->validated('clicks', []));
+        $this->handle($request->user()->id, $request->validated('pages', []), $request->validated('clicks', []), $request->validated('appearances', []));
 
         return response()->noContent();
     }

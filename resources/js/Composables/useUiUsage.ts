@@ -19,6 +19,7 @@ let lastInteractionAt = 0
 let lastFlushAt = Date.now()
 const pages = new Map<string, { views: number; ms: number }>()
 const clicks = new Map<string, number>()
+const appearances = new Map<string, number>()
 
 const pageOf = (routeName: string) => {
 	let page = pages.get(routeName)
@@ -32,7 +33,13 @@ const pageOf = (routeName: string) => {
 const stamp = () => {
 	const now = Date.now()
 	if (lastInteractionAt) {
-		activeMs += Math.min(now - lastInteractionAt, IDLE_CAP_MS)
+		const ms = Math.min(now - lastInteractionAt, IDLE_CAP_MS)
+		activeMs += ms
+		const { dataset, classList } = document.documentElement
+		if (dataset.appearance) {
+			const key = `${dataset.appearance} ${classList.contains("dark") ? "dark" : "light"}`
+			appearances.set(key, (appearances.get(key) ?? 0) + ms)
+		}
 	}
 	lastInteractionAt = now
 	if (now - lastFlushAt > FLUSH_WHILE_WORKING_AFTER_MS) {
@@ -97,9 +104,16 @@ function flush() {
 			const [routeName, element] = key.split("\u0000")
 			return { route: routeName, element, clicks: Math.min(count, 2000) }
 		}),
+		appearances: [...appearances]
+			.map(([key, ms]) => {
+				const [choice, shown] = key.split(" ")
+				return { choice, shown, seconds: Math.min(Math.round(ms / 1000), 7200) }
+			})
+			.filter(({ seconds }) => seconds),
 	}
 	pages.clear()
 	clicks.clear()
+	appearances.clear()
 
 	const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
 	fetch(route("grp.models.profile.ui-usage"), {
@@ -110,7 +124,7 @@ function flush() {
 	}).catch(() => {})
 }
 
-/** Active seconds per page and clicks per named element, kept in memory and sent when the tab is hidden or left. */
+/** Active seconds per page, clicks per named element and active seconds in light and dark, kept in memory and sent when the tab is hidden or left. */
 export const startUiUsage = () => {
 	if (isStarted || typeof window === "undefined") {
 		return

@@ -15,12 +15,12 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faCheck, faTimes, faTrashAlt, faMoon, faSmile, faClock } from "@fal"
+import { faCheck, faTimes, faTrashAlt, faBellSlash, faSmile, faClock } from "@fal"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
 import { isFocusOn, myStatus, quietHours, saveMyPresence } from "@/Composables/useFocusMode"
 import { useUserTimezone } from "@/Components/Messaging/scheduledMessages"
 
-library.add(faCheck, faTimes, faTrashAlt, faMoon, faSmile, faClock)
+library.add(faCheck, faTimes, faTrashAlt, faBellSlash, faSmile, faClock)
 
 const EmojiPicker = defineAsyncComponent(() => import("@/Components/Messaging/EmojiPicker.vue"))
 
@@ -217,7 +217,7 @@ fillWhenOpened(isStatusDialogOpen.value)
                 <label class="flex cursor-pointer items-center justify-between gap-3">
                     <span class="flex items-start gap-2.5">
                         <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-[var(--app-accent)] shadow-sm ring-1 ring-gray-200">
-                            <FontAwesomeIcon icon="fal fa-moon" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon icon="fal fa-bell-slash" fixed-width aria-hidden="true" />
                         </span>
                         <span>
                             <span class="block font-medium text-gray-800">{{ ctrans("Quiet hours every day") }}</span>

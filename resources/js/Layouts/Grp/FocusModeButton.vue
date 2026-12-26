@@ -3,14 +3,15 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import Menu from "primevue/menu"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faMoon } from "@fal"
-import { faMoon as fasMoon } from "@fas"
+import { faSmile } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
 import { FOCUS_MINUTES, UNTIL_TURNED_OFF, focusUntil, isFocusOn, isQuietAt, isUntilTurnedOff, quietHours, setFocus } from "@/Composables/useFocusMode"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
+import { leaveUntilOf, statusOf } from "@/Composables/useStaffPresence"
+import { useLayoutStore } from "@/Stores/layout"
 import { lazyComponent } from "@/Composables/lazyComponent"
 
-library.add(faMoon, fasMoon)
+library.add(faSmile)
 
 const StaffStatusDialog = lazyComponent(() => import("@/Components/Messaging/StaffStatusDialog.vue"))
 const isStatusDialogNeeded = ref(isStatusDialogOpen.value)
@@ -34,6 +35,10 @@ const endsAt = computed(() => {
     return isUntilTurnedOff(focusUntil.value) ? "" : new Date(focusUntil.value!).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 })
 const onLabel = computed(() => (endsAt.value ? ctrans("Do not disturb until :time", { time: endsAt.value }) : ctrans("Do not disturb")))
+
+const myId = computed(() => useLayoutStore().user?.id)
+const leaveLabel = computed(() => (myId.value && leaveUntilOf(myId.value) ? statusOf(myId.value)?.label ?? "" : ""))
+const buttonLabel = computed(() => [leaveLabel.value, isOn.value ? onLabel.value : ""].filter(Boolean).join(" · ") || ctrans("Status and do not disturb"))
 
 const durationLabel = (minutes: number) =>
     minutes < 60 ? ctrans(":minutes minutes", { minutes: String(minutes) }) : ctrans(":hours h", { hours: String(minutes / 60) })
@@ -68,12 +73,13 @@ const items = computed(() => [
             type="button"
             class="h-7 flex items-center gap-x-1.5 rounded-md px-2 text-xs ring-1 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]"
             :class="isOn ? 'ring-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]' : 'ring-gray-300 text-gray-500 hover:bg-gray-200'"
-            :title="errorMessage || (isOn ? onLabel : ctrans('Status and do not disturb'))"
+            :title="errorMessage || buttonLabel"
             aria-haspopup="true"
             @click="(event) => menu.toggle(event)">
-            <FontAwesomeIcon :icon="isOn ? 'fas fa-moon' : 'fal fa-moon'" fixed-width aria-hidden="true" />
-            <span v-if="isOn" class="whitespace-nowrap">{{ endsAt }}</span>
-            <span v-else class="sr-only">{{ ctrans("Status and do not disturb") }}</span>
+            <span v-if="leaveLabel || isOn" class="text-sm leading-none" aria-hidden="true">{{ leaveLabel ? "🌴" : "🧘" }}</span>
+            <FontAwesomeIcon v-else icon="fal fa-smile" fixed-width aria-hidden="true" />
+            <span v-if="isOn && endsAt" class="whitespace-nowrap" aria-hidden="true">{{ endsAt }}</span>
+            <span class="sr-only">{{ buttonLabel }}</span>
         </button>
         <Menu ref="menu" :model="items" popup />
         <StaffStatusDialog v-if="isStatusDialogNeeded" />

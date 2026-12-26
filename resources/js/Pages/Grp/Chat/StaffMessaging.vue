@@ -12,7 +12,7 @@ import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faSirenOn, faStickyNote } from "@fal"
+import { faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faChevronRight, faSirenOn, faStickyNote } from "@fal"
 import Dialog from "primevue/dialog"
 import LeaveChatDialog from "@/Components/Messaging/LeaveChatDialog.vue"
 import InputText from "primevue/inputtext"
@@ -63,7 +63,7 @@ import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory,
 import { faBellSlash, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faSignOut, faStar } from "@fal"
 import type { Image as ImageProxy } from "@/types/Image"
 
-library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash, faStickyNote)
+library.add(faSlack, faSignOut, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash, faStickyNote)
 
 interface SlackChannelListItem {
     is_notes?: boolean
@@ -1610,7 +1610,7 @@ onUnmounted(() => {
                     <span class="min-w-0 flex-1 truncate text-left">
                         {{ myReachLabel }}<template v-if="myStatus?.emoji || myStatus?.text"><span class="opacity-60"> · </span>{{ [myStatus?.emoji, myStatus?.text].filter(Boolean).join(" ") }}</template>
                     </span>
-                    <FontAwesomeIcon v-if="isQuietAt(statusNow)" icon="fal fa-moon" class="shrink-0 opacity-70" fixed-width v-tooltip="ctrans('Do not disturb is on')" :aria-label="ctrans('Do not disturb is on')" />
+                    <FontAwesomeIcon v-if="isQuietAt(statusNow)" icon="fal fa-bell-slash" class="shrink-0 opacity-70" fixed-width v-tooltip="ctrans('Do not disturb is on')" :aria-label="ctrans('Do not disturb is on')" />
                     <FontAwesomeIcon icon="fal fa-chevron-right" class="shrink-0 text-xs opacity-70" fixed-width aria-hidden="true" />
                 </button>
                 <button

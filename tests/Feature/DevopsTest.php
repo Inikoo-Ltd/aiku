@@ -1980,6 +1980,13 @@ test('ui usage adds page time, views and element clicks per day, user and route'
     ])->assertNoContent();
     $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [])->assertNoContent();
 
+    $dark = ['choice' => 'system', 'shown' => 'dark', 'seconds' => 40];
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), ['appearances' => [$dark, [...$dark, 'shown' => 'light', 'seconds' => 5]]])->assertNoContent();
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), ['appearances' => [$dark]])->assertNoContent();
+
+    expect(DB::table('appearance_usage')->where('user_id', $user->id)->where('choice', 'system')->whereRaw('date = CURRENT_DATE')->pluck('seconds', 'shown')->sortKeys()->all())
+        ->toBe(['dark' => 80, 'light' => 5]);
+
     expect((array) $row(''))->toBe(['views' => 2, 'seconds' => 60, 'clicks' => 0])
         ->and($row('tab:showcase')->clicks)->toBe(5)
         ->and($row('rail:footer_v')->clicks)->toBe(1)
@@ -1997,6 +2004,9 @@ test('ui usage adds page time, views and element clicks per day, user and route'
         ['pages' => [[...$page, 'seconds' => 7201]]],
         ['pages' => array_fill(0, 51, $page)],
         ['clicks' => array_fill(0, 201, $click)],
+        ['appearances' => [[...$dark, 'choice' => 'auto']]],
+        ['appearances' => [[...$dark, 'shown' => 'system']]],
+        ['appearances' => [[...$dark, 'seconds' => 0]]],
     ] as $payload) {
         $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), $payload)->assertUnprocessable();
     }
