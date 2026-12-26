@@ -243,7 +243,6 @@ describe('status and presence (INI-476)', function () {
 
     test('a bot account is never shown as online (INI-770)', function () {
         \Illuminate\Support\Facades\Cache::put('staff-last-active:'.$this->other->id, now()->timestamp, 60);
-        \Illuminate\Support\Facades\Cache::put(\App\Actions\Chat\Staff\Presence\StaffPresence::slackActiveKey($this->other->id), true, 60);
         $card = fn () => actingAs($this->user)->getJson(route('grp.chat.staff.people.show', $this->other->id))->assertOk()->json('data.last_active_at');
         expect(presenceRow($this->user, $this->other)['last_active_at'])->not->toBeNull()
             ->and($card())->not->toBeNull();
@@ -373,11 +372,10 @@ describe('status and presence (INI-476)', function () {
         expect(presenceRow($this->user, $this->other)['leave_until'])->toBe($at('23:59:59')->utc()->toIso8601ZuluString());
     });
 
-    test('someone only in Slack shows their Slack status and presence, no history is kept, and signing out of aiku counts for more than Slack', function () {
-        \App\Models\Chat\SlackUser::create(['slack_id' => $slackId = 'UPRES'.strtoupper(\Illuminate\Support\Str::random(6)), 'email' => strtolower($this->other->email), 'user_id' => $this->other->id, 'data' => ['profile' => ['status_text' => 'Trade show', 'status_emoji' => ':airplane:', 'status_expiration' => 0]]]);
-        config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
-        \Illuminate\Support\Facades\Cache::forget('staff-slack-presence-cursor');
-        \Illuminate\Support\Facades\Http::fake(fn ($request) => \Illuminate\Support\Facades\Http::response(['ok' => true, 'presence' => str_contains($request->url(), $slackId) ? 'active' : 'away']));
+    test('someone only in Slack shows their Slack status but is not online, and no history is kept', function () {
+        \App\Models\Chat\SlackUser::create(['slack_id' => 'UPRES'.strtoupper(\Illuminate\Support\Str::random(6)), 'email' => strtolower($this->other->email), 'user_id' => $this->other->id, 'data' => ['profile' => ['status_text' => 'Trade show', 'status_emoji' => ':airplane:', 'status_expiration' => 0]]]);
+        \Illuminate\Support\Facades\Cache::forget('staff-last-active:'.$this->other->id);
+        \Illuminate\Support\Facades\Cache::put('staff-slack-active:'.$this->other->id, true, 60);
         $before = fn () => [DB::table('audits')->count(), DB::table('slack_sync_runs')->count(), (array) DB::table('users')->find($this->other->id)];
         $state  = $before();
 
@@ -387,27 +385,10 @@ describe('status and presence (INI-476)', function () {
         expect(DB::table('audits')->count())->toBe($state[0]);
         $state = $before();
 
-        expect(\App\Actions\Chat\Staff\Presence\RefreshSlackPresence::run())->toBeGreaterThan(0);
-
         $row = presenceRow($this->user, $this->other);
-        expect($row['slack_active'])->toBeTrue()
+        expect($row)->toMatchArray(['last_active_at' => null, 'slack_active' => false])
             ->and($row['status'])->toMatchArray(['emoji' => '✈️', 'text' => 'Trade show', 'until' => null])
             ->and($before())->toEqual($state);
-
-        $presence  = \App\Actions\Chat\Staff\Presence\StaffPresence::class;
-        $askSlack  = function () {
-            \Illuminate\Support\Facades\Cache::forget('staff-slack-presence-cursor');
-            \App\Actions\Chat\Staff\Presence\RefreshSlackPresence::run();
-        };
-        $presence::markActive($this->other->id, 'web-desk');
-        $presence::markSignedOut($this->other->id, 'web-desk');
-        $askSlack();
-        expect(presenceRow($this->user, $this->other))->toMatchArray(['last_active_at' => null, 'slack_active' => false]);
-
-        $presence::markActive($this->other->id, 'web-desk-again');
-        $this->travel(16)->minutes();
-        $askSlack();
-        expect(presenceRow($this->user, $this->other)['slack_active'])->toBeTrue();
     });
 
     test('a change reaches the person\'s own tabs and devices only, and the minute refresh carries it too', function () {

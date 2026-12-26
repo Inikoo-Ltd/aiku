@@ -30,9 +30,6 @@ class StaffPresence
 {
     public const int ACTIVE_SECONDS = 15 * 60;
 
-    /** How long signing out keeps Slack presence from showing the person: a working day, after which Slack counts again. */
-    public const int SIGNED_OUT_HOURS = 12;
-
     /**
      * How long a status was set to last, kept with it so the next edit starts from the same choice: minutes, the end
      * of the day or week, never, or a time picked by hand.
@@ -56,7 +53,6 @@ class StaffPresence
             if (($signIns['in:'.$signIn] ?? 0) < 0) {
                 return;
             }
-            Cache::forget(self::signedOutKey($userId));
             Cache::put('staff-last-active:'.$userId, $now, now()->addHours(2));
             Cache::put(self::signInsKey($userId), [...$signIns, 'in:'.$signIn => $now], self::ACTIVE_SECONDS);
         }, report: false);
@@ -64,9 +60,8 @@ class StaffPresence
 
     /**
      * Signing out ends being online at once, unless the person was active in another sign-in within the window: then
-     * they stay, from when they were last active there. Signing out counts for more than Slack: somebody who left aiku
-     * is not shown as online because Slack still says active. The sign-in is kept as signed out (a negative time) so a request
-     * of it that was still running cannot mark the person again.
+     * they stay, from when they were last active there. The sign-in is kept as signed
+     * out (a negative time) so a request of it that was still running cannot mark the person again.
      */
     public static function markSignedOut(int $userId, string $signIn): void
     {
@@ -80,18 +75,7 @@ class StaffPresence
                 return;
             }
             Cache::forget('staff-last-active:'.$userId);
-            Cache::forget(self::slackActiveKey($userId));
-            Cache::put(self::signedOutKey($userId), true, now()->addHours(self::SIGNED_OUT_HOURS));
         }, report: false);
-    }
-
-    /**
-     * Set when the person signed out of their last active sign-in, gone at their next activity in aiku: while it is
-     * there Slack is not asked about them, so being active in Slack does not bring them back.
-     */
-    public static function signedOutKey(int $userId): string
-    {
-        return 'staff-signed-out:'.$userId;
     }
 
     public static function signInOf(Request $request): string
@@ -116,11 +100,6 @@ class StaffPresence
     private static function liveSignIns(int $userId): array
     {
         return array_filter((array) Cache::get(self::signInsKey($userId), []), fn (mixed $at) => is_int($at) && now()->timestamp - abs($at) < self::ACTIVE_SECONDS);
-    }
-
-    public static function slackActiveKey(int $userId): string
-    {
-        return 'staff-slack-active:'.$userId;
     }
 
     public static function forget(int $groupId): void
@@ -213,6 +192,7 @@ class StaffPresence
     /**
      * The state of each person now. The definitions are shared by everybody for half a minute, and what expires in them
      * is worked out on every read. A bot account is a program, never somebody who is there, so it has no activity.
+     * Being active in Slack does not count: slack_active stays, always false, for the installed apps that read it.
      *
      * @param  array<int, int>  $userIds
      * @return array<int, array{last_active_at: int|null, slack_active: bool, status: array|null, quiet_until: string|null, leave_until: string|null}>
@@ -224,10 +204,7 @@ class StaffPresence
         }
 
         $definitions = Cache::remember('staff-presence:'.$groupId, self::DEFINITIONS_SECONDS, fn () => self::definitions($groupId));
-        $active      = Cache::many([
-            ...array_map(fn (int $id) => 'staff-last-active:'.$id, $userIds),
-            ...array_map(fn (int $id) => self::slackActiveKey($id), $userIds),
-        ]);
+        $active      = Cache::many(array_map(fn (int $id) => 'staff-last-active:'.$id, $userIds));
 
         $presence = [];
         foreach ($userIds as $id) {
@@ -235,7 +212,7 @@ class StaffPresence
             $isPerson   = !($definition['is_bot'] ?? false);
             $presence[$id] = [
                 'last_active_at' => $isPerson ? $active['staff-last-active:'.$id] ?? null : null,
-                'slack_active'   => $isPerson && ($active[self::slackActiveKey($id)] ?? false),
+                'slack_active'   => false,
                 'status'         => self::liveStatus($definition['status'] ?? null) ?? self::liveStatus($definition['slack_status'] ?? null),
                 'quiet_until'    => self::quietUntil($definition, $definition['timezone'] ?? config('app.timezone'))?->toIso8601String(),
                 'leave_until'    => $definition['leave_until'] ?? null,
@@ -336,7 +313,7 @@ class StaffPresence
      * The people a Slack account stands for, under the access policy's link rule: live, not a bot, not a guest, and linked
      * by hand or by the same email.
      */
-    public static function linkedSlackPeople(): Builder
+    private static function linkedSlackPeople(): Builder
     {
         return DB::table('slack_users')
             ->join('users', 'users.id', '=', 'slack_users.user_id')

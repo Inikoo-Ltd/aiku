@@ -8,6 +8,7 @@ import { reactive } from "vue"
 import Echo from "laravel-echo"
 import Pusher from "pusher-js"
 import { ctrans } from "@/Composables/useTrans"
+import { noteUserInput, unattendedHeaders } from "@/Composables/unattendedTab"
 import {
     changePassphrase, newNoteId, openKey, openNote, sealNote, toBase64, RefusedKey, WrongSecret,
     type LockedKey, type NewLockedKey, type OpenKey, type Note, type SealedNote, type Secret,
@@ -157,6 +158,7 @@ export async function api<T = any>(method: string, path: string, body?: unknown,
             "Content-Type": "application/json",
             "X-Requested-With": "XMLHttpRequest",
             "X-XSRF-TOKEN": cookie("XSRF-TOKEN"),
+            ...unattendedHeaders(),
             ...(proof ? { "X-Notes-Proof": proof } : {}),
         },
     })
@@ -1022,6 +1024,7 @@ function signedOut() {
 const isHoldingSecrets = () => !!dataKey || !!state.flow
 
 function used() {
+    noteUserInput()
     if (isHoldingSecrets() && Date.now() - lastUsed > IDLE_MS) {
         lock()
     }

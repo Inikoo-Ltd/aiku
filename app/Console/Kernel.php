@@ -2095,7 +2095,6 @@ class Kernel extends ConsoleKernel
             );
 
             $schedule->command('verba:send-due')->everyMinute()->onOneServer()->withoutOverlapping(5);
-            $schedule->command('slack:refresh-presence')->everyMinute()->onOneServer()->withoutOverlapping(5)->runInBackground();
             $schedule->command('verba:sync-teams')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
             $schedule->command('verba:close-team-votes')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
             $schedule->command('verba:archive-idle-projects')->dailyAt('03:30')->timezone('UTC')->onOneServer()->withoutOverlapping(30);

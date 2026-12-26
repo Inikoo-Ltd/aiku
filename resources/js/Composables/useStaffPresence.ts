@@ -21,7 +21,6 @@ export interface StaffStatus {
 export interface StaffPresenceRow {
     id: number
     last_active_at?: number | null
-    slack_active?: boolean
     status?: StaffStatus | null
     quiet_until?: string | null
     leave_until?: string | null
@@ -38,8 +37,8 @@ const now = ref(Date.now())
 if (typeof window !== "undefined") setInterval(() => (now.value = Date.now()), 15_000)
 
 export const rememberStaffPresence = (people: StaffPresenceRow[]) => {
-    for (const { id, last_active_at, slack_active, status, quiet_until, leave_until } of people) {
-        rows[id] = { id, last_active_at, slack_active, status, quiet_until, leave_until }
+    for (const { id, last_active_at, status, quiet_until, leave_until } of people) {
+        rows[id] = { id, last_active_at, status, quiet_until, leave_until }
     }
 }
 
@@ -53,11 +52,11 @@ export const rememberQuietUntil = (id: number, until: string | null) => {
     if (rows[id]) rows[id].quiet_until = until
 }
 
-/** Online: an aiku tab or the app in use in the last 15 minutes, or active in Slack. Idle: a tab is open, nobody is at it. */
+/** Online: an aiku tab or the app in use in the last 15 minutes; Slack does not count. Idle: a tab is open, nobody is at it. */
 export const reachOf = (id: number): "online" | "idle" | "offline" => {
     if (id === useLayoutStore().user?.id) return "online"
     const hasTab = useLiveUsers().liveUsers[id]?.action === "navigate"
-    if (isRecentlyActive(id) || rows[id]?.slack_active) return "online"
+    if (isRecentlyActive(id)) return "online"
     // ponytail: until the first presence answer a connected person counts as online
     if (hasTab) return rows[id] ? "idle" : "online"
     return "offline"

@@ -49,12 +49,14 @@ lazyPlainTextTooltips(vTooltip);
 
 // The page load itself is judged by the server, and what a tab asks for on opening is the tab, so a
 // tab that reloads itself after a deploy stays in the background (unattendedTab.ts). The first input
-// after a load tells the server the person is there, once: the load may not have counted.
-let isPersonAnnounced = false;
+// after a load tells the server the person is there, as the load may not have counted, and so does input
+// every 5 minutes after it: somebody reading one long page asks the server for nothing else.
+const ANNOUNCE_EVERY_MS = 5 * 60 * 1000;
+let announcedAt = 0;
 const onUserInput = () => {
   noteUserInput();
-  if (!isPersonAnnounced && usePage().props?.auth?.user) {
-    isPersonAnnounced = true;
+  if (Date.now() - announcedAt > ANNOUNCE_EVERY_MS && usePage().props?.auth?.user) {
+    announcedAt = Date.now();
     axios.post(route("grp.chat.staff.here")).catch(() => {});
   }
 };
