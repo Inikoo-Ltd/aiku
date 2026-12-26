@@ -32,7 +32,7 @@ class ExportUkManufacturingSurvey extends OrgAction
 
     public function asController(Organisation $organisation, ActionRequest $request): BinaryFileResponse
     {
-        $previousMemoryLimit = ini_set('memory_limit', '512M');
+        $previousMemoryLimit = raiseMemoryLimit('512M');
 
         try {
             $this->initialisation($organisation, $request);

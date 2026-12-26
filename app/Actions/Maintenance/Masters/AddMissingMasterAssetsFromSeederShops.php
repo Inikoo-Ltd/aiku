@@ -239,7 +239,7 @@ class AddMissingMasterAssetsFromSeederShops
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
-        ini_set('memory_limit', '2G');
+        raiseMemoryLimit('2G');
         DB::connection()->disableQueryLog();
 
         if ($command->argument('master')) {

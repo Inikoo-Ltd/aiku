@@ -42,7 +42,7 @@ class FinaliseRecalculateMasterShopMinorCurrencyPrices
             Auth::guard('web')->loginUsingId($userID);
         }
 
-        $previousMemoryLimit = ini_set('memory_limit', '2048M');
+        $previousMemoryLimit = raiseMemoryLimit('2048M');
 
         try {
             $this->finalise($masterShop, $currencyCode, $userID);

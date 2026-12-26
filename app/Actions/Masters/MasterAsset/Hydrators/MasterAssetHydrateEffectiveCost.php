@@ -538,7 +538,7 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
 
     public function asCommand(Command $command): int
     {
-        ini_set('memory_limit', '2G');
+        raiseMemoryLimit('2G');
         DB::connection()->disableQueryLog();
 
         $query = MasterAsset::where('status', true)->where('is_main', true);

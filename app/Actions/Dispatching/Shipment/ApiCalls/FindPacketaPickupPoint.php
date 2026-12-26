@@ -201,7 +201,7 @@ class FindPacketaPickupPoint
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
-        ini_set('memory_limit', '2G');
+        raiseMemoryLimit('2G');
 
         $shipper = Shipper::where('api_shipper', 'packeta-sk')->first();
         if (!$shipper) {
