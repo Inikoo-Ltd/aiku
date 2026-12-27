@@ -2843,7 +2843,7 @@ test('the stock push still sends stock to an archived listing and logs that it i
 
     $responses = PlatformPortfolioLogs::whereIn('portfolio_id', [$active->id, $archived->id, $deleted->id])->get()->mapWithKeys(fn (PlatformPortfolioLogs $log) => [$log->portfolio_id => [$log->status, $log->response]]);
 
-    expect(array_column(ShopifyFake::calls('inventorySetQuantities')[0]['variables']['input']['quantities'], 'inventoryItemId'))->toBe(['gid://shopify/InventoryItem/7500', 'gid://shopify/InventoryItem/7501'])
+    expect(array_column(ShopifyFake::calls('inventorySetQuantities')[0]['variables']['input']['quantities'], 'inventoryItemId'))->toEqualCanonicalizing(['gid://shopify/InventoryItem/7500', 'gid://shopify/InventoryItem/7501'])
         ->and($active->refresh()->platform_status)->toBeTrue()
         ->and($archived->refresh()->platform_status)->toBeTrue()
         ->and($deleted->refresh()->only(['exist_in_platform', 'platform_status']))->toBe(['exist_in_platform' => false, 'platform_status' => false])

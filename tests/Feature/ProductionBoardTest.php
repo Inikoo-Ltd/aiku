@@ -2318,8 +2318,9 @@ test('decants whose bought oil can not cover the order raise no oil line but tel
     $short = rtrim(rtrim(number_format($perBottle, 3, '.', ''), '0'), '.');
     $bulk->update(['quantity_in_locations' => 3 * $perBottle, 'quantity_available' => 3 * $perBottle]);
     \Illuminate\Support\Facades\Notification::fake();
-    $order = $submit();
-    expect(\App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $bulk->id)->whereNull('transaction_id')->where('created_at', '>=', $order->created_at)->count())->toBe(0);
+    $lastItemId = (int) \App\Models\Procurement\PartnerShoppingListItem::max('id');
+    $order      = $submit();
+    expect(\App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $bulk->id)->whereNull('transaction_id')->where('id', '>', $lastItemId)->count())->toBe(0);
     \Illuminate\Support\Facades\Notification::assertSentTo($supervisor, \App\Notifications\ProductionShortfallNotification::class, fn (\App\Notifications\ProductionShortfallNotification $notification) => $notification->order->is($order)
         && $notification->lines === []
         && $notification->toBuy === [$bulk->code.' '.$bulk->name.': '.$short]
