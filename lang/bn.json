@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "শুধু Shopify চ্যানেল রিসেট করা যায়।",
     "Shop name cannot contain spaces": "শপের নামে ফাঁকা জায়গা থাকতে পারবে না",
     "Shopify shop :shop already exists, please use other name": ":shop নামের Shopify শপ ইতিমধ্যে আছে, অনুগ্রহ করে অন্য নাম ব্যবহার করুন",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "এই Shopify স্টোরটি ইতিমধ্যে অন্য অ্যাকাউন্টের সঙ্গে সংযুক্ত। ওই অ্যাকাউন্টটি আপনার হলে তাতে লগ ইন করুন, অথবা সেখানে Shopify চ্যানেলটি বন্ধ করে স্টোরটি এখানে আবার সংযুক্ত করুন। আপনার না হলে, অনুগ্রহ করে আমাদের সঙ্গে যোগাযোগ করুন।",
     "Shopify shop :shop not found": ":shop নামের Shopify শপ পাওয়া যায়নি",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "এটি Shopify স্টোরের নাম বলে মনে হচ্ছে না। আপনার নিজের ডোমেইন নয়, .myshopify.com নামটি ব্যবহার করুন। আপনার Shopify অ্যাডমিনে Settings → Domains-এ এটি পাবেন।",
     "TikTok did not create a package for this order.": "TikTok এই অর্ডারের জন্য কোনো প্যাকেজ তৈরি করেনি।",

@@ -8527,6 +8527,7 @@
     "Only Shopify channels can be reset.": "Atiestatīt var tikai Shopify kanālus.",
     "Shop name cannot contain spaces": "Veikala nosaukumā nedrīkst būt atstarpju",
     "Shopify shop :shop already exists, please use other name": "Shopify veikals :shop jau pastāv, lūdzu, izmantojiet citu nosaukumu",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Šis Shopify veikals jau ir savienots ar citu kontu. Ja tas konts ir jūsu, piesakieties tajā vai slēdziet tur Shopify kanālu un savienojiet veikalu vēlreiz šeit. Ja tas nav jūsu, lūdzu, sazinieties ar mums.",
     "Shopify shop :shop not found": "Shopify veikals :shop nav atrasts",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Šis neizskatās pēc Shopify veikala nosaukuma. Izmantojiet .myshopify.com nosaukumu, nevis savu domēnu. To varat atrast savā Shopify administrēšanas panelī sadaļā Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok neizveidoja paku šim pasūtījumam.",

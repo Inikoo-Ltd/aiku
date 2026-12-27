@@ -8764,6 +8764,7 @@
     "Only Shopify channels can be reset.": "Ponastaviti je mogoče samo kanale Shopify.",
     "Shop name cannot contain spaces": "Ime trgovine ne sme vsebovati presledkov",
     "Shopify shop :shop already exists, please use other name": "Trgovina Shopify :shop že obstaja, uporabite drugo ime",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Ta trgovina Shopify je že povezana z drugim uporabniškim računom. Če je tisti uporabniški račun vaš, se prijavite vanj ali v njem zaprite kanal Shopify in trgovino znova povežite tukaj. Če ni vaš, nas kontaktirajte.",
     "Shopify shop :shop not found": "Trgovina Shopify :shop ni najdena",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "To ni videti kot ime trgovine Shopify. Uporabite ime .myshopify.com, ne svoje domene. Najdete ga v skrbniškem vmesniku Shopify pod Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok za to naročilo ni ustvaril paketa.",

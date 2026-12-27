@@ -34419,6 +34419,7 @@
     "Shopify Orders": "Shopify siparişleri",
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "Shopify ürünlerimizi yalnızca konumumuz kargo ayarlarınızda olduğunda satar ve AW Connect'in onu oraya eklemek için kargoyu yönetme iznine ihtiyacı vardır. Siz onaylayana kadar yeni ürünler tükendi olarak görünebilir. Shopify yönetim panelinizde AW Connect'i açın ve güncellemeyi onaylayın.",
     "Shopify shop :shop already exists, please use other name": "Shopify mağazası :shop zaten mevcut, lütfen başka bir ad kullanın",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Bu Shopify mağazası zaten başka bir hesaba bağlı. O hesap sizinse ona giriş yapın ya da oradaki Shopify kanalını kapatıp mağazayı burada yeniden bağlayın. Sizin değilse lütfen bizimle iletişime geçin.",
     "Shopify shop :shop not found": "Shopify mağazası :shop bulunamadı",
     "Shopkeeper clerk": "Mağaza görevlisi",
     "Shopkeeper in charge": "Sorumlu mağaza görevlisi",

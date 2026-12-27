@@ -35098,6 +35098,7 @@
     "Shopify Orders": "Shopify rendelések",
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "A Shopify csak akkor értékesíti termékeinket, ha a raktárunk szerepel a szállítási beállításaiban, és az AW Connectnek engedély kell a szállítás kezeléséhez, hogy felvegye oda. Amíg nem hagyja jóvá, az új termékek elfogyottként jelenhetnek meg. Nyissa meg az AW Connectet a Shopify adminban, és hagyja jóvá a frissítést.",
     "Shopify shop :shop already exists, please use other name": "Shopify shop :shop már létezik, kérjük, használjon másik nevet",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Ez a Shopify áruház már egy másik fiókhoz van kapcsolva. Ha az a fiók az Öné, jelentkezzen be oda, vagy zárja be ott a Shopify csatornát, és kapcsolja össze újra az áruházat itt. Ha nem az Öné, kérjük, lépjen kapcsolatba velünk.",
     "Shopify shop :shop not found": "Shopify áruház :shop nem található",
     "Shopkeeper clerk": "Boltos ügyintéző",
     "Shopkeeper supervisor": "Boltos felügyelő",

@@ -33312,6 +33312,7 @@
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "हाम्रो स्थान तपाईंको ढुवानी सेटिङमा भएमा मात्र Shopify ले हाम्रा उत्पादनहरू बेच्छ, र त्यहाँ थप्न AW Connect लाई ढुवानी व्यवस्थापन गर्ने अनुमति चाहिन्छ। तपाईंले स्वीकृत नगरेसम्म नयाँ उत्पादनहरू स्टकमा नभएको देखिन सक्छन्। आफ्नो Shopify एडमिनमा AW Connect खोल्नुहोस् र अपडेट स्वीकृत गर्नुहोस्।",
     "Shopify order updated successfully": "Shopify अर्डर सफलतापूर्वक अद्यावधिक गरियो",
     "Shopify shop :shop already exists, please use other name": "Shopify पसल :shop पहिले नै छ, कृपया अर्को नाम प्रयोग गर्नुहोस्",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "यो Shopify स्टोर पहिले नै अर्को खातासँग जडान गरिएको छ। त्यो खाता तपाईंको हो भने, त्यसमा लग इन गर्नुहोस्, वा त्यहाँ Shopify च्यानल बन्द गरेर स्टोर यहाँ फेरि जडान गर्नुहोस्। तपाईंको होइन भने, कृपया हामीलाई सम्पर्क गर्नुहोस्।",
     "Shopify shop :shop is already connected to another shop": "Shopify पसल :shop पहिले नै अर्को पसलसँग जोडिएको छ",
     "Shopify shop :shop not found": "Shopify पसल :shop फेला परेन",
     "Shopify stock location": "Shopify स्टक स्थान",

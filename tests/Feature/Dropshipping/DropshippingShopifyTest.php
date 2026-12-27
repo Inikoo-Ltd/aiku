@@ -386,7 +386,7 @@ test('a store another customer owns is refused even when typed with capitals, in
 
     $this->postJson(route('retina.dropshipping.platform.shopify_user.store'), ['name' => 'Perfume'])
         ->assertUnprocessable()
-        ->assertJsonPath('errors.name.0', 'Shopify shop perfume already exists, please use other name');
+        ->assertJsonPath('errors.name.0', 'This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.');
 });
 
 test('a store is linked only when the customer who asked for it completes shopify oauth and comes back logged in as themselves', function () {

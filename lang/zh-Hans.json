@@ -32317,6 +32317,7 @@
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "只有当我们的地点在您的配送设置中时，Shopify 才会销售我们的产品，而 AW Connect 需要管理配送的权限才能将其添加进去。在您批准之前，新产品可能会显示为已售罄。请在 Shopify 后台打开 AW Connect 并批准此更新。",
     "Shopify order updated successfully": "Shopify 订单更新成功",
     "Shopify shop :shop already exists, please use other name": "Shopify 店铺 :shop 已存在，请使用其他名称",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "此 Shopify 店铺已连接到另一个账户。如果该账户是您的，请登录该账户，或在该账户中关闭 Shopify 渠道，然后在此处重新连接店铺。如果不是您的，请联系我们。",
     "Shopify shop :shop is already connected to another shop": "Shopify 店铺 :shop 已连接到另一家店铺",
     "Shopify shop :shop not found": "未找到 Shopify 店铺 :shop",
     "Shopify stock location": "Shopify 库存地点",

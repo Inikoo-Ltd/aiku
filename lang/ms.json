@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "Hanya saluran Shopify boleh ditetapkan semula.",
     "Shop name cannot contain spaces": "Nama kedai tidak boleh mengandungi ruang",
     "Shopify shop :shop already exists, please use other name": "Kedai Shopify :shop sudah wujud, sila guna nama lain",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Kedai Shopify ini sudah disambungkan ke akaun lain. Jika akaun itu milik anda, log masuk ke akaun itu, atau tutup saluran Shopify di sana dan sambungkan kedai sekali lagi di sini. Jika bukan milik anda, sila hubungi kami.",
     "Shopify shop :shop not found": "Kedai Shopify :shop tidak ditemui",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Ini tidak kelihatan seperti nama kedai Shopify. Gunakan nama .myshopify.com, bukan domain anda sendiri. Anda boleh mencarinya dalam admin Shopify di bawah Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok tidak mencipta parsel untuk pesanan ini.",

@@ -90,7 +90,7 @@ Ak sa stránka nenačíta ani mimo času zápasov, napíšte nám do chatu čas 
 
 **"Shopify shop ... not found".** Žiadny obchod Shopify nemá taký názov. Skontrolujte pravopis. Názov je často kód z písmen a číslic, nie názov vášho obchodu.
 
-**"Shopify shop ... already exists, please use other name".** Tento obchod je už pripojený k dropshippingovému účtu. Pozrite si zoznam <b>Predajné kanály</b>. Ak je pripojený k inému vášmu účtu, najprv ho tam odstráňte.
+**"Tento obchod Shopify je už pripojený k inému účtu."** Obchod je pripojený k inému dropshippingovému účtu, preto ho tu v zozname <b>Predajné kanály</b> nevidíte. Ak je ten účet váš, prihláste sa doň a používajte obchod tam. Ak chcete obchod používať v tomto účte, najprv v druhom účte stlačte <b>Odstrániť kanál</b> a potom obchod pripojte znova tu. Ak druhý účet nie je váš, kontaktujte nás.
 
 **"Shop name cannot contain spaces".** Názov myshopify.com nikdy neobsahuje medzery. Skopírujte ho zo Shopify namiesto písania názvu svojho obchodu.
 

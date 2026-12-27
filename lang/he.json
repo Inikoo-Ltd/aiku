@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "אפשר לאפס רק ערוצי Shopify.",
     "Shop name cannot contain spaces": "שם החנות לא יכול להכיל רווחים",
     "Shopify shop :shop already exists, please use other name": "חנות Shopify בשם :shop כבר קיימת, השתמשו בשם אחר",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "חנות ה-Shopify הזו כבר מחוברת לחשבון אחר. אם החשבון ההוא שלכם, התחברו אליו, או סגרו בו את ערוץ Shopify וחברו את החנות שוב כאן. אם הוא לא שלכם, צרו איתנו קשר.",
     "Shopify shop :shop not found": "חנות Shopify בשם :shop לא נמצאה",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "זה לא נראה כמו שם של חנות Shopify. השתמשו בשם שמסתיים ב-.myshopify.com, לא בדומיין שלכם. תוכלו למצוא אותו בניהול Shopify תחת Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok לא יצרה חבילה להזמנה הזו.",

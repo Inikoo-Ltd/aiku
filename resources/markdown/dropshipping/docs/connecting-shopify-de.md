@@ -89,7 +89,7 @@ Lädt die Seite auch außerhalb der Spielzeiten nicht, teilen Sie uns im Chat di
 
 **"Shopify shop ... not found".** Es gibt keinen Shopify-Shop mit diesem Namen. Prüfen Sie die Schreibweise. Der Name ist oft ein Code aus Buchstaben und Zahlen, nicht Ihr Shop-Name.
 
-**"Shopify shop ... already exists, please use other name".** Dieser Shop ist bereits mit einem Dropshipping-Konto verbunden. Prüfen Sie Ihre Liste <b>Sales Channels</b>. Ist er mit einem anderen Ihrer Konten verbunden, löschen Sie ihn dort zuerst.
+**"Dieser Shopify-Shop ist bereits mit einem anderen Konto verbunden."** Der Shop ist mit einem anderen Dropshipping-Konto verbunden und steht deshalb hier nicht in Ihrer Liste <b>Sales Channels</b>. Gehört dieses Konto Ihnen, melden Sie sich dort an und nutzen Sie den Shop dort. Möchten Sie den Shop stattdessen in diesem Konto nutzen, drücken Sie zuerst im anderen Konto <b>Delete channel</b> und verbinden Sie den Shop dann hier erneut. Gehört das andere Konto nicht Ihnen, kontaktieren Sie uns.
 
 **"Shop name cannot contain spaces".** Der myshopify.com-Name enthält nie Leerzeichen. Kopieren Sie ihn aus Shopify, statt Ihren Shop-Namen einzutippen.
 

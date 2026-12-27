@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "只有 Shopify 管道可以重設。",
     "Shop name cannot contain spaces": "商店名稱不能包含空格",
     "Shopify shop :shop already exists, please use other name": "Shopify 商店 :shop 已存在，請使用其他名稱",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "此 Shopify 商店已連接至另一個帳戶。如果該帳戶是您的，請登入該帳戶，或在該帳戶中關閉 Shopify 管道，然後在此處重新連接商店。如果不是您的，請聯絡我們。",
     "Shopify shop :shop not found": "找不到 Shopify 商店 :shop",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "這看起來不像 Shopify 商店名稱。請使用 .myshopify.com 名稱，而不是您自己的網域。您可以在 Shopify 後台的 Settings → Domains 中找到。",
     "TikTok did not create a package for this order.": "TikTok 未為此訂單建立包裹。",

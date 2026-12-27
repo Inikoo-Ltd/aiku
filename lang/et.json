@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "Lähtestada saab ainult Shopify kanaleid.",
     "Shop name cannot contain spaces": "Poe nimi ei tohi sisaldada tühikuid",
     "Shopify shop :shop already exists, please use other name": "Shopify pood :shop on juba olemas, palun kasutage teist nime",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "See Shopify pood on juba ühendatud teise kontoga. Kui see teine konto on teie oma, logige sinna sisse või sulgege seal Shopify kanal ja ühendage pood siin uuesti. Kui see ei ole teie oma, võtke meiega ühendust.",
     "Shopify shop :shop not found": "Shopify poodi :shop ei leitud",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "See ei näi olevat Shopify poe nimi. Kasutage .myshopify.com nime, mitte oma domeeni. Selle leiate oma Shopify halduspaneelilt: Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok ei loonud selle tellimuse jaoks postipakki.",

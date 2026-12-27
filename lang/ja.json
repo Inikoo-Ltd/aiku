@@ -8352,6 +8352,7 @@
     "Only Shopify channels can be reset.": "リセットできるのは Shopify チャネルのみです。",
     "Shop name cannot contain spaces": "ショップ名にスペースは使用できません",
     "Shopify shop :shop already exists, please use other name": "Shopify ショップ :shop はすでに存在します。別の名前を使用してください",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "この Shopify ストアはすでに別のアカウントに接続されています。そのアカウントがお客様のものである場合は、そのアカウントにログインするか、そこで Shopify チャネルを閉じてから、ここでストアをもう一度接続してください。お客様のものでない場合は、お問い合わせください。",
     "Shopify shop :shop not found": "Shopify ショップ :shop が見つかりません",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Shopify のストア名ではないようです。独自ドメインではなく .myshopify.com の名前を使用してください。Shopify 管理画面の「Settings → Domains」で確認できます。",
     "TikTok did not create a package for this order.": "TikTok はこの注文の荷物を作成しませんでした。",

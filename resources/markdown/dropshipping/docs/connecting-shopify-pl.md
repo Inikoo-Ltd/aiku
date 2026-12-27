@@ -90,7 +90,7 @@ Jeśli strona nie ładuje się także poza godzinami meczów, proszę podać nam
 
 **"Shopify shop ... not found".** Żaden sklep Shopify nie ma takiej nazwy. Sprawdź pisownię. Nazwa jest często kodem z liter i cyfr, a nie nazwą sklepu.
 
-**"Shopify shop ... already exists, please use other name".** Ten sklep jest już połączony z kontem dropshippingowym. Sprawdź listę <b>Kanały sprzedaży</b>. Jeśli jest połączony z innym Państwa kontem, najpierw usuń go tam.
+**"Ten sklep Shopify jest już połączony z innym kontem."** Sklep jest połączony z innym kontem dropshippingowym, dlatego nie ma go tutaj na liście <b>Kanały sprzedaży</b>. Jeśli to Państwa konto, proszę się na nie zalogować i korzystać ze sklepu tam. Aby korzystać ze sklepu na tym koncie, najpierw proszę kliknąć <b>Usuń kanał</b> na tamtym koncie, a potem ponownie połączyć sklep tutaj. Jeśli tamto konto nie należy do Państwa, prosimy o kontakt.
 
 **"Shop name cannot contain spaces".** Nazwa myshopify.com nigdy nie zawiera spacji. Skopiuj ją z Shopify zamiast wpisywać nazwę sklepu.
 

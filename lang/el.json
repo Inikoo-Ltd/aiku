@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "Μόνο τα κανάλια Shopify μπορούν να επαναφερθούν.",
     "Shop name cannot contain spaces": "Το όνομα καταστήματος δεν μπορεί να περιέχει κενά",
     "Shopify shop :shop already exists, please use other name": "Το κατάστημα Shopify :shop υπάρχει ήδη, χρησιμοποιήστε άλλο όνομα, παρακαλούμε",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Αυτό το κατάστημα Shopify είναι ήδη συνδεδεμένο με άλλον λογαριασμό. Αν εκείνος ο λογαριασμός είναι δικός σας, συνδεθείτε σε αυτόν ή κλείστε εκεί το κανάλι Shopify και συνδέστε ξανά το κατάστημα εδώ. Αν δεν είναι δικός σας, επικοινωνήστε μαζί μας.",
     "Shopify shop :shop not found": "Το κατάστημα Shopify :shop δεν βρέθηκε",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Αυτό δεν μοιάζει με όνομα καταστήματος Shopify. Χρησιμοποιήστε το όνομα .myshopify.com, όχι το δικό σας domain. Θα το βρείτε στη διαχείριση του Shopify, στο Settings → Domains.",
     "TikTok did not create a package for this order.": "Το TikTok δεν δημιούργησε δέμα για αυτή την παραγγελία.",

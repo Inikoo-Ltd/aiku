@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "รีเซ็ตได้เฉพาะช่องทาง Shopify",
     "Shop name cannot contain spaces": "ชื่อร้านค้าต้องไม่มีช่องว่าง",
     "Shopify shop :shop already exists, please use other name": "มีร้าน Shopify :shop อยู่แล้ว กรุณาใช้ชื่ออื่น",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "ร้าน Shopify นี้เชื่อมต่อกับบัญชีอื่นอยู่แล้ว หากบัญชีนั้นเป็นของคุณ กรุณาเข้าสู่ระบบบัญชีนั้น หรือปิดช่องทาง Shopify ในบัญชีนั้นแล้วเชื่อมต่อร้านอีกครั้งที่นี่ หากไม่ใช่ของคุณ กรุณาติดต่อเรา",
     "Shopify shop :shop not found": "ไม่พบร้าน Shopify :shop",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "ชื่อนี้ไม่น่าใช่ชื่อร้าน Shopify ให้ใช้ชื่อ .myshopify.com ไม่ใช่โดเมนของคุณเอง ดูได้ในหน้าผู้ดูแล Shopify ที่ Settings → Domains",
     "TikTok did not create a package for this order.": "TikTok ไม่ได้สร้างพัสดุสำหรับคำสั่งซื้อนี้",

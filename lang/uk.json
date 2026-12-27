@@ -36448,6 +36448,7 @@
     "Shopify Orders": "Замовлення на Shopify",
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "Shopify продає наші товари лише тоді, коли наша локація є у ваших налаштуваннях доставки, а AW Connect потребує дозволу на керування доставкою, щоб додати її туди. Доки ви його не схвалите, нові товари можуть відображатися як розпродані. Відкрийте AW Connect в адмінці Shopify і схваліть оновлення.",
     "Shopify shop :shop already exists, please use other name": "Магазин Shopify :shop вже існує, будь ласка, використовуйте іншу назву",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Цей магазин Shopify уже підключено до іншого облікового запису. Якщо той обліковий запис ваш, увійдіть до нього або закрийте в ньому канал Shopify і підключіть магазин знову тут. Якщо він не ваш, зв’яжіться з нами.",
     "Shopify shop :shop not found": "Магазин Shopify :shop не знайдено",
     "Shopkeeper clerk": "Продавець-продавець",
     "Shopkeeper supervisor": "Керівник магазину",

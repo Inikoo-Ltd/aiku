@@ -21679,6 +21679,7 @@
     "Shopify Orders": "Zamówienia Shopify",
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "Shopify sprzedaje nasze produkty tylko wtedy, gdy nasza lokalizacja jest w Twoich ustawieniach wysyłki, a AW Connect potrzebuje uprawnienia do zarządzania wysyłką, aby ją tam dodać. Dopóki go nie zatwierdzisz, nowe produkty mogą być wyświetlane jako wyprzedane. Otwórz AW Connect w panelu Shopify i zatwierdź aktualizację.",
     "Shopify shop :shop already exists, please use other name": "Sklep Shopify :shop już istnieje, proszę użyć innej nazwy",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Ten sklep Shopify jest już połączony z innym kontem. Jeśli to konto należy do Ciebie, zaloguj się na nie albo zamknij na nim kanał Shopify i połącz sklep ponownie tutaj. Jeśli nie należy do Ciebie, skontaktuj się z nami.",
     "Shopify shop :shop not found": "Sklep Shopify :shop nie został znaleziony",
     "Shopkeeper clerk": "Sprzedawca sklepowy",
     "Shopkeeper supervisor": "Kierownik sklepu",

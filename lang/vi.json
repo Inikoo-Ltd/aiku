@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "Chỉ có thể đặt lại kênh Shopify.",
     "Shop name cannot contain spaces": "Tên cửa hàng không được chứa khoảng trắng",
     "Shopify shop :shop already exists, please use other name": "Cửa hàng Shopify :shop đã tồn tại, vui lòng dùng tên khác",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Cửa hàng Shopify này đã kết nối với tài khoản khác. Nếu tài khoản đó là của bạn, hãy đăng nhập vào đó, hoặc đóng kênh Shopify ở đó rồi kết nối lại cửa hàng tại đây. Nếu không phải của bạn, vui lòng liên hệ với chúng tôi.",
     "Shopify shop :shop not found": "Không tìm thấy cửa hàng Shopify :shop",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Đây có vẻ không phải tên cửa hàng Shopify. Dùng tên .myshopify.com, không dùng tên miền riêng của bạn. Bạn có thể tìm tên này trong trang quản trị Shopify, mục Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok không tạo kiện hàng cho đơn hàng này.",

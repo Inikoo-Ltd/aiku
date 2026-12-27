@@ -30708,6 +30708,7 @@
     "Shopify only sells our products when our location is in your shipping settings, and AW Connect needs permission to manage shipping to put it there. Until you approve it, new products can show as sold out. Open AW Connect in your Shopify admin and approve the update.": "Shopify predáva naše produkty len vtedy, keď je náš sklad vo vašich nastaveniach dopravy, a AW Connect potrebuje povolenie na správu dopravy, aby ho tam pridal. Kým ho neschválite, nové produkty sa môžu zobrazovať ako vypredané. Otvorte AW Connect v administrácii Shopify a schváľte aktualizáciu.",
     "Shopify order updated successfully": "Objednávka v Shopify bola úspešne aktualizovaná",
     "Shopify shop :shop already exists, please use other name": "Obchod Shopify :shop už existuje, prosím použite iný názov",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Tento obchod Shopify je už pripojený k inému účtu. Ak je tento účet váš, prihláste sa doň alebo v ňom zatvorte kanál Shopify a obchod pripojte znova tu. Ak váš nie je, kontaktujte nás, prosím.",
     "Shopify shop :shop is already connected to another shop": "Obchod Shopify :shop je už pripojený k inému obchodu",
     "Shopify shop :shop not found": "Obchod Shopify :shop sa nenašiel",
     "Shopify stock location": "Skladová lokácia Shopify",

@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "Bare Shopify-kanaler kan tilbakestilles.",
     "Shop name cannot contain spaces": "Butikknavnet kan ikke inneholde mellomrom",
     "Shopify shop :shop already exists, please use other name": "Shopify-butikken :shop finnes allerede, bruk et annet navn",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "Denne Shopify-butikken er allerede koblet til en annen konto. Hvis den kontoen er din, logg inn på den, eller steng Shopify-kanalen der og koble til butikken på nytt her. Hvis den ikke er din, kontakt oss.",
     "Shopify shop :shop not found": "Fant ikke Shopify-butikken :shop",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Dette ser ikke ut som et Shopify-butikknavn. Bruk .myshopify.com-navnet, ikke ditt eget domene. Du finner det i Shopify-administrasjonen under Settings → Domains.",
     "TikTok did not create a package for this order.": "TikTok opprettet ingen pakke for denne ordren.",

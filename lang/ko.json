@@ -9475,6 +9475,7 @@
     "Only Shopify channels can be reset.": "Shopify 채널만 재설정할 수 있습니다.",
     "Shop name cannot contain spaces": "스토어 이름에는 공백을 사용할 수 없습니다",
     "Shopify shop :shop already exists, please use other name": "Shopify 스토어(:shop)가 이미 있습니다. 다른 이름을 사용해 주세요",
+    "This Shopify store is already connected to another account. If that account is yours, log in to it, or close its Shopify channel there and connect the store again here. If it is not yours, please contact us.": "이 Shopify 스토어는 이미 다른 계정에 연결되어 있습니다. 본인 계정이라면 그 계정으로 로그인하거나, 그 계정에서 Shopify 채널을 닫은 뒤 여기에서 스토어를 다시 연결해 주세요. 본인 계정이 아니라면 저희에게 문의해 주세요.",
     "Shopify shop :shop not found": "Shopify 스토어(:shop)을(를) 찾을 수 없습니다",
     "This does not look like a Shopify store name. Use the .myshopify.com name, not your own domain. You can find it in your Shopify admin under Settings → Domains.": "Shopify 스토어 이름이 아닌 것 같습니다. 자체 도메인이 아닌 .myshopify.com 이름을 사용해 주세요. Shopify 관리자의 Settings → Domains에서 확인할 수 있습니다.",
     "TikTok did not create a package for this order.": "TikTok이 이 주문의 소포를 생성하지 않았습니다.",
