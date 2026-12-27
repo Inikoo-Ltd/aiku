@@ -265,9 +265,12 @@ export const initialiseApp = () => {
         // Set Chat theme
         const propChatTheme = usePage().props.layout?.chat_theme as string | undefined
 
-        if (propChatTheme && propChatTheme !== appliedChatTheme) {
-            appliedChatTheme = propChatTheme
-            setSavedSidebarColour(propChatTheme)
+        const propRightBarTheme = usePage().props.layout?.right_bar_theme as string | null | undefined
+        const propThemes = `${propChatTheme}|${propRightBarTheme}`
+
+        if (propChatTheme && propThemes !== appliedChatTheme) {
+            appliedChatTheme = propThemes
+            setSavedSidebarColour(propChatTheme, propRightBarTheme ?? propChatTheme)
         }
         applyOwnBubbleColour(storedBubbleColour())
 

@@ -24,7 +24,7 @@ html.dark {
     --chat-muted: #969ca7 !important;
     --chat-label: #8d939e !important;
     --chat-text: #e9ebee !important;
-    --chat-accent: color-mix(in srgb, var(--vx-sidebar-active, #bd93f9) 70%, #ffffff) !important;
+    --chat-accent: color-mix(in srgb, var(--right-bar-accent, #bd93f9) 70%, #ffffff) !important;
     --chat-green: #4ade80 !important;
     --chat-cyan: #56c2e6 !important;
     --chat-red: #f25858 !important;

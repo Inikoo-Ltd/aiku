@@ -1487,6 +1487,24 @@ describe('staff messaging chat theme', function () {
         expect(Arr::get($this->user->fresh()->settings, 'chat_theme'))->toBe('classic');
     });
 
+    test('right bar has a theme of its own and an unknown one is rejected', function () {
+        $this->user->update(['settings' => [...Arr::except($this->user->settings ?? [], 'right_bar_theme'), 'chat_theme' => 'nord']]);
+
+        expect(Arr::get(App\Actions\UI\Grp\Layout\GetLayout::run($this->user->fresh()), 'right_bar_theme'))->toBeNull();
+
+        actingAs($this->user->fresh())
+            ->patchJson(route('grp.models.profile.update'), ['right_bar_theme' => 'mint'])
+            ->assertOk();
+
+        $layout = App\Actions\UI\Grp\Layout\GetLayout::run($this->user->fresh());
+        expect($layout['right_bar_theme'])->toBe('mint')
+            ->and($layout['chat_theme'])->toBe('nord');
+
+        actingAs($this->user->fresh())
+            ->patchJson(route('grp.models.profile.update'), ['right_bar_theme' => 'not-a-theme'])
+            ->assertStatus(422);
+    });
+
     test('changing chat theme busts the cached layout props', function () {
         config()->set('ui.cache.layout', true);
 

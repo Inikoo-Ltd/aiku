@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { inject, onMounted, reactive, ref, watch } from "vue"
+import { computed, inject, onMounted, reactive, ref, watch } from "vue"
 import axios from "axios"
 import { debounce } from "lodash-es"
 import { faDesktop, faMoon, faSun } from "@fal"
+import AppearanceMockup, { type AppearancePart } from "@/Components/Profile/AppearanceMockup.vue"
 import AppTheme from "@/Components/Forms/Fields/AppTheme.vue"
-import OrgThemes from "@/Components/Forms/Fields/OrgThemes.vue"
+import ChatTheme from "@/Components/Forms/Fields/ChatTheme.vue"
+import OrganisationColourPicker from "@/Components/Profile/OrganisationColourPicker.vue"
 import Toggle from "@/Components/Pure/Toggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { appearance, setAppearance, type Appearance } from "@/Composables/useAppearance"
+import { useSidebarColour } from "@/Composables/useSidebarColour"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
+import { useOrganisationColours, type OrganisationOption } from "@/Composables/useOrganisationColours"
 import { ctrans } from "@/Composables/useTrans"
 
 const layout = inject("layout", layoutStructure)
+const { sidebar, sidebarError, saveSidebar } = useSidebarColour()
 
 const SAVED_FIELDS = ["app_theme", "org_themes", "hide_logo"] as const
 
@@ -30,7 +35,8 @@ const attempt = async (action: () => Promise<unknown>) => {
 }
 
 let saving: Promise<unknown> = Promise.resolve()
-const save = (field: string) => (saving = saving.then(() => attempt(() => axios.patch(route("grp.models.profile.update"), { [field]: form[field] }))))
+const queue = (action: () => Promise<unknown>) => (saving = saving.then(() => attempt(action)))
+const save = (field: string) => queue(() => axios.patch(route("grp.models.profile.update"), { [field]: form[field] }))
 
 onMounted(() => attempt(async () => {
     const { data } = await axios.get(route("grp.profile.appearance"))
@@ -41,6 +47,15 @@ onMounted(() => attempt(async () => {
     watch(() => form.hide_logo, (isHidden) => layout.user?.settings && (layout.user.settings.hide_logo = isHidden))
     fields.value = data
 }))
+
+const part = ref<AppearancePart>("left")
+const partLabels = { left: ctrans("Left menu and accents"), verba: "Verba", right_bar: ctrans("Right bar") }
+
+const organisations = computed<OrganisationOption[]>(() => fields.value?.org_themes.options.organisations ?? [])
+const { isEnabled: hasOrganisationColours, colourOf, setColour, setAllColours, onPickColour } = useOrganisationColours(() => form, "org_themes", () => organisations.value)
+const organisationId = ref<number | null>(null)
+const organisation = computed(() => (part.value === "left" && organisations.value.find(({ id }) => id === organisationId.value)) || null)
+const shownColourOf = (id: number) => (hasOrganisationColours.value ? colourOf(id) : undefined)
 
 const viewOptions = [
     { label: ctrans("Same as my device"), value: "system", icon: faDesktop },
@@ -54,20 +69,23 @@ const viewOptions = [
         <p v-if="error" role="alert" class="text-xs text-red-600">{{ error }}</p>
 
         <SegmentedToggle :model-value="appearance" :options="viewOptions" :aria-label="ctrans('Light or dark')"
-            @update:model-value="(choice) => attempt(() => setAppearance(choice as Appearance))" />
+            @update:model-value="(choice) => queue(() => setAppearance(choice as Appearance))" />
 
         <template v-if="fields">
-            <section>
-                <h3 class="mb-2 font-medium">{{ fields.app_theme.label }}</h3>
-                <AppTheme :form="form" fieldName="app_theme" :fieldData="{}" />
-            </section>
-            <section v-if="fields.org_themes.options.organisations.length > 1">
-                <h3 class="mb-2 font-medium">{{ fields.org_themes.label }}</h3>
-                <OrgThemes :form="form" fieldName="org_themes" :options="fields.org_themes.options" :fieldData="{}" />
-            </section>
-            <label class="flex items-center justify-between gap-3 font-medium">
+            <AppearanceMockup v-model="part" v-model:organisationId="organisationId" :labels="partLabels"
+                :organisations="organisations" :colourOf="shownColourOf" @sameForAll="setAllColours" />
+            <h3 class="-mb-3 font-medium" aria-live="polite">{{ organisation?.label ?? partLabels[part] }}</h3>
+            <div class="sm:min-h-48">
+                <OrganisationColourPicker v-if="organisation" :key="organisation.id" :colour="shownColourOf(organisation.id)"
+                    @choose="(colour) => setColour(organisation!.id, colour)" @pick="(picked) => onPickColour(organisation!.id, picked)" />
+                <AppTheme v-else-if="part === 'left'" class="sm:!grid-cols-5" :form="form" fieldName="app_theme" :fieldData="{}" />
+                <ChatTheme v-else :key="part" class="!max-w-none sm:!grid-cols-5" :asRightBar="part === 'right_bar'"
+                    :form="sidebar" :fieldName="part === 'right_bar' ? 'right_bar_theme' : 'chat_theme'" :submit="() => queue(saveSidebar)" />
+            </div>
+            <p v-if="sidebarError" role="alert" class="text-xs text-red-600">{{ sidebarError }}</p>
+            <label class="flex w-fit items-center gap-3 font-medium">
                 {{ fields.hide_logo.label }}
-                <Toggle v-model="form.hide_logo" />
+                <Toggle v-model="form.hide_logo" size="sm" />
             </label>
         </template>
         <LoadingIcon v-else-if="!error" />
