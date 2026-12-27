@@ -19,6 +19,7 @@ use App\Models\Catalogue\CatalogueTextVersion;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateProductsWithNoDescription;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Models\Catalogue\Shop;
+use App\Models\SysAdmin\Organisation;
 use App\Actions\Catalogue\Product\AskShopkeeperToUpdateProductUnit;
 use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Product\UI\IndexProductsInCatalogue;
@@ -79,13 +80,19 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
     $this->group      = createGroup();
     $this->adminGuest = createAdminGuest($this->group);
     list($this->organisation, $this->user, $this->shop) = createShop();
+    createProduct($this->shop);
+    if (str_contains($this->name(), 'fill_')) {
+        $this->germanShop  = otherShop($this->organisation, 'de');
+        $this->englishShop = otherShop($this->organisation, 'en');
+    }
+    rollBackDatabaseAfter($this);
     actingAs($this->adminGuest->getUser());
 
     $this->masterShop = StoreMasterShop::make()->action($this->group, [
@@ -139,6 +146,17 @@ beforeEach(function () {
     );
     $this->product->updateQuietly(['master_product_id' => $this->masterAsset->id]);
 });
+
+/**
+ * Creating a shop takes over four thousand queries, so the tests that compare shops share one per language.
+ */
+function otherShop(Organisation $organisation, string $language): Shop
+{
+    $code = 'oth'.$language;
+
+    return Shop::where('code', $code)->first()
+        ?? StoreShop::make()->action($organisation, array_merge(Shop::factory()->definition(), ['code' => $code, 'language_id' => Language::where('code', $language)->first()->id]));
+}
 
 test('the unit label typed on a master reaches its products', function () {
     UpdateMasterAsset::make()->action($this->masterAsset, ['unit' => 'bottle']);
@@ -990,7 +1008,8 @@ function fillTranslationsFixture(object $test, float $siblingUnits = 1): Product
     $test->product->updateQuietly(['state' => 'active', 'units' => 1, 'name' => 'Lavender soap 100g', 'description' => '<p>Lovely soap</p>', 'name_i8n' => ['en' => 'Lavender soap 100g'], 'data' => []]);
     $test->product->tradeUnits()->sync([$test->bottle => ['quantity' => 1]]);
 
-    $test->germanShop ??= StoreShop::make()->action($test->organisation, array_merge(Shop::factory()->definition(), ['language_id' => Language::where('code', 'de')->first()->id]));
+    $test->germanShop ??= otherShop($test->organisation, 'de');
+    Product::where('shop_id', $test->shop->id)->whereKeyNot($test->product->id)->update(['state' => 'discontinued']);
     $sibling = $test->product->replicate();
     $sibling->fill(['shop_id' => $test->germanShop->id, 'slug' => 'de-'.Str::random(10), 'units' => $siblingUnits, 'name' => 'Lavendelseife 100g en gros', 'description' => '<p>Schöne Seife en gros</p>', 'master_product_id' => null, 'data' => []]);
     $sibling->saveQuietly();
@@ -1280,7 +1299,7 @@ test('fill translations cleans the shop own description on the product only, aud
     $untouched  = $this->product->replicate();
     $untouched->fill(['slug' => 'un-'.Str::random(10), 'code' => 'UN'.Str::random(8), 'master_product_id' => null, 'description' => '<p>Plain soap</p>', 'data' => ['translation_sources' => ['de' => ['failed' => 'name: empty', 'fields' => [], 'hashes' => []]]]]);
     $untouched->saveQuietly();
-    $otherShop    = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['language_id' => Language::where('code', 'en')->first()->id]));
+    $otherShop    = $this->englishShop;
     $otherEnglish = $this->product->replicate();
     $otherEnglish->fill(['shop_id' => $otherShop->id, 'slug' => 'oe-'.Str::random(10), 'description' => '<p>Lovely soap. Your customers will love it.</p>', 'data' => []]);
     $otherEnglish->saveQuietly();
@@ -1424,7 +1443,6 @@ function borrowFixture(object $test, array $target, array $source, float $source
     fillTranslationsFixture($test, siblingUnits: 6);
     plainOtherShopProducts($test);
     $test->product->updateQuietly($target);
-    $test->englishShop = StoreShop::make()->action($test->organisation, array_merge(Shop::factory()->definition(), ['language_id' => Language::where('code', 'en')->first()->id]));
     $twin              = $test->product->replicate();
     $twin->fill(['shop_id' => $test->englishShop->id, 'slug' => 'en-'.Str::random(10), 'master_product_id' => null, 'units' => $sourceUnits, 'data' => []] + $source);
     $twin->saveQuietly();
@@ -2218,7 +2236,8 @@ test('a shop that follows the master fetches the FAQ and meta description it lac
     $masterFaq = [['question' => 'Where do you ship?', 'answer' => 'To every country']];
     $this->masterFamily->updateQuietly(['faq' => $masterFaq, 'meta_description' => 'Soaps of every scent']);
 
-    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    createWebsite($this->shop);
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family->refresh());
     $webpage->updateQuietly(['description' => null]);
     $family->updateQuietly(['description' => 'alter Text', 'is_description_reviewed' => false]);
     $this->masterFamily->updateQuietly(['description' => 'New english description']);

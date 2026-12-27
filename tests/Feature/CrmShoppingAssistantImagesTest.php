@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

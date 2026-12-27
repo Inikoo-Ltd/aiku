@@ -95,7 +95,7 @@ use function Pest\Laravel\actingAs;
 require_once __DIR__.'/../Support/ProcurementHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 

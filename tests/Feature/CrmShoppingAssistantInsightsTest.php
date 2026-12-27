@@ -44,7 +44,7 @@ use Illuminate\Support\Str;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

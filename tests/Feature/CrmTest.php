@@ -205,7 +205,7 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(

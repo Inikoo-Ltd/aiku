@@ -41,7 +41,7 @@ require_once __DIR__.'/../Support/MobileApiHelpers.php';
 require_once __DIR__.'/../Support/MobileGoodsOutHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -52,6 +52,8 @@ beforeEach(function () {
     $this->warehouse        = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
     $this->originalSettings = $this->organisation->settings;
     $this->originalTimezone = $this->organisation->timezone_id;
+
+    rollBackDatabaseAfter($this);
 });
 
 afterEach(function () {

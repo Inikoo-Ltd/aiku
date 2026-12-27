@@ -102,7 +102,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 
@@ -5777,7 +5777,7 @@ describe('competitor prices, HELP-3605', function () {
         $fakeIntel($homepage, $facts);
         \App\Actions\Masters\Competitor\FetchCompetitorIntel::run($this->competitor);
 
-        $second = $this->competitor->intelSnapshots()->latest('fetched_at')->first();
+        $second = $this->competitor->intelSnapshots()->latest('id')->first();
         expect($this->competitor->intelSnapshots()->count())->toBe(2)
             ->and(collect($second->changes)->pluck('key')->all())->toBe(['free_shipping_threshold', 'offer_added'])
             ->and($second->changes[0]['from'])->toBe('Orders over £50')
@@ -5790,7 +5790,7 @@ describe('competitor prices, HELP-3605', function () {
         $fakeIntel($homepage, $facts);
         \App\Actions\Masters\Competitor\FetchCompetitorIntel::run($this->competitor);
         expect($this->competitor->intelSnapshots()->count())->toBe(3)
-            ->and($this->competitor->intelSnapshots()->latest('fetched_at')->first()->changes)->toBe([]);
+            ->and($this->competitor->intelSnapshots()->latest('id')->first()->changes)->toBe([]);
 
         $fakeIntel($homepage, $facts);
         \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());

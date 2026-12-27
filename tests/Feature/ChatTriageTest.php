@@ -40,7 +40,7 @@ use function Pest\Laravel\get;
 require_once __DIR__.'/../Support/ChatHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

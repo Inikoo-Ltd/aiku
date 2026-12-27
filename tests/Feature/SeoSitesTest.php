@@ -32,7 +32,7 @@ use App\Services\SeoApi\SeoApiContext;
 use Illuminate\Support\Facades\DB;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

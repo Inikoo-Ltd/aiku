@@ -54,7 +54,7 @@ use function Pest\Laravel\patch;
 require_once __DIR__.'/../Support/ProductionHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

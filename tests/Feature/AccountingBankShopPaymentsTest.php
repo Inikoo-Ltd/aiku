@@ -42,7 +42,7 @@ use function Pest\Laravel\post;
 uses()->group('base');
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

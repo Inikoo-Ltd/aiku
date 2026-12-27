@@ -13,7 +13,7 @@ use App\Models\Chat\SlackChannel;
 use App\Models\Web\Website;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

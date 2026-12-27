@@ -289,7 +289,7 @@ function offlineReturnTotals(ReturnDeliveryNoteItem $item): array
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

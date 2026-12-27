@@ -176,7 +176,7 @@ function mobileGoodsInClerk(object $test, array $roles = [RolesEnum::GOODS_IN_CL
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

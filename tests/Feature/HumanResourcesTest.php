@@ -145,7 +145,7 @@ class CollidingStoreClockingMachineQRCode extends StoreClockingMachineQRCode
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

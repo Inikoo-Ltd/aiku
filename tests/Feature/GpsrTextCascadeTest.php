@@ -35,7 +35,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\patch;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

@@ -35,7 +35,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

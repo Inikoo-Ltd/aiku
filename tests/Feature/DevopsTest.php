@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Route;
 require_once __DIR__.'/../Support/MobileApiHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -1960,8 +1960,7 @@ describe('Alerts feed in Verba, INI-665', function () {
 test('ui usage adds page time, views and element clicks per day, user and route', function () {
     $user  = createAdminGuest(createGroup())->getUser();
     $route = 'grp.test.ui_usage_'.Str::lower(Str::random(8));
-    Route::get('/'.$route, fn () => '')->name($route);
-    Route::getRoutes()->refreshNameLookups();
+    Route::name($route)->get('/'.$route, fn () => '');
     $row   = fn (string $element) => DB::table('ui_usage')->whereRaw('date = CURRENT_DATE')
         ->where(['user_id' => $user->id, 'route' => $route, 'element' => $element])->first(['views', 'seconds', 'clicks']);
     $hourTotals = fn () => array_map('intval', (array) DB::table('ui_usage_hours')->where('user_id', $user->id)

@@ -82,7 +82,7 @@ function mobileSessionCandidates(Warehouse $warehouse): array
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

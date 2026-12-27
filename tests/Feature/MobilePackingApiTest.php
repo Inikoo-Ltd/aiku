@@ -121,7 +121,7 @@ function mobileApcResponse(bool $succeeds): array
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

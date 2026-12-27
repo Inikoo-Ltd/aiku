@@ -17,7 +17,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\postJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

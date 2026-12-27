@@ -18,6 +18,10 @@ use Illuminate\Testing\TestResponse;
 
 use function Pest\Laravel\getJson;
 
+beforeAll(function () {
+    loadDB();
+});
+
 function getMobileAppVersion(array $headers = ['X-Aiku-App-Key' => 'mobile-test-key']): TestResponse
 {
     return getJson(route('grp.api.mobile.app_version'), $headers);

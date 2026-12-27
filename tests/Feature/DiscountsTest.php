@@ -132,7 +132,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 

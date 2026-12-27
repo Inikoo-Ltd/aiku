@@ -52,7 +52,7 @@ use function Pest\Laravel\get;
 require_once __DIR__.'/../Support/ProductionHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -133,6 +133,7 @@ beforeEach(function () {
     );
     actingAs($this->guest->getUser());
 
+    rollBackDatabaseAfter($this);
 });
 
 test('raw material stores with defaults and only human fields', function () {

@@ -44,7 +44,7 @@ use function Pest\Laravel\actingAs;
 uses()->group('base');
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

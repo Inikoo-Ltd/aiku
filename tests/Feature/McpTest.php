@@ -91,7 +91,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 /*

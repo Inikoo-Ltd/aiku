@@ -35,7 +35,7 @@ require_once __DIR__.'/../Support/MobileApiHelpers.php';
 require_once __DIR__.'/../Support/ChatHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

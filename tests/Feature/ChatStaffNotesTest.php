@@ -24,7 +24,7 @@ use function Pest\Laravel\actingAs;
 require_once __DIR__.'/../Support/MobileApiHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

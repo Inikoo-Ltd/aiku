@@ -101,7 +101,7 @@ function msdStockDelivery(Organisation $organisation, string $reference): StockD
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

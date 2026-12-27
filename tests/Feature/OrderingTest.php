@@ -282,7 +282,7 @@ use function Pest\Laravel\postJson;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

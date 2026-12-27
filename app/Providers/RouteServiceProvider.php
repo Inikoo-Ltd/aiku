@@ -32,10 +32,15 @@ class RouteServiceProvider extends ServiceProvider
             return Leave::findOrFail($value);
         });
 
+        $this->configureRateLimiting();
+
+        /* The tests register the routes once per process and reuse them (WithCachedRoutes). */
+        if ($this->app->environment('testing') && $this->app->routesAreCached()) {
+            return;
+        }
+
         $webHooksDomain = app()->environment('local') && config('app.sandbox.local_webhooks_url') ?
             config('app.sandbox.local_webhooks_url') : config('app.domain');
-
-        $this->configureRateLimiting();
 
         Route::middleware('pupil')
             ->domain('pupil.'.config('app.domain'))

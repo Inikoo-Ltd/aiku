@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
 require_once __DIR__.'/../Support/MobileMyWorkHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

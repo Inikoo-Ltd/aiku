@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Lorisleiva\Actions\Decorators\JobDecorator;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

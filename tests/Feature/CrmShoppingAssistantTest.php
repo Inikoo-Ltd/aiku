@@ -70,7 +70,7 @@ use App\Models\Comms\MailshotRecipient;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

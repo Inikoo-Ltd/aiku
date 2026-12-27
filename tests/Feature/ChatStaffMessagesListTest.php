@@ -19,7 +19,7 @@ use Inertia\Testing\AssertableInertia;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

@@ -124,7 +124,7 @@ function mobileInventoryNumber(int|float|string|null $value): int|float
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

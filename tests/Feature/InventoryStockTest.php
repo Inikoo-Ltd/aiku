@@ -86,7 +86,7 @@ use function Pest\Laravel\actingAs;
 require_once __DIR__.'/../Support/InventoryHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(

@@ -80,7 +80,7 @@ function mobileExtrasAddress(): array
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

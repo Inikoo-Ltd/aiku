@@ -9,7 +9,7 @@ use App\Models\Web\Webpage;
 use App\Models\Web\Website;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

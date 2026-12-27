@@ -85,7 +85,7 @@ require_once __DIR__.'/../Support/MobileApiHelpers.php';
 require_once __DIR__.'/../Support/MobileLocationsHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(

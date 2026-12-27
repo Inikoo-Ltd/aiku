@@ -33,7 +33,7 @@ use function Pest\Laravel\get;
 uses()->group('base');
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

@@ -82,7 +82,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 /*

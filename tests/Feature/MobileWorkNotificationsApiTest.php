@@ -202,7 +202,7 @@ function wnFcmToken(User $user, string $fcmToken): FcmToken
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
