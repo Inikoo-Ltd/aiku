@@ -68,6 +68,9 @@ $seedFaker = function (): void {
 uses(TestCase::class, WithCachedRoutes::class)->beforeEach(function () use ($seedFaker): void {
     $seedFaker->call($this);
     $this->withoutVite();
+    /* One round trip to the database per query instead of three (prepare, execute, deallocate): the parameters still go
+       separately from the SQL. On a Mac, where Postgres runs in Docker, a small query takes 0.25 ms instead of 0.70. */
+    config(['database.connections.aiku.options' => [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]]);
     /* Auditing is switched off per model class (static), and actions called with audit: false never
        switch it back on: one test leaving Employee unaudited made audit checks in later files fail
        at random, depending on which worker ran which file. */

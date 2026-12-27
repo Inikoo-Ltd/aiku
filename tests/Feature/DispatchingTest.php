@@ -10,6 +10,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\Ordering\Order\UpdateOrderPremiumDispatch;
 use App\Actions\Accounting\Invoice\CalculateInvoiceTotals;
 use App\Actions\Accounting\Invoice\PayInvoice;
@@ -17,6 +18,7 @@ use App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvi
 use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\PaymentServiceProvider\PaymentServiceProviderTypeEnum;
+use App\Models\CRM\Customer;
 use App\Models\Accounting\PaymentServiceProvider;
 use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Product\UpdateProduct;
@@ -182,7 +184,6 @@ use Config;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Artisan;
 use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
 use App\Enums\Fulfilment\PalletStoredItem\PalletStoredItemStateEnum;
 use App\Actions\Fulfilment\StoredItem\UI\IndexStoredItemsInReturn;
@@ -202,12 +203,15 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 require_once __DIR__.'/../Support/DispatchingHelpers.php';
+require_once __DIR__.'/../Support/HeldStatisticsQueue.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
+    holdStatisticsUntilTheTestEnds($this);
+
     list(
         $this->organisation,
         $this->user,
@@ -1357,13 +1361,11 @@ it('can get shipper showcase data', function () {
 });
 
 it('hydrates delivery note tracking number from shipments', function () {
-    loadDB();
-    Artisan::call('migrate');
     $createShopResult = createShop();
     $organisation     = $createShopResult[0];
     $shop             = $createShopResult[2];
     $warehouse        = createWarehouse();
-    $customer         = createCustomer($shop);
+    $customer         = StoreCustomer::make()->action($shop, Customer::factory()->definition());
     $product          = createProduct($shop)[1];
     $order            = createOrder($customer, $product);
 
@@ -1422,11 +1424,9 @@ it('hydrates delivery note tracking number from shipments', function () {
 });
 
 it('uses the live delivery note, not the cancelled one, for the dispatch email tracking, HELP-3994', function () {
-    loadDB();
-    Artisan::call('migrate');
     $shop      = createShop()[2];
     $warehouse = createWarehouse();
-    $order     = createOrder(createCustomer($shop), createProduct($shop)[1]);
+    $order     = createOrder(StoreCustomer::make()->action($shop, Customer::factory()->definition()), createProduct($shop)[1]);
 
     $deliveryNoteData = fn (string $reference, DeliveryNoteStateEnum $state) => [
         'reference'        => $reference,
@@ -1445,12 +1445,10 @@ it('uses the live delivery note, not the cancelled one, for the dispatch email t
 });
 
 it('nullifies delivery note tracking number when no shipments exist', function () {
-    loadDB();
-    Artisan::call('migrate');
     $createShopResult = createShop();
     $shop             = $createShopResult[2];
     $warehouse        = createWarehouse();
-    $customer         = createCustomer($shop);
+    $customer         = StoreCustomer::make()->action($shop, Customer::factory()->definition());
     $product          = createProduct($shop)[1];
     $order            = createOrder($customer, $product);
 
