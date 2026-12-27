@@ -11,7 +11,7 @@ test('feature test files that write to the database restore it first, so they ne
 
     $missing = collect(\Illuminate\Support\Facades\File::allFiles(base_path('tests/Feature')))
         ->filter(fn ($file) => str_ends_with($file->getFilename(), 'Test.php'))
-        ->filter(fn ($file) => preg_match($writesToDatabase, $file->getContents()) && !str_contains($file->getContents(), 'loadDB()'))
+        ->filter(fn ($file) => preg_match($writesToDatabase, $file->getContents()) && !preg_match('/loadDB(WithWebsite)?\(\)/', $file->getContents()))
         ->map(fn ($file) => $file->getRelativePathname())
         ->values()
         ->all();

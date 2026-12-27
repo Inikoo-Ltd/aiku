@@ -55,12 +55,22 @@ use Illuminate\Foundation\Testing\TestCase;
  * of bug this line deletes. Edge cases (zero quantities, empty strings, …) must be explicit in
  * the test that wants them, never left to the dice.
  */
-$seedFaker = function (): void {
-    /* toString() rather than name(): a dataset test runs once per case, and cases sharing one
-       seed draw identical unique values - the second guest is "already taken". */
-    $seed = crc32(static::class.'::'.$this->toString());
+function seedFaker(string $name): void
+{
+    $seed = crc32($name);
     fake()->seed($seed);
     fake('en_GB')->seed($seed);
+}
+
+function seedFakerForTest(PHPUnit\Framework\TestCase $test): void
+{
+    /* toString() rather than name(): a dataset test runs once per case, and cases sharing one
+       seed draw identical unique values - the second guest is "already taken". */
+    seedFaker($test::class.'::'.$test->toString());
+}
+
+$seedFaker = function (): void {
+    seedFakerForTest($this);
 };
 
 uses(TestCase::class)->beforeEach(function () use ($seedFaker): void {
@@ -91,16 +101,18 @@ function recordDeveloperAlerts(): ArrayObject
     return $alerts;
 }
 
+/**
+ * Gives the test file its own fresh database, copied from a template that holds the restored dump. Copying takes about a
+ * second and restoring the dump about ten, so the dump is restored only when it changed.
+ */
 function loadDB(): void
 {
     $dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/../', '.env.testing');
     $dotenv->load();
 
     $databaseName = env('DB_DATABASE_TEST', 'aiku_test');
-    $numberParallelRestoreJobs = 16;
     if (env('TEST_TOKEN')) {
         $databaseName .= '_'.env('TEST_TOKEN');
-        $numberParallelRestoreJobs = 2;
 
         // The app boots and reads DB_DATABASE for its 'aiku'/'aiku_no_sticky'
         // connections after this runs, so the env var (not just the dump target)
@@ -110,25 +122,152 @@ function loadDB(): void
         $_SERVER['DB_DATABASE'] = $databaseName;
     }
 
-    exec(
-        './devops/devel/reset_test_database.sh '.
-        $databaseName.' '.
-        env('DB_PORT').' '.
-        env('DB_USERNAME').' '.
-        env('DB_PASSWORD').' '.
-        env('DB_HOST').
-        ' tests/datasets/db_dumps/aiku.dump '.$numberParallelRestoreJobs.' 2>&1',
-        $output,
-        $exitCode
-    );
+    copyTestDatabaseTemplate($databaseName);
+    assertTestDumpHasAllMigrations($databaseName);
+}
 
-    /* A silently half-restored database shows up much later as an unrelated test failing on a
-       missing sequence or an empty table - fail here, where the cause is still readable. */
-    if ($exitCode !== 0) {
-        throw new RuntimeException("Restoring {$databaseName} failed:\n".implode("\n", $output));
+/**
+ * For files that need a clean database in every test: loadDB() and the calling file's own shop with its website once per
+ * file, and every test in a transaction that is rolled back, so createOrganisation(), createShop() and createWebsite() find
+ * their rows instead of spending seconds creating them again.
+ *
+ * @throws \Throwable
+ */
+function loadDBWithWebsite(): void
+{
+    static $loadedFor = null;
+
+    $caller = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]['file'];
+    $test   = Pest\TestSuite::getInstance()->test;
+
+    if ($loadedFor !== $caller) {
+        loadDB();
+
+        /* Seeded by file, so the fixture is the same whichever test of the file runs first, and then by test again. */
+        seedFaker(basename($caller));
+        createWebsite(createOwnShop($caller)[2]);
+        seedFakerForTest($test);
+
+        $loadedFor = $caller;
     }
 
-    assertTestDumpHasAllMigrations($databaseName);
+    rollBackDatabaseAfter($test);
+}
+
+/**
+ * What Laravel's DatabaseTransactions trait does, but starting when called instead of before every beforeEach.
+ */
+function rollBackDatabaseAfter(PHPUnit\Framework\TestCase $test): void
+{
+    $connection   = DB::connection('aiku');
+    $transactions = new Illuminate\Foundation\Testing\DatabaseTransactionsManager(['aiku']);
+
+    app()->instance('db.transactions', $transactions);
+    $connection->setTransactionManager($transactions);
+    $connection->beginTransaction();
+
+    (fn () => $this->beforeApplicationDestroyed(function () use ($connection): void {
+        $connection->rollBack(0);
+        $connection->disconnect();
+    }))->call($test);
+}
+
+function testDatabaseServer(): PDO
+{
+    return new PDO(
+        'pgsql:host='.env('DB_HOST').';port='.env('DB_PORT').';dbname=postgres',
+        env('DB_USERNAME'),
+        env('DB_PASSWORD')
+    );
+}
+
+/**
+ * Another run may replace the template, or a worker may reconnect to the old database, between two of these steps: try
+ * again rather than failing the whole file.
+ */
+function copyTestDatabaseTemplate(string $databaseName): void
+{
+    if (Illuminate\Support\Facades\Facade::getFacadeApplication()?->bound('db')) {
+        config(['database.connections.aiku.database' => $databaseName]);
+        config(['database.connections.aiku_no_sticky.database' => $databaseName]);
+        DB::purge('aiku_no_sticky');
+        DB::purge('aiku');
+    }
+
+    $server = testDatabaseServer();
+
+    for ($attempt = 1; ; $attempt++) {
+        try {
+            $templateName = testDatabaseTemplate();
+            $server->exec("drop database if exists \"$databaseName\" with (force)");
+            $server->exec("create database \"$databaseName\" template \"$templateName\"");
+
+            return;
+        } catch (PDOException $exception) {
+            if ($attempt === 5) {
+                throw $exception;
+            }
+            sleep(1);
+        }
+    }
+}
+
+/**
+ * The database holding the restored dump, named after the dump's content. It is built under another name and renamed when
+ * complete, so an interrupted restore is never used, and the lock lets one of the parallel workers build it for all.
+ */
+function testDatabaseTemplate(): string
+{
+    $dump         = __DIR__.'/datasets/db_dumps/aiku.dump';
+    $script       = __DIR__.'/../devops/devel/reset_test_database.sh';
+    $templateName = 'aiku_test_template_'.substr(md5(md5_file($dump).md5_file($script)), 0, 12);
+    $server       = testDatabaseServer();
+
+    $lock = fopen(sys_get_temp_dir().'/aiku_test_template.lock', 'c');
+    flock($lock, LOCK_EX);
+
+    try {
+        $templates = $server->query("select datname from pg_database where datname like 'aiku\\_test\\_template\\_%'")->fetchAll(PDO::FETCH_COLUMN);
+        if (in_array($templateName, $templates, true)) {
+            return $templateName;
+        }
+
+        $buildName = 'aiku_test_template_building';
+        exec(
+            implode(' ', array_map(escapeshellarg(...), [
+                $script,
+                $buildName,
+                (string) env('DB_PORT'),
+                (string) env('DB_USERNAME'),
+                (string) env('DB_PASSWORD'),
+                (string) env('DB_HOST'),
+                $dump,
+                '8',
+            ])).' 2>&1',
+            $output,
+            $exitCode
+        );
+
+        /* A silently half-restored database shows up much later as an unrelated test failing on a
+           missing sequence or an empty table - fail here, where the cause is still readable. */
+        if ($exitCode !== 0) {
+            throw new RuntimeException("Restoring {$templateName} failed:\n".implode("\n", $output));
+        }
+
+        $server->exec("alter database \"$buildName\" rename to \"$templateName\"");
+
+        foreach (array_diff($templates, [$buildName]) as $olderTemplate) {
+            try {
+                $server->exec("drop database if exists \"$olderTemplate\"");
+            } catch (PDOException) {
+                // still being copied by another run, the next build drops it
+            }
+        }
+
+        return $templateName;
+    } finally {
+        flock($lock, LOCK_UN);
+    }
 }
 
 /**

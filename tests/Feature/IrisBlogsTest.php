@@ -30,7 +30,7 @@ use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
 
 beforeEach(function () {
-    loadDB();
+    loadDBWithWebsite();
     $this->organisation = createOrganisation();
     [, $this->user, $this->shop] = createShop();
     $this->website      = createWebsite($this->shop);

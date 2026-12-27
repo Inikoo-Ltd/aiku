@@ -8,8 +8,12 @@ use App\Enums\Web\Webpage\WebpageTypeEnum;
 use App\Models\Web\Webpage;
 use App\Models\Web\Website;
 
-beforeEach(function () {
+beforeAll(function () {
     loadDB();
+});
+
+beforeEach(function () {
+    rollBackDatabaseAfter($this);
     $this->shop = createShop()[2];
     $this->shop->updateQuietly(['type' => ShopTypeEnum::DROPSHIPPING]);
     $this->website = createWebsite($this->shop);

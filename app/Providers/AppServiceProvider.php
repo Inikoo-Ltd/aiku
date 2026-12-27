@@ -30,9 +30,11 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use App\Jobs\BoundedUniqueJobDecorator;
 use Lorisleiva\Actions\ActionManager;
+use Lorisleiva\Actions\Concerns\AsCommand;
 use Lorisleiva\Actions\DesignPatterns\CommandDesignPattern;
 use Lorisleiva\Actions\DesignPatterns\ControllerDesignPattern;
 use Lorisleiva\Actions\Facades\Actions;
+use Lorisleiva\Lody\Lody;
 use Illuminate\Support\Facades\Event;
 use App\Events\BroadcastPurchaseOrderLastEdited;
 use OwenIt\Auditing\Events\Audited;
@@ -46,6 +48,9 @@ use Laravel\Nightwatch\Records\OutgoingRequest;
  */
 class AppServiceProvider extends ServiceProvider
 {
+    /** @var array<int, class-string>|null */
+    private static ?array $actionCommands = null;
+
     /**
      * Internal traffic between our servers is not recorded, except Typesense: litio reaches it at
      * 10.0.0.3:8108 while boro uses localhost, so without it litio's searches look like they never
@@ -116,6 +121,24 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
+
+    /**
+     * Same as Actions::registerCommands(), but app/Actions (over 9,000 files) is scanned once per process instead of on
+     * every boot: the tests boot the application again for each test.
+     */
+    private function registerActionCommands(): void
+    {
+        self::$actionCommands ??= Lody::classes('app/Actions')
+            ->isNotAbstract()
+            ->hasTrait(AsCommand::class)
+            ->filter(fn (string $action): bool => property_exists($action, 'commandSignature') || method_exists($action, 'getCommandSignature'))
+            ->values()
+            ->all();
+
+        foreach (self::$actionCommands as $action) {
+            Actions::registerCommandsForAction($action);
+        }
+    }
 
     public function boot(): void
     {
@@ -194,7 +217,7 @@ class AppServiceProvider extends ServiceProvider
         ActionManager::useUniqueJobDecorator(BoundedUniqueJobDecorator::class);
 
         if ($this->app->runningInConsole()) {
-            Actions::registerCommands();
+            $this->registerActionCommands();
         }
 
         Vite::macro('flushPreloadedAssets', function () {
