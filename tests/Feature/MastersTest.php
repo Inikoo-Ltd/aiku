@@ -6848,3 +6848,67 @@ test('master shop lists masters and products whose units disagree with their own
     $shopBoxes = collect(\App\Actions\Catalogue\Shop\UI\GetCatalogueShowcase::run($this->shop)['stats']['additionalStatBox'] ?? [])->pluck('value', 'route.name');
     expect($shopBoxes['grp.org.shops.show.catalogue.products.units_not_matching_trade_unit.index'])->toBeGreaterThanOrEqual(1);
 });
+
+test('master product creation converts the value in warehouse from the currency of each shop\'s own organisation', function () {
+    rollBackDatabaseAfter($this);
+
+    $pound = Currency::where('code', 'GBP')->firstOrFail();
+    $euro  = Currency::where('code', 'EUR')->firstOrFail();
+    $zloty = Currency::where('code', 'PLN')->firstOrFail();
+
+    $rates = ['GBP-EUR' => 2, 'EUR-GBP' => 0.5, 'GBP-PLN' => 10, 'EUR-PLN' => 5];
+    foreach (['GBP', 'EUR'] as $code) {
+        $rates[$code.'-'.$this->group->currency->code] ??= 1;
+        $rates[$this->group->currency->code.'-'.$code] ??= 1;
+    }
+    foreach ($rates as $pair => $rate) {
+        Cache::put('current-currency-exchange:'.$pair, $rate, 600);
+    }
+
+    $masterShop = createFreshMasterShop();
+    $masterShop->update(['price_exchanges' => ['GBP' => ['is_major' => true]]]);
+
+    $poundOrganisation = $this->organisation;
+    $poundOrganisation->updateQuietly(['currency_id' => $pound->id]);
+    $euroOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code'        => 'viw'.random_int(1000, 9999),
+        'type'        => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        'currency_id' => $euro->id,
+    ]);
+
+    $openShop = function (\App\Models\SysAdmin\Organisation $organisation, Currency $currency) use ($masterShop) {
+        $shop = \App\Actions\Catalogue\Shop\StoreShop::run($organisation, [...Shop::factory()->definition(), 'code' => 'V'.substr(uniqid(), -5)]);
+        $shop->updateQuietly(['master_shop_id' => $masterShop->id, 'currency_id' => $currency->id, 'state' => ShopStateEnum::OPEN]);
+
+        return $shop;
+    };
+    $poundShop = $openShop($poundOrganisation, $pound);
+    $euroShop  = $openShop($euroOrganisation, $euro);
+    $zlotyShop = $openShop($euroOrganisation, $zloty);
+
+    $masterDepartment = StoreMasterDepartment::make()->action($masterShop, ['code' => 'VIWDEP-'.uniqid(), 'name' => 'Value in warehouse dept']);
+    $masterFamily     = StoreMasterFamily::make()->action($masterDepartment, ['code' => 'VIWFAM-'.uniqid(), 'name' => 'Value in warehouse family']);
+
+    $tradeUnit = StoreTradeUnit::make()->action(group(), TradeUnit::factory()->definition());
+    $stock     = \App\Actions\Goods\Stock\StoreStock::make()->action(group(), \App\Models\Goods\Stock::factory()->definition());
+    $stock     = \App\Actions\Goods\Stock\UpdateStock::make()->action($stock, ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]);
+    foreach ([[$poundOrganisation, 10], [$euroOrganisation, 30]] as [$organisation, $skuValue]) {
+        $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $stock);
+        $orgStock->updateQuietly(['sku_value' => $skuValue, 'packed_in' => 1]);
+        $tradeUnit->orgStocks()->attach($orgStock->id, ['quantity' => 1]);
+    }
+
+    $data = \App\Actions\Masters\MasterAsset\Json\GetTradeUnitDataForMasterProductCreation::make()->handle(
+        $masterFamily,
+        ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]]]
+    );
+
+    $valuesInWarehouse = collect($data['shops'])->pluck('org_value_in_warehouse_per_shop', 'id')->map(fn ($value) => (float) $value);
+
+    expect($valuesInWarehouse->sortKeys()->all())->toBe([
+        $poundShop->id => 10.0,
+        $euroShop->id  => 30.0,
+        $zlotyShop->id => 150.0,
+    ]);
+});

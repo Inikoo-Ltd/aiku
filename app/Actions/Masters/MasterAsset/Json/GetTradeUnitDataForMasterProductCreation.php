@@ -128,7 +128,7 @@ class GetTradeUnitDataForMasterProductCreation extends OrgAction
 
         $finalData = [];
         /** @var Shop $shop */
-        foreach ($openShopsQuery->get() as $shop) {
+        foreach ($openShopsQuery->with(['currency', 'organisation.currency'])->get() as $shop) {
             $orgStocksData    = $organisationData[$shop->organisation_id];
             $shopCurrencyCode = $shop->currency->code;
 
@@ -142,7 +142,7 @@ class GetTradeUnitDataForMasterProductCreation extends OrgAction
                 $rrp      = round($price * $rrpPriceRatio, 2);
             }
 
-            $orgStocksData['org_value_in_warehouse_per_shop'] = GetCurrencyExchange::run($organisation->currency, $shop->currency) * $orgStocksData['org_value_in_warehouse'];
+            $orgStocksData['org_value_in_warehouse_per_shop'] = GetCurrencyExchange::run($shop->organisation->currency, $shop->currency) * $orgStocksData['org_value_in_warehouse'];
             $orgStocksData['shop_currency']                   = $shopCurrencyCode;
             $orgStocksData['shop_cost']                       = $shopCost;
             $orgStocksData['id']                              = $shop->id;
