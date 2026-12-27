@@ -23,7 +23,7 @@ const filteredData = computed(() => {
 	)
 })
 
-const printLabelByType = (label?: string, data: {}) => {
+const printLabelByType = (label: string | undefined, data: {}) => {
     switch (data.format) {
         case 'currency':
             return locale.currencyFormat(data.currency_code || 'usd', Number(label))

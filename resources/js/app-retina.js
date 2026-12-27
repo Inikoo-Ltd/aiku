@@ -4,6 +4,7 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+import "floating-vue/dist/style.css";
 import "./bootstrap";
 import "../css/app.css";
 
@@ -14,7 +15,6 @@ import { startTranslations } from "@/Composables/startTranslations";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import FloatingVue from "floating-vue";
-import "floating-vue/dist/style.css";
 import Layout from "@/Layouts/Retina.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";

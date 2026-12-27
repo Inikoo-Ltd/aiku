@@ -4,8 +4,9 @@
  * Copyright (c) 2025, Raul A Perusquia Flores
  */
 
-import "./bootstrap";
 import "../css/app.css";
+import "floating-vue/dist/style.css";
+import "./bootstrap";
 import "../css/verba-phone.css";
 import "../css/grp-dark.css";
 import { createApp, h } from "vue";
@@ -16,7 +17,6 @@ import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import * as Sentry from "@sentry/vue";
 import FloatingVue, { vTooltip } from "floating-vue";
-import "floating-vue/dist/style.css";
 import Layout from "@/Layouts/Grp.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";

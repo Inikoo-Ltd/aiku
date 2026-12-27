@@ -80,9 +80,8 @@ export const langFilter = (moduleGraph, extraKeys = () => []) => {
  * other types) stay on the pack import for esbuild to drop with the rest of the types,
  * and replacements keep the statement's line count so the sourcemaps still line up.
  *
- * Build only: the per-icon files are commonjs, converted by the build.commonjsOptions
- * that each config pairs with this plugin, but served raw by the dev server, which keeps
- * the already esm pack import instead.
+ * Build only: the per-icon files are commonjs, which the bundler converts but the dev server
+ * serves raw, so it keeps the already esm pack import instead.
  */
 export const faPerIconImports = () => {
     const ICON_PACK_DIRS = {
@@ -137,55 +136,64 @@ export const faPerIconImports = () => {
     };
 };
 
-/*
- * The per-icon files live outside node_modules, which is the only place rollup converts
- * commonjs by default, so faPerIconImports needs this alongside it. CI links private/fa to a
- * shared artifacts/fa checkout and rollup matches the resolved real path, so the pattern keys
- * on the pack directory names rather than on private/fa.
- */
-export const FA_COMMONJS_OPTIONS = {
-    include: [/node_modules/, /[\\/]fa[\\/]pro-[a-z]+-svg-icons[\\/]/]
-};
+export const BROWSER_TARGET = ["es2020", "edge88", "firefox78", "chrome87", "safari14"];
 
-/*
- * manualChunks giving each npm package one shared chunk, which keeps its hash across deploys,
- * but only for the modules the entry imports statically: those load on every page anyway. A
- * module only pages use is left to rollup, which puts it with the pages that use it. One chunk
- * per whole package made the first load carry what any page used from it (every date-fns
- * locale, the datatable and datepicker styles) as soon as the layout used any part of it.
- */
 // A date language only reached through import() must stay out of the one-chunk-per-package date-fns file every page downloads.
-export const isOnDemandDateLocale = (id, { getModuleInfo }) => {
+export const isOnDemandDateLocale = (id, graph) => {
     const [, folder, locale] = id.match(/^(.*node_modules\/date-fns\/locale\/)([^/.]+)(?:\/|\.js$)/) ?? [];
-    const info = locale && locale !== "_lib" ? getModuleInfo(`${folder}${locale}.js`) : null;
+    const info = locale && locale !== "_lib" ? graph.getModuleInfo(`${folder}${locale}.js`) : null;
 
     return !!info && info.importers.length === 0 && info.dynamicImporters.length > 0;
 };
 
-export const startUpVendorChunks = (excluded = []) => {
-    let loadedOnStart = null;
-
-    const walkFromEntries = ({ getModuleIds, getModuleInfo }) => {
-        loadedOnStart = new Set();
-        const pending = [...getModuleIds()].filter((id) => getModuleInfo(id)?.isEntry);
-        while (pending.length) {
-            const id = pending.pop();
-            if (!loadedOnStart.has(id)) {
-                loadedOnStart.add(id);
-                pending.push(...(getModuleInfo(id)?.importedIds ?? []));
-            }
+/*
+ * Gives what loads on every page anyway its own files: one per npm package, which mostly keeps its hash
+ * across deploys, and one for our own code and all styles, which then keep their import order.
+ * A module only pages use is left to the bundler, which puts it with the pages that use it,
+ * unless pagePackages asks for one file per whole package there too. For the back office that
+ * made the first load carry what any page used from a package (every date-fns locale, the
+ * datatable and datepicker styles) as soon as the layout used any part of it.
+ * An app with more than one entry names them, the main one first: what they share gets files of
+ * its own, so that the small window of a second entry does not download the main app's start-up.
+ * The main entry must then import app.css first, or Tailwind loads after the component styles.
+ */
+export const startUpChunks = ({ excluded = [], pagePackages = false, entries = [] } = {}) => {
+    let loadedByEntry = null;
+    const loadedBy = (entry, graph) => {
+        const loaded = new Set([path.resolve(process.cwd(), entry)]);
+        for (const id of loaded) {
+            graph.getModuleInfo(id)?.importedIds.forEach((imported) => loaded.add(imported));
         }
+
+        return loaded;
     };
+    const entriesLoading = (id, graph) => {
+        loadedByEntry ??= entries.map((entry) => loadedBy(entry, graph));
 
-    return (id, meta) => {
-        if (!id.includes("node_modules") || excluded.some((part) => id.includes(part))) {
-            return undefined;
-        }
-        if (loadedOnStart === null) {
-            walkFromEntries(meta);
+        return loadedByEntry.map((loaded) => loaded.has(id));
+    };
+    const isExcluded = (id) => excluded.some((part) => id.includes(part));
+    const packageName = (id) => id.split("node_modules/")[1]?.split("/")[0];
+    const nameOnStart = (id, graph) => {
+        if (isExcluded(id) || graph.getModuleInfo(id)?.isEntry || entriesLoading(id, graph)[0] === false) {
+            return null;
         }
 
-        return loadedOnStart.has(id) ? id.split("node_modules/")[1].split("/")[0] : undefined;
+        return id.endsWith(".css") ? "start-up" : packageName(id) ?? "start-up";
+    };
+    const nameOnEveryStart = (id, graph) => {
+        const name = entriesLoading(id, graph).every(Boolean) ? nameOnStart(id, graph) : null;
+
+        return name && `${name}-shared`;
+    };
+    const nameOnPages = (id, graph) => isExcluded(id) || isOnDemandDateLocale(id, graph) ? null : packageName(id);
+
+    return {
+        groups: [
+            ...(entries.length > 1 ? [{ name: nameOnEveryStart, tags: ["$initial"], priority: 2 }] : []),
+            { name: nameOnStart, tags: ["$initial"], priority: 1 },
+            ...(pagePackages ? [{ name: nameOnPages }] : [])
+        ]
     };
 };
 

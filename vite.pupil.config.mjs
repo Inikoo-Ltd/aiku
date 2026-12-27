@@ -8,7 +8,7 @@ import { defineConfig } from "vite";
 import laravel from "laravel-vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import i18n from "laravel-vue-i18n/vite";
-import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, FA_COMMONJS_OPTIONS, langFilter, serverPlainStrings, startUpVendorChunks, withoutDarkView } from "./vite.app-plugins.mjs";
+import { withSharedLangFiles, englishOverridesOnly, faPerIconImports, BROWSER_TARGET, langFilter, serverPlainStrings, startUpChunks, withoutDarkView } from "./vite.app-plugins.mjs";
 import { fileURLToPath, URL } from "node:url";
 import path from "node:path";
 import tailwindcss from "tailwindcss";
@@ -76,10 +76,11 @@ export default defineConfig(
       sourcemap    : true,
       reportCompressedSize: false,
       devSourcemap : true,
-      commonjsOptions: FA_COMMONJS_OPTIONS,
+      target       : BROWSER_TARGET,
+      cssMinify    : "esbuild",
       rollupOptions: {
         output: {
-          manualChunks: startUpVendorChunks(["sentry", "node_modules/primevue/"])
+          codeSplitting: startUpChunks({ excluded: ["sentry", "node_modules/primevue/"] })
         }
       }
     },

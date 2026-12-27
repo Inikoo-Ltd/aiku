@@ -73,6 +73,8 @@ export default defineConfig({
         sourcemap: false,
         reportCompressedSize: false,
         target: "es2019",
+        cssMinify: "esbuild",
+        rollupOptions: { output: { strict: true } },
         lib: {
             entry: fileURLToPath(new URL("./resources/js/chat-widget.ts", import.meta.url)),
             name: "AikuChatWidget",

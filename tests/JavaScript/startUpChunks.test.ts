@@ -4,45 +4,79 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFile
 import { tmpdir } from "node:os"
 import { dirname, join, relative, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
-import { isOnDemandDateLocale, langFilter, rtlStylesheetTwins, startUpVendorChunks } from "../../vite.app-plugins.mjs"
+import { isOnDemandDateLocale, langFilter, rtlStylesheetTwins, startUpChunks } from "../../vite.app-plugins.mjs"
 import { lazyComponent } from "../../resources/js/Composables/lazyComponent.ts"
 
-const graph: Record<string, { isEntry?: boolean, importedIds: string[] }> = {
-	"/app/app-grp.js"                         : { isEntry: true, importedIds: ["/app/Layout.vue", "/app/node_modules/vue/index.js"] },
-	"/app/Layout.vue"                         : { importedIds: ["/app/node_modules/date-fns/format.mjs", "/app/Layout.vue"] },
-	"/app/Page.vue"                           : { importedIds: ["/app/node_modules/date-fns/locale/cs.mjs", "/app/node_modules/swiper/index.mjs"] },
-	"/app/node_modules/vue/index.js"          : { importedIds: [] },
-	"/app/node_modules/date-fns/format.mjs"   : { importedIds: [] },
-	"/app/node_modules/date-fns/locale/cs.mjs": { importedIds: [] },
-	"/app/node_modules/swiper/index.mjs"      : { importedIds: [] },
-	"/app/node_modules/@sentry/vue/index.js"  : { importedIds: [] },
+const graph = {
+	getModuleInfo: (id: string) => ({ isEntry: ["/app/app-grp.js", "/app/app.css"].includes(id) }),
 }
 
-const meta = {
-	getModuleIds : () => Object.keys(graph)[Symbol.iterator](),
-	getModuleInfo: (id: string) => graph[id] ?? null,
-}
+const excluded = ["sentry", "node_modules/primevue/"]
 
-test("vendor code the entry loads gets its package chunk", () => {
-	const manualChunks = startUpVendorChunks()
+test("what every page loads gets one file per package and one for our own code", () => {
+	const [onStart] = startUpChunks({ excluded }).groups
 
-	assert.equal(manualChunks("/app/node_modules/vue/index.js", meta), "vue")
-	assert.equal(manualChunks("/app/node_modules/date-fns/format.mjs", meta), "date-fns")
+	assert.deepEqual(onStart.tags, ["$initial"])
+	assert.equal(onStart.name("/app/node_modules/vue/index.js", graph), "vue")
+	assert.equal(onStart.name("/app/node_modules/date-fns/format.mjs", graph), "date-fns")
+	assert.equal(onStart.name("/app/Layout.vue", graph), "start-up")
+	assert.equal(onStart.name("/app/node_modules/floating-vue/dist/style.css", graph), "start-up")
 })
 
-test("vendor code only pages use is left with the pages", () => {
-	const manualChunks = startUpVendorChunks()
+test("entries and excluded packages keep their own files", () => {
+	const [onStart] = startUpChunks({ excluded }).groups
 
-	assert.equal(manualChunks("/app/node_modules/date-fns/locale/cs.mjs", meta), undefined)
-	assert.equal(manualChunks("/app/node_modules/swiper/index.mjs", meta), undefined)
+	assert.equal(onStart.name("/app/app-grp.js", graph), null)
+	assert.equal(onStart.name("/app/app.css", graph), null)
+	assert.equal(onStart.name("/app/node_modules/@sentry/vue/index.js", graph), null)
+	assert.equal(onStart.name("/app/node_modules/primevue/dialog/index.mjs", graph), null)
 })
 
-test("app code and excluded packages are never put in a vendor chunk", () => {
-	graph["/app/app-grp.js"].importedIds.push("/app/node_modules/@sentry/vue/index.js")
-	const manualChunks = startUpVendorChunks(["sentry"])
+test("packages only pages use are grouped only when asked, after the start-up ones", () => {
+	assert.equal(startUpChunks({ excluded }).groups.length, 1)
 
-	assert.equal(manualChunks("/app/Layout.vue", meta), undefined)
-	assert.equal(manualChunks("/app/node_modules/@sentry/vue/index.js", meta), undefined)
+	const [onStart, onPages] = startUpChunks({ excluded, pagePackages: true }).groups
+
+	assert.ok(onStart.priority > (onPages.priority ?? 0))
+	assert.equal(onPages.name("/app/node_modules/swiper/index.mjs", graph), "swiper")
+	assert.equal(onPages.name("/app/node_modules/@sentry/vue/index.js", graph), null)
+	assert.equal(onPages.name("/app/Page.vue", graph), undefined)
+
+	const onDemandGraph = {
+		info: { importers: [], dynamicImporters: ["/app/loadDateLocale.ts"] },
+		getModuleInfo() {
+			return this.info
+		},
+	}
+	assert.equal(onPages.name("/app/node_modules/date-fns/locale/ar.js", onDemandGraph), null)
+	assert.equal(onPages.name("/app/node_modules/date-fns/format.js", onDemandGraph), "date-fns")
+})
+
+test("a second entry shares files with the main one instead of loading its whole start-up", () => {
+	const imports: Record<string, string[]> = {
+		[resolve("main.js")]: ["/app/shared.ts", "/app/Layout.vue", "/app/node_modules/vue/index.js", "/app/node_modules/axios/index.js"],
+		[resolve("notes.ts")]: ["/app/shared.ts", "/app/Notes.vue", "/app/node_modules/vue/index.js"],
+	}
+	const twoEntries = {
+		getModuleInfo: (id: string) => ({ isEntry: id in imports, importedIds: imports[id] ?? [] }),
+	}
+	const [shared, onStart] = startUpChunks({ excluded, entries: ["main.js", "notes.ts"] }).groups
+
+	assert.ok(shared.priority > onStart.priority)
+	assert.equal(shared.name("/app/shared.ts", twoEntries), "start-up-shared")
+	assert.equal(shared.name("/app/node_modules/vue/index.js", twoEntries), "vue-shared")
+	assert.equal(shared.name("/app/Layout.vue", twoEntries), null)
+	assert.equal(onStart.name("/app/Layout.vue", twoEntries), "start-up")
+	assert.equal(onStart.name("/app/node_modules/axios/index.js", twoEntries), "axios")
+	assert.equal(shared.name("/app/Notes.vue", twoEntries), null)
+	assert.equal(onStart.name("/app/Notes.vue", twoEntries), null)
+	assert.equal(onStart.name(resolve("main.js"), twoEntries), null)
+})
+
+test("the back office imports Tailwind first, so that component styles come after it", () => {
+	const [firstImport] = readFileSync(join(jsRoot, "app-grp.js"), "utf8").match(/^import .*$/m)!
+
+	assert.equal(firstImport, 'import "../css/app.css";')
 })
 
 test("the language filter keeps a text whose apostrophe is escaped inside a template attribute", () => {
