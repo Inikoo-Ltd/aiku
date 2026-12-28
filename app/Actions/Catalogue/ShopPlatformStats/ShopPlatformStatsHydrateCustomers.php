@@ -21,9 +21,9 @@ class ShopPlatformStatsHydrateCustomers implements ShouldBeUnique
     use AsAction;
     use WithEnumStats;
 
-    public function getJobUniqueId(Shop $shop): string
+    public function getJobUniqueId(Shop $shop, Platform $platform): string
     {
-        return $shop->id;
+        return $shop->id.'-'.$platform->id;
     }
 
     public function handle(Shop $shop, Platform $platform): void
@@ -40,7 +40,7 @@ class ShopPlatformStatsHydrateCustomers implements ShouldBeUnique
         ];
 
         foreach (CustomerStateEnum::cases() as $state) {
-            $stats['number_customers_state_' . $state->value] = $query->where('customers.state', $state->value)->count('customer_id');
+            $stats['number_customers_state_' . $state->value] = (clone $query)->where('customers.state', $state->value)->count('customer_id');
         }
 
         $shop->platformStats()->where('platform_id', $platform->id)->update($stats);

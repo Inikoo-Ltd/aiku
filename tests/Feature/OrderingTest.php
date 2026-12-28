@@ -9172,3 +9172,14 @@ test('the backfill records past refunds and replacements as claims, oldest first
     BackfillCustomerClaims::make()->handle($this->shop, false);
     expect(CustomerClaim::where('customer_id', $customer->id)->count())->toBe(2);
 });
+
+test('an organisation counts its purges, not its orders', function () {
+    createOrder($this->customer, $this->product);
+
+    \App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydratePurges::run($this->organisation);
+
+    $purges = DB::table('purges')->where('organisation_id', $this->organisation->id)->count();
+
+    expect($this->organisation->orderingStats()->first()->number_purges)->toBe($purges)
+        ->and(DB::table('orders')->where('organisation_id', $this->organisation->id)->count())->toBeGreaterThan($purges);
+});

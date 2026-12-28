@@ -20,9 +20,9 @@ class ShopPlatformStatsHydrateCustomerSalesChannel implements ShouldBeUnique
     use AsAction;
     use WithEnumStats;
 
-    public function getJobUniqueId(Shop $shop): string
+    public function getJobUniqueId(Shop $shop, Platform $platform): string
     {
-        return $shop->id;
+        return $shop->id.'-'.$platform->id;
     }
 
     public function handle(Shop $shop, Platform $platform): void

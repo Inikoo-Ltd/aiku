@@ -47,8 +47,11 @@ class ProductCategoryHydrateCollections implements ShouldBeUnique
         foreach (CollectionStateEnum::cases() as $case) {
             $stats["number_collections_state_".$case->snake()] = Arr::get($count, $case->value, 0);
         }
+        $countByProductsStatus = $productCategory->collections()->selectRaw("collections.products_status, count(*) as total")
+            ->groupBy('collections.products_status')
+            ->pluck('total', 'collections.products_status')->all();
         foreach (CollectionProductsStatusEnum::cases() as $case) {
-            $stats["number_collections_products_status_".$case->snake()] = Arr::get($count, $case->value, 0);
+            $stats["number_collections_products_status_".$case->snake()] = Arr::get($countByProductsStatus, $case->value, 0);
         }
         $stats['number_current_collections'] = $stats['number_collections_state_active'] + $stats['number_collections_products_status_discontinuing'];
 

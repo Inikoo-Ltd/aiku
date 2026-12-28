@@ -33,7 +33,6 @@ class MailshotHydrateCumulativeDispatchedEmails implements ShouldBeUnique
         $mailshotStats = $mailshot->stats;
 
         $stats['number_try_send_failure'] = $mailshotStats->number_dispatched_emails_state_error +
-            $mailshotStats->number_dispatched_emails_state_rejected_by_provider +
             $mailshotStats->number_dispatched_emails_state_rejected_by_provider;
         $stats['number_try_send_success'] = $mailshotStats->number_dispatched_emails_state_delivered +
             $mailshotStats->number_dispatched_emails_state_hard_bounce +

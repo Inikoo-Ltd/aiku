@@ -6912,3 +6912,76 @@ test('master product creation converts the value in warehouse from the currency 
         $zlotyShop->id => 150.0,
     ]);
 });
+
+test('dropshippers and listings in the category and master time series count the portfolios of their own products', function () {
+    $masterShop       = createFreshMasterShop();
+    $masterDepartment = StoreMasterDepartment::make()->action($masterShop, [
+        'code' => 'PF-DEP-'.uniqid(),
+        'name' => 'Portfolio Time Series Dept',
+    ]);
+    $masterFamily = StoreMasterFamily::make()->action($masterDepartment, [
+        'code' => 'PF-FAM-'.uniqid(),
+        'name' => 'Portfolio Time Series Family',
+    ]);
+    $masterAsset = StoreMasterAsset::make()->action($masterFamily, [
+        'code'    => 'PF-AST-'.uniqid(),
+        'name'    => 'Portfolio Time Series Asset',
+        'is_main' => true,
+        'type'    => MasterAssetTypeEnum::PRODUCT,
+        'price'   => 10,
+        'stocks'  => [],
+    ]);
+
+    $now   = now();
+    $today = $now->toDateString();
+
+    DB::statement("select nextval('assets_id_seq')");
+
+    [, $seedProduct] = createProduct($this->shop);
+    $product         = \App\Actions\Catalogue\Product\StoreProduct::make()->action($seedProduct->family, array_merge(
+        Product::factory()->definition(),
+        ['trade_units' => [['id' => $seedProduct->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 5]
+    ));
+    DB::table('assets')->where('id', $product->asset_id)->update(['master_asset_id' => $masterAsset->id]);
+
+    DB::table('portfolios')->insert([
+        'group_id'        => $this->shop->group_id,
+        'organisation_id' => $this->shop->organisation_id,
+        'shop_id'         => $this->shop->id,
+        'customer_id'     => createCustomer($this->shop)->id,
+        'item_type'       => 'Product',
+        'item_id'         => $product->id,
+        'last_added_at'   => $now,
+        'data'            => '{}',
+        'settings'        => '{}',
+        'created_at'      => $now,
+        'updated_at'      => $now,
+    ]);
+
+    \App\Actions\Catalogue\ProductCategoryTimeSeries\ProcessProductCategoryTimeSeriesRecords::run($product->family_id, TimeSeriesFrequencyEnum::DAILY, $today, $today);
+    ProcessMasterAssetTimeSeriesRecords::run($masterAsset->id, TimeSeriesFrequencyEnum::DAILY, $today, $today);
+    \App\Actions\Masters\MasterProductCategoryTimeSeries\ProcessMasterProductCategoryTimeSeriesRecords::run($masterFamily->id, TimeSeriesFrequencyEnum::DAILY, $today, $today);
+
+    $recordOfToday = fn (string $series, string $ownerColumn, int $ownerId) => DB::table($series.' as ts')
+        ->join($series.'_records as r', 'r.'.$series.'_id', '=', 'ts.id')
+        ->where('ts.'.$ownerColumn, $ownerId)
+        ->where('ts.frequency', TimeSeriesFrequencyEnum::DAILY->value)
+        ->where('r.period', $today)
+        ->first(['r.dropshippers', 'r.listings']);
+
+    $listedToday = fn (array $productIds) => (array) DB::table('portfolios')
+        ->where('item_type', 'Product')
+        ->whereIn('item_id', $productIds)
+        ->whereDate('last_added_at', $today)
+        ->whereNull('last_removed_at')
+        ->selectRaw('count(distinct customer_id) as dropshippers, count(id) as listings')
+        ->first();
+
+    $productsOfFamily = DB::table('products')->where('family_id', $product->family_id)->where('is_main', true)->pluck('id')->all();
+
+    expect($product->id)->not->toBe($product->asset_id)
+        ->and((array) $recordOfToday('product_category_time_series', 'product_category_id', $product->family_id))->toEqual($listedToday($productsOfFamily))
+        ->and((array) $recordOfToday('master_asset_time_series', 'master_asset_id', $masterAsset->id))->toEqual(['dropshippers' => 1, 'listings' => 1])
+        ->and((array) $recordOfToday('master_product_category_time_series', 'master_product_category_id', $masterFamily->id))->toEqual(['dropshippers' => 1, 'listings' => 1])
+        ->and($listedToday($productsOfFamily)['listings'])->toBeGreaterThanOrEqual(1);
+});

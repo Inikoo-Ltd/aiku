@@ -5901,3 +5901,23 @@ test('bot detection answers a boolean when its cached answer is missing or unusa
         ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue()
         ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue();
 });
+
+test('webpage snapshot state counts leave out the snapshots of other models with the same id', function () {
+    $website = createWebsite($this->shop);
+    $webpage = $website->webpages()->has('snapshots')->firstOrFail();
+
+    $bannerSnapshot = (array) DB::table('snapshots')->where('parent_type', 'Webpage')->where('parent_id', $webpage->id)->first();
+    unset($bannerSnapshot['id']);
+    DB::table('snapshots')->insert(array_merge($bannerSnapshot, ['parent_type' => 'Banner', 'state' => SnapshotStateEnum::HISTORIC->value]));
+
+    \App\Actions\Web\Webpage\Hydrators\WebpageHydrateSnapshots::run($webpage);
+
+    $stats = $webpage->stats()->firstOrFail();
+
+    $snapshotsOfWebpage = fn () => DB::table('snapshots')->where('parent_type', 'Webpage')->where('parent_id', $webpage->id);
+
+    expect($stats->number_snapshots)->toBe($snapshotsOfWebpage()->count())
+        ->and($stats->number_snapshots_state_historic)->toBe($snapshotsOfWebpage()->where('state', SnapshotStateEnum::HISTORIC->value)->count())
+        ->and(DB::table('snapshots')->where('parent_id', $webpage->id)->count())->toBeGreaterThan($stats->number_snapshots)
+        ->and(collect(SnapshotStateEnum::cases())->sum(fn ($state) => $stats->{'number_snapshots_state_'.$state->snake()}))->toBe($stats->number_snapshots);
+});

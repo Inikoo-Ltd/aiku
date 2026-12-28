@@ -160,18 +160,19 @@ class ProcessMasterAssetTimeSeriesRecords implements ShouldBeUnique
 
     protected function getPortfolioStats(int $masterAssetId, Carbon $periodFrom, Carbon $periodTo): array
     {
-        $assetIds = DB::connection('aiku_no_sticky')->table('assets')
-            ->where('master_asset_id', $masterAssetId)
-            ->pluck('id');
+        $productIds = DB::connection('aiku_no_sticky')->table('products')
+            ->join('assets', 'assets.id', '=', 'products.asset_id')
+            ->where('assets.master_asset_id', $masterAssetId)
+            ->pluck('products.id');
 
-        if ($assetIds->isEmpty()) {
+        if ($productIds->isEmpty()) {
             return ['dropshippers' => 0, 'listings' => 0];
         }
 
         $result = DB::connection('aiku_no_sticky')->table('portfolios')
             ->selectRaw('COUNT(id) as total_listed, COUNT(DISTINCT customer_id) as total_customers')
             ->where('item_type', 'Product')
-            ->whereIn('item_id', $assetIds)
+            ->whereIn('item_id', $productIds)
             ->where('last_added_at', '>=', $periodFrom)
             ->where('last_added_at', '<=', $periodTo)
             ->whereNull('last_removed_at')

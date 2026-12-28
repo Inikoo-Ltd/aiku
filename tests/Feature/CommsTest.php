@@ -6207,3 +6207,21 @@ test('a whatsapp campaign stopped before it ever sent cannot be resumed', functi
 
     expect($campaign->refresh()->state)->toBe(WhatsappCampaignStateEnum::STOPPED);
 });
+
+test('a rejected email counts once as a failed send of its mailshot', function () {
+    $outbox   = $this->shop->outboxes()->where('type', OutboxCodeEnum::MARKETING)->firstOrFail();
+    $mailshot = StoreMailshot::make()->action($outbox, Mailshot::factory()->definition());
+    $mailshot->stats()->update([
+        'number_dispatched_emails_state_error'                => 1,
+        'number_dispatched_emails_state_rejected_by_provider' => 3,
+        'number_dispatched_emails_state_delivered'            => 5,
+    ]);
+
+    \App\Actions\Comms\Mailshot\Hydrators\MailshotHydrateCumulativeDispatchedEmails::run($mailshot->refresh());
+
+    $stats = $mailshot->stats()->first();
+
+    expect($stats->number_try_send_failure)->toBe(4)
+        ->and($stats->number_try_send_success)->toBe(5)
+        ->and($stats->number_try_send_total)->toBe(9);
+});
