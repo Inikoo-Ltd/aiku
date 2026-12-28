@@ -2471,3 +2471,18 @@ it('splits a parent scoped module into its sections in ui usage', function () {
         ->and($usage->detail('module', 'uttsections.ordering', 7)['totals']['seconds'])->toBe(120)
         ->and($usage->appModules())->toContain('warehouses.dispatching', 'shops.ordering');
 });
+
+it('vacuums delivery notes and orders once one row in a hundred is dead', function () {
+    $options = DB::table('pg_class')
+        ->whereRaw("relnamespace = 'public'::regnamespace")
+        ->whereIn('relname', ['delivery_notes', 'orders'])
+        ->pluck('reloptions', 'relname');
+
+    expect($options)->toHaveCount(2);
+
+    foreach ($options as $tableOptions) {
+        expect((string) $tableOptions)
+            ->toContain('autovacuum_vacuum_scale_factor=0.01')
+            ->toContain('autovacuum_analyze_scale_factor=0.01');
+    }
+});
