@@ -26,7 +26,7 @@ import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import ManageTrolleysInDeliveryNote from "@/Components/DeliveryNote/ManageTrolleysInDeliveryNote.vue"
 import Select from 'primevue/select';
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Popover from "primevue/popover"
 import PureAddress from "@/Components/Pure/PureAddress.vue"
 import { faExchangeAlt, faLock , faLockOpen} from "@far"

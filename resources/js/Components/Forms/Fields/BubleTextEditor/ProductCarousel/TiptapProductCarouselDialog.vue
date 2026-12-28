@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import AutoComplete from "primevue/autocomplete"

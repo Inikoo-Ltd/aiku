@@ -10,7 +10,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { dateToIso, isoToDate } from '@/Composables/datePickerValue'
 import { countLabel, packCount, pieceWord, unitWord } from '@/Composables/packs'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Password from 'primevue/password'
 import InputText from 'primevue/inputtext'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

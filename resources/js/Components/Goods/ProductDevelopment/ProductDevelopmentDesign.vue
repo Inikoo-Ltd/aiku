@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Popover from "primevue/popover"
 import InputText from "primevue/inputtext"
 import Checkbox from "primevue/checkbox"

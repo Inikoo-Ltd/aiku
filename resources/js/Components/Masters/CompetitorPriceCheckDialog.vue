@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import FileUpload from "primevue/fileupload"

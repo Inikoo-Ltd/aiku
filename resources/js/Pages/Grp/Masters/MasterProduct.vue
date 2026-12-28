@@ -23,7 +23,7 @@ import TradeUnitImagesManagement from "@/Components/Goods/ImagesManagement.vue"
 import Breadcrumb from "primevue/breadcrumb"
 import TradeUnitDocuments from "@/Components/Goods/TradeUnitDocuments.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import EditProductPriceAllShop from "@/Components/EditProductPriceAllShop.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import CopyMasterProductToMasterShop from "@/Components/Masters/CopyMasterProductToMasterShop.vue"

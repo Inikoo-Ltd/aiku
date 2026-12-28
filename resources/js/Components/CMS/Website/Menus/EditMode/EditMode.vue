@@ -5,7 +5,7 @@ import { v4 as uuid } from 'uuid'
 import cloneDeep from 'lodash-es/cloneDeep'
 
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import ConfirmPopup from 'primevue/confirmpopup'
 import { useConfirm } from 'primevue/useconfirm'
 import DialogEditLink from '@/Components/CMS/Website/Menus/EditMode/DialogEditLink.vue'

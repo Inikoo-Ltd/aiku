@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from 'vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '../Elements/Buttons/Button.vue'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faInfinity, faPlus, faTrash, faPen, faPencil } from '@far'

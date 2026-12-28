@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
 import Rating from "primevue/rating"
 import SelectButton from "primevue/selectbutton"

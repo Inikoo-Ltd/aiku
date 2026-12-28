@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Chart from "@/Components/Utils/Chart.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import MultiSelect from "primevue/multiselect"
 import Select from "primevue/select"

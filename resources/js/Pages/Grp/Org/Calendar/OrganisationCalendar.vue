@@ -2,7 +2,7 @@
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePrimeVue } from "primevue/config"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import Textarea from "primevue/textarea"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

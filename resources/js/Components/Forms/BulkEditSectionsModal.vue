@@ -77,7 +77,7 @@
 import { computed, inject, ref, shallowRef } from "vue"
 import { InertiaForm, useForm } from "@inertiajs/vue3"
 import { cloneDeep, isEqual, pick } from "lodash-es"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

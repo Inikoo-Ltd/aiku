@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faHistory } from "@fal"
 import { ctrans } from "@/Composables/useTrans"

@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { nextTick, onUnmounted, ref, watch } from "vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"

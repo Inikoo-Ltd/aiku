@@ -6,7 +6,7 @@ import { hasSavedVariantOrder, sortVariantOptions } from '@/Composables/useVaria
 import { router } from '@inertiajs/vue3'
 import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 
 import { faQuestionCircle } from "@fal"
 import { faStarHalfAlt } from "@fas"
