@@ -13,12 +13,12 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\SupplyChain\PackingSpec\PackingSpecLevelEnum;
+use App\Helpers\RightToLeft;
 use App\Models\SupplyChain\PackingSpecLine;
 use App\Models\SupplyChain\SupplierProductPackingSpec;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\Response;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 
 /**
  * The packing instruction the agent prints for its packers: what goes on each unit, on each pack and in each carton,
@@ -41,12 +41,12 @@ class PdfPackingSpec extends OrgAction
             ],
         ]);
 
-        return PDF::loadView('procurement.templates.pdf.packing-spec', [
+        return RightToLeft::loadPdfView('procurement.templates.pdf.packing-spec', [
             'spec'    => $packingSpec,
             'product' => $packingSpec->supplierProduct,
             'blocks'  => $blocks,
             'photo'   => $photo?->getPath() && file_exists($photo->getPath()) ? $photo->getPath() : null,
-        ], [], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
+        ], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
     }
 
     public function asController(Organisation $organisation, SupplierProductPackingSpec $packingSpec, ActionRequest $request): Response

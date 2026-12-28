@@ -11,6 +11,7 @@ namespace App\Actions\Chat;
 use App\Actions\DevOps\SendDeveloperAlert;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Chat\StaffAlert;
 use App\Models\Ordering\Order;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -57,13 +58,15 @@ class AlertChatMessageSpikes
         $baselines = collect(range(1, self::BASELINE_WEEKS))
             ->map(fn (int $week) => $this->chatsPerShop($now->copy()->subWeeks($week)));
 
-        $spikes = [];
+        $spikes      = [];
+        $busyShopIds = [];
         foreach ($current as $shopId => $chats) {
             $usual = $baselines->sum(fn (array $week) => $week[$shopId] ?? 0) / self::BASELINE_WEEKS;
 
             if ($chats < max(self::MIN_CHATS, self::SPIKE_FACTOR * $usual)) {
                 continue;
             }
+            $busyShopIds[] = $shopId;
 
             if ($this->ordersAreNormal($shopId, $now)) {
                 $command?->info(sprintf('Shop %d: %d chats in %d min, but orders are normal, so it is a busy day, not an outage', $shopId, $chats, self::WINDOW_MINUTES));
@@ -80,11 +83,38 @@ class AlertChatMessageSpikes
             $spikes[] = $spike;
         }
 
+        if (!$dryRun) {
+            $this->clearFinishedSpikes($busyShopIds, $now);
+        }
+
         if (!$spikes) {
             $command?->info('No shop has an unusual number of customers writing in');
         }
 
         return $spikes;
+    }
+
+    /**
+     * Customers may stop writing while checkout is still broken, so fewer chats alone do not close an alert:
+     * orders must be back at their usual level too.
+     *
+     * @param  array<int, int>  $busyShopIds
+     */
+    protected function clearFinishedSpikes(array $busyShopIds, Carbon $now): void
+    {
+        $keys = Shop::whereNotIn('id', $busyShopIds)->pluck('id')->mapWithKeys(fn (int $shopId) => [self::alertKey($shopId) => $shopId]);
+
+        StaffAlert::whereIn('key', $keys->keys())
+            ->where('status', '<>', StaffAlert::STATUS_RESOLVED)
+            ->distinct()
+            ->pluck('key')
+            ->filter(fn (string $key) => $this->ordersAreNormal($keys[$key], $now))
+            ->each(fn (string $key) => SendDeveloperAlert::clear($key, 'Chats and orders are back to normal', self::WINDOW_MINUTES));
+    }
+
+    public static function alertKey(int $shopId): string
+    {
+        return 'chat:spike:'.$shopId;
     }
 
     /**
@@ -178,7 +208,7 @@ class AlertChatMessageSpikes
             ...$this->newestMessages($spike['shop_id'], $now)->map(fn (string $text) => '• '.$text),
         ];
 
-        if (!SendDeveloperAlert::run($title, implode("\n", $lines), $command)) {
+        if (!SendDeveloperAlert::run($title, implode("\n", $lines), $command, self::alertKey($spike['shop_id']))) {
             return false;
         }
 

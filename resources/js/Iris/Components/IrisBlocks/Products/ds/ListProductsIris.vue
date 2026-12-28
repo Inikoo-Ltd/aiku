@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { whenIrisLoggedIn } from "@/Composables/irisAuthFlag"
 import { faFilter, faSearch } from "@fas"
-import { getStyles } from "@/Composables/styles"
+import { getStoredStyles, getStyles } from "@/Composables/styles"
 import { ref, onMounted, watch, computed, toRaw, inject } from "vue"
 import MobileShowMoreButton from "@/Iris/Components/MobileShowMoreButton.vue"
 import axios from "axios"
@@ -408,17 +408,17 @@ const gridColsVars = computed(() => {
 })
 
 const search_sort_class = ref(
-	getStyles(props.fieldValue?.search_sort?.sort?.properties, props.screenType, false)
+	getStoredStyles(props.fieldValue?.search_sort?.sort?.properties, props.screenType, false)
 )
 const placeholder_class = ref(
-	getStyles(
+	getStoredStyles(
 		props.fieldValue?.search_sort?.search?.placeholder?.properties,
 		props.screenType,
 		false
 	)
 )
 const search_class = ref(
-	getStyles(props.fieldValue?.search_sort?.search?.input?.properties, props.screenType, false)
+	getStoredStyles(props.fieldValue?.search_sort?.search?.input?.properties, props.screenType, false)
 )
 
 

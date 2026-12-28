@@ -1831,6 +1831,31 @@ describe('chat spike alert', function () {
         \Illuminate\Support\Facades\Http::assertNothingSent();
     });
 
+    test('a spike alert closes itself only when the chats have dropped and orders are at their usual level', function () {
+        $alert = \App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->user->group_id, 'Many customers are writing in at once', '', \App\Actions\Chat\AlertChatMessageSpikes::alertKey($this->shop->id));
+        $alert->update(['last_seen_at' => now()->subHour()]);
+        $order = fn (\Carbon\Carbon $when) => \App\Actions\Ordering\Order\StoreOrder::make()->action($this->customer, [
+            'reference'        => 'SPIKEOVER'.random_int(100000, 999999),
+            'date'             => $when->toDateString(),
+            'customer_id'      => $this->customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ])->updateQuietly(['submitted_at' => $when]);
+
+        \App\Models\Ordering\Order::where('shop_id', $this->shop->id)->where('submitted_at', '>', now()->subWeeks(5))->update(['submitted_at' => null]);
+        $order(now()->subWeek()->subHour());
+        \App\Actions\Chat\AlertChatMessageSpikes::make()->handle();
+        expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $order(now()->subHour());
+        \App\Actions\Chat\AlertChatMessageSpikes::make()->handle(dryRun: true);
+        expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        \App\Actions\Chat\AlertChatMessageSpikes::make()->handle();
+        expect($alert->refresh()->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+            ->and($alert->resolved_by_user_id)->toBeNull();
+    });
+
     test('a busy half hour that is usual for the shop at that time does not alert', function () {
         foreach (range(1, \App\Actions\Chat\AlertChatMessageSpikes::BASELINE_WEEKS) as $week) {
             foreach (range(1, 20) as $i) {

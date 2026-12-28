@@ -1,5 +1,5 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { readdirSync, readFileSync } from "node:fs"
 import { test } from "node:test"
 import { isRightToLeft, leftToRightBlockStyle, leftToRightText } from "../../resources/js/Composables/isRightToLeft.ts"
 
@@ -42,4 +42,37 @@ test("the side panel reserves its room on the side the panel is on", () => {
 
     assert.match(source, /document\.body\.style\.paddingInlineEnd = /)
     assert.doesNotMatch(source, /document\.body\.style\.padding(Right|Left)/)
+})
+
+test("a customer page block that writes saved left and right styles into its own stylesheet reads them as saved", () => {
+    const customerPageBlocks = (folder: string): string[] => readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
+        const path = `${folder}/${entry.name}`
+
+        return entry.isDirectory() ? customerPageBlocks(path) : path.endsWith(".vue") ? [path] : []
+    })
+
+    const mirroredByTheBuild = customerPageBlocks("resources/js/Iris").flatMap((path) => {
+        const source = readFileSync(path, "utf8")
+        const names = [...source.matchAll(/v-bind\(\s*['"]([A-Za-z_]+)\?*\.[A-Za-z]*(?:Left|Right)/g)].map(([, name]) => name)
+
+        return [...new Set(names)].map((name) => ({ path, name, source }))
+    })
+
+    assert.ok(mirroredByTheBuild.length >= 4)
+
+    for (const { path, name, source } of mirroredByTheBuild) {
+        const assignments = [...source.matchAll(new RegExp(`${name}(?:\\.value)? = (?:ref\\()?\\s*(\\w+)\\(`, "g"))].map(([, call]) => call)
+
+        assert.ok(assignments.length > 0, `${path}: ${name} is never assigned`)
+        assert.deepEqual([...new Set(assignments)], ["getStoredStyles"], `${path}: ${name} would be mirrored twice on a right-to-left page`)
+    }
+})
+
+test("only the web shop and customer area apps switch the mirroring of saved block styles on, from the language of the page", () => {
+    for (const entry of ["app-iris.js", "ssr-iris.js", "app-retina.js", "ssr-retina.js"]) {
+        assert.match(readFileSync(`resources/js/${entry}`, "utf8"), /mirrorBlockStylesFor\(app, props\.initialPage\.props\.iris\?\.locale\)/, entry)
+    }
+    for (const entry of ["app-grp.js", "app-pupil.js", "app-aiku-public.js", "chat-widget.ts"]) {
+        assert.doesNotMatch(readFileSync(`resources/js/${entry}`, "utf8"), /mirrorBlockStylesFor/, entry)
+    }
 })

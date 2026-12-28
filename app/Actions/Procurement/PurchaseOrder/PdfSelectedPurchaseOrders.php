@@ -15,6 +15,7 @@ use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Currency;
 use App\Models\Procurement\PurchaseOrder;
@@ -25,7 +26,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -200,10 +200,10 @@ class PdfSelectedPurchaseOrders extends OrgAction
     {
         $documents = $this->documents($purchaseOrders);
 
-        return PDF::loadView('procurement.templates.pdf.selected-purchase-orders', [
+        return RightToLeft::loadPdfView('procurement.templates.pdf.selected-purchase-orders', [
             'documents'       => $documents,
             'currencySymbols' => Currency::whereIn('code', $documents->flatMap(fn (array $document) => $document['currencies'])->unique())->pluck('symbol', 'code'),
-        ], [], [
+        ], [
             'autoScriptToLang' => true,
             'autoLangToFont'   => true,
             'margin_top'       => 42,

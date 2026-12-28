@@ -3,6 +3,7 @@ import test from "node:test"
 import postcss from "postcss"
 import chatWidgetConfig from "../../vite.chat-widget.config.mjs"
 import appointmentWidgetConfig from "../../vite.appointment-widget.config.mjs"
+import { keepPageLanguage } from "../../resources/js/Composables/keepPageLanguage.ts"
 
 const remToPixelsOf = (config: any) => config.css.postcss.plugins.find((plugin: any) => plugin.postcssPlugin === "chat-widget-rem-to-px")
 const built = async (config: any, css: string) => (await postcss([remToPixelsOf(config)]).process(css, { from: undefined })).css
@@ -17,4 +18,21 @@ test("the appointment widget is built with the same pixel sizing", async () => {
 
 test("sizes that are not in rem are left as they are", async () => {
 	assert.equal(await built(chatWidgetConfig, ".a{width:50%;margin:-0.5rem auto;font-size:14px}"), ".a{width:50%;margin:-8px auto;font-size:14px}")
+})
+
+test("the storefront chat widget gives the host page back the language it declared", () => {
+	for (const declared of ["ar", "en-GB", null]) {
+		const attributes = new Map(declared === null ? [] : [["lang", declared]])
+		const page = {
+			getAttribute: (name: string) => attributes.get(name) ?? null,
+			setAttribute: (name: string, value: string) => attributes.set(name, value),
+			removeAttribute: (name: string) => attributes.delete(name),
+		} as unknown as HTMLElement
+		const restore = keepPageLanguage(page)
+
+		page.setAttribute("lang", "en")
+		restore()
+
+		assert.equal(page.getAttribute("lang"), declared)
+	}
 })

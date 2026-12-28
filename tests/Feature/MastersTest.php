@@ -5107,6 +5107,31 @@ describe('competitor prices, HELP-3605', function () {
         expect($this->competitor->refresh()->status)->toBe(\App\Enums\Masters\Competitor\CompetitorStatusEnum::OK);
     });
 
+    test('batches that fail together raise one alert, and a later read that works closes it', function () use ($fakeBrowserAndAi) {
+        \Illuminate\Support\Facades\Bus::fake(array_map(
+            fn (string $action) => fn ($job) => $job instanceof \Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates($action),
+            [\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class]
+        ));
+        $this->competitor->update(['status' => \App\Enums\Masters\Competitor\CompetitorStatusEnum::OK]);
+        $batches = [$this->competitor->fresh(), $this->competitor->fresh()];
+        $alerts  = fn () => \App\Models\Chat\StaffAlert::where('key', \App\Actions\Masters\Competitor\ResearchCompetitorPrices::alertKey($this->competitor))->get();
+        $read    = fn (\App\Models\Masters\Competitor $competitor) => \App\Actions\Masters\Competitor\ResearchCompetitorPrices::make()->handle($competitor, [$this->competitorMasterAsset->id]);
+
+        $fakeBrowserAndAi(['error' => 'Runtime.callFunctionOn timed out'], []);
+        array_map($read, $batches);
+        expect($alerts())->toHaveCount(1)
+            ->and($alerts()[0]->occurrences)->toBe(2);
+
+        $fakeBrowserAndAi(['login_error' => null, 'cookies' => [], 'pages' => []], []);
+        $read($this->competitor->fresh());
+        expect($alerts()[0]->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $this->travel(1)->days();
+        $read($this->competitor->fresh());
+        expect($alerts())->toHaveCount(1)
+            ->and($alerts()[0]->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_RESOLVED);
+    });
+
     test('a search link that lands on a page without the searched words is replaced by the one the site publishes, or flagged', function () {
         $emptySearch = ['login_error' => null, 'cookies' => [], 'pages' => [['url' => 'https://rival.example.com/search?q=x', 'final_url' => 'https://rival.example.com/busqueda', 'status' => 200, 'blocked' => false, 'text' => 'Welcome to Rival, search our catalogue', 'links' => []]]];
         $realSearch  = ['login_error' => null, 'cookies' => [], 'pages' => [['url' => 'https://rival.example.com/busqueda?search=x', 'final_url' => 'https://rival.example.com/busqueda?search=x', 'status' => 200, 'blocked' => false, 'text' => $this->competitorMasterAsset->name.' £16.00', 'links' => []]]];

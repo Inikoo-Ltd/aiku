@@ -58,6 +58,8 @@ class IndexCustomerClients extends OrgAction
     /** @noinspection PhpUnusedParameterInspection */
     public function inFulfilmentCustomer(Organisation $organisation, Fulfilment $fulfilment, FulfilmentCustomer $fulfilmentCustomer, ActionRequest $request): LengthAwarePaginator
     {
+        abort_unless($fulfilmentCustomer->fulfilment_id === $fulfilment->id, 404);
+
         $this->parent = $fulfilmentCustomer;
         $this->initialisationFromFulfilment($fulfilment, $request);
 
@@ -67,6 +69,8 @@ class IndexCustomerClients extends OrgAction
     /** @noinspection PhpUnusedParameterInspection */
     public function inCustomerSalesChannelInFulfilmentCustomer(Organisation $organisation, Fulfilment $fulfilment, FulfilmentCustomer $fulfilmentCustomer, CustomerSalesChannel $customerSalesChannel, ActionRequest $request): LengthAwarePaginator
     {
+        abort_unless($fulfilmentCustomer->fulfilment_id === $fulfilment->id && $customerSalesChannel->customer_id === $fulfilmentCustomer->customer_id, 404);
+
         $this->parent = $customerSalesChannel;
         $this->initialisationFromFulfilment($fulfilment, $request);
 
@@ -208,7 +212,7 @@ class IndexCustomerClients extends OrgAction
 
         $manualPlatform = Platform::where('code', 'manual')->first();
 
-        if ($this->parent instanceof CustomerSalesChannel && $this->parent->platform_id == $manualPlatform->id) {
+        if ($this->shop->type !== ShopTypeEnum::FULFILMENT && $this->parent instanceof CustomerSalesChannel && $this->parent->platform_id == $manualPlatform->id) {
             $actions = [
                 [
                     'type'    => 'button',

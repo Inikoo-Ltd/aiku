@@ -4227,6 +4227,37 @@ test('send test email using outbox entity', function () {
     expect($dispatchedEmail === null || $dispatchedEmail instanceof DispatchedEmail)->toBeTrue();
 });
 
+test('a test email is mirrored only when the language of the shop is written right to left', function () {
+    $outbox = ensureOutboxActive($this->shop, OutboxCode::REORDER_REMINDER);
+    $layout = '<html><body><p style="text-align:left">Order 24/7</p></body></html>';
+    $sent   = [];
+    SendSesEmail::shouldRun()->andReturnUsing(function (string $subject, string $emailHtmlBody, DispatchedEmail $dispatchedEmail) use (&$sent) {
+        $sent[] = $emailHtmlBody;
+
+        return $dispatchedEmail;
+    });
+    $send = function () use ($outbox, $layout, &$sent) {
+        \App\Actions\Comms\Email\SendTestEmail::run($outbox->fresh(), ['email' => 'test-send@example.com', 'compiled_layout' => $layout]);
+
+        return array_pop($sent);
+    };
+
+    $shopLanguageId = $this->shop->language_id;
+    $leftToRight    = $send();
+
+    app()->setLocale('ar');
+    $staffInArabic = $send();
+    app()->setLocale('en');
+
+    $this->shop->updateQuietly(['language_id' => \App\Models\Helpers\Language::where('code', 'ar')->firstOrFail()->id]);
+    $rightToLeft = $send();
+    $this->shop->updateQuietly(['language_id' => $shopLanguageId]);
+
+    expect($leftToRight)->toBe($layout)
+        ->and($staffInArabic)->toBe($layout)
+        ->and($rightToLeft)->toBe('<html dir="rtl"><body><p style="text-align:right">'."\u{200E}Order 24/7\u{200E}".'</p></body></html>');
+});
+
 test('send new order email to customer returns null for missing order', function () {
     $dispatchedEmail = \App\Actions\Comms\Email\SendNewOrderEmailToCustomer::run(999999);
 

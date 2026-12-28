@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\DevOps\MonitorDatabaseReplicas;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Actions\DevOps\AnnounceMaintenance;
 use App\Actions\DevOps\SendDeveloperAlert;
@@ -1697,6 +1698,51 @@ describe('Alerts feed in Verba, INI-665', function () {
             ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
     });
 
+    test('the database replica monitor alerts once per problem, waits for a lost backup report, closes its alert on recovery and starts again', function () {
+        $forgetState = function () {
+            Cache::forget('monitor:database_replicas:alerted');
+            Cache::forget(MonitorDatabaseReplicas::PGBACKREST_CACHE_KEY);
+            Cache::forget(MonitorDatabaseReplicas::PGBACKREST_MISSING_SINCE_CACHE_KEY);
+            Cache::forget(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY);
+        };
+        $forgetState();
+        $replica      = fn (string $walStatus) => collect([(object) ['slot_name' => 'replica_helio_delayed', 'active' => false, 'wal_status' => $walStatus, 'retained_bytes' => 1024, 'client_addr' => null, 'state' => null, 'unapplied_bytes' => 0]]);
+        $disconnected = $replica('reserved');
+        $archiver     = fn (string $mode) => (object) ['archive_mode' => $mode, 'last_archived_time' => now()->addMinutes(12)->toDateTimeString(), 'last_failed_time' => null, 'archived_count' => 1, 'failed_count' => 0];
+        $alerts       = fn () => App\Models\Chat\StaffAlert::where('key', MonitorDatabaseReplicas::ALERT_KEY)->orderBy('id')->get();
+
+        $mock = MonitorDatabaseReplicas::partialMock();
+        $mock->shouldReceive('replicas')->andReturn($disconnected, $disconnected, $replica('lost'), collect(), collect(), $disconnected);
+        $mock->shouldReceive('archiver')->andReturn($archiver('off'), $archiver('off'), $archiver('off'), $archiver('on'), $archiver('off'), $archiver('off'));
+
+        try {
+            MonitorDatabaseReplicas::run();
+            MonitorDatabaseReplicas::run();
+            expect($alerts())->toHaveCount(1)
+                ->and($alerts()[0]->occurrences)->toBe(1)
+                ->and($alerts()[0]->message->body)->toContain('disconnected');
+
+            MonitorDatabaseReplicas::run();
+            expect($alerts())->toHaveCount(1)
+                ->and($alerts()[0]->occurrences)->toBe(2);
+
+            $this->travel(11)->minutes();
+            expect(MonitorDatabaseReplicas::run())->toBe([])
+                ->and($alerts()[0]->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+            expect(MonitorDatabaseReplicas::run())->toBe([])
+                ->and($alerts()[0]->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+                ->and($alerts()[0]->resolved_by_user_id)->toBeNull();
+
+            MonitorDatabaseReplicas::run();
+            expect($alerts())->toHaveCount(2)
+                ->and($alerts()[1]->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+        } finally {
+            MonitorDatabaseReplicas::clearFake();
+            $forgetState();
+        }
+    });
+
     test('a monitor that finds nothing wrong clears its own open alert as Aiku, once it has been quiet', function () {
         $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue Backlog Alert', 'Stalled', App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY);
 
@@ -2470,4 +2516,19 @@ it('splits a parent scoped module into its sections in ui usage', function () {
         ->and($modules['uttsections']['seconds'])->toBe(60)
         ->and($usage->detail('module', 'uttsections.ordering', 7)['totals']['seconds'])->toBe(120)
         ->and($usage->appModules())->toContain('warehouses.dispatching', 'shops.ordering');
+});
+
+it('vacuums delivery notes, orders, order stats and customers once one row in a hundred is dead', function () {
+    $options = DB::table('pg_class')
+        ->whereRaw("relnamespace = 'public'::regnamespace")
+        ->whereIn('relname', ['delivery_notes', 'orders', 'order_stats', 'customers'])
+        ->pluck('reloptions', 'relname');
+
+    expect($options)->toHaveCount(4);
+
+    foreach ($options as $tableOptions) {
+        expect((string) $tableOptions)
+            ->toContain('autovacuum_vacuum_scale_factor=0.01')
+            ->toContain('autovacuum_analyze_scale_factor=0.01');
+    }
 });

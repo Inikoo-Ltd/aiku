@@ -23,6 +23,7 @@ import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
 import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
+import { mirrorBlockStylesFor } from "@/Composables/styles";
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations";
 import { isIosChromeInjectedRecursion, sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 
@@ -116,6 +117,7 @@ createInertiaApp(
     async setup({ el, App, props, plugin }) {
       const localeMessages = await irisLocaleMessages;
       const app = createSSRApp({ render: () => h(App, props) });
+      mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale);
       if (import.meta.env.VITE_SENTRY_IRIS_DSN) {
         const initSentry = () => import("@sentry/vue").then(({ init: sentryInit, browserTracingIntegration: sentryTracing }) => {
           sentryInit({

@@ -4723,7 +4723,7 @@ test('packing instructions of a draft order use the current units per carton', f
     \Mccarlosen\LaravelMpdf\Facades\LaravelMpdf::shouldReceive('loadView')->twice()->andReturnUsing(function ($view, $data) use (&$unitsPerCarton) {
         $unitsPerCarton[] = $data['products']->first()['units_per_carton'];
 
-        return Mockery::mock(['output' => '%PDF']);
+        return Mockery::mock(\Mccarlosen\LaravelMpdf\LaravelMpdf::class, ['output' => '%PDF']);
     });
 
     \App\Actions\Procurement\PurchaseOrder\PdfPackingInstructions::make()->handle($purchaseOrder->refresh());

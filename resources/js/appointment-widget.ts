@@ -9,6 +9,7 @@ import widgetStyles from "../css/chat-widget.css?inline"
 import { useColorTheme } from "@/Composables/useStockList"
 import { setColorStyleRootByEl } from "@/Composables/useApp"
 import { ctrans } from "@/Composables/useTrans"
+import { keepPageLanguage } from "@/Composables/keepPageLanguage"
 
 const MOUNT_SELECTOR = "[data-aiku-appointments]"
 
@@ -90,6 +91,7 @@ const mount = (target: HTMLElement, config: WidgetConfig, baseUrl: string, key: 
     }
 
     const root = document.createElement("div")
+    root.lang = "en"
     shadow.appendChild(root)
 
     const theme = config.theme?.length ? config.theme : useColorTheme[3]
@@ -137,6 +139,7 @@ const mount = (target: HTMLElement, config: WidgetConfig, baseUrl: string, key: 
 
     app.use(i18nVue, {
         resolve: async () => ({ default: {} }),
+        onLoad: keepPageLanguage(document.documentElement),
     })
 
     app.config.globalProperties.ctrans = ctrans

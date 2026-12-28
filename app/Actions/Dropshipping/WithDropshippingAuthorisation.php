@@ -8,35 +8,34 @@
 
 namespace App\Actions\Dropshipping;
 
-use Illuminate\Support\Str;
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use Lorisleiva\Actions\ActionRequest;
 
 trait WithDropshippingAuthorisation
 {
     public function authorize(ActionRequest $request): bool
     {
-        if (Str::startsWith($request->route()->getName(), 'grp.fulfilment')) {
-            $this->canEdit   = $request->user()->authTo("fulfilment-shop.{$this->fulfilment->id}.edit");
-            $this->canDelete = $request->user()->authTo("fulfilment-shop.{$this->fulfilment->id}.edit");
-
-            return $request->user()->authTo(
-                [
-                    "fulfilment-shop.{$this->fulfilment->id}.view",
-                    "accounting.{$this->fulfilment->organisation_id}.view"
-                ]
-            );
-        }
-
-
-        $this->canEdit = $request->user()->authTo("crm.{$this->shop->id}.edit");
+        $this->canEdit = $request->user()->authTo($this->getCustomerClientPermissions('edit'));
 
         return $request->user()->authTo(
             [
-                "crm.{$this->shop->id}.view",
+                ...$this->getCustomerClientPermissions('view'),
                 "accounting.{$this->shop->organisation_id}.view"
             ]
         );
-
     }
 
+    /**
+     * @return array<int, string>
+     */
+    protected function getCustomerClientPermissions(string $ability): array
+    {
+        $permissions = ["crm.{$this->shop->id}.$ability"];
+
+        if ($this->shop->type === ShopTypeEnum::FULFILMENT) {
+            $permissions[] = "fulfilment-shop.{$this->shop->fulfilment->id}.$ability";
+        }
+
+        return $permissions;
+    }
 }

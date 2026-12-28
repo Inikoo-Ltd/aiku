@@ -51,7 +51,7 @@ use function Pest\Laravel\patch;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -60,6 +60,9 @@ beforeEach(function () {
     $this->user       = $this->adminGuest->getUser();
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
     actingAs($this->user);
+    if (!str_contains($this->name(), 'a_buyer_creates_a_development_with_4_new_SKUs_and_members')) {
+        rollBackDatabaseAfter($this);
+    }
 });
 
 function testAgent(object $test): \App\Models\SupplyChain\Agent

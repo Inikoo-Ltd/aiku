@@ -11,6 +11,7 @@ namespace App\Actions\SupplyChain\AgentMonthlyInvoice;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Helpers\Currency;
 use App\Models\Procurement\OrgAgent;
 use App\Models\SupplyChain\Agent;
@@ -18,7 +19,6 @@ use App\Models\SupplyChain\AgentMonthlyInvoice;
 use App\Models\SysAdmin\Organisation;
 use Carbon\CarbonImmutable;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 /**
@@ -50,7 +50,7 @@ class PdfAgentMonthlyInvoice extends OrgAction
         $currencyCode = $invoice?->currency->code ?? $data['currency_code'] ?? 'USD';
         $codes        = collect($data['commission']['totals'] ?? [])->pluck('currency_code')->push($currencyCode);
 
-        $pdf = PDF::loadView('supplyChain.templates.pdf.agent-monthly-invoice', [
+        $pdf = RightToLeft::loadPdfView('supplyChain.templates.pdf.agent-monthly-invoice', [
             'type'               => $type,
             'organisation'       => $organisation,
             'billedOrganisation' => $billed,
@@ -61,7 +61,7 @@ class PdfAgentMonthlyInvoice extends OrgAction
             'converted'          => $data['converted'] ?? null,
             'retainer'           => $data['retainer'] ?? null,
             'currencySymbols'    => Currency::whereIn('code', $codes)->pluck('symbol', 'code'),
-        ]);
+        ], []);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')

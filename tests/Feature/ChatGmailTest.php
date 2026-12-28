@@ -2520,3 +2520,83 @@ test('the look-ups of the sweep indexes can use them', function () {
         $connection->statement('RESET enable_seqscan');
     }
 });
+
+test('the statements of the sweep indexes on the larger tables can use them', function () {
+    $connection = \Illuminate\Support\Facades\DB::connection();
+    $connection->beginTransaction();
+    try {
+        $connection->statement('SET LOCAL enable_seqscan = off');
+
+        $organisation = $this->organisation;
+        $group        = $organisation->group;
+        $person       = User::factory()->create(['group_id' => $group->id]);
+        \App\Models\Chat\SlackUser::create(['slack_id' => 'USWEEP'.Str::upper(Str::random(6)), 'user_id' => $person->id, 'email' => $person->email, 'real_name' => 'Sweep']);
+        $direct     = (new \App\Models\Chat\SlackChannel())->forceFill(['id' => 1, 'direct_type' => 'im']);
+        $family     = (new \App\Models\Catalogue\ProductCategory())->forceFill(['id' => 1, 'shop_id' => $this->shop->id, 'master_product_category_id' => 1]);
+        $production = (new \App\Models\Production\Production())->forceFill(['id' => 1]);
+        $website    = $this->web;
+        $hydrator   = new class () {
+            use \App\Actions\Traits\Hydrators\WithHydrateDeliveryNotes;
+        };
+
+        $plans = function (string $index, string $marker, callable $run) use ($connection): \Illuminate\Support\Collection {
+            $connection->flushQueryLog();
+            $connection->enableQueryLog();
+            try {
+                $run();
+            } finally {
+                $connection->disableQueryLog();
+            }
+            $queries = collect($connection->getQueryLog())->filter(fn (array $query) => str_contains($query['query'], $marker));
+
+            $connection->beginTransaction();
+            try {
+                $otherIndexes = $connection->select(
+                    'select other.indexrelid::regclass::text as name from pg_index mine join pg_index other on other.indrelid = mine.indrelid and other.indexrelid <> mine.indexrelid
+                     where mine.indexrelid = to_regclass(?) and not exists (select 1 from pg_constraint where pg_constraint.conindid = other.indexrelid)',
+                    [$index]
+                );
+                foreach ($otherIndexes as $other) {
+                    $connection->statement("DROP INDEX $other->name");
+                }
+
+                return $queries
+                    ->map(fn (array $query) => collect($connection->select('EXPLAIN '.$query['query'], $query['bindings']))->pluck('QUERY PLAN')->implode("\n"))
+                    ->reject(fn (string $plan) => str_contains($plan, 'One-Time Filter: false'))
+                    ->values();
+            } finally {
+                $connection->rollBack();
+            }
+        };
+
+        $statements = [
+            'delivery_notes_organisation_id_dispatched_at_live_index' => ['max("dispatched_at")', fn () => [$hydrator->getDispatchedDeliveryNotesStats($organisation), $hydrator->getDispatchedReplacementsStats($organisation)]],
+            'delivery_notes_group_id_dispatched_at_live_index'        => ['max("dispatched_at")', fn () => [$hydrator->getDispatchedDeliveryNotesStats($group), $hydrator->getDispatchedReplacementsStats($group)]],
+            'slack_messages_replies_sent_at_index'                    => ['row_number() over (partition by slack_channel_id', fn () => \App\Actions\Chat\Staff\Activity\GetVerbaActivity::make()->handle($person, 'threads')],
+            'slack_messages_mentions_sent_at_index'                   => ["text like '%<@%'", fn () => \App\Actions\Chat\Staff\Activity\GetVerbaActivity::make()->handle($person, 'mentions')],
+            'slack_messages_without_words_index'                      => ['select distinct "slack_user_id"', fn () => \App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($direct, $person)],
+            'notifications_ticket_notifiable_created_at_index'        => ["'ticket'", fn () => \App\Actions\Helpers\Ticket\GetTicketBadgeData::make()->recentUpdates($person)],
+            'invoice_transactions_master_family_id_date_index'        => ['from "invoice_transactions"', fn () => (fn () => $this->getMasterShopCandidates($family, null))->call(\App\Actions\Catalogue\Product\Json\GetIrisLastOrderedProducts::make())],
+            'website_search_logs_website_id_created_at_index'         => ['count(clicked_at)', fn () => \App\Actions\Search\GetWebsiteSearchAnalytics::headline($website)],
+            'website_search_logs_website_id_query_index'              => ['as search_query', fn () => (function () use ($website) {
+                $this->website = $website;
+
+                return $this->relatedSearches('storage basket', []);
+            })->call(\App\Actions\Search\GetIrisSearchKeepExploring::make())],
+            'partner_shopping_list_items_stock_id_state_index'        => ['from "artefacts"', fn () => \App\Actions\Production\PartnerShippingList\UI\GetProductionQueueCounts::make()->handle($organisation, $production)],
+        ];
+
+        foreach ($statements as $index => [$marker, $run]) {
+            $found = $plans($index, $marker, $run);
+            expect($found)->not->toBeEmpty($index);
+            $found->each(fn (string $plan) => expect($plan)->toContain($index));
+        }
+
+        $ordersCount = $connection->table('orders')->leftJoin('order_stats', 'orders.id', 'order_stats.order_id')->where('orders.shop_id', $this->shop->id)->selectRaw('count(*)');
+        expect(collect($connection->select('EXPLAIN '.$ordersCount->toSql(), $ordersCount->getBindings()))->pluck('QUERY PLAN')->implode("\n"))->not->toContain('order_stats')
+            ->and($connection->scalar("select indisunique and indisvalid from pg_index where indexrelid = to_regclass('order_stats_order_id_unique')"))->toBeTrue()
+            ->and($connection->scalar("select to_regclass('order_stats_order_id_index')"))->toBeNull();
+    } finally {
+        $connection->rollBack();
+    }
+});

@@ -3,13 +3,13 @@
 namespace App\Actions\Dispatching\DeliveryNote;
 
 use App\Actions\OrgAction;
+use App\Helpers\RightToLeft;
 use Lorisleiva\Actions\ActionRequest;
 use App\Models\Catalogue\Product;
 use App\Models\Dispatching\DeliveryNote;
 use App\Actions\Traits\WithExportData;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Ordering\Transaction;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
@@ -55,14 +55,14 @@ class PdfPackingList extends OrgAction
             ->groupBy('box')
             ->sortKeys();
 
-        $pdf = PDF::loadView('deliveryNote.templates.pdf.packing-list', [
+        $pdf = RightToLeft::loadPdfView('deliveryNote.templates.pdf.packing-list', [
             'deliveryNote'    => $deliveryNote,
             'order'           => $deliveryNote->orders->first(),
             'lines'           => $this->lines($deliveryNote),
             'boxes'           => $boxes,
             'numberBoxes'     => max(count($deliveryNote->parcels ?? []), (int)$boxes->keys()->max()),
             'deliveryAddress' => $deliveryNote->deliveryAddress?->formatted_address,
-        ]);
+        ], []);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
