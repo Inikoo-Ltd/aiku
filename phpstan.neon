@@ -8,3 +8,4 @@ parameters:
         - app
     parallel:
         maximumNumberOfProcesses: 8
+    reportUnmatchedIgnoredErrors: false
