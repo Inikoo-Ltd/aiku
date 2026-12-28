@@ -39455,5 +39455,6 @@
     "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "스토어가 이 요청을 권한 없음으로 거부했습니다. 스토어의 보안 플러그인이나 규칙이 당사의 요청을 거부하고 있습니다. 스토어 관리자에게 요청을 허용해 달라고 한 다음 다시 업로드하세요.",
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "이 상품은 재고 관리가 꺼져 있어 스토어가 자체 수량을 유지합니다. WooCommerce에서 상품의 재고 관리를 켜면 다음 동기화 때 재고가 설정됩니다.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "이 상품은 스토어의 휴지통에 있습니다. 휴지통에서 복원하거나 이 항목을 스토어의 다른 상품과 연결하세요.",
-    "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay는 이 리스팅에 수량 0을 허용하지 않습니다. 보통 이 상품에 현재 판매할 재고가 없다는 뜻입니다."
+    "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay는 이 리스팅에 수량 0을 허용하지 않습니다. 보통 이 상품에 현재 판매할 재고가 없다는 뜻입니다.",
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Shopify 스토어에 이미 있는 상품: :count. 업로드해도 다시 생성되지 않으니, 매칭하여 연결하세요."
 }

@@ -145,6 +145,7 @@ const props = defineProps<{
 	customer_sales_channel: CustomerSalesChannel
 	channels: object
 	count_product_not_synced: number
+	already_in_store_notice?: string | null
 
 	product_count: number
 	download_portfolio_customer_sales_channel_url: string | null
@@ -1641,6 +1642,9 @@ const layout = inject("layout", layoutStructure)
 							products: `${count_product_not_synced}`,
 						})
 					}}
+				</div>
+				<div v-if="already_in_store_notice" class="mt-1 text-sm">
+					{{ already_in_store_notice }}
 				</div>
 			</div>
 

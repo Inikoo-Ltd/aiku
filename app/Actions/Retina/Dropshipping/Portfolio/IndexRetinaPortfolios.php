@@ -11,6 +11,7 @@ namespace App\Actions\Retina\Dropshipping\Portfolio;
 use App\Actions\Dropshipping\Portfolio\Logs\IndexPlatformPortfolioLogs;
 use App\Actions\Retina\Dropshipping\Bundle\UI\IndexRetinaBundles;
 use App\Actions\Retina\Platform\ShowRetinaCustomerSalesChannelDashboard;
+use App\Actions\Dropshipping\Shopify\Product\StoreShopifyProduct;
 use App\Actions\RetinaAction;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Actions\Traits\WithPlatformStatusCheck;
@@ -176,6 +177,29 @@ class IndexRetinaPortfolios extends RetinaAction
     public function jsonResponse(LengthAwarePaginator $portfolios): \Illuminate\Http\Resources\Json\AnonymousResourceCollection|\Illuminate\Http\Resources\Json\JsonResource
     {
         return DropshippingPortfoliosResource::collection($portfolios);
+    }
+
+    /**
+     * One line for the products an upload refused because the store already holds them, so a merchant who
+     * bulk uploads a catalogue they already have is told once to match instead of product by product.
+     * Archived listings are left out: the bulk match only links active and draft products.
+     */
+    public function alreadyInStoreNotice(CustomerSalesChannel $customerSalesChannel): ?string
+    {
+        if ($customerSalesChannel->platform->type !== PlatformTypeEnum::SHOPIFY) {
+            return null;
+        }
+
+        $count = $customerSalesChannel->portfolios()
+            ->where('status', true)
+            ->where('platform_status', false)
+            ->where('errors_response->message', 'like', StoreShopifyProduct::ALREADY_IN_STORE_MESSAGE_START.'%')
+            ->whereNot('errors_response->message', 'like', '% (archived, %')
+            ->count();
+
+        return $count
+            ? __('Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.', ['count' => $count])
+            : null;
     }
 
     public function htmlResponse(LengthAwarePaginator $portfolios, ActionRequest $request): Response
@@ -683,6 +707,7 @@ class IndexRetinaPortfolios extends RetinaAction
 
 
                 'count_product_not_synced' => $countProductsNotSync,
+                'already_in_store_notice'  => $this->alreadyInStoreNotice($this->customerSalesChannel),
                 'platform_user_id'         => $platformUser?->id,
                 'platform_data'            => PlatformsResource::make($this->customerSalesChannel->platform)->toArray(request()),
 

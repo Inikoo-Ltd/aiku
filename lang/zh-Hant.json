@@ -39455,5 +39455,6 @@
     "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "您的商店以未授權為由拒絕了此請求。您商店中的安全外掛或規則正在拒絕我們的請求。請讓商店管理員放行這些請求，然後重新上傳。",
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "您的商店對此商品保留自己的數量，因為它的庫存管理已關閉。請在 WooCommerce 中為此商品開啟庫存管理，下次同步就會設定其庫存。",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "此商品在您商店的垃圾桶中。請在那裡還原它，或將此項目與您商店中的其他商品配對。",
-    "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay 不接受此刊登的數量為 0。這通常表示該商品目前沒有可售庫存。"
+    "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay 不接受此刊登的數量為 0。這通常表示該商品目前沒有可售庫存。",
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "您的 Shopify 商店中已有的商品：:count。上傳不會重新建立它們，請進行配對以連結。"
 }

@@ -2030,7 +2030,7 @@ test('an upload throwing a non-Exception error records it on the portfolio inste
         'productCreate' => fn () => throw new Error('Call to a member function on null'),
     ]);
 
-    StoreNewProductToCurrentShopify::make()->asJob($portfolio, ['cache_key' => 'upload_progress_test', 'total' => 1]);
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio, ['cache_key' => 'upload_progress_test', 'total' => 1]);
     $portfolio->refresh();
 
     expect($portfolio->platform_product_id)->toBeNull()
@@ -2038,7 +2038,7 @@ test('an upload throwing a non-Exception error records it on the portfolio inste
         ->and($portfolio->errors_response)->not->toBeNull()
         ->and($portfolio->errors_response['message'])->toContain('Something went wrong on our side');
 
-    expect(fn () => StoreNewProductToCurrentShopify::make()->asJob($portfolio->refresh()))
+    expect(fn () => StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio->refresh()))
         ->toThrow(Error::class);
 });
 
@@ -3598,7 +3598,7 @@ test('creating one product from retina returns at once and the queued job report
         return $pushed[0]->id === $portfolio->id && $pushed[1]['total'] === 1;
     });
 
-    StoreNewProductToCurrentShopify::make()->asJob($portfolio, $arguments[1]);
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio, $arguments[1]);
 
     expect($portfolio->refresh()->platform_status)->toBeFalse()
         ->and($portfolio->errors_response['message'])->toContain('Something went wrong on our side');
@@ -3609,7 +3609,7 @@ test('an upload to a store whose client cannot be built tells the customer why o
     $shopifyUser = shopifyProductChannel($this, 'retina-no-client');
     $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
 
-    StoreNewProductToCurrentShopify::make()->asJob($portfolio, ['cache_key' => 'upload_progress_no_client', 'total' => 1]);
+    StoreNewProductToCurrentShopify::make()->asJob(null, $portfolio, ['cache_key' => 'upload_progress_no_client', 'total' => 1]);
 
     expect($portfolio->refresh()->platform_status)->toBeFalse()
         ->and($portfolio->errors_response['message'])->toBe('Failed to initialize Shopify GraphQL client');
@@ -4172,4 +4172,71 @@ test('shopify fetch_stock gives a sku shared by live portfolios the stock of the
     ]);
 
     expect($stock)->toBe(['backf-01' => 11, 'shared-1' => 5, 'shared-2' => 7, 'alone' => 3]);
+});
+
+test('a queued upload Shopify throttles is put back for later and only its last attempt is reported', function () {
+    \Illuminate\Support\Facades\Event::fake([\App\Events\UploadProductToSalesChannelProgressEvent::class]);
+    $shopifyUser = shopifyProductChannel($this, 'upload-throttled-later');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'LATER-1']);
+    $progress = ['cache_key' => 'upload_progress_later', 'total' => 1];
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'productCreate'          => Http::response(['errors' => [['message' => 'Throttled', 'extensions' => ['code' => 'THROTTLED']]]]),
+    ]);
+
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertReleased();
+    \Illuminate\Support\Facades\Event::assertNotDispatched(\App\Events\UploadProductToSalesChannelProgressEvent::class);
+
+    ShopifyFake::fake(['productVariantsWithSku' => ShopifyFake::graphql([], [['message' => 'Throttled']])]);
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertReleased();
+
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->job->attempts = $job->tries;
+    $job->handle();
+    $job->assertNotReleased();
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\UploadProductToSalesChannelProgressEvent::class, fn ($event) => $event->statistics === ['total' => 1, 'success' => 0, 'fail' => 1]);
+
+    ShopifyFake::fake(['productVariantsWithSku' => ShopifyFake::graphql([], [['message' => 'Access denied for productVariants field']])]);
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertNotReleased();
+    expect($portfolio->refresh()->errors_response['message'])->toBe(StoreShopifyProduct::UNVERIFIED_MESSAGE);
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => []]]),
+        'productCreate'          => ShopifyFake::graphql(['productCreate' => ['product' => null, 'userErrors' => [['field' => ['title'], 'message' => 'Title cannot be blank']]]]),
+    ]);
+    $job = StoreNewProductToCurrentShopify::makeJob($portfolio, $progress)->withFakeQueueInteractions();
+    $job->handle();
+    $job->assertNotReleased();
+
+    expect($job->tries)->toBe(4)->and($job->maxExceptions)->toBe(1);
+});
+
+
+test('my products says once how many products an upload refused because the store already has them', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'already-in-store-notice');
+    $channel     = $shopifyUser->customerSalesChannel;
+    $portfolio   = StorePortfolio::make()->action($channel, $this->product, []);
+    $portfolio->update(['sku' => 'HELD-1']);
+    $page = \App\Actions\Retina\Dropshipping\Portfolio\IndexRetinaPortfolios::make();
+
+    expect($page->alreadyInStoreNotice($channel))->toBeNull();
+
+    ShopifyFake::fake([
+        'productVariantsWithSku' => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/9911', 'sku' => 'HELD-1', 'product' => ['id' => 'gid://shopify/Product/9911', 'handle' => 'held', 'status' => 'DRAFT']]]]]]),
+    ]);
+    StoreShopifyProduct::run($portfolio->refresh());
+
+    expect($page->alreadyInStoreNotice($channel))->toBe('Products already in your Shopify store: 1. Uploading does not create them again, match them to link them.');
+
+    $portfolio->update(['errors_response' => ['message' => str_replace('(draft,', '(archived,', $portfolio->refresh()->errors_response['message'])]]);
+    expect($page->alreadyInStoreNotice($channel))->toBeNull();
 });
