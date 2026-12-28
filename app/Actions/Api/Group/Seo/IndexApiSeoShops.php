@@ -24,10 +24,11 @@ class IndexApiSeoShops extends OrgAction
     public function handle(ActionRequest $request): array
     {
         return Shop::where('group_id', $this->group->id)
+            ->with('organisation:id,name')
             ->orderBy('name')
             ->get(['id', 'organisation_id', 'code', 'name'])
             ->filter(fn (Shop $shop) => $this->canViewSeo($request->user(), $shop))
-            ->map(fn (Shop $shop) => ['id' => $shop->id, 'code' => $shop->code, 'name' => $shop->name])
+            ->map(fn (Shop $shop) => ['id' => $shop->id, 'code' => $shop->code, 'name' => $shop->name, 'organisation_id' => $shop->organisation_id, 'organisation' => $shop->organisation->name])
             ->values()
             ->all();
     }
