@@ -2511,6 +2511,20 @@ test('dropship emails follow the customer website language only when the shop sw
         ->and(\App\Helpers\EmailTexts::unmaskMergeTags('Hallo', ['[A]']))->toBeNull()
         ->and(\App\Helpers\EmailTexts::unmaskMergeTags('{{ aiku-merge-0 }} {{aiku-merge-0}}', ['[A]']))->toBeNull();
 
+    $arabic = \App\Models\Helpers\Language::where('code', 'ar')->firstOrFail();
+    $email->liveSnapshot->update(['compiled_layout' => '<html><body><p style="text-align:left;padding-left:4px">Hello [Customer Name], thanks for joining 24/7</p></body></html>']);
+    $inShopLanguage = $send()[1];
+    $this->shop     = UpdateShop::make()->action($this->shop, ['enabled_languages' => [$language->id, $arabic->id], 'email_languages' => true]);
+    $leftToRight    = $send()[1];
+    $webUser->updateQuietly(['language_id' => $arabic->id]);
+    $rightToLeft = $send()[1];
+
+    expect($customer->fresh()->emailsLocale())->toBe('ar')
+        ->and($inShopLanguage)->toStartWith('<html><body><p style="text-align:left;padding-left:4px">Hello ')->not->toContain("\u{200E}")
+        ->and($leftToRight)->toBe(str_replace(['Hello', 'thanks for joining'], ['Hallo', 'danke'], $inShopLanguage))
+        ->and($rightToLeft)->toStartWith('<html dir="rtl"><body><p style="text-align:right;padding-right:4px">')
+        ->toEndWith(", danke 24/7\u{200E}</p></body></html>");
+
     UpdateShop::make()->action($this->shop, ['enabled_languages' => []]);
 });
 

@@ -3,6 +3,8 @@
 namespace App\Actions\Accounting\Invoice;
 
 use Symfony\Component\HttpFoundation\Response;
+use App\Helpers\RightToLeft;
+use App\Helpers\WebsiteLanguage;
 use App\Models\Accounting\Invoice;
 use App\Models\CRM\Customer;
 use Mpdf\Mpdf;
@@ -53,6 +55,8 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
         ]);
 
         $viewerLocale = app()->getLocale();
+        $hasRightToLeftDoc = false;
+        $hasLeftToRightDoc = false;
 
         foreach ($invoices as $index => $invoice) {
             $hasOwnLanguage = $invoice->shop->issuesDocumentsInCustomerLanguage() || isset($invoice->data['language']);
@@ -107,7 +111,21 @@ class ExportDropshippingInvoicesByDate extends RetinaAction
                 $mpdf->AddPage();
             }
 
+            if (WebsiteLanguage::isRightToLeft()) {
+                $html              = RightToLeft::document($html);
+                $hasRightToLeftDoc = true;
+            } else {
+                $hasLeftToRightDoc = true;
+                if ($hasRightToLeftDoc) {
+                    $mpdf->SetDirectionality('ltr');
+                }
+            }
+
             $mpdf->WriteHTML($html);
+        }
+
+        if ($hasRightToLeftDoc && $hasLeftToRightDoc) {
+            $mpdf->SetDirectionality('ltr');
         }
 
         return response($mpdf->output('invoices-' . $fileName . '.pdf', 'S'), 200)
