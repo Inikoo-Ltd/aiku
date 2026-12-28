@@ -341,7 +341,7 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
                                                     <div class="text-center tabular-nums border border-transparent hover:border-dashed hover:border-gray-300 group-focus:border-dashed group-focus:border-gray-300">
 
                                                         <InputNumber
-                                                            :modelValue="data.stored_item_audit_delta_id ? data.audited_quantity : data.quantity ||   edit_block(data.audit_type, data.is_edit, !!get(isStoredItemEdited, [(item.rowIndex+1)?.toString(), `id${data.stored_item_audit_delta_id?.toString()}`], false)) =='edit'  "
+                                                            :modelValue="data.stored_item_audit_delta_id ? data.audited_quantity : data.quantity"
                                                             @change="(e) => (
                                                                 set(data, `${data.stored_item_audit_delta_id ? 'audited_quantity' : 'quantity'}`, e),
                                                                 data.stored_item_audit_delta_id

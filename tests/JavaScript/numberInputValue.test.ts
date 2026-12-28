@@ -210,3 +210,26 @@ test("a currency the browser does not know still formats the number", () => {
 	assert.equal(formatNumber(12.5, { mode: "currency", currency: "", locale: "en-GB", minFractionDigits: 2 }), "12.50")
 	assert.equal(formatNumber(12.5, { mode: "currency", currency: "NOTACURRENCY", locale: "en-GB", maxFractionDigits: 2 }), "12.5")
 })
+
+test("a typed zero followed by the other sign takes only the field's decimals", () => {
+	const zloty: NumberInputOptions = { mode: "currency", currency: "PLN", locale: "pl-PL", minFractionDigits: 2, maxFractionDigits: 2 }
+
+	assert.deepEqual(type("0.125", zloty), { text: "0.12", value: 0.12 })
+	assert.deepEqual(type("-0.125", zloty), { text: "-0.12", value: -0.12 })
+	assert.deepEqual(type("1.234", zloty), { text: "1.234", value: 1234 })
+})
+
+test("a pasted dash is a minus only when it does not join two words", () => {
+	for (const [pasted, expected] of [["Top-up 20", 20], ["-US$45.60", -45.6], ["CHF-45.60", -45.6], ["€ -45.60", -45.6], ["(45.60)", -45.6], ["Balance: -£45.60", -45.6], ["Qty (20 units)", 20], ["45.00 (was 50)", 45], ["£120.00 (VAT 20)", 120], ["12.50 (2)", 12.5], ["(US$45.60)", -45.6], ["(45.60 kr)", -45.6], ["zł-45.60", -45.6], ["kr-45", -45], ["Rp-45,000", -45000], ["Price-list 20", 20]] as const) {
+		assert.equal(parsePastedNumber(pasted, "en-GB"), expected, pasted)
+	}
+})
+
+test("amounts written with native digits can be pasted", () => {
+	for (const locale of ["ar-EG", "ar-SA", "fa-IR", "bn-BD"]) {
+		for (const amount of [12.34, 1234.56, -45.6]) {
+			const shown = new Intl.NumberFormat(locale, { minimumFractionDigits: 2 }).format(amount)
+			assert.equal(parsePastedNumber(shown, locale), amount, `${locale} ${shown}`)
+		}
+	}
+})

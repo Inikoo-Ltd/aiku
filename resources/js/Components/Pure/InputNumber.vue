@@ -5,10 +5,12 @@ import { faAngleDown, faAngleUp } from "@far"
 import {
 	clampNumber,
 	committedNumber,
+	editInsideAffixes,
 	emptyAs,
 	editableNumber,
 	formatNumber,
 	normaliseTypedNumber,
+	numberAffixes,
 	parsePastedNumber,
 	parseTypedNumber,
 	roundNumber,
@@ -49,6 +51,7 @@ const props = withDefaults(
 		minFractionDigits?: number
 		maxFractionDigits?: number
 		roundingMode?: NumberInputRoundingMode
+		anyDecimalSign?: boolean
 		min?: number | null
 		max?: number | null
 		step?: number
@@ -101,6 +104,8 @@ const editedSinceFocus = ref(false)
 const text = ref("")
 let valueAtFocus: number | null = null
 let repeatTimer: ReturnType<typeof setTimeout> | null = null
+let typedText = ""
+let shownAffixes = { prefix: "", suffix: "" }
 
 const options = computed<NumberInputOptions>(() => ({
 	locale: props.locale,
@@ -115,6 +120,7 @@ const options = computed<NumberInputOptions>(() => ({
 	prefix: props.prefix,
 	suffix: props.suffix,
 	format: props.format,
+	anyDecimalSign: props.anyDecimalSign,
 }))
 
 const bounds = computed(() => ({ min: toNumberOrNull(props.min), max: toNumberOrNull(props.max), allowEmpty: props.allowEmpty }))
@@ -123,16 +129,40 @@ const isEditable = computed(() => !props.disabled && !props.readonly)
 const current = ref<number | null>(toNumberOrNull(props.modelValue))
 const shownNumber = computed(() => (current.value === null && !props.allowEmpty ? 0 : current.value))
 
+const affixes = computed(() => numberAffixes(options.value))
+
+const withAffixes = (number: string) => {
+	typedText = number
+	shownAffixes = affixes.value
+
+	return number === "" ? "" : shownAffixes.prefix + number + shownAffixes.suffix
+}
+
 const showText = () => {
-	text.value = focused.value ? editableNumber(shownNumber.value, options.value) : formatNumber(shownNumber.value, options.value)
+	text.value = focused.value ? withAffixes(editableNumber(shownNumber.value, options.value)) : formatNumber(shownNumber.value, options.value)
 }
 
 watch(() => toNumberOrNull(props.modelValue), (value) => {
 	current.value = value
 })
 
+const isStillWhatWasTyped = () => {
+	const typed = parseTypedNumber(typedText, options.value)
+
+	return typed === current.value || (typed === null && !current.value)
+}
+
+const caretInNumber = () => {
+	const caret = (input.value?.selectionStart ?? text.value.length) - shownAffixes.prefix.length
+
+	return Math.min(Math.max(caret, 0), typedText.length)
+}
+
 watch([current, options], () => {
-	if (focused.value && editedSinceFocus.value && parseTypedNumber(text.value, options.value) === current.value) {
+	if (focused.value && editedSinceFocus.value && isStillWhatWasTyped()) {
+		if (affixes.value.prefix !== shownAffixes.prefix || affixes.value.suffix !== shownAffixes.suffix) {
+			writeNumber(typedText, caretInNumber())
+		}
 		return
 	}
 	showText()
@@ -146,6 +176,12 @@ const writeText = (value: string, caret?: number) => {
 			input.value.setSelectionRange(caret, caret)
 		}
 	}
+}
+
+const writeNumber = (number: string, caret: number) => {
+	const value = withAffixes(number)
+
+	writeText(value, number === "" ? 0 : shownAffixes.prefix.length + caret)
 }
 
 const emitValue = (value: number | null, event: Event, formattedValue: string) => {
@@ -165,18 +201,44 @@ const emitChange = (value: number | null) => {
 	}
 }
 
-const onInput = (event: Event) => {
-	if (!input.value) {
-		return
-	}
+const applyTyped = (number: string, numberCaret: number, event: Event) => {
 	const previousText = text.value
-	const { text: cleaned, caret } = normaliseTypedNumber(input.value.value, input.value.selectionStart ?? input.value.value.length, options.value, allowMinus.value)
+	const { text: cleaned, caret } = normaliseTypedNumber(number, numberCaret, options.value, allowMinus.value)
 	editedSinceFocus.value = true
-	writeText(cleaned, caret)
+	writeNumber(cleaned, caret)
 
 	const value = typedNumberWhileEditing(cleaned, options.value, bounds.value)
 	if (value !== current.value) {
 		emitValue(value, event, previousText)
+	}
+}
+
+const onInput = (event: Event) => {
+	if (!input.value) {
+		return
+	}
+	const raw = input.value.value
+	const edit = editInsideAffixes(text.value, raw, input.value.selectionStart ?? raw.length, shownAffixes)
+	applyTyped(edit.text, edit.caret, event)
+}
+
+const selectionInNumber = () => {
+	const number = text.value === "" ? "" : typedText
+	const inNumber = (position: number | null | undefined) => Math.min(Math.max((position ?? text.value.length) - shownAffixes.prefix.length, 0), number.length)
+
+	return { number, start: inNumber(input.value?.selectionStart), end: inNumber(input.value?.selectionEnd) }
+}
+
+const onBeforeInput = (event: InputEvent) => {
+	if (!event.data || !event.cancelable) {
+		return
+	}
+	const { number, start, end } = selectionInNumber()
+	const kept = (typed: string) => normaliseTypedNumber(typed, typed.length, options.value, allowMinus.value).text
+	const head = number.slice(0, start)
+	const tail = number.slice(end)
+	if (kept(head + event.data + tail) === kept(head + tail)) {
+		event.preventDefault()
 	}
 }
 
@@ -190,18 +252,27 @@ const onPaste = (event: ClipboardEvent) => {
 		return
 	}
 	const insert = editableNumber(roundNumber(pasted, typeableFractionDigits(options.value), props.roundingMode), options.value)
-	const start = input.value.selectionStart ?? text.value.length
-	const end = input.value.selectionEnd ?? text.value.length
-	input.value.value = text.value.slice(0, start) + insert + text.value.slice(end)
-	input.value.setSelectionRange(start + insert.length, start + insert.length)
-	onInput(event)
+	const { number, start, end } = selectionInNumber()
+	applyTyped(number.slice(0, start) + insert + number.slice(end), start + insert.length, event)
+}
+
+const showParentZeroWhenEmptied = () => {
+	if (current.value === null && toNumberOrNull(props.modelValue) === 0) {
+		current.value = 0
+		if (focused.value) {
+			nextTick(() => input.value?.select())
+		}
+	}
 }
 
 const commit = (event: Event) => {
-	const value = editedSinceFocus.value ? committedNumber(text.value, options.value, bounds.value) : emptyAs(clampNumber(current.value, bounds.value), bounds.value)
+	const value = editedSinceFocus.value ? committedNumber(typedText, options.value, bounds.value) : emptyAs(clampNumber(current.value, bounds.value), bounds.value)
 	emitValue(value, event, text.value)
 	emitChange(value)
 	editedSinceFocus.value = false
+	if (value === null) {
+		nextTick(showParentZeroWhenEmptied)
+	}
 
 	return value
 }
@@ -222,25 +293,26 @@ const onFocus = (event: FocusEvent) => {
 
 const onBlur = (event: FocusEvent) => {
 	stopRepeat()
-	emit("blur", { originalEvent: event, value: input.value?.value ?? text.value })
+	const shownOnBlur = input.value?.value ?? text.value
 	if (isEditable.value) {
 		commit(event)
 	}
 	focused.value = false
 	showText()
+	emit("blur", { originalEvent: event, value: shownOnBlur })
 }
 
 const spin = (event: Event, direction: 1 | -1) => {
 	if (!isEditable.value) {
 		return
 	}
-	const typed = focused.value && editedSinceFocus.value ? parseTypedNumber(text.value, options.value) : current.value
+	const typed = focused.value && editedSinceFocus.value ? parseTypedNumber(typedText, options.value) : current.value
 	const value = steppedNumber(typed, Number(props.step) || 1, direction, bounds.value)
 	editedSinceFocus.value = false
 	emitValue(value, event, text.value)
 	showText()
 	if (focused.value) {
-		writeText(text.value, text.value.length)
+		writeNumber(typedText, typedText.length)
 	}
 	emitChange(value)
 }
@@ -254,7 +326,8 @@ const onKeydown = (event: KeyboardEvent) => {
 		spin(event, event.key === "ArrowUp" ? 1 : -1)
 	} else if (event.key === "Enter" && editedSinceFocus.value) {
 		commit(event)
-		writeText(editableNumber(current.value, options.value))
+		const number = editableNumber(current.value, options.value)
+		writeNumber(number, number.length)
 	}
 }
 
@@ -271,7 +344,7 @@ const repeat = (event: Event, direction: 1 | -1, delay: number) => {
 	spin(event, direction)
 }
 
-const onButtonDown = (event: MouseEvent | TouchEvent, direction: 1 | -1) => {
+const onButtonDown = (event: MouseEvent, direction: 1 | -1) => {
 	if (!isEditable.value) {
 		return
 	}
@@ -402,6 +475,7 @@ defineExpose({
 			:readonly="readonly"
 			:required="required"
 			:placeholder="placeholder ?? undefined"
+			@beforeinput="onBeforeInput"
 			@input="onInput"
 			@paste="onPaste"
 			@keydown="onKeydown"
@@ -419,11 +493,8 @@ defineExpose({
 				:disabled="disabled"
 				v-bind="button.attributes"
 				@mousedown="onButtonDown($event, button.direction)"
-				@touchstart="onButtonDown($event, button.direction)"
 				@mouseup="stopRepeat"
 				@mouseleave="stopRepeat"
-				@touchend="stopRepeat"
-				@touchcancel="stopRepeat"
 				@keydown="onButtonKeydown($event, button.direction)"
 				@keyup="stopRepeat"
 			>

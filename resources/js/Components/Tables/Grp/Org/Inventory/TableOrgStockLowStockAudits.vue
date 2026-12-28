@@ -21,7 +21,6 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import CountWarningDialog from "@/Components/Warehouse/Inventory/CountWarningDialog.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { acceptAnyDecimalSeparator } from "@/Composables/useAnyDecimalSeparator"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import {
     useLowStockAuditBroadcast,
@@ -324,7 +323,7 @@ function submitNewQuantity(location: LowStockAuditLocation) {
                             :step="1"
                             :maxFractionDigits="3"
                             :disabled="isLocationBusy(location)"
-                            @keypress.capture="acceptAnyDecimalSeparator"
+                            anyDecimalSign
                             @input="(event: { value: any }) => onQuantityTyping(location, event?.value)"
                             @blur="() => onQuantityBlur(location)"
                             @keyup.enter="() => submitNewQuantity(location)"
