@@ -775,7 +775,8 @@ class IndexStockDeliveries extends OrgAction
                     ]
                 ]
             ),
-            'grp.org.warehouses.show.incoming.stock_deliveries.index' => array_merge(
+            'grp.org.warehouses.show.incoming.stock_deliveries.index',
+            'grp.org.warehouses.show.agent_incoming.stock_deliveries.index' => array_merge(
                 ShowProcurementDashboard::make()->getBreadcrumbs($routeParameters),
                 [
                     [
@@ -784,7 +785,7 @@ class IndexStockDeliveries extends OrgAction
                             'label' => $indexLabel,
                             'icon'  => 'fal fa-bars',
                             'route' => [
-                                'name'       => 'grp.org.warehouses.show.incoming.stock_deliveries.index',
+                                'name'       => $routeName,
                                 'parameters' => $routeParameters,
                             ],
                         ]

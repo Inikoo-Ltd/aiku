@@ -5999,3 +5999,20 @@ test('agent accounting opens for the agent manager and accounting staff, not for
 
     actingAs($this->adminGuest->getUser());
 });
+
+test('the stock deliveries list opens in the warehouse of an agent organisation', function () {
+    $agentOrganisation = createFreshOrgAgent($this)->agent->organisation;
+    $warehouse         = $agentOrganisation->warehouses()->first() ?? StoreWarehouse::make()->action($agentOrganisation, Warehouse::factory()->definition());
+    $routeName         = 'grp.org.warehouses.show.agent_incoming.stock_deliveries.index';
+
+    $user = $this->adminGuest->getUser();
+    allowGoodsInOn($warehouse, $user);
+    actingAs($user->refresh());
+
+    $this->get(route($routeName, [$agentOrganisation->slug, $warehouse->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Procurement/StockDeliveries')
+            ->where('breadcrumbs', fn ($breadcrumbs) => data_get(collect($breadcrumbs)->last(), 'simple.route.name') === $routeName)
+            ->etc());
+});

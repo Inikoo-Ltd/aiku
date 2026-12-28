@@ -43,19 +43,14 @@ class GetChatSessionCounts
     public function handle(User $user, array $counts): array
     {
         return collect($counts)->map(function (array $filters) use ($user) {
-            $isCrossChannel = $filters['source'] === 'all';
-            $source         = $isCrossChannel ? GetCrossChannelSessions::make() : GetChatSessions::make();
+            $source = $filters['source'] === 'all' ? GetCrossChannelSessions::make() : GetChatSessions::make();
 
             $validated = Validator::make(
                 collect($filters)->except(['source', 'page', 'limit'])->all(),
                 $source->rules()
             )->validate();
 
-            $scoped = $this->chatFiltersScopedTo($user, array_merge($validated, ['limit' => 1]));
-
-            return $isCrossChannel
-                ? (int) $source->handle($scoped)['total']
-                : (int) $source->handle($scoped)->total();
+            return $source->total($this->chatFiltersScopedTo($user, $validated));
         })->all();
     }
 

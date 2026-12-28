@@ -1094,3 +1094,58 @@ test('a waiting delivery note shows how many waiting items now have stock on a s
             ->where('delivery_note.totals.handling_blocked.not_ready.route_target.parameters.filter.ready_to_pick', 'not_all')
             ->etc());
 });
+
+test('the itemized waiting list gives every line the pickings and packings it has, read once for the whole page', function () {
+    [, $itemPickedTwice] = waitingDeliveryNoteWithItemWaitingForWarehouse($this);
+    $itemPickedTwice->pickings()->sole()->replicate()->fill(['quantity' => 2])->save();
+
+    [, $itemPacked] = waitingDeliveryNoteWithItemWaitingForWarehouse($this);
+    StorePacking::make()->action($itemPacked, $this->user, []);
+
+    [, $itemUntouched] = waitingDeliveryNoteWithItemWaitingForWarehouse($this);
+    $itemUntouched->pickings()->delete();
+
+    get(route('grp.org.warehouses.show.dispatching.waiting_items', [$this->organisation->slug, $this->warehouse->slug]))->assertOk();
+
+    $ours = [$itemPickedTwice->id, $itemPacked->id, $itemUntouched->id];
+    $rows = fn () => collect(\App\Actions\Dispatching\DeliveryNoteItem\UI\IndexWaitingDeliveryNoteItemsItemized::make()
+        ->handle($this->warehouse, 'warehouse', DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        ->items())->whereIn('id', $ours)->values();
+
+    $read = function (\Closure $payload) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $lines   = collect(json_decode(json_encode($payload()), true));
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        return [$lines, collect(['delivery_note_items', 'pickings', 'packings'])
+            ->mapWithKeys(fn (string $table) => [$table => $queries->filter(fn (string $sql) => str_starts_with($sql, 'select * from "'.$table.'"'))->count()])
+            ->all()];
+    };
+
+    $resource     = \App\Http\Resources\Dispatching\WaitingDNItemsTabsItemizedResource::class;
+    $rowsForBatch = $rows();
+    $rowsOneByOne = $rows();
+    expect($rowsOneByOne)->toHaveCount(3);
+
+    [$lines, $queries]                 = $read(fn () => $resource::collection($rowsForBatch)->resolve());
+    [$linesOneByOne, $queriesOneByOne] = $read(fn () => $rowsOneByOne->map(fn ($row) => $resource::make($row)->resolve())->all());
+
+    $lines = $lines->keyBy('id');
+    expect($lines->all())->toBe($linesOneByOne->keyBy('id')->all())
+        ->and($lines[$itemPickedTwice->id]['pickings'])->toHaveCount(2)
+        ->and($lines[$itemPickedTwice->id]['packings'])->toBe([])
+        ->and($lines[$itemPacked->id]['pickings'])->toHaveCount(1)
+        ->and($lines[$itemPacked->id]['packings'])->toHaveCount(1)
+        ->and($lines[$itemUntouched->id]['pickings'])->toBe([])
+        ->and($lines[$itemUntouched->id]['packings'])->toBe([]);
+
+    expect($queriesOneByOne['delivery_note_items'])->toBe(3)
+        ->and($queries['delivery_note_items'])->toBe(1);
+
+    expect($queriesOneByOne['pickings'])->toBe(3)
+        ->and($queriesOneByOne['packings'])->toBe(3)
+        ->and($queries['pickings'])->toBe(1)
+        ->and($queries['packings'])->toBe(1);
+});

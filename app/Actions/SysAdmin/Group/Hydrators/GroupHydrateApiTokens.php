@@ -26,7 +26,7 @@ class GroupHydrateApiTokens implements ShouldBeUnique
     public function handle(Group $group): void
     {
         $stats = [
-            'number_current_api_tokens' => $group->tokens()->where('expires_at', '>', now())->orWhereNull('expires_at')->count(),
+            'number_current_api_tokens' => $group->tokens()->where(fn ($query) => $query->where('expires_at', '>', now())->orWhereNull('expires_at'))->count(),
             'number_expired_api_tokens' => $group->tokens()->where('expires_at', '<=', now())->count(),
         ];
 

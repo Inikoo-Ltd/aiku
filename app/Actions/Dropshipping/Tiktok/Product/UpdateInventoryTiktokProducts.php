@@ -91,6 +91,7 @@ class UpdateInventoryTiktokProducts
                 ->whereNotNull('platform_product_id')
                 ->where('item_type', 'Product')
                 ->where('platform_status', true)
+                ->with('item')
                 ->get();
 
             foreach ($portfolios as $portfolio) {

@@ -76,7 +76,7 @@ trait WithOrgStockNavigation
     protected function getNavigationLabel(Model $model): string
     {
         /** @var OrgStock $model */
-        return $model->name;
+        return $model->name ?? $model->code;
     }
 
     protected function getNavigationRouteParameters(Model $model, string $routeName): array

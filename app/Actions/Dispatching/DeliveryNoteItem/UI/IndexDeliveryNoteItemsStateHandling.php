@@ -63,12 +63,16 @@ class IndexDeliveryNoteItemsStateHandling extends OrgAction
         $perPage = QueryBuilder::recordsPerPage('deliveryNoteItems', tableName: request()->route()->getName());
         $page    = Paginator::resolveCurrentPage('deliveryNoteItemsPage');
 
-        return $this->itemsQuery($deliveryNotes->first()->organisation->slug)
+        $itemsByDeliveryNote = $this->itemsQuery($deliveryNotes->first()->organisation->slug)
             ->whereIn('delivery_note_items.delivery_note_id', $deliveryNotes->modelKeys())
             ->addSelect('delivery_note_items.delivery_note_id')
             ->get()
             ->groupBy('delivery_note_id')
             ->map(fn (EloquentCollection $items) => $items->forPage($page, $perPage)->values());
+
+        EloquentCollection::make($itemsByDeliveryNote->flatten(1)->all())->load(['pickings.location', 'pickings.batchCode']);
+
+        return $itemsByDeliveryNote;
     }
 
     private function itemsQuery(string $organisationSlug, array|DeliveryNoteItemStateEnum|null $stateFilter = null, ?int $deliveryNoteItemId = null, ?bool $isHandled = null): QueryBuilder

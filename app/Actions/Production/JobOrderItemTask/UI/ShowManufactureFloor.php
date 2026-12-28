@@ -23,6 +23,7 @@ use App\Actions\SysAdmin\User\GetUserCurrentEmployee;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Actions\Production\JobOrder\FillToOrder;
+use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\JobOrderItem;
 use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Enums\Production\ManufactureTaskSession\ManufactureTaskSessionActivityTypeEnum;
@@ -77,6 +78,9 @@ class ShowManufactureFloor extends OrgAction
     private Collection $mixPoolLines;
 
     private ?Collection $packSizes = null;
+
+    /** @var Collection<int, PartnerShoppingListItem|null>|null */
+    private ?Collection $fillLines = null;
 
     private bool $canCombine = false;
 
@@ -219,6 +223,10 @@ class ShowManufactureFloor extends OrgAction
             GetJobOrderItemMissingMixes::make()->forJobOrderItems($openTasks->concat(collect($this->combinedGroups)->flatten(1))->pluck('jobOrderItem')->unique('id'))
         );
 
+        $this->fillLines = FillToOrder::make()->fillLinesOf(
+            $openTasks->concat(collect($this->combinedGroups)->flatten(1))->push($openSession?->jobOrderItemTask)->pluck('jobOrderItem')->filter()
+        );
+
         $serializedSteps = [];
 
         $tasks = $openTasks
@@ -243,12 +251,14 @@ class ShowManufactureFloor extends OrgAction
 
         $timezone      = ManufacturePayrollAdjustment::timezone($production);
         $today         = [now($timezone)->startOfDay()->utc(), now($timezone)->endOfDay()->utc()];
-        $finishedToday = ManufactureTaskSession::where('user_id', $user->id)
+        $closedToday   = ManufactureTaskSession::where('user_id', $user->id)
             ->where('state', ManufactureTaskSessionStateEnum::CLOSED)
             ->whereBetween('ended_at', $today)
             ->with(['jobOrderItemTask.recipeStep', 'jobOrderItemTask.manufactureTask', 'jobOrderItemTask.jobOrderItem.artefact', 'jobOrderItemTask.jobOrder', 'manufactureTask', 'jobOrder', 'shares.jobOrderItemTask.jobOrderItem.artefact'])
             ->orderByDesc('ended_at')
-            ->get()
+            ->get();
+        $closedFillLines = FillToOrder::make()->fillLinesOf($closedToday->pluck('jobOrderItemTask.jobOrderItem')->filter());
+        $finishedToday   = $closedToday
             ->map(fn (ManufactureTaskSession $session) => [
                 'id'                  => $session->id,
                 'ended_at'            => $session->ended_at,
@@ -258,7 +268,7 @@ class ShowManufactureFloor extends OrgAction
                 'artefact_code'       => $session->isNonProductive()
                     ? ($session->jobOrder?->reference ?? __('General'))
                     : $session->artefactCode(),
-                'artefact_name'       => $session->jobOrderItemTask?->jobOrderItem->displayName(),
+                'artefact_name'       => $session->jobOrderItemTask?->jobOrderItem->displayName($closedFillLines),
                 'job_order_reference' => $session->isNonProductive() ? $session->jobOrder?->reference : $session->jobOrderItemTask->jobOrder->reference,
                 'quantity_made'       => (float) $session->quantity_made,
                 'quantity_rejected'   => (float) $session->quantity_rejected,
@@ -587,7 +597,7 @@ class ShowManufactureFloor extends OrgAction
         if (!Arr::has($item->data, 'fill')) {
             return null;
         }
-        $order = FillToOrder::make()->orderFor($item);
+        $order = FillToOrder::make()->orderFor($item, $this->fillLines);
 
         return $order?->state === OrderStateEnum::SUBMITTED && $order->submitted_at ? (int) $order->submitted_at->copy()->startOfDay()->diffInDays(today()) : null;
     }
@@ -669,7 +679,7 @@ class ShowManufactureFloor extends OrgAction
             'is_piece_rate'       => (bool) $task->manufactureTask->is_piece_rate,
             'is_quantity_only'    => (bool) $task->manufactureTask->is_quantity_only,
             'artefact_code'       => $members->map(fn (JobOrderItemTask $member) => $member->jobOrderItem->artefact->code)->unique()->implode(' + '),
-            'artefact_name'       => $isCombined ? (isset($this->sharedMixLeads[$task->id]) ? __('Shared mix') : __('Combined batch')) : $task->jobOrderItem->displayName(),
+            'artefact_name'       => $isCombined ? (isset($this->sharedMixLeads[$task->id]) ? __('Shared mix') : __('Combined batch')) : $task->jobOrderItem->displayName($this->fillLines),
             'artefact_family_id'  => $isCombined ? null : $task->jobOrderItem->artefact->artefact_family_id,
             'artefact_image'      => $isCombined || !$task->jobOrderItem->artefact->tradeUnit?->image_id ? null : $task->jobOrderItem->artefact->tradeUnit->imageSources(320, 320),
             'artefact_images'     => $isCombined ? [] : $this->zoomImages($task->jobOrderItem->artefact->tradeUnit),
@@ -697,7 +707,7 @@ class ShowManufactureFloor extends OrgAction
             'combined'            => $isCombined ? $members->map(fn (JobOrderItemTask $member) => [
                 'id'                  => $member->id,
                 'artefact_code'       => $member->jobOrderItem->artefact->code,
-                'artefact_name'       => $member->jobOrderItem->displayName(),
+                'artefact_name'       => $member->jobOrderItem->displayName($this->fillLines),
                 'job_order_reference' => $member->jobOrder->reference,
                 'quantity_required'   => (float)$member->quantity_required,
                 'quantity_made'       => (float)$member->quantity_made,

@@ -3383,8 +3383,8 @@ describe('hr records leave on behalf of employee', function () {
 
         $leave = StoreEmployeeLeave::make()->handle($employee, [
             'type' => $leaveType->code,
-            'start_date' => now()->subDays(3)->toDateString(),
-            'end_date' => now()->subDay()->toDateString(),
+            'start_date' => '2026-10-06',
+            'end_date' => '2026-10-08',
             'reason' => 'Called in sick',
         ]);
 
@@ -3392,7 +3392,7 @@ describe('hr records leave on behalf of employee', function () {
             ->and($leave->approved_at)->not->toBeNull()
             ->and($leave->employee_id)->toBe($employee->id)
             ->and($leave->leave_type_id)->toBe($leaveType->id)
-            ->and($leave->duration_days)->toBeGreaterThan(0);
+            ->and($leave->duration_days)->toEqual(3);
 
         $balance = \App\Models\HumanResources\EmployeeLeaveBalance::where('employee_id', $employee->id)->first();
         expect((float) $balance->medical_used)->toBe((float) $leave->duration_days);

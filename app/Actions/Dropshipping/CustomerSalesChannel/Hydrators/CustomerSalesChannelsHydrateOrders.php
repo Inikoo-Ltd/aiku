@@ -98,10 +98,12 @@ class CustomerSalesChannelsHydrateOrders implements ShouldBeUnique
                 ->first()
                 ?->created_at;
             $stats['last_order_submitted_at']  = Order::where('customer_sales_channel_id', $customerSalesChannel->id)
+                ->whereNotNull('submitted_at')
                 ->latest('submitted_at')
                 ->first()
                 ?->submitted_at;
             $stats['last_order_dispatched_at'] = Order::where('customer_sales_channel_id', $customerSalesChannel->id)
+                ->whereNotNull('dispatched_at')
                 ->latest('dispatched_at')
                 ->first()
                 ?->dispatched_at;

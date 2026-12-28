@@ -2621,3 +2621,63 @@ test('telling the customer we are checking keeps Aura drafting, takes the chat a
     $this->postJson(route('grp.api.chats.meta.sessions.checking_message.store', [$whatsapp->ulid]))->assertUnprocessable();
     expect(data_get($whatsapp->fresh()->metadata, \App\Actions\Chat\ChatSession\SendChatCheckingMessage::SENT_KEY))->toBeNull();
 });
+
+test('the all-shops unclaimed and spam totals are those of the full count over the same shops, whatever channel is open', function (string $role, bool $worksShop, bool $seesSpam) {
+    \Illuminate\Support\Facades\Http::fake();
+    [, , $otherShop] = createOwnShop('all-shops-totals-other-shop');
+    rollBackDatabaseAfter($this);
+    $this->freezeTime();
+
+    foreach ([$this->shop, $otherShop] as $shop) {
+        $website = noiseTestEmailSession($shop, 'nobody@example.com', 'Nobody answered', 'Where is my order');
+        $website->update(['channel' => ChatChannelEnum::WEBSITE, 'last_visitor_message_at' => now()->subDays(2)]);
+        noiseTestWhatsappSession($shop, '+4479'.random_int(10000000, 99999999), 'Where is my order')->update(['last_visitor_message_at' => now()->subDays(2)]);
+        noiseTestEmailSession($shop, 'junk@example.com', 'Junk', 'Cheap followers')->update(['is_spam' => true]);
+        noiseTestEmailSession($shop, 'junk-site@example.com', 'Junk', 'Cheap followers')->update(['channel' => ChatChannelEnum::WEBSITE, 'is_spam' => true]);
+        noiseTestWhatsappSession($shop, '+4479'.random_int(10000000, 99999999), 'Cheap followers')->update(['is_spam' => true]);
+    }
+
+    $user = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    setPermissionsTeamId($user->group_id);
+    if ($role === 'agent') {
+        makeChatWorker($user, $this->shop);
+    }
+    if ($role === 'supervisor') {
+        $user->assignRole(RolesEnum::getRoleName(RolesEnum::ORG_ADMIN->value, $this->organisation));
+    }
+    $agent = StoreChatAgent::make()->handle(['user_id' => $user->id]);
+
+    $worked = (fn (int $userId) => $this->shopIdsWorkedBy($userId))->call(GetAgentChatNotifications::make(), $user->id);
+    expect($worked)->toBe($worksShop ? [$this->shop->id] : []);
+
+    $everyShop = [$this->shop->id, $otherShop->id];
+
+    foreach ([null, 'email', 'chat', 'whatsapp', 'website'] as $channel) {
+        $full     = GetAgentChatNotifications::make()->handle($agent->fresh(), $everyShop);
+        $expected = GetAgentChatNotifications::make()->handle($agent->fresh(), [$this->shop->id], $channel)
+            + ['all_shops' => ['unclaimed' => $full['unclaimed'], 'spam' => $full['spam']]];
+
+        $data = actingAs($user)
+            ->getJson('/app/api/chats/users/'.$user->id.'/agent-notifications?'.http_build_query(array_filter(['shop_ids' => [$this->shop->id], 'channel' => $channel, 'all_shop_ids' => $everyShop])))
+            ->assertOk()
+            ->json('data');
+
+        expect($data)->toBe(json_decode(json_encode($expected), true))
+            ->and($data['all_shops']['unclaimed'])->toBeGreaterThanOrEqual(4)
+            ->and($data['all_shops']['spam'] >= 3)->toBe($seesSpam);
+    }
+
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+    GetAgentChatNotifications::make()->handle($agent->fresh(), $everyShop);
+    $fullQueries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::flushQueryLog();
+    GetAgentChatNotifications::make()->unclaimedAndSpam($agent->fresh(), $everyShop);
+    $totalsQueries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+
+    expect($totalsQueries)->toBeLessThanOrEqual($fullQueries - ($seesSpam ? 2 : 0));
+})->with([
+    'an agent of one shop'                       => ['agent', true, true],
+    'a supervisor who works no shop'             => ['supervisor', false, true],
+    'somebody who neither works nor may look on' => ['nobody', false, false],
+]);

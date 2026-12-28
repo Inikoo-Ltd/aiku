@@ -39,7 +39,7 @@ class WebpageHydrateSnapshots implements ShouldBeUnique
                 enum: SnapshotStateEnum::class,
                 models: Snapshot::class,
                 where: function ($q) use ($webpage) {
-                    $q->where('parent_id', $webpage->id);
+                    $q->where('parent_type', $webpage->getMorphClass());
                     $q->where('parent_id', $webpage->id);
                 }
             )

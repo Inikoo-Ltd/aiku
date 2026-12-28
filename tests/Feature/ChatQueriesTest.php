@@ -1984,3 +1984,83 @@ test('the AI coverage and the chat reports leave out chats handed over by the as
     $fromAssistant->delete();
     $ordinary->delete();
 });
+
+test('the total of a chat list counted without its rows is the total its pages show, website, whatsapp and both together', function () {
+    $crossChannel = \App\Actions\Chat\GetCrossChannelSessions::class;
+    $whatsapp     = \App\Actions\Chat\MetaChatSession\UI\GetMetaChatSessions::class;
+
+    rollBackDatabaseAfter($this);
+    $this->freezeTime();
+
+    makeChatWorker($this->user, $this->shop);
+    $agent = ChatAgent::where('user_id', $this->user->id)->first()
+        ?? \App\Actions\Chat\ChatSession\StoreChatAgent::make()->handle(['user_id' => $this->user->id]);
+
+    foreach ([1, 2] as $round) {
+        $email = fn () => noiseTestEmailSession($this->shop, "total-$round@example.com", 'Total', 'Where is my order');
+        $phone = fn () => noiseTestWhatsappSession($this->shop, '+4478'.random_int(10000000, 99999999), 'Where is my order');
+
+        foreach ([$email, $phone] as $make) {
+            $make()->update(['last_visitor_message_at' => now()->subDays(2)]);
+            $make()->update(['last_visitor_message_at' => now()->subHour(), 'last_agent_message_at' => now()]);
+            $make()->update(['is_spam' => true]);
+            $make()->update(['is_highlighted' => true]);
+            $make()->update(['status' => ChatSessionStatusEnum::CLOSED, 'closed_at' => now()]);
+            $make()->delete();
+        }
+        $email()->update(['is_rubbish' => true]);
+        $email()->update(['is_carrier' => true]);
+        $email()->update(['is_colleague' => true]);
+        $email()->update(['channel' => ChatChannelEnum::WEBSITE]);
+        $email()->assignments()->create(['chat_agent_id' => $agent->id, 'status' => ChatAssignmentStatusEnum::ACTIVE, 'assigned_by' => ChatAssignmentAssignedByEnum::SYSTEM, 'assigned_at' => now()]);
+    }
+
+    $open  = ['statuses' => ['waiting', 'active']];
+    $scope = ['shop_ids' => [$this->shop->id], 'allowed_shop_ids' => [$this->shop->id]];
+    $badges = [
+        'everything'      => [],
+        'open'            => $open,
+        'mine'            => $open + ['assigned_to_me' => $this->user->id],
+        'unanswered'      => $open + ['reply_state' => 'unanswered'],
+        'replied'         => $open + ['reply_state' => 'waiting_on_customer'],
+        'unread'          => $open + ['unread' => true],
+        'spam'            => ['is_spam' => true],
+        'trash'           => ['trashed' => true],
+        'unclaimed'       => ['unclaimed' => true],
+        'highlighted'     => $open + ['highlighted' => true],
+        'closed'          => ['statuses' => ['closed']],
+        'newest first'    => $open + ['order' => 'newest'],
+        'second page'     => $open + ['page' => 2],
+        'agent'           => $open + ['agent_ids' => [$agent->id]],
+        'guests by email' => $open + ['pairs' => ['email:guest']],
+        'whatsapp only'   => $open + ['pairs' => ['whatsapp:guest']],
+        'every guest'     => $open + ['pairs' => ['email:guest', 'website:guest', 'whatsapp:guest']],
+        'nothing allowed' => $open + ['allowed_shop_ids' => []],
+    ];
+    $emailOnly = ['rubbish' => ['is_rubbish' => true], 'carrier' => $open + ['carrier' => true], 'colleague' => $open + ['colleague' => true]];
+
+    foreach ($badges + $emailOnly as $name => $badge) {
+        $filters = $badge + $scope;
+        $list    = $crossChannel::make()->handle($filters + ['limit' => 1])['total'];
+
+        expect($crossChannel::make()->total($filters))->toBe($list, "both, $name")
+            ->and(GetChatSessions::make()->total($filters))->toBe(GetChatSessions::make()->handle($filters + ['limit' => 1])->total(), "website, $name")
+            ->and($whatsapp::make()->total($filters))->toBe($whatsapp::make()->handle($filters + ['limit' => 1])->total(), "whatsapp, $name");
+
+        $name === 'nothing allowed'
+            ? expect($list)->toBe(0)
+            : expect($list)->toBeGreaterThanOrEqual(2, $name);
+    }
+
+    foreach (['spam', 'trash', 'unclaimed', 'open'] as $name) {
+        expect($whatsapp::make()->total($badges[$name] + $scope))->toBeGreaterThanOrEqual(2, "whatsapp, $name");
+    }
+
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+    $crossChannel::make()->total($badges['open'] + $scope);
+    $queries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+    \Illuminate\Support\Facades\DB::flushQueryLog();
+
+    expect($queries)->toBe(2);
+});

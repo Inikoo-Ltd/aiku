@@ -2255,3 +2255,56 @@ test('a Slack DM or group DM header lists the aiku people in it other than the r
     actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $group))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.member_user_ids', collect([$this->reader->id, $this->bob->id])->sort()->values()->all()));
 });
+
+test('a grp page reads the chat with Aiku once for the modal and the dock, and not at all when neither is asked for', function () {
+    $sent  = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'Please check the stock count', '', '', true);
+    $props = function (?User $user, ?string $only = null): array {
+        $request = Illuminate\Http\Request::create('/dashboard');
+        $request->headers->set('X-Inertia', 'true');
+        if ($only) {
+            $request->headers->set('X-Inertia-Partial-Component', 'Dashboard');
+            $request->headers->set('X-Inertia-Partial-Data', $only);
+        }
+        $request->setUserResolver(fn () => $user);
+        $request->setLaravelSession(app('session')->driver('array'));
+        $request->setRouteResolver(fn () => app('router')->getRoutes()->getByName('grp.dashboard.show'));
+
+        $shared = Illuminate\Support\Arr::only(app(App\Http\Middleware\HandleInertiaGrpRequests::class)->share($request), ['aiku_message', 'aiku_dock', 'flash']);
+
+        Illuminate\Support\Facades\DB::flushQueryLog();
+        Illuminate\Support\Facades\DB::enableQueryLog();
+        $page  = (new Inertia\Response('Dashboard', [], $shared, 'app-grp', ''))->toResponse($request)->getData(true)['props'];
+        $reads = collect(Illuminate\Support\Facades\DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'staff_conversation_participants" as "mine"'))->count();
+        Illuminate\Support\Facades\DB::disableQueryLog();
+
+        return [Illuminate\Support\Arr::only($page, ['aiku_message', 'aiku_dock']), $reads];
+    };
+    $expected = fn (User $user) => [
+        'aiku_message' => App\Actions\Chat\Staff\GetUnreadAikuMessage::run($user),
+        'aiku_dock'    => App\Actions\Chat\Staff\GetUnreadAikuMessage::dock($user),
+    ];
+
+    expect($expected($this->reader)['aiku_message']['id'])->toBe($sent->id)
+        ->and($expected($this->bob))->toBe(['aiku_message' => null, 'aiku_dock' => null])
+        ->and($props($this->reader))->toEqual([$expected($this->reader), 1])
+        ->and($props($this->bob))->toBe([$expected($this->bob), 1])
+        ->and($props($this->reader))->toEqual([$expected($this->reader), 1])
+        ->and($props(null))->toBe([['aiku_message' => null, 'aiku_dock' => null], 0])
+        ->and($props($this->reader, 'aiku_dock'))->toBe([['aiku_dock' => $expected($this->reader)['aiku_dock']], 1])
+        ->and($props($this->reader, 'aiku_message'))->toEqual([['aiku_message' => $expected($this->reader)['aiku_message']], 1])
+        ->and($props($this->reader, 'flash'))->toBe([[], 0]);
+});
+
+test('a member who can read but not write a private Slack channel opens it, with none of the options', function () {
+    $private = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GRO{$this->s}", 'name' => "read-only-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_archived' => true]);
+    $private->members()->create(['slack_user_id' => "UREAD{$this->s}"]);
+
+    expect(ShowStaffSlackChannels::make()->privateWriteState($this->reader, $private))->toBeNull()
+        ->and(ShowStaffSlackChannels::deskOptions($private, $this->reader, null, null))->toHaveCount(7)->each->toBeFalse();
+
+    actingAs($this->reader)->get(route('grp.chat.staff.groups.slack.show', $private))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.id', $private->id)
+            ->where('slack_channel.write', null)
+            ->where('slack_channel.options.can_join', false));
+});

@@ -7286,3 +7286,14 @@ describe('mailshot content tools', function () {
         'a heading as HTML'        => [['action' => 'set_html', 'id' => 'm-heading', 'html' => '<p>Hi</p>']],
     ]);
 });
+
+test('mailshot performance takes empty dates as no dates', function () {
+    $answer = function (array $dates): string {
+        $response = AikuServer::actingAs($this->user)->tool(MailshotPerformanceTool::class, ['shop' => $this->shop->slug, ...$dates]);
+        $response->assertOk()->assertSee('"mailshots":');
+
+        return (new ReflectionProperty($response, 'response'))->getValue($response)->toArray()['result']['content'][0]['text'];
+    };
+
+    expect($answer(['from' => null, 'to' => null]))->toBe($answer([]));
+});

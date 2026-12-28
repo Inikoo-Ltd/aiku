@@ -337,14 +337,14 @@ class JobOrderItem extends Model
     }
 
     /** A bottle filled to order shows its oil and order: "Fill 10ml – FOKG-02 Lavender, order 12345" (HELP-4556) */
-    public function displayName(): ?string
+    public function displayName(?Collection $fillLines = null): ?string
     {
         $fill = Arr::get($this->data, 'fill');
         if (!$fill) {
             return $this->artefact->name;
         }
 
-        $for = FillToOrder::make()->orderLabel(FillToOrder::make()->orderFor($this)) ?? ($fill['order'] ? __('order :reference', ['reference' => $fill['order']]) : null);
+        $for = FillToOrder::make()->orderLabel(FillToOrder::make()->orderFor($this, $fillLines)) ?? ($fill['order'] ? __('order :reference', ['reference' => $fill['order']]) : null);
 
         return $this->artefact->name.' – '.trim($fill['oil'].' '.($fill['oil_name'] ?? '')).($for ? ', '.$for : '');
     }

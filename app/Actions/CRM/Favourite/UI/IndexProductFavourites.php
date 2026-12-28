@@ -30,7 +30,7 @@ class IndexProductFavourites extends OrgAction
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
                 $query->whereStartWith('customers.reference', $value)
-                    ->orWhereAnyWordStartWith('customers.name', 'ILIKE', $value);
+                    ->orWhereAnyWordStartWith('customers.name', $value);
             });
         });
 

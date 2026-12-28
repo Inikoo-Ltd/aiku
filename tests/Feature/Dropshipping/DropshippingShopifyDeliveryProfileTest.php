@@ -27,6 +27,7 @@ use App\Models\CRM\Customer;
 use Gnikyt\BasicShopifyAPI\Options;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -589,4 +590,61 @@ test('rates written before a variant move fails are remembered, so switching own
     SyncShopifyDeliveryProfile::run($channel);
 
     expect(array_column($updates()->first()['locationGroupsToUpdate'][0]['zonesToCreate'][0]['methodDefinitionsToCreate'], 'active'))->toBe([true, true]);
+});
+
+test('the frequent run picks the same channels as comparing every portfolio with the last check of its store', function () {
+    $portfolioUpdatedAt = now()->startOfSecond()->subDay();
+    $scenario           = function (?array $deliveryProfile) use ($portfolioUpdatedAt): array {
+        [$channel, $shopifyUser, , $portfolio] = deliveryProfileChannel($this);
+        $channel->update(['platform_status' => true]);
+        $data = Arr::except($shopifyUser->refresh()->data, 'delivery_profile');
+        $shopifyUser->update([
+            'shopify_location_id' => null,
+            'data'                => $deliveryProfile === null ? $data : [...$data, 'delivery_profile' => $deliveryProfile],
+        ]);
+        DB::table('portfolios')->where('id', $portfolio->id)->update(['updated_at' => $portfolioUpdatedAt]);
+
+        return [$channel, $shopifyUser];
+    };
+
+    [$neverChecked]                    = $scenario(null);
+    [$profileNeverChecked]             = $scenario(['id' => 'gid://shopify/DeliveryProfile/900']);
+    [$checkedAtNull]                   = $scenario(['checked_at' => null]);
+    [$checkedAfterChange]              = $scenario(['checked_at' => $portfolioUpdatedAt->copy()->addMinute()->toIso8601String()]);
+    [$checkedAtTheChange]              = $scenario(['checked_at' => $portfolioUpdatedAt->toIso8601String()]);
+    [$checkedBeforeChange]             = $scenario(['checked_at' => $portfolioUpdatedAt->copy()->subMinute()->toIso8601String()]);
+    [$checkedBeforeChangeElsewhere]    = $scenario(['checked_at' => $portfolioUpdatedAt->copy()->subMinute()->setTimezone('Asia/Makassar')->toIso8601String()]);
+    [$withoutPortfolios]               = $scenario(null);
+    [$withoutStoreId]                  = $scenario(null);
+    [$withMissingStore]                = $scenario(null);
+    [$withDeletedStore, $deletedStore] = $scenario(null);
+
+    DB::table('portfolios')->where('customer_sales_channel_id', $withoutPortfolios->id)->update(['customer_sales_channel_id' => null]);
+    DB::table('customer_sales_channels')->where('id', $withoutStoreId->id)->update(['platform_user_id' => null]);
+    DB::table('customer_sales_channels')->where('id', $withMissingStore->id)->update(['platform_user_id' => DB::table('shopify_users')->max('id') + 1000]);
+    DB::table('shopify_users')->where('id', $deletedStore->id)->update(['deleted_at' => now()]);
+
+    $channels = collect([
+        $neverChecked, $profileNeverChecked, $checkedAtNull, $checkedAfterChange, $checkedAtTheChange, $checkedBeforeChange,
+        $checkedBeforeChangeElsewhere, $withoutPortfolios, $withoutStoreId, $withMissingStore, $withDeletedStore,
+    ]);
+
+    $pickedBefore = DB::table('customer_sales_channels')->whereIn('id', $channels->pluck('id'))->whereRaw(<<<'SQL'
+        exists (
+            select 1
+            from portfolios
+            join shopify_users on shopify_users.id = customer_sales_channels.platform_user_id
+            where portfolios.customer_sales_channel_id = customer_sales_channels.id
+              and portfolios.updated_at > coalesce((shopify_users.data->'delivery_profile'->>'checked_at')::timestamptz, '-infinity'::timestamptz)
+        )
+        SQL)->orderBy('id')->pluck('id')->all();
+
+    $picked = $channels->filter(function ($channel): bool {
+        Artisan::call('shopify:sync-delivery-profile', ['customerSalesChannel' => $channel->slug, '--changed' => true, '--dry-run' => true]);
+
+        return str_contains(Artisan::output(), $channel->slug);
+    })->pluck('id')->sort()->values()->all();
+
+    expect($picked)->toBe($pickedBefore)
+        ->and($picked)->toBe([$neverChecked->id, $profileNeverChecked->id, $checkedAtNull->id, $checkedBeforeChange->id, $checkedBeforeChangeElsewhere->id, $withDeletedStore->id]);
 });

@@ -4210,3 +4210,22 @@ test('invoices clear the dashboard caches at most once a minute, and a dashboard
     \App\Actions\Helpers\Dashboard\InvalidateDashboardCaches::run($invoice);
     \App\Actions\Helpers\Dashboard\FlushDashboardCache::assertPushed(6);
 });
+
+test('the customers who favourited a product are found by name', function () {
+    foreach (['Wandering Harbour', 'Quiet Meadow'] as $name) {
+        $customer = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());
+        $customer->updateQuietly(['name' => $name]);
+        \App\Actions\CRM\Favourite\StoreFavourite::make()->action($customer, $this->product, []);
+    }
+
+    $namesFound = fn (string $search) => collect(get(route('grp.org.shops.show.catalogue.products.all_products.show', [
+        $this->organisation->slug,
+        $this->shop->slug,
+        $this->product->slug,
+        'tab'               => ProductTabsEnum::FAVOURITES->value,
+        'favourites_filter' => ['global' => $search],
+    ]))->assertOk()->viewData('page')['props']['favourites']['data'])->pluck('name')->all();
+
+    expect($namesFound('Harbour'))->toBe(['Wandering Harbour'])
+        ->and($namesFound('Nobodyatall'))->toBe([]);
+});

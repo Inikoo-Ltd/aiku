@@ -44,3 +44,65 @@ test('columns that hold credentials are left out when a record is serialised', f
     [App\Models\HumanResources\ClockingMachine::class, ['kiosk_token']],
     [App\Models\SysAdmin\UserPushSubscription::class, ['auth_token']],
 ]);
+
+function appImportsWithoutAFileOfThatExactName(string $source, array $filePaths): array
+{
+    preg_match_all('/^\s*use\s+\\\\?(App\\\\[^;]+);/m', $source, $statements);
+
+    $missing = [];
+    foreach ($statements[1] as $statement) {
+        [$prefix, $names] = preg_match('/^(.*)\{(.*)\}$/s', $statement, $group) ? [$group[1], $group[2]] : ['', $statement];
+
+        foreach (array_filter(array_map('trim', explode(',', $names))) as $name) {
+            if (preg_match('/^(function|const)\s/', $name)) {
+                continue;
+            }
+
+            $class = $prefix.preg_split('/\s+as\s+/i', $name)[0];
+            if (!isset($filePaths['app/'.str_replace('\\', '/', substr($class, strlen('App\\'))).'.php'])) {
+                $missing[] = $class;
+            }
+        }
+    }
+
+    return $missing;
+}
+
+test('every imported app class has a file with exactly that name, letter case included, because production runs on Linux', function () {
+    $filePaths = [];
+    foreach (['app', 'routes'] as $folder) {
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(base_path($folder), FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() === 'php') {
+                $filePaths[substr($file->getPathname(), strlen(base_path('/')))] = true;
+            }
+        }
+    }
+
+    $wrongImports = [];
+    foreach (array_keys($filePaths) as $filePath) {
+        foreach (appImportsWithoutAFileOfThatExactName(file_get_contents(base_path($filePath)), $filePaths) as $class) {
+            $wrongImports[] = "$filePath imports $class";
+        }
+    }
+
+    expect($filePaths)->toHaveKey('app/Models/Billables/ShippingZone.php')
+        ->and($wrongImports)->toBe([]);
+});
+
+test('an import with the wrong letter case or without a file is found in every form of use statement', function (string $source, array $expected) {
+    $filePaths = [
+        'app/Models/Billables/ShippingZone.php' => true,
+        'app/Models/Billables/Charge.php'       => true,
+    ];
+
+    expect(appImportsWithoutAFileOfThatExactName("<?php\n\n$source\n", $filePaths))->toBe($expected);
+})->with([
+    'right name'         => ['use App\Models\Billables\ShippingZone;', []],
+    'wrong letter case'  => ['use App\Models\Billables\shippingZone;', ['App\Models\Billables\shippingZone']],
+    'wrong folder case'  => ['use App\Models\billables\ShippingZone;', ['App\Models\billables\ShippingZone']],
+    'no such file'       => ['use App\Models\Billables\Gone;', ['App\Models\Billables\Gone']],
+    'alias'              => ['use App\Models\Billables\ShippingZone as Zone;', []],
+    'alias, wrong case'  => ['use App\Models\Billables\shippingZone as ShippingZone;', ['App\Models\Billables\shippingZone']],
+    'group'              => ["use App\\Models\\Billables\\{\n    Charge,\n    shippingZone as Zone,\n};", ['App\Models\Billables\shippingZone']],
+    'function and const' => ["use function App\\Models\\helper;\nuse const App\\Models\\LIMIT;\nuse App\\Models\\{function helper, const LIMIT};", []],
+]);

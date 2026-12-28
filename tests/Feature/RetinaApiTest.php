@@ -1471,3 +1471,107 @@ test('every tab of the dropshipping order review page brings its own page headin
     $this->get($reviewUrl('product_reviews'))
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('product_reviews.pageHead.title', 'Products review'));
 });
+
+test('retina api data feed csv equals, byte for byte, the one mapped from the whole images column', function () {
+    $export    = \App\Actions\Retina\Dropshipping\Portfolio\DownloadPortfoliosCSV::make();
+    $portfolio = StorePortfolio::make()->action($this->dropshippingChannel, $this->product, []);
+
+    $image = fn (string $name): array => [
+        'original'  => ['original' => 'https://images.test/'.rtrim(strtr(base64_encode("local:///$name.png"), '+/', '-_'), '='), 'avif' => "$name.avif"],
+        'gallery'   => ['original' => "$name-gallery.jpg"],
+        'thumbnail' => ['original' => "$name-thumbnail.jpg"],
+    ];
+
+    $csvFromTheWholeColumn = function () use ($export, $portfolio): string {
+        $row = DB::table('portfolios')
+            ->select([
+                ...$export::DATA_FEED_PRODUCT_COLUMNS,
+                'family.code as family_code',
+                'family.name as family_name',
+                'department.code as department_code',
+                'department.name as department_name',
+                'sub_department.code as subdepartment_code',
+                'sub_department.name as subdepartment_name',
+                'portfolios.reference',
+                DB::raw(\App\Models\Catalogue\Product::sellableThroughSalesChannelsSql().' as is_for_sale'),
+            ])
+            ->leftJoin('products', 'portfolios.item_id', '=', 'products.id')
+            ->leftJoin('product_categories as department', 'products.department_id', '=', 'department.id')
+            ->leftJoin('product_categories as sub_department', 'products.sub_department_id', '=', 'sub_department.id')
+            ->leftJoin('product_categories as family', 'products.family_id', '=', 'family.id')
+            ->where('portfolios.id', $portfolio->id)
+            ->first();
+
+        $headings = $export->headings();
+        array_splice($headings, 2, 0, ['Product user reference']);
+        $values = $export->map($row);
+        array_splice($values, 2, 0, [$row->reference ?? '']);
+
+        $file = fopen('php://temp', 'w+');
+        fputcsv($file, $headings, ',', '"', '');
+        fputcsv($file, $values, ',', '"', '');
+        rewind($file);
+
+        return stream_get_contents($file);
+    };
+
+    $shapes = [
+        'several images'     => [['main' => $image('a'), 'all' => [$image('a'), $image('b'), $image('c')]], 3],
+        'one image'          => [['main' => $image('a'), 'all' => [$image('a')]], 1],
+        'the last one twice' => [['all' => [$image('a'), $image('b'), $image('a')]], 3],
+        'no original'        => [['all' => [$image('a'), ['gallery' => ['original' => 'g.jpg']], $image('b')]], 2],
+        'keyed images'       => [['all' => ['first' => $image('a'), 'second' => $image('b')]], 2],
+        'empty list'         => [['main' => [], 'all' => []], 0],
+        'no list'            => [['main' => $image('a')], 0],
+        'nothing'            => [[], 0],
+    ];
+
+    foreach ($shapes as $shape => [$webImages, $numberOfUrls]) {
+        $this->product->updateQuietly(['web_images' => $webImages]);
+
+        $csv = $export->handle($this->dropshippingChannel, 'csv_content', includeBundles: true);
+
+        expect($csv)->toBe($csvFromTheWholeColumn(), $shape)
+            ->and(substr_count($csv, 'http'))->toBe($numberOfUrls, $shape);
+    }
+
+    $this->product->updateQuietly(['web_images' => []]);
+});
+
+test('retina api order show answers the same with the customer of the token as with a freshly loaded one, reading it once', function () {
+    $client = StoreCustomerClient::make()->action(
+        $this->dropshippingChannel,
+        CustomerClient::factory()->definition()
+    );
+    $order = StoreOrder::make()->action($client, []);
+
+    Sanctum::actingAs($this->dropshippingChannel->fresh(), ['retina', 'retina:read']);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $response = getJson(route('retina.api.dropshipping.order.show', $order))->assertOk();
+    $queries  = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+
+    $freshOrder = Order::find($order->id)->load(['stats', 'customer', 'deliveryAddress', 'billingAddress', 'transactions', 'payments.paymentAccount', 'payments.currency']);
+
+    expect($response->getContent())->toBe(\App\Actions\Api\Retina\Dropshipping\Resource\OrderApiResource::make($freshOrder)->response(request())->getContent())
+        ->and($response->json('data.customer.id'))->toBe($this->dropshippingCustomer->id)
+        ->and($queries->filter(fn (string $query) => str_contains($query, 'from "customers"')))->toHaveCount(1)
+        ->and($queries->filter(fn (string $query) => str_contains($query, 'from "shops"')))->toHaveCount(1);
+});
+
+test('a retina order of a platform the customer has no channel for is submitted', function () {
+    $platform = Platform::where('type', PlatformTypeEnum::SHOPIFY)->firstOrFail();
+    $customer = createOwnCustomer($this->dropshippingShop, 'retina-order-without-channel');
+    $order    = StoreOrder::make()->action($customer, ['reference' => 'order-without-channel']);
+    StoreTransaction::make()->action($order, $this->product->currentHistoricProduct, ['quantity_ordered' => 1]);
+    $order->updateQuietly(['platform_id' => $platform->id]);
+
+    expect($customer->customerSalesChannels()->where('platform_id', $platform->id)->exists())->toBeFalse();
+
+    $submitted = \App\Actions\Retina\Dropshipping\Orders\SubmitRetinaOrder::make()->handle($order->fresh());
+
+    expect($submitted->refresh()->state)->not->toBe(OrderStateEnum::CREATING)
+        ->and($submitted->submitted_at)->not->toBeNull();
+});

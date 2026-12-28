@@ -59,6 +59,24 @@ use Illuminate\Support\Facades\DB;
  */
 class WaitingDNItemsTabsItemizedResource extends JsonResource
 {
+    private ?DeliveryNoteItem $preloadedDeliveryNoteItem = null;
+
+    public static function collection($resource)
+    {
+        $collection = parent::collection($resource);
+        $rows       = $collection->collection;
+
+        if ($rows->isNotEmpty()) {
+            $deliveryNoteItems = DeliveryNoteItem::with(['pickings', 'packings'])->whereIn('id', $rows->pluck('id'))->get()->keyBy('id');
+
+            $rows->each(function (self $row) use ($deliveryNoteItems): void {
+                $row->preloadedDeliveryNoteItem = $deliveryNoteItems->get($row->id);
+            });
+        }
+
+        return $collection;
+    }
+
     public function toArray($request): array
     {
         $packedIn = $this->packed_in ?? 1;
@@ -96,7 +114,7 @@ class WaitingDNItemsTabsItemizedResource extends JsonResource
             ->orderBy('picking_priority')
             ->get();
 
-        $pickings = Picking::where('delivery_note_item_id', $this->id)->get();
+        $pickings = $this->preloadedDeliveryNoteItem ? $this->preloadedDeliveryNoteItem->pickings : Picking::where('delivery_note_item_id', $this->id)->get();
 
         $warehouseArea = '';
         if ($this->warehouse_area_picking_position) {
@@ -123,7 +141,7 @@ class WaitingDNItemsTabsItemizedResource extends JsonResource
         $waitingCrmFractionalDS = riseDivisor(divideWithRemainder(findSmallestFactors($this->quantity_waiting_crm ?? 0)), $packedIn);
 
 
-        $deliveryNoteItem = DeliveryNoteItem::find($this->id);
+        $deliveryNoteItem = $this->preloadedDeliveryNoteItem ?? DeliveryNoteItem::find($this->id);
 
         return [
             'id'                         => $this->id,

@@ -1503,3 +1503,16 @@ test('one send items button picks the dispatch the customer can use', function (
             ['Send items', 'retina.models.pallet-return-stored-items.store', true],
         ]);
 });
+
+test('the storage dashboard is not found for a customer without a fulfilment customer', function () {
+    $customer = StoreCustomer::make()->action($this->fulfilment->shop, Customer::factory()->definition());
+    $webUser  = StoreWebUser::make()->action($customer, [
+        'username' => 'no-fulfilment-customer',
+        'password' => 'test',
+    ]);
+    $customer->fulfilmentCustomer->delete();
+
+    actingAs($webUser->fresh(), 'retina');
+
+    $this->get(route('retina.fulfilment.storage.dashboard'))->assertNotFound();
+});

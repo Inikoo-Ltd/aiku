@@ -19,11 +19,14 @@ class GetDispatchHubPartnersWidget
     use AsObject;
     use WithDeliveryNotesChannel;
 
-    public function handle(Warehouse $warehouse): array
+    /**
+     * @param  array<string, int>|null  $partnerStateCounts
+     */
+    public function handle(Warehouse $warehouse, ?array $partnerStateCounts = null): array
     {
         $organisation    = $warehouse->organisation;
         $routeParameters = [$organisation->slug, $warehouse->slug, self::PARTNERS_CHANNEL];
-        $stateCounts     = $this->partnerDeliveryNotesStateCounts($organisation);
+        $stateCounts     = $partnerStateCounts ?? $this->partnerDeliveryNotesStateCounts($organisation);
 
         $waitingItems = fn (string $waitingColumn, DeliveryNoteStateEnum $state, string $routeName) => [
             ...$this->waitingItemsCount($warehouse, $waitingColumn, $state),

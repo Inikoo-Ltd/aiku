@@ -9,6 +9,7 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Actions\Retina\Dropshipping\CustomerSalesChannel\FetchRetinaCustomerSalesChannelOrders;
+use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Comms\Email\RemindChannelOrdersOnHold;
 use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
@@ -45,6 +46,7 @@ use App\Actions\Dropshipping\Tiktok\Fulfilment\SyncTiktokFulfilmentOrderStatus;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItemMovement;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
@@ -54,10 +56,13 @@ use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Http\Resources\CRM\RetinaCustomerSalesChannelResource;
+use App\Jobs\BoundedUniqueJobDecorator;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dispatching\Shipment;
 use App\Models\Dispatching\Shipper;
+use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\PlatformPortfolioLogs;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\CRM\WebUser;
@@ -70,6 +75,7 @@ use Illuminate\Http\RedirectResponse;
 use App\Helpers\PlatformResponseFormatter;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -1935,4 +1941,72 @@ test('a closed channel whose shop another live channel now has comes back withou
     expect($restored->trashed())->toBeFalse()
         ->and($restored->tiktok_shop_id)->toBeNull()
         ->and($restored->tiktok_shop_chiper)->toBeNull();
+});
+
+test('the TikTok stock sweep loads the products of a channel in one go and queues what loading them one by one did', function () {
+    $family   = $this->shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first();
+    $products = collect([$this->product])->concat(collect(range(1, 6))->map(fn () => StoreProduct::make()->action($family, array_merge(Product::factory()->definition(), [
+        'trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]],
+        'price'       => 50,
+    ]))));
+
+    $sweep = function (array $cases, bool $force = false) use ($products) {
+        $tiktokUser = tiktokChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()));
+        $channel    = $tiktokUser->customerSalesChannel;
+
+        foreach ($cases as $index => $case) {
+            $portfolio = tiktokListedPortfolio($tiktokUser, $products[$index], "TT-SWEEP-$index");
+            Portfolio::whereKey($portfolio->id)->update([
+                'stock_last_updated_at'      => $case === 'never sent' ? null : now()->subHour(),
+                'stock_last_fail_updated_at' => $case === 'failed since' ? now()->subMinutes(30) : null,
+                'last_stock_value'           => $case === 'unchanged' ? 10 + $index : 1,
+            ]);
+            Product::withTrashed()->whereKey($products[$index]->id)->update([
+                'available_quantity'            => 10 + $index,
+                'available_quantity_elsewhere'  => 0,
+                'is_for_sale'                   => true,
+                'available_quantity_updated_at' => now()->subMinute(),
+                'deleted_at'                    => $case === 'deleted product' ? now() : null,
+            ]);
+        }
+
+        $loadedChannel = CustomerSalesChannel::find($channel->id);
+        $loadedChannel->load('user');
+        $expectedJobs = Portfolio::where('customer_sales_channel_id', $channel->id)
+            ->whereNotNull('platform_product_id')
+            ->where('item_type', 'Product')
+            ->where('platform_status', true)
+            ->get()
+            ->filter(fn (Portfolio $portfolio) => $portfolio->item instanceof Product
+                && ($force || $portfolio->platform_product_id !== 'TT-SWEEP-1'))
+            ->map(fn (Portfolio $portfolio) => serialize(UpdateTiktokInventory::makeJob($portfolio, $loadedChannel)))
+            ->values()
+            ->all();
+
+        Queue::fake();
+        fakeTiktok(tiktokShopFixtures($tiktokUser));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        UpdateInventoryTiktokProducts::run($channel, $force);
+        $productQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "products"'))->count();
+        DB::disableQueryLog();
+
+        $jobs = Queue::pushed(BoundedUniqueJobDecorator::class, fn (BoundedUniqueJobDecorator $job) => $job->decorates(UpdateTiktokInventory::class))->map(function (BoundedUniqueJobDecorator $job) {
+            $queued = clone $job;
+            $queued->delay(null);
+            $queued->uniqueLockOwner = '';
+
+            return serialize($queued);
+        })->values()->all();
+
+        expect($jobs)->toBe($expectedJobs);
+
+        return ['jobs' => count($jobs), 'product queries' => $productQueries];
+    };
+
+    $cases = ['changed', 'unchanged', 'never sent', 'deleted product', 'failed since', 'never sent', 'changed'];
+
+    expect($sweep(['changed', 'unchanged']))->toBe(['jobs' => 1, 'product queries' => 1])
+        ->and($sweep($cases))->toBe(['jobs' => 6, 'product queries' => 1])
+        ->and($sweep($cases, true))->toBe(['jobs' => 7, 'product queries' => 1]);
 });

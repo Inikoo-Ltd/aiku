@@ -3296,3 +3296,139 @@ test('a closed product page goes to its family only while the family has somethi
 
     expect($resolve()?->id)->toBe($familyPage->id);
 });
+
+test('a product can lose its family and move to another one', function () {
+    $shop             = createShop()[2];
+    $product          = createProduct($shop)[1]->refresh();
+    $originalFamilyId = $product->family_id;
+    $department       = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+
+    $createFamily = fn (string $code) => StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), [
+        'type' => ProductCategoryTypeEnum::FAMILY->value,
+        'code' => $code,
+    ]));
+    $firstFamily  = $createFamily('LOSEFAM1');
+    $secondFamily = $createFamily('LOSEFAM2');
+
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $setFamily = fn (array $modelData) => \App\Actions\Catalogue\Product\UpdateProductFamily::run($product->refresh(), $modelData)->refresh();
+
+    foreach ([['family_id' => null], []] as $withoutFamily) {
+        expect($setFamily(['family_id' => $firstFamily->id])->family_id)->toBe($firstFamily->id);
+
+        $withNoFamily = $setFamily($withoutFamily);
+        expect($withNoFamily->family_id)->toBeNull()
+            ->and($withNoFamily->department_id)->toBeNull()
+            ->and($withNoFamily->sub_department_id)->toBeNull();
+    }
+
+    $setFamily(['family_id' => $firstFamily->id]);
+    $moved = $setFamily(['family_id' => $secondFamily->id]);
+    expect($moved->family_id)->toBe($secondFamily->id)
+        ->and($moved->department_id)->toBe($department->id);
+
+    $setFamily(['family_id' => $originalFamilyId]);
+});
+
+test('a trade unit counts its current customer exclusive products', function () {
+    $shop  = createShop()[2];
+    $owner = \App\Actions\CRM\Customer\StoreCustomer::make()->action($shop, \App\Models\CRM\Customer::factory()->definition());
+
+    [, $seedProduct] = createProduct($shop);
+    $tradeUnit       = $seedProduct->tradeUnits->first();
+
+    foreach (['active', 'discontinuing', 'discontinued'] as $state) {
+        $product = StoreProduct::make()->action($seedProduct->family, array_merge(
+            Product::factory()->definition(),
+            [
+                'trade_units'               => [['id' => $tradeUnit->id, 'quantity' => 1]],
+                'price'                     => 1,
+                'exclusive_for_customer_id' => $owner->id,
+            ]
+        ));
+        DB::table('products')->where('id', $product->id)->update(['state' => $state]);
+    }
+
+    \App\Actions\Goods\TradeUnit\Hydrators\TradeUnitsHydrateCustomerExclusiveProducts::run($tradeUnit);
+
+    $exclusiveProducts = fn (array $states) => DB::table('model_has_trade_units')
+        ->join('products', 'products.id', '=', 'model_has_trade_units.model_id')
+        ->where('model_has_trade_units.model_type', 'Product')
+        ->where('model_has_trade_units.trade_unit_id', $tradeUnit->id)
+        ->where('products.is_main', true)
+        ->whereNotNull('products.exclusive_for_customer_id')
+        ->whereIn('products.state', $states)
+        ->count();
+
+    $stats = $tradeUnit->stats()->firstOrFail();
+
+    expect($stats->number_customer_exclusive_current_products)->toBe($exclusiveProducts(['active', 'discontinuing']))
+        ->and($stats->number_customer_exclusive_current_products)->toBeGreaterThanOrEqual(2)
+        ->and($stats->number_customer_exclusive_products_state_discontinued)->toBe($exclusiveProducts(['discontinued']));
+});
+
+test('a group counts only its own current api tokens', function () {
+    $newToken = fn (string $ownerType, int $ownerId, $expiresAt) => DB::table('personal_access_tokens')->insert([
+        'tokenable_type' => $ownerType,
+        'tokenable_id'   => $ownerId,
+        'name'           => 'group-token-count',
+        'token'          => hash('sha256', uniqid('', true)),
+        'expires_at'     => $expiresAt,
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+    $newToken('Group', $this->group->id, null);
+    $newToken('Group', $this->group->id, now()->addDay());
+    $newToken('Group', $this->group->id, now()->subDay());
+    $newToken('User', $this->adminGuest->getUser()->id, null);
+
+    \App\Actions\SysAdmin\Group\Hydrators\GroupHydrateApiTokens::run($this->group);
+
+    $tokensOfGroup = fn () => DB::table('personal_access_tokens')->where('tokenable_type', 'Group')->where('tokenable_id', $this->group->id);
+    $current       = $tokensOfGroup()->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))->count();
+
+    expect($this->group->sysadminStats()->first()->number_current_api_tokens)->toBe($current)
+        ->and($current)->toBeGreaterThanOrEqual(2)
+        ->and(DB::table('personal_access_tokens')->whereNull('expires_at')->count())->toBeGreaterThan($tokensOfGroup()->whereNull('expires_at')->count());
+});
+
+test('a group counts the collections of all its shops by the state of their products', function () {
+    createShop();
+    $shop = Shop::where('group_id', $this->group->id)->where('id', '!=', $this->group->id)->first()
+        ?? \App\Actions\Catalogue\Shop\StoreShop::make()->action($this->organisation, Shop::factory()->definition());
+
+    StoreCollection::make()->action($shop, ['code' => 'GRPCOLL', 'name' => 'Group collection count']);
+
+    \App\Actions\SysAdmin\Group\Hydrators\GroupHydrateCollections::run($this->group);
+
+    $collectionsWithNormalProducts = fn () => DB::table('collections')->whereNull('deleted_at')->where('products_status', 'normal');
+    $ofTheGroup                    = $collectionsWithNormalProducts()->where('group_id', $this->group->id)->count();
+
+    expect($this->group->catalogueStats()->first()->number_collections_products_status_normal)->toBe($ofTheGroup)
+        ->and($ofTheGroup)->toBeGreaterThan($collectionsWithNormalProducts()->where('shop_id', $this->group->id)->count());
+});
+
+test('a department counts its collections by the state of their products', function () {
+    $shop = createShop()[2];
+    createProduct($shop);
+    $department = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+    $collection = StoreCollection::make()->action($shop, ['code' => 'DEPCOLL', 'name' => 'Department collection count']);
+    $department->collections()->syncWithoutDetaching([$collection->id]);
+
+    \App\Actions\Catalogue\ProductCategory\Hydrators\ProductCategoryHydrateCollections::run($department);
+
+    $collectionsOfDepartment = fn (string $productsStatus) => DB::table('model_has_collections')
+        ->join('collections', 'collections.id', '=', 'model_has_collections.collection_id')
+        ->where('model_has_collections.model_type', 'ProductCategory')
+        ->where('model_has_collections.model_id', $department->id)
+        ->whereNull('collections.deleted_at')
+        ->where('collections.products_status', $productsStatus)
+        ->count();
+
+    $stats = $department->stats()->first();
+
+    expect($stats->number_collections_products_status_normal)->toBe($collectionsOfDepartment('normal'))
+        ->and($stats->number_collections_products_status_normal)->toBeGreaterThanOrEqual(1)
+        ->and($stats->number_collections_products_status_discontinuing)->toBe($collectionsOfDepartment('discontinuing'));
+});

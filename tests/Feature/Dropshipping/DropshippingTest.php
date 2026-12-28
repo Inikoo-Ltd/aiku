@@ -1113,6 +1113,24 @@ test('shop platform portfolio stats count the products of every state, each stat
         ->and($stats['number_products_state_active'])->toBeGreaterThanOrEqual(2)
         ->and($stats['number_products_state_discontinuing'])->toBeGreaterThanOrEqual(1)
         ->and($stats['number_products_state_discontinued'])->toBeGreaterThanOrEqual(1);
+
+    \App\Actions\Dropshipping\Platform\Hydrators\PlatformHydratePortfolios::run($platform);
+
+    $liveProductsOfPlatform = fn () => DB::table('portfolios')
+        ->leftJoin('products', 'portfolios.item_id', '=', 'products.id')
+        ->where('portfolios.item_type', 'Product')
+        ->where('portfolios.platform_id', $platform->id)
+        ->where('portfolios.status', true)
+        ->distinct();
+    $expectedOfPlatform = ['number_products' => $liveProductsOfPlatform()->count('portfolios.item_id')];
+    foreach (ProductStateEnum::cases() as $state) {
+        $expectedOfPlatform['number_products_state_'.$state->snake()] = $liveProductsOfPlatform()->where('products.state', $state->value)->count('portfolios.item_id');
+    }
+
+    expect($platform->stats()->firstOrFail()->only(array_keys($expectedOfPlatform)))->toBe($expectedOfPlatform)
+        ->and($expectedOfPlatform['number_products_state_active'])->toBeGreaterThanOrEqual(2)
+        ->and($expectedOfPlatform['number_products_state_discontinuing'])->toBeGreaterThanOrEqual(1)
+        ->and($expectedOfPlatform['number_products_state_discontinued'])->toBeGreaterThanOrEqual(1);
 });
 
 test('bulk price rule prices each product from its own rrp', function () {
@@ -2636,4 +2654,112 @@ test('customer services keep several flyers on a customer, pick one per order an
         ->and($files->first()['media_id'])->toBe($standard->media_id)
         ->and($files->first()['is_default'])->toBeTrue()
         ->and($printedFlyers())->toBe([$christmas->media_id]);
+});
+
+test('platform order counts only count the orders of that platform', function () {
+    $shopify  = $this->group->platforms()->where('type', PlatformTypeEnum::SHOPIFY)->firstOrFail();
+    $tiktok   = $this->group->platforms()->where('type', PlatformTypeEnum::TIKTOK)->firstOrFail();
+    $customer = createOwnCustomer($this->shop, 'platform-order-stats');
+
+    $newOrder = function (?Platform $platform, string $state, bool $deleted = false) use ($customer) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        DB::table('orders')->where('id', $order->id)->update(['platform_id' => $platform?->id, 'state' => $state, 'deleted_at' => $deleted ? now() : null]);
+    };
+
+    $newOrder($shopify, 'dispatched');
+    $newOrder($shopify, 'dispatched');
+    $newOrder($shopify, 'cancelled');
+    $newOrder($shopify, 'cancelled', deleted: true);
+    $newOrder($tiktok, 'dispatched');
+    $newOrder(null, 'dispatched');
+
+    \App\Actions\Dropshipping\Platform\Hydrators\PlatformHydrateOrders::run($shopify->id);
+    \App\Actions\Dropshipping\Platform\Hydrators\PlatformHydrateOrders::run($tiktok->id);
+
+    $ordersOf = fn (Platform $platform) => DB::table('orders')->where('platform_id', $platform->id);
+    $expected = fn (Platform $platform) => [
+        'number_orders'                         => $ordersOf($platform)->count(),
+        'number_orders_state_dispatched'        => $ordersOf($platform)->whereNull('deleted_at')->where('state', 'dispatched')->count(),
+        'number_orders_state_cancelled'         => $ordersOf($platform)->whereNull('deleted_at')->where('state', 'cancelled')->count(),
+        'number_orders_handing_type_shipping'   => $ordersOf($platform)->whereNull('deleted_at')->where('handing_type', 'shipping')->count(),
+        'number_orders_handing_type_collection' => $ordersOf($platform)->whereNull('deleted_at')->where('handing_type', 'collection')->count(),
+    ];
+
+    $shopifyStats = $shopify->stats()->firstOrFail();
+    $tiktokStats  = $tiktok->stats()->firstOrFail();
+
+    $ordersInEveryState = fn (PlatformStats $stats) => collect(\App\Enums\Ordering\Order\OrderStateEnum::cases())
+        ->sum(fn ($state) => $stats->{'number_orders_state_'.$state->snake()});
+
+    expect($shopifyStats->only(array_keys($expected($shopify))))->toBe($expected($shopify))
+        ->and($tiktokStats->only(array_keys($expected($tiktok))))->toBe($expected($tiktok))
+        ->and($ordersInEveryState($shopifyStats))->toBe($ordersOf($shopify)->whereNull('deleted_at')->count())
+        ->and($ordersInEveryState($shopifyStats))->toBeLessThan($shopifyStats->number_orders)
+        ->and($ordersInEveryState($tiktokStats))->toBe($ordersOf($tiktok)->whereNull('deleted_at')->count())
+        ->and(DB::table('orders')->whereNull('platform_id')->count())->toBeGreaterThanOrEqual(1);
+});
+
+test('platform and shop platform customer counts count the customers of every state, each state on its own', function () {
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::WOOCOMMERCE)->firstOrFail();
+
+    foreach (['registered', 'active', 'active', 'lost'] as $index => $state) {
+        $customer = createOwnCustomer($this->shop, 'platform-customer-states-'.$index);
+        StoreCustomerSalesChannel::make()->action($customer, $platform, ['reference' => 'platform_customer_states_'.$index]);
+        DB::table('customers')->where('id', $customer->id)->update(['state' => $state]);
+    }
+
+    \App\Actions\Dropshipping\Platform\Hydrators\PlatformHydrateCustomers::run($platform);
+    \App\Actions\Catalogue\ShopPlatformStats\ShopPlatformStatsHydrateCustomers::run($this->shop, $platform);
+
+    $expected = function (?Shop $shop) use ($platform) {
+        $customers = fn () => DB::table('customer_sales_channels')
+            ->join('customers', 'customer_sales_channels.customer_id', '=', 'customers.id')
+            ->where('customer_sales_channels.platform_id', $platform->id)
+            ->when($shop, fn ($query) => $query->where('customer_sales_channels.shop_id', $shop->id))
+            ->distinct();
+
+        $counts = ['number_customers' => $customers()->count('customers.id')];
+        foreach (\App\Enums\CRM\Customer\CustomerStateEnum::cases() as $state) {
+            $counts['number_customers_state_'.$state->value] = $customers()->where('customers.state', $state->value)->count('customers.id');
+        }
+
+        return $counts;
+    };
+
+    $platformStats     = $platform->stats()->firstOrFail()->only(array_keys($expected(null)));
+    $shopPlatformStats = $this->shop->platformStats()->where('platform_id', $platform->id)->firstOrFail()->only(array_keys($expected($this->shop)));
+
+    expect($platformStats)->toBe($expected(null))
+        ->and($shopPlatformStats)->toBe($expected($this->shop))
+        ->and($shopPlatformStats['number_customers_state_registered'])->toBeGreaterThanOrEqual(1)
+        ->and($shopPlatformStats['number_customers_state_active'])->toBeGreaterThanOrEqual(2)
+        ->and($shopPlatformStats['number_customers_state_lost'])->toBeGreaterThanOrEqual(1);
+});
+
+test('a sales channel keeps its last submitted and dispatched dates while a newer order waits', function () {
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+    $customer = createOwnCustomer($this->shop, 'channel-last-order-dates');
+    $channel  = StoreCustomerSalesChannel::make()->action($customer, $platform, ['reference' => 'channel_last_order_dates']);
+
+    foreach ([['2026-01-10 10:00:00', '2026-01-11 10:00:00'], [null, null]] as [$submittedAt, $dispatchedAt]) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        DB::table('orders')->where('id', $order->id)->update(['customer_sales_channel_id' => $channel->id, 'submitted_at' => $submittedAt, 'dispatched_at' => $dispatchedAt]);
+    }
+
+    \App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydrateOrders::run($channel);
+
+    $channel = DB::table('customer_sales_channels')->where('id', $channel->id)->first();
+
+    expect($channel->last_order_submitted_at)->toStartWith('2026-01-10')
+        ->and($channel->last_order_dispatched_at)->toStartWith('2026-01-11');
 });

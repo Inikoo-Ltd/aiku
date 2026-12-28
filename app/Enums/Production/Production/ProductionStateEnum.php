@@ -22,10 +22,10 @@ enum ProductionStateEnum: string
     public static function label(string $value): string
     {
         return match ($value) {
-            self::IN_PROCESS    => 'In Process',
-            self::OPEN          => 'Open',
-            self::CLOSING_DOWN  => 'Closing Down',
-            self::CLOSED        => 'Closed',
+            self::IN_PROCESS->value    => 'In Process',
+            self::OPEN->value          => 'Open',
+            self::CLOSING_DOWN->value  => 'Closing Down',
+            self::CLOSED->value        => 'Closed',
             default             => $value,
         };
     }
@@ -43,7 +43,7 @@ enum ProductionStateEnum: string
                 'icon'    => 'fal fa-seedling',
                 'class'   => 'text-green-500 animate-pulse',  // Color for normal icon (Aiku)
             ],
-            self::CLOSING_DOWN  => [
+            self::CLOSING_DOWN->value  => [
                 'tooltip' => self::label($value),
                 'icon'    => 'fal fa-do-not-enter',
                 'class'   => 'text-gray-300',  // Color for normal icon (Aiku)

@@ -47,8 +47,8 @@ class TradeUnitsHydrateCustomerExclusiveProducts implements ShouldBeUnique
         }
 
 
-        $stats['number_customer_exclusive_current_products'] = Arr::get($stats, 'number_products_state_active', 0) +
-            Arr::get($stats, 'number_products_state_discontinuing', 0);
+        $stats['number_customer_exclusive_current_products'] = Arr::get($stats, 'number_customer_exclusive_products_state_active', 0) +
+            Arr::get($stats, 'number_customer_exclusive_products_state_discontinuing', 0);
 
 
         $tradeUnit->stats()->update($stats);

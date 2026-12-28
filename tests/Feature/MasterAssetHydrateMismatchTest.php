@@ -715,3 +715,24 @@ test('a master change still cascades to its products when the save also rehydrat
     expect($this->masterAsset->refresh()->is_single_trade_unit)->toBeTrue()
         ->and($product->refresh()->is_golden_product)->toBeTrue();
 });
+
+test('a master product counts its products in closed shops, not in open ones', function () {
+    $product = mismatchTestProduct($this->shop, $this->masterAsset, $this->tradeUnitId, 3, 10);
+    DB::table('assets')->where('id', $product->asset_id)->update(['master_asset_id' => $this->masterAsset->id]);
+
+    $assetsFromClosedShops = function (): int {
+        \App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateAssets::run($this->masterAsset->id);
+
+        return $this->masterAsset->stats()->first()->number_assets_from_closed_shops;
+    };
+
+    $shopState  = DB::table('shops')->where('id', $this->shop->id)->value('state');
+    $whenOpen   = $assetsFromClosedShops();
+    DB::table('shops')->where('id', $this->shop->id)->update(['state' => \App\Enums\Catalogue\Shop\ShopStateEnum::CLOSED->value]);
+    $whenClosed = $assetsFromClosedShops();
+    DB::table('shops')->where('id', $this->shop->id)->update(['state' => $shopState]);
+
+    expect($shopState)->not->toBe(\App\Enums\Catalogue\Shop\ShopStateEnum::CLOSED->value)
+        ->and($whenOpen)->toBe(0)
+        ->and($whenClosed)->toBe(1);
+});
