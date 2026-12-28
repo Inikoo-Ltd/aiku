@@ -211,7 +211,7 @@ beforeEach(function () {
     $this->customer  = createCustomer($this->shop);
     $this->product   = createProduct($this->shop)[1];
     $this->order     = createOrder($this->customer, $this->product);
-    $this->warehouse = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse = createWarehouse();
 
     config(['services.fcm.credentials' => null, 'services.fcm.project_id' => null]);
     SendPalletReturnNotification::shouldRun()->andReturn();

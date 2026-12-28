@@ -275,12 +275,6 @@ describe('partner shopping list', function () {
     });
 
     beforeEach(function () {
-        /* After-commit work runs when the code's own transaction commits, as DatabaseTransactions does. */
-        $transactionsManager = new \Illuminate\Foundation\Testing\DatabaseTransactionsManager([null]);
-        app()->instance('db.transactions', $transactionsManager);
-        DB::connection()->setTransactionManager($transactionsManager);
-        DB::beginTransaction();
-
         $seller = $this->orgPartner->partner;
 
         $sellerShop = $seller->shops()->first();
@@ -293,6 +287,12 @@ describe('partner shopping list', function () {
 
         $sellerOrgStock = $this->sellerProduct->orgStocks()->first();
         $this->buyerOrgStock = createOrgStocks($this->orgPartner->organisation, [$sellerOrgStock->stock])[0];
+
+        /* After-commit work runs when the code's own transaction commits, as DatabaseTransactions does. */
+        $transactionsManager = new \Illuminate\Foundation\Testing\DatabaseTransactionsManager([null]);
+        app()->instance('db.transactions', $transactionsManager);
+        DB::connection()->setTransactionManager($transactionsManager);
+        DB::beginTransaction();
     });
 
     test('the shopping list and a partner purchase order take a spreadsheet of our SKO codes and SKOs', function () {

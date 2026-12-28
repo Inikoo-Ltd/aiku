@@ -146,6 +146,7 @@ beforeEach(function () {
     $this->warehouse = createWarehouse();
 
     $this->strayEbayRequests = [];
+    Http::preventStrayRequests();
 
     Config::set(
         'inertia.pages.paths',

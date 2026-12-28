@@ -49,7 +49,7 @@ beforeEach(function () {
     $this->group            = $this->organisation->group;
     $this->customer         = createCustomer($this->shop);
     $this->order            = createOrder($this->customer, createProduct($this->shop)[1]);
-    $this->warehouse        = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse        = createWarehouse();
     $this->originalSettings = $this->organisation->settings;
     $this->originalTimezone = $this->organisation->timezone_id;
 

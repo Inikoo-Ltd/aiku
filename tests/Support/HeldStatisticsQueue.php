@@ -11,7 +11,7 @@ use Lorisleiva\Actions\Decorators\JobDecorator;
  */
 class HeldStatisticsQueue extends SyncQueue
 {
-    private const string STATISTICS_HYDRATORS = '#\\\\(Group|Organisation|Shop|Customer)\\\\Hydrators\\\\#';
+    private const string STATISTICS_HYDRATORS = '#\\\\(Group|Organisation|Shop|Customer|PostRoom)\\\\Hydrators\\\\#';
 
     private array $held = [];
 

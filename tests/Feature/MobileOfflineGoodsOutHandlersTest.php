@@ -21,7 +21,6 @@ use App\Actions\Dispatching\Picking\SetAsWaitingWarehouse;
 use App\Actions\Dispatching\Picking\StorePicking;
 use App\Actions\Dispatching\Picking\UndoSetAsWaitingWarehouse;
 use App\Actions\Dispatching\PickingSession\StorePickingSession;
-use App\Actions\Inventory\Warehouse\StoreWarehouse;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\Picking\PickingTypeEnum;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
@@ -53,7 +52,10 @@ beforeEach(function () {
     $this->group            = $this->organisation->group;
     $this->customer         = createCustomer($this->shop);
     $this->order            = createOrder($this->customer, createProduct($this->shop)[1]);
-    $this->warehouse        = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse        = createWarehouse();
+
+    rollBackDatabaseAfter($this);
+
     $this->originalSettings = $this->organisation->settings;
     setGoodsOutPickingSettings($this->organisation, ['allow_waiting' => true, 'allow_picker_set_not_picked' => true, 'allow_picker_choose_location' => true]);
 });

@@ -91,7 +91,10 @@ beforeEach(function () {
     $this->group            = $this->organisation->group;
     $this->customer         = createCustomer($this->shop);
     $this->order            = createOrder($this->customer, createProduct($this->shop)[1]);
-    $this->warehouse        = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse        = createWarehouse();
+
+    rollBackDatabaseAfter($this);
+
     $this->originalSettings = $this->organisation->settings;
 });
 
