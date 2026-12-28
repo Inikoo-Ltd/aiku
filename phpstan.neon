@@ -6,6 +6,7 @@ parameters:
     level: 1
     paths:
         - app
+        - routes
     parallel:
         maximumNumberOfProcesses: 8
     reportUnmatchedIgnoredErrors: false
