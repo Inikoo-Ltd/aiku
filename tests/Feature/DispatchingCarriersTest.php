@@ -1337,6 +1337,7 @@ test('web add shipment refuses a shipper id beyond the shippers id range (INI-29
 });
 
 test('ctt-es tracking asks each parcel and marks the shipment delivered only when every parcel is "Entregado"', function () {
+    $this->freezeSecond();
     Config::set('app.sandbox.shipper_ctt_token', [
         'client_id'          => 'cid',
         'client_secret'      => 'secret',
