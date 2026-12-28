@@ -9,6 +9,7 @@ import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
 import { Image as ImgTS } from '@/types/Image'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { searchRoute, searchTooLong } from '@/Iris/Composables/useSearchRoute'
+import SearchTooLongWarning from '@/Iris/Components/SearchTooLongWarning.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import GoldenProductBadge from '@/Components/CMS/Webpage/Products/GoldenProductBadge.vue'
 
@@ -305,8 +306,9 @@ const getProductPrice = (product: { price?: number | string | null; unit?: strin
                     />
                 </LinkIris>
             </div>
-            <div v-else class="flex-1 flex items-center justify-center text-gray-400 text-sm text-center px-8 py-16">
-                {{ searchTooLong(query) || ctrans('No products found') }}
+            <SearchTooLongWarning v-else-if="searchTooLong(query)" :query="query" class="m-4" />
+            <div v-else class="flex-1 flex items-center justify-center text-gray-400 text-sm py-16">
+                {{ ctrans('No products found') }}
             </div>
         </template>
     </div>
