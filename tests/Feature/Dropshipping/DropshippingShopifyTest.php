@@ -4081,6 +4081,77 @@ test('shopify fetch_stock leaves out a portfolio taken off the channel, so its 0
         ->and($payload['cus1851-sku'])->toBeGreaterThan(0);
 });
 
+test('shopify fetch_stock sends the stock of normal and exclusive products and 0 for the ones that can not be sold', function () {
+    $channel = shopifyProductChannel($this, 'fetch-stock-columns')->customerSalesChannel;
+    $states  = [
+        'normal'                  => ['available_quantity' => 11, 'is_for_sale' => true, 'state' => 'active', 'exclusive_for_customer_id' => null],
+        'exclusive'               => ['available_quantity' => 12, 'is_for_sale' => false, 'state' => 'active', 'exclusive_for_customer_id' => $channel->customer_id],
+        'exclusive-discontinuing' => ['available_quantity' => 13, 'is_for_sale' => false, 'state' => 'discontinuing', 'exclusive_for_customer_id' => $channel->customer_id],
+        'exclusive-discontinued'  => ['available_quantity' => 14, 'is_for_sale' => false, 'state' => 'discontinued', 'exclusive_for_customer_id' => $channel->customer_id],
+        'not-for-sale'            => ['available_quantity' => 15, 'is_for_sale' => false, 'state' => 'active', 'exclusive_for_customer_id' => null],
+        'discontinued'            => ['available_quantity' => 16, 'is_for_sale' => false, 'state' => 'discontinued', 'exclusive_for_customer_id' => null],
+        'no-stock-known'          => ['available_quantity' => null, 'is_for_sale' => true, 'state' => 'active', 'exclusive_for_customer_id' => null],
+    ];
+
+    $fullRowPayload = [];
+    foreach ($states as $sku => $attributes) {
+        $product   = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->product->family, array_merge(\App\Models\Catalogue\Product::factory()->definition(), ['trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 50]));
+        $portfolio = StorePortfolio::make()->action($channel, $product, []);
+        $portfolio->updateQuietly(['sku' => 'columns-'.$sku, 'platform_sku' => 'platform-columns-'.$sku]);
+        \Illuminate\Support\Facades\DB::table('products')->where('id', $product->id)->update($attributes);
+        $quantity = \App\Actions\Dropshipping\WooCommerce\Product\UpdateWooCustomerSalesChannelPortfolio::quantityToSend($product->fresh(), $channel->refresh());
+
+        $fullRowPayload['columns-'.$sku]          = $quantity;
+        $fullRowPayload['platform-columns-'.$sku] = $quantity;
+    }
+    Cache::forget('shopify:fetch_stock:channel:'.$channel->id);
+
+    \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes();
+    try {
+        $payload = \App\Actions\Dropshipping\Shopify\Fulfilment\Callback\CallbackFetchStock::make()->handle($channel->user);
+    } finally {
+        \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(false);
+    }
+
+    ksort($payload);
+    ksort($fullRowPayload);
+
+    expect($payload)->toBe($fullRowPayload)
+        ->and($payload['columns-normal'])->toBe(11)
+        ->and($payload['columns-exclusive'])->toBe(12)
+        ->and($payload['columns-exclusive-discontinuing'])->toBe(13)
+        ->and($payload['columns-exclusive-discontinued'])->toBe(0)
+        ->and($payload['columns-not-for-sale'])->toBe(0)
+        ->and($payload['columns-discontinued'])->toBe(0)
+        ->and($payload['columns-no-stock-known'])->toBe(0);
+});
+
+test('my products shows the thumbnail and the gallery picture of each product, and none for a product without them', function (array $webImages) {
+    $channel   = shopifyProductChannel($this, 'my-products-images')->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $this->product->updateQuietly(['web_images' => $webImages]);
+    $stored = json_decode(\Illuminate\Support\Facades\DB::table('products')->where('id', $this->product->id)->value('web_images'), true);
+
+    \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes();
+    try {
+        $row = myProductsRowOf($portfolio->refresh());
+    } finally {
+        \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(false);
+        $this->product->updateQuietly(['web_images' => []]);
+    }
+
+    expect($row['image'])->toBe(Arr::get($stored, 'main.thumbnail'))
+        ->and($row['full_size_image'])->toBe(Arr::get($stored, 'main.gallery'))
+        ->and($row['image'])->toBe($webImages['main']['thumbnail'] ?? null)
+        ->and($row['full_size_image'])->toBe($webImages['main']['gallery'] ?? null);
+})->with([
+    'both'         => [['main' => ['original' => ['original' => 'o.jpg'], 'thumbnail' => ['avif' => 't.avif', 'original' => 't.jpg'], 'gallery' => ['avif' => 'g.avif', 'original' => 'g.jpg']], 'all' => [['gallery' => ['original' => 'a.jpg']]]]],
+    'no gallery'   => [['main' => ['thumbnail' => ['original' => 't.jpg']]]],
+    'no thumbnail' => [['main' => ['gallery' => ['original' => 'g.jpg']]]],
+    'no main'      => [['all' => [['gallery' => ['original' => 'a.jpg']]]]],
+    'no images'    => [[]],
+]);
+
 test('shopify fetch_stock gives a sku shared by live portfolios the stock of the product whose code is the sku, else the lowest stock', function () {
     $stock = \App\Actions\Dropshipping\Shopify\Fulfilment\Callback\CallbackFetchStock::stockPerSku([
         'backf-01' => [

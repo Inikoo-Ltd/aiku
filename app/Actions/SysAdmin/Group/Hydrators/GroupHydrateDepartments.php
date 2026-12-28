@@ -31,7 +31,7 @@ class GroupHydrateDepartments implements ShouldBeUnique
     public function handle(Group $group): void
     {
         $stats = [
-            'number_departments' => $group->departments()->count(),
+            'number_departments' => $group->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->count(),
         ];
 
         $stats = array_merge(

@@ -32,6 +32,7 @@ use App\Models\Dropshipping\ShopifyUser;
 use App\Models\Dropshipping\WooCommerceUser;
 use App\Services\QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -87,7 +88,7 @@ class IndexRetinaPortfolios extends RetinaAction
             'products.code as product_code',
             'products.name as product_name',
             'products.description as product_description',
-            'products.web_images',
+            DB::raw("jsonb_build_object('main', jsonb_build_object('thumbnail', products.web_images->'main'->'thumbnail', 'gallery', products.web_images->'main'->'gallery')) as web_images"),
             'products.state as product_state',
             'products.available_quantity',
             'products.current_historic_asset_id',

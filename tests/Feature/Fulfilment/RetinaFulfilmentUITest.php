@@ -1504,6 +1504,37 @@ test('one send items button picks the dispatch the customer can use', function (
         ]);
 });
 
+test('a fulfilment customer downloads the PDF list of the stored items, and the single stored item label still prints', function () {
+    actingAs($this->webUser, 'retina');
+
+    $fulfilmentCustomer = $this->customer->fulfilmentCustomer;
+    $storedItem         = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'pdf-list-item'])->refresh();
+    $this->pallet->storedItems()->syncWithoutDetaching([$storedItem->id => ['quantity' => 7]]);
+
+    $listData = null;
+    \Illuminate\Support\Facades\View::composer('pickings.templates.pdf.stored-items', function ($view) use (&$listData) {
+        $listData = $view->getData();
+    });
+
+    $response = $this->get(route('retina.fulfilment.itemised_storage.stored-items.pdf.export', ['fulfilmentCustomer' => $fulfilmentCustomer->id, 'type' => 'pdf']));
+
+    $response->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    expect($response->getContent())->toStartWith('%PDF')
+        ->and($listData['stored_items']->pluck('id')->sort()->values()->all())
+        ->toBe(StoredItem::where('fulfilment_customer_id', $fulfilmentCustomer->id)->orderBy('id')->pluck('id')->all())
+        ->and(preg_replace('/\s+/', ' ', view('pickings.templates.pdf.stored-items', $listData)->render()))
+        ->toStartWith('<!DOCTYPE html>')
+        ->toContain('pdf-list-item')
+        ->toContain($this->pallet->reference.' | 7.00 Qty')
+        ->toContain($storedItem->state->labelGenerated());
+
+    $label = \App\Actions\Fulfilment\StoredItem\PdfStoredItem::make()->handle($storedItem);
+
+    expect($label->getStatusCode())->toBe(200)
+        ->and($label->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($label->getContent())->toStartWith('%PDF');
+});
+
 test('the storage dashboard is not found for a customer without a fulfilment customer', function () {
     $customer = StoreCustomer::make()->action($this->fulfilment->shop, Customer::factory()->definition());
     $webUser  = StoreWebUser::make()->action($customer, [

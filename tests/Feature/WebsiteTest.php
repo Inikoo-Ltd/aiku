@@ -5902,6 +5902,59 @@ test('bot detection answers a boolean when its cached answer is missing or unusa
         ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue();
 });
 
+test('the hits of the last 24 hours are decided by the moment of the view, also when its date is a day behind', function () {
+    $website   = createWebsite($this->shop);
+    $website->webStats()->firstOrCreate();
+    $visitorId = DB::table('website_visitors')->insertGetId([
+        'group_id'        => $this->shop->group_id,
+        'organisation_id' => $this->shop->organisation_id,
+        'shop_id'         => $this->shop->id,
+        'website_id'      => $website->id,
+        'session_id'      => 'sess-'.Str::random(10),
+        'visitor_hash'    => Str::random(16),
+        'device_type'     => 'desktop',
+        'os'              => 'linux',
+        'browser'         => 'firefox',
+        'user_agent'      => 'test-agent',
+        'ip_hash'         => Str::random(16),
+        'first_seen_at'   => now(),
+        'last_seen_at'    => now(),
+        'created_at'      => now(),
+        'updated_at'      => now(),
+    ]);
+
+    $this->travelTo(now()->addYears(5)->setTime(0, 0));
+
+    $viewedAt = fn ($createdAt, ?string $viewDate = null) => DB::table('website_page_views')->insert([
+        'group_id'           => $this->shop->group_id,
+        'organisation_id'    => $this->shop->organisation_id,
+        'shop_id'            => $this->shop->id,
+        'website_id'         => $website->id,
+        'website_visitor_id' => $visitorId,
+        'page_url'           => 'https://test/',
+        'page_path'          => '/',
+        'view_date'          => $viewDate ?? $createdAt->toDateString(),
+        'duration_seconds'   => 1,
+        'created_at'         => $createdAt,
+        'updated_at'         => $createdAt,
+    ]);
+
+    $viewedAt(now());
+    $viewedAt(now()->subHours(3));
+    $viewedAt(now()->subDay());
+    $viewedAt(now()->subDay(), now()->subDays(2)->toDateString());
+    $viewedAt(now()->subDay()->subSecond());
+    $viewedAt(now()->subDays(2));
+    $viewedAt(now()->subDays(30));
+
+    $expected = DB::table('website_page_views')->where('website_id', $website->id)->where('created_at', '>=', now()->subDay())->count();
+
+    WebsiteHydrateNumberHitsLast24Hours::run($website->id);
+
+    expect($expected)->toBe(4)
+        ->and($website->webStats()->first()->number_hits_last_24_hours)->toBe($expected);
+});
+
 test('webpage snapshot state counts leave out the snapshots of other models with the same id', function () {
     $website = createWebsite($this->shop);
     $webpage = $website->webpages()->has('snapshots')->firstOrFail();

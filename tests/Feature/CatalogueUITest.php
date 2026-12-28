@@ -4211,6 +4211,40 @@ test('invoices clear the dashboard caches at most once a minute, and a dashboard
     \App\Actions\Helpers\Dashboard\FlushDashboardCache::assertPushed(6);
 });
 
+test('the family comparison shows the average weight of the products on sale in the family', function () {
+    $website = createWebsite($this->shop);
+    $family  = $this->family->refresh();
+    $webpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    $webpage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    $family->updateQuietly(['state' => \App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum::ACTIVE, 'show_in_website' => true]);
+
+    $productWebpage = $this->product->refresh()->webpage ?? StoreProductWebpage::make()->action($this->product);
+    $productWebpage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    $this->product->updateQuietly(['state' => ProductStateEnum::ACTIVE, 'marketing_weight' => 125]);
+
+    $comparedWeight = function () use ($website, $family) {
+        $rows = $this->getJson(route('grp.json.website.category.comparison_detail', [
+            'website'          => $website->getRouteKey(),
+            'productCategory'  => $family->getRouteKey(),
+            'product_category' => [$family->id],
+        ]))->assertOk()->json('data');
+
+        return data_get(collect($rows)->firstWhere('id', $family->id), 'category_comparison.items.dimensions.value.average_weight');
+    };
+
+    $expectedWeight = Product::where('family_id', $family->id)
+        ->whereNotIn('state', [ProductStateEnum::DISCONTINUED, ProductStateEnum::IN_PROCESS])
+        ->whereHas('webpage', fn ($query) => $query->where('state', WebpageStateEnum::LIVE))
+        ->pluck('marketing_weight')->filter(fn ($weight) => $weight !== null)->avg();
+
+    expect($expectedWeight)->toBeGreaterThan(0)
+        ->and((float) $comparedWeight())->toBe(round((float) $expectedWeight, 2));
+
+    Product::where('family_id', $family->id)->toBase()->update(['marketing_weight' => null]);
+
+    expect((float) $comparedWeight())->toBe(0.0);
+});
+
 test('the customers who favourited a product are found by name', function () {
     foreach (['Wandering Harbour', 'Quiet Meadow'] as $name) {
         $customer = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());

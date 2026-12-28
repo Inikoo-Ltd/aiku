@@ -68,12 +68,12 @@ class TrafficSourceHydrateCustomers implements ShouldBeUnique
             ->sum('p.share');
 
         $revenue = DB::table('invoices')
-            ->join('model_has_traffic_sources as p', function ($join) use ($window) {
+            ->join('model_has_traffic_sources as p', function ($join) {
                 $join->on('p.model_id', '=', 'invoices.customer_id')
                     ->where('p.model_type', '=', 'Customer');
-
-                $this->constrainToAttributionWindow($join, $window);
             })
+            ->leftJoin('orders as o', 'o.id', '=', 'invoices.order_id')
+            ->tap(fn ($query) => $this->constrainToTouchWindow($query, self::ATTRIBUTABLE_DATE_WITH_ORDER_JOINED, $window))
             ->where('p.traffic_source_id', $trafficSource->id)
             ->where('invoices.in_process', false)
             ->select(

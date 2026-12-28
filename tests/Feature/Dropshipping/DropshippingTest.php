@@ -1094,6 +1094,12 @@ test('shop platform portfolio stats count the products of every state, each stat
         StorePortfolio::make()->action($channel, $newProduct($state), []);
     }
 
+    $otherCustomer = createOwnCustomer($this->shop, 'shop-platform-portfolio-stats-other');
+    $otherChannel  = StoreCustomerSalesChannel::make()->action($otherCustomer, $platform, ['reference' => 'shop_platform_portfolio_stats_other']);
+    foreach ($channel->portfolios()->get() as $portfolio) {
+        StorePortfolio::make()->action($otherChannel, $portfolio->item, []);
+    }
+
     \App\Actions\Catalogue\ShopPlatformStats\ShopPlatformStatsHydratePortfolios::run($this->shop, $platform);
 
     $portfoliosOfShopPlatform = fn () => \Illuminate\Support\Facades\DB::table('portfolios')
@@ -1109,7 +1115,10 @@ test('shop platform portfolio stats count the products of every state, each stat
 
     $stats = $this->shop->platformStats()->where('platform_id', $platform->id)->firstOrFail()->only(array_keys($expected));
 
+    $portfolioRows = DB::table('portfolios')->where('item_type', 'Product')->where('shop_id', $this->shop->id)->where('platform_id', $platform->id)->count();
+
     expect($stats)->toBe($expected)
+        ->and($portfolioRows)->toBeGreaterThanOrEqual($stats['number_products'] + 4)
         ->and($stats['number_products_state_active'])->toBeGreaterThanOrEqual(2)
         ->and($stats['number_products_state_discontinuing'])->toBeGreaterThanOrEqual(1)
         ->and($stats['number_products_state_discontinued'])->toBeGreaterThanOrEqual(1);

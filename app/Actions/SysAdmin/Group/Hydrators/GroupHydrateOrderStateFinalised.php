@@ -34,17 +34,25 @@ class GroupHydrateOrderStateFinalised implements ShouldBeUnique
         if (!$group) {
             return;
         }
+
+        $finalisedOrders = $group->orders()
+            ->where('state', OrderStateEnum::FINALISED)
+            ->selectRaw('count(*) as total, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
+        $ordersFinalisedToday = $group->orders()
+            ->whereDate('finalised_at', Carbon::today())
+            ->selectRaw('count(*) as total, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
+            'number_orders_state_finalised'              => $finalisedOrders->total,
+            'orders_state_finalised_amount_grp_currency' => $finalisedOrders->grp_amount ?: 0,
 
-
-            'number_orders_state_finalised'              => $group->orders()->where('state', OrderStateEnum::FINALISED)->count(),
-            'orders_state_finalised_amount_grp_currency' => $group->orders()->where('state', OrderStateEnum::FINALISED)->sum('grp_net_amount'),
-
-
-            'number_orders_finalised_today'              => $group->orders()->whereDate('finalised_at', Carbon::today())->count(),
-            'orders_finalised_today_amount_grp_currency' => $group->orders()->whereDate('finalised_at', Carbon::today())->sum('grp_net_amount'),
-
-
+            'number_orders_finalised_today'              => $ordersFinalisedToday->total,
+            'orders_finalised_today_amount_grp_currency' => $ordersFinalisedToday->grp_amount ?: 0,
         ];
 
         $group->orderHandlingStats()->update($stats);

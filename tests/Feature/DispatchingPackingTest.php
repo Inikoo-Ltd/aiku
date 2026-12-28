@@ -952,6 +952,48 @@ test('the picking list shows which set sold only complete an item is a part of (
         ->and($part)->toBe(['code' => $tradeUnit->code, 'name' => $tradeUnit->name, 'quantity' => 9.0]);
 });
 
+test('warehouse staff give an insert the file the customer uploaded later, and customer services cannot', function () {
+    [$deliveryNote] = handlingDeliveryNoteWithPicking($this);
+    $type           = \App\Enums\Catalogue\Leaflet\LeafletTypeEnum::THANK_YOU_CARD;
+    $scope          = [
+        'group_id'        => $deliveryNote->group_id,
+        'organisation_id' => $deliveryNote->organisation_id,
+        'shop_id'         => $deliveryNote->shop_id,
+        'type'            => $type,
+        'name'            => 'Thank you card',
+        'data'            => [],
+    ];
+    $preference = \App\Models\Billables\ModelHasLeaflet::create([
+        ...$scope,
+        'model_type' => 'Customer',
+        'model_id'   => $deliveryNote->customer_id,
+        'leaflet_id' => \App\Actions\Billables\Leaflet\StoreLeaflet::make()->action($deliveryNote->shop, ['name' => 'Thank you card', 'type' => $type->value, 'price' => 1])->id,
+        'media_id'   => createAttachedMedia('Customer', $deliveryNote->customer_id, 'pull-media-'.Str::lower(Str::random(6)))->id,
+        'state'      => \App\Enums\Catalogue\Leaflet\LeafletStateEnum::ACTIVE,
+    ]);
+    $leaflet = \App\Models\Dispatching\DeliveryNoteLeaflet::create([...$scope, 'delivery_note_id' => $deliveryNote->id]);
+    $pull    = fn () => $this->patch(route('grp.models.delivery_note_leaflet.pull_media', $leaflet->id));
+
+    $originalRoles       = $this->user->roles->pluck('name')->toArray();
+    $originalPermissions = $this->user->getDirectPermissions()->pluck('name')->all();
+
+    try {
+        actingAsUserWithOnlyPermissions($this->user, ["orders.{$this->shop->id}.edit"]);
+        $pull()->assertForbidden();
+        expect($leaflet->fresh()->media_id)->toBeNull();
+
+        actingAsUserWithOnlyPermissions($this->user, ["dispatching.{$this->warehouse->id}.edit"]);
+        $pull()->assertRedirect()->assertSessionHasNoErrors();
+        expect($leaflet->fresh()->media_id)->toBe($preference->media_id)
+            ->and($leaflet->fresh()->data['media_pulled_from_preference_by_user'])->toBe($this->user->id);
+    } finally {
+        setPermissionsTeamId($this->user->group_id);
+        $this->user->syncPermissions($originalPermissions);
+        actingAsUserWithRoles($this->user, $originalRoles);
+        \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($this->user);
+    }
+});
+
 test('an insert prints from the browser as an A6 PDF and counts as printed, HELP-3891', function () {
     [$deliveryNote] = handlingDeliveryNoteWithPicking($this);
     $leaflet        = \App\Models\Dispatching\DeliveryNoteLeaflet::create([
@@ -1443,4 +1485,22 @@ test('customer services change the box of an order already in the warehouse, to 
     expect($inserts()['can_change_packaging'])->toBeFalse()
         ->and($order->refresh()->packaging_id)->toBe($fixture['large']->id)
         ->and($boxLines())->toBe([$fixture['large']->org_stock_id]);
+});
+
+test('customer services change the box of an order whose delivery note is waiting, and the note goes back to picking', function () {
+    $fixture      = help5278PackagingFixture();
+    $order        = help5278Order($fixture['shop'], $fixture['small']);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]);
+
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::HANDLING_BLOCKED, 'handling_blocked_at' => now()]);
+    $order->refresh()->update(['state' => OrderStateEnum::HANDLING_BLOCKED]);
+
+    \App\Actions\Ordering\Order\UpdateOrderInserts::make()->action($order->refresh(), ['packaging_id' => $fixture['large']->id, 'leaflet_ids' => []]);
+
+    expect($deliveryNote->deliveryNoteItems()->whereNotNull('data->packaging_id')->pluck('org_stock_id')->all())->toBe([$fixture['large']->org_stock_id])
+        ->and($deliveryNote->refresh()->state)->toBe(DeliveryNoteStateEnum::HANDLING)
+        ->and($deliveryNote->handling_blocked_at)->toBeNull()
+        ->and($deliveryNote->packaging_id)->toBe($fixture['large']->id)
+        ->and($order->refresh()->state)->toBe(OrderStateEnum::HANDLING)
+        ->and($order->packaging_id)->toBe($fixture['large']->id);
 });

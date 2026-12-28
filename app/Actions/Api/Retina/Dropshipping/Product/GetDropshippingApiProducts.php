@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class GetDropshippingApiProducts extends RetinaApiAction
@@ -121,7 +122,7 @@ class GetDropshippingApiProducts extends RetinaApiAction
             'products.gross_weight',
             'products.slug',
             'products.barcode',
-            'products.web_images',
+            DB::raw("jsonb_build_object('main', jsonb_build_object('gallery', products.web_images->'main'->'gallery')) as web_images"),
             'products.description_extra',
             'products.marketing_ingredients',
             'currencies.code as currency_code',

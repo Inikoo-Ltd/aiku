@@ -29,19 +29,27 @@ class OrganisationHydrateOrderStateFinalised implements ShouldBeUnique
         if (!$organisation) {
             return;
         }
+
+        $finalisedOrders = $organisation->orders()
+            ->where('state', OrderStateEnum::FINALISED)
+            ->selectRaw('count(*) as total, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
+        $ordersFinalisedToday = $organisation->orders()
+            ->whereDate('finalised_at', Carbon::today())
+            ->selectRaw('count(*) as total, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
+            'number_orders_state_finalised'              => $finalisedOrders->total,
+            'orders_state_finalised_amount_org_currency' => $finalisedOrders->org_amount ?: 0,
+            'orders_state_finalised_amount_grp_currency' => $finalisedOrders->grp_amount ?: 0,
 
-
-            'number_orders_state_finalised'              => $organisation->orders()->where('state', OrderStateEnum::FINALISED)->count(),
-            'orders_state_finalised_amount_org_currency' => $organisation->orders()->where('state', OrderStateEnum::FINALISED)->sum('org_net_amount'),
-            'orders_state_finalised_amount_grp_currency' => $organisation->orders()->where('state', OrderStateEnum::FINALISED)->sum('grp_net_amount'),
-
-
-            'number_orders_finalised_today'              => $organisation->orders()->whereDate('finalised_at', Carbon::today())->count(),
-            'orders_finalised_today_amount_org_currency' => $organisation->orders()->whereDate('finalised_at', Carbon::today())->sum('org_net_amount'),
-            'orders_finalised_today_amount_grp_currency' => $organisation->orders()->whereDate('finalised_at', Carbon::today())->sum('grp_net_amount'),
-
-
+            'number_orders_finalised_today'              => $ordersFinalisedToday->total,
+            'orders_finalised_today_amount_org_currency' => $ordersFinalisedToday->org_amount ?: 0,
+            'orders_finalised_today_amount_grp_currency' => $ordersFinalisedToday->grp_amount ?: 0,
         ];
 
         $organisation->orderHandlingStats()->update($stats);

@@ -1387,6 +1387,41 @@ test('retina api json data feed gives the unit dimensions in their display unit,
     expect(array_combine(array_column($feed['schema'], 'field_code'), $row)['product_unit_dimensions'])->toBe('10x5x2 (cm)');
 });
 
+test('retina api products, my products and the json data feed give the gallery picture of each product, and null without one', function (array $webImages) {
+    Sanctum::actingAs($this->dropshippingChannel->fresh(), ['retina', 'retina:read', 'retina:write']);
+    $this->product->updateQuietly(['web_images' => $webImages]);
+    $wholeColumnImage = \Illuminate\Support\Arr::get(json_decode(DB::table('products')->where('id', $this->product->id)->value('web_images'), true), 'main.gallery');
+
+    $rowsWithoutMissingAttributes = function (string $routeName, array $parameters): \Illuminate\Support\Collection {
+        \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes();
+        try {
+            return collect(getJson(route($routeName, $parameters))->assertOk()->json('data'));
+        } finally {
+            \Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(false);
+        }
+    };
+
+    $listed    = $rowsWithoutMissingAttributes('retina.api.dropshipping.products.index', ['search' => $this->product->code, 'include' => 'all'])->firstWhere('id', $this->product->id);
+    $portfolio = StorePortfolio::make()->action($this->dropshippingChannel, $this->product, []);
+    $mine      = $rowsWithoutMissingAttributes('retina.api.dropshipping.products.my_product.index', [])->firstWhere('id', $portfolio->id);
+    $feed      = \App\Actions\Retina\Dropshipping\Portfolio\PortfoliosJsonExport::run($this->dropshippingChannel);
+    $feedRow   = array_combine(array_column($feed['schema'], 'field_code'), collect($feed['data'])->first(fn (array $row) => $row[1] === $this->product->code));
+    $this->product->updateQuietly(['web_images' => []]);
+
+    expect($listed)->toHaveKey('image')
+        ->and($mine)->toHaveKey('image')
+        ->and($listed['image'])->toBe($wholeColumnImage)
+        ->and($mine['image'])->toBe($wholeColumnImage)
+        ->and($feedRow['images'])->toBe($wholeColumnImage)
+        ->and($wholeColumnImage)->toBe($webImages['main']['gallery'] ?? null);
+})->with([
+    'gallery'       => [['main' => ['original' => ['original' => 'o.jpg'], 'thumbnail' => ['original' => 't.jpg'], 'gallery' => ['avif' => 'g.avif', 'original' => 'g.jpg']], 'all' => [['gallery' => ['original' => 'a.jpg']]]]],
+    'empty gallery' => [['main' => ['gallery' => []]]],
+    'no gallery'    => [['main' => ['thumbnail' => ['original' => 't.jpg']]]],
+    'no main'       => [['all' => [['gallery' => ['original' => 'a.jpg']]]]],
+    'no images'     => [[]],
+]);
+
 test('batch delete only removes products of the channel in the address', function () {
     $otherPortfolio = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($this->fulfilmentChannel, $this->fulfilmentProduct, []);
     $ownPortfolio   = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($this->dropshippingChannel, $this->product, []);

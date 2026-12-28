@@ -15,7 +15,7 @@ trait WithDeliveryNoteWorkAuthorisation
 {
     public function authorize(ActionRequest $request): bool
     {
-        if ($this->asAction || $request->route()?->getControllerClass() !== static::class) {
+        if (($this->asAction ?? false) || $request->route()?->getControllerClass() !== static::class) {
             return true;
         }
 

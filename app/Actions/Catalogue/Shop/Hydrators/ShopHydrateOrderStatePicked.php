@@ -35,19 +35,28 @@ class ShopHydrateOrderStatePicked implements ShouldBeUnique
             return;
         }
 
+        $pickedOrders = $shop->orders()
+            ->where('state', OrderStateEnum::PICKED)
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
+        $ordersPickedToday = $shop->orders()
+            ->whereDate('picked_at', Carbon::today())
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
-            'number_orders_state_picked'              => $shop->orders()->where('state', OrderStateEnum::PICKED)->count(),
-            'orders_state_picked_amount'              => $shop->orders()->where('state', OrderStateEnum::PICKED)->sum('net_amount'),
-            'orders_state_picked_amount_org_currency' => $shop->orders()->where('state', OrderStateEnum::PICKED)->sum('org_net_amount'),
-            'orders_state_picked_amount_grp_currency' => $shop->orders()->where('state', OrderStateEnum::PICKED)->sum('grp_net_amount'),
+            'number_orders_state_picked'              => $pickedOrders->total,
+            'orders_state_picked_amount'              => $pickedOrders->amount ?: 0,
+            'orders_state_picked_amount_org_currency' => $pickedOrders->org_amount ?: 0,
+            'orders_state_picked_amount_grp_currency' => $pickedOrders->grp_amount ?: 0,
 
-
-            'number_orders_picked_today' => $shop->orders()->whereDate('picked_at', Carbon::Today())->count(),
-
-            'orders_picked_today_amount'              => $shop->orders()->whereDate('picked_at', Carbon::Today())->sum('net_amount'),
-            'orders_picked_today_amount_org_currency' => $shop->orders()->whereDate('picked_at', Carbon::Today())->sum('org_net_amount'),
-            'orders_picked_today_amount_grp_currency' => $shop->orders()->whereDate('picked_at', Carbon::Today())->sum('grp_net_amount'),
-
+            'number_orders_picked_today'              => $ordersPickedToday->total,
+            'orders_picked_today_amount'              => $ordersPickedToday->amount ?: 0,
+            'orders_picked_today_amount_org_currency' => $ordersPickedToday->org_amount ?: 0,
+            'orders_picked_today_amount_grp_currency' => $ordersPickedToday->grp_amount ?: 0,
         ];
 
         $shop->orderHandlingStats()->update($stats);

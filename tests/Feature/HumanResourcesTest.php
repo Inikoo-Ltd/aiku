@@ -7732,3 +7732,21 @@ test('after a QR scan the clocking page refreshes only its clocking panel', func
         ->and($props)->not->toHaveKeys(['tabs', 'breadcrumbs', 'queryBuilderProps', 'timesheets'])
         ->and($queries)->toBeLessThanOrEqual(25);
 });
+
+test('every leave tab shows its own icon', function () {
+    actingAs(createAdminGuest($this->group)->getUser());
+
+    $tabs = collect(get(route('grp.org.hr.leaves.dashboard', $this->organisation->slug))
+        ->assertOk()
+        ->viewData('page')['props']['pageHead']['subNavigation']);
+
+    expect($tabs->mapWithKeys(fn ($tab) => [$tab['label'] => $tab['leftIcon']['icon'][1] ?? null])->all())->toBe([
+        'Dashboard'               => 'fa-chart-network',
+        'Leave Requests'          => 'fa-calendar-minus',
+        'Report'                  => 'fa-file-alt',
+        'Leave Types'             => 'fa-layer-group',
+        'Leave Concurrency Rules' => 'fa-project-diagram',
+        'Leave Approval'          => 'fa-user-shield',
+    ])
+        ->and($tabs->map(fn ($tab) => $tab['leftIcon']['tooltip'])->all())->toBe($tabs->pluck('label')->all());
+});

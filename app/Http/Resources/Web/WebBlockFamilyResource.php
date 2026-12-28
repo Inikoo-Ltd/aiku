@@ -98,20 +98,28 @@ class WebBlockFamilyResource extends JsonResource
      */
     private static function getMarketingImages(ProductCategory $family): array
     {
-        return Product::where(function ($query) use ($family) {
-            $query->where('family_id', $family->id);
-            if ($family->department_id) {
-                $query->orWhere('department_id', $family->department_id);
-            }
-        })
-            ->where('is_for_sale', true)
+        $productsWithGallery = fn () => Product::where('is_for_sale', true)
             ->where('state', '!=', ProductStateEnum::DISCONTINUED->value)
             ->whereNotNull('web_images->main->gallery')
-            ->orderByRaw('family_id = ? desc', [$family->id])
             ->orderByDesc('is_golden_product')
-            ->orderBy('id')
+            ->orderBy('id');
+
+        $webImages = $productsWithGallery()
+            ->where('family_id', $family->id)
             ->limit(5)
-            ->pluck('web_images')
+            ->pluck('web_images');
+
+        if ($family->department_id && $webImages->count() < 5) {
+            $webImages = $webImages->concat(
+                $productsWithGallery()
+                    ->where('department_id', $family->department_id)
+                    ->whereRaw('family_id is distinct from ?', [$family->id])
+                    ->limit(5 - $webImages->count())
+                    ->pluck('web_images')
+            );
+        }
+
+        return $webImages
             ->map(fn (?array $webImages) => Arr::only(Arr::get($webImages, 'main.gallery') ?? [], ['avif', 'avif_2x', 'original', 'original_2x']))
             ->filter()
             ->values()

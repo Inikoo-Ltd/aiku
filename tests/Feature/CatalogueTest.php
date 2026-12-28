@@ -3297,38 +3297,95 @@ test('a closed product page goes to its family only while the family has somethi
     expect($resolve()?->id)->toBe($familyPage->id);
 });
 
-test('a product can lose its family and move to another one', function () {
-    $shop             = createShop()[2];
-    $product          = createProduct($shop)[1]->refresh();
-    $originalFamilyId = $product->family_id;
-    $department       = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+test('the group and organisation category hydrators count in the database what the loaded categories add up to', function () {
+    $shop = Shop::orderBy('id')->first() ?? StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B->value]));
+    $store = fn (Shop|ProductCategory $parent, ProductCategoryTypeEnum $type): ProductCategory => StoreProductCategory::make()->action(
+        $parent,
+        array_merge(ProductCategory::factory()->definition(), ['type' => $type->value])
+    );
 
-    $createFamily = fn (string $code) => StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), [
-        'type' => ProductCategoryTypeEnum::FAMILY->value,
-        'code' => $code,
-    ]));
-    $firstFamily  = $createFamily('LOSEFAM1');
-    $secondFamily = $createFamily('LOSEFAM2');
+    $department = $store($shop, ProductCategoryTypeEnum::DEPARTMENT);
+    $store($department, ProductCategoryTypeEnum::SUB_DEPARTMENT);
+    $store($department, ProductCategoryTypeEnum::FAMILY);
+    $orphan = $store($department, ProductCategoryTypeEnum::FAMILY);
+    DB::table('product_categories')->where('id', $orphan->id)->update(['department_id' => null]);
 
-    \Illuminate\Support\Facades\Queue::fake();
-
-    $setFamily = fn (array $modelData) => \App\Actions\Catalogue\Product\UpdateProductFamily::run($product->refresh(), $modelData)->refresh();
-
-    foreach ([['family_id' => null], []] as $withoutFamily) {
-        expect($setFamily(['family_id' => $firstFamily->id])->family_id)->toBe($firstFamily->id);
-
-        $withNoFamily = $setFamily($withoutFamily);
-        expect($withNoFamily->family_id)->toBeNull()
-            ->and($withNoFamily->department_id)->toBeNull()
-            ->and($withNoFamily->sub_department_id)->toBeNull();
+    foreach ([ProductCategoryTypeEnum::DEPARTMENT, ProductCategoryTypeEnum::SUB_DEPARTMENT, ProductCategoryTypeEnum::FAMILY, ProductCategoryTypeEnum::FAMILY] as $index => $type) {
+        $deleted = $store($type === ProductCategoryTypeEnum::DEPARTMENT ? $shop : $department, $type);
+        DB::table('product_categories')->where('id', $deleted->id)->update(['deleted_at' => now()] + ($index === 3 ? ['department_id' => null] : []));
     }
 
-    $setFamily(['family_id' => $firstFamily->id]);
-    $moved = $setFamily(['family_id' => $secondFamily->id]);
-    expect($moved->family_id)->toBe($secondFamily->id)
-        ->and($moved->department_id)->toBe($department->id);
+    foreach (['Group' => $shop->group, 'Organisation' => $shop->organisation] as $scope => $model) {
+        $expected = [
+            'number_families'               => $model->getFamilies()->count(),
+            'number_families_no_department' => $model->getFamilies()->whereNull('department_id')->count(),
+            'number_sub_departments'        => $model->subDepartments()->count(),
+            'number_departments'            => $model->departments()->count(),
+        ];
+        expect(min($expected))->toBeGreaterThan(0)
+            ->and($model->productCategories()->onlyTrashed()->count())->toBeGreaterThanOrEqual(4);
 
-    $setFamily(['family_id' => $originalFamilyId]);
+        $model->catalogueStats()->update(array_fill_keys(array_keys($expected), 9999));
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        foreach (['Families', 'FamiliesWithNoDepartment', 'SubDepartments', 'Departments'] as $hydrator) {
+            "App\\Actions\\SysAdmin\\$scope\\Hydrators\\{$scope}Hydrate$hydrator"::run($model);
+        }
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        expect($model->catalogueStats()->first()->only(array_keys($expected)))->toBe($expected)
+            ->and($queries->filter(fn (string $query) => str_starts_with($query, 'select * from "product_categories"')))->toBeEmpty();
+    }
+});
+
+test('the time series of a collection adds up the invoice lines of its live products only', function () {
+    $shop       = Shop::orderBy('id')->first() ?? StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B->value]));
+    $newProduct = fn (): Product => StoreProduct::make()->action($shop, array_merge(Product::factory()->definition(), ['trade_units' => [['id' => $this->tradeUnit1->id, 'quantity' => 1]], 'price' => 10]));
+    $collection = StoreCollection::make()->action($shop, ['code' => 'TSCOLL', 'name' => 'Time series collection']);
+    $date       = now()->subYears(6)->startOfYear()->addMonths(5);
+    $invoice    = StoreInvoice::make()->action(createCustomer($shop), Invoice::factory()->definition());
+
+    $sell = function (Product $product, float $amount) use ($invoice, $date): void {
+        $line = StoreInvoiceTransaction::make()->action($invoice, $product->historicAsset, [
+            'date'            => $date,
+            'tax_category_id' => $invoice->tax_category_id,
+            'quantity'        => 1,
+            'gross_amount'    => $amount,
+            'net_amount'      => $amount,
+        ]);
+        DB::table('invoice_transactions')->where('id', $line->id)->update(['in_process' => false, 'is_partner' => false]);
+    };
+
+    [$first, $second, $deleted, $outside] = [$newProduct(), $newProduct(), $newProduct(), $newProduct()];
+    foreach ([$first, $second, $deleted] as $product) {
+        AttachModelToCollection::make()->action($collection, $product);
+    }
+    $sell($first, 10);
+    $sell($second, 5);
+    $sell($deleted, 100);
+    $sell($outside, 1000);
+    DB::table('products')->where('id', $deleted->id)->update(['deleted_at' => now()]);
+
+    $assetIds = $collection->fresh()->products->pluck('asset_id')->unique()->toArray();
+    expect($assetIds)->toEqualCanonicalizing([$first->asset_id, $second->asset_id]);
+    $expected = (float) DB::table('invoice_transactions')->whereIn('asset_id', $assetIds)->whereNull('deleted_at')->sum('net_amount');
+
+    \App\Actions\Catalogue\CollectionTimeSeries\ProcessCollectionTimeSeriesRecords::run(
+        $collection->id,
+        \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::YEARLY,
+        $date->toDateString(),
+        $date->toDateString()
+    );
+
+    $record = DB::table('collection_time_series_records')
+        ->whereIn('collection_time_series_id', $collection->timeSeries()->where('frequency', 'yearly')->pluck('id'))
+        ->sole();
+
+    expect($expected)->toBe(15.0)
+        ->and((float) $record->sales_external)->toBe($expected)
+        ->and($record->invoices)->toBe(1);
 });
 
 test('a trade unit counts its current customer exclusive products', function () {
@@ -3431,4 +3488,38 @@ test('a department counts its collections by the state of their products', funct
     expect($stats->number_collections_products_status_normal)->toBe($collectionsOfDepartment('normal'))
         ->and($stats->number_collections_products_status_normal)->toBeGreaterThanOrEqual(1)
         ->and($stats->number_collections_products_status_discontinuing)->toBe($collectionsOfDepartment('discontinuing'));
+});
+
+test('a product can lose its family and move to another one', function () {
+    $shop             = createShop()[2];
+    $product          = createProduct($shop)[1]->refresh();
+    $originalFamilyId = $product->family_id;
+    $department       = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+
+    $createFamily = fn (string $code) => StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), [
+        'type' => ProductCategoryTypeEnum::FAMILY->value,
+        'code' => $code,
+    ]));
+    $firstFamily  = $createFamily('LOSEFAM1');
+    $secondFamily = $createFamily('LOSEFAM2');
+
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $setFamily = fn (array $modelData) => \App\Actions\Catalogue\Product\UpdateProductFamily::run($product->refresh(), $modelData)->refresh();
+
+    foreach ([['family_id' => null], []] as $withoutFamily) {
+        expect($setFamily(['family_id' => $firstFamily->id])->family_id)->toBe($firstFamily->id);
+
+        $withNoFamily = $setFamily($withoutFamily);
+        expect($withNoFamily->family_id)->toBeNull()
+            ->and($withNoFamily->department_id)->toBeNull()
+            ->and($withNoFamily->sub_department_id)->toBeNull();
+    }
+
+    $setFamily(['family_id' => $firstFamily->id]);
+    $moved = $setFamily(['family_id' => $secondFamily->id]);
+    expect($moved->family_id)->toBe($secondFamily->id)
+        ->and($moved->department_id)->toBe($department->id);
+
+    $setFamily(['family_id' => $originalFamilyId]);
 });
