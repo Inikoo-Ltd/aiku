@@ -11,6 +11,8 @@ namespace App\Models\SysAdmin;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Spatie\Permission\Exceptions\PermissionAlreadyExists;
+use Spatie\Permission\Guard;
 use Spatie\Permission\Models\Permission as SpatiePermission;
 
 /**
@@ -37,4 +39,18 @@ use Spatie\Permission\Models\Permission as SpatiePermission;
  */
 class Permission extends SpatiePermission
 {
+    /**
+     * Looks the name up in the table. The package looks it up in its cache, which every new permission empties,
+     * so it reads all permissions with their roles again for each one that is created.
+     */
+    public static function create(array $attributes = []): static
+    {
+        $attributes['guard_name'] ??= Guard::getDefaultName(static::class);
+
+        if (static::query()->where('name', $attributes['name'])->where('guard_name', $attributes['guard_name'])->exists()) {
+            throw PermissionAlreadyExists::create($attributes['name'], $attributes['guard_name']);
+        }
+
+        return static::query()->create($attributes);
+    }
 }
