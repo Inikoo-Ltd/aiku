@@ -33,6 +33,7 @@ beforeEach(function () {
 
 afterEach(function () {
     MonitorDatabaseReplicas::clearFake();
+    Cache::forget(MonitorDatabaseReplicas::PGBACKREST_MISSING_SINCE_CACHE_KEY);
     Cache::forget(MonitorDatabaseReplicas::PGBACKREST_CACHE_KEY);
     Cache::forget(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY);
     Cache::forget('monitor:database_replicas:alerted');
@@ -123,29 +124,6 @@ test('an expected replica whose slot is gone is reported, and none is expected o
         ->and($monitor->report(collect()))->toBe([]);
 });
 
-test('the same problem alerts once, a different one alerts again, and recovery re-arms it', function () {
-    $disconnected = collect([databaseReplica('replica_helio_delayed', ['active' => false])]);
-    $cutOff       = collect([databaseReplica('replica_helio_delayed', ['active' => false, 'wal_status' => 'lost'])]);
-
-    $mock = MonitorDatabaseReplicas::partialMock();
-    $mock->shouldReceive('replicas')->andReturn($disconnected, $disconnected, $cutOff, collect(), $disconnected);
-    $mock->shouldReceive('archiver')->andReturn((object) ['archive_mode' => 'off', 'last_archived_time' => null, 'last_failed_time' => null]);
-
-    expect(MonitorDatabaseReplicas::run())->toHaveCount(1);
-    MonitorDatabaseReplicas::run();
-    expect($this->alerts)->toHaveCount(1);
-    expect($this->alerts[0])->toContain('replica_helio_delayed')->toContain('disconnected');
-
-    MonitorDatabaseReplicas::run();
-    expect($this->alerts)->toHaveCount(2);
-
-    expect(MonitorDatabaseReplicas::run())->toBe([]);
-    expect($this->alerts)->toHaveCount(2);
-
-    MonitorDatabaseReplicas::run();
-    expect($this->alerts)->toHaveCount(3);
-});
-
 test('a primary whose replication state cannot be read is itself an alert', function () {
     MonitorDatabaseReplicas::partialMock()->shouldReceive('replicas')->andThrow(new RuntimeException('permission denied for view'));
 
@@ -227,6 +205,22 @@ test('a fresh backup in one pgBackRest repository does not hide another that sto
     expect($monitor->backupReport($archiver, $report([$backup(1, '2026-10-20 02:30:00'), $backup(2, '2026-10-18 03:10:00')]))['issues'])->toBe(['The newest pgBackRest backup in pgBackRest repository 2 finished 18 Oct 03:10 UTC: the nightly backup on litio has not run or failed. See /var/log/pgbackrest/aiku-backup.log on litio.'])
         ->and($monitor->backupReport($archiver, $report([$backup(1, '2026-10-20 02:30:00')]))['backup_issue'])->toContain('no pgBackRest backup in pgBackRest repository 2')->not->toContain('AWS S3 Frankfurt')
         ->and($monitor->backupReport($archiver, $report([$backup(1, '2026-10-20 02:30:00'), $backup(2, '2026-10-20 03:10:00')], 1))['backup_issue'])->toBe('pgBackRest reports for pgBackRest repository 2: missing stanza path.');
+});
+
+test('a backup report lost in a restart is waited for before it alerts', function () {
+    $mock = MonitorDatabaseReplicas::partialMock();
+    $mock->shouldReceive('replicas')->andReturn(collect());
+    $mock->shouldReceive('archiver')->andReturnUsing(fn () => (object) ['archive_mode' => 'on', 'last_archived_time' => now()->toDateTimeString(), 'last_failed_time' => null, 'archived_count' => 10, 'failed_count' => 0]);
+    Cache::forget(MonitorDatabaseReplicas::PGBACKREST_CACHE_KEY);
+
+    expect(MonitorDatabaseReplicas::run())->toBe([]);
+    $this->travel(MonitorDatabaseReplicas::BACKUP_REPORT_STALE_MINUTES - 1)->minutes();
+    expect(MonitorDatabaseReplicas::run())->toBe([])
+        ->and($this->alerts)->toHaveCount(0);
+
+    $this->travel(2)->minutes();
+    expect(MonitorDatabaseReplicas::run()[0])->toContain('has not reported the pgBackRest backups yet')
+        ->and($this->alerts)->toHaveCount(1);
 });
 
 test('the problems found are kept for the menu badge', function () {

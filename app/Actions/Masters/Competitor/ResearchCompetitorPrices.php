@@ -21,6 +21,7 @@ use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterAssetCompetitorProduct;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use Laravel\Nightwatch\Facades\Nightwatch;
@@ -97,6 +98,8 @@ class ResearchCompetitorPrices
 
         if ($competitor->status !== CompetitorStatusEnum::OK && $previousStatus !== $competitor->status) {
             $this->alert($competitor);
+        } elseif ($competitor->status === CompetitorStatusEnum::OK) {
+            SendDeveloperAlert::clear(static::alertKey($competitor), 'Their website is read again', 60);
         }
 
         $matches = 0;
@@ -140,9 +143,21 @@ class ResearchCompetitorPrices
         };
     }
 
+    /**
+     * The batches of one competitor run side by side and fail together, so they take turns: the first opens
+     * the alert and the others find it open. A batch that works in the same hour does not close it.
+     */
     private function alert(Competitor $competitor): void
     {
-        SendDeveloperAlert::run("🔭 **Competitor prices stopped** for {$competitor->name} ({$competitor->masterShop->code}): ".$competitor->last_error);
+        rescue(fn () => Cache::lock(static::alertKey($competitor), 30)->block(10, fn () => SendDeveloperAlert::run(
+            "🔭 **Competitor prices stopped** for {$competitor->name} ({$competitor->masterShop->code}): ".$competitor->last_error,
+            key: static::alertKey($competitor)
+        )));
+    }
+
+    public static function alertKey(Competitor $competitor): string
+    {
+        return 'competitor-prices:'.$competitor->id;
     }
 
     /**
