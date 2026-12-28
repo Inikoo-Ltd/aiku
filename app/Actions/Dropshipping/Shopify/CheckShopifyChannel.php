@@ -204,7 +204,7 @@ class CheckShopifyChannel
 
     /**
      * True when the store hands our app its fulfilment orders, false when Shopify says the app owns no
-     * fulfilment service there, null when the store could not be asked (throttled, 5xx, no client).
+     * fulfilment service there or has the store under review, null when the store could not be asked (throttled, 5xx, no client).
      */
     public function ownsFulfilmentService(?ShopifyUser $shopifyUser): ?bool
     {
@@ -222,7 +222,7 @@ class CheckShopifyChannel
             return true;
         }
 
-        return $this->fulfilmentServiceIsLost($response) ? false : null;
+        return $this->fulfilmentServiceIsLost($response) || $this->storeIsUnderReview($response) ? false : null;
     }
 
     /**
@@ -412,6 +412,9 @@ class CheckShopifyChannel
 
             $body = $response['body']->toArray();
 
+            if ($this->storeIsUnderReview((string) json_encode($body['errors'] ?? []))) {
+                return ['fail', []];
+            }
 
             if ($shopifyShopData = Arr::get($body, 'data.shop')) {
                 // Extract company_name from billingAddress and add it at the same level as url

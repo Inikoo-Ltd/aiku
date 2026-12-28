@@ -22,7 +22,8 @@ class RefreshShopifyOfflineTokens
 
     /**
      * Renews the store's refresh token before it runs out. A store that uninstalled us or revoked the token
-     * answers invalid_grant or invalid_request, a frozen, closed or locked one 402, 404 or 423: that is the
+     * answers invalid_grant or invalid_request, a frozen, closed or locked one 402, 404 or 423, or says
+     * "Unavailable Shop" under any status: that is the
      * merchant's doing, not a fault, so the channel is shown as disconnected instead of being reported every
      * night until the token expires. Any other refusal can be a fault of our own app, which every store would
      * answer at once, so it never disconnects a channel.
@@ -54,6 +55,10 @@ class RefreshShopifyOfflineTokens
 
     private function storeRevokedOurToken(ApiException $exception): bool
     {
+        if ($exception->getMessage() === 'Unavailable Shop') {
+            return true;
+        }
+
         $previous = $exception->getPrevious();
 
         if (!$previous instanceof ClientException) {

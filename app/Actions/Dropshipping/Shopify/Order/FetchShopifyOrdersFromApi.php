@@ -158,7 +158,7 @@ class FetchShopifyOrdersFromApi
     {
         return $response === 'Failed to initialize Shopify client'
             || preg_match('/^Error in API response: HTTP (402|404) /', $response)
-            || str_contains($response, 'SHOP_PENDING_TERMINATION');
+            || $this->storeIsUnderReview($response);
     }
 
     /**

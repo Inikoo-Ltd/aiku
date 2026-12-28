@@ -3323,6 +3323,8 @@ test('the daily check shows a store as disconnected when it refuses to renew our
         ->and($channel->can_connect_to_platform)->toBe($connected);
 })->with([
     'frozen store'               => [402, ['errors' => 'Unavailable Shop'], false],
+    'unavailable, other status'  => [403, ['errors' => 'Unavailable Shop'], false],
+    'unavailable, server status' => [503, ['errors' => 'Unavailable Shop'], false],
     'revoked access'             => [400, ['error' => 'invalid_grant'], false],
     'uninstalled app'            => [401, ['error' => 'invalid_request'], false],
     'closed store'               => [404, ['errors' => 'Not Found'], false],
@@ -3331,6 +3333,20 @@ test('the daily check shows a store as disconnected when it refuses to renew our
     'shopify is down'            => [503, ['errors' => 'Internal Server Error'], true],
     'too many calls'             => [429, ['errors' => 'Throttled'], true],
 ]);
+
+test('the daily check shows a store Shopify has under review as disconnected, whichever read is refused', function () {
+    $channel     = shopifyProductChannel($this, 'under-review-'.Str::lower(Str::random(6)))->customerSalesChannel;
+    $underReview = fn () => Http::response(['data' => null, 'errors' => [['message' => 'Access denied for shop field. Shop is under review.', 'extensions' => ['code' => 'SHOP_PENDING_TERMINATION']]]]);
+    $serviceName = \App\Actions\Dropshipping\Shopify\FulfilmentService\GetFulfilmentServiceName::run($channel);
+    $shop        = ShopifyFake::graphql(['shop' => ['id' => 'gid://shopify/Shop/1', 'name' => 'Store', 'fulfillmentServices' => [['id' => 'gid://shopify/FulfillmentService/1', 'serviceName' => $serviceName]]]]);
+
+    foreach ([['shop' => $underReview], ['shop' => $shop, 'fulfilmentServiceOwnership' => $underReview]] as $answers) {
+        $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+        ShopifyFake::fake($answers);
+
+        expect(CheckShopifyChannel::make()->handle($channel->refresh())->refresh()->platform_status)->toBeFalse();
+    }
+});
 
 test('the six-hourly stock push leaves a product deleted from the store alone for a week, and never stops for a product that takes stock', function () {
     Queue::fake();
