@@ -2,7 +2,7 @@
 import { whenIrisLoggedIn } from "@/Composables/irisAuthFlag"
 import { faFilter } from "@fas"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { getStyles } from "@/Composables/styles"
+import { getStoredStyles, getStyles } from "@/Composables/styles"
 import { ref, onMounted, onBeforeUnmount, watch, computed, toRaw, inject, defineAsyncComponent, nextTick } from "vue"
 import axios from "axios"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -407,16 +407,16 @@ const buttonStyle = computed(() => getStyles(props.fieldValue?.button?.propertie
 const buttonStyleLogin = computed(() => getStyles(props.fieldValue?.buttonLogin?.properties, props.screenType))
 const buttonStyleHover = computed(() => getStyles(props.fieldValue?.buttonHover?.properties, props.screenType, false))
 
-const search_sort_class = ref(getStyles(props.fieldValue?.search_sort?.sort?.properties, props.screenType, false))
-const placeholder_class = ref(getStyles(props.fieldValue?.search_sort?.search?.placeholder?.properties, props.screenType, false))
-const search_class = ref(getStyles(props.fieldValue?.search_sort?.search?.input?.properties, props.screenType, false))
+const search_sort_class = ref(getStoredStyles(props.fieldValue?.search_sort?.sort?.properties, props.screenType, false))
+const placeholder_class = ref(getStoredStyles(props.fieldValue?.search_sort?.search?.placeholder?.properties, props.screenType, false))
+const search_class = ref(getStoredStyles(props.fieldValue?.search_sort?.search?.input?.properties, props.screenType, false))
 
 watch(
     () => props.fieldValue?.search_sort,
     () => {
-        search_sort_class.value = getStyles(props.fieldValue?.search_sort?.sort?.properties, props.screenType, false)
-        placeholder_class.value = getStyles(props.fieldValue?.search_sort?.search?.placeholder?.properties, props.screenType, false)
-        search_class.value = getStyles(props.fieldValue?.search_sort?.search?.input?.properties, props.screenType, false)
+        search_sort_class.value = getStoredStyles(props.fieldValue?.search_sort?.sort?.properties, props.screenType, false)
+        placeholder_class.value = getStoredStyles(props.fieldValue?.search_sort?.search?.placeholder?.properties, props.screenType, false)
+        search_class.value = getStoredStyles(props.fieldValue?.search_sort?.search?.input?.properties, props.screenType, false)
     },
     { deep: true }
 )

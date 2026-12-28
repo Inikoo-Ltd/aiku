@@ -8,7 +8,7 @@ import LinkIris from "@/Iris/Components/LinkIris.vue"
 
 import Image from "@common/Components/Image.vue"
 import { inject, ref, watch, computed, nextTick, onMounted } from "vue"
-import { getStyles } from "@/Composables/styles"
+import { getStoredStyles, getStyles } from "@/Composables/styles"
 import Button from "@iris/Components/IrisButton.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronCircleLeft, faChevronCircleRight } from "@fas"
@@ -76,7 +76,7 @@ const isLooping = computed(() => {
 })
 
 const cardStyle = ref(
-  getStyles(
+  getStoredStyles(
     props.fieldValue?.carousel_data?.card_container?.properties,
     props.screenType,
     false
@@ -92,7 +92,7 @@ watch(
 watch(
   () => props.fieldValue?.carousel_data?.card_container,
   async () => {
-    cardStyle.value = getStyles(
+    cardStyle.value = getStoredStyles(
       props.fieldValue?.carousel_data?.card_container?.properties,
       props.screenType,
       false

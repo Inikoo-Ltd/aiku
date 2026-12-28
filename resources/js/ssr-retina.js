@@ -10,6 +10,7 @@ import { createInertiaApp } from '@inertiajs/vue3';
 import createServer from '@inertiajs/vue3/server';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy/dist/vue.m';
 import Layout from '@/Layouts/Retina.vue'
+import { mirrorBlockStylesFor } from '@/Composables/styles'
 
 const appName = 'retina';
 
@@ -24,7 +25,10 @@ createServer((page) =>
                              page.default.layout = page.default.layout || Layout
                              return page
                          },        setup({ App, props, plugin }) {
-            return createSSRApp({ render: () => h(App, props) })
+            const app = createSSRApp({ render: () => h(App, props) })
+            mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale)
+
+            return app
                 .use(plugin)
                 .use(ZiggyVue, {
                     ...page.props.ziggy,

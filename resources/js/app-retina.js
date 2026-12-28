@@ -21,6 +21,7 @@ import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
 import ConfirmationService from "primevue/confirmationservice";
 import { ctrans } from "@/Composables/useTrans";
+import { mirrorBlockStylesFor } from "@/Composables/styles";
 import { sentryDenyUrls, sentryIgnoreErrors } from "@/Composables/sentryNoise";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 
@@ -154,6 +155,7 @@ createInertiaApp(
     },
     setup({ el, App, props, plugin }) {
       const app = createApp({ render: () => h(App, props) });
+      mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale);
       if (import.meta.env.VITE_SENTRY_RETINA_DSN) {
         const earlyErrors = [];
         const keepEarlyError = (event) => earlyErrors.push(event.error ?? event.reason ?? event.message);

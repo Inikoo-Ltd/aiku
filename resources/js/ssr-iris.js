@@ -23,6 +23,7 @@ import { loadDateLocale } from "@/Composables/loadDateLocale"
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations"
 import IrisLayout from "@/Layouts/Iris.vue"
 import cluster from "node:cluster"
+import { mirrorBlockStylesFor } from "@/Composables/styles"
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
@@ -131,6 +132,7 @@ const startServer = () => createServer(
 			},
 			setup({ App, props, plugin }) {
 				const app = createSSRApp({ render: () => h(App, props) })
+				mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale)
 
 				app.config.globalProperties.ctrans = ctrans
 
