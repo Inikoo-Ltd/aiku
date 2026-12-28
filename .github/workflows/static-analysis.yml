@@ -1,0 +1,61 @@
+name: Static Analysis
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "app/**"
+      - "bootstrap/**"
+      - "config/**"
+      - "database/**"
+      - "composer.lock"
+      - "phpstan.neon"
+      - "phpstan-baseline.neon"
+      - ".github/workflows/static-analysis.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: static_analysis_${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  phpstan:
+    name: PHPStan 🔍
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v6
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Composer install
+        run: composer install --no-ansi --no-interaction --no-scripts --no-progress --prefer-dist
+      - name: Restore the previous result
+        uses: actions/cache/restore@v5
+        with:
+          path: /tmp/phpstan/resultCache.php
+          key: phpstan-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: phpstan-
+      - name: Look for errors that are not in the baseline
+        run: |
+          if ! vendor/bin/phpstan analyse --memory-limit=4G --no-progress; then
+            {
+              echo "PHPStan found errors that are not in phpstan-baseline.neon. They are listed in this step's log."
+              echo "Fix them. If one is a false alarm, accept it from an up to date main with nothing else changed under app/, and commit phpstan-baseline.neon:"
+              echo ""
+              echo "    vendor/bin/phpstan analyse --memory-limit=4G --generate-baseline"
+            } | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+      - name: Keep the result for the next run
+        # also after a failure, or every run would start from zero until the code is green
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v5
+        with:
+          path: /tmp/phpstan/resultCache.php
+          key: phpstan-${{ github.run_id }}-${{ github.run_attempt }}
