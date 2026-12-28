@@ -1591,7 +1591,14 @@ struct VerbaAPI: Sendable {
     }
 
     func raiseTicket(source: String, messageID: Int, fields: VerbaTicketFields) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(fields.body)))
+        var form = MultipartForm()
+        for field in fields.formFields {
+            form.add(field.name, field.value)
+        }
+        form.add(files: fields.files.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "images[]")
+        var endpoint = form.endpoint(path("message-records/\(source)/\(messageID)/ticket"))
+        endpoint.timeout = 120
+        let data = try await client.send(endpoint)
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
     }
 

@@ -433,16 +433,47 @@ struct VerbaTicketFields: Sendable {
     var type: String?
     var referenceURL: String?
     var confirmsCopy = false
+    var isMutedForMe = false
+    var files: [VerbaUploadFile] = []
 
-    var body: [String: Any] {
-        var fields: [String: Any] = ["subject": subject, "description": description]
-        if confirmsCopy { fields["confirm_copy"] = true }
-        if let referenceURL { fields["reference_url"] = referenceURL }
-        if let priority { fields["priority"] = priority }
-        if let module { fields["module"] = module }
-        if let kind { fields["kind"] = kind }
-        if let type { fields["type"] = type }
+    var formFields: [(name: String, value: String)] {
+        var fields: [(name: String, value: String)] = [("subject", subject), ("description", description)]
+        if confirmsCopy { fields.append(("confirm_copy", "1")) }
+        if let referenceURL { fields.append(("reference_url", referenceURL)) }
+        if let priority { fields.append(("priority", priority)) }
+        if let module { fields.append(("module", module)) }
+        if let kind { fields.append(("kind", kind)) }
+        if let type { fields.append(("type", type)) }
+        fields.append(("reporter_muted", isMutedForMe ? "1" : "0"))
         return fields
+    }
+}
+
+enum VerbaTicketFiles {
+    static let count = 5
+    static let bytes = 50 * 1024 * 1024
+
+    @MainActor
+    static func adding(_ picked: [VerbaPendingFile], leftOut: Int, unreadable: Int, to files: [VerbaPendingFile]) -> (files: [VerbaPendingFile], problem: String?) {
+        var kept = files
+        var problems: [String] = []
+        var missing = leftOut
+        if unreadable > 0 {
+            problems.append(L10n.format("Not added, could not be read: %lld.", unreadable))
+        }
+        for file in picked {
+            if file.upload.data.count > bytes {
+                problems.append(L10n.format("%@ is too big to send. The limit is %lld MB.", file.upload.name, bytes / 1_048_576))
+            } else if kept.count < count {
+                kept.append(file)
+            } else {
+                missing += 1
+            }
+        }
+        if missing > 0 {
+            problems.append(L10n.format("Not added: %lld. A message takes up to %lld files.", missing, count))
+        }
+        return (kept, problems.isEmpty ? nil : problems.joined(separator: " "))
     }
 }
 

@@ -178,7 +178,6 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | 🧘 beside the name of a colleague on do not disturb, as 🌴 is for leave (`StaffStatusEmoji.vue`); the violet dot stays in all four | Verba Desktop, Android | Raul asked for it on the web on 26 Dec 2026; not built in these apps yet. iOS has it since 28 Dec 2026 (`VerbaStatusEmoji`): 🧘 when on do not disturb and not on leave, then 🌴 or the status emoji, beside the name in a DM's list row, a message's author, a chat's People tab and Home's call list |
 | Typing # in a chat that goes to Slack offers the V·Desks to name (`write.channels`) | Android | None recorded; found 23 Dec 2026 while adding it to Verba Desktop (INI-651); iOS added 28 Dec 2026 |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
-| Pictures and "Mute this ticket for me" when raising a ticket from a message | iOS | Left out on 21 Dec 2026; the form has the other fields |
 | An iPhone does not ring for a call while Verba is closed: it shows an alert, which stays after the call is over | iOS | Ringing and taking it off need a VoIP push (CallKit), not built. Found 21 Dec 2026 |
 | Notifications while the app is closed (L2) | iOS | Built on both sides on 21 Dec 2026, but Apple delivers nothing until an APNs key is uploaded to each Firebase project and the push capability is on the App IDs. Needs the Apple developer account |
 
