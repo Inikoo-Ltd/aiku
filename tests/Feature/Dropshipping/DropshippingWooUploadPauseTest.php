@@ -24,8 +24,10 @@ use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
 use App\Enums\Dropshipping\WooCommerceConnectionFailureEnum;
 use App\Events\UploadProductToSalesChannelProgressEvent;
 use App\Helpers\PlatformResponseFormatter;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\Dropshipping\CustomerSalesChannel;
+use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\WooCommerceUser;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Client\Factory;
@@ -388,4 +390,49 @@ test('the upload log gives plain advice for a duplicated barcode, a store that t
         ->and($stopped)->toContain('stopped the upload')
         ->and($noRights)->toContain('write permissions')
         ->and($hintOf([json_encode(['code' => 'some_other_code', 'message' => 'Nope', 'data' => ['status' => 400]])]))->toBeNull();
+});
+
+test('a product refused for a barcode that another product we put in the store already holds is sent again without it', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $channel         = $wooCommerceUser->customerSalesChannel;
+    $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+
+    $twinProduct = wooSecondProduct($this->shop, $this->product);
+    Product::whereKey([$this->product->id, $twinProduct->id])->update(['barcode' => '5055796597604']);
+
+    $inStore = wooPortfolio($channel, $this->product->refresh(), '901', 'aw-twin-1');
+    $second  = wooPortfolio($channel, $twinProduct->refresh(), null, 'aw-twin-2');
+
+    $refuseTheBarcode = fn () => ['GET products' => Http::response([]), 'POST products' => fn ($request) => array_key_exists('global_unique_id', $request->data())
+        ? wooError('product_invalid_global_unique_id', 'GTIN, UPC, EAN o ISBN no válidos o duplicados.', 400)
+        : Http::response(wooProduct(902, ['sku' => 'aw-twin-2']), 201)];
+
+    wooFake($refuseTheBarcode());
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $second, false);
+    $creates  = Http::recorded(fn ($request) => $request->method() === 'POST')->map(fn ($pair) => $pair[0]->data())->values();
+    $uploaded = $second->refresh()->platform_product_id;
+
+    $heldByTheStore = wooPortfolio($channel, wooSecondProduct($this->shop, $this->product), null, 'aw-twin-3');
+    Product::whereKey($heldByTheStore->item_id)->update(['barcode' => '5055796597611']);
+
+    wooFake($refuseTheBarcode());
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $heldByTheStore->refresh(), false);
+
+    expect($uploaded)->toBe('902')
+        ->and($creates)->toHaveCount(2)
+        ->and($creates[0]['global_unique_id'])->toBe('5055796597604')
+        ->and($creates[1])->not->toHaveKey('global_unique_id')
+        ->and($creates[1]['sku'])->toBe('aw-twin-2')
+        ->and(Http::recorded(fn ($request) => $request->method() === 'POST'))->toHaveCount(1)
+        ->and($heldByTheStore->refresh()->platform_product_id)->toBeNull()
+        ->and($heldByTheStore->errors_response['code'])->toBe('product_invalid_global_unique_id');
+
+    Queue::fake();
+    Portfolio::whereKey($second->id)->update(['platform_product_id' => null, 'errors_response' => json_encode(['code' => 'product_invalid_global_unique_id'])]);
+    StoreBulkNewProductToCurrentWooCommerce::run($channel, ['portfolios' => [$second->id, $heldByTheStore->id]]);
+
+    $dispatched = Queue::pushed(JobDecorator::class, fn (JobDecorator $job) => $job->getAction() instanceof StoreBulkDispatchProductToCurrentWooCommerce)->values();
+
+    expect($dispatched)->toHaveCount(1)
+        ->and($dispatched[0]->getParameters()[1]->pluck('id')->all())->toBe([$second->id]);
 });

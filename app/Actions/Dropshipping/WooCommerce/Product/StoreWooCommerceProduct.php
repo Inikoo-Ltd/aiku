@@ -157,6 +157,10 @@ class StoreWooCommerceProduct extends RetinaAction
             $wooCommerceUser->setTimeout(self::CREATE_TIMEOUT_SECONDS);
             $result = $wooCommerceUser->createWooCommerceProduct($wooCommerceProduct);
 
+            if ($this->refusalCode($result) === 'product_invalid_global_unique_id' && $this->barcodeIsOnAnotherListing($portfolio, $product)) {
+                $result = $wooCommerceUser->createWooCommerceProduct(Arr::except($wooCommerceProduct, 'global_unique_id'));
+            }
+
             if (is_string(Arr::get($result, '0'))) {
                 if (Arr::get(json_decode(Arr::get($result, '0', ''), true), 'code') === 'product_invalid_sku') {
 
@@ -215,6 +219,29 @@ class StoreWooCommerceProduct extends RetinaAction
 
             return $portfolio;
         }
+    }
+
+    private function refusalCode(mixed $result): ?string
+    {
+        return is_string(Arr::get($result, '0')) ? Arr::get(json_decode($result[0], true), 'code') : null;
+    }
+
+    /**
+     * A product's barcode is that of its trade unit, so two products of one trade unit share it, and
+     * WooCommerce takes a barcode once: the second product was refused for ever (54 of the 78
+     * products refused for their barcode in Dec 2026). When another listing of this channel that is
+     * already in the store, uploaded by us or matched by the customer, is of a product with that
+     * barcode, the second one goes without it. A barcode held by a store product no listing of ours
+     * is linked to stays a refusal: that is the customer's product to sort out.
+     */
+    public function barcodeIsOnAnotherListing(Portfolio $portfolio, Product $product): bool
+    {
+        return filled($product->barcode) && Portfolio::where('customer_sales_channel_id', $portfolio->customer_sales_channel_id)
+            ->whereKeyNot($portfolio->id)
+            ->whereNotNull('platform_product_id')
+            ->where('item_type', class_basename(Product::class))
+            ->whereIn('item_id', Product::withTrashed()->where('barcode', $product->barcode)->select('id'))
+            ->exists();
     }
 
     /**

@@ -10,6 +10,7 @@ namespace App\Actions\Dropshipping\WooCommerce\Product;
 
 use App\Actions\Traits\Authorisations\WithCustomerSalesChannelEditAuthorisation;
 use App\Actions\OrgAction;
+use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
 use Illuminate\Support\Arr;
@@ -25,6 +26,13 @@ class StoreBulkNewProductToCurrentWooCommerce extends OrgAction
     use WithAttributes;
 
     public string $jobQueue = 'dropshipping-long';
+
+    private function canGoWithoutItsBarcode(Portfolio $portfolio): bool
+    {
+        return Arr::get($portfolio->errors_response, 'code') === 'product_invalid_global_unique_id'
+            && $portfolio->item instanceof Product
+            && StoreWooCommerceProduct::make()->barcodeIsOnAnotherListing($portfolio, $portfolio->item);
+    }
 
     /**
      * One progress counter for the whole upload, shared by every chunk, so the page sees
@@ -47,7 +55,8 @@ class StoreBulkNewProductToCurrentWooCommerce extends OrgAction
             ->get();
 
         $portfolios = $asked->reject(fn (Portfolio $portfolio) => !$portfolio->platform_product_id
-            && in_array(Arr::get($portfolio->errors_response, 'code'), StoreNewProductToCurrentWooCommerce::REFUSALS_OF_ONE_PRODUCT, true));
+            && in_array(Arr::get($portfolio->errors_response, 'code'), StoreNewProductToCurrentWooCommerce::REFUSALS_OF_ONE_PRODUCT, true)
+            && !$this->canGoWithoutItsBarcode($portfolio));
 
         if ($portfolios->isEmpty()) {
             $portfolios = $asked;
