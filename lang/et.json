@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Kas seadistasite kausta Peidetud telefonis? Avage see seal ja puudutage „Salvesta minu 7 sõna“.",
     "Public channels": "Avalikud kanalid",
     "R&D": "T&A",
-    "in :place": "(:place)"
+    "in :place": "(:place)",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Teie poes on juba toode selle toote vöötkoodiga (GTIN, UPC, EAN või ISBN) ja pood ei võta sama vöötkoodi kaks korda vastu. Hulgiüleslaadimine jätab selle toote välja: kui vöötkood on teie poes vaba, laadige toode üles selle rea üleslaadimisnupuga.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Seda toodet ei saadetud. Teie pood lükkas mitu toodet järjest tagasi, seega peatasime üleslaadimise ega saatnud ülejäänuid. Vaadake põhjust ebaõnnestunud toodete juurest, parandage see oma poes ja laadige need tooted seejärel uuesti üles.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Teie pood lükkas selle päringu tagasi kui volitamata. Turvaplugin või teie poe reegel tõrjub meie päringuid. Paluge oma poe haldajal need läbi lubada ja laadige seejärel uuesti üles."
 }

@@ -40832,5 +40832,8 @@
     "Compliance has to sign off again: something changed after its OK": "Conformitatea trebuie să aprobe din nou: ceva s-a schimbat după OK",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”.",
     "Public channels": "Canale publice",
-    "in :place": "în :place"
+    "in :place": "în :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Magazinul dumneavoastră are deja un produs cu codul de bare al acestuia (GTIN, UPC, EAN sau ISBN) și nu acceptă același cod de bare de două ori. O încărcare în masă lasă acest produs deoparte: după ce codul de bare este liber în magazinul dumneavoastră, încărcați-l cu butonul de încărcare din rândul său.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Acest produs nu a fost trimis. Magazinul dumneavoastră a refuzat mai multe produse la rând, așa că am oprit încărcarea în loc să trimitem restul. Vedeți motivul la produsele care au eșuat, remediați-l în magazinul dumneavoastră, apoi încărcați din nou aceste produse.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Magazinul dumneavoastră a refuzat această cerere ca neautorizată. Un plugin de securitate sau o regulă din magazinul dumneavoastră ne respinge cererile. Rugați persoana care administrează magazinul să le permită, apoi încărcați din nou."
 }

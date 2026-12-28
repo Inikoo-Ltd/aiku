@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ρυθμίσατε τον φάκελο «Κρυφό» στο τηλέφωνό σας; Ανοίξτε τον εκεί και πατήστε «Αποθήκευση των 7 λέξεών μου».",
     "Public channels": "Δημόσια κανάλια",
     "R&D": "Ε&Α",
-    "in :place": "σε :place"
+    "in :place": "σε :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Το κατάστημά σας έχει ήδη ένα προϊόν με τον γραμμωτό κώδικα αυτού του προϊόντος (GTIN, UPC, EAN ή ISBN) και δεν δέχεται τον ίδιο γραμμωτό κώδικα δύο φορές. Η μαζική μεταφόρτωση παραλείπει αυτό το προϊόν: μόλις ο γραμμωτός κώδικας ελευθερωθεί στο κατάστημά σας, μεταφορτώστε το με το κουμπί μεταφόρτωσης της γραμμής του.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Αυτό το προϊόν δεν στάλθηκε. Το κατάστημά σας απέρριψε αρκετά προϊόντα στη σειρά, γι' αυτό σταματήσαμε τη μεταφόρτωση αντί να στείλουμε τα υπόλοιπα. Δείτε την αιτία στα προϊόντα που απέτυχαν, διορθώστε την στο κατάστημά σας και μετά μεταφορτώστε ξανά αυτά τα προϊόντα.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Το κατάστημά σας απέρριψε αυτό το αίτημα ως μη εξουσιοδοτημένο. Ένα πρόσθετο ασφαλείας ή ένας κανόνας στο κατάστημά σας απορρίπτει τα αιτήματά μας. Ζητήστε από όποιον διαχειρίζεται το κατάστημά σας να τα επιτρέψει και μετά μεταφορτώστε ξανά."
 }

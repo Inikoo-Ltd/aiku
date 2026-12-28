@@ -41142,5 +41142,8 @@
     "Could not reset the passkeys": "Tidak dapat mengatur ulang passkey",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Apakah Anda menyiapkan Tersembunyi di ponsel? Buka di sana lalu ketuk “Simpan 7 kata saya”.",
     "Public channels": "Kanal publik",
-    "in :place": "di :place"
+    "in :place": "di :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Toko Anda sudah memiliki produk dengan barcode produk ini (GTIN, UPC, EAN, atau ISBN) dan tidak menerima barcode yang sama dua kali. Unggahan massal melewatkan produk ini: setelah barcode tersebut bebas di toko Anda, unggah dengan tombol unggah di barisnya.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Produk ini tidak dikirim. Toko Anda menolak beberapa produk berturut-turut, jadi kami menghentikan unggahan alih-alih mengirim sisanya. Lihat alasannya pada produk yang gagal, perbaiki di toko Anda, lalu unggah kembali produk-produk ini.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Toko Anda menolak permintaan ini karena tidak diizinkan. Plugin keamanan atau aturan di toko Anda menolak permintaan kami. Minta pengelola toko Anda untuk mengizinkannya, lalu unggah kembali."
 }

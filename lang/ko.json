@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "휴대전화에서 숨김 폴더를 설정하셨습니까? 휴대전화에서 열고 \"내 7개 단어 저장\"을 누르세요.",
     "Public channels": "공개 채널",
     "R&D": "연구개발",
-    "in :place": ":place에서"
+    "in :place": ":place에서",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "스토어에 이 상품과 같은 바코드(GTIN, UPC, EAN 또는 ISBN)의 상품이 이미 있으며, 스토어는 같은 바코드를 두 번 받지 않습니다. 일괄 업로드에서는 이 상품이 제외됩니다. 스토어에서 해당 바코드를 쓸 수 있게 되면 이 상품 행의 업로드 버튼으로 업로드하세요.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "이 상품은 전송되지 않았습니다. 스토어가 여러 상품을 연속으로 거부하여 나머지를 보내지 않고 업로드를 중지했습니다. 실패한 상품에서 사유를 확인하고 스토어에서 해결한 다음 이 상품들을 다시 업로드하세요.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "스토어가 이 요청을 권한 없음으로 거부했습니다. 스토어의 보안 플러그인이나 규칙이 당사의 요청을 거부하고 있습니다. 스토어 관리자에게 요청을 허용해 달라고 한 다음 다시 업로드하세요."
 }

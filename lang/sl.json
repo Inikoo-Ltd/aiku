@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ste mapo Skrito nastavili v telefonu? Odprite jo tam in tapnite »Shrani mojih 7 besed«.",
     "Public channels": "Javni kanali",
     "R&D": "R&R",
-    "in :place": "v :place"
+    "in :place": "v :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Vaša trgovina že vsebuje izdelek s črtno kodo tega izdelka (GTIN, UPC, EAN ali ISBN) in iste črtne kode ne sprejme dvakrat. Množično nalaganje ta izdelek izpusti: ko bo črtna koda v vaši trgovini prosta, ga naložite z gumbom za nalaganje v njegovi vrstici.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Ta izdelek ni bil poslan. Vaša trgovina je zavrnila več izdelkov zapored, zato smo nalaganje ustavili, namesto da bi poslali preostale. Pri neuspelih izdelkih preverite razlog, ga odpravite v svoji trgovini in nato te izdelke znova naložite.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Vaša trgovina je to zahtevo zavrnila kot nepooblaščeno. Varnostni vtičnik ali pravilo v vaši trgovini zavrača naše zahteve. Prosite upravitelja svoje trgovine, naj jih dovoli, in nato znova naložite."
 }

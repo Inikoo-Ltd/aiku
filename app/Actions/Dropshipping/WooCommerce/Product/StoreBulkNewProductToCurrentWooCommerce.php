@@ -11,6 +11,7 @@ namespace App\Actions\Dropshipping\WooCommerce\Product;
 use App\Actions\Traits\Authorisations\WithCustomerSalesChannelEditAuthorisation;
 use App\Actions\OrgAction;
 use App\Models\Dropshipping\CustomerSalesChannel;
+use App\Models\Dropshipping\Portfolio;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\ActionRequest;
@@ -29,15 +30,28 @@ class StoreBulkNewProductToCurrentWooCommerce extends OrgAction
      * One progress counter for the whole upload, shared by every chunk, so the page sees
      * success + fail reach the total instead of each chunk starting again from zero.
      *
+     * A product the store refused for its own SKU or barcode is left out: a customer uploading a
+     * catalogue fifty at a time sent the same four refused products with every batch, one of them
+     * 148 times (customer sales channel 81413, Dec 2026). Its own upload button still tries it, and
+     * so does a bulk upload of nothing but refused products: the customer is asking for those, and
+     * the page waits for an answer about each product it sent.
+     *
      * @throws \Exception
      */
     public function handle(CustomerSalesChannel $customerSalesChannel, array $attributes): void
     {
-        $portfolios = $customerSalesChannel
+        $asked = $customerSalesChannel
             ->portfolios()
             ->where('status', true)
             ->whereIn('id', Arr::get($attributes, 'portfolios'))
             ->get();
+
+        $portfolios = $asked->reject(fn (Portfolio $portfolio) => !$portfolio->platform_product_id
+            && in_array(Arr::get($portfolio->errors_response, 'code'), StoreNewProductToCurrentWooCommerce::REFUSALS_OF_ONE_PRODUCT, true));
+
+        if ($portfolios->isEmpty()) {
+            $portfolios = $asked;
+        }
 
         $cacheKey = 'upload_progress_'.$customerSalesChannel->id.'_'.uniqid();
         Cache::put($cacheKey.'_success', 0, now()->addHours(StoreNewProductToCurrentWooCommerce::RETRY_FOR_HOURS));

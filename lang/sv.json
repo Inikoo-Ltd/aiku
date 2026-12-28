@@ -39992,5 +39992,8 @@
     "Could not reset the passkeys": "Det gick inte att återställa nycklarna",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ställde du in Dold på telefonen? Öppna den där och tryck på ”Spara mina 7 ord”.",
     "Public channels": "Offentliga kanaler",
-    "in :place": "i :place"
+    "in :place": "i :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Din butik har redan en produkt med den här produktens streckkod (GTIN, UPC, EAN eller ISBN) och tar inte emot samma streckkod två gånger. En massuppladdning hoppar över den här produkten: när streckkoden är ledig i din butik laddar du upp den med uppladdningsknappen på dess rad.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Den här produkten skickades inte. Din butik nekade flera produkter i rad, så vi stoppade uppladdningen i stället för att skicka resten. Se orsaken på de produkter som misslyckades, åtgärda den i din butik och ladda sedan upp de här produkterna igen.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Din butik nekade den här begäran som obehörig. Ett säkerhetstillägg eller en regel i din butik avvisar våra förfrågningar. Be den som sköter din butik att släppa igenom dem och ladda sedan upp igen."
 }

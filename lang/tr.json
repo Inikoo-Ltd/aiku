@@ -40261,5 +40261,8 @@
     "Could not reset the passkeys": "Geçiş anahtarları sıfırlanamadı",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun.",
     "Public channels": "Herkese açık kanallar",
-    "in :place": "(:place)"
+    "in :place": "(:place)",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Mağazanızda bu ürünün barkoduna (GTIN, UPC, EAN veya ISBN) sahip bir ürün zaten var ve mağazanız aynı barkodu iki kez kabul etmiyor. Toplu yükleme bu ürünü dışarıda bırakır: barkod mağazanızda boşa çıktığında ürünü satırındaki yükleme düğmesiyle yükleyin.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Bu ürün gönderilmedi. Mağazanız art arda birkaç ürünü reddetti, bu yüzden kalanları göndermek yerine yüklemeyi durdurduk. Başarısız olan ürünlerde nedene bakın, mağazanızda düzeltin ve ardından bu ürünleri yeniden yükleyin.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Mağazanız bu isteği yetkisiz olduğu gerekçesiyle reddetti. Mağazanızdaki bir güvenlik eklentisi veya kural isteklerimizi geri çeviriyor. Mağazanızı yöneten kişiden bunlara izin vermesini isteyin, ardından yeniden yükleyin."
 }

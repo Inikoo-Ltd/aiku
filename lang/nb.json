@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Satte du opp Skjult på telefonen? Åpne den der, og trykk på «Lagre mine 7 ord».",
     "Public channels": "Offentlige kanaler",
     "R&D": "FoU",
-    "in :place": "i :place"
+    "in :place": "i :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Butikken din har allerede et produkt med strekkoden til dette produktet (GTIN, UPC, EAN eller ISBN) og tar ikke imot den samme strekkoden to ganger. En masseopplasting hopper over dette produktet: når strekkoden er ledig i butikken din, laster du det opp med opplastingsknappen på raden.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Dette produktet ble ikke sendt. Butikken din avviste flere produkter på rad, så vi stoppet opplastingen i stedet for å sende resten. Se årsaken på produktene som feilet, rett den i butikken din, og last deretter opp disse produktene på nytt.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Butikken din avviste denne forespørselen som ikke autorisert. En sikkerhetsutvidelse eller en regel i butikken din avviser forespørslene våre. Be den som administrerer butikken din om å slippe dem gjennom, og last deretter opp på nytt."
 }

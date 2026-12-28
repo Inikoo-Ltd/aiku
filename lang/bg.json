@@ -39971,5 +39971,8 @@
     "Could not sign in with passkey": "Неуспешен вход с passkey",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Настроихте ли „Скрито“ на телефона си? Отворете го там и докоснете „Запазване на моите 7 думи“.",
     "Public channels": "Публични канали",
-    "in :place": "в :place"
+    "in :place": "в :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Вашият магазин вече има продукт с баркода на този (GTIN, UPC, EAN или ISBN) и не приема един и същ баркод два пъти. Груповото качване пропуска този продукт: когато баркодът се освободи във вашия магазин, качете го с бутона за качване на неговия ред.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Този продукт не беше изпратен. Вашият магазин отказа няколко продукта подред, затова спряхме качването, вместо да изпратим останалите. Вижте причината при неуспешните продукти, отстранете я във вашия магазин и след това качете тези продукти отново.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Вашият магазин отказа тази заявка като неоторизирана. Плъгин за сигурност или правило във вашия магазин отхвърля нашите заявки. Помолете този, който управлява магазина ви, да ги пропусне, и след това качете отново."
 }

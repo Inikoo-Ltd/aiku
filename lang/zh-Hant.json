@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "是否曾在手機上設定「已隱藏」？請在手機上開啟，然後點一下「儲存我的 7 個單字」。",
     "Public channels": "公開頻道",
     "R&D": "研發",
-    "in :place": "於 :place"
+    "in :place": "於 :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "您的商店中已有一個與此商品條碼相同的商品（GTIN、UPC、EAN 或 ISBN），且商店不接受重複的條碼。批次上傳會略過此商品：待該條碼在您的商店中可用後，請使用其所在列的上傳按鈕上傳。",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "此商品未傳送。您的商店連續拒絕了多個商品，因此我們停止了上傳，沒有繼續傳送其餘商品。請在失敗的商品上查看原因，在您的商店中解決後，再重新上傳這些商品。",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "您的商店以未授權為由拒絕了此請求。您商店中的安全外掛或規則正在拒絕我們的請求。請讓商店管理員放行這些請求，然後重新上傳。"
 }

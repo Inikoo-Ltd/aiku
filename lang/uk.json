@@ -39844,5 +39844,8 @@
     "Could not sign in with passkey": "Не вдалося увійти за допомогою ключа доступу",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів».",
     "Public channels": "Публічні канали",
-    "in :place": "в :place"
+    "in :place": "в :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "У вашому магазині вже є товар зі штрихкодом цього товару (GTIN, UPC, EAN або ISBN), а той самий штрихкод магазин двічі не приймає. Масове завантаження пропускає цей товар: коли штрихкод у вашому магазині звільниться, завантажте товар кнопкою завантаження в його рядку.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Цей товар не було надіслано. Ваш магазин відхилив кілька товарів поспіль, тому ми зупинили завантаження, а не надсилали решту. Перегляньте причину в товарах із помилкою, усуньте її у своєму магазині, а потім завантажте ці товари знову.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Ваш магазин відхилив цей запит як неавторизований. Плагін безпеки або правило у вашому магазині відхиляє наші запити. Попросіть того, хто керує вашим магазином, пропустити їх, а потім повторіть завантаження."
 }

@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Bạn đã thiết lập mục Đã ẩn trên điện thoại chưa? Mở mục đó trên điện thoại và nhấn Lưu 7 từ của tôi.",
     "Public channels": "Kênh công khai",
     "R&D": "R&D",
-    "in :place": "tại :place"
+    "in :place": "tại :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Cửa hàng của bạn đã có một sản phẩm mang mã vạch của sản phẩm này (GTIN, UPC, EAN hoặc ISBN) và không nhận cùng một mã vạch hai lần. Tải lên hàng loạt sẽ bỏ qua sản phẩm này: khi mã vạch đã trống trong cửa hàng của bạn, hãy tải sản phẩm lên bằng nút tải lên ở dòng của nó.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Sản phẩm này chưa được gửi. Cửa hàng của bạn đã từ chối nhiều sản phẩm liên tiếp, nên chúng tôi đã dừng tải lên thay vì gửi phần còn lại. Hãy xem lý do ở các sản phẩm bị lỗi, khắc phục trong cửa hàng của bạn, rồi tải lại các sản phẩm này.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Cửa hàng của bạn đã từ chối yêu cầu này vì không được ủy quyền. Một plugin bảo mật hoặc một quy tắc trong cửa hàng của bạn đang chặn các yêu cầu của chúng tôi. Hãy nhờ người quản lý cửa hàng cho phép chúng, rồi tải lên lại."
 }

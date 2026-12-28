@@ -40025,5 +40025,8 @@
     "Could not sign in with passkey": "Inloggen met passkey is mislukt",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’.",
     "Public channels": "Openbare kanalen",
-    "in :place": "in :place"
+    "in :place": "in :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Uw winkel bevat al een product met de barcode van dit product (GTIN, UPC, EAN of ISBN) en accepteert dezelfde barcode geen twee keer. Een bulkupload slaat dit product over: zodra de barcode in uw winkel vrij is, uploadt u het met de uploadknop van zijn rij.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Dit product is niet verzonden. Uw winkel weigerde meerdere producten achter elkaar, dus hebben we de upload gestopt in plaats van de rest te versturen. Bekijk de reden bij de mislukte producten, los die op in uw winkel en upload deze producten daarna opnieuw.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Uw winkel weigerde dit verzoek als niet geautoriseerd. Een beveiligingsplugin of een regel in uw winkel houdt onze verzoeken tegen. Vraag de beheerder van uw winkel om ze door te laten en upload daarna opnieuw."
 }

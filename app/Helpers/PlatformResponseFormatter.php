@@ -59,6 +59,8 @@ class PlatformResponseFormatter
     private const HINTS = [
         'woocommerce_product_image_upload_error'  => 'Your store could not save the product images, its uploads folder is not writable. Ask your hosting to fix the permissions of the WordPress uploads folder, then upload this product again.',
         'woocommerce_rest_product_not_created'    => 'A product with this SKU already exists in your store. Match this item with the existing product instead of creating a new one.',
+        'product_invalid_global_unique_id'        => 'Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.',
+        'upload_stopped'                          => 'This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.',
         'product_invalid_sku'                     => 'A product with this SKU already exists in your store. Match this item with the existing product instead of creating a new one.',
         'woocommerce_rest_cannot_create'          => 'The account connected to your store is not allowed to create products. Reconnect the channel using an account with write permissions.',
         'woocommerce_rest_cannot_update'          => 'The account connected to your store is not allowed to edit products. Reconnect the channel using an account with write permissions.',
@@ -66,6 +68,12 @@ class PlatformResponseFormatter
         'woocommerce_rest_authentication_error'   => 'Your store rejected the credentials. Reconnect the channel to generate new ones.',
         'woocommerce_rest_invalid_product_id'     => 'This product no longer exists in your store, upload it again or match it with an existing product.',
     ];
+
+    /**
+     * A 401 or 403 under a code we do not know is the store's own gate, such as a security plugin or
+     * a rule its owner wrote: one store answered 5,000 creates with a code of its own making.
+     */
+    private const NOT_AUTHORISED_HINT = 'Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.';
 
     /**
      * TikTok answers with prose written for API developers and never sends an error code, so the
@@ -413,6 +421,10 @@ class PlatformResponseFormatter
                     return __($hint);
                 }
             }
+        }
+
+        if ($code && $detail && preg_match('/"data":\s*\{\s*"status":\s*40[13]\b/', $detail)) {
+            return __(self::NOT_AUTHORISED_HINT);
         }
 
         if (!$message && $detail) {

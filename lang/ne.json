@@ -41118,5 +41118,8 @@
     "Could not reset the passkeys": "पासकीहरू रिसेट गर्न सकिएन",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "के तपाईंले \"लुकाइएको\" आफ्नो फोनमा सेट गर्नुभएको थियो? त्यहाँ खोलेर \"मेरा ७ शब्द सुरक्षित गर्नुहोस्\" मा थिच्नुहोस्।",
     "Public channels": "सार्वजनिक च्यानलहरू",
-    "in :place": ":place मा"
+    "in :place": ":place मा",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "तपाईंको स्टोरमा यस उत्पादनको बारकोड (GTIN, UPC, EAN वा ISBN) भएको उत्पादन पहिले नै छ र स्टोरले एउटै बारकोड दुई पटक लिँदैन। बल्क अपलोडले यो उत्पादन छोड्छ: बारकोड तपाईंको स्टोरमा खाली भएपछि यसलाई यसको पङ्क्तिको अपलोड बटनबाट अपलोड गर्नुहोस्।",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "यो उत्पादन पठाइएन। तपाईंको स्टोरले लगातार धेरै उत्पादन अस्वीकार गर्‍यो, त्यसैले हामीले बाँकी पठाउनुको सट्टा अपलोड रोक्यौँ। असफल भएका उत्पादनहरूमा कारण हेर्नुहोस्, आफ्नो स्टोरमा त्यसलाई सच्याउनुहोस्, अनि यी उत्पादनहरू फेरि अपलोड गर्नुहोस्।",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "तपाईंको स्टोरले यो अनुरोधलाई अनधिकृत भनी अस्वीकार गर्‍यो। तपाईंको स्टोरको कुनै सुरक्षा प्लगइन वा नियमले हाम्रा अनुरोधहरू रोकिरहेको छ। आफ्नो स्टोर व्यवस्थापन गर्ने व्यक्तिलाई तिनलाई अनुमति दिन भन्नुहोस्, अनि फेरि अपलोड गर्नुहोस्।"
 }

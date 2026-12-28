@@ -14,17 +14,23 @@ use App\Actions\Dropshipping\WooCommerce\CheckWooChannel;
 use App\Actions\Dropshipping\WooCommerce\PingActiveWooChannel;
 use App\Actions\Dropshipping\WooCommerce\ProbeWooStoreFromServer;
 use App\Actions\Dropshipping\WooCommerce\Product\DispatchWooUploadQueue;
+use App\Actions\Dropshipping\WooCommerce\Product\StoreBulkDispatchProductToCurrentWooCommerce;
+use App\Actions\Dropshipping\WooCommerce\Product\StoreBulkNewProductToCurrentWooCommerce;
 use App\Actions\Dropshipping\WooCommerce\Product\StoreNewProductToCurrentWooCommerce;
 use App\Actions\Dropshipping\WooCommerce\TestConnectionWooCommerceUser;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
 use App\Enums\Dropshipping\WooCommerceConnectionFailureEnum;
+use App\Events\UploadProductToSalesChannelProgressEvent;
+use App\Helpers\PlatformResponseFormatter;
 use App\Models\Catalogue\Shop;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\WooCommerceUser;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
@@ -262,4 +268,124 @@ test('trying again asks the store from every server and resumes only once all of
 test('each server listens to its own probe queue', function () {
     expect(config('horizon.defaults.woo-probe.queue'))->toBe([ProbeWooStoreFromServer::serverQueue()])
         ->and(config('horizon.environments.production.woo-probe.maxProcesses'))->toBe(1);
+});
+
+test('a store that answers our check but refuses every product has the rest of its upload stopped, not sent', function () {
+    Queue::fake();
+    Event::fake([UploadProductToSalesChannelProgressEvent::class]);
+
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $channel         = $wooCommerceUser->customerSalesChannel;
+    $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+    wooClearUploadQueue($wooCommerceUser);
+    Redis::del('woo_upload_refusals_'.$wooCommerceUser->id);
+
+    $refused  = wooUploadPortfolios($this, $channel, StoreNewProductToCurrentWooCommerce::REFUSALS_BEFORE_STOP, 'aw-gate');
+    $waiting  = collect(['aw-gate-waiting-1', 'aw-gate-waiting-2'])->map(fn (string $sku) => wooPortfolio($channel, wooSecondProduct($this->shop, $this->product), null, $sku));
+    $progress = ['cache_key' => 'upload_progress_test_'.Str::random(8), 'total' => $refused->count() + $waiting->count()];
+    Cache::put($progress['cache_key'].'_success', 0);
+    Cache::put($progress['cache_key'].'_fail', 0);
+
+    wooFake(['GET products' => Http::response([]), 'POST products' => wooError('aw_gate_pause', 'Pausa controlada AW', 401)]);
+
+    $refused->slice(0, -1)->each(fn ($portfolio) => StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio, false, $progress));
+    $waiting->each(fn ($portfolio) => DispatchWooUploadQueue::push($wooCommerceUser, $portfolio, false, $progress));
+    $waitingBeforeTheLastRefusal = Redis::llen(DispatchWooUploadQueue::queueKey($wooCommerceUser));
+
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $refused->last(), false, $progress);
+    DispatchWooUploadQueue::run($wooCommerceUser);
+
+    $creates = Http::recorded(fn ($request) => $request->method() === 'POST');
+
+    expect($waitingBeforeTheLastRefusal)->toBe(2)
+        ->and($creates)->toHaveCount(StoreNewProductToCurrentWooCommerce::REFUSALS_BEFORE_STOP)
+        ->and(Redis::llen(DispatchWooUploadQueue::queueKey($wooCommerceUser)))->toBe(0)
+        ->and(wooQueuedCreates())->toHaveCount(0)
+        ->and($waiting->every(fn ($portfolio) => $portfolio->refresh()->errors_response == ['message' => StoreNewProductToCurrentWooCommerce::STOPPED_MESSAGE, 'code' => StoreNewProductToCurrentWooCommerce::STOPPED_CODE]))->toBeTrue()
+        ->and($refused->first()->refresh()->errors_response)->toEqual(['message' => 'Pausa controlada AW', 'code' => 'aw_gate_pause', 'data' => ['status' => 401]])
+        ->and((int) Cache::get($progress['cache_key'].'_fail'))->toBe($progress['total'])
+        ->and($channel->refresh()->can_connect_to_platform)->toBeTrue()
+        ->and(StoreNewProductToCurrentWooCommerce::STOPPED_MESSAGE)->not->toContain('timed out');
+});
+
+test('an accepted product, a refusal of one product for its barcode, or a store too slow to answer does not count towards stopping the upload', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $channel         = $wooCommerceUser->customerSalesChannel;
+    $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+    wooClearUploadQueue($wooCommerceUser);
+    Redis::del('woo_upload_refusals_'.$wooCommerceUser->id);
+
+    $portfolios = wooUploadPortfolios($this, $channel, StoreNewProductToCurrentWooCommerce::REFUSALS_BEFORE_STOP + 2, 'aw-mixed');
+    $accepted   = $portfolios->pop();
+    $lastOne    = $portfolios->pop();
+    $waiting    = wooPortfolio($channel, wooSecondProduct($this->shop, $this->product), null, 'aw-mixed-waiting');
+    DispatchWooUploadQueue::push($wooCommerceUser, $waiting);
+
+    wooFake(['GET products' => Http::response([]), 'POST products' => wooError('woocommerce_product_image_upload_error', 'Imagen no válida: File is empty.', 400)]);
+    $portfolios->slice(0, -1)->each(fn ($portfolio) => StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio, false));
+
+    wooFake(['POST products' => Http::response(wooProduct(821, ['sku' => $accepted->sku]), 201)]);
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $accepted, false);
+
+    wooFake(['GET products' => Http::response([]), 'POST products' => wooError('product_invalid_global_unique_id', 'GTIN, UPC, EAN o ISBN no válidos o duplicados.', 400)]);
+    $portfolios->each(fn ($portfolio) => StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio, false));
+
+    wooFake(['GET products' => Http::response([]), 'POST products' => wooError('internal_server_error', 'Ha habido un error crítico en esta web.', 500)]);
+    $portfolios->each(fn ($portfolio) => StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio, false));
+
+    wooFake(['GET products' => Http::response([]), 'POST products' => Http::failedConnection('cURL error 28: Operation timed out after 120002 milliseconds with 0 bytes received')]);
+    $portfolios->each(fn ($portfolio) => StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $portfolio, false));
+
+    wooFake(['GET products' => Http::response([]), 'POST products' => wooError('woocommerce_product_image_upload_error', 'Imagen no válida: File is empty.', 400)]);
+    StoreNewProductToCurrentWooCommerce::run($wooCommerceUser, $lastOne, false);
+
+    expect($accepted->refresh()->platform_product_id)->toBe('821')
+        ->and($portfolios->first()->refresh()->errors_response['message'])->toContain('cURL error 28')
+        ->and($channel->refresh()->can_connect_to_platform)->toBeTrue()
+        ->and(Redis::llen(DispatchWooUploadQueue::queueKey($wooCommerceUser)))->toBe(1)
+        ->and($waiting->refresh()->errors_response)->toBe([]);
+});
+
+test('a bulk upload leaves out the products the store refused for their own barcode or SKU', function () {
+    Queue::fake();
+
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $channel         = $wooCommerceUser->customerSalesChannel;
+
+    [$duplicateBarcode, $otherRefusal, $neverTried] = wooUploadPortfolios($this, $channel, 3, 'aw-bulk')->all();
+    $duplicateBarcode->update(['errors_response' => ['message' => 'GTIN duplicated', 'code' => 'product_invalid_global_unique_id']]);
+    $otherRefusal->update(['errors_response' => ['message' => 'Image refused', 'code' => 'woocommerce_product_image_upload_error']]);
+
+    StoreBulkNewProductToCurrentWooCommerce::run($channel, ['portfolios' => [$duplicateBarcode->id, $otherRefusal->id, $neverTried->id]]);
+
+    $dispatched = Queue::pushed(JobDecorator::class, fn (JobDecorator $job) => $job->getAction() instanceof StoreBulkDispatchProductToCurrentWooCommerce)->values();
+
+    expect($dispatched)->toHaveCount(1)
+        ->and($dispatched[0]->getParameters()[1]->pluck('id')->sort()->values()->all())->toBe(collect([$otherRefusal->id, $neverTried->id])->sort()->values()->all())
+        ->and($dispatched[0]->getParameters()[2]['total'])->toBe(2);
+
+    StoreBulkNewProductToCurrentWooCommerce::run($channel, ['portfolios' => [$duplicateBarcode->id]]);
+
+    $dispatched = Queue::pushed(JobDecorator::class, fn (JobDecorator $job) => $job->getAction() instanceof StoreBulkDispatchProductToCurrentWooCommerce)->values();
+
+    expect($dispatched)->toHaveCount(2)
+        ->and($dispatched[1]->getParameters()[1]->pluck('id')->all())->toBe([$duplicateBarcode->id])
+        ->and($dispatched[1]->getParameters()[2]['total'])->toBe(1);
+});
+
+test('the upload log gives plain advice for a duplicated barcode, a store that turns us away and a stopped upload', function () {
+    $hintOf = fn (mixed $response) => PlatformResponseFormatter::make()->format($response)['hint'];
+
+    $gate      = $hintOf([json_encode(['code' => 'aw_gate_pause', 'message' => 'Pausa controlada AW', 'data' => ['status' => 401]])]);
+    $barcode   = $hintOf([json_encode(['code' => 'product_invalid_global_unique_id', 'message' => 'GTIN, UPC, EAN o ISBN no válidos o duplicados.', 'data' => ['status' => 400]])]);
+    $stopped   = $hintOf(['message' => StoreNewProductToCurrentWooCommerce::STOPPED_MESSAGE, 'code' => StoreNewProductToCurrentWooCommerce::STOPPED_CODE]);
+    $noRights  = $hintOf([json_encode(['code' => 'woocommerce_rest_cannot_create', 'message' => 'Lo siento, no tienes permiso para crear recursos.', 'data' => ['status' => 401]])]);
+    $onProduct = $hintOf(['message' => 'Pausa controlada AW', 'code' => 'aw_gate_pause', 'data' => ['status' => 401]]);
+
+    expect($gate)->toContain('not authorised')
+        ->and($onProduct)->toBe($gate)
+        ->and($barcode)->toContain('barcode')
+        ->and($stopped)->toContain('stopped the upload')
+        ->and($noRights)->toContain('write permissions')
+        ->and($hintOf([json_encode(['code' => 'some_other_code', 'message' => 'Nope', 'data' => ['status' => 400]])]))->toBeNull();
 });

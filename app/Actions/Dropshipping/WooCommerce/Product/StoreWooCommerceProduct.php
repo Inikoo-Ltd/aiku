@@ -22,6 +22,7 @@ use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\WooCommerceUser;
 use App\Helpers\DimensionsFormatter;
+use App\Helpers\PlatformResponseFormatter;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -188,7 +189,7 @@ class StoreWooCommerceProduct extends RetinaAction
                 ]);
             } else {
                 UpdatePortfolio::run($portfolio, [
-                    'errors_response' => $this->portfolioErrorResponse($result)
+                    'errors_response' => $this->refusalOf($result)
                 ]);
 
                 UpdatePlatformPortfolioLog::run($logs, [
@@ -214,6 +215,24 @@ class StoreWooCommerceProduct extends RetinaAction
 
             return $portfolio;
         }
+    }
+
+    /**
+     * The code and status of the store's answer are kept beside the message: the code tells a refusal
+     * of this one product from a store that refuses everything, and both choose the advice shown.
+     *
+     * @return array{message?: string, code?: string, data?: array{status: int}}|null
+     */
+    private function refusalOf(mixed $result): ?array
+    {
+        $answer  = is_string(Arr::get($result, '0')) ? json_decode($result[0], true) : null;
+        $refusal = PlatformResponseFormatter::make()->format($result);
+
+        return array_filter([
+            'message' => $refusal['message'],
+            'code'    => $refusal['code'],
+            'data'    => array_filter(['status' => Arr::get($answer, 'data.status')]),
+        ]) ?: null;
     }
 
     /**

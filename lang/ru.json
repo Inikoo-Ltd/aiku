@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Вы настраивали «Скрыто» на телефоне? Откройте эту папку там и нажмите «Сохранить мои 7 слов».",
     "Public channels": "Общедоступные каналы",
     "R&D": "НИОКР",
-    "in :place": "в :place"
+    "in :place": "в :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "В вашем магазине уже есть товар со штрихкодом этого товара (GTIN, UPC, EAN или ISBN), а один и тот же штрихкод магазин дважды не принимает. Массовая загрузка пропускает этот товар: когда штрихкод в вашем магазине освободится, загрузите товар кнопкой загрузки в его строке.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Этот товар не был отправлен. Ваш магазин отклонил несколько товаров подряд, поэтому мы остановили загрузку, а не стали отправлять остальные. Посмотрите причину у товаров с ошибкой, устраните её в своём магазине и затем загрузите эти товары снова.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Ваш магазин отклонил этот запрос как неавторизованный. Плагин безопасности или правило в вашем магазине отклоняет наши запросы. Попросите того, кто управляет вашим магазином, пропустить их, а затем повторите загрузку."
 }

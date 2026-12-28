@@ -39950,5 +39950,8 @@
     "Could not sign in with passkey": "Prijava pristupnim ključem nije uspjela",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”.",
     "Public channels": "Javni kanali",
-    "in :place": "u :place"
+    "in :place": "u :place",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Vaša trgovina već sadrži proizvod s barkodom ovog proizvoda (GTIN, UPC, EAN ili ISBN) i ne prihvaća isti barkod dvaput. Skupni prijenos izostavlja ovaj proizvod: kada barkod u vašoj trgovini bude slobodan, prenesite ga gumbom za prijenos u njegovu retku.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Ovaj proizvod nije poslan. Vaša trgovina odbila je nekoliko proizvoda zaredom, pa smo zaustavili prijenos umjesto da pošaljemo ostatak. Pogledajte razlog kod proizvoda koji nisu uspjeli, ispravite ga u svojoj trgovini i zatim ponovno prenesite ove proizvode.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Vaša trgovina odbila je ovaj zahtjev kao neovlašten. Sigurnosni dodatak ili pravilo u vašoj trgovini odbija naše zahtjeve. Zamolite osobu koja upravlja vašom trgovinom da ih propusti, a zatim ponovno prenesite."
 }

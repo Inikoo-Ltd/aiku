@@ -39449,5 +39449,8 @@
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“.",
     "Public channels": "Vieši kanalai",
     "R&D": "MTEP",
-    "in :place": "(:place)"
+    "in :place": "(:place)",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Jūsų parduotuvėje jau yra prekė su šios prekės brūkšniniu kodu (GTIN, UPC, EAN arba ISBN), o to paties brūkšninio kodo parduotuvė du kartus nepriima. Masinis įkėlimas šią prekę praleidžia: kai brūkšninis kodas jūsų parduotuvėje bus laisvas, įkelkite ją jos eilutės įkėlimo mygtuku.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Ši prekė nebuvo išsiųsta. Jūsų parduotuvė atmetė kelias prekes iš eilės, todėl įkėlimą sustabdėme, užuot siuntę likusias. Peržiūrėkite priežastį prie nepavykusių prekių, ištaisykite ją savo parduotuvėje ir tada įkelkite šias prekes dar kartą.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Jūsų parduotuvė atmetė šią užklausą kaip neautorizuotą. Saugos įskiepis arba jūsų parduotuvės taisyklė atmeta mūsų užklausas. Paprašykite parduotuvės administratoriaus jas praleisti ir tada įkelkite dar kartą."
 }

@@ -39538,5 +39538,8 @@
     "Could not sign in with passkey": "Neizdevās pierakstīties ar piekļuves atslēgu",
     "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”.",
     "Public channels": "Publiskie kanāli",
-    "in :place": "(:place)"
+    "in :place": "(:place)",
+    "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "Jūsu veikalā jau ir produkts ar šī produkta svītrkodu (GTIN, UPC, EAN vai ISBN), un veikals vienu un to pašu svītrkodu divreiz nepieņem. Lielapjoma augšupielāde šo produktu izlaiž: kad svītrkods jūsu veikalā būs brīvs, augšupielādējiet to ar augšupielādes pogu tā rindā.",
+    "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "Šis produkts netika nosūtīts. Jūsu veikals noraidīja vairākus produktus pēc kārtas, tāpēc mēs apturējām augšupielādi, nevis nosūtījām pārējos. Skatiet iemeslu pie neizdevušajiem produktiem, novērsiet to savā veikalā un pēc tam augšupielādējiet šos produktus vēlreiz.",
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "Jūsu veikals noraidīja šo pieprasījumu kā neautorizētu. Drošības spraudnis vai jūsu veikala noteikums noraida mūsu pieprasījumus. Lūdziet veikala pārvaldniekam tos atļaut un pēc tam augšupielādējiet vēlreiz."
 }
