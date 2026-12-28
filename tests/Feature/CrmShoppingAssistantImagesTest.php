@@ -84,7 +84,7 @@ test('a customer sends Merlin a screenshot: it is kept on their message, read by
     [$width, $height] = getimagesizefromstring(base64_decode(Illuminate\Support\Str::after($image['image_url']['url'], 'base64,')));
     expect($sent['model'])->toContain((string) config('services.shopping_assistant.model'))
         ->and($userTurn['content'][0])->toBe(['type' => 'text', 'text' => 'The customer sent these images without a message.'])
-        ->and(collect($sent['messages'])->firstWhere('role', 'system')['content'])->toContain('say in one sentence what the images show and ask what the customer needs help with')
+        ->and(implode("\n", array_column(collect($sent['messages'])->firstWhere('role', 'system')['content'], 'text')))->toContain('say in one sentence what the images show and ask what the customer needs help with')
         ->and($image['image_url']['url'])->toStartWith('data:image/jpeg;base64,')
         ->and(max($width, $height))->toBe(ShoppingAssistantMessage::MODEL_IMAGE_SIDE);
 
