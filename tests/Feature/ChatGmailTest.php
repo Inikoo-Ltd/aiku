@@ -2505,3 +2505,18 @@ test('mail kept with its html but a blank text, sent with an empty plain part, g
     $session->messages()->forceDelete();
     $session->forceDelete();
 });
+
+test('the look-ups of the sweep indexes can use them', function () {
+    $connection = \Illuminate\Support\Facades\DB::connection();
+
+    $plan = fn ($query) => collect($connection->select('EXPLAIN '.$query->toSql(), $query->getBindings()))->pluck('QUERY PLAN')->implode("\n");
+
+    $connection->statement('SET enable_seqscan = off');
+    try {
+        expect($plan(ChatMessage::where('metadata->gmail_message_id', 'some-message')))->toContain('chat_messages_gmail_message_id_index')
+            ->and($plan($connection->table('upload_records')->where('upload_id', 1)->where('status', 'failed')))->toContain('upload_records_upload_id_status_index')
+            ->and($plan($connection->table('app_deployments')->orderByDesc('created_at')->limit(1)))->toContain('app_deployments_created_at_index');
+    } finally {
+        $connection->statement('RESET enable_seqscan');
+    }
+});
