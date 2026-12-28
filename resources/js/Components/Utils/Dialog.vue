@@ -135,7 +135,7 @@ const onKeydownCapture = (event: KeyboardEvent) => {
     wasLayerAboveAtKeydown = event.key === "Escape" && mask.value !== null && isLayerOpenAbove(mask.value, event.target)
 }
 
-const mayCloseOnEscape = (event: KeyboardEvent) => props.closeOnEscape && !wasLayerAboveAtKeydown && !event.defaultPrevented && !event.isComposing
+const mayCloseOnEscape = (event: KeyboardEvent) => props.closeOnEscape && !wasLayerAboveAtKeydown && !event.isComposing
 
 const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !isTopDialog(dialogId) || isInsideHeadlessModal(event.target)) {

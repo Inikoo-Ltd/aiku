@@ -167,3 +167,7 @@ test("the dialog keeps Tab inside but never takes the focus back from a click ou
 test("a dialog can be dragged by its header unless the caller says it cannot, as in PrimeVue", () => {
 	assert.match(dialogSource(), /draggable: true,/)
 })
+
+test("Escape still closes the dialog when a closed dropdown inside it marked the key as handled", () => {
+	assert.doesNotMatch(dialogSource(), /defaultPrevented/)
+})
