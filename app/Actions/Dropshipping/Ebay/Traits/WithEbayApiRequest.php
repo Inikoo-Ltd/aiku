@@ -21,6 +21,7 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use SimpleXMLElement;
 
 trait WithEbayApiRequest
 {
@@ -34,6 +35,8 @@ trait WithEbayApiRequest
 
     /** Trading API answers for an expired, revoked or invalid token: the only ones worth a token refresh */
     public const array TRADING_TOKEN_ERROR_CODES = ['931', '932', '21917053'];
+
+    public const string TRADING_ITEM_NOT_ACCESSIBLE_ERROR_CODE = '17';
 
     public const int ASPECT_VALUE_MAX_LENGTH = 65;
 
@@ -1531,27 +1534,7 @@ trait WithEbayApiRequest
      */
     public function getListingPrice(string $listingId, ?string $sku = null): ?array
     {
-        $request = '<?xml version="1.0" encoding="utf-8"?><GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents"><ItemID>'.e($listingId).'</ItemID>'
-            .'<OutputSelector>Item.StartPrice</OutputSelector><OutputSelector>Item.SellingStatus.PromotionalSaleDetails</OutputSelector><OutputSelector>Item.Variations</OutputSelector><OutputSelector>Errors</OutputSelector></GetItemRequest>';
-
-        $siteId = match (Arr::get($this->getEbayConfig(), 'marketplace_id')) {
-            'EBAY_ES' => '186',
-            'EBAY_DE' => '77',
-            default => '3'
-        };
-
-        $read = fn (?string $token) => @simplexml_load_string(Http::withHeaders([
-            'X-EBAY-API-IAF-TOKEN'           => $token,
-            'X-EBAY-API-CALL-NAME'           => 'GetItem',
-            'X-EBAY-API-SITEID'              => $siteId,
-            'X-EBAY-API-COMPATIBILITY-LEVEL' => '1193',
-        ])->withBody($request, 'text/xml')->post($this->getEbayBaseUrl().'/ws/api.dll')->body()) ?: null;
-
-        $response = $read($this->getEbayAccessToken());
-
-        if (in_array((string) $response?->Errors?->ErrorCode, self::TRADING_TOKEN_ERROR_CODES, true)) {
-            $response = $read(Arr::get($this->refreshEbayToken(), 'access_token'));
-        }
+        $response = $this->getTradingItem($listingId, ['Item.StartPrice', 'Item.SellingStatus.PromotionalSaleDetails', 'Item.Variations']);
 
         $item = $response?->Item;
 
@@ -1572,6 +1555,81 @@ trait WithEbayApiRequest
         }
 
         return filled((string) $price) ? ['value' => (string) $price, 'currency' => (string) $price['currencyID']] : null;
+    }
+
+    /**
+     * What eBay itself holds for a listing (Trading GetItem). The Inventory API offer is not the last word: it can
+     * say PUBLISHED on a listing that ended, and its quantity is wrong on sold-out listings (PRE-179).
+     *
+     * A listing hidden for a policy or KYC problem is answered as a failure that still carries the item, Active:
+     * it comes back when the seller fixes the problem, so it is not gone. Gone is a listing eBay has ended
+     * (Completed, Ended) or no longer gives at all (error 17).
+     *
+     * @return array{gone: bool, left: int|null}|null left is null when it can not be read, the whole answer is null when eBay gave nothing to go by
+     */
+    public function getListingState(string $listingId, ?string $sku = null): ?array
+    {
+        $response = $this->getTradingItem($listingId, ['Item.Quantity', 'Item.SellingStatus', 'Item.Variations']);
+
+        foreach ($response?->Errors ?? [] as $error) {
+            if ((string) $error->ErrorCode === self::TRADING_ITEM_NOT_ACCESSIBLE_ERROR_CODE) {
+                return ['gone' => true, 'left' => 0];
+            }
+        }
+
+        $item   = $response?->Item;
+        $status = (string) $item?->SellingStatus?->ListingStatus;
+
+        if ($status === '') {
+            return null;
+        }
+
+        $counted = $item;
+
+        if (isset($item->Variations)) {
+            $counted = null;
+
+            foreach ($item->Variations->Variation as $variation) {
+                if (strcasecmp((string) $variation->SKU, (string) $sku) === 0) {
+                    $counted = $variation;
+                }
+            }
+        }
+
+        return [
+            'gone' => in_array($status, ['Completed', 'Ended'], true),
+            'left' => $counted && isset($counted->Quantity) ? (int) $counted->Quantity - (int) $counted->SellingStatus->QuantitySold : null,
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $outputSelectors
+     */
+    private function getTradingItem(string $listingId, array $outputSelectors): ?SimpleXMLElement
+    {
+        $request = '<?xml version="1.0" encoding="utf-8"?><GetItemRequest xmlns="urn:ebay:apis:eBLBaseComponents"><ItemID>'.e($listingId).'</ItemID>'
+            .implode('', array_map(fn (string $selector) => '<OutputSelector>'.$selector.'</OutputSelector>', [...$outputSelectors, 'Errors'])).'</GetItemRequest>';
+
+        $siteId = match (Arr::get($this->getEbayConfig(), 'marketplace_id')) {
+            'EBAY_ES' => '186',
+            'EBAY_DE' => '77',
+            default => '3'
+        };
+
+        $read = fn (?string $token) => @simplexml_load_string(Http::withHeaders([
+            'X-EBAY-API-IAF-TOKEN'           => $token,
+            'X-EBAY-API-CALL-NAME'           => 'GetItem',
+            'X-EBAY-API-SITEID'              => $siteId,
+            'X-EBAY-API-COMPATIBILITY-LEVEL' => '1193',
+        ])->withBody($request, 'text/xml')->post($this->getEbayBaseUrl().'/ws/api.dll')->body()) ?: null;
+
+        $response = $read($this->getEbayAccessToken());
+
+        if (in_array((string) $response?->Errors?->ErrorCode, self::TRADING_TOKEN_ERROR_CODES, true)) {
+            $response = $read(Arr::get($this->refreshEbayToken(), 'access_token'));
+        }
+
+        return $response;
     }
 
     /**

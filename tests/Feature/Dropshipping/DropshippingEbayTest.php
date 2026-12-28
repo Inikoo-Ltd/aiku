@@ -2085,6 +2085,163 @@ test('stock push to an ended listing marks the portfolio broken', function () {
         ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull();
 });
 
+function ebayListingStateRoute(string $body): Closure
+{
+    return fn () => Http::response('<?xml version="1.0" encoding="UTF-8"?><GetItemResponse xmlns="urn:ebay:apis:eBLBaseComponents">'.$body.'</GetItemResponse>', 200, ['Content-Type' => 'text/xml']);
+}
+
+function ebayRefusedStockPush(int $errorId, string $message): Closure
+{
+    return fn () => Http::response(['responses' => [
+        ['statusCode' => 400, 'sku' => 'sku-on-ebay'],
+        ['statusCode' => 400, 'sku' => 'sku-on-ebay', 'offerId' => 'offer-1', 'errors' => [['errorId' => $errorId, 'message' => $message]]],
+    ]], 207);
+}
+
+test('a zero eBay refuses counts as sent when the listing has nothing left to sell, and stays failed while it still sells', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $portfolio->update(['last_stock_value' => 3]);
+    $this->product->update(['available_quantity' => 0]);
+
+    $routes = [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush(25004, 'The eBay listing associated with the inventory item, or the unpublished offer, has an invalid quantity. The quantity must be a valid number greater than 0.'),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(offerById: ['listing' => ['listingId' => '123456789012']]),
+    ];
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute('<Ack>Success</Ack><Item><Quantity>5</Quantity><SellingStatus><QuantitySold>2</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus></Item>')]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->last_stock_value)->toBe(3)
+        ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull()
+        ->and($portfolio->platform_status)->toBeTrue()
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute('<Ack>Success</Ack><Item><Quantity>2</Quantity><SellingStatus><QuantitySold>2</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus></Item>')]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->last_stock_value)->toBe(0)
+        ->and($portfolio->stock_last_updated_at->gte($portfolio->stock_last_fail_updated_at))->toBeTrue()
+        ->and($portfolio->platform_status)->toBeTrue()
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
+
+    $this->product->update(['available_quantity' => 3]);
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ['responses' => [['statusCode' => 200, 'offerId' => 'offer-1', 'sku' => 'sku-on-ebay']]],
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    expect(sentEbayRequest('POST', '/sell/inventory/v1/bulk_update_price_quantity')->data()['requests'][0]['offers'][0]['availableQuantity'])->toBe(3)
+        ->and($portfolio->refresh()->last_stock_value)->toBe(3);
+});
+
+test('a refused zero on a multi-variation listing reads what is left of the variation with the offer sku', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 0]);
+
+    $variations = fn (int $sold) => '<Ack>Success</Ack><Item><Quantity>9</Quantity><SellingStatus><QuantitySold>'.$sold.'</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus><Variations>'
+        .'<Variation><SKU>another-sku</SKU><Quantity>5</Quantity><SellingStatus><QuantitySold>0</QuantitySold></SellingStatus></Variation>'
+        .'<Variation><SKU>SKU-ON-EBAY</SKU><Quantity>4</Quantity><SellingStatus><QuantitySold>'.$sold.'</QuantitySold></SellingStatus></Variation>'
+        .'</Variations></Item>';
+
+    $routes = [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush(25004, 'The quantity must be a valid number greater than 0.'),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(offerById: ['listing' => ['listingId' => '123456789012']]),
+    ];
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute($variations(1))]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute($variations(4))]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK)
+        ->and($portfolio->refresh()->last_stock_value)->toBe(0);
+});
+
+test('a listing eBay says is no longer in its database is marked broken only once eBay confirms it is gone', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 9]);
+
+    $routes = [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush(25002, 'Ein Nutzerfehler ist aufgetreten. The item specified in your input is invalid, not activated, or no longer in our database.'),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ];
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => ebayListingStateRoute('<Ack>Failure</Ack><Errors><ShortMessage>This listing is hidden until you can fix the KYC non-compliance policy violation on the account.</ShortMessage><ErrorCode>21920397</ErrorCode></Errors><Item><Quantity>26</Quantity><SellingStatus><QuantitySold>1</QuantitySold><ListingStatus>Active</ListingStatus></SellingStatus></Item>')]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull();
+
+    fakeEbay($this, $routes + ['/ws/api.dll' => fn () => Http::response('<html>Bad gateway</html>', 502)]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    expect($portfolio->refresh()->platform_status)->toBeTrue();
+
+    $gone = ebayListingStateRoute('<Ack>Failure</Ack><Errors><ShortMessage>Item can\'t be accessed.</ShortMessage><ErrorCode>17</ErrorCode></Errors>');
+
+    Cache::put(UpdateEbayPortfolio::LISTING_READS_CACHE_KEY.now()->toDateString(), UpdateEbayPortfolio::LISTING_READS_PER_DAY);
+    fakeEbay($this, $routes + ['/ws/api.dll' => $gone]);
+    UpdateEbayPortfolio::run($portfolio->id);
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/ws/api.dll'));
+    expect($portfolio->refresh()->platform_status)->toBeTrue();
+
+    Cache::forget(UpdateEbayPortfolio::LISTING_READS_CACHE_KEY.now()->toDateString());
+    fakeEbay($this, $routes + ['/ws/api.dll' => $gone]);
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->platform_status)->toBeFalse()
+        ->and(Arr::get($portfolio->errors_response, '0.errorId'))->toBe(25002)
+        ->and(sentEbayRequest('POST', '/ws/api.dll')->body())->toContain('<ItemID>555000111</ItemID>')
+        ->and(\App\Actions\CRM\ShoppingAssistant\GetEbayListingProblems::refusalOf(null, $portfolio->errors_response)[0])->toBe('listing_ended');
+});
+
+test('an offer eBay no longer has is marked broken when its listing has ended', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 9]);
+
+    fakeEbay($this, [
+        '/sell/inventory/v1/offer/offer-1' => fn () => Http::response(['errors' => [['errorId' => 25713, 'message' => 'Diese Sonderaktion ist nicht verfügbar.']]], 404),
+        '/ws/api.dll'                      => ebayListingStateRoute('<Ack>Success</Ack><Item><Quantity>0</Quantity><SellingStatus><QuantitySold>0</QuantitySold><ListingStatus>Completed</ListingStatus></SellingStatus></Item>'),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    $portfolio->refresh();
+    expect($portfolio->platform_status)->toBeFalse()
+        ->and(Arr::get($portfolio->errors_response, '0.errorId'))->toBe(25713)
+        ->and($ebayUser->customerSalesChannel->refresh()->ban_stock_update_util)->toBeNull();
+});
+
+test('a seller at the eBay selling limit, or with a listing hidden for a policy problem, is never marked broken and the listing is not asked', function (int $errorId, string $message) {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = listedEbayPortfolio($this, $ebayUser);
+    $this->product->update(['available_quantity' => 9]);
+
+    fakeEbay($this, [
+        '/bulk_update_price_quantity' => ebayRefusedStockPush($errorId, $message),
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+        '/ws/api.dll'                 => ebayListingStateRoute('<Ack>Failure</Ack><Errors><ErrorCode>17</ErrorCode></Errors>'),
+    ]);
+
+    UpdateEbayPortfolio::run($portfolio->id);
+
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/ws/api.dll'));
+    expect($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull();
+})->with([
+    'selling limit' => [25002, 'A user error has occurred. This listing would cause you to exceed the amount you can list. You can list up to GBP 1.10 more in total sales this month.'],
+    'policy'        => [25097, 'This listing has been removed for violating policy.'],
+    'kyc'           => [25097, 'This listing has been removed for violating KYC non-compliance.'],
+    'refused quantity above zero' => [25004, 'The quantity must be a valid number greater than 0.'],
+]);
+
 test('stock push bans the channel for a moment when eBay answers with nothing usable', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = listedEbayPortfolio($this, $ebayUser);
