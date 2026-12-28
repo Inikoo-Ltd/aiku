@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { computed } from "vue"
 import { useBannerBackgroundColor } from "@/Composables/useStockList"
 import { routeType } from "@/types/route"
@@ -26,7 +27,7 @@ const setColor = (color: string) => {
 
 <template>
   <div class="flex items-center gap-x-4 navigationSecondActiveCustomer pl-2">
-    <div class="whitespace-nowrap">Or a color:</div>
+    <div class="whitespace-nowrap">{{ ctrans("Or a color") }}:</div>
 
     <div class="h-8 flex items-center w-fit gap-x-1.5">
       <div

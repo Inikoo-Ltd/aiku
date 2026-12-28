@@ -49,7 +49,7 @@ const ringOffset = (percentage: number) => {
                 >
                     <div v-tooltip="ringTooltip(gauge)" class="relative w-20 h-20">
                         <svg viewBox="0 0 64 64" class="w-full h-full -rotate-90">
-                            <circle cx="32" cy="32" :r="ringRadius" fill="none" stroke-width="6" stroke="#e5e7eb" />
+                            <circle cx="32" cy="32" :r="ringRadius" fill="none" stroke-width="6" stroke="#e5e7eb" class="night:stroke-[var(--tone-line)]" />
                             <circle
                                 cx="32"
                                 cy="32"

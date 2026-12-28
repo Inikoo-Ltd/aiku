@@ -58,7 +58,13 @@ trait WithDownloadPortfolios
 
         $portfolios = DB::table('portfolios')
             ->select([
-                ...static::DATA_FEED_PRODUCT_COLUMNS,
+                ...array_diff(static::DATA_FEED_PRODUCT_COLUMNS, ['products.web_images']),
+                DB::raw(
+                    "case when jsonb_typeof(products.web_images->'all') = 'array' then (
+                        select jsonb_build_object('all', coalesce(jsonb_agg(jsonb_build_object('original', jsonb_build_object('original', image->'original'->'original')) order by position), '[]'::jsonb))
+                        from jsonb_array_elements(products.web_images->'all') with ordinality as images(image, position)
+                    ) else products.web_images end as web_images"
+                ),
                 'products.status',
                 'family.code as family_code',
                 'family.name as family_name',

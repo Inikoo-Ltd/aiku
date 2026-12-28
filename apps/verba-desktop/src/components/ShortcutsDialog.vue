@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { keyName } from "../desktop/platform"
 import { phrase, t } from "../i18n"
 import { faTimes } from "../icons"
 import Icon from "./Icon.vue"
@@ -25,7 +26,7 @@ const GROUPS: { title: string, shortcuts: Shortcut[] }[] = [
         shortcuts: [
             { what: phrase("Send"), keys: [["Enter"]] },
             { what: phrase("New line in a message"), keys: [["Shift", "Enter"]] },
-            { what: phrase("Polish and send"), keys: [["Ctrl", "Enter"]] },
+            { what: phrase("Polish and send"), keys: [["Ctrl", "Shift", "Enter"]] },
             { what: phrase("Add a link"), keys: [["Ctrl", "K"]] },
             { what: phrase("Mark this chat read"), keys: [["Esc"]] },
             { what: phrase("Mark everything read"), keys: [["Shift", "Esc"]] },
@@ -65,7 +66,7 @@ const GROUPS: { title: string, shortcuts: Shortcut[] }[] = [
                                 <span class="combo">
                                     <template v-for="(key, keyIndex) in combo" :key="key">
                                         <span v-if="keyIndex > 0" class="plus">+</span>
-                                        <kbd>{{ key }}</kbd>
+                                        <kbd>{{ keyName(key) }}</kbd>
                                     </template>
                                 </span>
                             </template>

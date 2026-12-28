@@ -48,6 +48,7 @@ class ExportOrgStocks extends OrgAction
     public function inStockFamily(Organisation $organisation, Warehouse $warehouse, OrgStockFamily $orgStockFamily, ActionRequest $request): BinaryFileResponse
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStockFamily->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStockFamily, $this->validatedData);
     }

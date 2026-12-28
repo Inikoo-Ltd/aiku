@@ -7,6 +7,7 @@
 
 namespace App\Actions\Catalogue\ProductCategory\UI;
 
+use App\Actions\Catalogue\ProductCategory\SaveFamilyPageScore;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\AskWebmastersToImplementSeoReview;
 use App\Actions\Web\Seo\ImplementFamilySeoSuggestion;
@@ -182,7 +183,7 @@ class GetFamilyEditPage
             'internal_link_route' => $this->internalLinkRoute($family),
             'preview'        => $webpage ? $this->getWebpagePreview($webpage) : null,
             'structured_data_source' => $webpage ? GetWebpageStructuredDataSource::run($webpage) : null,
-            'page_score'     => GetFamilyPageScore::run($family),
+            'page_score'     => SaveFamilyPageScore::make()->scored($family),
             'seo_review'     => $webpage ? $this->seoReview($family, $webpage, $keywords, [
                 'keywords'         => $keywordsCheck,
                 'title'            => $titleCheck,

@@ -245,14 +245,14 @@ const modalTitle = computed(() =>
 			<div class="flex justify-end gap-2">
 				<Button
 					type="secondary"
-					label="Edit"
+					:label="ctrans('Edit')"
 					icon="fal fa-pencil"
 					size="xs"
 					v-tooltip="ctrans('Edit leave concurrency rule')"
 					@click="openEdit(item)" />
 				<Button
 					type="secondary"
-					label="Targets"
+					:label="ctrans('Targets')"
 					icon="fal fa-users"
 					size="xs"
 					v-tooltip="ctrans('Manage targets')"
@@ -272,7 +272,7 @@ const modalTitle = computed(() =>
 					<template #default="{ changeModel }">
 						<Button
 							type="negative"
-							label="Delete"
+							:label="ctrans('Delete')"
 							:icon="faTrash"
 							size="xs"
 							v-tooltip="ctrans('Delete leave concurrency rule')"

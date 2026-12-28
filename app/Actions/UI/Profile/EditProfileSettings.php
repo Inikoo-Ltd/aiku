@@ -65,11 +65,11 @@ class EditProfileSettings
                         "icon"   => "fal fa-language",
                         "fields" => [
                             "language_id" => [
-                                "type"       => "select",
-                                "label"      => __("Language"),
-                                "searchable" => true,
-                                "value"      => $user->language_id,
-                                'options'    => GetLanguagesOptions::make()->translated(),
+                                "type"         => "language",
+                                "label"        => __("Language"),
+                                "noSaveButton" => true,
+                                "value"        => $user->language_id,
+                                'options'      => GetLanguagesOptions::make()->translated(),
                             ],
                         ],
                     ],
@@ -124,6 +124,20 @@ class EditProfileSettings
                         "label"  => __("Appearance"),
                         "icon"   => "fal fa-paint-brush",
                         "fields" => [
+                            "appearance" => [
+                                "type"        => "radio",
+                                "mode"        => "card",
+                                "columns"     => 3,
+                                "valueProp"   => "value",
+                                "label"       => __("Light or dark"),
+                                "information" => __("Same as my device follows the light or dark setting of your computer or phone"),
+                                "value"       => Arr::get($user->settings, 'appearance') ?? 'system',
+                                "options"     => [
+                                    ['value' => 'system', 'title' => __('Same as my device')],
+                                    ['value' => 'light', 'title' => __('Light')],
+                                    ['value' => 'dark', 'title' => __('Dark')],
+                                ],
+                            ],
                             "app_theme" => [
                                 "type"  => "app_theme",
                                 "label" => __("Theme color"),

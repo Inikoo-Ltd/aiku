@@ -55,7 +55,7 @@ class CallbackFetchStock extends OrgAction
                         ->where('status', true)
                         ->pluck('item_id')
                 )
-                ->get()
+                ->get(['id', 'code', 'available_quantity', 'is_for_sale', 'exclusive_for_customer_id', 'state'])
                 ->keyBy('id');
 
             $holdersBySku         = [];

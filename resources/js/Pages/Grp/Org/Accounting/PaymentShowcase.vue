@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { computed, ref, inject } from "vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { ctrans } from "@/Composables/useTrans"
@@ -304,7 +305,7 @@ const routeOrder = (order) => {
 							{{ isRefund ? ctrans('Refund Amount') : ctrans('Payment Amount') }}
 						</dt>
 						<dd class="text-lg font-semibold"
-							:style="{ color: isRefund ? '#e00909' : themeColors.primaryBg }">
+							:style="{ color: isRefund ? '#e00909' : themeInk(themeColors.primaryBg) }">
 							{{ useLocaleStore().currencyFormat(normalizedShowcase.currency.code,
 							normalizedShowcase.amount) }}
 						</dd>
@@ -364,7 +365,7 @@ const routeOrder = (order) => {
 			<div v-if="normalizedShowcase.order_data?.data" class="rounded-lg shadow-sm ring-1 ring-gray-900/5 bg-white">
 				<div class="px-6 py-4 border-b border-gray-200">
 					<h3 class="text-lg font-medium flex items-center gap-2">
-						<FontAwesomeIcon icon="fal fa-shopping-cart" :style="{ color: themeColors.buttonBg }" fixed-width />
+						<FontAwesomeIcon icon="fal fa-shopping-cart" :style="{ color: themeInk(themeColors.buttonBg) }" fixed-width />
 						{{ ctrans('Order Information') }}
 					</h3>
 					<div>
@@ -424,7 +425,7 @@ const routeOrder = (order) => {
 					<!-- Order data: Total Amount -->
 					<div class="flex items-center justify-between">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Total Amount') }}</dt>
-						<dd class="text-lg font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-lg font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ useLocaleStore().currencyFormat(normalizedShowcase.currency.code,
 							normalizedShowcase.order_data.data.total_amount) }}
 						</dd>
@@ -462,7 +463,7 @@ const routeOrder = (order) => {
 			<div v-if="normalizedShowcase.invoice_data" class="rounded-lg shadow-sm ring-1 ring-gray-900/5 bg-white">
 				<div class="px-6 py-4 border-b border-gray-200">
 					<h3 class="text-lg font-medium flex items-center gap-2">
-						<FontAwesomeIcon icon="fal fa-file-invoice-dollar" :style="{ color: themeColors.buttonBg }" fixed-width />
+						<FontAwesomeIcon icon="fal fa-file-invoice-dollar" :style="{ color: themeInk(themeColors.buttonBg) }" fixed-width />
 						{{ ctrans('Invoice Information') }}
 					</h3>
 				</div>
@@ -496,7 +497,7 @@ const routeOrder = (order) => {
 					<!-- Invoice data: Total Amount -->
 					<div class="flex items-center justify-between">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Total Amount') }}</dt>
-						<dd class="text-lg font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-lg font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ useLocaleStore().currencyFormat(normalizedShowcase.currency.code, normalizedShowcase.invoice_data.total_amount) }}
 						</dd>
 					</div>
@@ -506,7 +507,7 @@ const routeOrder = (order) => {
 			<div v-if="normalizedShowcase.creditTransaction?.type == 'Top up' && normalizedShowcase.customer.name" class="rounded-lg shadow-sm ring-1 ring-gray-900/5 bg-white">
 				<div class="px-6 py-4 border-b border-gray-200 flex">
 					<h3 class="text-lg font-medium flex items-center gap-2  w-full">
-						<FontAwesomeIcon icon="fal fa-user" :style="{ color: themeColors.buttonBg }" fixed-width />
+						<FontAwesomeIcon icon="fal fa-user" :style="{ color: themeInk(themeColors.buttonBg) }" fixed-width />
 						{{ ctrans('Associated Customer Detail') }}
 					</h3>
 					<Link v-if=" normalizedShowcase.customer.organisation_slug && normalizedShowcase.customer.shop_slug && normalizedShowcase.customer.slug" 
@@ -516,7 +517,7 @@ const routeOrder = (order) => {
 						customer: normalizedShowcase.customer.slug 
 					})">
 						<FontAwesomeIcon :icon="faSquareArrowUpRight" 
-						:style="{ color: themeColors.buttonBg }" 
+						:style="{ color: themeInk(themeColors.buttonBg) }" 
 						class="hover:animate-pulse cursor-pointer justify-self-end self-center text-xl" fixed-width />
 					</Link>
 				</div>
@@ -524,28 +525,28 @@ const routeOrder = (order) => {
 					<!-- Contact Name -->
 					<div class="flex items-center justify-between ">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Contact Name') }}</dt>
-						<dd class="text-sm font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-sm font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ normalizedShowcase.customer.name }}
 						</dd>
 					</div>
 					<!-- Name -->
 					<div class="flex items-center justify-between ">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Company Name') }}</dt>
-						<dd class="text-sm font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-sm font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ normalizedShowcase.customer.contact_name }}
 						</dd>
 					</div>
 					<!-- E-Mail -->
 					<div class="flex items-center justify-between ">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Email') }}</dt>
-						<dd class="text-sm font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-sm font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ normalizedShowcase.customer.email }}
 						</dd>
 					</div>
 					<!-- Phone -->
 					<div class="flex items-center justify-between ">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Phone') }}</dt>
-						<dd class="text-sm font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-sm font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ normalizedShowcase.customer.phone }}
 						</dd>
 					</div>
@@ -557,7 +558,7 @@ const routeOrder = (order) => {
 				class="rounded-lg shadow-sm ring-1 ring-gray-900/5 bg-white">
 				<div class="px-6 py-4 border-b border-gray-200">
 					<h3 class="text-lg font-medium flex items-center gap-2">
-						<FontAwesomeIcon icon="fal fa-piggy-bank" :style="{ color: themeColors.buttonBg }" fixed-width />
+						<FontAwesomeIcon icon="fal fa-piggy-bank" :style="{ color: themeInk(themeColors.buttonBg) }" fixed-width />
 						{{ ctrans('Associated Credit Transaction') }}
 					</h3>
 				</div>
@@ -567,7 +568,7 @@ const routeOrder = (order) => {
 					<!-- Transaction Amount -->
 					<div class="flex items-center justify-between ">
 						<dt class="text-sm font-medium text-gray-600">{{ ctrans('Transaction Amount') }}</dt>
-						<dd class="text-lg font-semibold" :style="{ color: themeColors.primaryBg }">
+						<dd class="text-lg font-semibold" :style="{ color: themeInk(themeColors.primaryBg) }">
 							{{ useLocaleStore().currencyFormat(normalizedShowcase.currency.code,
 							normalizedShowcase.creditTransaction.amount) }}
 						</dd>
@@ -618,7 +619,7 @@ const routeOrder = (order) => {
 				<dl class="space-y-4">
 					<!-- Payment Account -->
 					<div class="p-4 rounded-lg" :style="{
-						background: `linear-gradient(to right, ${themeColors.buttonBg}, #ffffff)`
+						background: `linear-gradient(to right, ${themeColors.buttonBg}, var(--tone-canvas, #ffffff))`
 					}">
 						<dt class="text-sm font-medium mb-2" :style="{ color: themeColors.buttonText }">{{
 							ctrans('Payment Account') }}</dt>

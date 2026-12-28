@@ -343,6 +343,7 @@ struct GoodsOutListFilterTests {
         await store.loadList()
         #expect(store.listResults.map(\.reference) == ["AR101"])
         #expect(store.selectedForSession == ["AR101"])
+        #expect(store.selectedNoteIDs == [2])
 
         #expect(store.savedListTotal(for: GoodsOutListQuery(tab: .dispatched)) == 1)
         #expect(store.savedListTotal(for: GoodsOutListQuery(tab: nil)) == 4)

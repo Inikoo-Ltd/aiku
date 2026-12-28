@@ -248,7 +248,7 @@ const metricColumns: { key: SortKey; label: string; format: (row: Row) => string
                         <td class="px-2 capitalize">{{ enumLabel(keyword.status) }}</td>
                         <td
                             class="px-2 text-right tabular-nums"
-                            :class="keyword.quality_score === null || keyword.quality_score === undefined ? 'text-gray-400' : keyword.quality_score <= 4 ? 'text-[#d03b3b]' : 'text-gray-600'">
+                            :class="keyword.quality_score === null || keyword.quality_score === undefined ? 'text-gray-400' : keyword.quality_score <= 4 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-600'">
                             {{ keyword.quality_score ?? "—" }}
                         </td>
                         <template v-if="hasMetrics">
@@ -256,7 +256,7 @@ const metricColumns: { key: SortKey; label: string; format: (row: Row) => string
                                 v-for="column in metricColumns"
                                 :key="column.key"
                                 class="px-2 text-right tabular-nums"
-                                :class="column.good && keyword.metrics && keyword.metrics.conversions > 0 ? 'text-[#006300]' : ''">
+                                :class="column.good && keyword.metrics && keyword.metrics.conversions > 0 ? 'text-[#006300] night:text-green-700' : ''">
                                 {{ column.format(keyword) }}
                             </td>
                         </template>

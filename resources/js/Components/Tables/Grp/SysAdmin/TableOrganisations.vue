@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
 import Table from '@/Components/Table/Table.vue'
 import { Organisation } from "@/types/organisation"
@@ -46,7 +47,7 @@ function orgRoute(org: Organisation) {
 
         <template #cell(action)="{ item: org}">
             <Link :href="route('grp.org.dashboard.show', org.slug)">
-                <Button label="Dashboard" :style="'tertiary'" iconRight="fal fa-external-link" size="s" />
+                <Button :label="ctrans('Dashboard')" :style="'tertiary'" iconRight="fal fa-external-link" size="s" />
             </Link>
         </template>
     </Table>

@@ -98,7 +98,7 @@ function createPickingSession() {
         loading.value = false
         if (errors.message) {
           notify({
-            title: 'Validation Error',
+            title: ctrans('Validation Error'),
             text: errors.message,
             type: 'error',
           })

@@ -82,7 +82,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 /*
@@ -658,6 +658,68 @@ describe('traffic source attribution', function () {
 
         expect((float) $organic->stats->fresh()->number_customers)->toBe(1.0);
     });
+
+    it('adds up the same revenue as judging each invoice by the shared attributable date', function (int $window) {
+        $settings = $this->shop->settings;
+        $this->shop->update(['settings' => array_replace_recursive($this->shop->settings ?? [], ['marketing' => ['attribution_window_days' => $window]])]);
+        $source   = createTrafficSource($this->shop, 'newsletter', 'Newsletter');
+        $customer = createOwnCustomer($this->shop, 'traffic source attribution');
+        $legacy   = createOwnCustomer($this->shop, 'traffic source attribution legacy');
+
+        foreach ([$customer, $legacy] as $index => $touched) {
+            $touched->trafficSources()->detach();
+            $touched->trafficSources()->attach($source->id, [
+                'share'          => $index === 0 ? 0.3333 : 0.5,
+                'first_touch_at' => $index === 0 ? now()->subDays(20) : null,
+                'last_touch_at'  => $index === 0 ? now()->subDays(18) : null,
+            ]);
+        }
+
+        $invoice = function ($customer, int $invoicedDaysAgo, float $net, ?array $order = null, bool $inProcess = false): void {
+            $orderId = null;
+            if ($order) {
+                createDispatchedOrderFor($customer, $this->shop, now()->subDays($order['date'])->toDateTimeString());
+                $orderId = DB::table('orders')->max('id');
+                DB::table('orders')->where('id', $orderId)->update([
+                    'submitted_at' => isset($order['submitted']) ? now()->subDays($order['submitted']) : null,
+                    'deleted_at'   => $order['deleted'] ?? null,
+                ]);
+            }
+            createInvoiceFor($customer, $this->shop, now()->subDays($invoicedDaysAgo)->toDateTimeString(), $net, $inProcess);
+            DB::table('invoices')->where('id', DB::table('invoices')->max('id'))->update(['order_id' => $orderId, 'org_net_amount' => $net * 2]);
+        };
+
+        $invoice($customer, 17, 10.01);
+        $invoice($customer, 30, 20.02);
+        $invoice($customer, 1, 40.04);
+        $invoice($customer, 1, 80.08, ['date' => 40, 'submitted' => 15]);
+        $invoice($customer, 15, 160.16, ['date' => 40]);
+        $invoice($customer, 1, 320.32, ['date' => 16, 'deleted' => now()]);
+        $invoice($customer, 15, 640.64, ['date' => 15, 'submitted' => 25]);
+        $invoice($customer, 15, 1280.28, null, true);
+        $invoice($legacy, 400, 2560.56, ['date' => 401]);
+
+        $date     = TrafficSourceHydrateCustomers::ATTRIBUTABLE_DATE;
+        $inWindow = $window > 0 ? "and $date <= p.last_touch_at + interval '$window days'" : '';
+        $expected = DB::table('invoices')
+            ->join('model_has_traffic_sources as p', fn ($join) => $join->on('p.model_id', '=', 'invoices.customer_id')->where('p.model_type', 'Customer'))
+            ->where('p.traffic_source_id', $source->id)
+            ->where('invoices.in_process', false)
+            ->whereRaw("(p.first_touch_at is null or ($date >= p.first_touch_at $inWindow))")
+            ->selectRaw('round(sum(invoices.net_amount * p.share), 2) as revenue, round(sum(invoices.org_net_amount * p.share), 2) as org_revenue, count(*) as invoices')
+            ->first();
+
+        try {
+            TrafficSourceHydrateCustomers::run($source->fresh());
+        } finally {
+            $this->shop->update(['settings' => $settings]);
+        }
+        $stats = DB::table('traffic_source_stats')->where('traffic_source_id', $source->id)->first();
+
+        expect($expected->invoices)->toBe($window > 0 ? 4 : 5)
+            ->and(round((float) $stats->total_customer_revenue, 2))->toBe((float) $expected->revenue)
+            ->and(round((float) $stats->org_total_customer_revenue, 2))->toBe((float) $expected->org_revenue);
+    })->with([10, 0]);
 
     it('gives the whole credit to the remaining touches when a channel has no row in the shop', function () {
         $shop = $this->shop;
@@ -6138,6 +6200,40 @@ describe('google ads profit', function () {
             ->and($orderA->campaign)->toBe('Spring Sale')
             ->and((float) $orderA->profit)->toEqualWithDelta(googleAdsOrderProfit($this->springOrderA, 4), 0.01)
             ->and((bool) $orderA->is_estimated)->toBeTrue();
+    });
+
+    it('keeps an order on its campaign once the click log has dropped its click', function () {
+        $clicks = DB::table('traffic_source_clicks')->where('shop_id', $this->shop->id)->where('type', 'google-ads');
+        (clone $clicks)->update(['created_at' => now()->subDays(91)]);
+
+        App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks::run();
+
+        $orders = IndexGoogleAdsCampaigns::make()->googleAdsOrders($this->shop)->pluck('traffic_source_campaign_id', 'order_id');
+
+        expect((clone $clicks)->count())->toBe(0)
+            ->and($orders[$this->springOrderA])->toBe($this->spring->id)
+            ->and($orders[$this->springOrderB])->toBe($this->spring->id)
+            ->and($orders[$this->brandOrder])->toBe($this->brand->id)
+            ->and($orders[$this->unmatched])->toBeNull()
+            ->and($orders)->toHaveCount(4);
+    });
+
+    it('keeps the campaign Google reported when a later visit through the same link only has the one in its URL', function () {
+        $clickId = DB::table('orders')->where('id', $this->springOrderA)->value('google_ads_click_id');
+        DB::table('traffic_source_clicks')->where('click_id', $clickId)->update([
+            'google_campaign_ref' => $this->brand->reference,
+            'created_at'          => now()->subDays(91),
+        ]);
+        recordGoogleAdsClick($this->shop, $clickId, $this->spring->reference);
+
+        $campaigns = fn () => IndexGoogleAdsCampaigns::make()->googleAdsOrders($this->shop)->where('order_id', $this->springOrderA)->pluck('traffic_source_campaign_id')->all();
+
+        App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks::run();
+        expect($campaigns())->toBe([$this->brand->id]);
+
+        App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks::run();
+        expect($campaigns())->toBe([$this->brand->id])
+            ->and(DB::table('traffic_source_clicks')->where('click_id', $clickId)->count())->toBe(1);
     });
 });
 

@@ -8,10 +8,11 @@
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { heatColour, HeatMetric, HourCells, hours, number } from "@/Components/DevOps/usage"
+import { dateLocale } from "@/Composables/dateLocale"
 
 const props = defineProps<{ data: HourCells, metric: HeatMetric, days: number }>()
 
-const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map(day => new Date(Date.UTC(2024, 0, day)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })))
+const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map(day => new Date(Date.UTC(2024, 0, day)).toLocaleDateString(dateLocale(), { weekday: "short", timeZone: "UTC" })))
 const cells = computed(() => {
     const max = Math.max(0, ...props.data.cells.map(cell => cell[props.metric]))
     const byKey = new Map(props.data.cells.map(cell => [`${cell.day}-${cell.hour}`, cell]))

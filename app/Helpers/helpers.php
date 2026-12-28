@@ -920,6 +920,10 @@ if (!function_exists('getIsoLocale')) {
         $normalized = str_replace(['-', '_'], '', $normalized);
         $lang       = substr($normalized, 0, 2);
 
+        if (str_starts_with($normalized, 'zhhant')) {
+            return 'zh-TW';
+        }
+
         $map = [
             'bg' => 'bg-BG',
             'en' => 'en-GB',
@@ -956,13 +960,15 @@ if (!function_exists('getIsoLocale')) {
             'zh' => 'zh-CN',
             'ja' => 'ja-JP',
             'ko' => 'ko-KR',
-            'ar' => 'ar-SA',
+            'ar' => 'ar-u-nu-latn',
+            'ur' => 'ur-PK-u-nu-latn',
+            'bn' => 'bn-BD-u-nu-latn',
             'he' => 'he-IL',
             'hi' => 'hi-IN',
             'id' => 'id-ID',
             'ms' => 'ms-MY',
             'vi' => 'vi-VN',
-            'th' => 'th-TH',
+            'th' => 'th-TH-u-ca-gregory',
         ];
 
         return $map[$lang] ?? $languageCode;
@@ -1201,5 +1207,25 @@ if (!function_exists('logAfterResponse')) {
                 rescue($callback);
             }
         });
+    }
+}
+
+if (!function_exists('raiseMemoryLimit')) {
+    /**
+     * Raises PHP's memory limit, never lowers it: a limit already higher, or none, stays as it is.
+     * The limit belongs to the whole process, so a plain ini_set in a command run by a test left
+     * the parallel worker capped for every test after it.
+     *
+     * @return string|false the limit to go back to, or false when nothing changed
+     */
+    function raiseMemoryLimit(string $limit): string|false
+    {
+        $current = ini_parse_quantity(ini_get('memory_limit'));
+
+        if ($current < 0 || $current >= ini_parse_quantity($limit)) {
+            return false;
+        }
+
+        return ini_set('memory_limit', $limit);
     }
 }

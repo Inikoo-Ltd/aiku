@@ -41,7 +41,7 @@ const openSchedule = (schedule: CrawlSchedule | null) => {
     isScheduleVisible.value = true
 }
 
-const weekdays = [ctrans("Sundays"), ctrans("Mondays"), ctrans("Tuesdays"), ctrans("Wednesdays"), ctrans("Thursdays"), ctrans("Fridays"), ctrans("Saturdays")]
+const weekdays = computed(() => [ctrans("Sundays"), ctrans("Mondays"), ctrans("Tuesdays"), ctrans("Wednesdays"), ctrans("Thursdays"), ctrans("Fridays"), ctrans("Saturdays")])
 
 const scheduleText = (schedule: CrawlSchedule) => {
     const time = `${String(schedule.hour).padStart(2, "0")}:00 UTC`
@@ -51,7 +51,7 @@ const scheduleText = (schedule: CrawlSchedule) => {
     }
 
     if (schedule.frequency === "weekly") {
-        return ctrans(":day at :time", { day: weekdays[schedule.weekday ?? 0], time })
+        return ctrans(":day at :time", { day: weekdays.value[schedule.weekday ?? 0], time })
     }
 
     return ctrans("Day :day of every month at :time", { day: schedule.day_of_month ?? 1, time })

@@ -216,8 +216,25 @@ private fun VerbaHomeShortcuts(hub: VerbaHubState) {
                 count = hub.unreadCalls,
                 onClick = { navigator.open(VerbaRoute(VerbaSections.CALLS)) },
             )
+        } else {
+            VerbaNotesCard()
         }
     }
+    if (hub.settings?.isCallsEnabled == true) {
+        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max).padding(horizontal = 16.dp)) { VerbaNotesCard() }
+    }
+}
+
+@Composable
+private fun RowScope.VerbaNotesCard() {
+    val navigator = LocalAppNavigator.current
+    VerbaShortcutCard(
+        icon = R.drawable.ic_verba_notes,
+        label = stringResource(R.string.notes_title),
+        hint = stringResource(R.string.notes_home_hint),
+        count = 0,
+        onClick = { navigator.open(VerbaNotesRoute) },
+    )
 }
 
 @Composable

@@ -149,7 +149,7 @@ const themeKind = (change: ValueChange): 'app' | 'chat' | null => {
     if (change.key.endsWith('app_theme') && [change.oldRaw, change.newRaw].some(isColourList)) {
         return 'app'
     }
-    if (change.key.endsWith('chat_theme') && [change.oldRaw, change.newRaw].some((value) => typeof value === 'string' && value)) {
+    if ((change.key.endsWith('chat_theme') || change.key.endsWith('right_bar_theme')) && [change.oldRaw, change.newRaw].some((value) => typeof value === 'string' && value)) {
         return 'chat'
     }
 

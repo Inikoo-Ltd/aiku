@@ -32,7 +32,7 @@ const serpBreadcrumb = computed(() => props.searchUrl.replace(/^https?:\/\//, ""
 
 <template>
 	<div class="space-y-2">
-		<div class="max-w-[634px] space-y-1 break-words rounded-lg border border-gray-200 bg-white p-4 [font-family:Arial,sans-serif]">
+		<div class="tone-light max-w-[634px] space-y-1 break-words rounded-lg border border-gray-200 bg-white p-4 [font-family:Arial,sans-serif]">
 			<div class="text-sm text-[#202124]">{{ serpBreadcrumb }}</div>
 			<div class="text-xl leading-snug text-[#1a0dab]">{{ serpTitle || ctrans("Not set") }}</div>
 			<p class="text-sm leading-relaxed text-[#4d5156]">{{ serpDescription || ctrans("Not set") }}</p>

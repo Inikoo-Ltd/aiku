@@ -37,6 +37,8 @@ class DeleteJobPosition extends OrgAction
     {
         $this->initialisation($jobPosition->organisation, $request);
 
+        abort_if($jobPosition->isPrivileged() && !$request->user()->canGiveAccess(), 403, __('Only access administrators can give this position'));
+
         return $this->handle($jobPosition);
     }
 

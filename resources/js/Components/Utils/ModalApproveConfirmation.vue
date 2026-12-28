@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { ref, watch } from "vue"
 import { Link } from "@inertiajs/vue3"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -67,18 +68,18 @@ function directCustomer(customer: any) {
 						stroke-width="2"
 						d="M5 13l4 4L19 7" />
 				</svg>
-				<h2 class="text-2xl sm:text-3xl font-bold text-gray-800 text-center">Customer Approved!</h2>
+				<h2 class="text-2xl sm:text-3xl font-bold text-gray-800 text-center">{{ ctrans("Customer Approved!") }}</h2>
 			</div>
 			<!-- Informational message -->
 			<p class="text-center text-gray-600 text-sm sm:text-base max-w-md">
-				The customer has been approved. You can now view their details.
+				{{ ctrans("The customer has been approved. You can now view their details.") }}
 			</p>
 			<!-- Responsive Side-by-Side Buttons -->
 			<div class="w-full flex flex-col sm:flex-row justify-center items-center sm:space-x-4 space-y-4 sm:space-y-0">
 				 <Link :href="directCustomer(props.approvedCustomer)">
-                    <Button label="View Details" iconRight="fal fa-external-link" type="primary" size="l" />
+                    <Button :label="ctrans('View Details')" iconRight="fal fa-external-link" type="primary" size="l" />
 				</Link> 
-				<Button @click="closeModal" label="Continue Approving"  type="secondary" size="l" />
+				<Button @click="closeModal" :label="ctrans('Continue Approving')"  type="secondary" size="l" />
 			</div>  
 		</div>
 	</Dialog>

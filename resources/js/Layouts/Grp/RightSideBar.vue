@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { useLayoutStore } from "@/Stores/layout"
 import { useLiveUsers } from "@/Stores/active-users"
-import { defineAsyncComponent, onMounted, ref } from "vue"
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from "vue"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimes, faPencil, faKey } from "@fal"
@@ -23,8 +23,11 @@ const ContactList = defineAsyncComponent(() => import("@/Components/Chat/Agent/C
 
 library.add(faTimes, faPencil, faKey)
 
+const emit = defineEmits<{ close: [] }>()
+
 const layout = useLayoutStore()
 const loadingUserId = ref<number | null>(null)
+let stopListeningToNavigate: (() => void) | null = null
 
 onMounted(() => {
 	if (typeof window !== "undefined") {
@@ -37,10 +40,12 @@ onMounted(() => {
 		}
 	}
 
-	router.on('navigate', () => {
+	stopListeningToNavigate = router.on('navigate', () => {
 		loadingUserId.value = null
 	})
 })
+
+onUnmounted(() => stopListeningToNavigate?.())
 
 // Remove the active bar on Right Sidebar
 const onClickRemoveBar = (tabName: "activeUsers") => {
@@ -59,7 +64,14 @@ const dismissLeaveCovers = () => {
 </script>
 
 <template>
-	<div class="text-xs h-full border-l border-gray-200 bg-text-xs bg-white fixed top-16 transition-all duration-200 ease-in-out right-0 lg:w-[30%] xl:w-[20%]">
+	<div
+		class="fixed border-l border-gray-200 bg-white text-xs transition-all duration-200 ease-in-out max-lg:inset-y-0 max-lg:right-0 max-lg:z-[24] max-lg:w-72 max-lg:max-w-[85vw] max-lg:overflow-y-auto max-lg:shadow-xl lg:top-[2.7rem] lg:h-full lg:w-[30%] xl:w-[20%]"
+		:class="layout.messagingSidebar.show ? 'lg:right-56' : 'lg:right-12'">
+		<div class="sticky top-0 z-10 flex justify-end border-b border-gray-200 bg-white lg:hidden">
+			<button type="button" class="flex h-[44px] w-[44px] items-center justify-center text-base text-gray-500 hover:text-gray-700" :aria-label="ctrans('Close')" @click="emit('close')">
+				<FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+			</button>
+		</div>
 		<TransitionGroup name="list" tag="ul">
 			<li v-if="layout.rightSidebar.leaveCovers?.show && layout.leave_covers.length" key="leaveCovers" class="mb-2">
 				<div
@@ -67,13 +79,13 @@ const dismissLeaveCovers = () => {
 					<span class="py-1">{{ ctrans("Covering for") }} ({{ layout.leave_covers.length }})</span>
 					<div
 						@click="dismissLeaveCovers"
-						class="flex justify-center items-center cursor-pointer px-1.5 text-amber-500 hover:text-amber-700">
+						class="max-lg:hidden flex justify-center items-center cursor-pointer px-1.5 text-amber-500 hover:text-amber-700">
 						<FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
 					</div>
 				</div>
 
 				<div class="overflow-y-auto max-h-[calc(50vh-4rem)] divide-y divide-gray-100">
-					<Link v-for="cover in layout.leave_covers" :key="cover.id" :href="coveringRoute(cover)" class="block px-2.5 py-2 hover:bg-slate-50 transition-colors">
+					<Link v-for="cover in layout.leave_covers" :key="cover.id" :href="coveringRoute(cover)" @click="emit('close')" class="block px-2.5 py-2 hover:bg-slate-50 transition-colors">
 						<div class="flex items-center justify-between gap-x-2">
 							<span class="font-semibold text-slate-700 truncate">{{ cover.employee_name }}</span>
 							<span class="flex flex-shrink-0 items-center gap-x-1">
@@ -123,7 +135,7 @@ const dismissLeaveCovers = () => {
 					<span class="py-1">{{ ctrans("Active Users") }}</span>
 					<div
 						@click="onClickRemoveBar('activeUsers')"
-						class="flex justify-center items-center cursor-pointer px-1.5 text-slate-400 hover:text-slate-600">
+						class="max-lg:hidden flex justify-center items-center cursor-pointer px-1.5 text-slate-400 hover:text-slate-600">
 						<FontAwesomeIcon icon="fal fa-times" class="" fixed-width aria-hidden="true" />
 					</div>
 				</div>
@@ -143,6 +155,7 @@ const dismissLeaveCovers = () => {
 						">
 						<Link
 							:href="user.current_page?.url || '#'"
+							@click="emit('close')"
 							@start="() => loadingUserId = user.id"
 							@finish="() => loadingUserId = null"
 							class="pl-2.5 pr-2 flex items-center py-1.5 gap-x-2 hover:bg-slate-50 transition-colors"

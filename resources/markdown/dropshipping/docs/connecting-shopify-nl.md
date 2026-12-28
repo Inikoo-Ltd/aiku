@@ -89,7 +89,7 @@ Laadt de pagina ook buiten de wedstrijduren niet, vermeld dan in de chat hoe laa
 
 **"Shopify shop ... not found".** Er bestaat geen Shopify-winkel met die naam. Controleer de spelling. De naam is vaak een code van letters en cijfers, niet uw winkelnaam.
 
-**"Shopify shop ... already exists, please use other name".** Deze winkel is al gekoppeld aan een dropshippingaccount. Controleer uw lijst <b>Sales Channels</b>. Is de winkel gekoppeld aan een ander account van uzelf, verwijder de koppeling daar dan eerst.
+**"Deze Shopify-winkel is al verbonden met een ander account."** De winkel is gekoppeld aan een ander dropshippingaccount en staat daarom hier niet in uw lijst <b>Sales Channels</b>. Is dat account van u, log dan daar in en gebruik de winkel daar. Wilt u de winkel liever in dit account gebruiken, druk dan eerst in het andere account op <b>Delete channel</b> en koppel de winkel daarna hier opnieuw. Is het andere account niet van u, neem dan contact met ons op.
 
 **"Shop name cannot contain spaces".** De myshopify.com-naam heeft nooit spaties. Kopieer de naam uit Shopify in plaats van uw winkelnaam te typen.
 

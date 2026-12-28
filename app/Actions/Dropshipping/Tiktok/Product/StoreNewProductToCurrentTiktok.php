@@ -17,6 +17,7 @@ use App\Models\Dropshipping\Portfolio;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -28,7 +29,7 @@ class StoreNewProductToCurrentTiktok extends OrgAction implements ShouldBeUnique
 
     public const int BULK_PROGRESS_HOURS = 6;
 
-    public const string LISTING_LIMIT_REFUSAL = 'Cannot list more products';
+    public const array LISTING_LIMIT_REFUSALS = ['cannot list more products', 'probation period'];
 
     public string $jobQueue = 'tiktok';
 
@@ -82,7 +83,7 @@ class StoreNewProductToCurrentTiktok extends OrgAction implements ShouldBeUnique
 
         $errorMessage = (string) Arr::get($portfolio->errors_response, 'message');
 
-        if ($listingLimitKey && !$portfolio->platform_status && str_contains($errorMessage, self::LISTING_LIMIT_REFUSAL)) {
+        if ($listingLimitKey && !$portfolio->platform_status && Str::contains($errorMessage, self::LISTING_LIMIT_REFUSALS, true)) {
             Cache::put($listingLimitKey, $errorMessage, now()->addHours(self::BULK_PROGRESS_HOURS));
         }
     }

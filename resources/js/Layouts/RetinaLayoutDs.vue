@@ -138,7 +138,7 @@ const screenType = inject('screenType', ref<'mobile' | 'tablet' | 'desktop'>('de
 								<div
 									class="bottom-full left-3"
 									:class="layout.leftSidebar.show ? '' : 'px-2'"
-									v-tooltip="layout.leftSidebar.show ? '' : `Reference: #${layout?.iris_variables?.reference}`"
+									v-tooltip="layout.leftSidebar.show ? '' : ctrans('Reference: #:reference', { reference: layout?.iris_variables?.reference })"
 								>
 									<div class="text-xxs text-gray-500 -mb-1 italic">
 										{{ ctrans("Customer reference:") }}

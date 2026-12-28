@@ -380,10 +380,71 @@ class ShowTicketsReports extends OrgAction
                     ->map(fn (User $engineer) => ['label' => $engineer->contact_name ?: $engineer->username, 'value' => $engineer->username])
                     ->sortBy('label')
                     ->values(),
+                'labels'           => $this->labels(),
                 'typeOptions'      => collect(TicketTypeEnum::cases())
                     ->map(fn (TicketTypeEnum $type) => ['label' => $type->prefix(), 'value' => $type->value])
                     ->values(),
             ]
         );
+    }
+
+    /**
+     * @return array<string, array<int|string, string|array<string, string>>>
+     */
+    private function labels(): array
+    {
+        return [
+            'report_tabs' => [
+                ['key' => 'overview', 'label' => __('Overview')],
+                ['key' => 'modules', 'label' => __('By module')],
+                ['key' => 'kinds', 'label' => __('By kind')],
+                ['key' => 'reporters', 'label' => __('By reporter')],
+                ['key' => 'time_of_day', 'label' => __('By time of day')],
+            ],
+            'people_tabs' => [
+                ['key' => 'assignees', 'label' => __('Engineers')],
+                ['key' => 'reporters', 'label' => __('Reporters')],
+            ],
+            'involvement_tabs' => [
+                ['key' => 'assignee', 'label' => __('Assigned')],
+                ['key' => 'collaborator', 'label' => __('Collaborating')],
+                ['key' => 'involved', 'label' => __('Both')],
+            ],
+            'module_mode_tabs' => [
+                ['key' => 'count', 'label' => __('Count')],
+                ['key' => 'share', 'label' => __('Share %')],
+            ],
+            'slot_options' => [
+                ['value' => '15', 'label' => __('15 minutes')],
+                ['value' => '30', 'label' => __('30 minutes')],
+                ['value' => '60', 'label' => __('1 hour')],
+            ],
+            'reporter_columns' => [
+                ['key' => 'name', 'label' => __('Reporter')],
+                ['key' => 'created', 'label' => __('Created')],
+                ['key' => 'open', 'label' => __('Still open')],
+                ['key' => 'resolved', 'label' => __('Resolved')],
+                ['key' => 'cancelled', 'label' => __('Cancelled')],
+                ['key' => 'median_hours', 'label' => __('Median time to resolve (days)')],
+                ['key' => 'longest_wait_days', 'label' => __('Longest wait (days)')],
+                ['key' => 'rating', 'label' => __('Average rating')],
+            ],
+            'engineer_columns' => [
+                ['key' => 'short_name', 'label' => __('Engineer')],
+                ['key' => 'assigned', 'label' => __('To do')],
+                ['key' => 'in_progress', 'label' => __('Working on')],
+                ['key' => 'open', 'label' => __('Still open')],
+                ['key' => 'done', 'label' => __('Resolved')],
+                ['key' => 'median_hours', 'label' => __('Median time to resolve (days)')],
+                ['key' => 'longest_wait_days', 'label' => __('Longest wait (days)')],
+                ['key' => 'rating', 'label' => __('Average rating')],
+            ],
+            'time_of_day_series' => [
+                'created' => __('Created'),
+                'started' => __('Work started'),
+                'done' => __('Resolved'),
+                'closed' => __('Closed'),
+            ],
+        ];
     }
 }

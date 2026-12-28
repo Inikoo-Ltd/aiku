@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="offline_indicator_offline">Offline</string>
+    <plurals name="offline_indicator_offline_waiting">
+        <item quantity="one">Offline · %d venter</item>
+        <item quantity="other">Offline · %d venter</item>
+    </plurals>
+    <plurals name="offline_indicator_syncing">
+        <item quantity="one">Synkroniserer %d</item>
+        <item quantity="other">Synkroniserer %d</item>
+    </plurals>
+    <plurals name="offline_indicator_need_you">
+        <item quantity="one">%d afventer dig</item>
+        <item quantity="other">%d afventer dig</item>
+    </plurals>
+    <plurals name="offline_notification_need_you_title">
+        <item quantity="one">%d handling afventer dig</item>
+        <item quantity="other">%d handlinger afventer dig</item>
+    </plurals>
+    <string name="offline_notification_need_you_body">Åbn Aiku for at se, hvad du skal gøre.</string>
+    <string name="offline_sync_channel_name">Offlinesynkronisering</string>
+    <string name="offline_sync_channel_description">Vises, mens arbejde gemt på telefonen sendes til Aiku.</string>
+    <string name="offline_sync_sending">Sender arbejde gemt på telefonen</string>
+    <string name="offline_sign_out_title">Arbejde venter på synkronisering</string>
+    <plurals name="offline_sign_out_body">
+        <item quantity="one">%d handling fra dig venter; den sendes, når du logger ind igen på denne telefon.</item>
+        <item quantity="other">%d handlinger fra dig venter; de sendes, når du logger ind igen på denne telefon.</item>
+    </plurals>
+</resources>

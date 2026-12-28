@@ -688,6 +688,6 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
     padding: 0;
     font-size: 11px;
     font-weight: 500;
-    color: #9ca3af;
+    color: var(--tone-ink-faint, #9ca3af);
 }
 </style>

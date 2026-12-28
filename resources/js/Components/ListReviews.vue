@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import { Table as TableTS } from "@/types/Table"
 import { GridProducts } from "@/Components/Product"
@@ -56,11 +57,11 @@ const scopeIcon = (scope: string) => {
 const scopeLabel = (scope: string) => {
 	switch (scope) {
 		case "family":
-			return "Family Review"
+			return ctrans("Family Review")
 		case "order":
-			return "Order Review"
+			return ctrans("Order Review")
 		default:
-			return "Product Review"
+			return ctrans("Product Review")
 	}
 }
 
@@ -185,7 +186,7 @@ const toggleReaction = (item: any, target: "review" | "review_reply", isLike: bo
 												<FontAwesomeIcon :icon="item.review.is_public ? faEye : faEyeSlash" fixed-width />
 											</template>
 
-											{{ item.review.is_public ? 'Public' : 'Private' }}
+											{{ item.review.is_public ? ctrans('Public') : ctrans('Private') }}
 										</Tag>
 									</div>
 								</div>

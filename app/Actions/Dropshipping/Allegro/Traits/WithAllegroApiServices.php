@@ -8,7 +8,10 @@
 
 namespace App\Actions\Dropshipping\Allegro\Traits;
 
-use DOMDocument;
+use Dom\Element;
+use Dom\HTMLDocument;
+use Dom\Node;
+use Dom\Text;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -89,39 +92,121 @@ trait WithAllegroApiServices
         }
     }
 
+    /**
+     * Allegro takes only h1, h2, p, ul and ol at the top level, li inside lists and b inside p, all without attributes.
+     */
     public function sanitizeAllegroDescription(?string $content, ?string $locale = null): string
     {
-        if (!$content) {
-            return "<p>".__("No description available", [], $locale)."</p>";
-        }
+        $description = $content ? $this->allegroDescriptionBlocks($content) : '';
 
-        $content = str_replace(['<strong>', '</strong>'], ['<b>', '</b>'], $content);
-        $content = str_replace(['<br>', '<br/>', '<br />'], ' ', $content);
-        $description = str_replace('&acute;', '´', $content);
-
-        $description = preg_replace_callback('/<b>(.*?)<\/b>/is', function ($matches) {
-            return '<b>' . strip_tags($matches[1]) . '</b>';
-        }, $description);
-
-        $description = $this->fixHtml($description);
-
-        return strip_tags($description, '<b><p><br>');
+        return $description ?: '<p>'.__('No description available', [], $locale).'</p>';
     }
 
-    public function fixHtml(string $html): string
+    private function allegroDescriptionBlocks(string $html): string
     {
-        $dom = new DOMDocument();
-        libxml_use_internal_errors(true);
-        $dom->loadHTML('<?xml encoding="UTF-8"><div>' . $html . '</div>', LIBXML_NOERROR | LIBXML_HTML_NOIMPLIED);
-        libxml_clear_errors();
+        $document = HTMLDocument::createFromString('<body>'.str_replace('<\/', '</', $html).'</body>', LIBXML_NOERROR, 'UTF-8');
 
-        // Get the inner content of the wrapping div
-        $body = $dom->getElementsByTagName('div')->item(0);
-        $result = '';
-        foreach ($body->childNodes as $child) {
-            $result .= $dom->saveXML($child);
+        $blocks    = [];
+        $paragraph = '';
+
+        $this->collectAllegroDescriptionBlocks($document->body, false, $blocks, $paragraph);
+        $this->closeAllegroParagraph($blocks, $paragraph);
+
+        return implode('', $blocks);
+    }
+
+    /**
+     * @param array<int, string> $blocks
+     */
+    private function collectAllegroDescriptionBlocks(Node $parent, bool $bold, array &$blocks, string &$paragraph): void
+    {
+        foreach ($parent->childNodes as $node) {
+            if ($node instanceof Text) {
+                $text = htmlspecialchars(preg_replace('/[ \t\r\n]+/', ' ', $node->data), ENT_NOQUOTES);
+                $paragraph .= $bold && mb_trim($text) !== '' ? "<b>$text</b>" : $text;
+
+                continue;
+            }
+
+            if (!$node instanceof Element || in_array($node->localName, ['script', 'style'], true)) {
+                continue;
+            }
+
+            switch ($node->localName) {
+                case 'br':
+                    $paragraph .= ' ';
+                    break;
+                case 'h1':
+                case 'h2':
+                case 'h3':
+                case 'h4':
+                case 'h5':
+                case 'h6':
+                    $this->closeAllegroParagraph($blocks, $paragraph);
+                    $tag = $node->localName === 'h1' ? 'h1' : 'h2';
+                    if ($text = $this->allegroPlainText($node)) {
+                        $blocks[] = "<$tag>$text</$tag>";
+                    }
+                    break;
+                case 'ul':
+                case 'ol':
+                    $this->closeAllegroParagraph($blocks, $paragraph);
+                    $items = collect($node->childNodes)
+                        ->map(fn (Node $item) => $this->allegroPlainText($item))
+                        ->filter(fn (string $text) => $text !== '')
+                        ->map(fn (string $text) => "<li>$text</li>")
+                        ->implode('');
+                    if ($items) {
+                        $blocks[] = "<$node->localName>$items</$node->localName>";
+                    }
+                    break;
+                case 'p':
+                case 'div':
+                case 'li':
+                case 'blockquote':
+                case 'section':
+                case 'article':
+                case 'table':
+                case 'tr':
+                    $this->closeAllegroParagraph($blocks, $paragraph);
+                    $this->collectAllegroDescriptionBlocks($node, $bold, $blocks, $paragraph);
+                    $this->closeAllegroParagraph($blocks, $paragraph);
+                    break;
+                default:
+                    $this->collectAllegroDescriptionBlocks($node, $bold || in_array($node->localName, ['b', 'strong'], true), $blocks, $paragraph);
+                    $paragraph .= in_array($node->localName, ['td', 'th'], true) ? ' ' : '';
+            }
         }
-        return $result;
+    }
+
+    /**
+     * @param array<int, string> $blocks
+     */
+    private function closeAllegroParagraph(array &$blocks, string &$paragraph): void
+    {
+        $text = mb_trim(preg_replace('/ {2,}/', ' ', str_replace('</b><b>', '', $paragraph)));
+
+        if ($text !== '') {
+            $blocks[] = "<p>$text</p>";
+        }
+
+        $paragraph = '';
+    }
+
+    private function allegroPlainText(Node $node): string
+    {
+        $blocks    = [];
+        $paragraph = '';
+
+        if ($node instanceof Text) {
+            $paragraph = htmlspecialchars($node->data, ENT_NOQUOTES);
+        } else {
+            $this->collectAllegroDescriptionBlocks($node, false, $blocks, $paragraph);
+        }
+
+        $this->closeAllegroParagraph($blocks, $paragraph);
+
+        return mb_trim(preg_replace('/\s+/u', ' ', strip_tags(str_replace(['</p>', '</li>', '</h1>', '</h2>'], ' ', implode('', $blocks)))));
     }
 
     // -------------------------------------------------------------------------

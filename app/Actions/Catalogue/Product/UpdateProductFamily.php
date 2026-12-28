@@ -71,14 +71,16 @@ class UpdateProductFamily extends OrgAction
 
         if (Arr::has($changes, 'family_id')) {
             ShopHydrateProductsWithMismatchFamily::dispatch($product->shop);
-            FamilyHydrateProducts::dispatch($product->family);
-            BreakProductInWebpagesCache::make()->breakCache($product->family->webpage);
+            if ($product->family) {
+                FamilyHydrateProducts::dispatch($product->family);
+                BreakProductInWebpagesCache::make()->breakCache($product->family->webpage);
+            }
             if ($product->webpage) {
                 UpdateWebpageCanonicalUrl::dispatch($product->webpage, false)->delay(2);
             }
 
 
-            foreach ($product->family->collections as $collection) {
+            foreach ($product->family?->collections ?? [] as $collection) {
                 SyncIndirectProductsToCollection::dispatch($collection);
             }
 

@@ -21,6 +21,7 @@ use App\Services\QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -96,7 +97,7 @@ class GetApiDropshippingPortfolios extends RetinaApiAction
                 'products.gross_weight as gross_weight',
                 'products.price as price',
                 'products.barcode as barcode',
-                'products.web_images',
+                DB::raw("jsonb_build_object('main', jsonb_build_object('gallery', products.web_images->'main'->'gallery')) as web_images"),
                 'products.state as product_state',
                 'products.status as product_status',
                 'department.slug as department_slug',

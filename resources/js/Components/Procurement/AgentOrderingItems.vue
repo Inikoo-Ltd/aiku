@@ -13,6 +13,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import NumberWithButtonSave from "@/Components/NumberWithButtonSave.vue"
 import PurchaseOrderItemStockInfo from "@/Components/Procurement/PurchaseOrderItemStockInfo.vue"
+import SupplierCannotMakeNote from "@/Components/Procurement/SupplierCannotMakeNote.vue"
 import PurchaseOrderSuggestButton from "@/Components/Procurement/PurchaseOrderSuggestButton.vue"
 import Table from "@/Components/Table/Table.vue"
 import ModalMinimumCartonOrder from "@/Components/Procurement/ModalMinimumCartonOrder.vue"
@@ -30,6 +31,7 @@ type BucketItem = {
     code: string
     name: string
     image: object | null
+    cannot_make?: { summary: string; url: string | null } | null
     bucket: string | null
     supplier_code: string | null
     supplier_name?: string | null
@@ -349,6 +351,7 @@ const quantityBreakdown = (item: BucketItem) => {
                                 :class="bucketChip[bucketLabels[item.bucket].tone] ?? 'bg-gray-100 text-gray-600'"
                             >{{ bucketLabels[item.bucket].label.split(":")[0] }}</span>
                         </p>
+                        <SupplierCannotMakeNote v-if="item.cannot_make" :report="item.cannot_make" />
                         <div class="space-y-0.5">
                             <div class="text-xs text-gray-500">
                                 {{ ctrans("Unit cost") }}: <span class="tabular-nums text-gray-700">{{ item.cost !== null ? locale.currencyFormat(item.currency ?? orgCurrency, item.cost) : "-" }}</span>
@@ -456,6 +459,7 @@ const quantityBreakdown = (item: BucketItem) => {
                 <template #cell(name)="{ item }">
                     <div class="space-y-0.5">
                         <div class="text-gray-900">{{ item.name }}</div>
+                        <SupplierCannotMakeNote v-if="item.cannot_make" :report="item.cannot_make" />
                         <div class="text-xs text-gray-500">
                             {{ ctrans("Unit cost") }}: <span class="tabular-nums text-gray-700">{{ item.cost !== null ? locale.currencyFormat(item.currency ?? orgCurrency, item.cost) : "-" }}</span>
                             <template v-if="item.units_per_carton"> · {{ ctrans(":count per carton", { count: locale.number(item.units_per_carton) }) }}</template>

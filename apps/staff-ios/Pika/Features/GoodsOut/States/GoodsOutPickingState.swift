@@ -41,7 +41,7 @@ struct GoodsOutPickingStateView: View {
             GoodsOutScanPromptCard(
                 title: "Scan to pick",
                 location: next.pickLocation,
-                detail: [next.sko, L10n.format("%lld left on this item", next.remaining)].joined(separator: " · ")
+                detail: [next.sko, next.leftText].joined(separator: " · ")
             ) {
                 router.open(GoodsOutRoute.scanToPick(reference: note.reference))
             }

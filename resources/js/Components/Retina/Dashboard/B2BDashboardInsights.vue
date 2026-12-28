@@ -14,7 +14,7 @@ import Image from "@common/Components/Image.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ProductCardEcom3 from "@/Iris/Components/IrisBlocks/Products/Ecom/ProductCard/ProductCardEcom3.vue"
 import Select from "primevue/select"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
 library.add(faRedoAlt, faShoppingBasket, faGift, faBell, fasBell, faHeart, faFileInvoice, faArrowRight, faCheck, faMinus, faPlus, faTicketAlt, faCopy)
@@ -706,7 +706,7 @@ const overview = computed(() => {
                     <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                         <span v-if="readOnly" class="font-semibold text-gray-900">{{ order.reference }}</span>
                         <Link v-else :href="route('retina.ecom.orders.show', { order: order.slug })" class="font-semibold text-gray-900 hover:underline">{{ order.reference }}</Link>
-                        <span class="text-gray-500">· {{ shortDate(order.date) }} · {{ order.items === 1 ? ctrans("1 item") : ctrans(":count items", { count: String(order.items) }) }} · {{ money(order.total) }}</span>
+                        <span class="text-gray-500">· {{ shortDate(order.date) }} · {{ ctransChoice(":count product|:count products", order.items) }} · {{ money(order.total) }}</span>
                         <span class="rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset" :class="orderStateChip(order.state)">{{ order.state_label }}</span>
                     </div>
                     <div class="flex items-center gap-2">

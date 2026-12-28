@@ -52,7 +52,7 @@ Problems show in the terminal and in `verba.log` in Verba Local's log folder; ai
 
 ## Every visible text is translated
 
-- Verba Desktop speaks the 24 languages of aiku's `lang/` folder. Text people read goes through `t("English text", { placeholder })` or `tp("1 thing", ":count things", count)` from `src/i18n`; constants defined once at module level hold `phrase("…")` and are shown with `t(label)`, so the language can change without a restart.
+- Verba Desktop speaks the 37 languages of aiku's `lang/` folder that are written left to right (not Arabic, Hebrew or Urdu: it has no mirrored layout). Text people read goes through `t("English text", { placeholder })` or `tp("1 thing", ":count things", count)` from `src/i18n`; constants defined once at module level hold `phrase("…")` and are shown with `t(label)`, so the language can change without a restart.
 - Whole sentences with `:placeholders`, never sentences glued from translated pieces. Dates and numbers use `Intl` with `localeTag()`.
 - After adding or changing text: `npm run i18n:extract` (rewrites `src/i18n/locales/en.json`), add the new keys to every other locale file, then `npm run i18n:check` must report no problems.
 - The chosen language is kept on the device (no flash of English at start) and saved to the aiku account; a change made elsewhere is followed after sign-in.
@@ -67,6 +67,10 @@ Problems show in the terminal and in `verba.log` in Verba Local's log folder; ai
 - Queries name their columns (no `SELECT *`, no `INSERT` without a column list), so extra columns from newer builds are ignored, and rows written by older builds read fine.
 - The file is only deleted when SQLite reports it corrupt or not a database (`is_unreadable`). Any other error leaves it alone; Verba runs without saved chats for that session.
 - Stored values are read defensively: sealed rows that cannot be opened are forgotten for that chat, preference values are checked and fall back to defaults. A changed value format gets a new key; old keys are never reused for another meaning.
+- What is kept is L23 in `../../.ai/rules/verba-platforms.md`. A Verba chat's key is its ULID with the message id; a Slack channel's is `slack:<channel id>` with the Slack `ts` in microseconds (`slackOrderOf`). Only `src/state/localStore.ts` talks to the store, and its reads and writes run one after another, so a deletion never overtakes a write.
+- What is stored must reach from the newest message back without a hole: a newest page that does not join the stored rows replaces them (`storeNewestMessages`, `storeNewestDeskMessages`). `slackCursor` `"saved"` marks a V·Desk that still shows only its stored copy.
+- `fetchRecentChats` writes to the store only. Never call `loadDesk`, `openConversation` or `loadFirstPage` there: they mark chats read.
+- Signing out stops Verba and closes the store before the vault is emptied (`whenClearingSession`). Anything that writes to the vault or the store must stop there, or it creates a new key after sign-out.
 - A store failure never stops the app: every call is caught on both sides, and `localStorage` `verba.store.off = "1"` switches the store off.
 - `store::tests` proves this (new file, first schema, a newer build's file, opening again, damaged file). A schema change adds a test for its step and must pass `cargo test --lib store::tests`.
 
@@ -78,6 +82,16 @@ No server, database, system or library error text ever reaches the screen: not S
 - A sentence the app writes for people is thrown as `UserFacingError` (`src/api/http.ts`); a plain `Error`'s message is never shown.
 - Device and call failures map the error name to a fixed sentence (`deviceProblemOf` in `src/state/calls.ts`); the raw text goes to the log.
 - Never interpolate `error.message`, `String(error)` or a server field into visible text without these checks.
+
+## Crash reports go to Sentry without anything people wrote
+
+- Uncaught window errors (`src/desktop/crashReporting.ts`) and Rust panics (`src-tauri/src/crash_reporting.rs`) go to the `verba-desktop` Sentry project. `VITE_SENTRY_DSN` is read when the app is built; when it is empty, nothing is sent.
+- A report carries the version, the system, the window and the numeric user id. Never message text, names, file names, the computer's name, the person's town (the empty `geo` stops Sentry from working it out), breadcrumbs, screenshots or replay: windows carry names in their address, and error texts quote what was being read, so everything after `?` in an address and after the first quote in a text is cut, and a link keeps only its host. Keep the two cleaners the same, and never put a name, a file name or message text in an `Error` or a panic without quotes: the cleaners cannot recognise it.
+- Errors aiku answers with (`ApiError`, `UserFacingError`, `AikuUnreachable`) are not crashes and are not sent. One window sends at most 20 reports an hour, the Rust side 10 each time Verba runs.
+- Crash reporting never stops Verba: a wrong key or a failed start only switches it off, and quitting never waits for Sentry. A Rust crash says where it happened in the `panicked_at` tag.
+- Trouble that does not crash goes through `reportTrouble` (`src/desktop/troubleReports.ts`): a request with no answer, aiku out of reach, the live connection down for 2 minutes while the computer is awake. Each kind is sent once an hour and at most 5 kinds an hour. Nothing is reported for 2 minutes after the computer wakes (`hasJustWoken` in `src/desktop/computerSleep.ts`). Only Rust (`src-tauri/src/computer_sleep.rs`) knows whether it slept: a late timer in a window can also mean the system froze the window, and then aiku may well have answered, so a timeout that fires more than 5 seconds late is not reported either. A computer with no internet cannot report. Addresses go through `routeOf`, which keeps only known words: ids and meeting codes never leave.
+- Sentry's `rustls` and `ureq` features bring in `aws-lc-rs`, which needs extra build tools on Windows. Keep `reqwest` with `rustls-no-provider` and `ring`.
+- The release workflow uploads the source maps with `SENTRY_AUTH_TOKEN`; they never ship in the app.
 
 ## People are named one way, everywhere
 
@@ -112,7 +126,7 @@ The decisions are M1 to M22 in `../../.ai/rules/verba-platforms.md`. Where they 
 
 ## Lists, counts and pop-ups
 
-The decisions are L1 to L21 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+The decisions are L1 to L23 in `../../.ai/rules/verba-platforms.md`. Where they live here:
 
 - The unread number comes from `badgeOf` (Verba chats, aiku's `badge_count`) and `badgeOfDesk` (Slack) in `src/state/verba.ts`; never add up `unread_count` for a badge.
 - `sectionOfConversation` says where a chat is listed; every named chat is a V·Desk (`isNamedDesk`).

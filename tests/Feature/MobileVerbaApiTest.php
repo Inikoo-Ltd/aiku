@@ -35,7 +35,7 @@ require_once __DIR__.'/../Support/MobileApiHelpers.php';
 require_once __DIR__.'/../Support/ChatHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -75,6 +75,16 @@ test('the staff app reads and writes Verba through the mobile API with the same 
     expect($reply->reactions()->count())->toBe(1);
 
     getJson(route('grp.api.mobile.verba.staff.people.show', $this->other->id), $this->headers)->assertOk();
+
+    $notMine = StoreStaffConversation::run($this->other, ['user_ids' => [$this->user->id]]);
+    SendStaffMessage::run($conversation, $this->other, ['body' => 'Thanks']);
+    expect(collect(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->json('data'))->firstWhere('ulid', $conversation->ulid)['unread_count'])->toBeGreaterThan(0);
+
+    postJson(route('grp.api.mobile.verba.staff.conversations.read', $conversation->ulid), [], $this->headers)->assertSuccessful();
+
+    $list = collect(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->assertOk()->json('data'));
+    expect($list->firstWhere('ulid', $conversation->ulid)['unread_count'])->toBe(0)
+        ->and($list->pluck('ulid'))->not->toContain($notMine->ulid);
 });
 
 test('the desktop catches up a saved chat with only the messages after the newest one it has, oldest first, without marking it read', function () {
@@ -775,4 +785,15 @@ test('Verba saves v1: @handles become ids, code and @aiku stay as typed, install
     expect($forwarded->body)->toBe('**written before v1**')
         ->and($forwarded->format)->toBeNull()
         ->and(\App\Actions\Chat\Staff\Text\WriteVerbaText::fromMarkdown("**Bold** and __this__\n## Steps ##\n`**code**` stays"))->toBe("*Bold* and *this*\n*Steps*\n`**code**` stays");
+});
+
+test('the list tells the chat with Aiku from a chat with a colleague, so an app keeps it open for someone who has not connected Slack, HELP-5367', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    $colleague = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->me, ['user_ids' => [$this->other->id]]);
+    $aiku      = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->me, ['user_ids' => [\App\Actions\Tasks\GetAikuAssistant::run($this->me->group_id)->id]]);
+
+    $isBotDirect = collect(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->assertOk()->json('data'))->pluck('is_bot_direct', 'ulid');
+
+    expect($isBotDirect[$colleague->ulid])->toBeFalse()
+        ->and($isBotDirect[$aiku->ulid])->toBeTrue();
 });

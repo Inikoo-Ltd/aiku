@@ -54,6 +54,7 @@ jobs:
     env:
       VITE_AIKU_API_BASE_URL: https://app.aiku.io
       VITE_AIKU_APP_KEY: ${{ secrets.VERBA_DESKTOP_APP_KEY }}
+      VITE_SENTRY_DSN: ${{ vars.VERBA_DESKTOP_SENTRY_DSN }}
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
@@ -61,6 +62,8 @@ jobs:
     steps:
       - name: Check the secrets are set
         shell: bash
+        env:
+          HAS_SENTRY_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN != '' }}
         run: |
           missing=()
           [[ -n "$VITE_AIKU_APP_KEY" ]] || missing+=("secret VERBA_DESKTOP_APP_KEY")
@@ -69,6 +72,15 @@ jobs:
           if (( ${#missing[@]} )); then
             echo "::error::Add these to the repository first: ${missing[*]}"
             exit 1
+          fi
+          if [[ -z "$VITE_SENTRY_DSN" ]]; then
+            echo "::warning::Variable VERBA_DESKTOP_SENTRY_DSN is not set, so this build sends no crash reports."
+          elif [[ ! "$VITE_SENTRY_DSN" =~ ^https://[0-9a-f]+@[^/]+/[0-9]+$ ]]; then
+            echo "::error::Variable VERBA_DESKTOP_SENTRY_DSN is not a Sentry key."
+            exit 1
+          fi
+          if [[ "$HAS_SENTRY_TOKEN" != "true" ]]; then
+            echo "::warning::Secret SENTRY_AUTH_TOKEN is not set, so the crash reports of this build cannot be read back to the source."
           fi
 
       - uses: actions/checkout@v4
@@ -171,6 +183,7 @@ jobs:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         with:
           projectPath: apps/verba-desktop
           tauriScript: npx tauri

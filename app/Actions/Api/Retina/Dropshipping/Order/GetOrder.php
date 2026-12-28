@@ -23,7 +23,7 @@ class GetOrder extends RetinaApiAction
 
     public function handle(Order $order): Order
     {
-        return $order->load(['stats', 'customer', 'deliveryAddress', 'billingAddress', 'transactions', 'payments.paymentAccount', 'payments.currency']);
+        return $order->load(['stats', 'deliveryAddress', 'billingAddress', 'transactions', 'payments.paymentAccount', 'payments.currency'])->loadMissing('customer');
     }
 
     public function jsonResponse(Order $order)
@@ -34,6 +34,7 @@ class GetOrder extends RetinaApiAction
     public function asController(Order $order, ActionRequest $request): Order
     {
         $this->initialisationFromDropshipping($request);
+        $order->setRelation('customer', $this->customer);
 
         return $this->handle($order);
     }

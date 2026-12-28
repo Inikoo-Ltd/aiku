@@ -52,7 +52,7 @@ class CustomerSalesChannelPortfoliosImport implements ToCollection, WithHeadingR
         $sku = Arr::get($rowData, 'sku');
 
         if (! $sku) {
-            $this->setRecordAsFailed($uploadRecord, ['The row does not contain a valid sku.']);
+            $this->setRecordAsFailed($uploadRecord, [__('The row does not contain a valid sku.')]);
 
             return;
         }
@@ -71,11 +71,11 @@ class CustomerSalesChannelPortfoliosImport implements ToCollection, WithHeadingR
                 ->first();
 
             if (! $product) {
-                throw ValidationException::withMessages(['sku' => 'SKU not found in this shop.']);
+                throw ValidationException::withMessages(['sku' => __('SKU not found in this shop.')]);
             }
 
             if (! $product->is_for_sale && ! $product->is_bundle) {
-                throw ValidationException::withMessages(['sku' => 'Product is not for sale.']);
+                throw ValidationException::withMessages(['sku' => __('Product is not for sale.')]);
             }
 
             $portfolio = Portfolio::where('customer_sales_channel_id', $this->customerSalesChannel->id)
@@ -113,6 +113,13 @@ class CustomerSalesChannelPortfoliosImport implements ToCollection, WithHeadingR
             'platform_product_variant_id' => ['nullable'],
             'has_valid_platform_product_id' => ['nullable'],
             'exist_in_platform' => ['nullable']
+        ];
+    }
+
+    public function customValidationMessages(): array
+    {
+        return [
+            'sku' => __('The row does not contain a valid sku.'),
         ];
     }
 }

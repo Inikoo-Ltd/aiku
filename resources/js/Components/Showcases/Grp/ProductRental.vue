@@ -6,6 +6,7 @@
 
   <script setup lang="ts">
   
+  import { ctrans } from "@/Composables/useTrans"
   import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
   import { faCircle } from '@fas'
   import { library } from '@fortawesome/fontawesome-svg-core'
@@ -21,7 +22,7 @@
   
   <template>
       <div>
-        Product Rental
+        {{ ctrans("Product Rental") }}
         <br>
         <pre>{{ data }}</pre>
       </div>

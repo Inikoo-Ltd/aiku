@@ -686,7 +686,7 @@ const editLast = () => {
             <div class="verba-later flex items-center gap-x-3 pt-1.5">
                 <PolishMessageButton v-if="embedded && !sending && !isVerbaPhone" v-model="text" channel="verba" />
                 <p v-if="isVerbaPhone && polishFeedback && !sending" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
-                <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d]">
+                <label v-if="threadTs && !attached.length" class="inline-flex cursor-pointer items-center gap-x-2 text-[13px] text-[#1d1c1d] night:text-gray-900">
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
                 </label>

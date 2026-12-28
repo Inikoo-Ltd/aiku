@@ -11,6 +11,7 @@ namespace App\Actions\Retina\Dropshipping\Portfolio;
 use App\Actions\Dropshipping\Portfolio\Logs\IndexPlatformPortfolioLogs;
 use App\Actions\Retina\Dropshipping\Bundle\UI\IndexRetinaBundles;
 use App\Actions\Retina\Platform\ShowRetinaCustomerSalesChannelDashboard;
+use App\Actions\Dropshipping\Shopify\Product\StoreShopifyProduct;
 use App\Actions\RetinaAction;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Actions\Traits\WithPlatformStatusCheck;
@@ -32,6 +33,7 @@ use App\Models\Dropshipping\ShopifyUser;
 use App\Models\Dropshipping\WooCommerceUser;
 use App\Services\QueryBuilder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -87,7 +89,7 @@ class IndexRetinaPortfolios extends RetinaAction
             'products.code as product_code',
             'products.name as product_name',
             'products.description as product_description',
-            'products.web_images',
+            DB::raw("jsonb_build_object('main', jsonb_build_object('thumbnail', products.web_images->'main'->'thumbnail', 'gallery', products.web_images->'main'->'gallery')) as web_images"),
             'products.state as product_state',
             'products.available_quantity',
             'products.current_historic_asset_id',
@@ -175,6 +177,29 @@ class IndexRetinaPortfolios extends RetinaAction
     public function jsonResponse(LengthAwarePaginator $portfolios): \Illuminate\Http\Resources\Json\AnonymousResourceCollection|\Illuminate\Http\Resources\Json\JsonResource
     {
         return DropshippingPortfoliosResource::collection($portfolios);
+    }
+
+    /**
+     * One line for the products an upload refused because the store already holds them, so a merchant who
+     * bulk uploads a catalogue they already have is told once to match instead of product by product.
+     * Archived listings are left out: the bulk match only links active and draft products.
+     */
+    public function alreadyInStoreNotice(CustomerSalesChannel $customerSalesChannel): ?string
+    {
+        if ($customerSalesChannel->platform->type !== PlatformTypeEnum::SHOPIFY) {
+            return null;
+        }
+
+        $count = $customerSalesChannel->portfolios()
+            ->where('status', true)
+            ->where('platform_status', false)
+            ->where('errors_response->message', 'like', StoreShopifyProduct::ALREADY_IN_STORE_MESSAGE_START.'%')
+            ->whereNot('errors_response->message', 'like', '% (archived, %')
+            ->count();
+
+        return $count
+            ? __('Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.', ['count' => $count])
+            : null;
     }
 
     public function htmlResponse(LengthAwarePaginator $portfolios, ActionRequest $request): Response
@@ -542,6 +567,7 @@ class IndexRetinaPortfolios extends RetinaAction
                         'method'     => 'post'
                     ],
                 ],
+                'export_options' => self::exportOptions(),
                 'download_route' => [
                     'xlsx' => [
                         'name'       => 'retina.dropshipping.customer_sales_channels.portfolios.download',
@@ -681,6 +707,7 @@ class IndexRetinaPortfolios extends RetinaAction
 
 
                 'count_product_not_synced' => $countProductsNotSync,
+                'already_in_store_notice'  => $this->alreadyInStoreNotice($this->customerSalesChannel),
                 'platform_user_id'         => $platformUser?->id,
                 'platform_data'            => PlatformsResource::make($this->customerSalesChannel->platform)->toArray(request()),
 
@@ -727,7 +754,7 @@ class IndexRetinaPortfolios extends RetinaAction
                 ->withGlobalSearch()
                 ->withModelOperations($modelOperations)
                 ->withEmptyState([
-                    'title' => "No products found",
+                    'title' => __('No products found'),
                     'count' => $this->customerSalesChannel->number_portfolios
                 ]);
 
@@ -755,6 +782,49 @@ class IndexRetinaPortfolios extends RetinaAction
 
             $table->column(key: 'delete', label: '', canBeHidden: false);
         };
+    }
+
+    /**
+     * @return array<string, array<int, array{key: string, label: string}>>
+     */
+    public static function exportOptions(): array
+    {
+        return [
+            'columns'                => [
+                ['key' => 'product_code', 'label' => __('Product code')],
+                ['key' => 'product_user_reference', 'label' => __('Product user reference')],
+                ['key' => 'department_code', 'label' => __('Department code')],
+                ['key' => 'department_name', 'label' => __('Department name')],
+                ['key' => 'subdepartment_code', 'label' => __('Sub Department code')],
+                ['key' => 'subdepartment_name', 'label' => __('Sub Department name')],
+                ['key' => 'family_code', 'label' => __('Family code')],
+                ['key' => 'family_name', 'label' => __('Family name')],
+                ['key' => 'product_name', 'label' => __('Product name')],
+                ['key' => 'barcode', 'label' => __('Barcode (EAN/GTIN)')],
+                ['key' => 'materials_ingredients', 'label' => __('Materials/Ingredients')],
+                ['key' => 'unit_dimensions', 'label' => __('Unit dimensions')],
+                ['key' => 'unit_net_weight', 'label' => __('Unit net weight')],
+                ['key' => 'package_weight_shipping', 'label' => __('Package weight (shipping)')],
+                ['key' => 'country_of_origin', 'label' => __('Country of origin')],
+                ['key' => 'tariff_code', 'label' => __('Tariff code')],
+                ['key' => 'duty_rate', 'label' => __('Duty rate')],
+                ['key' => 'hts_us', 'label' => __('HTS US')],
+                ['key' => 'available_quantity', 'label' => __('Stock')],
+                ['key' => 'status', 'label' => __('Status')],
+                ['key' => 'for_sale', 'label' => __('For sale')],
+                ['key' => 'data_updated', 'label' => __('Data updated')],
+            ],
+            'product_states'         => [
+                ['key' => 'active', 'label' => __('Active')],
+                ['key' => 'discontinuing', 'label' => __('Discontinuing')],
+                ['key' => 'discontinued', 'label' => __('Discontinued')],
+            ],
+            'product_availabilities' => [
+                ['key' => 'exclude_not_for_sale', 'label' => __('Exclude products that are not for sale')],
+                ['key' => 'exclude_out_of_stocks', 'label' => __('Exclude products that are out of stock')],
+                ['key' => 'only_not_for_sale', 'label' => __('Only products that are not for sale')],
+            ],
+        ];
     }
 
     public function getBreadcrumbs(CustomerSalesChannel $customerSalesChannel): array
@@ -788,7 +858,7 @@ class IndexRetinaPortfolios extends RetinaAction
             'channel'         => 'retina.personal.'.$this->webUser->id,
             'required_fields' => ['sku', 'title'],
             'template'        => [
-                'label' => 'Download template (.xlsx)',
+                'label' => __('Download template (.xlsx)'),
             ],
             'route'           => [
                 'upload'   => [

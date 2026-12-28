@@ -59,7 +59,7 @@ const mostPopularText = computed<string>({
     <div v-if="isMostPopular" class="pt-1">
       <InputText
         v-model="mostPopularText"
-        placeholder="Enter badge text"
+        :placeholder="ctrans('Enter badge text')"
         class="w-full"
       />
     </div>

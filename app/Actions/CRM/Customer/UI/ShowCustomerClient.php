@@ -32,6 +32,7 @@ use App\Models\Fulfilment\Fulfilment;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\SysAdmin\Organisation;
 use Arr;
+use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -64,6 +65,8 @@ class ShowCustomerClient extends OrgAction
     /** @noinspection PhpUnusedParameterInspection */
     public function inFulfilmentCustomer(Organisation $organisation, Fulfilment $fulfilment, FulfilmentCustomer $fulfilmentCustomer, CustomerClient $customerClient, ActionRequest $request): CustomerClient
     {
+        abort_unless($fulfilmentCustomer->fulfilment_id === $fulfilment->id && $customerClient->customer_id === $fulfilmentCustomer->customer_id, 404);
+
         $this->parent = $fulfilmentCustomer;
         $this->initialisationFromFulfilment($fulfilment, $request)->withTab(CustomerTabsEnum::values());
 
@@ -73,6 +76,8 @@ class ShowCustomerClient extends OrgAction
     /** @noinspection PhpUnusedParameterInspection */
     public function inPlatformInFulfilmentCustomer(Organisation $organisation, Fulfilment $fulfilment, FulfilmentCustomer $fulfilmentCustomer, CustomerSalesChannel $customerSalesChannel, CustomerClient $customerClient, ActionRequest $request): CustomerClient
     {
+        abort_unless($fulfilmentCustomer->fulfilment_id === $fulfilment->id && $customerClient->customer_id === $fulfilmentCustomer->customer_id && $customerClient->customer_sales_channel_id === $customerSalesChannel->id, 404);
+
         $this->parent = $customerSalesChannel;
         $this->initialisationFromFulfilment($fulfilment, $request)->withTab(CustomerTabsEnum::values());
 
@@ -132,7 +137,7 @@ class ShowCustomerClient extends OrgAction
                     'actions'       => [
                         $this->canDelete ? $this->getDeleteActionIcon($request) : null,
                         $this->canEdit ? $this->getEditActionIcon($request, 'Profile') : null,
-                        [
+                        $request->user()->authTo(["orders.{$this->shop->id}.edit"]) ? [
                             'type'  => 'button',
                             'style' => 'create',
                             'label' => __('Add order'),
@@ -144,7 +149,7 @@ class ShowCustomerClient extends OrgAction
                                     $customerClient->id
                                 ]
                             ],
-                        ],
+                        ] : null,
                     ],
                     'subNavigation' => $subNavigation,
                 ],
@@ -261,7 +266,7 @@ class ShowCustomerClient extends OrgAction
 
             'grp.org.fulfilments.show.crm.customers.show.customer_sales_channels.show.customer_clients.show'
             => array_merge(
-                (new ShowCustomerSalesChannelInFulfilment())->getBreadcrumbs($this->parent, $routeParameters),
+                (new ShowCustomerSalesChannelInFulfilment())->getBreadcrumbs($parent, $routeParameters),
                 $headCrumb(
                     $customerClient,
                     [
@@ -305,16 +310,28 @@ class ShowCustomerClient extends OrgAction
 
     public function getPrevious(CustomerClient $customerClient, ActionRequest $request): ?array
     {
-        $previous = CustomerClient::where('ulid', '<', $customerClient->ulid)->orderBy('ulid', 'desc')->first();
+        $previous = $this->getSiblingClients($customerClient)->where('ulid', '<', $customerClient->ulid)->orderBy('ulid', 'desc')->first();
 
         return $this->getNavigation($previous, $request->route()->getName());
     }
 
     public function getNext(CustomerClient $customerClient, ActionRequest $request): ?array
     {
-        $next = CustomerClient::where('ulid', '>', $customerClient->ulid)->orderBy('ulid')->first();
+        $next = $this->getSiblingClients($customerClient)->where('ulid', '>', $customerClient->ulid)->orderBy('ulid')->first();
 
         return $this->getNavigation($next, $request->route()->getName());
+    }
+
+    /**
+     * @return Builder<CustomerClient>
+     */
+    private function getSiblingClients(CustomerClient $customerClient): Builder
+    {
+        return CustomerClient::where('customer_id', $customerClient->customer_id)
+            ->when(
+                $this->parent instanceof CustomerSalesChannel,
+                fn (Builder $query) => $query->where('customer_sales_channel_id', $customerClient->customer_sales_channel_id)
+            );
     }
 
     private function getNavigation(?CustomerClient $customerClient, string $routeName): ?array
@@ -341,7 +358,7 @@ class ShowCustomerClient extends OrgAction
                 'label' => $customerClient->name,
                 'route' => [
                     'name'       => $routeName,
-                    'parameters' => request()->route()->originalParameters()
+                    'parameters' => array_merge(request()->route()->originalParameters(), ['customerClient' => $customerClient->ulid])
                 ]
             ]
         };

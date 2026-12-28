@@ -14,6 +14,7 @@ use App\Actions\Ordering\PreOrder\AllocatePreOrderStock;
 use App\Actions\Ordering\PreOrder\ProcessPreOrders;
 use App\Actions\Accounting\Invoice\RedoDailyInvoiceTimeSeries;
 use App\Actions\Accounting\Payment\CheckoutCom\SweepStuckCheckoutComPaymentApiPoints;
+use App\Actions\Catalogue\ProductCategory\SaveShopFamilyPageScores;
 use App\Actions\Catalogue\Shop\NotifyShopStockArrivals;
 use App\Actions\Catalogue\RebuildCatalogueRankings;
 use App\Actions\Dispatching\DeliveryNote\SweepStrandedDeliveryNotes;
@@ -62,6 +63,7 @@ use App\Actions\CRM\Customer\PruneCustomerWebActivities;
 use App\Actions\CRM\Customer\PruneRetinaApiRequests;
 use App\Actions\CRM\Prospect\Mailshots\RunProspectMailshotScheduled;
 use App\Actions\CRM\Prospect\Mailshots\RunProspectMailshotSecondWave;
+use App\Actions\CRM\TrafficSource\PruneTrafficSourceClicks;
 use App\Actions\CRM\WebUserPasswordReset\PurgeWebUserPasswordReset;
 use App\Actions\DevOps\MonitorAICredit;
 use App\Actions\DevOps\MonitorDatabaseReplicas;
@@ -93,7 +95,6 @@ use App\Actions\Helpers\Intervals\ResetYearIntervals;
 use App\Actions\Helpers\Isdoc\DeleteTempIsdoc;
 use App\Actions\HydrateHealthRank;
 use App\Actions\Retina\Dropshipping\Portfolio\PurgeDownloadPortfolioCustomerSalesChannel;
-use App\Actions\Transfers\FetchStack\ProcessFetchStacks;
 use App\Actions\Web\Crawl\PurgeStaleCrawls;
 use App\Actions\Web\Website\PruneWebsiteConversionEvents;
 use App\Actions\Web\Website\FetchCruxRecords;
@@ -138,6 +139,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('staff-calls:close-stale')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('staff-calls:sweep-recordings')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('webpages:break_new_in_pages_cache')->dailyAt('03:10')->timezone('Europe/London')->onOneServer()->withoutOverlapping();
+        $schedule->command('intrastat-import:redo_time_series --from='.now()->subMonths(6)->toDateString().' --to='.now()->toDateString().' --async')->dailyAt('02:40')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
         $schedule->command('accounting:refresh-payment-methods-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('accounting:refresh-invoice-countries-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('sysadmin:refresh-request-shares')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
@@ -173,6 +175,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('packeta:refresh_pickup_points')->dailyAt('02:40')->timezone('UTC')->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('packeta:refresh_pickup_points')->hourlyAt(50)->when(fn () => !Cache::has(FindPacketaPickupPoint::CACHE_KEY))->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('repair:eu-tax-numbers')->dailyAt('02:30')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
+        $schedule->command('customers:count-won-back')->hourlyAt(10)->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('sales-analysis:warm')->dailyAt('01:30')->onOneServer()->withoutOverlapping();
         $schedule->command('accounting:hydrate-cost-of-goods-months')->dailyAt('02:50')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('epr:build-flow-lines')->dailyAt('03:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
@@ -198,9 +201,7 @@ class Kernel extends ConsoleKernel
            so a shop on both paths lands on one row carrying the later, better number. */
         $schedule->command('traffic-source:fetch-google-ads-costs --days=3')->dailyAt('05:15')->timezone('UTC')->onOneServer()->withoutOverlapping();
         $schedule->command('traffic-source:check-google-ads-click-capture')->dailyAt('07:00')->timezone('UTC')->onOneServer()->withoutOverlapping();
-        /* Click rows carry IPs, kept only as long as fraud prevention justifies - the attribution
-           window, 90 days. */
-        $schedule->call(fn () => \Illuminate\Support\Facades\DB::table('traffic_source_clicks')->where('created_at', '<', now()->subDays(90))->delete())
+        $schedule->call(fn () => PruneTrafficSourceClicks::run())
             ->name('prune-traffic-source-clicks')->dailyAt('04:30')->timezone('UTC')->onOneServer();
         $schedule->command('procurement:reprice_partner_purchase_orders')->dailyAt('01:00')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
         $schedule->command('procurement:send_stuck_purchase_orders_summary')->weeklyOn(1, '07:00')->timezone('Europe/London')->onOneServer();
@@ -231,8 +232,6 @@ class Kernel extends ConsoleKernel
                 }
             }
         })->name('prune-product-image-zips')->hourly()->onOneServer();
-        $schedule->call(fn () => \Illuminate\Support\Facades\DB::table('fetch_stacks')->where('state', 'success')->where('created_at', '<', now()->subDays(7))->delete())
-            ->name('prune-fetch-stacks')->dailyAt('04:15')->timezone('UTC')->onOneServer();
         $schedule->command('mobile-offline:purge')->dailyAt('04:20')->timezone('UTC')->onOneServer()->withoutOverlapping(60);
 
         if (config('app.master')) {
@@ -998,15 +997,6 @@ class Kernel extends ConsoleKernel
 
 
             $this->logSchedule(
-                $schedule->job(ProcessFetchStacks::makeJob())->everyMinute()->withoutOverlapping()->timezone('UTC')->onOneServer()->sentryMonitor(
-                    monitorSlug: 'ProcessFetchStacks',
-                ),
-                name: 'ProcessFetchStacks',
-                type: 'job',
-                scheduledAt: now()->format('H:i')
-            );
-
-            $this->logSchedule(
                 $schedule->job(ConsolidateRecurringBills::makeJob())->dailyAt('17:00')->timezone('UTC')->onOneServer()->sentryMonitor(
                     monitorSlug: 'ConsolidateRecurringBills',
                 ),
@@ -1721,6 +1711,28 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->job(SaveShopFamilyPageScores::makeJob())
+                    ->dailyAt('00:15')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'SaveShopFamilyPageScores',
+                    ),
+                name: 'SaveShopFamilyPageScores',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('crawl:collect-ai-reviews')
+                    ->everyTenMinutes()
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'CollectSiteAuditAiReviews',
+                    ),
+                name: 'CollectSiteAuditAiReviews',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('crawl:scheduled')
                     ->hourly()
                     ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
@@ -2095,7 +2107,6 @@ class Kernel extends ConsoleKernel
             );
 
             $schedule->command('verba:send-due')->everyMinute()->onOneServer()->withoutOverlapping(5);
-            $schedule->command('slack:refresh-presence')->everyMinute()->onOneServer()->withoutOverlapping(5)->runInBackground();
             $schedule->command('verba:sync-teams')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
             $schedule->command('verba:close-team-votes')->everyFiveMinutes()->onOneServer()->withoutOverlapping(10);
             $schedule->command('verba:archive-idle-projects')->dailyAt('03:30')->timezone('UTC')->onOneServer()->withoutOverlapping(30);

@@ -171,7 +171,7 @@ use function Pest\Laravel\actingAs;
 require_once __DIR__.'/../Support/ProcurementHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 
@@ -3000,6 +3000,39 @@ test('a service invoice that does not name the delivery is added only once the r
         ->and(\App\Actions\GoodsIn\StockDelivery\ReadStockDeliveryInvoice::reading($stockDelivery, $media)['delivery_confirmed']['dates_fit'])->toBeTrue();
 });
 
+test('a service invoice that prints the shipper reference of the delivery needs no typed confirmation, and one of another delivery is refused', function () {
+    $shipper       = 'SMFIS'.random_int(100000, 999999);
+    $otherShipper  = 'SMFIS'.random_int(1000000, 9999999);
+    $stockDelivery = createStockDeliveryWithItems($this, 'SDtest-'.random_int(100000, 999999), [200000]);
+    $stockDelivery->update(['dispatched_at' => '2026-08-14']);
+    $stockDelivery = UpdateStockDelivery::make()->action($stockDelivery, ['shipper_reference' => "$shipper (FELIXSTOWE)"]);
+    $other         = createStockDeliveryWithItems($this, 'SDtest-'.random_int(1000000, 9999999), [10]);
+    UpdateStockDelivery::make()->action($other, ['shipper_reference' => $otherShipper]);
+    $currency      = $stockDelivery->organisation->currency->code;
+    $read          = fn (string $number, string $references) => readServiceInvoiceDocument(
+        $this,
+        $stockDelivery,
+        "Invoice,$number\nShipment,$references\nSea freight,39.55\nTotal $currency,39.55\n",
+        ['invoice_number' => $number, 'references' => [$references], 'lines' => [['description' => 'Sea freight', 'type' => 'freight', 'amount' => 39.55]], 'net_total' => 39.55, 'total_payable' => 39.55]
+    );
+    $number        = 'SHR-'.Str::upper(Str::random(6));
+
+    [, $ofBoth] = $read("$number-A", "$shipper $otherShipper");
+
+    expect($ofBoth['can_apply'])->toBeFalse()
+        ->and(implode(' ', $ofBoth['problems']))->toContain($other->reference);
+
+    [$media, $review] = $read($number, $shipper);
+
+    expect($review['problems'])->toBe([])
+        ->and($review['delivery_confirmation'])->toBeNull()
+        ->and($review['needs_manual_check'])->toBeFalse();
+
+    $this->post(route('grp.models.stock-delivery.service-invoice.apply', [$stockDelivery->id, $media->id]), ['types' => ['freight'], 'read_at' => $review['read_at']])->assertSessionHasNoErrors();
+
+    expect($stockDelivery->serviceInvoices()->where('reference', $number)->count())->toBe(1);
+});
+
 test('a service invoice reading that fails a check is refused and never reaches the costing', function () {
     $shipment      = 'VAL'.random_int(100000, 999999);
     $stockDelivery = createStockDeliveryWithItems($this, "FWD-93-$shipment", [200000]);
@@ -3147,6 +3180,11 @@ test('document checks find amounts and delivery numbers the way documents print 
         ->and($checks::mentions('Brenntag-00035', 'Your order Brenntag 00035'))->toBeTrue()
         ->and($checks::mentions('0000228359', 'Ref 0000228359'))->toBeTrue()
         ->and($checks::mentions('Spring', $invoice))->toBeNull()
+        ->and($checks::mentions('JAK270062 (AWINDO-44 - SURABAYA)', 'Our ref JAK270062'))->toBeTrue()
+        ->and($checks::mentions('JAK270062 (AWINDO-44 - SURABAYA)', 'AWINDO-44 SURABAYA'))->toBeFalse()
+        ->and($checks::mentions('OF-EXP 124', 'Ref OF EXP-124'))->toBeTrue()
+        ->and($checks::mentionsAny(['AW07', null], 'Ref AW07'))->toBeNull()
+        ->and($checks::mentionsAny(['ESH', 'JAK270062'], $invoice))->toBeFalse()
         ->and($checks::mentions('2026-10', 'Invoice date 2026-10-13'))->toBeNull()
         ->and($checks::amountInText(12, 'Weight 12,000 kg'))->toBeFalse()
         ->and($checks::amountInText(1234.5, '1,234,500'))->toBeFalse()
@@ -3258,64 +3296,6 @@ test('suppliers talk to procurement on WhatsApp: routed by phone, answered withi
             ->where('reply.window_open', false));
 
     $this->organisation->update(['settings' => $originalSettings]);
-});
-
-test('a placed stock delivery costed in Aurora is marked as costed, one costed in aiku or not costed in Aurora is left alone', function () {
-    $repair = \App\Actions\Transfers\Aurora\RepairAuroraStockDeliveryCosting::make();
-    $token  = random_int(100000, 999999);
-
-    $deliveries = collect(['costed' => 1, 'open' => 2, 'aiku' => 3])->map(function (int $index, string $code) use ($token) {
-        $stockDelivery = createStockDeliveryWithItems($this, "AuCost-$code-$token", [5]);
-        $stockDelivery->updateQuietly([
-            'state'     => StockDeliveryStateEnum::PLACED,
-            'is_costed' => false,
-            'source_id' => $this->organisation->id.':'.($token * 10 + $index),
-        ]);
-
-        return $stockDelivery;
-    });
-    StoreStockDeliveryCost::make()->action($deliveries['aiku'], ['type' => StockDeliveryCostTypeEnum::EXTRA->value, 'label' => 'Port fee', 'amount' => 10, 'received_at' => now()]);
-    $deliveries['aiku']->updateQuietly(['is_costed' => false]);
-
-    $auroraStates = collect([
-        $token * 10 + 1 => 'InvoiceChecked',
-        $token * 10 + 2 => 'Placed',
-        $token * 10 + 3 => 'InvoiceChecked',
-    ]);
-
-    expect($repair->markCostedInAurora($this->organisation, $auroraStates, true))->toBe(1)
-        ->and($deliveries['costed']->fresh()->is_costed)->toBeFalse()
-        ->and($repair->markCostedInAurora($this->organisation, $auroraStates))->toBe(1)
-        ->and($deliveries['costed']->fresh()->is_costed)->toBeTrue()
-        ->and($deliveries['costed']->items()->where('is_costed', false)->count())->toBe(0)
-        ->and($deliveries['open']->fresh()->is_costed)->toBeFalse()
-        ->and($deliveries['aiku']->fresh()->is_costed)->toBeFalse();
-});
-
-test('the empty line costs of a stock delivery costed in Aurora are filled from Aurora, lines costed in aiku are left alone', function () {
-    $repair = \App\Actions\Transfers\Aurora\RepairAuroraStockDeliveryItemCosting::make();
-    $token  = random_int(100000, 999999);
-
-    $stockDelivery = createStockDeliveryWithItems($this, "AuLine-$token", [5, 3]);
-    $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::PLACED, 'is_costed' => true, 'source_id' => $this->organisation->id.':'.$token]);
-    [$empty, $costedInAiku] = $stockDelivery->items()->orderBy('id')->get()->all();
-    $empty->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 1), 'org_exchange' => 2, 'cost_items' => null, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 0]);
-    $costedInAiku->updateQuietly(['source_id' => $this->organisation->id.':'.($token * 10 + 2), 'cost_items' => 7, 'cost_extra' => null, 'cost_shipping' => null, 'cost_duties' => null, 'cost_tax' => 0, 'cost_total' => 7]);
-
-    $auroraLines = fn (array $deliveryKeys) => collect(in_array((string) $token, $deliveryKeys, true) ? [
-        $token * 10 + 1 => (object) ['items' => '100.004', 'extra' => '25.50'],
-        $token * 10 + 2 => (object) ['items' => '80.00', 'extra' => '9.00'],
-    ] : []);
-
-    expect($repair->fillFromAurora($this->organisation, $auroraLines, true))->toBe(['deliveries' => 1, 'lines' => 1, 'org_items' => 200.0, 'org_extra' => 51.0])
-        ->and($empty->fresh()->cost_items)->toBeNull()
-        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(1)
-        ->and((float) $empty->fresh()->cost_items)->toBe(100.0)
-        ->and((float) $empty->fresh()->cost_extra)->toBe(25.5)
-        ->and((float) $empty->fresh()->cost_total)->toBe(125.5)
-        ->and((float) $costedInAiku->fresh()->cost_items)->toBe(7.0)
-        ->and($costedInAiku->fresh()->cost_extra)->toBeNull()
-        ->and($repair->fillFromAurora($this->organisation, $auroraLines)['lines'])->toBe(0);
 });
 
 test('the purchase order PDF prints cancelled lines only on a cancelled order', function () {

@@ -186,13 +186,13 @@ const sizeOptions = [
     <!-- === IMAGE SETTINGS SECTION === -->
     <div v-if="model.type === 'image'" class="col-span-2 px-6 mt-3 space-y-3">
         <div>
-            <label class="block text-sm font-medium mb-1">Background Repeat</label>
+            <label class="block text-sm font-medium mb-1">{{ ctrans("Background Repeat") }}</label>
             <PureMultiselect v-model="model.repeat" :options="repeatOptions" label="label" track-by="value"
                 :mode="'single'" @update:modelValue="() => emits('update:modelValue', model)" />
         </div>
 
         <div>
-            <label class="block text-sm font-medium mb-1">Background Size</label>
+            <label class="block text-sm font-medium mb-1">{{ ctrans("Background Size") }}</label>
             <InputNumber 
                 v-model="model.size" 
                 suffix="%" 
@@ -213,7 +213,7 @@ const sizeOptions = [
         </div>
 
         <div>
-            <label class="block text-sm font-medium mb-1">Position X</label>
+            <label class="block text-sm font-medium mb-1">{{ ctrans("Position X") }}</label>
             <InputNumber 
                 v-model="model.positionX" 
                 placeholder="e.g. center, 50%" 
@@ -233,7 +233,7 @@ const sizeOptions = [
             </InputNumber>
         </div>
         <div>
-            <label class="block text-sm font-medium mb-1">Position Y</label>
+            <label class="block text-sm font-medium mb-1">{{ ctrans("Position Y") }}</label>
             <InputNumber 
                 v-model="model.positionY" 
                 placeholder="e.g. top, 50%" 

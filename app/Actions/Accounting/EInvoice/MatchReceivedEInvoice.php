@@ -112,6 +112,7 @@ class MatchReceivedEInvoice extends OrgAction
         $this->user = $request->user();
         $this->initialisation($organisation, $request);
         abort_unless($receivedEInvoice->organisation_id === $organisation->id, 404);
+        abort_unless($receivedEInvoice->canBeReadBy($request->user()), 403);
 
         return $this->handle($receivedEInvoice, $this->validatedData);
     }

@@ -551,7 +551,7 @@ function onDeleteFilesInList(categoryBox: any) {
             <h3 class="mb-4 text-base font-semibold text-gray-700">
                 {{ ctrans("Media") }}
                 <FontAwesomeIcon v-if="data.bucket_images" :icon="faStarChristmas" class="text-yellow-400"
-                    v-tooltip="'Use images bucket'" fixed-width />
+                    v-tooltip="ctrans('Use images bucket')" fixed-width />
             </h3>
 
             <TransitionGroup name="fade-move" tag="ul"

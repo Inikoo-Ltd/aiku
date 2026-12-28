@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
+import { bandFor, bandLabel, bandOf } from "@/Components/Seo/Ui/seoUi"
 
 const props = withDefaults(defineProps<{
     score: number | null
@@ -23,7 +23,7 @@ const filled = computed(() => props.score === null ? 0 : Math.max(0, Math.min(10
 </script>
 
 <template>
-    <figure class="flex flex-col items-center" :class="size === 'sm' ? 'w-24' : 'w-36'" role="img" :aria-label="score === null ? ctrans(':label: not available', { label }) : ctrans(':label: :score of 100, :band', { label, score: Math.round(score), band: ctrans(resolvedBand) })">
+    <figure class="flex flex-col items-center" :class="size === 'sm' ? 'w-24' : 'w-36'" role="img" :aria-label="score === null ? ctrans(':label: not available', { label }) : ctrans(':label: :score of 100, :band', { label, score: Math.round(score), band: bandLabel(resolvedBand) })">
         <svg viewBox="0 0 100 56" class="w-full overflow-visible" aria-hidden="true">
             <path d="M 10 50 A 40 40 0 0 1 90 50" fill="none" class="stroke-gray-100" stroke-width="9" stroke-linecap="round" />
             <path
@@ -36,6 +36,6 @@ const filled = computed(() => props.score === null ? 0 : Math.max(0, Math.min(10
                 class="transition-[stroke-dasharray] duration-500 ease-out motion-reduce:transition-none" />
             <text x="50" y="47" text-anchor="middle" class="fill-gray-900 font-semibold tabular-nums" :font-size="size === 'sm' ? 20 : 22">{{ score === null ? "–" : Math.round(score) }}</text>
         </svg>
-        <figcaption v-if="score !== null && resolvedBand !== 'none'" class="mt-0.5 text-xs font-semibold capitalize" :class="style.text">{{ ctrans(resolvedBand) }}</figcaption>
+        <figcaption v-if="score !== null && resolvedBand !== 'none'" class="mt-0.5 text-xs font-semibold" :class="style.text">{{ bandLabel(resolvedBand) }}</figcaption>
     </figure>
 </template>

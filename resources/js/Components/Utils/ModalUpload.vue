@@ -44,6 +44,10 @@ const props = defineProps<{
     propsRefreshAfterFinish?: string[]
 }>()
 
+const emits = defineEmits<{
+    (e: 'refreshed'): void
+}>()
+
 const model = defineModel()
 
 const normaliseHeader = (header: unknown) =>
@@ -232,6 +236,7 @@ watch(() => selectedEchopersonal?.recentlyUploaded?.find((upload: {id: number}) 
                 only: props.propsRefreshAfterFinish ?? ['pallets','goods'],
                 onSuccess: () => {
                     model.value = false
+                    emits('refreshed')
                 },
                 onError: () => {}
             })
@@ -336,7 +341,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                     fixed-width aria-hidden="true" />
                                 {{ selectedFile?.name }}
                             </div>
-                            <Button @click="() => clearAll()" label="Remove file" type="negative" size="s" />
+                            <Button @click="() => clearAll()" :label="ctrans('Remove file')" type="negative" size="s" />
                         </div>
 
                         <!-- Section: Upload (empty state) -->
@@ -348,7 +353,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                     accept=".xlsx, .xls, .csv" />
                                 <div v-if="isDraggedFile"
                                     class="text-2xl text-gray-500 h-full flex justify-center items-center">
-                                    Drop your file here
+                                    {{ ctrans("Drop your file here") }}
                                 </div>
                             </label>
 
@@ -418,7 +423,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                 </div>
                             </div>
                             <div class="flex justify-end mt-3 w-full">
-                                <Button @click="() => submitUpload()" label="Submit" size="s" full :loading="isLoadingUpload" />
+                                <Button @click="() => submitUpload()" :label="ctrans('Submit')" size="s" full :loading="isLoadingUpload" />
                             </div>
                         </div>
                         <div v-else />
@@ -466,7 +471,7 @@ const fetchFailedRecords = async (showRoute: { name: string; parameters: any }) 
                                 <LoadingIcon v-if="isLoadingVisitHistory ? (isLoadingVisitHistory == history.id || isLoadingVisitHistory == history.action_id) : false" class="absolute top-3 right-2 z-10" />
                                 <div class="relative w-36 ring-1 ring-gray-300 rounded px-2 pt-2.5 pb-1 flex flex-col justify-start border-t-[3px] border-gray-500 "
                                     :class="!history.id ? 'bg-white' : 'bg-gray-100 hover:bg-gray-200 cursor-pointer'"
-                                    v-tooltip="!history.id ? 'Recently uploaded' : ''"
+                                    v-tooltip="!history.id ? ctrans('Recently uploaded') : ''"
                                 >
                                     <p class="text-lg leading-none text-gray-700 font-semibold">
                                         {{ history.number_rows ?? history.total }} <span

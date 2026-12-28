@@ -5,6 +5,7 @@
 -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { router } from "@inertiajs/vue3"
@@ -46,8 +47,8 @@ const handleClick = () => {
             onError: errors => {
                 emits('onError', errors)
                 notify({
-                    title: "Failed",
-                    text: "Error while fetching data",
+                    title: ctrans("Failed"),
+                    text: ctrans("Error while fetching data"),
                     type: "error"
                 })
             },

@@ -1,6 +1,8 @@
+import CoreImage
 import Foundation
 import os
 import Testing
+import UIKit
 @testable import Hiru
 
 private actor ClockingCalls {
@@ -296,6 +298,48 @@ struct ClockingTests {
         #expect(store.location == .needed)
     }
 
+    @Test("A reload on return to the app the next day shows the new day and never empties the screen")
+    func reloadingTheNextDayMovesToday() async {
+        let answer = OSAllocatedUnfairLock(initialState: status())
+        var clocking = service()
+        clocking.status = { answer.withLock { $0 } }
+        let store = ClockingStore(service: clocking, clock: { nowAt1415 })
+        await store.load()
+        #expect(store.today.date == "2026-11-11")
+        #expect(store.isClockedIn)
+
+        answer.withLock {
+            $0 = ClockingStatusResponse(
+                employee: .init(id: 5, name: "Artha", organisation: .init(id: 1, code: "aw", name: "AW UK")),
+                timezone: "Europe/London",
+                status: "clocked_out",
+                since: nil,
+                today: ClockingTimesheetResponse(date: "2026-11-12", firstClockIn: nil, lastClockOut: nil, workingSeconds: 0, breaksSeconds: 0),
+                sessions: [],
+                methods: ["qr_code", "pin"],
+                code: "4829",
+                hasShifts: false,
+                canEditNotes: true
+            )
+        }
+        await store.load()
+
+        #expect(store.hasLoaded)
+        #expect(store.today.date == "2026-11-12")
+        #expect(!store.isClockedIn)
+        #expect(store.pastDays.map(\.date).contains("2026-11-05"))
+    }
+
+    @Test("Signing out forgets the location that was found")
+    func resetForgetsTheLocation() {
+        let store = ClockingStore(service: service(), clock: { nowAt1415 })
+        store.setLocation(ClockingCoordinate(latitude: 1, longitude: 2))
+
+        store.reset()
+
+        #expect(store.location == .needed)
+    }
+
     @Test("No connection while clocking is reported as offline")
     func offlineClocking() async {
         let store = ClockingStore(service: service(qr: .failure(.offline)), clock: { nowAt1415 })
@@ -374,10 +418,32 @@ struct ClockingTests {
         #expect(await store.saveNote("note", for: ClockingEvent(time: 0, kind: .clockOut)) == false)
     }
 
-    @Test("The clocking codes match the design pattern size")
-    func codePatternSizes() {
-        #expect(ClockingCodePattern.bars.count == 44)
-        #expect(ClockingCodePattern.qrCells.count == 121)
+    @Test("The clocking barcode is the employee's code as Code 128, with its quiet zones")
+    func barcodeHoldsTheEmployeeCode() throws {
+        let quiet = ClockingCodes.quietZoneModules
+        let modules = try #require(ClockingCodes.barcode("ARTHA"))
+        let bars = Array(modules.dropFirst(quiet).dropLast(quiet))
+        let stop = "1100011101011".map { $0 == "1" }
+
+        #expect(modules.prefix(quiet).allSatisfy { !$0 })
+        #expect(modules.suffix(quiet).allSatisfy { !$0 })
+        #expect(bars.count == 11 * (5 + 2) + 13)
+        #expect(bars.first == true)
+        #expect(Array(bars.suffix(13)) == stop)
+        #expect(ClockingCodes.barcode("KADEK") != modules)
+        #expect(ClockingCodes.barcode("ARTHA") == modules)
+        #expect(ClockingCodes.barcode("Ārtha") == nil)
+    }
+
+    @Test("The clocking QR code reads back as the employee's code")
+    func qrCodeHoldsTheEmployeeCode() throws {
+        let image = try #require(ClockingCodes.qrCode("EMP-0042"))
+        let picture = try #require(image.cgImage)
+        let detector = try #require(CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh]))
+        let found = detector.features(in: CIImage(cgImage: picture)).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+
+        #expect(found == ["EMP-0042"])
+        #expect(ClockingCodes.qrCode("   ") == nil)
     }
 }
 

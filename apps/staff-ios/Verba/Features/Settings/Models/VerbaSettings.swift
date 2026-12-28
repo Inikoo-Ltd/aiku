@@ -189,6 +189,13 @@ enum VerbaClearAfter: String, CaseIterable, Sendable {
         self = match
     }
 
+    func statusUntil(isDurationPicked: Bool, currentUntil: Date?, pickedUntil: Date?, now: Date = .now) -> Date? {
+        if self == .never { return nil }
+        if self == .pick { return pickedUntil }
+        if !isDurationPicked, let currentUntil, currentUntil > now { return currentUntil }
+        return until(from: now)
+    }
+
     func until(from now: Date = .now) -> Date? {
         switch self {
         case .never, .pick: nil
@@ -254,6 +261,17 @@ struct VerbaReleaseNote: Identifiable, Hashable, Sendable {
 
 enum VerbaReleases {
     static let notes: [VerbaReleaseNote] = [
+        VerbaReleaseNote(
+            version: "0.2.2",
+            date: "25 Dec 2026",
+            headline: "V·Desks you follow",
+            highlights: ["Star a V·Desk to follow it", "No more red dot that never goes away"],
+            added: [
+                .init(title: "Follow with a star", text: "Private V·Desks, V·Teams and the ones you star are followed. The V·Desks tab shows in grey how many of them have new messages. Red is only for mentions."),
+                .init(title: "Quiet public V·Desks", text: "A public V·Desk you do not follow shows a small dot when it has new messages, and is no longer bold."),
+                .init(title: "My notes", text: "Private notes and checklists for yourself, with a locked Hidden folder."),
+            ]
+        ),
         VerbaReleaseNote(
             version: "0.2.1",
             date: "7 Dec 2026",

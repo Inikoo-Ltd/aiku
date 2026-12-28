@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { ref, computed, nextTick, onMounted, onUnmounted, watch, inject } from "vue"
 import { faCube, faLink, faInfoCircle } from "@fal"
@@ -316,7 +317,7 @@ const responsiveClasses = computed(() => ({
 												: {}
 											">
 										<EditorV2 v-model="modelValue.department.description_extra"
-											placeholder="Extra Description" :key="modelValue.department.id"
+											:placeholder="ctrans('Extra Description')" :key="modelValue.department.id"
 											@update:model-value="(e) => saveDescription('description_extra', e)"
 											:uploadImageRoute="{
 												name: webpageData?.images_upload_route?.name,

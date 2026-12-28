@@ -10,6 +10,7 @@ namespace App\Exports\StoredItem;
 
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\StoredItem;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -30,7 +31,7 @@ class StoredItemExport implements FromQuery, WithHeadings, ShouldAutoSize, WithM
         $this->fulfilmentCustomer = $fulfilmentCustomer;
     }
 
-    public function query()
+    public function query(): Builder
     {
         return StoredItem::query()->where('fulfilment_customer_id', $this->fulfilmentCustomer->id);
     }

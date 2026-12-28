@@ -4,12 +4,13 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import { computed, inject, ref } from "vue"
 import { onClickOutside, onKeyStroke } from "@vueuse/core"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import TicketsCreatedInterval from "@/Components/Tickets/TicketsCreatedInterval.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBoxOpen, faPercentage, faCoins, faClipboardList, faTruckContainer, faExclamationTriangle, faChevronDown } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faBoxOpen, faPercentage, faCoins, faClipboardList, faTruckContainer, faExclamationTriangle, faChevronDown)
 
@@ -162,9 +163,9 @@ const outOfStockRoute = computed(() => coverLevels.value.find((level) => level.b
 const bucketLabel = (date) => {
 	const parsed = new Date(`${date}T00:00:00`)
 	if (props.stockOuts.unit === "month") {
-		return parsed.toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+		return parsed.toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
 	}
-	return parsed.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(props.stockOuts.unit === "week" ? { year: "2-digit" } : {}) })
+	return parsed.toLocaleDateString(dateLocale(), { day: "numeric", month: "short", ...(props.stockOuts.unit === "week" ? { year: "2-digit" } : {}) })
 }
 
 const formatMetric = (value) => {
@@ -297,7 +298,7 @@ const historyDateLabel = computed(() => {
 	const local = new Date()
 	local.setDate(local.getDate() - 1)
 	const yesterday = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, "0")}-${String(local.getDate()).padStart(2, "0")}`
-	return date === yesterday ? ctrans("yesterday") : new Date(`${date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+	return date === yesterday ? ctrans("yesterday") : new Date(`${date}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })
 })
 
 const notOrdered = (level) => level.count - (level.in_transit ?? 0) - (level.late ?? 0)
@@ -308,7 +309,7 @@ const waitingDays = (level) => {
 }
 
 const monthLabel = (month) =>
-	month === "unknown" ? ctrans("No date") : new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, { month: "short", year: "2-digit" })
+	month === "unknown" ? ctrans("No date") : new Date(`${month}-01T00:00:00`).toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
 
 const arrivalsTooltip = (arrivals) =>
 	Object.entries(arrivals ?? {})

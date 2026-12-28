@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="h-full"  lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html class="h-full"  lang="{{ str_replace('_', '-', app()->getLocale()) }}"{!! \App\Helpers\WebsiteLanguage::isRightToLeft() ? ' dir="rtl"' : '' !!}>
     <head>
 
 
@@ -28,7 +28,14 @@
 
         <!-- Scripts -->
         @routes('retina')
+@if(\App\Helpers\WebsiteLanguage::isRightToLeft() && (!Vite::useHotFile('retina.hot')->isRunningHot() || is_file(public_path('retina/manifest.json'))))
+@include('partials.rtl-stylesheets', [
+    'buildDirectory' => 'retina',
+    'entryPoints' => ['resources/js/app-retina.js'],
+])
+@else
         {{Vite::useHotFile('retina.hot')->useBuildDirectory('retina')->withEntryPoints(['resources/js/app-retina.js'])}}
+@endif
         @inertiaHead
 
         @include('partials.consent-mode-defaults')

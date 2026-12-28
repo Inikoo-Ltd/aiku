@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import FileUpload from 'primevue/fileupload'
 import Badge from 'primevue/badge'
 import Button from '@/Components/Elements/Buttons/Button.vue'
@@ -68,8 +69,8 @@ defineExpose({
             } : undefined">
             <template #header="{ chooseCallback, clearCallback, files, uploadedFiles, uploadCallback }">
                 <div class="flex flex-wrap justify-center items-center flex-1 gap-4">
-                    <Button @click="() => { chooseCallback(); fileUploadRef.upload(); }" label="Choose & Upload" icon="fal fa-images" type="tertiary" />
-                    <Button @click="() => {clearCallback(), uploadCallback()}" label="Clear" type="negative" :disabled="files.length === 0" />
+                    <Button @click="() => { chooseCallback(); fileUploadRef.upload(); }" :label="ctrans('Choose & Upload')" icon="fal fa-images" type="tertiary" />
+                    <Button @click="() => {clearCallback(), uploadCallback()}" :label="ctrans('Clear')" type="negative" :disabled="files.length === 0" />
                 </div>
             </template>
 
@@ -118,7 +119,7 @@ defineExpose({
                     <FontAwesomeIcon icon='fal fa-upload'
                         class='!border-2 !rounded-full !p-8 !text-4xl !text-muted-color' fixed-width
                         aria-hidden='true' />
-                    <p class="mt-6 mb-0">Drag and drop files to here to upload.</p>
+                    <p class="mt-6 mb-0">{{ ctrans("Drag and drop files here to upload.") }}</p>
                 </div>
             </template>
         </FileUpload>

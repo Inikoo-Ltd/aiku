@@ -9,6 +9,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, provide, defineAsyncComponent, watch } from "vue"
 import { initialiseApp } from "@/Composables/initialiseApp"
+import { lazyComponent } from "@/Composables/lazyComponent"
 import { usePage } from "@inertiajs/vue3"
 import Footer from "@/Components/Footer/Footer.vue"
 import DeploymentChangeLog from "@/Components/DevOps/DeploymentChangeLog.vue"
@@ -30,13 +31,14 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Dialog from "primevue/dialog"
 import { setColorStyleRoot } from "@/Composables/useApp"
+import { isDark } from "@/Composables/isDark"
+import { menuTheme, themeInk, useThemeInkVariables } from "@/Composables/useNavigationTheme"
 import { startOrderAlerts, startWorkAlerts } from "@/Composables/useNotificationSound"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 import StackedComponents from "@/Layouts/Grp/StackedComponents.vue"
 import AllNotificationsDialog from "@/Components/Notifications/AllNotificationsDialog.vue"
 import ScreenWarning from "@/Components/Utils/ScreenWarning.vue"
 import CloneFromMasterProgress from "@/Components/Catalogue/CloneFromMasterProgress.vue"
-import StockDeliveriesCostingReminder from "@/Components/Procurement/StockDeliveriesCostingReminder.vue"
 import AikuMessageModal from "@/Components/Messaging/AikuMessageModal.vue"
 import { useColorTheme } from "@/Composables/useStockList"
 import { computed } from "vue"
@@ -51,9 +53,9 @@ import MaintenanceNotice from "@/Components/Utils/MaintenanceNotice.vue"
 import { useMediaQuery, useWindowSize } from "@vueuse/core"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag } from "@fal"
+import { faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag, faUserFriends } from "@fal"
 
-library.add(faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag)
+library.add(faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag, faUserFriends)
 
 
 import "@/Composables/Icon/ImportGrpFalIcon"
@@ -71,6 +73,9 @@ const MessagingDock = defineAsyncComponent(() => import("@/Components/Messaging/
 const PhoneCallDock = defineAsyncComponent(() => import("@/Components/Chat/PhoneCallDock.vue"))
 const StaffCallHost = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallHost.vue"))
 const StaffHelpBar = defineAsyncComponent(() => import("@/Components/Messaging/Help/StaffHelpBar.vue"))
+const StockDeliveriesCostingReminder = lazyComponent(() => import("@/Components/Procurement/StockDeliveriesCostingReminder.vue"))
+const hasCostingReminder = ref(false)
+watch(() => usePage().props.costing_reminder, (reminder) => { if (reminder) hasCostingReminder.value = true }, { immediate: true })
 
 
 const layout = useLayoutStore()
@@ -142,6 +147,10 @@ if (!isEmbedded) reportOldVerbaWebApp()
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)
+useThemeInkVariables(() => layout.app?.theme)
+watch(isDark, (dark) => {
+    if (dark) import("@/Composables/useChartTone")
+}, { immediate: true })
 
 const isDesktop = useMediaQuery("(min-width: 1024px)")
 const isTablet = useMediaQuery("(min-width: 768px)")
@@ -273,6 +282,16 @@ const checkScreenType = () => {
     else screenType.value = "desktop"
 }
 provide("screenType", screenType)
+
+const hasRightPanel = computed(() => Object.values(layout.rightSidebar).some((panel) => panel.show))
+const isRightDrawerOpen = ref(false)
+const showRightSideBar = computed(() => hasRightPanel.value && (isDesktop.value || isRightDrawerOpen.value))
+const rightDrawerLabel = computed(() => (layout.leave_covers.length ? ctrans("Covering for") : ctrans("Active Users")))
+const openRightDrawer = () => {
+    layout.rightSidebar.leaveCovers.show = layout.leave_covers.length > 0
+    isRightDrawerOpen.value = true
+}
+watch(isDesktop, () => (isRightDrawerOpen.value = false))
 provide("isEmbedded", isEmbedded)
 
 onMounted(() => {
@@ -318,7 +337,7 @@ const safeTheme = computed(() => {
         id="grp_app"
         class="bg-white relative min-h-screen transition-all duration-200 ease-in-out"
         :class="[
-			Object.values(layout.rightSidebar).some((value) => value.show) ? 'w-[80%]' : 'mr-0',
+			hasRightPanel ? 'lg:w-[80%]' : 'mr-0',
 		]">
         <TopBar
             @sidebarOpen="(value: boolean) => sidebarOpen = value"
@@ -395,14 +414,19 @@ const safeTheme = computed(() => {
 
         <!-- Sidebar: Right -->
         <Teleport to="body">
-            <RightSideBar
-                v-if="Object.values(layout.rightSidebar).some((value) => value.show)"
-                class="fixed top-[2.7rem] transition-all duration-200 ease-in-out"
-                :class="[
-                    Object.values(layout.rightSidebar).some((value) => value.show)
-                        ? (layout.messagingSidebar.show ? 'right-0 md:right-56' : 'right-0 md:right-12') + ' lg:w-[30%] xl:w-[20%]'
-                        : '-right-44',
-                ]" />
+            <button
+                v-if="(hasRightPanel || layout.leave_covers.length) && !showRightSideBar && !isVerbaRoute"
+                type="button"
+                data-track="action:open_right_sidebar"
+                class="fixed top-1/4 z-20 flex h-[44px] items-center gap-x-1 rounded-l-lg border border-r-0 border-amber-300 bg-amber-50 px-2 text-xs font-semibold tabular-nums text-amber-800 shadow-md lg:hidden"
+                :class="layout.messagingSidebar.show ? 'right-6 md:right-56' : 'right-6 md:right-12'"
+                :aria-label="rightDrawerLabel"
+                @click="openRightDrawer">
+                <FontAwesomeIcon icon="fal fa-user-friends" fixed-width aria-hidden="true" />
+                <span v-if="layout.leave_covers.length">{{ layout.leave_covers.length }}</span>
+            </button>
+            <div v-if="showRightSideBar" class="fixed inset-0 z-[23] bg-gray-900/30 lg:hidden" aria-hidden="true" @click="isRightDrawerOpen = false" />
+            <RightSideBar v-if="showRightSideBar" @close="isRightDrawerOpen = false" />
         </Teleport>
         <Teleport to="body">
             <div>
@@ -424,7 +448,7 @@ const safeTheme = computed(() => {
     <Footer />
 
     <CloneFromMasterProgress />
-    <StockDeliveriesCostingReminder v-if="!isEmbedded" />
+    <StockDeliveriesCostingReminder v-if="!isEmbedded && hasCostingReminder" />
     <AikuMessageModal v-if="!isEmbedded" />
 
     <Dialog
@@ -621,15 +645,15 @@ const safeTheme = computed(() => {
 .navigationActive {
     @apply rounded py-2 font-semibold transition-all duration-0 ease-out;
     box-shadow: v-bind(
-        "`0 0 0 1px color-mix(in srgb, ${layout?.app?.navigation_theme[2]}, 20% white)`"
+        "`0 0 0 1px color-mix(in srgb, ${menuTheme(layout?.app?.navigation_theme)[2]}, 20% white)`"
     ) !important;
-    background-color: v-bind("layout?.app?.navigation_theme[2]");
-    color: v-bind("layout?.app?.navigation_theme[3]");
+    background-color: v-bind("menuTheme(layout?.app?.navigation_theme)[2]");
+    color: v-bind("menuTheme(layout?.app?.navigation_theme)[3]");
 }
 
 .navigation {
     @apply hover:bg-gray-300/40 py-2 rounded font-semibold transition-all duration-0 ease-out;
-    color: v-bind("layout?.app?.navigation_theme[1]");
+    color: v-bind("menuTheme(layout?.app?.navigation_theme)[1]");
 }
 
 .subNavActive {
@@ -667,12 +691,12 @@ const safeTheme = computed(() => {
 
 .primaryLink {
     background: v-bind(
-        '`linear-gradient(to top, ${safeTheme[6]}, ${safeTheme[6] + "77"})`'
+        '`linear-gradient(to top, ${safeTheme[6] + (isDark ? "77" : "")}, ${safeTheme[6] + (isDark ? "44" : "77")})`'
     );
 
     &:hover,
     &:focus {
-        color: v-bind("`${safeTheme[7]}`");
+        color: v-bind("isDark ? 'var(--tone-ink)' : safeTheme[7]");
     }
 
     @apply focus:ring-0 focus:outline-none focus:border-none
@@ -691,7 +715,7 @@ const safeTheme = computed(() => {
 
     &:hover,
     &:focus {
-        color: v-bind("`${safeTheme[7]}`");
+        color: v-bind("isDark ? 'var(--tone-ink)' : safeTheme[7]");
     }
 
     @apply focus:ring-0 focus:outline-none focus:border-none
@@ -723,8 +747,8 @@ const safeTheme = computed(() => {
     background: v-bind(
         '`linear-gradient(to top, ${safeTheme[0]}, ${safeTheme[0] + "AA"})`'
     );
-    color: v-bind("`${safeTheme[0]}`");
-    border: v-bind('`2px solid ${safeTheme[0] + "99"}`') !important;
+    color: v-bind("themeInk(safeTheme[0])");
+    border: v-bind('`2px solid ${themeInk(safeTheme[0]) + "99"}`') !important;
 
     &:hover,
     &:focus {
@@ -755,6 +779,6 @@ const safeTheme = computed(() => {
 }
 
 .text-primary {
-    color: var(--theme-color-4);
+    color: var(--theme-color-4-ink, var(--theme-color-4));
 }
 </style>

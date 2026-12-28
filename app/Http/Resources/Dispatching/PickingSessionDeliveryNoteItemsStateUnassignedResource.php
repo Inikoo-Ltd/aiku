@@ -29,7 +29,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property mixed $packed_in
  * @property mixed $delivery_note_is_premium_dispatch
  * @property mixed $delivery_note_shipping_notes
- * @property mixed $delivery_note_internal_notes
+ * @property mixed $delivery_note_private_warehouse_note
  * @property mixed $delivery_note_public_notes
  * @property mixed $delivery_note_has_extra_packing
  * @property mixed $delivery_note_customer_notes
@@ -75,7 +75,7 @@ class PickingSessionDeliveryNoteItemsStateUnassignedResource extends JsonResourc
 
             'delivery_note_customer_notes' => $this->delivery_note_customer_notes,
             'delivery_note_public_notes'   => $this->delivery_note_public_notes,
-            'delivery_note_internal_notes' => $this->delivery_note_internal_notes,
+            'delivery_note_private_warehouse_note' => $this->delivery_note_private_warehouse_note,
             'delivery_note_shipping_notes' => $this->delivery_note_shipping_notes,
             'packed_in_message'            => $packedInMessage,
 

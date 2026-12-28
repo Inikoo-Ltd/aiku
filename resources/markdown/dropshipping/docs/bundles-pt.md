@@ -42,7 +42,7 @@ Se fechares a janela antes do fim, pergunta <b>Discard bundle?</b>. Fechar desca
 1. Inicia sessão e navega pelo nosso site.
 2. Num cartão de produto, prime o botão redondo de conjunto (<b>Create bundle</b>). Numa página de produto, prime <b>Add to bundle</b>. Abre-se um painel <b>Create Your Bundle</b> ao lado.
 3. Escolhe o <b>Sales Channel</b> para o qual o conjunto se destina.
-4. Continua a navegar e adiciona mais produtos. Muda as quantidades ou remove um produto com o botão do caixote do lixo.
+4. Continua a navegar e adiciona mais produtos. Muda as quantidades ou remove um produto com o botão do caixote do lixo. No telemóvel o painel ocupa o ecrã todo: prime <b>Add more</b> para voltar aos produtos e o botão redondo de conjunto para abrir o painel de novo.
 5. Introduz o <b>Bundle Title</b>, prime <b>Next</b>, depois adiciona a descrição e as imagens como acima.
 
 O botão de conjunto só aparece em produtos que têm stock. Enquanto um conjunto está aberto, o site impede-te de saíres da página até o terminares ou descartares.

@@ -6,6 +6,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithStockDeliveryDocumentAuthorisation;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryItem;
 use App\Models\SysAdmin\Organisation;
@@ -13,7 +14,6 @@ use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Mpdf\MpdfException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -29,11 +29,11 @@ class PdfStockDelivery extends OrgAction
     {
         $stockDelivery->loadMissing(['organisation', 'currency']);
 
-        $pdf = PDF::loadView('goodsIn.templates.pdf.stock-delivery', [
+        $pdf = RightToLeft::loadPdfView('goodsIn.templates.pdf.stock-delivery', [
             'stockDelivery' => $stockDelivery,
             'rows'          => self::rows($stockDelivery),
             'showCbm'       => self::showsCbm($stockDelivery),
-        ]);
+        ], []);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')

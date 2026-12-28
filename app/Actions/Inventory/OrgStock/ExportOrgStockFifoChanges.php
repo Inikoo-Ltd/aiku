@@ -35,6 +35,7 @@ class ExportOrgStockFifoChanges extends OrgAction
     {
         $this->parent = $organisation;
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
     }
@@ -44,6 +45,7 @@ class ExportOrgStockFifoChanges extends OrgAction
     {
         $this->parent = $orgStockFamily;
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
     }

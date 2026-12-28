@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Εκτός σύνδεσης · αποθηκευμένο αντίγραφο από %1$s</string>
+    <string name="goodsout_offline_copy_body">Η εργασία σας σε αυτό το δελτίο φυλάσσεται σε αυτό το τηλέφωνο και στέλνεται όταν επανέλθει η σύνδεση.</string>
+    <string name="goodsout_offline_saved">Αποθηκεύτηκε σε αυτό το τηλέφωνο. Θα συγχρονιστεί όταν επανέλθει η σύνδεση.</string>
+    <string name="goodsout_offline_waiting_to_sync">Σε αναμονή συγχρονισμού</string>
+    <string name="goodsout_offline_needs_you">Σας χρειάζεται</string>
+    <string name="goodsout_offline_queued_group">Αποθηκευμένα σε αυτό το τηλέφωνο</string>
+    <string name="goodsout_offline_queued_pick">Συλλέχθηκε %1$s από %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Συλλέχθηκε: %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Δεν συλλέχθηκε %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Αναμονή της αποθήκης: %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Διαβιβάστηκε στην εξυπηρέτηση πελατών: %1$s</string>
+    <string name="goodsout_offline_queued_pack">Συσκευάστηκε: %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Η εργασία σας σε αυτό το δελτίο δεν έχει συγχρονιστεί ακόμη. Δοκιμάστε ξανά όταν συγχρονιστεί.</string>
+    <string name="goodsout_offline_flush_needs_you">Ένα μέρος της εργασίας σας σε αυτό το δελτίο χρειάζεται την ενέργειά σας για να γίνει αυτό.</string>
+    <string name="goodsout_offline_scan_online_only">Χρειάζεται σύνδεση</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · σε αναμονή συγχρονισμού</string>
+    <string name="goodsout_offline_online_only_kicker">Χρειάζεται σύνδεση</string>
+    <string name="goodsout_offline_online_only_title">Χρειάζεται σύνδεση</string>
+    <string name="goodsout_offline_online_only_body">Η έναρξη, η ολοκλήρωση ή η ανάληψη εργασίας, η συσκευασία, η οριστικοποίηση, η αποστολή και οι συνεδρίες συλλογής ελέγχονται αμέσως από το Aiku, γι\' αυτό λειτουργούν μόνο με σύνδεση.</string>
+    <string name="goodsout_offline_online_only_waiting">Ενέργειες σε αναμονή συγχρονισμού σε αυτό το τηλέφωνο: %1$d. Είναι ασφαλείς και στέλνονται μόλις επανέλθει η σύνδεση.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Δεν υπάρχει κάτι δικό σας σε αναμονή συγχρονισμού σε αυτό το τηλέφωνο.</string>
+    <string name="goodsout_offline_online_only_back_online">Η σύνδεση επανήλθε. Πηγαίνετε πίσω για να συνεχίσετε.</string>
+    <string name="goodsout_offline_online_only_view">Προβολή εργασίας σε αναμονή</string>
+</resources>

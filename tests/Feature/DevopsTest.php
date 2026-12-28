@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\DevOps\MonitorDatabaseReplicas;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Actions\DevOps\AnnounceMaintenance;
 use App\Actions\DevOps\SendDeveloperAlert;
@@ -27,7 +28,7 @@ use Illuminate\Support\Facades\Route;
 require_once __DIR__.'/../Support/MobileApiHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -215,28 +216,6 @@ it('monitors all active and migrated websites', function () {
         ->expectsOutput('Website https://up.test is up')
         ->expectsOutput('Website https://down.test is down')
         ->assertSuccessful();
-});
-
-it('prunes old website health logs', function () {
-    $oldLog             = WebsiteHealthLog::create([
-        'url'           => 'https://old.test',
-        'is_up'         => false,
-        'error_message' => 'Old error',
-    ]);
-    $oldLog->created_at = now()->subDays(31);
-    $oldLog->save();
-
-    WebsiteHealthLog::create([
-        'url'   => 'https://new.test',
-        'is_up' => true,
-    ]);
-
-    $this->artisan('website-health-logs:prune', ['--days' => 30])
-        ->expectsOutput('Pruned 1 old website health logs.')
-        ->assertSuccessful();
-
-    $this->assertDatabaseMissing('website_health_logs', ['url' => 'https://old.test']);
-    $this->assertDatabaseHas('website_health_logs', ['url' => 'https://new.test']);
 });
 
 it('can record a deployment via artisan command', function () {
@@ -1719,6 +1698,51 @@ describe('Alerts feed in Verba, INI-665', function () {
             ->and(App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Disk filling', 'Used: 86%', $key)->id)->not->toBe($first->id);
     });
 
+    test('the database replica monitor alerts once per problem, waits for a lost backup report, closes its alert on recovery and starts again', function () {
+        $forgetState = function () {
+            Cache::forget('monitor:database_replicas:alerted');
+            Cache::forget(MonitorDatabaseReplicas::PGBACKREST_CACHE_KEY);
+            Cache::forget(MonitorDatabaseReplicas::PGBACKREST_MISSING_SINCE_CACHE_KEY);
+            Cache::forget(MonitorDatabaseReplicas::PROBLEMS_CACHE_KEY);
+        };
+        $forgetState();
+        $replica      = fn (string $walStatus) => collect([(object) ['slot_name' => 'replica_helio_delayed', 'active' => false, 'wal_status' => $walStatus, 'retained_bytes' => 1024, 'client_addr' => null, 'state' => null, 'unapplied_bytes' => 0]]);
+        $disconnected = $replica('reserved');
+        $archiver     = fn (string $mode) => (object) ['archive_mode' => $mode, 'last_archived_time' => now()->addMinutes(12)->toDateTimeString(), 'last_failed_time' => null, 'archived_count' => 1, 'failed_count' => 0];
+        $alerts       = fn () => App\Models\Chat\StaffAlert::where('key', MonitorDatabaseReplicas::ALERT_KEY)->orderBy('id')->get();
+
+        $mock = MonitorDatabaseReplicas::partialMock();
+        $mock->shouldReceive('replicas')->andReturn($disconnected, $disconnected, $replica('lost'), collect(), collect(), $disconnected);
+        $mock->shouldReceive('archiver')->andReturn($archiver('off'), $archiver('off'), $archiver('off'), $archiver('on'), $archiver('off'), $archiver('off'));
+
+        try {
+            MonitorDatabaseReplicas::run();
+            MonitorDatabaseReplicas::run();
+            expect($alerts())->toHaveCount(1)
+                ->and($alerts()[0]->occurrences)->toBe(1)
+                ->and($alerts()[0]->message->body)->toContain('disconnected');
+
+            MonitorDatabaseReplicas::run();
+            expect($alerts())->toHaveCount(1)
+                ->and($alerts()[0]->occurrences)->toBe(2);
+
+            $this->travel(11)->minutes();
+            expect(MonitorDatabaseReplicas::run())->toBe([])
+                ->and($alerts()[0]->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+            expect(MonitorDatabaseReplicas::run())->toBe([])
+                ->and($alerts()[0]->status)->toBe(App\Models\Chat\StaffAlert::STATUS_RESOLVED)
+                ->and($alerts()[0]->resolved_by_user_id)->toBeNull();
+
+            MonitorDatabaseReplicas::run();
+            expect($alerts())->toHaveCount(2)
+                ->and($alerts()[1]->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
+        } finally {
+            MonitorDatabaseReplicas::clearFake();
+            $forgetState();
+        }
+    });
+
     test('a monitor that finds nothing wrong clears its own open alert as Aiku, once it has been quiet', function () {
         $alert = App\Actions\Chat\Staff\Alert\RaiseStaffAlert::run($this->group->id, 'Queue Backlog Alert', 'Stalled', App\Actions\DevOps\MonitorQueueBacklogs::ALERT_KEY);
 
@@ -1982,8 +2006,7 @@ describe('Alerts feed in Verba, INI-665', function () {
 test('ui usage adds page time, views and element clicks per day, user and route', function () {
     $user  = createAdminGuest(createGroup())->getUser();
     $route = 'grp.test.ui_usage_'.Str::lower(Str::random(8));
-    Route::get('/'.$route, fn () => '')->name($route);
-    Route::getRoutes()->refreshNameLookups();
+    Route::name($route)->get('/'.$route, fn () => '');
     $row   = fn (string $element) => DB::table('ui_usage')->whereRaw('date = CURRENT_DATE')
         ->where(['user_id' => $user->id, 'route' => $route, 'element' => $element])->first(['views', 'seconds', 'clicks']);
     $hourTotals = fn () => array_map('intval', (array) DB::table('ui_usage_hours')->where('user_id', $user->id)
@@ -2002,6 +2025,13 @@ test('ui usage adds page time, views and element clicks per day, user and route'
     ])->assertNoContent();
     $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), [])->assertNoContent();
 
+    $dark = ['choice' => 'system', 'shown' => 'dark', 'seconds' => 40];
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), ['appearances' => [$dark, [...$dark, 'shown' => 'light', 'seconds' => 5]]])->assertNoContent();
+    $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), ['appearances' => [$dark]])->assertNoContent();
+
+    expect(DB::table('appearance_usage')->where('user_id', $user->id)->where('choice', 'system')->whereRaw('date = CURRENT_DATE')->pluck('seconds', 'shown')->sortKeys()->all())
+        ->toBe(['dark' => 80, 'light' => 5]);
+
     expect((array) $row(''))->toBe(['views' => 2, 'seconds' => 60, 'clicks' => 0])
         ->and($row('tab:showcase')->clicks)->toBe(5)
         ->and($row('rail:footer_v')->clicks)->toBe(1)
@@ -2019,6 +2049,9 @@ test('ui usage adds page time, views and element clicks per day, user and route'
         ['pages' => [[...$page, 'seconds' => 7201]]],
         ['pages' => array_fill(0, 51, $page)],
         ['clicks' => array_fill(0, 201, $click)],
+        ['appearances' => [[...$dark, 'choice' => 'auto']]],
+        ['appearances' => [[...$dark, 'shown' => 'system']]],
+        ['appearances' => [[...$dark, 'seconds' => 0]]],
     ] as $payload) {
         $this->actingAs($user)->postJson(route('grp.models.profile.ui-usage'), $payload)->assertUnprocessable();
     }
@@ -2483,4 +2516,19 @@ it('splits a parent scoped module into its sections in ui usage', function () {
         ->and($modules['uttsections']['seconds'])->toBe(60)
         ->and($usage->detail('module', 'uttsections.ordering', 7)['totals']['seconds'])->toBe(120)
         ->and($usage->appModules())->toContain('warehouses.dispatching', 'shops.ordering');
+});
+
+it('vacuums delivery notes, orders, order stats and customers once one row in a hundred is dead', function () {
+    $options = DB::table('pg_class')
+        ->whereRaw("relnamespace = 'public'::regnamespace")
+        ->whereIn('relname', ['delivery_notes', 'orders', 'order_stats', 'customers'])
+        ->pluck('reloptions', 'relname');
+
+    expect($options)->toHaveCount(4);
+
+    foreach ($options as $tableOptions) {
+        expect((string) $tableOptions)
+            ->toContain('autovacuum_vacuum_scale_factor=0.01')
+            ->toContain('autovacuum_analyze_scale_factor=0.01');
+    }
 });

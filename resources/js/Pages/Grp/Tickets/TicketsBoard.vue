@@ -31,6 +31,7 @@ import TicketAskReporterDialog from "@/Components/Tickets/TicketAskReporterDialo
 import TicketStatusNoteDialog from "@/Components/Tickets/TicketStatusNoteDialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { Dialog } from "primevue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faGripLines, faProjectDiagram, faEye, faEyeSlash, faUserTimes, faLifeRing,faToolbox, faUserHeadset, faVial, faShieldCheck, faForward, faShield, faRocket, faSpinner, faBug, faLightbulb, faTasks, faLevelUp, faBooks, faDatabase, faSearch, faCube, faCommentDots, faCircle, faUserCheck, faClock, faCheckCircle, faBan, faCaretDown)
 
@@ -424,7 +425,7 @@ onMounted(() => window.addEventListener("click", onBoardClick, true))
 onBeforeUnmount(() => window.removeEventListener("click", onBoardClick, true))
 
 const shortDate = (value: string | null) =>
-	value ? new Date(value).toLocaleDateString([], { day: "numeric", month: "short" }) : ""
+	value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) : ""
 
 const shortTime = (value: string) =>
 	new Date(value).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })

@@ -73,6 +73,7 @@ interface Formulation {
     assignment: { value: string, label: string, color: string } | null
     artefact: ArtefactLink | null
     recipe: Recipe | null
+    recipe_changed: boolean
     in_finished_recipe: boolean | null
     kg_per_piece: number | null
     percentages: Percentages | null
@@ -588,7 +589,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
 
                     <section v-if="selected.brief">
                         <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("General brief") }}</h4>
-                        <p class="whitespace-pre-line text-sm text-gray-800">{{ selected.brief }}</p>
+                        <p class="whitespace-pre-line break-words text-sm text-gray-800">{{ selected.brief }}</p>
                     </section>
 
                     <section class="space-y-4">
@@ -644,7 +645,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                             <h5 class="flex items-center gap-2 border-b border-gray-200 bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-800">
                                                 <FontAwesomeIcon icon="fal fa-file-alt" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />{{ ctrans("Formulation brief") }}
                                             </h5>
-                                            <p class="whitespace-pre-line px-3 py-2.5 text-sm" :class="formulation.brief ? 'text-gray-800' : 'text-gray-400'">{{ formulation.brief || ctrans("No brief for this stage yet") }}</p>
+                                            <p class="whitespace-pre-line break-words px-3 py-2.5 text-sm" :class="formulation.brief ? 'text-gray-800' : 'text-gray-400'">{{ formulation.brief || ctrans("No brief for this stage yet") }}</p>
                                         </section>
 
                                         <section v-if="formulation.type.value === 'finished_product' && blendsOf(selected).length" class="overflow-hidden rounded-lg border border-gray-200 bg-white">
@@ -697,9 +698,9 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                             <span class="text-xs font-normal text-gray-500">{{ ctrans("(recipe for this formulation)") }}</span>
                                         </h5>
                                         <div class="space-y-3 p-3">
-                                            <p v-if="formulation.type.value === 'finished_product' && selected.recipe_changed" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                            <p v-if="formulation.type.value === 'finished_product' ? selected.recipe_changed : formulation.recipe_changed" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                                                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />
-                                                {{ ctrans("The recipe has changed since trial run :number was approved. A new trial run needs to be made and approved.", { number: selected.final ?? "" }) }}
+                                                {{ ctrans("The recipe has changed since trial run :number was approved. A new trial run needs to be made and approved.", { number: formulation.approved ?? "" }) }}
                                             </p>
                                             <p v-for="blend in formulation.blends_made_on_sku" :key="blend.stage" class="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                                                 <FontAwesomeIcon icon="fal fa-exclamation-triangle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />
@@ -817,7 +818,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                         </div>
                                                         <div class="min-w-0">
                                                             <dt class="text-xs text-gray-500">{{ ctrans("Notes on the formulation") }}</dt>
-                                                            <dd class="whitespace-pre-line text-gray-800" :class="sample.notes ? '' : 'text-gray-400'">{{ sample.notes || ctrans("No notes") }}</dd>
+                                                            <dd class="whitespace-pre-line break-words text-gray-800" :class="sample.notes ? '' : 'text-gray-400'">{{ sample.notes || ctrans("No notes") }}</dd>
                                                         </div>
                                                     </dl>
                                                     <button v-if="sample.can_edit" type="button" class="flex h-7 w-7 shrink-0 items-center justify-center rounded text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]" :aria-label="ctrans('Edit batch size and notes')" v-tooltip="ctrans('Edit batch size and notes')" @click="openEdit(sample)">

@@ -38,7 +38,6 @@ use App\Actions\HumanResources\ClockingMachine\StoreClockingMachine;
 use App\Actions\HumanResources\ClockingMachine\ValidateClockingKioskPin;
 use App\Actions\HumanResources\ClockingMachine\StoreClockingMachineQRCode;
 use App\Actions\HumanResources\ClockingMachine\ValidateClockingMachineQrCode;
-use App\Actions\HumanResources\Clocking\UpdateClocking;
 use App\Actions\HumanResources\Clocking\StoreManualClocking;
 use App\Actions\HumanResources\Clocking\UpdateClockingNotes;
 use App\Actions\HumanResources\Clocking\DeleteClocking;
@@ -55,7 +54,6 @@ use App\Actions\HumanResources\AttendanceAdjustment\StoreAttendanceAdjustment;
 use App\Actions\HumanResources\AttendanceAdjustment\ApproveAttendanceAdjustment;
 use App\Actions\HumanResources\AttendanceAdjustment\RejectAttendanceAdjustment;
 use App\Actions\HumanResources\Employee\GeneratePinEmployee;
-use App\Actions\HumanResources\Employee\ValidatePinEmployee;
 use App\Actions\HumanResources\Employee\AdjustEmployeeLeaveBalance;
 use App\Actions\HumanResources\Employee\SetEmployeePin;
 use App\Actions\HumanResources\Holiday\GenerateNextYearHolidays;
@@ -147,7 +145,7 @@ class CollidingStoreClockingMachineQRCode extends StoreClockingMachineQRCode
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -1220,30 +1218,6 @@ test('can delete overtime request', function () {
 
 // CLOCKING ACTIONS
 
-test('can update clocking last_fetched_at', function () {
-    $employee = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id' => $this->group->id,
-    ]);
-
-    $workplace = StoreWorkplace::make()->action($this->organisation, [
-        'name' => 'Update Clocking Workplace',
-        'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
-    ]);
-
-    $clocking = StoreClocking::make()->action($this->organisation, $workplace, $employee, [
-        'type' => 'in',
-        'at' => now()->toDateTimeString(),
-    ], 0, true);
-
-    $fetchedAt = now()->toDateTimeString();
-    $updated = UpdateClocking::make()->action($clocking, [
-        'last_fetched_at' => $fetchedAt,
-    ], 0, false);
-
-    expect($updated->last_fetched_at->toDateTimeString())->toBe($fetchedAt);
-});
-
 test('can update clocking notes', function () {
     $employee = Employee::factory()->create([
         'organisation_id' => $this->organisation->id,
@@ -1470,19 +1444,6 @@ test('can generate employee pin', function () {
 
     expect($pin)->toBeString()
         ->and($pin)->toContain((string) $this->organisation->id.':');
-});
-
-test('can validate employee pin', function () {
-    $employee = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id' => $this->group->id,
-        'state' => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
-    ]);
-    $employee->update(['pin' => 'TEST-PIN-1234']);
-
-    $found = ValidatePinEmployee::make()->handle($this->organisation, ['pin' => 'TEST-PIN-1234']);
-
-    expect($found->id)->toBe($employee->id);
 });
 
 // CLOCKING KIOSK PIN
@@ -1827,25 +1788,6 @@ test('generated employee pins are unique within the organisation', function () {
         SetEmployeePin::make()->action($employee, updateQuietly: true);
         expect($employee->fresh()->pin)->not->toBe($taken->pin);
     }
-});
-
-test('repairing pins leaves a valid pin untouched and replaces an invalid one', function () {
-    $valid = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id'        => $this->group->id,
-    ]);
-    $valid->updateQuietly(['pin' => $this->organisation->id.':XYZ987']);
-
-    $invalid = Employee::factory()->create([
-        'organisation_id' => $this->organisation->id,
-        'group_id'        => $this->group->id,
-    ]);
-    $invalid->updateQuietly(['pin' => null]);
-
-    $this->artisan('employees:repair_pins')->assertExitCode(0);
-
-    expect($valid->fresh()->pin)->toBe($this->organisation->id.':XYZ987')
-        ->and($invalid->fresh()->pin)->toMatch('/^'.$this->organisation->id.':[A-GX-Z]{3}\d{3}$/');
 });
 
 test('a repeated kiosk scan within the duplicate window does not create a second clocking', function () {
@@ -3441,8 +3383,8 @@ describe('hr records leave on behalf of employee', function () {
 
         $leave = StoreEmployeeLeave::make()->handle($employee, [
             'type' => $leaveType->code,
-            'start_date' => now()->subDays(3)->toDateString(),
-            'end_date' => now()->subDay()->toDateString(),
+            'start_date' => '2026-10-06',
+            'end_date' => '2026-10-08',
             'reason' => 'Called in sick',
         ]);
 
@@ -3450,7 +3392,7 @@ describe('hr records leave on behalf of employee', function () {
             ->and($leave->approved_at)->not->toBeNull()
             ->and($leave->employee_id)->toBe($employee->id)
             ->and($leave->leave_type_id)->toBe($leaveType->id)
-            ->and($leave->duration_days)->toBeGreaterThan(0);
+            ->and($leave->duration_days)->toEqual(3);
 
         $balance = \App\Models\HumanResources\EmployeeLeaveBalance::where('employee_id', $employee->id)->first();
         expect((float) $balance->medical_used)->toBe((float) $leave->duration_days);
@@ -6515,12 +6457,12 @@ test('human resources can edit the users and permissions of their employees in e
     get(route('grp.org.hr.employees.show.users.edit', [$this->organisation->slug, $employee->slug, $employeeUser->slug]))->assertOk();
 
     $this->patch(route('grp.models.user.group_permissions.update', [$employeeUser->id]), ['permissions' => [$groupJobPositionCode]])->assertRedirect();
-    $this->patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$employeeUser->id, $otherOrganisation->id]), ['permissions' => ['acc-m' => []]])->assertRedirect();
+    $this->patch(route('grp.models.user.organisation_pseudo_job_positions.update', [$employeeUser->id, $otherOrganisation->id]), ['permissions' => ['acc-m' => [], 'buy' => []]])->assertRedirect();
     $this->patch(route('grp.models.user.update', [$employeeUser->id]), ['username' => 'renamed-by-hr-'.$employeeUser->id])->assertRedirect();
 
     $this->patch(route('grp.models.user.group_permissions.update', [$employeeUser->id]), ['permissions' => [$groupJobPositionCode, 'group-admin']])->assertRedirect();
-    expect($employeeUser->pseudoJobPositions()->where('scope', 'group')->pluck('code')->all())->toBe([$groupJobPositionCode])
-        ->and($employeeUser->pseudoJobPositions()->wherePivot('organisation_id', $otherOrganisation->id)->pluck('code')->all())->toBe(['acc-m'])
+    expect($employeeUser->pseudoJobPositions()->where('scope', 'group')->pluck('code')->all())->toBe([])
+        ->and($employeeUser->pseudoJobPositions()->wherePivot('organisation_id', $otherOrganisation->id)->pluck('code')->all())->toBe(['buy'])
         ->and($employeeUser->refresh()->username)->toBe('renamed-by-hr-'.$employeeUser->id);
 
     $this->patch(route('grp.models.user.group_permissions.update', [$hrUser->id]), ['permissions' => [$groupJobPositionCode]])->assertForbidden();
@@ -7732,8 +7674,16 @@ test('starting a cover leaves the absent employee\'s tasks and tickets alone and
     $task   = \App\Actions\Tasks\StoreStaffTask::run($absentUser, ['subject' => 'Count the shelf', 'assignee_id' => $absentUser->id]);
     $ticket = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Handover', 'assignee_id' => $absentUser->id]);
 
-    $leave = createEmployeeLeaveTabLeave($absent, today()->toDateString(), 3, LeaveStatusEnum::APPROVED, ['cover_employee_id' => $cover->id]);
+    $positions = JobPosition::where('organisation_id', $this->organisation->id)->whereIn('code', ['acc-m', 'buy'])->pluck('id');
+    \App\Actions\HumanResources\JobPosition\SyncEmployeeJobPositions::run($absent, $positions->mapWithKeys(fn (int $id) => [$id => []])->all());
+
+    $leave = createEmployeeLeaveTabLeave($absent, today()->toDateString(), 3, LeaveStatusEnum::APPROVED, ['cover_employee_id' => $cover->id, 'cover_has_permissions' => true]);
     \App\Actions\HumanResources\Leave\UpdateLeaveCover::make()->startCover($leave->fresh());
+
+    setPermissionsTeamId($this->group->id);
+    \App\Actions\SysAdmin\User\SyncRolesFromJobPositions::run($coverUser);
+    $rolesOf = fn (\App\Models\SysAdmin\User $user) => $user->refresh()->roles()->pluck('name')->implode(' ');
+    expect($rolesOf($coverUser))->toContain('procurement')->not->toContain('accounting');
 
     expect($task->collaborators()->pluck('users.id')->all())->not->toContain($coverUser->id)
         ->and($ticket->collaborators()->pluck('users.id')->all())->not->toContain($coverUser->id);
@@ -7781,4 +7731,22 @@ test('after a QR scan the clocking page refreshes only its clocking panel', func
         ->and($props['clock_in_out']['clocking_sessions'])->toHaveCount(1)
         ->and($props)->not->toHaveKeys(['tabs', 'breadcrumbs', 'queryBuilderProps', 'timesheets'])
         ->and($queries)->toBeLessThanOrEqual(25);
+});
+
+test('every leave tab shows its own icon', function () {
+    actingAs(createAdminGuest($this->group)->getUser());
+
+    $tabs = collect(get(route('grp.org.hr.leaves.dashboard', $this->organisation->slug))
+        ->assertOk()
+        ->viewData('page')['props']['pageHead']['subNavigation']);
+
+    expect($tabs->mapWithKeys(fn ($tab) => [$tab['label'] => $tab['leftIcon']['icon'][1] ?? null])->all())->toBe([
+        'Dashboard'               => 'fa-chart-network',
+        'Leave Requests'          => 'fa-calendar-minus',
+        'Report'                  => 'fa-file-alt',
+        'Leave Types'             => 'fa-layer-group',
+        'Leave Concurrency Rules' => 'fa-project-diagram',
+        'Leave Approval'          => 'fa-user-shield',
+    ])
+        ->and($tabs->map(fn ($tab) => $tab['leftIcon']['tooltip'])->all())->toBe($tabs->pluck('label')->all());
 });

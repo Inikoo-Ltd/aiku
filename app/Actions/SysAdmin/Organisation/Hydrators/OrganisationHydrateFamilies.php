@@ -29,7 +29,7 @@ class OrganisationHydrateFamilies implements ShouldBeUnique
     public function handle(Organisation $organisation): void
     {
         $stats = [
-            'number_families' => $organisation->getFamilies()->count(),
+            'number_families' => $organisation->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->count(),
         ];
 
         $stats = array_merge(

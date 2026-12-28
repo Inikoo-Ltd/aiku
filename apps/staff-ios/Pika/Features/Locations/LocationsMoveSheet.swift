@@ -41,7 +41,7 @@ struct LocationsMoveSheet: View {
         self.onCancel = onCancel
         _isSome = State(initialValue: startsWithSome)
         _picked = State(initialValue: preselected.map { [$0] } ?? [])
-        _quantities = State(initialValue: Dictionary(uniqueKeysWithValues: source.slots.map { ($0.skoReference, max($0.quantity, 0)) }))
+        _quantities = State(initialValue: Dictionary(source.slots.map { ($0.skoReference, max($0.quantity, 0)) }, uniquingKeysWith: { first, _ in first }))
         _targetCode = State(initialValue: isRemote ? nil : warehouse.moveTargets(from: source.code, query: "").first?.code)
     }
 

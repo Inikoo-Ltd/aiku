@@ -396,7 +396,7 @@ onMounted(() => {
 					{{ ctrans("Made with") }}
 					<FontAwesomeIcon icon="fas fa-heart" class="mx-1 text-pink-500" fixed-width aria-hidden="true" />
 					{{ ctrans("and") }}
-					<FontAwesomeIcon icon="fas fa-computer-classic" class="mx-1" fixed-width aria-hidden="true" /> {{ "in KL|Bali" }}
+					<FontAwesomeIcon icon="fas fa-computer-classic" class="mx-1" fixed-width aria-hidden="true" /> {{ ctrans("in :place", { place: "KL|Bali" }) }}
 				</span>
 			</a>
 			<SupplierPortalLanguages :language="language" dark class="min-w-0 overflow-x-auto" />

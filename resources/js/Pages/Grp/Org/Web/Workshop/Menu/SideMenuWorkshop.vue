@@ -23,7 +23,7 @@ import {
 } from "@fas"
 import { faEyeSlash, faInfoCircle } from "@fal"
 import { faHeart, faLowVision } from "@far"
-import { debounce, get } from "lodash"
+import { debounce, get } from "lodash-es"
 import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 

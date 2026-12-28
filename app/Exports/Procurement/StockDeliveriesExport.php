@@ -23,7 +23,7 @@ class StockDeliveriesExport implements FromQuery, WithMapping, ShouldAutoSize, W
     {
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|StockDelivery|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return StockDelivery::query()->where('organisation_id', $this->organisation->id);
     }

@@ -147,17 +147,17 @@ function locationRoute(location: Location) {
             <!-- Column: Scope -->
             <template #cell(scope)="{ item: location }">
                 <div class="flex">
-                    <div v-tooltip="location.allow_stocks ? 'Allow stock' : 'No stock'" class="px-1 py-0.5">
+                    <div v-tooltip="location.allow_stocks ? ctrans('Allow stock') : ctrans('No stock')" class="px-1 py-0.5">
                         <FontAwesomeIcon icon="fal fa-box" fixed-width aria-hidden="true"
                                          :class="[location.allow_stocks ? location.has_stock_slots ? 'text-green-500' : 'text-gray-400' : location.has_stock_slots ? 'text-red-500' : 'text-gray-400']"
                         />
                     </div>
-                    <div v-tooltip="location.allow_dropshipping ? 'Allow dropshipping' : 'No dropshipping'" class="px-1 py-0.5">
+                    <div v-tooltip="location.allow_dropshipping ? ctrans('Allow dropshipping') : ctrans('No dropshipping')" class="px-1 py-0.5">
                         <FontAwesomeIcon icon="fal fa-hand-holding-box" class="" fixed-width aria-hidden="true"
                                          :class="[location.allow_dropshipping ? location.has_dropshipping_slots ? 'text-green-500' : 'text-gray-400' : location.has_dropshipping_slots ? 'text-red-500' : 'text-gray-400']"
                         />
                     </div>
-                    <div v-tooltip="location.allow_fulfilment ? 'Allow fulfilment' : 'No fulfilment'" class="px-1 py-0.5">
+                    <div v-tooltip="location.allow_fulfilment ? ctrans('Allow fulfilment') : ctrans('No fulfilment')" class="px-1 py-0.5">
                         <FontAwesomeIcon icon="fal fa-pallet" class="" fixed-width aria-hidden="true"
                                          :class="[location.allow_fulfilment ? location.has_fulfilment ? 'text-green-500' : 'text-gray-400' : location.has_fulfilment ? 'text-red-500' : 'text-gray-400']"
                         />

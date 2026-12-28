@@ -1,10 +1,11 @@
 <script setup lang='ts'>
+import { themeInk } from "@/Composables/useNavigationTheme"
 import Image from '../../Common/Components/Image.vue'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { Image as ImageTS } from '@/types/Image'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
-import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload, faUmbrellaBeach, faPlus } from '@fal'
+import { faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faDownload, faUmbrellaBeach, faPlus, faDesktop, faSun, faMoon } from '@fal'
 import { faCheckCircle, faTimesCircle } from '@fas'
 import { ctrans } from '@/Composables/useTrans'
 import { computed, inject, nextTick, onMounted, ref } from 'vue'
@@ -19,6 +20,9 @@ import { router } from '@inertiajs/vue3'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { formatDuration, intervalToDuration } from 'date-fns'
 import { useMediaQuery } from '@vueuse/core'
+import ProfileDeviceNotifications from '@/Components/Profile/ProfileDeviceNotifications.vue'
+import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
+import { appearance, setAppearance, type Appearance } from '@/Composables/useAppearance'
 
 library.add(faCalendarAlt, faAt, faUserClock, faCamera, faCommentAlt, faPen, faCheck, faTimes, faSignOutAlt, faSlidersH, faSmile, faCheckCircle, faTimesCircle, faDownload, faUmbrellaBeach, faPlus)
 
@@ -64,9 +68,26 @@ const fallbackAccentColor = '#4f46e5'
 const accentColor = computed(() => layout.app?.theme?.[0] ?? fallbackAccentColor)
 
 const accentVariables = computed(() => ({
-    '--profile-accent': accentColor.value,
-    '--profile-accent-soft': `color-mix(in srgb, ${accentColor.value} 15%, white)`,
+    '--profile-accent': themeInk(accentColor.value),
+    '--profile-accent-soft': `color-mix(in srgb, ${accentColor.value} 15%, var(--tone-canvas, white))`,
 }))
+
+const appearanceOptions = computed<{ label: string; value: Appearance; icon: typeof faSun }[]>(() => [
+    { label: ctrans('Same as my device'), value: 'system', icon: faDesktop },
+    { label: ctrans('Light'), value: 'light', icon: faSun },
+    { label: ctrans('Dark'), value: 'dark', icon: faMoon },
+])
+
+const appearanceError = ref('')
+
+const chooseAppearance = async (choice: Appearance) => {
+    appearanceError.value = ''
+    try {
+        await setAppearance(choice)
+    } catch {
+        appearanceError.value = ctrans('The view could not be changed')
+    }
+}
 
 const maxNicknameLength = 24
 const maxAvatarSizeInMb = 12
@@ -179,21 +200,14 @@ const saveNickname = async () => {
     }
 }
 
-const openSettings = () => {
-    router.visit(route('grp.profile.edit'), {
-        onSuccess: () => layout.stackedComponents = [],
-    })
+const leaveTo = (url: string) => {
+    layout.stackedComponents = []
+    router.visit(url)
 }
 
 const openStatus = () => {
     layout.stackedComponents = []
     isStatusDialogOpen.value = true
-}
-
-const openClocking = () => {
-    router.visit(route('grp.clocking_employees.index'), {
-        onSuccess: () => layout.stackedComponents = [],
-    })
 }
 
 onMounted(async () => {
@@ -216,8 +230,8 @@ onMounted(async () => {
 
                 <div class="absolute right-14 top-4 z-10 flex flex-row items-center gap-2 sm:right-16">
                     <Button v-tooltip="isSmallScreen ? ctrans('Set a status') : undefined" type="tertiary" icon="fal fa-smile" :label="isSmallScreen ? undefined : ctrans('Set a status')" @click="openStatus" />
-                    <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="openSettings" />
-                    <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="openClocking" />
+                    <Button v-tooltip="isSmallScreen ? ctrans('Personal settings') : undefined" type="tertiary" icon="fal fa-sliders-h" :label="isSmallScreen ? undefined : ctrans('Personal settings')" @click="leaveTo(route('grp.profile.edit'))" />
+                    <Button v-tooltip="isSmallScreen ? ctrans('Clocking') : undefined" type="tertiary" icon="fal fa-user-clock" :label="isSmallScreen ? undefined : ctrans('Clocking')" @click="leaveTo(route('grp.clocking_employees.index'))" />
                     <FooterBorrowPermissions in-profile :icon-only="isSmallScreen" />
 
                     <Popover class="relative">
@@ -293,7 +307,14 @@ onMounted(async () => {
                     </div>
                 </div>
 
-                <dl class="mt-6 grid grid-cols-1 gap-4" :class="profile?.holiday ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'">
+                <div class="mt-3 flex justify-end lg:mt-0 lg:h-0 lg:items-end">
+                    <div class="relative pb-1">
+                        <SegmentedToggle :model-value="appearance" :options="appearanceOptions" :aria-label="ctrans('Light or dark')" @update:model-value="(choice) => chooseAppearance(choice as Appearance)" />
+                        <p v-if="appearanceError" role="alert" class="absolute right-0 top-full whitespace-nowrap text-xs text-red-500">{{ appearanceError }}</p>
+                    </div>
+                </div>
+
+                <dl class="mt-6 grid grid-cols-1 gap-4" :class="profile?.holiday ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3'">
                     <div class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
                             <FontAwesomeIcon icon="fal fa-calendar-alt" fixed-width aria-hidden="true" />
@@ -345,6 +366,8 @@ onMounted(async () => {
                         </button>
                     </div>
 
+                    <ProfileDeviceNotifications />
+
                     <div v-if="profile?.holiday" class="flex items-start gap-x-3 rounded-xl bg-gray-50 px-4 py-3 ring-1 ring-inset ring-gray-100">
                         <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[color:var(--profile-accent)] ring-1 ring-gray-200">
                             <FontAwesomeIcon icon="fal fa-umbrella-beach" fixed-width aria-hidden="true" />
@@ -358,7 +381,7 @@ onMounted(async () => {
                                 </span>
                             </dd>
                             <Button :label="ctrans('Request leave')" icon="fal fa-plus" type="tertiary" size="xs" class="mt-2"
-                                @click="router.visit(route('grp.clocking_employees.index', { tab: 'leaves', request_leave: 1 }))" />
+                                @click="leaveTo(route('grp.clocking_employees.index', { tab: 'leaves', request_leave: 1 }))" />
                         </div>
                     </div>
                 </dl>

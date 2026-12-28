@@ -1,5 +1,5 @@
 import type { FormatLongFn, Locale } from 'date-fns'
-import { hi } from 'date-fns/locale'
+import { hi } from 'date-fns/locale/hi'
 
 type Width = 'narrow' | 'abbreviated' | 'short' | 'wide'
 type FormatWidth = 'full' | 'long' | 'medium' | 'short'

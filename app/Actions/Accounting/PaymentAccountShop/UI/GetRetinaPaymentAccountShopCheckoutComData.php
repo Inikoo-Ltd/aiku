@@ -8,6 +8,7 @@
 
 namespace App\Actions\Accounting\PaymentAccountShop\UI;
 
+use App\Actions\Accounting\OrderPaymentApiPoint\UpdateOrderPaymentApiPoint;
 use App\Actions\Ordering\PreOrder\GetOrderAmountToPayNow;
 use App\Actions\Accounting\Traits\CalculatesPaymentWithBalance;
 use App\Actions\Accounting\WithCheckoutCom;
@@ -32,8 +33,26 @@ class GetRetinaPaymentAccountShopCheckoutComData
      */
     public const int SESSION_EXPIRES_IN_SECONDS = 3600;
 
+    /**
+     * What a card form opened now would ask for: the amount to pay with the customer's balance taken off.
+     *
+     * @return array{by_balance: float, by_other: float, total: float}
+     */
+    public function priceCardForm(Order $order): array
+    {
+        return $this->calculatePaymentWithBalance(GetOrderAmountToPayNow::run($order), $order->customer->balance);
+    }
+
     public function handle(Order $order, PaymentAccountShop $paymentAccountShop, OrderPaymentApiPoint $orderPaymentApiPoint): array
     {
+        $priced = $this->priceCardForm($order);
+
+        /** Kept so an open form can ask whether its price still stands (GetOrderPaymentApiPointIsCurrent)
+         * and so a short paid order can tell a total that went up from a balance spent elsewhere. */
+        UpdateOrderPaymentApiPoint::run($orderPaymentApiPoint, [
+            'data' => ['priced' => ['card' => $priced['by_other'], 'total' => $priced['total']]]
+        ]);
+
         list($publicKey, $secretKey) = $paymentAccountShop->getCredentials();
 
         $checkoutApi = $this->getCheckoutApi($publicKey, $secretKey);
@@ -43,15 +62,7 @@ class GetRetinaPaymentAccountShopCheckoutComData
 
         $paymentSessionClient = $checkoutApi->getPaymentSessionsClient();
 
-        $amountsTpBePaidDifferentPaymentAccounts = $this->calculatePaymentWithBalance(
-            GetOrderAmountToPayNow::run($order),
-            $order->customer->balance
-        );
-
-        $toPayByOther = $amountsTpBePaidDifferentPaymentAccounts['by_other'];
-
-
-        $toPayByOther = (int)round((float)$toPayByOther * 100);
+        $toPayByOther = (int)round((float)$priced['by_other'] * 100);
 
         $paymentSessionRequest            = new PaymentSessionsRequest();
         $paymentSessionRequest->amount    = $toPayByOther;

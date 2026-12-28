@@ -35,19 +35,28 @@ class ShopHydrateOrderStatePacked implements ShouldBeUnique
             return;
         }
 
+        $packedOrders = $shop->orders()
+            ->where('state', OrderStateEnum::PACKED)
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
+        $ordersPackedToday = $shop->orders()
+            ->whereDate('packed_at', Carbon::today())
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
-            'number_orders_state_packed'              => $shop->orders()->where('state', OrderStateEnum::PACKED)->count(),
-            'orders_state_packed_amount'              => $shop->orders()->where('state', OrderStateEnum::PACKED)->sum('net_amount'),
-            'orders_state_packed_amount_org_currency' => $shop->orders()->where('state', OrderStateEnum::PACKED)->sum('org_net_amount'),
-            'orders_state_packed_amount_grp_currency' => $shop->orders()->where('state', OrderStateEnum::PACKED)->sum('grp_net_amount'),
+            'number_orders_state_packed'              => $packedOrders->total,
+            'orders_state_packed_amount'              => $packedOrders->amount ?: 0,
+            'orders_state_packed_amount_org_currency' => $packedOrders->org_amount ?: 0,
+            'orders_state_packed_amount_grp_currency' => $packedOrders->grp_amount ?: 0,
 
-
-            'number_orders_packed_today' => $shop->orders()->whereDate('packed_at', Carbon::Today())->count(),
-
-            'orders_packed_today_amount'              => $shop->orders()->whereDate('packed_at', Carbon::Today())->sum('net_amount'),
-            'orders_packed_today_amount_org_currency' => $shop->orders()->whereDate('packed_at', Carbon::Today())->sum('org_net_amount'),
-            'orders_packed_today_amount_grp_currency' => $shop->orders()->whereDate('packed_at', Carbon::Today())->sum('grp_net_amount'),
-
+            'number_orders_packed_today'              => $ordersPackedToday->total,
+            'orders_packed_today_amount'              => $ordersPackedToday->amount ?: 0,
+            'orders_packed_today_amount_org_currency' => $ordersPackedToday->org_amount ?: 0,
+            'orders_packed_today_amount_grp_currency' => $ordersPackedToday->grp_amount ?: 0,
         ];
 
         $shop->orderHandlingStats()->update($stats);

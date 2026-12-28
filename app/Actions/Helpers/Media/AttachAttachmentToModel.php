@@ -13,6 +13,7 @@ use App\Actions\Catalogue\Product\CloneProductAttachmentsFromTradeUnits;
 use App\Actions\Fulfilment\PalletReturn\AttachPalletReturnAttachment;
 use App\Actions\Fulfilment\StoredItem\AttachStoredItemManual;
 use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
+use App\Actions\Helpers\Media\UI\DownloadAttachment;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\RemovePurchaseOrderAttachment;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
@@ -33,7 +34,9 @@ use App\Actions\Ordering\Order\ResetOrderTaxCategory;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\Supplier;
+use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use App\Actions\Traits\Authorisations\WithAttachmentEditAuthorisation;
@@ -83,7 +86,12 @@ class AttachAttachmentToModel extends OrgAction
         }
 
         foreach (Arr::get($modelData, 'attachments') as $attachment) {
-            $file           = $attachment;
+            $file = $attachment;
+
+            if ($model instanceof StockDelivery || $model instanceof PurchaseOrder) {
+                $this->refuseFileHiddenFromUploader($model, $file);
+            }
+
             $attachmentData = [
                 'path'         => $file->getPathName(),
                 'originalName' => $file->getClientOriginalName(),
@@ -125,6 +133,26 @@ class AttachAttachmentToModel extends OrgAction
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * Uploading a file again changes its type: an agent must not do that to a file of the buyer it does not see.
+     *
+     * @throws ValidationException
+     */
+    private function refuseFileHiddenFromUploader(PurchaseOrder|StockDelivery $model, UploadedFile $file): void
+    {
+        $user = $this->asAction ? null : request()->user();
+
+        if (!$user instanceof User) {
+            return;
+        }
+
+        $attached = $model->attachments()->where('media.checksum', md5_file($file->getPathName()))->first();
+
+        if ($attached && !DownloadAttachment::make()->canDownload($attached, $user)) {
+            throw ValidationException::withMessages(['attachments' => __('This file is already on this order as another type: the buying company has to remove it first')]);
         }
     }
 

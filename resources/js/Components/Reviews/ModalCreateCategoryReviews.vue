@@ -133,7 +133,7 @@ const activeRatingLabels = computed(() => {
 
             return {
                 dimension,
-                label: item.label || `Rating ${dimension.toUpperCase()}`,
+                label: item.label || ctrans("Rating :letter", { letter: dimension.toUpperCase() }),
             }
         })
         .filter((item): item is { dimension: string; label: string } => item !== null)

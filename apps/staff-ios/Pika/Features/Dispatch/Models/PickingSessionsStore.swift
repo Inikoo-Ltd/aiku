@@ -203,8 +203,8 @@ final class PickingSessionsStore {
         isLoadingCandidates = false
     }
 
-    func createSession(deliveryNoteIDs: [Int]) async -> Result<MobilePickingSession, PickingSessionFailure> {
-        guard let warehouseID, !deliveryNoteIDs.isEmpty else { return .failure(PickingSessionFailure(message: "Choose at least one delivery note.")) }
+    func createSession(deliveryNoteIDs: [Int], in chosenWarehouseID: Int? = nil) async -> Result<MobilePickingSession, PickingSessionFailure> {
+        guard let warehouseID = chosenWarehouseID ?? warehouseID, !deliveryNoteIDs.isEmpty else { return .failure(PickingSessionFailure(message: "Choose at least one delivery note.")) }
         isCreating = true
         defer { isCreating = false }
         do {

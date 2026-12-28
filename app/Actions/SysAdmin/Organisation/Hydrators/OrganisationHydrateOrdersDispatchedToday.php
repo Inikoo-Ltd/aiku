@@ -28,10 +28,20 @@ class OrganisationHydrateOrdersDispatchedToday implements ShouldBeUnique
         if (!$organisation) {
             return;
         }
+
+        $today = Carbon::today();
+
+        $ordersDispatchedToday = $organisation->orders()
+            ->where('dispatched_at', '>=', $today)
+            ->where('dispatched_at', '<', $today->copy()->addDay())
+            ->selectRaw('count(*) as total, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
-            'number_orders_dispatched_today'              => $organisation->orders()->whereDate('dispatched_at', Carbon::today())->count(),
-            'orders_dispatched_today_amount_org_currency' => $organisation->orders()->whereDate('dispatched_at', Carbon::today())->sum('org_net_amount'),
-            'orders_dispatched_today_amount_grp_currency' => $organisation->orders()->whereDate('dispatched_at', Carbon::today())->sum('grp_net_amount'),
+            'number_orders_dispatched_today'              => $ordersDispatchedToday->total,
+            'orders_dispatched_today_amount_org_currency' => $ordersDispatchedToday->org_amount ?: 0,
+            'orders_dispatched_today_amount_grp_currency' => $ordersDispatchedToday->grp_amount ?: 0,
         ];
 
         $organisation->orderHandlingStats()->update($stats);

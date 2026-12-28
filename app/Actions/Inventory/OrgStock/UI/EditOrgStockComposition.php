@@ -34,6 +34,7 @@ class EditOrgStockComposition extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, OrgStock $orgStock, ActionRequest $request): OrgStock
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock);
     }

@@ -139,6 +139,12 @@ class GetReports extends OrgAction
                 'route' => route('grp.org.reports.customer-credit', $organisation),
                 'count' => null,
             ],
+            [
+                'name'  => __('Customers won back'),
+                'icon'  => 'fal fa-user-check',
+                'route' => route('grp.org.reports.customers-won-back', $organisation),
+                'count' => null,
+            ],
         ];
     }
 }

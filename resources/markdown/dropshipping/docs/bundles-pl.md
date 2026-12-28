@@ -42,7 +42,7 @@ Jeśli zamkną Państwo okno przed końcem, pojawi się pytanie <b>Odrzucić zes
 1. Zaloguj się i przeglądaj naszą stronę internetową.
 2. Na karcie produktu kliknij okrągły przycisk zestawu (<b>Utwórz zestaw</b>). Na stronie produktu kliknij <b>Dodaj do zestawu</b>. Z boku otworzy się panel <b>Utwórz swój zestaw</b>.
 3. Wybierz <b>Kanał Sprzedaży</b>, dla którego przeznaczony jest zestaw.
-4. Przeglądaj dalej i dodawaj kolejne produkty. Ilości można zmieniać, a produkt usunąć przyciskiem kosza.
+4. Przeglądaj dalej i dodawaj kolejne produkty. Ilości można zmieniać, a produkt usunąć przyciskiem kosza. Na telefonie panel zajmuje cały ekran: kliknij <b>Dodaj więcej</b>, aby wrócić do produktów, a okrągły przycisk zestawu, aby ponownie otworzyć panel.
 5. Wpisz <b>Tytuł zestawu</b>, kliknij <b>Następny</b>, a potem dodaj opis i zdjęcia, jak opisano wyżej.
 
 Przycisk zestawu pojawia się tylko przy produktach, które są w magazynie. Dopóki zestaw jest otwarty, strona nie pozwala opuścić bieżącej strony, aż do jego ukończenia lub odrzucenia.

@@ -41,7 +41,7 @@ class PlatformHydratePortfolios implements ShouldBeUnique
         ];
 
         foreach (ProductStateEnum::cases() as $state) {
-            $stats['number_products_state_' . $state->value] = $query->where('products.state', $state->value)->count('product_id');
+            $stats['number_products_state_' . $state->value] = (clone $query)->where('products.state', $state->value)->count('product_id');
         }
 
 

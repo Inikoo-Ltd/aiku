@@ -279,13 +279,13 @@ const maxMix = computed(() => Math.max(1, ...mixRows.value.map(row => row.orders
                     <span class="truncate text-sm" :class="row.isNoTouch ? 'italic text-gray-500' : 'text-gray-700'">{{ row.name }}</span>
                     <div class="space-y-1">
                         <div class="flex items-center gap-2">
-                            <div class="relative h-1.5 flex-1 rounded-r-[3px]" :style="{ background: BAR_TRACK_COLOR }">
+                            <div class="relative h-1.5 flex-1 rounded-r-[3px] night:!bg-gray-100" :style="{ background: BAR_TRACK_COLOR }">
                                 <div class="absolute inset-y-0 left-0 rounded-r-[3px]" :style="{ width: barWidth(row.linear), background: MODEL_COLORS.linear }" />
                             </div>
                             <span class="w-24 shrink-0 text-right text-xs text-gray-500 tabular-nums">{{ format(row.linear) }}</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <div class="relative h-3 flex-1 rounded-r-[4px]" :style="{ background: BAR_TRACK_COLOR }">
+                            <div class="relative h-3 flex-1 rounded-r-[4px] night:!bg-gray-100" :style="{ background: BAR_TRACK_COLOR }">
                                 <div class="absolute inset-y-0 left-0 rounded-r-[4px]" :style="{ width: barWidth(row.compared), background: row.isNoTouch ? NO_FIRST_TOUCH_COLOR : MODEL_COLORS[comparedModel] }" />
                             </div>
                             <span class="w-24 shrink-0 text-right text-xs font-medium text-gray-800 tabular-nums">{{ format(row.compared) }}</span>

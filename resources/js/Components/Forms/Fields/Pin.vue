@@ -71,7 +71,7 @@ const generateNewPin = async () => {
         </template>
 
         <template v-else>
-            {{ "No Pin yet" }}
+            {{ ctrans('No Pin yet') }}
         </template>
     </div>
 

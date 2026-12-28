@@ -259,7 +259,7 @@ trait IsDeliveryNotesIndex
             'organisations.slug as organisation_slug',
             'shop_organisations.slug as shop_organisation_slug',
             'delivery_notes.customer_notes',
-            'delivery_notes.private_warehouse_note as internal_notes',
+            'delivery_notes.private_warehouse_note',
             'delivery_notes.public_notes',
             'delivery_notes.shipping_notes',
             'delivery_notes.shipping_data',

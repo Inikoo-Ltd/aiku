@@ -166,8 +166,8 @@ const onOpenModalAddService = async () => {
     } catch (error) {
         console.error(error)
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Services list',
+            title: ctrans("Something went wrong."),
+            text: ctrans("Failed to fetch the list of services"),
             type: 'error',
         })
     }
@@ -211,8 +211,8 @@ const onOpenModalAddPGood = async () => {
     } catch (error) {
         console.error(error)
         notify({
-            title: 'Something went wrong.',
-            text: 'Failed to fetch Physical Goods list',
+            title: ctrans("Something went wrong."),
+            text: ctrans("Failed to fetch the list of physical goods"),
             type: 'error',
         })
     }
@@ -269,6 +269,7 @@ watch(
 
 // Method: open modal Upload
 const isModalUploadOpen = ref(false)
+const numberUploads = ref(0)
 
 const isModalUploadFileOpen = ref(false)
 
@@ -328,8 +329,8 @@ const openModalAddPallet = ref(false)
 
         <!-- Button: Upload -->
         <template #button-upload="{ action }">
-            <Button v-if="currentTab === 'pallets' || currentTab === 'stored_items'" @click="() => isModalUploadOpen = true"
-                :style="action.style" :icon="action.icon" v-tooltip="action.tooltip"
+            <Button v-if="currentTab === 'goods' || currentTab === 'stored_items'" @click="() => isModalUploadOpen = true"
+                :style="action.style" :icon="action.icon" :label="action.label"
             />
             <div v-else></div>
         </template>
@@ -407,7 +408,7 @@ const openModalAddPallet = ref(false)
                                     caret
                                     required
                                     searchable
-                                    placeholder="Physical Goods"
+                                    :placeholder="ctrans('Physical Goods')"
                                     :options="dataServiceList"
                                     label="name"
                                     valueProp="id"
@@ -484,7 +485,7 @@ const openModalAddPallet = ref(false)
                                     caret
                                     required
                                     searchable
-                                    placeholder="Physical Goods"
+                                    :placeholder="ctrans('Physical Goods')"
                                     :options="dataPGoodList"
                                     label="name"
                                     valueProp="id"
@@ -567,7 +568,7 @@ const openModalAddPallet = ref(false)
     <component
         :is="component"
         :data="props[currentTab]"
-        :key="timeline.state"
+        :key="`${timeline.state}-${numberUploads}`"
         :state="timeline.state"
         :tab="currentTab"
         :route_checkmark="currentTab == 'pallets' || currentTab == 'goods' ? routeStorePallet : route_check_stored_items"
@@ -593,14 +594,16 @@ const openModalAddPallet = ref(false)
         :upload_spreadsheet="upload_pallet.upload_spreadsheet"
         :preview_template="upload_pallet.preview_template"
         :additionalDataToSend="interest.pallets_storage ? ['stored_items'] : undefined"
+        :propsRefreshAfterFinish="['goods', 'stored_items', 'pageHead', 'tabs', 'box_stats', 'data', 'queryBuilderProps']"
+        @refreshed="numberUploads++"
     />
     
     <UploadAttachment
         v-model="isModalUploadFileOpen"
         scope="attachment"
         :title="{
-            label: 'Upload your file',
-            information: 'The list of column file: customer_reference, notes, stored_items'
+            label: ctrans('Upload your file'),
+            information: ctrans('The file needs these columns: :columns', { columns: 'customer_reference, notes, stored_items' })
         }"
         progressDescription="Adding Pallet Deliveries"
         :attachmentRoutes

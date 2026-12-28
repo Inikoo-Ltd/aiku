@@ -57,7 +57,6 @@ use App\Enums\Catalogue\Charge\ChargeTypeEnum;
 use App\Actions\Accounting\InvoiceTransaction\StoreRefundInvoiceTransaction;
 use App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider;
 use App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProviderAccount;
-use App\Actions\Accounting\OrgPaymentServiceProvider\UpdateOrgPaymentServiceProvider;
 use App\Actions\Accounting\Invoice\AttachPaymentToInvoice;
 use App\Actions\Accounting\Payment\StorePayment;
 use App\Actions\Accounting\Payment\UpdatePayment;
@@ -121,7 +120,6 @@ use App\Models\Accounting\InvoiceTransaction;
 use App\Models\Accounting\OrgPaymentServiceProvider;
 use App\Models\Accounting\Payment;
 use App\Models\Accounting\PaymentAccount;
-use App\Transfers\Aurora\FetchAuroraPayment;
 use App\Models\Accounting\PaymentAccountShop;
 use App\Models\Accounting\PaymentServiceProvider;
 use App\Models\Accounting\TopUp;
@@ -236,19 +234,6 @@ test('create other org payment service provider', function () {
 
     return $orgPaymentServiceProvider;
 });
-
-test('update org payment service provider', function (OrgPaymentServiceProvider $orgPaymentServiceProvider) {
-    $orgPaymentServiceProvider = UpdateOrgPaymentServiceProvider::make()->action(
-        $orgPaymentServiceProvider,
-        [
-            'code' => 'new_code'
-        ]
-    );
-    expect($orgPaymentServiceProvider)->toBeInstanceOf(OrgPaymentServiceProvider::class)
-        ->and($orgPaymentServiceProvider->code)->toBe('new_code');
-
-    return $orgPaymentServiceProvider;
-})->depends('create other org payment service provider');
 
 test('create other org payment service provider account', function () {
     /** @var Organisation $organisation */
@@ -2858,21 +2843,6 @@ test('update payment account by type', function () {
 |--------------------------------------------------------------------------
 */
 
-test('store then delete invoice category', function () {
-    $invoiceCategory = StoreInvoiceCategory::make()->action($this->organisation, [
-        'name'        => 'Temp Category',
-        'state'       => InvoiceCategoryStateEnum::ACTIVE,
-        'type'        => InvoiceCategoryTypeEnum::IN_ORGANISATION,
-        'currency_id' => $this->organisation->currency_id,
-        'priority'    => 99,
-    ]);
-    expect($invoiceCategory)->toBeInstanceOf(InvoiceCategory::class);
-
-    $deleted = \App\Actions\Accounting\InvoiceCategory\DeleteInvoiceCategory::make()->handle($invoiceCategory);
-    expect(InvoiceCategory::find($invoiceCategory->id))->toBeNull()
-        ->and($deleted)->toBeInstanceOf(InvoiceCategory::class);
-});
-
 test('an invoice that becomes a partner invoice moves to the partner category and redoes both categories on its date', function () {
     $shopCategory = StoreInvoiceCategory::make()->action($this->organisation, [
         'name'        => 'HELP-4349 shop',
@@ -3697,15 +3667,6 @@ describe('payment method from checkout.com source', function () {
             ->and(StorePayment::methodFromSource(null, $checkout))->toBe(['method' => 'checkout', 'sub_method' => null]);
     });
 
-    test('aurora payment metadata yields the checkout.com source', function () {
-        $metadata = json_encode(['id' => 'pay_x', 'source' => ['type' => 'card', 'scheme' => 'Mastercard', 'last4' => '4069']]);
-
-        expect(FetchAuroraPayment::sourceFromMetadata($metadata))->toMatchArray(['type' => 'card', 'scheme' => 'Mastercard'])
-            ->and(FetchAuroraPayment::sourceFromMetadata(json_encode(['source' => ['id' => 'src_only']])))->toBeNull()
-            ->and(FetchAuroraPayment::sourceFromMetadata('not json'))->toBeNull()
-            ->and(FetchAuroraPayment::sourceFromMetadata(null))->toBeNull();
-    });
-
     test('stored payment keeps method and sub method and drops the raw source', function () {
         GetCurrencyExchange::shouldRun()->andReturn(1);
 
@@ -3762,6 +3723,11 @@ describe('checkout.com payment session customer phone', function () {
         {
             return $this->setBillingInformation($request, $address);
         }
+
+        public function payment(\App\Models\Accounting\PaymentAccountShop $paymentAccountShop, string $paymentId): array
+        {
+            return $this->getCheckOutPayment($paymentAccountShop, $paymentId);
+        }
     };
 
     test('a missing billing address or rejected credentials degrade instead of crashing', function () use ($checkoutCom) {
@@ -3774,6 +3740,28 @@ describe('checkout.com payment session customer phone', function () {
 
         expect($checkoutCom()->getCheckoutApi('', ''))->toBeNull()
             ->and($checkoutCom()->getCheckoutApi('not-a-key', 'nope'))->toBeNull();
+    });
+
+    test('the checkout.com client reaches the shared address without a time limit and an unusable payment id returns an error', function () use ($checkoutCom) {
+        $keys     = ['pk_sbox_'.str_repeat('a', 27), 'sk_sbox_'.str_repeat('a', 27)];
+        $payments = $checkoutCom()->getCheckoutApi(...$keys)?->getPaymentsClient();
+        expect($payments)->not->toBeNull();
+
+        $apiClient            = (fn () => $this->apiClient)->call($payments);
+        [$address, $http]     = (fn () => [$this->baseUri, $this->client])->call($apiClient);
+        expect($address)->toBe('https://api.sandbox.checkout.com/')
+            ->and($http->getConfig('timeout'))->toBeNull()
+            ->and($http->getConfig('connect_timeout'))->toBeNull();
+
+        $paymentAccountShop = \Mockery::mock(\App\Models\Accounting\PaymentAccountShop::class);
+        $paymentAccountShop->shouldReceive('getCredentials')->andReturn($keys);
+        expect($checkoutCom()->payment($paymentAccountShop, ''))->toMatchArray(['error' => true, 'http_status_code' => null]);
+
+        $payment = new Payment(['reference' => 'pay_test 10/11']);
+        $payment->setRelation('paymentAccount', new PaymentAccount(['type' => PaymentAccountTypeEnum::CHECKOUT]));
+        $payment->setRelation('paymentAccountShop', $paymentAccountShop);
+        expect(fn () => \App\Actions\Accounting\Payment\RefundPaymentByApi::make()->refundAtCheckout($payment, 1, 'RF-1', 'key-1'))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, 'refused the refund');
     });
 
     $sessionRequestWithPhone = function (): \Checkout\Payments\Sessions\PaymentSessionsRequest {

@@ -68,7 +68,7 @@ const totalCell = (key: string): string | null => {
     }
 }
 
-const profitClass = (amount: number | null) => (amount !== null && amount < 0 ? "text-[#d03b3b]" : "")
+const profitClass = (amount: number | null) => (amount !== null && amount < 0 ? "text-[#d03b3b] night:text-red-600" : "")
 </script>
 
 <template>

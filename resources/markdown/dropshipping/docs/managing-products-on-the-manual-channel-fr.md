@@ -78,8 +78,8 @@ Appuyez sur le bouton <b>X</b> sur la ligne du produit (infobulle <b>Supprimer l
 ## En cas de problème
 
 - <b>Je ne trouve pas un produit dans la fenêtre Ajouter des produits.</b> Vérifiez que vous cherchez dans le bon onglet : <b>Produit</b> cherche les noms et codes produits, <b>Famille</b> et <b>Département</b> cherchent les noms de groupes. La fenêtre n'affiche pas les produits déjà dans votre liste, les produits pas à vendre et les produits arrêtés.
-- <b>Mon import de tableur a ignoré des lignes avec « SKU not found in this shop ».</b> Le code de la colonne <b>sku</b> n'est pas l'un de nos codes produits sur ce site. Copiez le code exactement comme il apparaît sur le produit.
-- <b>Mon import de tableur a ignoré des lignes avec « Product is not for sale ».</b> Nous ne vendons pas ce produit en ce moment. Laissez-le de côté.
+- <b>Mon import de tableur a ignoré des lignes avec « SKU introuvable dans cette boutique ».</b> Le code de la colonne <b>sku</b> n'est pas l'un de nos codes produits sur ce site. Copiez le code exactement comme il apparaît sur le produit.
+- <b>Mon import de tableur a ignoré des lignes avec « Ce produit n'est pas à vendre ».</b> Nous ne vendons pas ce produit en ce moment. Laissez-le de côté.
 - <b>Un produit apparaît comme arrêté ou pas à vendre.</b> Vous ne pouvez pas le commander. Retirez-le de votre propre site et de <b>Mes produits</b>.
 - <b>Un produit est en rupture de stock.</b> Il reste dans votre liste. Utilisez <b>En rupture de stock</b> pour trouver ces produits et les masquer sur votre site jusqu'à leur retour.
 - <b>Le lien de téléchargement des images ne fonctionne plus.</b> Le lien expire. Appuyez à nouveau sur <b>Images</b> pour en créer un nouveau.

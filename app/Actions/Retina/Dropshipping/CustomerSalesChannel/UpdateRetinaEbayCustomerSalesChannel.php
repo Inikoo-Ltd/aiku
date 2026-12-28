@@ -15,6 +15,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
+use App\Models\Dropshipping\EbayUser;
 use App\Rules\IUnique;
 use App\Traits\SanitizeInputs;
 use Illuminate\Support\Arr;
@@ -86,7 +87,7 @@ class UpdateRetinaEbayCustomerSalesChannel extends RetinaAction
             'return_accepted' => ['sometimes', 'required', 'boolean'],
             'return_payer' => ['sometimes', 'required_if:return_accepted,true'],
             'return_within' => ['sometimes', 'required_if:return_accepted,true'],
-            'return_description' => ['nullable', 'string'],
+            'return_description' => ['nullable', 'string', 'max:'.EbayUser::RETURN_DESCRIPTION_MAX_LENGTH],
 
             'pricing_type' => ['sometimes', Rule::in(['percent', 'fixed', 'not_follow'])],
             'pricing_value' => ['sometimes', 'numeric', 'gte:-100'],

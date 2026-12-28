@@ -9,12 +9,12 @@
 namespace App\Actions\Retina\Accounting\TopUp;
 
 use App\Actions\RetinaAction;
+use App\Helpers\RightToLeft;
 use App\Models\CRM\Customer;
 use Exception;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Sentry;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,12 +42,12 @@ class PdfTopupPdf extends RetinaAction
 
 
             $filename = $config['title'].'-'.now()->format('Y-m-d');
-            $pdf      = PDF::loadView('invoices.templates.pdf.topup-all', [
+            $pdf      = RightToLeft::loadPdfView('invoices.templates.pdf.topup-all', [
                 'shop'                 => $customer->shop,
                 'topups'                => $customer->topUps,
                 'reference'                => $config['title'],
                 'customer' => $customer
-            ], [], $config);
+            ], $config);
 
             return response($pdf->output(), 200)
                 ->header('Content-Type', 'application/pdf')

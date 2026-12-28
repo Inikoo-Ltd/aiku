@@ -31,7 +31,7 @@ const isNoneSelected = computed(() => !(props.form?.[props.fieldName] ?? []).som
             <label v-for="(option, index) in form[fieldName]" :key="index" :for="`item-${fieldName}-${index}`"
                 class="inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm font-medium cursor-pointer select-none transition-colors"
                 :class="option.value
-                    ? 'border-[color:color-mix(in_srgb,var(--theme-color-4)_53%,transparent)] bg-[color:color-mix(in_srgb,var(--theme-color-4)_14%,transparent)] text-[color:color-mix(in_srgb,var(--theme-color-4)_50%,black)]'
+                    ? 'border-[color:color-mix(in_srgb,var(--theme-color-4)_53%,transparent)] bg-[color:color-mix(in_srgb,var(--theme-color-4)_14%,transparent)] text-[color:color-mix(in_srgb,var(--theme-color-4)_50%,black)] night:text-gray-900'
                     : 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'">
                 <input v-model="option.value"
                     :id="`item-${fieldName}-${index}`"

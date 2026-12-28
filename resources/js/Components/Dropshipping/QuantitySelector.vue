@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { faPlus, faMinus } from "@fas"
 library.add(faPlus, faMinus)
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -25,7 +26,7 @@ const decrement = () => {
 <template>
     <div class="inline-flex items-center overflow-hidden shadow-sm">
         <div class="text-[10px] text-gray-400 leading-none">
-            Qty
+            {{ ctrans("Qty") }}
         </div>
         <!-- MINUS -->
         <button @click.stop="decrement" class="px-2 py-1 text-gray-600 hover:bg-gray-100 transition disabled:opacity-40"

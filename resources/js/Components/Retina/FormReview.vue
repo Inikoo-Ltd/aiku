@@ -188,7 +188,7 @@ const activeRatings = computed(() => {
 		grouped.set(dimension, {
 			dimension,
 			field,
-			label: item.label?.trim() || `Rating ${dimension.toUpperCase()}`,
+			label: item.label?.trim() || ctrans("Rating :name", { name: dimension.toUpperCase() }),
 			required: item.is_required ?? false,
 		})
 	})
@@ -532,6 +532,10 @@ watch(
 					</div>
 				</template>
 			</div>
+		</div>
+
+		<div v-if="fieldError('order') || fieldError('reviewable_id')" class="mt-3 text-sm text-red-500">
+			{{ fieldError("order") || fieldError("reviewable_id") }}
 		</div>
 	</div>
 </template>

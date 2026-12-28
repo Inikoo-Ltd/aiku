@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
-    loadDB();
+    loadDBWithWebsite();
     Cache::flush();
     $this->shop    = createShop()[2];
     $this->product = createProduct($this->shop)[1];

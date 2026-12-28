@@ -251,6 +251,7 @@ class UpdateOrgStock extends OrgAction
     {
         $this->orgStock = $orgStock;
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle($orgStock, $this->validatedData);
     }

@@ -82,7 +82,7 @@ const textTransformOptions = [
                             <button v-if="localModel.color"
                                 @click.stop.prevent="set(localModel, 'color', null); emits('update:modelValue', localModel)"
                                 class="absolute -top-2 -right-2 bg-white rounded-full text-xs text-red-500 shadow p-1 leading-none"
-                                title="Reset color">
+                                :title="ctrans('Reset color')">
                                 ×
                             </button>
                         </div>

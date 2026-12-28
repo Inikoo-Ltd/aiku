@@ -91,6 +91,7 @@ class IndexAgentSystemUsers
             'update_route' => ['name' => 'grp.models.agent.system_user.update', 'parameters' => [$agent->id]],
             'positions'    => JobPosition::where('organisation_id', $agent->organisation_id)
                 ->whereIn('code', StoreAgentSystemUser::POSITIONS)
+                ->when(!$viewer->canGiveAccess(), fn ($query) => $query->whereNotIn('job_positions.id', JobPosition::privileged()->select('job_positions.id')))
                 ->get(['code', 'name'])
                 ->map(fn (JobPosition $position) => ['value' => $position->code, 'label' => __($position->name)])
                 ->values()

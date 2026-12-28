@@ -150,16 +150,16 @@ const copyLink = async () => {
 </script>
 
 <template>
-    <aside data-chat-drop class="absolute inset-0 z-20 flex flex-col bg-white text-[#1d1c1d] md:static md:z-auto md:w-[26rem] md:shrink-0 md:border-l md:border-[#e2e2e2]" :aria-label="ctrans('Thread')">
-        <div class="flex h-[49px] shrink-0 items-center gap-x-1 border-b border-[#e2e2e2] pl-4 pr-2">
+    <aside data-chat-drop class="absolute inset-0 z-20 flex flex-col bg-white text-[#1d1c1d] night:text-gray-900 md:static md:z-auto md:w-[26rem] md:shrink-0 md:border-l md:border-[#e2e2e2] night:md:border-gray-200" :aria-label="ctrans('Thread')">
+        <div class="flex h-[49px] shrink-0 items-center gap-x-1 border-b border-[#e2e2e2] night:border-gray-200 pl-4 pr-2">
             <div class="flex min-w-0 flex-1 items-baseline gap-x-2">
                 <h2 class="text-lg font-black leading-none">{{ ctrans("Thread") }}</h2>
-                <span v-if="channelName" class="truncate text-[13px] text-[#616061]"># {{ channelName }}</span>
+                <span v-if="channelName" class="truncate text-[13px] text-[#616061] night:text-gray-500"># {{ channelName }}</span>
             </div>
-            <button type="button" v-tooltip.bottom="copied ? ctrans('Copied') : ctrans('Copy link')" :aria-label="ctrans('Copy link')" class="flex h-7 w-7 items-center justify-center rounded-md text-[#616061] hover:bg-[#1d1c1d]/[.06] hover:text-[#1d1c1d]" @click="copyLink">
+            <button type="button" v-tooltip.bottom="copied ? ctrans('Copied') : ctrans('Copy link')" :aria-label="ctrans('Copy link')" class="flex h-7 w-7 items-center justify-center rounded-md text-[#616061] night:text-gray-500 hover:bg-[#1d1c1d]/[.06] night:hover:bg-[rgb(233_235_238/0.10)] hover:text-[#1d1c1d] night:hover:text-gray-900" @click="copyLink">
                 <FontAwesomeIcon :icon="copied ? 'fal fa-check' : 'fal fa-link'" fixed-width aria-hidden="true" />
             </button>
-            <button type="button" v-tooltip.bottom="ctrans('Close')" :aria-label="ctrans('Close')" class="flex h-7 w-7 items-center justify-center rounded-md text-[#616061] hover:bg-[#1d1c1d]/[.06] hover:text-[#1d1c1d]" @click="emit('close')">
+            <button type="button" v-tooltip.bottom="ctrans('Close')" :aria-label="ctrans('Close')" class="flex h-7 w-7 items-center justify-center rounded-md text-[#616061] night:text-gray-500 hover:bg-[#1d1c1d]/[.06] night:hover:bg-[rgb(233_235_238/0.10)] hover:text-[#1d1c1d] night:hover:text-gray-900" @click="emit('close')">
                 <FontAwesomeIcon icon="fal fa-times" class="text-base" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -178,20 +178,20 @@ const copyLink = async () => {
             <template v-if="parent">
                 <SlackMessageRow :channel="channel" :message="parent" :channel-links="channelLinks" in-thread />
                 <div v-if="parent.reply_count" class="flex items-center gap-x-3 px-1 pb-1 pt-3">
-                    <span class="whitespace-nowrap text-[13px] text-[#616061]">{{ parent.reply_count === 1 ? ctrans("1 reply") : ctrans(":count replies", { count: String(parent.reply_count) }) }}</span>
-                    <span class="h-px flex-1 bg-[#e2e2e2]" />
+                    <span class="whitespace-nowrap text-[13px] text-[#616061] night:text-gray-500">{{ parent.reply_count === 1 ? ctrans("1 reply") : ctrans(":count replies", { count: String(parent.reply_count) }) }}</span>
+                    <span class="h-px flex-1 bg-[#e2e2e2] night:bg-gray-200" />
                 </div>
                 <div
                     v-for="reply in replies"
                     :key="reply.id"
                     :data-thread-ts="reply.ts"
                     class="rounded-md transition-colors duration-700"
-                    :class="highlightedTs === reply.ts ? 'bg-[#fdf6e0]' : ''">
+                    :class="highlightedTs === reply.ts ? 'bg-[#fdf6e0] night:bg-amber-50' : ''">
                     <SlackMessageRow :channel="channel" :message="reply" :channel-links="channelLinks" in-thread />
                 </div>
                 <div v-if="nextCursor" class="flex justify-center pt-3">
                     <LoadingIcon v-if="loading" />
-                    <button v-else type="button" class="inline-flex items-center gap-x-1.5 rounded-md border border-[#dddddd] px-3 py-1 text-[13px] font-bold text-[#1d1c1d] hover:bg-[#f8f8f8]" @click="load(nextCursor)">
+                    <button v-else type="button" class="inline-flex items-center gap-x-1.5 rounded-md border border-[#dddddd] night:border-gray-200 px-3 py-1 text-[13px] font-bold text-[#1d1c1d] night:text-gray-900 hover:bg-[#f8f8f8] night:hover:bg-gray-100" @click="load(nextCursor)">
                         <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />{{ ctrans("Show more replies") }}
                     </button>
                 </div>

@@ -42,7 +42,7 @@ Si cierras la ventana antes del final, te pregunta <b>Discard bundle?</b>. Cerra
 1. Inicia sesión y navega por nuestra web.
 2. En la ficha de un producto, pulsa el botón redondo de paquete (<b>Create bundle</b>). En la página de un producto, pulsa <b>Add to bundle</b>. Se abre un panel <b>Create Your Bundle</b> a un lado.
 3. Elige el <b>Sales Channel</b> para el que es el paquete.
-4. Sigue navegando y añade más productos. Cambia las cantidades o quita un producto con el botón de la papelera.
+4. Sigue navegando y añade más productos. Cambia las cantidades o quita un producto con el botón de la papelera. En el móvil el panel ocupa toda la pantalla: pulsa <b>Add more</b> para volver a los productos y el botón redondo de paquete para abrir el panel de nuevo.
 5. Escribe el <b>Bundle Title</b>, pulsa <b>Próximo</b> y luego añade la descripción y las imágenes como arriba.
 
 El botón de paquete solo aparece en productos que tienen stock. Mientras un paquete está abierto, la web no te deja salir de la página hasta que termines o lo descartes.

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { readFileSync } from "node:fs"
 import { announcementsAtPosition } from "../../resources/js/Iris/Composables/useAnnouncementVisibility.ts"
 
 const now = Date.parse("2026-10-01T12:00:00Z")
@@ -41,4 +42,13 @@ test("keeps the first match per position and skips other positions and finished 
 
 	assert.deepEqual(announcementsAtPosition([finished, footer, current, later], "top-bar", now), [{ announcement: current, audience: "everyone" }])
 	assert.deepEqual(announcementsAtPosition([finished], "bottom-menu", now), [])
+})
+
+test("the shop draws nothing for a block or announcement type it has no component for", () => {
+	const source = readFileSync("resources/js/Iris/Composables/getIrisComponents.ts", "utf8")
+
+	assert.doesNotMatch(source, /NotFoundComponent/)
+	assert.match(source, /const EmptyIrisBlock: Component = \(\) => null/)
+	assert.match(source, /components\(options\?\.shop_type\)\[componentName\] \?\? EmptyIrisBlock/)
+	assert.match(source, /announcementComponent\(options\?\.shop_type\)\[componentName\] \?\? EmptyIrisBlock/)
 })

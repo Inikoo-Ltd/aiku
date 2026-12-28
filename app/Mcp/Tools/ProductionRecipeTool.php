@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\Production\Artefact\GetArtefactRecipeDoubts;
 use App\Actions\Production\Artefact\SetArtefactStepTarget;
 use App\Actions\Production\Artefact\SetArtefactsRecipe;
 use App\Actions\SysAdmin\McpChange\GetMcpChangeSnapshot;
@@ -34,7 +35,7 @@ use Laravel\Mcp\Server\Tool;
  * Writes through SetArtefactsRecipe, the "change many artefacts at once" action of the artefacts
  * page, so open job orders pick up the new steps exactly as they do from the UI.
  */
-#[Description('Shows or replaces the recipe of artefacts: the production steps (manufacture tasks) in order, how many units of each step one artefact counts as, the target per hour of the step, the weight of one mix (mix_batch_kg) on steps recorded in kg, and the raw materials each step uses per artefact, with their cost. Pick the artefacts by code (artefacts), by whole families (families, by code or slug; discontinued artefacts are left out) or both, and leave some out with except; up to 200 per call. Without steps it shows the recipes and the materials cost of each artefact. With steps every listed artefact gets exactly those steps: steps it has that are not in the list are removed with their raw materials, so pass the whole recipe, not only additions. units_per_artefact is how much of the step one artefact counts as (e.g. 0.1667 when packing is counted in boxes of six tins). An artefact is one unit (one bottle, one tin), never its SKO: the SKO already says how many units it packs, so a recipe is per unit and a pack of ten is not 10 per artefact. When similar artefacts share the steps but differ in an ingredient (e.g. each flavour has its own oil), give the shared raw materials in raw_materials and, for the artefacts that differ, their complete list for that step in artefact_raw_materials. Open job orders that are not received yet pick up the new steps. A target applies from today, unless target_from gives an earlier day of a pay week not yet locked for payroll: the sessions worked on that step since then are paid again against it, so that is refused with the sessions and artisans to show the user until they accept recalculate_sessions. Locked pay weeks are settled and refused: if someone was underpaid in one, the accountant corrects it. Create missing tasks or raw materials first with production-records-tool. Risky changes (dropping raw materials, whole families, unusually large numbers) are refused with warnings until called again with accept naming them, which only the user may agree to. Show the user the steps per artefact and write only after they confirmed in their own words, passing their request text. Only for users enrolled to set up production through their assistant.')]
+#[Description('Shows or replaces the recipe of artefacts: the production steps (manufacture tasks) in order, how many units of each step one artefact counts as, the target per hour of the step, the weight of one mix (mix_batch_kg) on steps recorded in kg, and the raw materials each step uses per artefact, with their cost. Pick the artefacts by code (artefacts), by whole families (families, by code or slug; discontinued artefacts are left out) or both, and leave some out with except; up to 200 per call. Without steps it shows the recipes and the materials cost of each artefact. With steps every listed artefact gets exactly those steps: steps it has that are not in the list are removed with their raw materials, so pass the whole recipe, not only additions. units_per_artefact is how much of the step one artefact counts as (e.g. 0.1667 when packing is counted in boxes of six tins). An artefact is one unit (one bottle, one tin), never its SKO: the SKO already says how many units it packs, so a recipe is per unit and a pack of ten is not 10 per artefact. When similar artefacts share the steps but differ in an ingredient (e.g. each flavour has its own oil), give the shared raw materials in raw_materials and, for the artefacts that differ, their complete list for that step in artefact_raw_materials. Open job orders that are not received yet pick up the new steps. A target applies from today, unless target_from gives an earlier day of a pay week not yet locked for payroll: the sessions worked on that step since then are paid again against it, so that is refused with the sessions and artisans to show the user until they accept recalculate_sessions. Locked pay weeks are settled and refused: if someone was underpaid in one, the accountant corrects it. Create missing tasks or raw materials first with production-records-tool. Risky changes (dropping raw materials, whole families, unusually large numbers, quantities that look per pack or in the wrong unit) are refused with warnings until called again with accept naming them, which only the user may agree to. check_quantities on an artefact says why its raw material quantities look wrong: always tell the user. Show the user the steps per artefact and write only after they confirmed in their own words, passing their request text. Only for users enrolled to set up production through their assistant.')]
 class ProductionRecipeTool extends Tool
 {
     use WithMcpPermissions;
@@ -178,6 +179,11 @@ class ProductionRecipeTool extends Tool
             $warnings['pack_counted_twice'] = 'An artefact is one unit of its SKO and the SKO already packs several: '
                 .$packCounted->map(fn (Artefact $artefact) => "{$artefact->code} ({$artefact->packedIn()} per SKO)")->implode(', ')
                 .'. A step counting that many per artefact counts the pack twice, so job quantities, the SKOs received and the raw materials used are all off by that factor. Give the step and its raw materials per unit (usually 1).';
+        }
+
+        $wrongQuantities = $artefacts->mapWithKeys(fn (Artefact $artefact) => [$artefact->code => $this->doubts($artefact, $this->quantities($artefact, $steps))])->filter();
+        if ($wrongQuantities->isNotEmpty()) {
+            $warnings['wrong_quantities'] = $wrongQuantities->map(fn (array $doubts, string $code) => "{$code}: ".implode(' ', $doubts))->implode(' ');
         }
 
         $current = GetMcpChangeSnapshot::make()->handle(McpChangeTypeEnum::PRODUCTION_RECIPE, ['artefact_ids' => $artefacts->pluck('id')->all()])['artefacts'];
@@ -360,9 +366,34 @@ class ProductionRecipeTool extends Tool
                     'family'         => $artefact->artefactFamily?->code,
                     'steps'          => $steps->all(),
                     'materials_cost' => round($steps->pluck('raw_materials')->flatten(1)->sum('cost'), 4),
+                    ...(($doubts = $this->doubts($artefact)) ? ['check_quantities' => $doubts] : []),
                 ];
             })->all(),
         ];
+    }
+
+    /**
+     * @return Collection<int, float>
+     */
+    private function quantities(Artefact $artefact, array $steps): Collection
+    {
+        return collect($steps)
+            ->flatMap(fn (array $step) => collect($step['artefact_raw_materials'])->firstWhere('artefact_id', $artefact->id)['raw_materials'] ?? $step['raw_materials'])
+            ->groupBy('raw_material_id')
+            ->map(fn (Collection $lines) => (float) $lines->sum('quantity_per_unit'));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function doubts(Artefact $artefact, ?Collection $quantities = null): array
+    {
+        ['per_pack' => $perPack, 'high_cost' => $highCost] = GetArtefactRecipeDoubts::run($artefact, $quantities);
+
+        return array_values(array_filter([
+            $perPack ? "Most raw material quantities are {$perPack['packed_in']} times those of {$perPack['sibling']}, and the SKO packs {$perPack['packed_in']}: they look per SKO, a recipe is per unit." : null,
+            $highCost ? "The raw materials of one unit cost {$highCost['materials']} but one unit is valued at {$highCost['stock']} in stock: check each quantity is per unit and in the unit the raw material is kept in (e.g. drums, not kilos), and if they are right, that the SKO is valued right." : null,
+        ]));
     }
 
     /**

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from 'vue'
 import Dialog from 'primevue/dialog'
 import Button from '../Elements/Buttons/Button.vue'
@@ -100,7 +101,7 @@ function getCountryLabel(code: string): string {
   <div class="space-y-4 text-sm  mx-auto">
     <!-- Add Button -->
     <div class="flex justify-end mb-2">
-      <Button :icon="faPlus" label="Add Region" type="add" size="xs" @click="addNewItem" />
+      <Button :icon="faPlus" :label="ctrans('Add Region')" type="add" size="xs" @click="addNewItem" />
     </div>
 
     <!-- List of Regions -->
@@ -113,7 +114,7 @@ function getCountryLabel(code: string): string {
       <!-- Country Code -->
       <div class="flex justify-between items-center">
         <div>
-          <span class="text-gray-500">Country:</span>
+          <span class="text-gray-500">{{ ctrans("Country") }}:</span>
           <span class="font-mono font-medium text-black">
             <img
               class="inline pr-1 pl-1 h-[1em]"
@@ -142,7 +143,7 @@ function getCountryLabel(code: string): string {
 
       <!-- Included Postal Codes -->
       <div v-if="item.included_postal_codes">
-        <div class="text-gray-500 mb-1">Included Postal Codes</div>
+        <div class="text-gray-500 mb-1">{{ ctrans("Included Postal Codes") }}</div>
         <div class="bg-gray-50 text-xs p-2 rounded text-black whitespace-pre-wrap break-words">
           {{ item.included_postal_codes }}
         </div>
@@ -150,7 +151,7 @@ function getCountryLabel(code: string): string {
 
       <!-- Excluded Postal Codes -->
       <div v-if="item.excluded_postal_codes">
-        <div class="text-gray-500 mb-1">Excluded Postal Codes</div>
+        <div class="text-gray-500 mb-1">{{ ctrans("Excluded Postal Codes") }}</div>
         <div class="bg-gray-50 text-xs p-2 rounded text-black whitespace-pre-wrap break-words">
           {{ item.excluded_postal_codes }}
         </div>
@@ -174,7 +175,7 @@ function getCountryLabel(code: string): string {
   <div class="space-y-4 text-sm">
     <!-- Add mode -->
     <div v-if="selectedIndex === -1">
-      <label class="block mb-1 text-gray-600">Country</label>
+      <label class="block mb-1 text-gray-600">{{ ctrans("Country") }}</label>
       <PureMultiselect
         :modelValue="editCountryCode"
         @update:modelValue="val => editCountryCode = val"
@@ -189,7 +190,7 @@ function getCountryLabel(code: string): string {
 
     <!-- Edit mode -->
     <div v-else>
-      <label class="block mb-1 text-gray-600">Country</label>
+      <label class="block mb-1 text-gray-600">{{ ctrans("Country") }}</label>
       <div class="flex items-center font-medium text-black bg-gray-50 p-2 rounded">
         <img
           class="inline pr-1 pl-1 h-[1em]"
@@ -202,19 +203,19 @@ function getCountryLabel(code: string): string {
     </div>
 
     <div>
-      <label class="block mb-1 text-gray-600">Included Postal Codes</label>
+      <label class="block mb-1 text-gray-600">{{ ctrans("Included Postal Codes") }}</label>
       <PureTextarea v-model="editIncludedPostalCodes" rows="3" class="w-full" autoResize />
     </div>
 
     <div>
-      <label class="block mb-1 text-gray-600">Excluded Postal Codes</label>
+      <label class="block mb-1 text-gray-600">{{ ctrans("Excluded Postal Codes") }}</label>
       <PureTextarea v-model="editExcludedPostalCodes" rows="3" class="w-full" autoResize />
     </div>
   </div>
 
   <template #footer>
-    <Button label="Cancel" type="exit" @click="showModal = false" />
-    <Button type="create" :label="selectedIndex === -1 ? 'Add' : 'Set Changes'" @click="saveEdit" />
+    <Button :label="ctrans('Cancel')" type="exit" @click="showModal = false" />
+    <Button type="create" :label="selectedIndex === -1 ? ctrans('Add') : ctrans('Set Changes')" @click="saveEdit" />
   </template>
 </Dialog>
 

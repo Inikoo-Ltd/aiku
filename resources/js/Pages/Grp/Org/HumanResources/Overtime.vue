@@ -321,7 +321,7 @@ const submitExport = () => {
     const orgId = (route().params as Record<string, string | number | undefined>).organisation
 
     if (!orgId) {
-        alert('Error: Cannot find organisation ID')
+        alert(ctrans('Error: Cannot find organisation ID'))
         return
     }
 

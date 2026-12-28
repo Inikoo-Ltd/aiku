@@ -91,11 +91,11 @@ class GetMetaChatActivity
         $payload = $event->payload ?? [];
 
         $formatted['details'] = match ($event->event_type) {
-            ChatEventTypeEnum::OPEN     => ['description' => 'Chat session was created'],
-            ChatEventTypeEnum::CLOSE    => ['description' => 'Chat session was closed'],
-            ChatEventTypeEnum::REOPEN   => ['description' => 'Chat session was reopened'],
-            ChatEventTypeEnum::SPAM     => ['description' => 'Chat session was marked as spam'],
-            ChatEventTypeEnum::NOT_SPAM => ['description' => 'Chat session was removed from spam'],
+            ChatEventTypeEnum::OPEN     => ['description' => __('Chat session was created')],
+            ChatEventTypeEnum::CLOSE    => ['description' => __('Chat session was closed')],
+            ChatEventTypeEnum::REOPEN   => ['description' => __('Chat session was reopened')],
+            ChatEventTypeEnum::SPAM     => ['description' => __('Chat session was marked as spam')],
+            ChatEventTypeEnum::NOT_SPAM => ['description' => __('Chat session was removed from spam')],
             ChatEventTypeEnum::PRIORITY => $this->formatPriorityEvent($payload),
             ChatEventTypeEnum::TRANSFER_TO_AGENT => $this->formatTransferEvent($payload),
             default => [],
@@ -110,7 +110,7 @@ class GetMetaChatActivity
         $priority = $values['priority'] ?? 'unknown';
 
         return [
-            'description'       => 'Chat session priority was updated to '.$priority,
+            'description'       => __('Chat session priority was updated to :priority', ['priority' => $priority]),
             'priority'          => $priority,
             'priority_previous' => $payload['priority_previous'] ?? '',
             'priority_current'  => $payload['priority_current'] ?? '',
@@ -132,7 +132,7 @@ class GetMetaChatActivity
         $getName = fn ($id) => $agents[$id]?->user?->contact_name ?? 'Agent';
 
         return [
-            'description'     => 'Chat session was transferred',
+            'description'     => __('Chat session was transferred'),
             'from_agent_name' => $getName(Arr::get($payload, 'from_agent_id')),
             'to_agent_name'   => $getName(Arr::get($payload, 'to_agent_id')),
         ];

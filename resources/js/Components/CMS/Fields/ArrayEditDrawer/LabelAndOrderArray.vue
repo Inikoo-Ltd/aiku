@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import SideEditorArrayEdit from "./SideEditorArrayEdit.vue";
 import { inject, ref, toRaw, watch } from "vue";
@@ -102,7 +103,7 @@ watch(
               v-if="can_delete"
               icon="fal fa-trash"
               class="text-red-500 hover:text-red-700 cursor-pointer"
-              title="Delete"
+              :title="ctrans('Delete')"
               @click.stop="removeValue(index)" fixed-width
             />
           </div>

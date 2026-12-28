@@ -603,9 +603,9 @@ const renderBody = (message: StaffMessage, written: string) => {
         ["Aiku", "aiku", ...participants.value.map((p) => p.handle)].filter((h): h is string => !!h)
     )
     const own = message.user_id === myId.value && !isDesk.value
-    const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-semibold underline decoration-current/40 underline-offset-2" : "font-medium text-[var(--app-accent-strong)]"
+    const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3] night:text-[#62a9e6]" : own ? "font-semibold underline decoration-current/40 underline-offset-2" : "font-medium text-[var(--app-accent-strong)]"
     const linkCls = isDesk.value
-        ? "text-[#1264a3] hover:underline"
+        ? "text-[#1264a3] night:text-[#62a9e6] hover:underline"
         : own
             ? "underline decoration-current/50 underline-offset-2 hover:opacity-80"
             : "text-sky-600 underline decoration-sky-600/50 underline-offset-2 hover:text-sky-700"
@@ -622,13 +622,13 @@ const renderBody = (message: StaffMessage, written: string) => {
         isDesk.value
             ? {
                 link: linkCls,
-                code: "rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-1 font-mono text-[0.85em] text-[#e01e5a]",
-                pre: "my-1 whitespace-pre-wrap break-words rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-2 py-1.5 font-mono text-[13px]",
-                quote: "border-l-4 border-[#dddddd] pl-3",
+                code: "rounded border border-[#1d1c1d21] night:border-[rgb(233_235_238/0.10)] bg-[#f8f8f8] night:bg-gray-100 px-1 font-mono text-[0.85em] text-[#e01e5a]",
+                pre: "my-1 whitespace-pre-wrap break-words rounded border border-[#1d1c1d21] night:border-[rgb(233_235_238/0.10)] bg-[#f8f8f8] night:bg-gray-100 px-2 py-1.5 font-mono text-[13px]",
+                quote: "border-l-4 border-[#dddddd] night:border-gray-200 pl-3",
                 heading: "font-bold text-[1.1em]",
-                rule: "my-1.5 border-0 border-t border-[#dddddd]",
+                rule: "my-1.5 border-0 border-t border-[#dddddd] night:border-gray-200",
                 item: "flex gap-1.5",
-                marker: "shrink-0 tabular-nums text-[#616061]",
+                marker: "shrink-0 tabular-nums text-[#616061] night:text-gray-500",
             }
             : {
                 link: linkCls,
@@ -1679,7 +1679,7 @@ const onReactionPick = (emoji: string) => {
                 class="-mb-px inline-flex items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-[13px] font-semibold transition-colors"
                 :class="isDesk
                     ? (activeTab === tab.key ? 'border-[var(--vx-head-accent,var(--app-accent))] text-[var(--vx-head-text,#1d1c1d)]' : 'border-transparent text-[var(--vx-head-muted,#616061)] hover:text-[var(--vx-head-text,#1d1c1d)]')
-                    : (activeTab === tab.key ? 'border-[var(--app-accent)] text-[#1d1c1d]' : 'border-transparent text-[#616061] hover:text-[#1d1c1d]')"
+                    : (activeTab === tab.key ? 'border-[var(--app-accent)] text-[#1d1c1d] night:text-gray-900' : 'border-transparent text-[#616061] night:text-gray-500 hover:text-[#1d1c1d] night:hover:text-gray-900')"
                 @click="activeTab = tab.key as 'messages' | 'files' | 'history'">
                 <FontAwesomeIcon :icon="tab.icon" fixed-width aria-hidden="true" />{{ tab.label }}
             </button>
@@ -1734,7 +1734,7 @@ const onReactionPick = (emoji: string) => {
             </Dialog>
         </div>
         <!-- Messages -->
-        <div v-show="activeTab === 'messages' && !opsLockedHere" ref="messagesContainer" class="flex-1 overflow-y-auto overscroll-contain py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
+        <div v-show="activeTab === 'messages' && !opsLockedHere" ref="messagesContainer" class="flex-1 overflow-y-auto overscroll-contain py-2" :class="isDesk ? 'text-[#1d1c1d] night:text-gray-900 [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
             <div v-if="isLoadFailed" class="flex h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm text-gray-600" role="alert">
                 {{ ctrans("The messages could not be loaded, try again") }}
                 <Button type="tertiary" class="bg-white" :label="ctrans('Retry')" @click="retryLoading">
@@ -1786,7 +1786,7 @@ const onReactionPick = (emoji: string) => {
                 :data-message-id="message.id"
                 class="flex transition-colors duration-700"
                 :class="isDesk
-                    ? ['group relative px-5', onRight(message) && !message.call && 'flex-row-reverse', bubbles ? '' : isWallpapered ? 'hover:bg-black/[0.04]' : 'hover:bg-[#f8f8f8]', highlightedMessageId === message.id && '!bg-amber-100/70', message.call ? 'justify-center py-1' : startsRun(messageIndex) ? 'mt-2 pt-1 pb-0.5' : 'py-0.5']
+                    ? ['group relative px-5', onRight(message) && !message.call && 'flex-row-reverse', bubbles ? '' : isWallpapered ? 'hover:bg-black/[0.04]' : 'hover:bg-[#f8f8f8] night:hover:bg-gray-100', highlightedMessageId === message.id && '!bg-amber-100/70', message.call ? 'justify-center py-1' : startsRun(messageIndex) ? 'mt-2 pt-1 pb-0.5' : 'py-0.5']
                     : [
                         message.call ? 'justify-center' : message.user_id === myId ? 'justify-end' : 'justify-start',
                         messageIndex === 0 ? '' : isGroupChat && !startsRun(messageIndex) ? 'mt-0.5' : 'mt-2.5',
@@ -1805,7 +1805,7 @@ const onReactionPick = (emoji: string) => {
                         <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" :user-id="message.user_id" />
                     </span>
                 </StaffProfileTrigger>
-                <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] opacity-0 group-hover:opacity-100" :class="onRight(message) ? 'text-left' : 'text-right'">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
+                <span v-else class="block pt-0.5 text-xs leading-5 text-[#616061] night:text-gray-500 opacity-0 group-hover:opacity-100" :class="onRight(message) ? 'text-left' : 'text-right'">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
             </div>
             <div v-else-if="isGroupChat && message.user_id !== myId" class="mr-1.5 w-7 shrink-0">
                 <TicketUserAvatar
@@ -1822,10 +1822,10 @@ const onReactionPick = (emoji: string) => {
             >
                 <div v-if="isDesk && startsRun(messageIndex)" class="verba-message-head flex flex-wrap items-baseline gap-x-2">
                     <StaffProfileTrigger :user-id="profileUserId(message)">
-                        <span class="font-black text-[#1d1c1d]" :class="profileUserId(message) && 'hover:underline'">{{ authorName(message) }}</span>
+                        <span class="font-black text-[#1d1c1d] night:text-gray-900" :class="profileUserId(message) && 'hover:underline'">{{ authorName(message) }}</span>
                     </StaffProfileTrigger>
                     <StaffStatusEmoji :user-id="message.user_id" />
-                    <span class="text-xs text-[#616061] hover:underline" v-tooltip="useFormatTime(message.created_at, { formatTime: 'hm' })">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
+                    <span class="text-xs text-[#616061] night:text-gray-500 hover:underline" v-tooltip="useFormatTime(message.created_at, { formatTime: 'hm' })">{{ useFormatTime(message.created_at, { formatTime: 'HH:mm' }) }}</span>
                     <template v-if="isMine(message)">
                         <FontAwesomeIcon v-if="lastOfRun(messageIndex).client_status === 'sending'" v-tooltip="ctrans('Sending')" icon="fal fa-check" class="self-center text-xxs text-gray-400" fixed-width :aria-label="ctrans('Sending')" />
                         <button
@@ -1862,7 +1862,7 @@ const onReactionPick = (emoji: string) => {
                     <div
                         class="relative"
                         :class="isDesk
-                            ? ['max-w-full text-[15px] leading-[1.46668] text-[#1d1c1d]', message.client_status === 'failed' && 'opacity-60']
+                            ? ['max-w-full text-[15px] leading-[1.46668] text-[#1d1c1d] night:text-gray-900', message.client_status === 'failed' && 'opacity-60']
                             : [
                                 'max-w-[80%] rounded-lg',
                                 fullScreen ? 'text-[15px] leading-[1.46668]' : 'text-sm',
@@ -1935,7 +1935,7 @@ const onReactionPick = (emoji: string) => {
                         <button
                             v-if="!message.gif_url && hasTranslation(message) && (!message.voice || showTranscript[message.id])"
                             class="text-xxs underline opacity-70 mt-1"
-                            :class="isDesk ? 'text-[#616061]' : message.user_id === myId ? 'opacity-70' : 'text-gray-500'"
+                            :class="isDesk ? 'text-[#616061] night:text-gray-500' : message.user_id === myId ? 'opacity-70' : 'text-gray-500'"
                             @click="flippedTranslations[message.id] = !flippedTranslations[message.id]"
                         >
                             {{ isShowingTranslation(message) ? ctrans('original') : ctrans('translated') }}
@@ -1973,7 +1973,7 @@ const onReactionPick = (emoji: string) => {
                         type="button"
                         class="flex items-center border transition"
                         :class="isDesk
-                            ? ['h-6 gap-x-1 rounded-xl px-1.5 text-xs', hasMyReaction(message, emoji) ? 'border-[#1d9bd1] bg-[#e8f5fa] text-[#1264a3]' : 'border-transparent bg-[#1d1c1d0f] text-[#1d1c1d] hover:border-[#1d1c1d80] hover:bg-white']
+                            ? ['h-6 gap-x-1 rounded-xl px-1.5 text-xs', hasMyReaction(message, emoji) ? 'border-[#1d9bd1] bg-[#e8f5fa] night:bg-[#62a9e6]/15 text-[#1264a3] night:text-[#62a9e6]' : 'border-transparent bg-[#1d1c1d0f] night:bg-[rgb(233_235_238/0.10)] text-[#1d1c1d] night:text-gray-900 hover:border-[#1d1c1d80] night:hover:border-[rgb(233_235_238/0.40)] hover:bg-white']
                             : ['gap-x-0.5 rounded-full px-1.5 py-0.5 text-xxs hover:border-[var(--app-accent-muted)]', hasMyReaction(message, emoji) ? 'bg-[var(--vx-own-bubble-custom,var(--vx-own-bubble,var(--app-accent-soft)))] border-[var(--app-accent-muted)]' : 'bg-gray-50 border-gray-200']"
                         :title="hasMyReaction(message, emoji) ? ctrans('Remove reaction') : ctrans('React with :emoji', { emoji })"
                         @click="toggleReaction(message, emoji)"
@@ -2146,7 +2146,7 @@ const onReactionPick = (emoji: string) => {
                         v-for="reply in quickReplies"
                         :key="reply"
                         class="rounded-full border whitespace-nowrap"
-                        :class="[isCompactQuick ? 'inline-flex h-5 items-center px-2 text-xs leading-none' : fullScreen ? 'text-xs px-3 py-1.5' : 'text-xxs px-2 py-0.5', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-700 hover:bg-gray-100']"
+                        :class="[isCompactQuick ? 'inline-flex h-5 items-center px-2 text-xs leading-none' : fullScreen ? 'text-xs px-3 py-1.5' : 'text-xxs px-2 py-0.5', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] night:text-[color:color-mix(in_srgb,var(--vx-head-accent,var(--tone-ink-body))_70%,black)] night:text-[color:var(--tone-ink-body)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-700 hover:bg-gray-100']"
                         @click="sendQuickReply(reply)"
                     >
                         {{ reply }}
@@ -2168,7 +2168,7 @@ const onReactionPick = (emoji: string) => {
                         ref="gifButton"
                         v-tooltip="ctrans('Send a GIF')"
                         class="rounded-full border flex items-center justify-center"
-                        :class="[isCompactQuick ? 'h-5 px-2 text-xs leading-none' : fullScreen ? 'h-8 min-w-[36px] text-xs' : 'h-[22px] min-w-[28px] px-1.5 text-xxs', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-500 hover:bg-gray-100']"
+                        :class="[isCompactQuick ? 'h-5 px-2 text-xs leading-none' : fullScreen ? 'h-8 min-w-[36px] text-xs' : 'h-[22px] min-w-[28px] px-1.5 text-xxs', isDesk ? 'border-[color:var(--vx-heat-2,#9ca3af)] bg-white font-medium text-[color:color-mix(in_srgb,var(--vx-head-accent,#374151)_70%,black)] night:text-[color:color-mix(in_srgb,var(--vx-head-accent,var(--tone-ink-body))_70%,black)] night:text-[color:var(--tone-ink-body)] shadow-sm transition duration-150 hover:border-[color:var(--vx-heat-4,#6b7280)] hover:bg-[var(--vx-heat-0,#f3f4f6)] active:bg-[var(--vx-heat-1,#e5e7eb)] active:shadow-none' : 'border-gray-300 text-gray-500 hover:bg-gray-100']"
                         @click.stop="showGifPicker = !showGifPicker; showEmojiPicker = false"
                     >
                         <span :class="fullScreen ? 'text-xs' : 'text-xxs'" class="font-medium">GIF</span>

@@ -15,6 +15,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { faMobile, faDesktop, faCodeCommit, faRocket, faCodeBranch, faSearch, faInfoCircle, faCheckCircle, faExclamationTriangle, faChevronRight } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faMobile, faDesktop, faCodeCommit, faRocket, faCodeBranch, faSearch, faInfoCircle, faCheckCircle, faExclamationTriangle, faChevronRight)
 
@@ -176,7 +177,7 @@ const ago = (iso: string | null) => {
     return ctrans(":count d ago", { count: String(Math.floor(diff / 86400)) })
 }
 
-const shortDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "")
+const shortDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }) : "")
 
 const totalsOf = (app: StaffApp) => app.platforms.reduce(
     (sum, platform) => ({

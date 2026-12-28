@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { RadioGroup, RadioGroupLabel, RadioGroupOption, RadioGroupDescription } from '@headlessui/vue'
 import { inject } from 'vue'
+import { themeInk } from '@/Composables/useNavigationTheme'
 const props = defineProps<{
     // modelValue: any
     mode?: string
@@ -27,7 +29,7 @@ const layout = inject('layout', layoutStructure)
                     <RadioGroup class="mt-2"
                         v-model="model"
                     >
-                        <RadioGroupLabel class="sr-only">Choose the radio</RadioGroupLabel>
+                        <RadioGroupLabel class="sr-only">{{ ctrans("Choose the radio") }}</RadioGroupLabel>
                         <div class="flex gap-x-1.5 gap-y-1 flex-wrap">
                             <RadioGroupOption as="template" v-for="(option, index) in options" :key="option.value"
                                 :value="by ? option[by] : option" v-slot="{ active, checked }">
@@ -50,7 +52,7 @@ const layout = inject('layout', layoutStructure)
                         v-model="model"
                         :by="by ?? 'name'"
                     >
-                        <RadioGroupLabel class="text-base font-semibold leading-6 text-gray-700 sr-only">Select the radio</RadioGroupLabel>
+                        <RadioGroupLabel class="text-base font-semibold leading-6 text-gray-700 sr-only">{{ ctrans("Select the radio") }}</RadioGroupLabel>
                         <div class="flex gap-x-4 justify-around">
                             <RadioGroupOption as="template" v-for="(option, index) in options" :key="option.value" :value="option" v-slot="{ active, checked }">
                                 <div :class="[
@@ -104,7 +106,7 @@ const layout = inject('layout', layoutStructure)
                         type="radio"
                         class="h-4 w-4 border-gray-300 focus:ring-0 focus:outline-none focus:ring-transparent cursor-pointer"
                         :style="{
-                            color: layout?.app?.theme?.[0] || '#4F46E5'
+                            color: themeInk(layout?.app?.theme?.[0] || '#4F46E5')
                         }"
                     />
                     <slot name="label" :label="option.label" :option="option" :index="index">

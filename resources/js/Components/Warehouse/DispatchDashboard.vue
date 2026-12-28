@@ -245,7 +245,7 @@ const isWeakValue = (value: number | null | undefined) => {
                                     <component
                                         :is="getSafeRoute(data.data[row.key]?.[item.key]?.queued_prefix?.route_target) ? Link : 'span'"
                                         :href="getSafeRoute(data.data[row.key]?.[item.key]?.queued_prefix?.route_target) ?? undefined"
-                                        v-tooltip="'Queued: ' + data.data[row.key]?.[item.key]?.queued_prefix?.value"
+                                        v-tooltip="ctrans('Queued: :count', { count: data.data[row.key]?.[item.key]?.queued_prefix?.value })"
                                         class="opacity-80 hover:underline cursor-pointer tabular-nums"
                                     >{{ data.data[row.key]?.[item.key]?.queued_prefix?.value }}</component><span class="opacity-60">+</span>
                                 </template>
@@ -368,7 +368,7 @@ const isWeakValue = (value: number | null | undefined) => {
                                 <component
                                     :is="getSafeRoute(data.totals[item.key]?.queued_prefix?.route_target) ? Link : 'span'"
                                     :href="getSafeRoute(data.totals[item.key]?.queued_prefix?.route_target) ?? undefined"
-                                    v-tooltip="'Queued: ' + data.totals[item.key]?.queued_prefix?.value"
+                                    v-tooltip="ctrans('Queued: :count', { count: data.totals[item.key]?.queued_prefix?.value })"
                                     class="opacity-80 hover:underline cursor-pointer tabular-nums"
                                 >{{ data.totals[item.key]?.queued_prefix?.value }}</component><span class="opacity-60">+</span>
                             </template>

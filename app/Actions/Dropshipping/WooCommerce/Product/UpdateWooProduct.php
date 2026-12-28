@@ -12,6 +12,7 @@ use App\Actions\Dropshipping\Portfolio\Logs\StorePlatformPortfolioLog;
 use App\Actions\Dropshipping\Portfolio\Logs\UpdatePlatformPortfolioLog;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
+use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsTypeEnum;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\WooCommerceUser;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -83,7 +84,7 @@ class UpdateWooProduct implements ShouldBeUnique
             return true;
         }
 
-        $platformPortfolioLog = StorePlatformPortfolioLog::run($portfolio, []);
+        $platformPortfolioLog = StorePlatformPortfolioLog::run($portfolio, ['type' => PlatformPortfolioLogsTypeEnum::UPDATE_PRODUCT]);
 
         $wooCommerceUser->setTimeout(45);
 

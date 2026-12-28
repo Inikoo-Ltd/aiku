@@ -11,7 +11,7 @@ namespace App\Actions\HumanResources\Employee;
 use App\Actions\Helpers\Upload\ImportUpload;
 use App\Actions\Helpers\Upload\StoreUpload;
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
+use App\Actions\Traits\Authorisations\WithHumanResourcesEditAuthorisation;
 use App\Actions\Traits\WithImportModel;
 use App\Imports\HumanResources\Employee\EmployeeImport;
 use App\Models\Helpers\Upload;
@@ -22,7 +22,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ImportEmployees extends OrgAction
 {
     use WithImportModel;
-    use WithHumanResourcesAuthorisation;
+    use WithHumanResourcesEditAuthorisation;
 
 
     public function handle(Organisation $parent, $file): Upload

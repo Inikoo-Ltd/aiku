@@ -52,7 +52,7 @@ use function Pest\Laravel\get;
 require_once __DIR__.'/../Support/ProductionHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -133,6 +133,7 @@ beforeEach(function () {
     );
     actingAs($this->guest->getUser());
 
+    rollBackDatabaseAfter($this);
 });
 
 test('raw material stores with defaults and only human fields', function () {
@@ -2373,6 +2374,91 @@ test('INI-633 goods received from a job order enter stock at their recipe cost, 
 
     UpdateRawMaterial::make()->action($labour, ['unit_cost' => 0]);
     expect($receive($pouch, 10)->cost_per_sku)->toBeNull();
+});
+
+test('INI-787 a recipe warns when its quantities are per pack or cost far more than the SKO is worth', function () {
+    $suffix      = strtoupper(substr(uniqid(), -6));
+    $family      = StoreArtefactFamily::make()->action(\App\Actions\Production\ArtefactDepartment\StoreArtefactDepartment::make()->action($this->production, ['code' => 'DBTD'.$suffix, 'name' => 'Doubts']), ['code' => 'DBT'.$suffix, 'name' => 'Doubts']);
+    $rawMaterial = fn (string $code, float $unitCost) => StoreRawMaterial::make()->action($this->production, [
+        'type'        => RawMaterialTypeEnum::CONSUMABLE->value,
+        'code'        => $code.$suffix,
+        'description' => $code,
+        'unit'        => RawMaterialUnitEnum::UNIT->value,
+        'unit_cost'   => $unitCost,
+    ]);
+    $materials = ['citric' => $rawMaterial('CIT', 1), 'label' => $rawMaterial('LAB', 0.1), 'bicarb' => $rawMaterial('BIC', 0.7), 'drum' => $rawMaterial('DRUM', 36)];
+    $artefact  = function (string $code, int $packedIn, float $skuValue, array $quantities) use ($suffix, $family, $materials) {
+        $stock    = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+        $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
+        $orgStock->update(['packed_in' => $packedIn, 'sku_value' => $skuValue]);
+        $artefact = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => $code.$suffix, 'name' => $code, 'org_stock_id' => $orgStock->id, 'artefact_family_id' => $family->id]);
+        $artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+        $recipeStep = ArtefactManufactureTask::where('artefact_id', $artefact->id)->first();
+        foreach ($quantities as $material => $quantity) {
+            AttachRawMaterialToRecipeStep::make()->action($recipeStep, ['raw_material_id' => $materials[$material]->id, 'quantity_per_unit' => $quantity]);
+        }
+
+        return $artefact->refresh();
+    };
+    $doubts = fn (Artefact $artefact) => \App\Actions\Production\Artefact\UI\GetArtefactManufactureTasks::run($artefact->refresh())['doubts'];
+
+    $perUnit = $artefact('A-UNIT', 8, 4, ['citric' => 0.05, 'label' => 0.0208, 'bicarb' => 0.1]);
+    $perPack = $artefact('B-PACK', 8, 4, ['citric' => 0.4, 'label' => 0.1667, 'bicarb' => 0.032]);
+    $oneLine = $artefact('C-LINE', 8, 4, ['citric' => 0.05, 'label' => 0.1667, 'bicarb' => 0.1]);
+    $inKilos = $artefact('D-DRUM', 1, 5, ['drum' => 1.5]);
+    $inDrums = $artefact('E-DRUM', 1, 5, ['drum' => 0.13]);
+
+    expect($doubts($perUnit))->toBe(['per_pack' => null, 'high_cost' => null, 'confirmed' => null])
+        ->and($doubts($perPack))->toBe(['per_pack' => ['packed_in' => 8, 'sibling' => $perUnit->code], 'high_cost' => null, 'confirmed' => null])
+        ->and($doubts($oneLine))->toBe(['per_pack' => null, 'high_cost' => null, 'confirmed' => null])
+        ->and($doubts($inKilos))->toBe(['per_pack' => null, 'high_cost' => ['materials' => 54.0, 'stock' => 5.0], 'confirmed' => null])
+        ->and($doubts($inDrums))->toBe(['per_pack' => null, 'high_cost' => null, 'confirmed' => null]);
+
+    $user    = $this->guest->getUser();
+    $toCheck = fn () => \App\Actions\Production\Artefact\GetArtefactRecipeDoubts::make()->toCheck('artefact_family_id', $family->id)->keys()->all();
+    expect($toCheck())->toEqualCanonicalizing([$perPack->id, $inKilos->id]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $inKilos->id, 'quantity' => 1]);
+    $number = \App\Actions\Production\Artefact\GetArtefactRecipeDoubts::make()->toCheck('production_id', $this->production->id)->count();
+    actingAs($user);
+    get(route('grp.org.productions.show.crafts.artefacts.index', [$this->organisation->slug, $this->production->slug, 'artefacts_elements[recipe]' => 'to_check']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('artefacts.data', $number)
+            ->where('artefacts.data.0.code', $inKilos->code)
+            ->where('artefacts.data.0.open_job_orders', 1)
+            ->where('artefacts.data.0.recipe_doubts.high_cost.materials', 54));
+    get(route('grp.org.productions.show.crafts.dashboard', [$this->organisation->slug, $this->production->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('recipesToCheck.number', $number)->where('recipesToCheck.number_on_open_jobs', 1));
+    get(route('grp.org.dashboard.show', [$this->organisation->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $page) => $page->where('recipesToCheck.0.number', $number)));
+
+    $confirm = fn (bool $areRight) => \Pest\Laravel\post(route('grp.models.artefact.recipe_quantities.confirm', [$perPack->id]), ['are_right' => $areRight])->assertRedirect();
+    $confirm(true);
+    expect($toCheck())->toBe([$inKilos->id])->and($doubts($perPack)['confirmed']['by'])->toBe($user->contact_name);
+    $confirm(false);
+    expect($toCheck())->toContain($perPack->id);
+    $confirm(true);
+    \App\Models\Production\RecipeStepRawMaterial::where('raw_material_id', $materials['citric']->id)->whereRelation('recipeStep', 'artefact_id', $perPack->id)->update(['quantity_per_unit' => 0.41]);
+    expect($toCheck())->toContain($perPack->id);
+
+    $user->update(['can_use_mcp_production' => true]);
+    $tool = fn (array $arguments) => \App\Mcp\Servers\AikuServer::actingAs($user)->tool(\App\Mcp\Tools\ProductionRecipeTool::class, ['production' => $this->production->slug, ...$arguments]);
+    $tool(['artefacts' => [$perPack->code, $perUnit->code]])->assertOk()->assertSee('8 times those of '.$perUnit->code);
+
+    $typed = fn (float $drums, array $extra = []) => $tool([
+        'artefacts'    => [$inDrums->code],
+        'steps'        => [['task' => $this->manufactureTask->code, 'units_per_artefact' => 1, 'target_per_hour' => null, 'raw_materials' => [['code' => $materials['drum']->code, 'quantity' => $drums]]]],
+        'request_text' => 'set the drums',
+        ...$extra,
+    ]);
+    $savedDrums = fn () => (float) \App\Models\Production\RecipeStepRawMaterial::where('raw_material_id', $materials['drum']->id)->whereRelation('recipeStep', 'artefact_id', $inDrums->id)->value('quantity_per_unit');
+    $typed(1.5)->assertHasErrors(['wrong_quantities']);
+    expect($savedDrums())->toBe(0.13);
+    $typed(0.12)->assertOk();
+    expect($savedDrums())->toBe(0.12);
+    $typed(1.5, ['accept' => ['wrong_quantities']])->assertOk()->assertSee('check_quantities');
+    expect($savedDrums())->toBe(1.5);
 });
 
 test('HELP-5123 a quantity typed on a carried job row puts away only that much across its parts', function () {

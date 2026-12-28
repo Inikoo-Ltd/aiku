@@ -10,6 +10,7 @@
 namespace App\Actions\Helpers\Media;
 
 use App\Actions\GoodsIn\StockDelivery\RemoveStockDeliveryAttachment;
+use App\Actions\Helpers\Media\UI\DownloadAttachment;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithAttachmentEditAuthorisation;
 use App\Actions\Traits\Authorisations\WithStockDeliveryCostingEditAuthorisation;
@@ -38,7 +39,7 @@ class UpdateModelAttachment extends OrgAction
             return true;
         }
 
-        if ($this->canChangeAttachments($request->user(), $this->model)) {
+        if ($this->canChangeAttachments($request->user(), $this->model) && DownloadAttachment::make()->canDownload($this->attachment, $request->user())) {
             return true;
         }
 

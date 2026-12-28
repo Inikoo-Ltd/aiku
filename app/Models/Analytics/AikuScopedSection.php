@@ -12,7 +12,6 @@ namespace App\Models\Analytics;
 use App\Enums\Analytics\AikuSection\AikuSectionEnum;
 use App\Models\Traits\InOrganisation;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -33,7 +32,6 @@ use Spatie\Sluggable\SlugOptions;
  * @property-read \App\Models\SysAdmin\Group|null $group
  * @property-read Model|\Eloquent $model
  * @property-read \App\Models\SysAdmin\Organisation|null $organisation
- * @property-read \App\Models\Analytics\AikuScopedSectionStats|null $stats
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AikuScopedSection newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AikuScopedSection newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|AikuScopedSection query()
@@ -65,11 +63,6 @@ class AikuScopedSection extends Model
             ->saveSlugsTo('slug')
             ->doNotGenerateSlugsOnUpdate()
             ->slugsShouldBeNoLongerThan(128);
-    }
-
-    public function stats(): HasOne
-    {
-        return $this->hasOne(AikuScopedSectionStats::class);
     }
 
     public function model(): MorphTo

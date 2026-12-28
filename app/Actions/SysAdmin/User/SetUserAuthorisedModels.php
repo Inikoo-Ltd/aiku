@@ -54,7 +54,7 @@ class SetUserAuthorisedModels
 
 
         foreach ($user->getAllPermissions() as $permission) {
-            if (Str::startsWith($permission->name, [OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value.'.', OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT->value.'.'])) {
+            if (Str::startsWith($permission->name, OrganisationPermissionsEnum::SENSITIVE_INFORMATION->value.'.')) {
                 continue;
             }
 

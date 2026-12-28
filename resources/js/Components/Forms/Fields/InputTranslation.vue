@@ -52,6 +52,7 @@ const historyRoute = computed(() => {
 
 const onRestored = (text: string | null) => {
   props.form[props.fieldName] = text ?? ""
+  props.form.defaults?.(props.fieldName, text ?? "")
   props.fieldData.reviewed = true
   emits("update:form", { ...props.form })
 }
@@ -169,7 +170,7 @@ const changeValue = (async () => {
       </div>
         <div class="p-3 rounded-md border bg-white flex gap-3 items-start">
           <div class="h-6 w-6 flex items-center justify-center
-           rounded-md bg-indigo-100 text-[#4B0082] shrink-0">
+           rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0">
           <FontAwesomeIcon
             :icon="faOctopusDeploy"
             v-tooltip="ctrans(':_fieldName of the Master', {_fieldName: capitalizeFirstLetter(props.fieldName)})"
@@ -180,7 +181,7 @@ const changeValue = (async () => {
           {{ props.fieldData.main }}
         </div>
           <div class="h-6 w-6 flex items-center justify-center
-           rounded-md bg-indigo-100 text-[#4B0082] shrink-0">
+           rounded-md bg-indigo-100 text-[#4B0082] night:text-indigo-800 shrink-0">
           <FontAwesomeIcon
             :icon="faArrowToRight"
             v-tooltip="ctrans(':_fieldName of the Master', {_fieldName: capitalizeFirstLetter(props.fieldName)})"
@@ -202,7 +203,7 @@ const changeValue = (async () => {
             :class="controlClass"
             :disabled="isDisabled"
             rows="3"
-            placeholder="Translation..."
+            :placeholder="ctrans('Translation...')"
             class="w-full pr-16 text-sm bg-gray-50 border border-gray-200 rounded-md
                    focus:outline-none focus:bg-white focus:border-primary-500
                    disabled:opacity-60"
@@ -214,7 +215,7 @@ const changeValue = (async () => {
             :class="controlClass"
             :disabled="isDisabled"
             type="text"
-            placeholder="Translation..."
+            :placeholder="ctrans('Translation...')"
             class="w-full pr-16 text-sm bg-gray-50 border border-gray-200 rounded-md
                    focus:outline-none focus:bg-white focus:border-primary-500
                    disabled:opacity-60"

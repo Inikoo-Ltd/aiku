@@ -201,7 +201,7 @@ const showDialog = ref(false)
                     :color="pageHead.iconRight.color"
                     :rotation="pageHead?.iconRight?.icon_rotation" />
 
-                <Link v-if="url_master" :href="route(url_master.name, url_master.parameters)" v-tooltip="'Go to Master family'" :class="'opacity-70 hover:opacity-100'">
+                <Link v-if="url_master" :href="route(url_master.name, url_master.parameters)" v-tooltip="ctrans('Go to Master family')" :class="'opacity-70 hover:opacity-100'">
                     <FontAwesomeIcon
                         :icon="faOctopusDeploy"
                         color="#4B0082"
@@ -210,7 +210,7 @@ const showDialog = ref(false)
 
                 </Link>
 
-                <Link v-if="url_master_tuf" :href="route(url_master_tuf.name, url_master_tuf.parameters)" v-tooltip="'Go to Trade Unit Family'" :class="'opacity-70 hover:opacity-100'">
+                <Link v-if="url_master_tuf" :href="route(url_master_tuf.name, url_master_tuf.parameters)" v-tooltip="ctrans('Go to Trade Unit Family')" :class="'opacity-70 hover:opacity-100'">
                     <FontAwesomeIcon
                         :icon="faAtomAlt"
                         fixed-width
@@ -226,13 +226,13 @@ const showDialog = ref(false)
                 <ModalCreateCategoryOffers
                     :shop_data="props.shop_data"
                     :product_category_id="props.product_category_id"
-                    v-tooltip="'Create New Offer'"
+                    v-tooltip="ctrans('Create New Offer')"
                 />
                 <div class="relative inline-flex">
                     <ModalCreateMixAndMatchOffer
                         :shop_data="props.shop_data"
                         :product_category_id="props.product_category_id"
-                        v-tooltip="'Create Mix & Match Offer'"
+                        v-tooltip="ctrans('Create Mix & Match Offer')"
                     />
                 </div>
             </template>

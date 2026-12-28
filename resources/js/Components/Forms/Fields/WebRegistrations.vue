@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { watch } from 'vue'
 const props = defineProps<{
     form: any,
@@ -39,13 +40,13 @@ watch(() => props.form[props.fieldName], (newData) => {
                     <thead>
                         <tr class="text-gray-700">
                             <th scope="col" class="py-2 pl-6 pr-3 text-left text-sm font-semibold">
-                                Components
+                                {{ ctrans("Components") }}
                             </th>
                             <th scope="col" class="px-3 py-2 text-center text-sm font-semibold lg:table-cell">
-                                Show
+                                {{ ctrans("Show") }}
                             </th>
                             <th scope="col" class="px-3 py-2 text-center text-sm font-semibold sm:table-cell">
-                                Required
+                                {{ ctrans("Required") }}
                             </th>
                         </tr>
                     </thead>

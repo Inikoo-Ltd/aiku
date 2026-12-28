@@ -34,15 +34,25 @@ class GroupHydrateOrderStatePacked implements ShouldBeUnique
         if (!$group) {
             return;
         }
+
+        $packedOrders = $group->orders()
+            ->where('state', OrderStateEnum::PACKED)
+            ->selectRaw('count(*) as total, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
+        $ordersPackedToday = $group->orders()
+            ->whereDate('packed_at', Carbon::today())
+            ->selectRaw('count(*) as total, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
+            'number_orders_state_packed'              => $packedOrders->total,
+            'orders_state_packed_amount_grp_currency' => $packedOrders->grp_amount ?: 0,
 
-
-            'number_orders_state_packed'              => $group->orders()->where('state', OrderStateEnum::PACKED)->count(),
-            'orders_state_packed_amount_grp_currency' => $group->orders()->where('state', OrderStateEnum::PACKED)->sum('grp_net_amount'),
-            'number_orders_packed_today'              => $group->orders()->whereDate('packed_at', Carbon::today())->count(),
-            'orders_packed_today_amount_grp_currency' => $group->orders()->whereDate('packed_at', Carbon::today())->sum('grp_net_amount'),
-
-
+            'number_orders_packed_today'              => $ordersPackedToday->total,
+            'orders_packed_today_amount_grp_currency' => $ordersPackedToday->grp_amount ?: 0,
         ];
 
         $group->orderHandlingStats()->update($stats);

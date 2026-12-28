@@ -18,6 +18,7 @@ use App\Actions\Retina\Ebay\PublishRetinaEbayPortfolio;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
+use App\Helpers\PlatformResponseFormatter;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\Portfolio;
 use App\Traits\SanitizeInputs;
@@ -80,7 +81,7 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
             match ($portfolio->platform->type) {
                 PlatformTypeEnum::EBAY => $this->updateEbayChannel($portfolio, $beforeSave, $setsPrice),
                 PlatformTypeEnum::WOOCOMMERCE => $this->updateWooChannel($portfolio, $beforeSave, $setsPrice),
-                PlatformTypeEnum::SHOPIFY => $this->updateShopifyChannel($portfolio, $beforeSave),
+                PlatformTypeEnum::SHOPIFY => $this->updateShopifyChannel($portfolio, $beforeSave, $setsPrice),
                 PlatformTypeEnum::WIX => UpdateWixProduct::run($portfolio, ...self::changedTexts($portfolio, $beforeSave)),
                 default => null
             };
@@ -116,13 +117,14 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
      * dialog shows our text where the portfolio has none and always posts both texts back, reformatted by the editor and
      * the sanitizer, so a text counts as changed only when its words differ from what the dialog showed, and only the
      * text that changed is sent: a price edit never rewrites a title or description the merchant changed in Shopify.
-     * Formatting alone (bold, links, lists) is not a change and is not sent.
+     * Formatting alone (bold, links, lists) is not a change and is not sent. The price goes only when one was set, never
+     * on a "Do not follow" save, which keeps the price the merchant has in Shopify.
      */
-    public function updateShopifyChannel(Portfolio $portfolio, array $beforeSave): void
+    public function updateShopifyChannel(Portfolio $portfolio, array $beforeSave, bool $setsPrice = false): void
     {
         [$titleChanged, $descriptionChanged] = self::changedTexts($portfolio, $beforeSave);
 
-        [$priced, $priceMessage] = UpdateShopifyProductVariant::run($portfolio);
+        [$priced, $priceMessage] = $setsPrice ? UpdateShopifyProductVariant::run($portfolio) : [true, ''];
 
         if ($portfolio->platform_product_id && ($titleChanged || $descriptionChanged)) {
             UpdateShopifyProduct::run($portfolio, $titleChanged, $descriptionChanged);
@@ -278,8 +280,11 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
     public function throwIfShopifyRefusedPrice(): void
     {
         if ($this->shopifyPriceRefusal !== null) {
+            $refusal = PlatformResponseFormatter::make()->format($this->shopifyPriceRefusal);
+            $reason  = implode('. ', array_filter([rtrim((string) $refusal['message'], '.'), $refusal['hint']])) ?: $this->shopifyPriceRefusal;
+
             throw ValidationException::withMessages([
-                'price' => __('Saved, but Shopify did not accept the price: :reason', ['reason' => $this->shopifyPriceRefusal])
+                'price' => __('Saved, but Shopify did not accept the price: :reason', ['reason' => $reason])
             ]);
         }
 

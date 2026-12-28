@@ -229,17 +229,17 @@ class GetCatalogueShowcase
                 [
                     "icon"    => ["icon"    => "fas fa-check-circle", "class"   => "text-green-500"],
                     "count"   => $shop->stats->number_bundles_state_active,
-                    "tooltip" => "Active"
+                    "tooltip" => __("Active")
                 ],
                 [
                     'icon'    => ['icon' => 'fas fa-times-circle', 'class' => 'text-red-500'],
                     'count'   => $shop->stats->number_bundles_state_inactive,
-                    'tooltip' => "Inactive"
+                    'tooltip' => __("Inactive")
                 ],
                 [
                     "icon"    => ["icon"    => "fas fa-times-circle", "class"   => "text-amber-500"],
                     "count"   => $shop->stats->number_bundles_state_discontinuing,
-                    "tooltip" => "Discontinuing"
+                    "tooltip" => __("Discontinuing")
                 ],
             ],
         ];

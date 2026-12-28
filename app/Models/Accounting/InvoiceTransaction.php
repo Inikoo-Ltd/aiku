@@ -15,7 +15,6 @@ use App\Models\Discounts\OfferCampaign;
 use App\Models\Discounts\OfferAllowance;
 use App\Models\Fulfilment\RecurringBillTransaction;
 use App\Models\Helpers\Currency;
-use App\Models\Helpers\InvoiceTransactionHasFeedback;
 use App\Models\Helpers\TaxCategory;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
@@ -86,7 +85,6 @@ use Illuminate\Support\Arr;
  * @property-read Asset|null $asset
  * @property-read Currency|null $currency
  * @property-read \App\Models\CRM\Customer|null $customer
- * @property-read \Illuminate\Database\Eloquent\Collection<int, InvoiceTransactionHasFeedback> $feedbackBridges
  * @property-read \App\Models\SysAdmin\Group|null $group
  * @property-read HistoricAsset|null $historicAsset
  * @property-read \App\Models\Accounting\Invoice|null $invoice
@@ -191,11 +189,6 @@ class InvoiceTransaction extends Model
     public function currency(): BelongsTo
     {
         return $this->belongsTo(Currency::class);
-    }
-
-    public function feedbackBridges(): HasMany
-    {
-        return $this->hasMany(InvoiceTransactionHasFeedback::class);
     }
 
     public function offerCampaign(): BelongsToMany

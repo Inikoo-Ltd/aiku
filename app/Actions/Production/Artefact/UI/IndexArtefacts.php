@@ -10,15 +10,18 @@ namespace App\Actions\Production\Artefact\UI;
 
 use App\Actions\OrgAction;
 use App\Actions\Overview\ShowGroupOverviewHub;
+use App\Actions\Production\Artefact\GetArtefactRecipeDoubts;
 use App\Actions\Production\Artefact\GetArtefactsCostCompleteness;
 use App\Actions\Production\Production\UI\ShowCraftsDashboard;
 use App\Enums\UI\Production\ArtefactsTabsEnum;
 use App\Enums\Production\Artefact\ArtefactStateEnum;
+use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Http\Resources\Production\ArtefactsResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactDepartment;
 use App\Models\Production\ArtefactFamily;
+use App\Models\Production\JobOrderItem;
 use App\Models\Production\ManufactureTask;
 use App\Models\Production\Production;
 use App\Models\SysAdmin\Group;
@@ -29,6 +32,7 @@ use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -107,6 +111,7 @@ class IndexArtefacts extends OrgAction
     {
         $assignmentCounts = $this->getAssignmentCounts($parent);
         $costCounts       = GetArtefactsCostCompleteness::run($this->parentColumn($parent), $parent->id)['counts'];
+        $recipesToCheck   = $this->recipesToCheck($parent)->keys();
 
         return [
             'state' => [
@@ -169,6 +174,16 @@ class IndexArtefacts extends OrgAction
                     $query->whereRaw('('.GetArtefactsCostCompleteness::statusSql().') IN ('.implode(',', array_fill(0, count($elements), '?')).')', $elements);
                 },
             ],
+            'recipe' => [
+                'label'    => __('Recipe'),
+                'elements' => [
+                    'to_check' => [__('Recipe to check'), $recipesToCheck->count()],
+                    'fine'     => [__('Nothing to check'), array_sum($costCounts) - $recipesToCheck->count()],
+                ],
+                'engine'   => function ($query, $elements) use ($recipesToCheck) {
+                    $query->whereIntegerInRaw('artefacts.id', $recipesToCheck->all(), not: in_array('fine', $elements));
+                },
+            ],
             'family' => [
                 'label'    => __('Family'),
                 'elements' => [
@@ -180,6 +195,19 @@ class IndexArtefacts extends OrgAction
                 },
             ],
         ];
+    }
+
+    /**
+     * @return Collection<int, array{per_pack: array{packed_in: int, sibling: string}|null, high_cost: array{materials: float, stock: float}|null, confirmed: null}>
+     */
+    private function recipesToCheck(Group|Production|Organisation|ArtefactDepartment|ArtefactFamily $parent): Collection
+    {
+        return once(fn () => GetArtefactRecipeDoubts::make()->toCheck($this->parentColumn($parent), $parent->id));
+    }
+
+    private function showsRecipesToCheck(?string $prefix): bool
+    {
+        return request()->input(($prefix ? $prefix.'_' : '').'elements.recipe') === 'to_check';
     }
 
     /**
@@ -236,9 +264,18 @@ class IndexArtefacts extends OrgAction
 
     public function handle(Group|Production|Organisation|ArtefactDepartment|ArtefactFamily $parent, $prefix = null): LengthAwarePaginator
     {
-        return $this->query($parent, $prefix)
+        $artefacts = $this->query($parent, $prefix)
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
+
+        if ($this->showsRecipesToCheck($prefix)) {
+            $recipesToCheck = $this->recipesToCheck($parent);
+            foreach ($artefacts as $artefact) {
+                $artefact->setAttribute('recipe_doubts', $recipesToCheck[$artefact->id] ?? null);
+            }
+        }
+
+        return $artefacts;
     }
 
     /**
@@ -289,8 +326,10 @@ class IndexArtefacts extends OrgAction
             );
         }
 
+        $showsRecipesToCheck = $this->showsRecipesToCheck($prefix);
+
         return $queryBuilder
-            ->defaultSort('artefacts.code')
+            ->defaultSort(...($showsRecipesToCheck ? ['-open_job_orders', 'code'] : ['artefacts.code']))
             ->select(
                 [
                     'artefacts.code',
@@ -311,11 +350,20 @@ class IndexArtefacts extends OrgAction
                     'organisations.slug as organisation_slug',
                 ]
             )
+            ->when($showsRecipesToCheck, fn ($query) => $query
+                ->leftJoin('currencies', 'organisations.currency_id', 'currencies.id')
+                ->addSelect('currencies.code as currency_code')
+                ->selectSub(
+                    JobOrderItem::whereColumn('job_order_items.artefact_id', 'artefacts.id')
+                        ->whereHas('jobOrder', fn ($jobOrder) => $jobOrder->whereIn('state', JobOrderStateEnum::open()))
+                        ->selectRaw('count(distinct job_order_items.job_order_id)'),
+                    'open_job_orders'
+                ))
             ->leftJoin('artefact_stats', 'artefact_stats.artefact_id', 'artefacts.id')
             ->leftJoin('artefact_departments', 'artefacts.artefact_department_id', 'artefact_departments.id')
             ->leftJoin('artefact_families', 'artefacts.artefact_family_id', 'artefact_families.id')
             ->leftJoin('productions', 'artefacts.production_id', 'productions.id')
-            ->allowedSorts(['code', 'name', 'artefact_department_name', 'artefact_family_name', 'recommended_batch_size', 'shelf_life_days'])
+            ->allowedSorts(['code', 'name', 'artefact_department_name', 'artefact_family_name', 'recommended_batch_size', 'shelf_life_days', ...($showsRecipesToCheck ? ['open_job_orders'] : [])])
             ->allowedFilters([$globalSearch, $tagFilter]);
     }
 
@@ -513,7 +561,18 @@ class IndexArtefacts extends OrgAction
                 )
                 ->column(key: 'state', label: '', canBeHidden: false, type: 'icon')
                 ->column(key: 'code', label: __('Code'), canBeHidden: false, sortable: true, searchable: true)
-                ->column(key: 'name', label: __('Name'), canBeHidden: false, sortable: true, searchable: true)
+                ->column(key: 'name', label: __('Name'), canBeHidden: false, sortable: true, searchable: true);
+            if ($this->showsRecipesToCheck($prefix)) {
+                $table
+                    ->column(key: 'open_job_orders', label: __('Open jobs'), canBeHidden: false, sortable: true, align: 'right')
+                    ->column(key: 'recipe_doubts', label: __('What looks wrong'), canBeHidden: false)
+                    ->column(key: 'recipe_materials_cost', label: __('Materials of one unit'), canBeHidden: false, align: 'right')
+                    ->column(key: 'recipe_stock_value', label: __('Stock value of one unit'), canBeHidden: false, align: 'right')
+                    ->defaultSort('-open_job_orders');
+
+                return;
+            }
+            $table
                 ->column(key: 'artefact_department_name', label: __('Department'), canBeHidden: false, sortable: true)
                 ->column(key: 'artefact_family_name', label: __('Family'), canBeHidden: false, sortable: true)
                 ->column(key: 'recommended_batch_size', label: __('Batch'), canBeHidden: false, sortable: true, align: 'right')

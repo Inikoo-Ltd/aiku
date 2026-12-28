@@ -79,6 +79,7 @@ class ShowChatConversations extends OrgAction
                     ] : [],
                 ],
                 'exportRoute' => $exportRoute,
+                'exportOptions' => $exportRoute ? self::exportOptions() : null,
                 'shops' => $organisation->shops()
                     ->orderBy('name')
                     ->where('state', ShopStateEnum::OPEN)
@@ -91,6 +92,32 @@ class ShowChatConversations extends OrgAction
                 'data' => ChatSessionResource::collection($chatSessions),
             ]
         )->table(IndexChatConversations::make()->tableStructure());
+    }
+
+    /**
+     * @return array<string, array<int, array{label: string, value: string|null, description?: string}>>
+     */
+    public static function exportOptions(): array
+    {
+        return [
+            'shops'      => [
+                ['label' => __('All shops'), 'value' => null],
+            ],
+            'statuses'   => [
+                ['label' => __('Closed only (recommended)'), 'value' => 'closed'],
+                ['label' => __('All statuses'), 'value' => ''],
+            ],
+            'sentiments' => [
+                ['label' => __('All sentiments'), 'value' => null],
+                ['label' => __('Positive only'), 'value' => 'positive'],
+                ['label' => __('Neutral only'), 'value' => 'neutral'],
+                ['label' => __('Negative only'), 'value' => 'negative'],
+            ],
+            'formats'    => [
+                ['label' => 'CSV', 'value' => 'csv', 'description' => __('Spreadsheet')],
+                ['label' => 'JSONL', 'value' => 'jsonl', 'description' => __('OpenAI / Fine-tuning')],
+            ],
+        ];
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

@@ -74,10 +74,10 @@ const toggle = () => {
             type="button"
             :disabled="busy"
             class="rounded px-1.5 py-0.5 text-xs underline-offset-2 transition hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 disabled:opacity-50"
-            :class="isEnabled ? 'text-[#a15c00]' : 'text-[#006300]'"
+            :class="isEnabled ? 'text-[#a15c00] night:text-amber-700' : 'text-[#006300] night:text-green-700'"
             @click="toggle">
             {{ busy ? ctrans("Saving") : isEnabled ? ctrans("Pause") : ctrans("Resume") }}
         </button>
-        <span v-if="error" class="text-xs text-[#d03b3b]">{{ error }}</span>
+        <span v-if="error" class="text-xs text-[#d03b3b] night:text-red-600">{{ error }}</span>
     </span>
 </template>

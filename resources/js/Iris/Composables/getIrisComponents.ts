@@ -1,7 +1,6 @@
 import type { Component } from "vue"
 import { defineAsyncComponent } from "vue"
 
-import NotFoundComponent from "@/Components/CMS/Webpage/NotFoundComponent.vue"
 import Header2Iris from "@/Iris/Components/IrisBlocks/Header2Iris.vue"
 import Header1Iris from "@/Iris/Components/IrisBlocks/Header1Iris.vue"
 import Topbar1FulfilmentIris from "@/Iris/Components/IrisBlocks/Topbar1FulfilmentIris.vue"
@@ -131,6 +130,8 @@ const AutoBannerIris = async(() => import("@/Iris/Components/IrisBlocks/AutoBann
 const BlogListIris = async(() => import("@/Iris/Components/IrisBlocks/BlogListIris.vue"))
 const BlogCategoriesIris = async(() => import("@/Iris/Components/IrisBlocks/BlogCategoriesIris.vue"))
 const CategoryComparisonIris = async(() => import("@/Iris/Components/IrisBlocks/CategoryComparisonIris.vue"))
+
+const EmptyIrisBlock: Component = () => null
 
 const components = (shop_type?: string): Record<string, Component> => {
 
@@ -266,7 +267,7 @@ export const getIrisComponent = (
 		shop_type?: string // 'b2b' | 'dropshipping'
 	}
 ) => {
-	return components(options?.shop_type)[componentName] ?? NotFoundComponent
+	return components(options?.shop_type)[componentName] ?? EmptyIrisBlock
 }
 
 const preloadAsyncComponent = (component: any): Promise<unknown> | null =>
@@ -357,5 +358,5 @@ export const getIrisAnnouncementComponent = (
 		shop_type?: string // 'b2b' | 'dropshipping'
 	}
 ) => {
-	return announcementComponent(options?.shop_type)[componentName] ?? NotFoundComponent
+	return announcementComponent(options?.shop_type)[componentName] ?? EmptyIrisBlock
 }

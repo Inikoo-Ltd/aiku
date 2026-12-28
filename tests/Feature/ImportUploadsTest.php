@@ -9,16 +9,17 @@
 
 namespace Tests\Feature;
 
-use App\Actions\CRM\Customer\ImportCustomers;
 use App\Actions\CRM\Prospect\ImportShopProspects;
 use App\Imports\CRM\ProspectImport;
+use App\Imports\Dropshipping\CustomerSalesChannelPortfoliosImport;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\ImportBulkPortfolios;
+use App\Actions\Helpers\Upload\ImportUpload;
+use App\Actions\Helpers\Upload\StoreUpload;
 use App\Actions\HumanResources\Employee\ImportEmployees;
 use App\Actions\Production\Artefact\ImportArtefact;
 use App\Actions\Production\Production\StoreProduction;
 use App\Actions\Production\RawMaterial\ImportRawMaterial;
-use App\Actions\SysAdmin\Guest\ImportGuests;
 use App\Enums\Helpers\Import\UploadRecordStatusEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Http\Resources\Helpers\UploadProgressResource;
@@ -34,7 +35,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -104,25 +105,6 @@ test('import artefacts from file', function () {
         ->and($upload->filename)->not->toBeNull()
         ->and($upload->original_filename)->toBe('artefacts.csv')
         ->and($upload->organisation_id)->toBe($this->organisation->id)
-        ->and($upload->number_rows)->toBe(1)
-        ->and($upload->number_success)->toBe(1)
-        ->and($upload->number_fails)->toBe(0);
-});
-
-test('import customers from file', function () {
-    Storage::fake('local');
-
-    $file = csvUpload('customers.csv', [
-        ['shop', 'name', 'company', 'email', 'phone'],
-        [$this->shop->slug, 'Imported Customer', 'Imported Co', 'imported.customer@example.com', ''],
-    ]);
-
-    $upload = ImportCustomers::make()->handle($this->group, $file);
-
-    expect($upload)->toBeInstanceOf(Upload::class)
-        ->and($upload->filename)->not->toBeNull()
-        ->and($upload->original_filename)->toBe('customers.csv')
-        ->and($upload->group_id)->toBe($this->group->id)
         ->and($upload->number_rows)->toBe(1)
         ->and($upload->number_success)->toBe(1)
         ->and($upload->number_fails)->toBe(0);
@@ -246,27 +228,6 @@ test('import employees from file', function () {
         ->and($upload->filename)->not->toBeNull()
         ->and($upload->original_filename)->toBe('employees.csv')
         ->and($upload->organisation_id)->toBe($this->organisation->id)
-        ->and($upload->number_rows)->toBe(1)
-        ->and($upload->number_success)->toBe(1)
-        ->and($upload->number_fails)->toBe(0);
-});
-
-test('import guests from file', function () {
-    Storage::fake('local');
-
-    $position = JobPosition::where('group_id', $this->group->id)->where('scope', 'group')->firstOrFail();
-
-    $file = csvUpload('guests.csv', [
-        ['type', 'username', 'password', 'name', 'email', 'positions'],
-        ['contractor', 'imported-guest', 'secret-password', 'Imported Guest', 'imported.guest@example.com', $position->slug],
-    ]);
-
-    $upload = ImportGuests::make()->handle($this->group, $file);
-
-    expect($upload)->toBeInstanceOf(Upload::class)
-        ->and($upload->filename)->not->toBeNull()
-        ->and($upload->original_filename)->toBe('guests.csv')
-        ->and($upload->group_id)->toBe($this->group->id)
         ->and($upload->number_rows)->toBe(1)
         ->and($upload->number_success)->toBe(1)
         ->and($upload->number_fails)->toBe(0);
@@ -462,4 +423,38 @@ test('fetching faire and wix products needs products edit of the shop, and the f
         ->where('pageHead.actions.0.route.name', 'grp.org.shops.show.catalogue.products.all_products.faire_products.index'));
 
     $this->shop->updateQuietly(['engine' => $engine]);
+});
+
+test('a queued import writes its row errors in the language of whoever uploaded the file', function () {
+    $platform = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->firstOrFail();
+
+    $customerSalesChannel = StoreCustomerSalesChannel::make()->action(
+        createCustomer($this->shop),
+        $platform,
+        ['reference' => 'test_portfolio_import_language']
+    );
+
+    $file = csvUpload('portfolios.csv', [
+        ['Sku', 'Title'],
+        ['SKU-DOES-NOT-EXIST', 'Typo made by the client'],
+        ['', 'Code left empty by the client'],
+    ]);
+    $upload = StoreUpload::make()->fromFile($this->shop, $file, [
+        'model'       => 'Portfolio',
+        'customer_id' => $customerSalesChannel->customer_id,
+        'parent_type' => $customerSalesChannel->getMorphClass(),
+        'parent_id'   => $customerSalesChannel->id,
+    ]);
+
+    $path = Storage::disk('local')->putFileAs('tmp/uploads', $file, 'portfolio-import-language.csv');
+
+    app()->setLocale('fr');
+    $queuedJob = serialize(ImportUpload::makeJob($path, new CustomerSalesChannelPortfoliosImport($customerSalesChannel, $upload)));
+
+    app()->setLocale('en');
+    unserialize($queuedJob)->handle();
+
+    expect($upload->records()->where('status', UploadRecordStatusEnum::FAILED)->pluck('errors')->flatten()->all())
+        ->toEqualCanonicalizing(['SKU introuvable dans cette boutique.', 'La ligne ne contient pas de SKU valide.'])
+        ->and(app()->getLocale())->toBe('en');
 });

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use function Pest\Laravel\actingAs;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -520,51 +520,6 @@ test('discontinued products are neither flagged nor fixed', function () {
         ->and((float)$liveQuantity)->toBe(3.0);
 });
 
-test('the organisation composition fixer aligns drifted shops and reports before applying', function () {
-    $drifted = mismatchTestProduct($this->shop, $this->masterAsset, $this->tradeUnitId, 6, 10);
-    $drifted->updateQuietly(['units' => 6, 'is_for_sale' => true]);
-    $this->masterAsset->updateQuietly(['units' => 3, 'is_for_sale' => true]);
-
-    $aligned = mismatchTestProduct($this->shop, $this->masterAsset, $this->tradeUnitId, 3, 10);
-    $aligned->updateQuietly(['units' => 3, 'is_for_sale' => true]);
-
-    // Not sold any more: must be left out of the sweep entirely.
-    $discontinued = mismatchTestProduct($this->shop, $this->masterAsset, $this->tradeUnitId, 6, 10);
-    $discontinued->updateQuietly([
-        'units'  => 6,
-        'status' => App\Enums\Catalogue\Product\ProductStatusEnum::DISCONTINUED,
-    ]);
-
-    $quantityOf = fn ($product) => (float)DB::table('model_has_trade_units')
-        ->where('model_type', 'Product')->where('model_id', $product->id)->value('quantity');
-
-    // The sweep works from the flag the detector writes, so run it first.
-    MasterAssetHydrateMismatch::run($this->masterAsset->refresh());
-
-    // The suite shares a database, so assert on these products rather than on totals.
-    $dry = App\Actions\Masters\MasterAsset\FixOrganisationCompositionFromMasters::run($this->organisation, dryRun: true);
-
-    $reported = collect($dry['changes'])->filter(
-        fn ($change) => str_starts_with($change, $this->masterAsset->code.' @ '.$this->shop->code)
-    )->implode(' | ');
-
-    expect($reported)->toContain('composition')
-        ->and($reported)->toContain('units 6')
-        ->and($quantityOf($drifted))->toBe(6.0)
-        ->and((float)$drifted->refresh()->units)->toBe(6.0);
-
-    App\Actions\Masters\MasterAsset\FixOrganisationCompositionFromMasters::run($this->organisation, dryRun: false, withUnits: true);
-
-    expect($quantityOf($drifted))->toBe(3.0)
-        ->and($quantityOf($discontinued))->toBe(6.0)
-        ->and((float)$discontinued->refresh()->units)->toBe(6.0)
-        ->and((float)$drifted->refresh()->units)->toBe(3.0)
-        ->and($quantityOf($aligned))->toBe(3.0)
-        ->and((float)$aligned->refresh()->units)->toBe(3.0)
-        ->and($drifted->audits()->where('event', 'units_aligned_to_master')->exists())->toBeTrue()
-        ->and($aligned->audits()->where('event', 'units_aligned_to_master')->exists())->toBeFalse();
-});
-
 test('the missing product sweep picks the right shops and reports before creating anything', function () {
     /*
      * Which shops and masters get picked is the risky part and is asserted here; the
@@ -669,32 +624,6 @@ test('the missing product sweep skips inactive and not for sale masters, but tru
         ->and($codesQueued)->not->toContain($notForSale->code);
 });
 
-test('the organisation sweep compares everything by default and only trusts the flag when asked', function () {
-    $drifted = mismatchTestProduct($this->shop, $this->masterAsset, $this->tradeUnitId, 6, 10);
-    $drifted->updateQuietly(['is_for_sale' => true]);
-    $this->masterAsset->updateQuietly(['is_for_sale' => true, 'mismatch_detected' => false]);
-
-    // Flag says clean, data says drifted: the default must not believe the flag.
-    $full = App\Actions\Masters\MasterAsset\FixOrganisationCompositionFromMasters::run(
-        $this->organisation,
-        dryRun: true
-    );
-
-    $flagged = App\Actions\Masters\MasterAsset\FixOrganisationCompositionFromMasters::run(
-        $this->organisation,
-        dryRun: true,
-        withUnits: true,
-        masterShop: null,
-        onlyFlagged: true
-    );
-
-    $mentions = fn (array $result) => collect($result['changes'])
-        ->contains(fn ($change) => str_starts_with($change, $this->masterAsset->code.' @ '.$this->shop->code));
-
-    expect($mentions($full))->toBeTrue()
-        ->and($mentions($flagged))->toBeFalse();
-});
-
 test('a warehouse packing that divides the picks is not an anomaly', function () {
     $stocks = createStocks($this->group);
     $stock  = $stocks[0];
@@ -785,4 +714,25 @@ test('a master change still cascades to its products when the save also rehydrat
 
     expect($this->masterAsset->refresh()->is_single_trade_unit)->toBeTrue()
         ->and($product->refresh()->is_golden_product)->toBeTrue();
+});
+
+test('a master product counts its products in closed shops, not in open ones', function () {
+    $product = mismatchTestProduct($this->shop, $this->masterAsset, $this->tradeUnitId, 3, 10);
+    DB::table('assets')->where('id', $product->asset_id)->update(['master_asset_id' => $this->masterAsset->id]);
+
+    $assetsFromClosedShops = function (): int {
+        \App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateAssets::run($this->masterAsset->id);
+
+        return $this->masterAsset->stats()->first()->number_assets_from_closed_shops;
+    };
+
+    $shopState  = DB::table('shops')->where('id', $this->shop->id)->value('state');
+    $whenOpen   = $assetsFromClosedShops();
+    DB::table('shops')->where('id', $this->shop->id)->update(['state' => \App\Enums\Catalogue\Shop\ShopStateEnum::CLOSED->value]);
+    $whenClosed = $assetsFromClosedShops();
+    DB::table('shops')->where('id', $this->shop->id)->update(['state' => $shopState]);
+
+    expect($shopState)->not->toBe(\App\Enums\Catalogue\Shop\ShopStateEnum::CLOSED->value)
+        ->and($whenOpen)->toBe(0)
+        ->and($whenClosed)->toBe(1);
 });

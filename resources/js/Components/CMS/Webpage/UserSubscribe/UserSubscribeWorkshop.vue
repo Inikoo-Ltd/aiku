@@ -85,7 +85,7 @@ const onSubmitSubscribe = async () => {
 					<div v-if="currentState != 'success'" class="flex flex-col items-start">
 						<form @submit.prevent="(e) => onSubmitSubscribe()" class="mt-6 sm:flex sm:justify-center sm:max-w-lg sm:items-center sm:w-full mx-auto">
 							<label for="email-address" class="sr-only">
-								Email address
+								{{ ctrans("Email address") }}
 							</label>
 
 							<div class="relative w-full">

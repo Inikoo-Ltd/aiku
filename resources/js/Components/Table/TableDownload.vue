@@ -45,7 +45,7 @@ watchEffect(() => {
                 role="menuitem" download
                 class="text-left w-full px-4 py-2 text-sm text-gray-600 hover:bg-gray-200 hover:text-gray-800"
             >
-                Export as Excel (.xlsx)
+                {{ ctrans("Export as Excel (.xlsx)") }}
             </a>
 
             <!-- Table: CSV -->
@@ -58,7 +58,7 @@ watchEffect(() => {
                 role="menuitem" download
                 class="text-left w-full px-4 py-2 text-sm text-gray-600 hover:bg-gray-200 hover:text-gray-800"
             >
-                Export as CSV (.csv)
+                {{ ctrans("Export as CSV (.csv)") }}
             </a>
         </div>
     </ButtonWithDropdown>

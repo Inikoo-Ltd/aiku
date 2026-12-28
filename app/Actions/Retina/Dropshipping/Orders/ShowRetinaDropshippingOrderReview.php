@@ -33,6 +33,7 @@ use App\Models\Ordering\Transaction;
 use App\Models\Reviews\Review;
 use App\Http\Resources\Catalogue\ReviewMediaResource;
 use Illuminate\Support\Arr;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -57,8 +58,12 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
         return $this->handle($order);
     }
 
-    public function htmlResponse(Order $order, ActionRequest $request): Response
+    public function htmlResponse(Order $order, ActionRequest $request): Response|RedirectResponse
     {
+        if (!$order->canBeReviewed()) {
+            return redirect()->route('retina.dropshipping.customer_sales_channels.orders.show', [$order->customerSalesChannel->slug, $order->slug]);
+        }
+
         $this->tab = $this->tab ?: RetinaOrderReviewTabsEnum::OVERALL_REVIEW->value;
 
         $ratingLabels = [
@@ -132,6 +137,7 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
                 RetinaOrderReviewTabsEnum::FAMILY_REVIEWS->value => $this->tab == RetinaOrderReviewTabsEnum::FAMILY_REVIEWS->value
                     ? fn () => RetinaOrderReviewableResource::collection($this->withReviewMedia(IndexReviewFamiliesInOrder::run(order: $order, prefix: RetinaOrderReviewTabsEnum::FAMILY_REVIEWS->value)))
                         ->additional([
+                            'pageHead'      => $this->getTabPageHead(__('Family review'), 'fal fa-folder'),
                             'order_id'      => $order->id,
                             'shop_id'       => $order->shop_id,
                             'context'       => ReviewContextEnum::FAMILY->value,
@@ -140,6 +146,7 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
                         ])
                     : Inertia::optional(fn () => RetinaOrderReviewableResource::collection($this->withReviewMedia(IndexReviewFamiliesInOrder::run(order: $order, prefix: RetinaOrderReviewTabsEnum::FAMILY_REVIEWS->value)))
                         ->additional([
+                            'pageHead'      => $this->getTabPageHead(__('Family review'), 'fal fa-folder'),
                             'order_id'      => $order->id,
                             'shop_id'       => $order->shop_id,
                             'context'       => ReviewContextEnum::FAMILY->value,
@@ -150,6 +157,7 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
                 RetinaOrderReviewTabsEnum::PRODUCT_REVIEWS->value => $this->tab == RetinaOrderReviewTabsEnum::PRODUCT_REVIEWS->value
                     ? fn () => RetinaOrderReviewableResource::collection($this->withReviewMedia(IndexReviewProductsInOrder::run(order: $order, prefix: RetinaOrderReviewTabsEnum::PRODUCT_REVIEWS->value)))
                         ->additional([
+                            'pageHead'      => $this->getTabPageHead(__('Products review'), 'fal fa-cube'),
                             'order_id'      => $order->id,
                             'shop_id'       => $order->shop_id,
                             'context'       => ReviewContextEnum::PRODUCT->value,
@@ -158,6 +166,7 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
                         ])
                     : Inertia::optional(fn () => RetinaOrderReviewableResource::collection($this->withReviewMedia(IndexReviewProductsInOrder::run(order: $order, prefix: RetinaOrderReviewTabsEnum::PRODUCT_REVIEWS->value)))
                         ->additional([
+                            'pageHead'      => $this->getTabPageHead(__('Products review'), 'fal fa-cube'),
                             'order_id'      => $order->id,
                             'shop_id'       => $order->shop_id,
                             'context'       => ReviewContextEnum::PRODUCT->value,
@@ -208,6 +217,7 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
             : [];
 
         return [
+            'pageHead'      => $this->getTabPageHead(__('Overall review'), 'fal fa-star'),
             'review_id'     => $existingReview?->id,
             'status'        => $existingReview?->review_status?->value,
             'rating'        => $existingReview?->rating_main !== null ? (float) $existingReview->rating_main : null,
@@ -223,6 +233,21 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
             'reviewable_id' => $order->id,
             'order_id'      => $order->id,
             'rating_labels' => $this->ratingLabelsForShop($order->shop_id, ReviewContextEnum::ORDER),
+        ];
+    }
+
+    /**
+     * @return array{model: string, title: string, icon: array{icon: string, title: string}}
+     */
+    private function getTabPageHead(string $title, string $icon): array
+    {
+        return [
+            'model' => '',
+            'title' => $title,
+            'icon'  => [
+                'icon'  => $icon,
+                'title' => $title,
+            ],
         ];
     }
 

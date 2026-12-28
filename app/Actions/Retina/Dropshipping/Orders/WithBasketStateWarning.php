@@ -19,37 +19,37 @@ trait WithBasketStateWarning
         return match ($order->state) {
             OrderStateEnum::SUBMITTED => [
                 'success' => false,
-                'message' => 'Order has been submitted',
+                'reason'  => __('Order has been submitted'),
                 'order'   => $order,
             ],
             OrderStateEnum::IN_WAREHOUSE => [
                 'success' => false,
-                'message' => 'Order is in the warehouse, waiting to be picked',
+                'reason'  => __('Order is in the warehouse, waiting to be picked'),
                 'order'   => $order,
             ],
             OrderStateEnum::HANDLING => [
                 'success' => false,
-                'message' => 'Order is currently being picked',
+                'reason'  => __('Order is currently being picked'),
                 'order'   => $order,
             ],
             OrderStateEnum::HANDLING_BLOCKED => [
                 'success' => false,
-                'message' => 'Order picking is currently blocked',
+                'reason'  => __('Order picking is currently blocked'),
                 'order'   => $order,
             ],
             OrderStateEnum::PACKED => [
                 'success' => false,
-                'message' => 'Order is packed and ready for dispatch',
+                'reason'  => __('Order is packed and ready for dispatch'),
                 'order'   => $order,
             ],
             OrderStateEnum::FINALISED => [
                 'success' => false,
-                'message' => 'Order has been invoiced and ready to be dispatched',
+                'reason'  => __('Order has been invoiced and is ready to be dispatched'),
                 'order'   => $order,
             ],
             OrderStateEnum::DISPATCHED => [
                 'success' => false,
-                'message' => 'Order has been dispatched',
+                'reason'  => __('Order has been dispatched'),
                 'order'   => $order,
             ],
             OrderStateEnum::CANCELLED => [

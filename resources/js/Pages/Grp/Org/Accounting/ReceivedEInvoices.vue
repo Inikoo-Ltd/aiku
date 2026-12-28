@@ -17,9 +17,9 @@ import { SupplierOptionFields, supplierOptionFilterFields } from "@/types/suppli
 import SupplierSelectOption from "@/Components/SupplyChain/SupplierSelectOption.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink, faShippingFast } from "@fal"
+import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink, faShippingFast, faUserLock } from "@fal"
 import { faFilePdf } from "@fas"
-library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink, faShippingFast)
+library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink, faShippingFast, faUserLock)
 
 interface Supplier extends SupplierOptionFields {
     id: number
@@ -77,6 +77,7 @@ const props = defineProps<{
     suppliers: Supplier[]
     vendors: Vendor[]
     vendorCategories: Record<string, string>
+    hiddenDocuments: number
 }>()
 
 const locale = useLocaleStore()
@@ -186,6 +187,10 @@ const stateClass = (state: string) =>
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
+    <p v-if="hiddenDocuments > 0" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-500">
+        <FontAwesomeIcon icon="fal fa-user-lock" class="text-gray-400" fixed-width aria-hidden="true" />
+        {{ ctrans(":count documents that are not stock are shown only to people given sensitive information for this organisation.", { count: hiddenDocuments }) }}
+    </p>
     <Table :resource="data">
         <template #cell(received_at)="{ item }">
             <span class="whitespace-nowrap">{{ useFormatTime(item.received_at, { formatTime: "dd MMM yyyy HH:mm" }) }}</span>

@@ -17,6 +17,7 @@ use App\Models\Dropshipping\EbayUser;
 use App\Models\Helpers\Country;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
 
@@ -99,8 +100,9 @@ class UpdateEbayUserData extends OrgAction
 
     /**
      * eBay refuses to publish with "Location information not found" when the seller's inventory location behind
-     * the channel's key was deleted or disabled on eBay (PRE-42). The key itself is kept: the location is created
-     * again under it, or enabled again, so offers already pointing at it work too.
+     * the channel's key was deleted or disabled on eBay (PRE-42), or never existed on the account the channel is
+     * connected to now (PRE-137). The key itself is kept: the location is created again under it, or enabled
+     * again, so offers already pointing at it work too.
      */
     public function restoreLocation(EbayUser $ebayUser): bool
     {
@@ -111,7 +113,13 @@ class UpdateEbayUserData extends OrgAction
         $locationKey = $ebayUser->location_key;
         $locations   = $ebayUser->getInventoryLocations();
 
-        if (!is_array($locations) || !Arr::has($locations, 'total')) {
+        if (!$this->isLocationList($locations)) {
+            Log::warning('eBay inventory locations not read, location not restored', [
+                'customer_sales_channel_id' => $ebayUser->customer_sales_channel_id,
+                'location_key'              => $locationKey,
+                'response'                  => $locations,
+            ]);
+
             return false;
         }
 
@@ -220,13 +228,26 @@ class UpdateEbayUserData extends OrgAction
     {
         $locations = $ebayUser->getInventoryLocations();
 
-        if (!is_array($locations) || Arr::hasAny($locations, ['error', 'errors'])) {
+        if (!$this->isLocationList($locations)) {
             return false;
         }
 
         return collect(Arr::get($locations, 'locations', []))
             ->pluck('merchantLocationKey')
             ->contains($locationKey);
+    }
+
+    /**
+     * eBay lists the locations as {"total": n, "locations": [...]}, but an account with none at all answers
+     * {"locations": []} with no total (PRE-231: a channel moved to another eBay account never got its location
+     * created, because the empty list was taken for an answer that could not be read). Either key is the list;
+     * anything else is a refusal or an outage, and nothing is created on it.
+     */
+    private function isLocationList(mixed $locations): bool
+    {
+        return is_array($locations)
+            && !Arr::hasAny($locations, ['error', 'errors'])
+            && Arr::hasAny($locations, ['total', 'locations']);
     }
 
     public function asCommand(Command $command): void

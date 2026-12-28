@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link, router } from "@inertiajs/vue3"
 import { bucketQuery } from "@/Composables/bucketQuery"
 import Table from "@/Components/Table/Table.vue"
@@ -349,7 +350,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
         <template #cell(brands)="{ item }">
             <span
                 v-if="item.brands?.name"
-                v-tooltip="'Click to go to Brand'"
+                v-tooltip="ctrans('Click to go to Brand')"
                 class="border border-gray-400 bg-gray-200 rounded-md px-2 py-1 font-light cursor-pointer hover:opacity-[80%] transition ease-in-out whitespace-nowrap"
                 @click="visitBrand(item)"
             >

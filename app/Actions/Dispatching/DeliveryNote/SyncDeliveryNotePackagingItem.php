@@ -29,6 +29,8 @@ class SyncDeliveryNotePackagingItem
     use AsAction;
     use WithDeliveryNoteQuantitySync;
 
+    public int $hydratorsDelay = 0;
+
     public function handle(DeliveryNote $deliveryNote): void
     {
         if (!$deliveryNote->shop?->hasPackagingAndInserts()) {

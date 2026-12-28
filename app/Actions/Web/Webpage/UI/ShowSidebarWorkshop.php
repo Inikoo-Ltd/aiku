@@ -127,7 +127,7 @@ class ShowSidebarWorkshop extends OrgAction
                         ],
                         'model' => [
                             'route' => $routeParameters['model'],
-                            'label' => 'Sidebar',
+                            'label' => __('Sidebar'),
                         ],
 
                     ],

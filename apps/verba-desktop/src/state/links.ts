@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core"
 import { openUrl } from "@tauri-apps/plugin-opener"
-import { allDesks, jumpToMessage, jumpToSlackMessage, openTarget, verba } from "./verba"
+import { allDesks, jumpToMessage, jumpToSlackMessage, jumpToSlackReply, openTarget, verba } from "./verba"
 
 export async function openVerbaLink(url: string | null | undefined): Promise<void> {
     if (!url) {
@@ -26,7 +26,11 @@ export async function openVerbaLink(url: string | null | undefined): Promise<voi
     const desk = parsed.pathname.match(/\/vx\/(?:groups\/|d\/)?slack\/(\d+)/)
     if (desk) {
         const ts = parsed.searchParams.get("ts") ?? parsed.searchParams.get("message") ?? parsed.searchParams.get("around")
-        if (ts) {
+        const threadTs = parsed.searchParams.get("thread")
+        const replyTs = parsed.searchParams.get("reply")
+        if (threadTs && replyTs) {
+            await jumpToSlackReply(Number(desk[1]), threadTs, replyTs)
+        } else if (ts) {
             await jumpToSlackMessage(Number(desk[1]), ts)
         } else {
             await openTarget({ kind: "slack", id: Number(desk[1]) })

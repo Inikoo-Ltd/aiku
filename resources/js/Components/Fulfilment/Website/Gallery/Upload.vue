@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { faCube, faStar, faImage } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -44,8 +45,8 @@ const onUpload = async () => {
         } catch (error) {
             console.error('error', error);
             notify({
-                title: "Failed",
-                text: "Error while Uploading data",
+                title: ctrans("Failed"),
+                text: ctrans("Error while uploading data"),
                 type: "error"
             })
         }
@@ -85,8 +86,8 @@ const drop = (e) => {
         </label>
         <input ref="fileInput" type="file" multiple name="file" id="fileInput" accept="image/*"
             class="absolute cursor-pointer rounded-md border-gray-300 sr-only" @change="addComponent" />
-        <span class="mt-2 block text-sm font-semibold text-gray-900">Drag and Drop Image Here</span>
-        <span class="mt-2 block text-xs font-semibold text-gray-300">Click here to upload</span>
+        <span class="mt-2 block text-sm font-semibold text-gray-900">{{ ctrans("Drag and Drop Image Here") }}</span>
+        <span class="mt-2 block text-xs font-semibold text-gray-300">{{ ctrans("Click here to upload") }}</span>
     </div>
 
     <Modal :isOpen="isOpenModalCrop" @onClose="isOpenModalCrop = false">

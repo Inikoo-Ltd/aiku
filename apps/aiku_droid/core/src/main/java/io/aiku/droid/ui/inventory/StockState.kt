@@ -187,7 +187,7 @@ class LocationFinder(
     }
 
     fun search(query: String) {
-        mutableState.update { it.copy(query = query, notALocation = null) }
+        mutableState.update { it.copy(query = query, notALocation = null, lookingUp = null) }
         searchJob?.cancel()
         val needle = query.trim()
         if (needle.isEmpty()) {
@@ -210,7 +210,7 @@ class LocationFinder(
         if (scanned.isEmpty() || mutableState.value.lookingUp != null) {
             return
         }
-        mutableState.update { it.copy(lookingUp = scanned, notALocation = null) }
+        mutableState.update { it.copy(lookingUp = scanned, notALocation = null, picked = null) }
         searchJob?.cancel()
         searchJob = scope.launch {
             when (val result = api.scan(currentToken, warehouseId, scanned)) {

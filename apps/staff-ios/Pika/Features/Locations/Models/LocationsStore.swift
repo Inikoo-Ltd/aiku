@@ -538,7 +538,7 @@ final class LocationsStore {
             return MobileLocationAuditCount(
                 locationOrgStockId: linkID,
                 quantity: count.counted,
-                reason: difference == 0 ? LocationsAuditReason.unchangedRemoteValue : (count.reason?.remoteValue ?? LocationsAuditReason.unchangedRemoteValue),
+                reason: difference == 0 ? LocationsAuditReason.unchangedRemoteValue : (count.reason ?? LocationsAuditReason.unchangedRemoteValue),
                 note: count.note.isEmpty ? nil : count.note
             )
         }

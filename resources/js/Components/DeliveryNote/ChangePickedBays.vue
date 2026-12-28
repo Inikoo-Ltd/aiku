@@ -142,7 +142,7 @@ const submitSelectBay = (bayId?: number|null) => {
                                 })"
                                 target="_blank"
                             >
-                                <Button label="Create picked bay" icon="fas fa-plus" size="xs" type="secondary" key="4">
+                                <Button :label="ctrans('Create picked bay')" icon="fas fa-plus" size="xs" type="secondary" key="4">
 
                                 </Button>
                             </a>

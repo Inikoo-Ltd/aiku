@@ -91,7 +91,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 /*
@@ -3597,7 +3597,7 @@ describe('sql tiers', function () {
             ->pluck('table_name')
             ->reject(fn (string $table) => $matches($table, $policy['never']))
             ->reject(fn (string $table) => collect($policy['tiers'])->contains(
-                fn (array $patterns, string $tier) => $matches($table, $patterns) && ($tier !== 'base' || !$matches($table, $policy['not_base']))
+                fn (array $patterns, string $tier) => $matches($table, $patterns) && !$matches($table, $policy["not_$tier"] ?? [])
             ))
             ->values()
             ->all();
@@ -3686,6 +3686,12 @@ describe('sql tiers', function () {
                 ->and($can($unrestricted, 'bank_balances', 'amount'))->toBeFalse()
                 ->and($can($other, 'bank_balances', 'amount'))->toBeFalse()
                 ->and($can($tiers, 'bank_balances', 'amount'))->toBeFalse()
+                ->and($can($unrestricted, 'received_e_invoices', 'id'))->toBeFalse()
+                ->and($can($other, 'received_e_invoices', 'id'))->toBeFalse()
+                ->and($can($tiers, 'received_e_invoices', 'id'))->toBeFalse()
+                ->and($can($unrestricted, 'employees', 'salary'))->toBeFalse()
+                ->and($can($unrestricted, 'employees', 'bank_account_number'))->toBeFalse()
+                ->and($can($unrestricted, 'employees', 'contact_name'))->toBeTrue()
                 ->and($can($other, 'organisations', 'name'))->toBeTrue()
                 ->and($can($other, 'shops', 'name'))->toBeFalse()
                 ->and($can($other, 'staff_messages', 'body'))->toBeTrue()
@@ -3749,6 +3755,18 @@ describe('sql tiers', function () {
 
         $sales = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'sales']));
         expect($sales->select('SELECT id FROM invoices LIMIT 1'))->toBeArray();
+
+        $procurement = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'procurement']));
+        expect($procurement->select('SELECT id FROM purchase_orders LIMIT 1'))->toBeArray()
+            ->and(fn () => $procurement->select('SELECT id FROM supplier_invoices LIMIT 1'))->toThrow(QueryException::class, 'permission denied')
+            ->and(fn () => $procurement->select('SELECT id FROM agent_payments LIMIT 1'))->toThrow(QueryException::class, 'permission denied')
+            ->and(config('mcp_sql_tiers.positions.mrk-m'))->not->toContain('procurement')
+            ->and(config('mcp_sql_tiers.positions.buy-v'))->not->toContain('purchase_invoices');
+
+        $purchaseInvoices = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'purchase_invoices']));
+        expect($purchaseInvoices->select('SELECT id FROM supplier_invoices LIMIT 1'))->toBeArray();
+        $marketing = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'marketing']));
+        expect($marketing->select('SELECT id FROM competitors LIMIT 1'))->toBeArray();
     });
 
     test('chat settings are readable without the keys kept beside them', function () {
@@ -4431,6 +4449,33 @@ describe('customer service tools', function () {
             ->and($change->request_text)->toBe('tell them a credit is coming')
             ->and($change->canBeRevertedBy($this->user))->toBeFalse()
             ->and(fn () => App\Actions\SysAdmin\McpChange\RevertMcpChange::make()->handle($change, $this->user))->toThrow(Illuminate\Validation\ValidationException::class);
+    });
+
+    test('a reply as Aura is hers, holds the chat for nobody and closes it, and is refused when a colleague holds it', function () {
+        Illuminate\Support\Facades\Queue::fake();
+        $reply = ['action' => 'reply', 'as_aura' => true, 'message' => 'Your invoice is under Invoices.'];
+        $sent  = ['confirm' => true, 'request_text' => 'send it as Aura'];
+        $count = $this->chat->messages()->where('sender_type', 'agent')->count();
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, $reply)->assertOk()->assertSee('Aura')->assertSee('Nothing was changed');
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, [...$reply, ...$sent])->assertOk()->assertSee('change_log_id');
+
+        $message = $this->chat->messages()->where('sender_type', 'agent')->latest('id')->first();
+
+        expect($this->chat->messages()->where('sender_type', 'agent')->count())->toBe($count + 1)
+            ->and($message->sender_id)->toBeNull()
+            ->and($message->sender_name)->toBe('Aura')
+            ->and($this->chat->assignments()->count())->toBe(0)
+            ->and($this->chat->refresh()->status)->toBe(App\Enums\CRM\Livechat\ChatSessionStatusEnum::CLOSED);
+
+        $this->chat->update(['status' => App\Enums\CRM\Livechat\ChatSessionStatusEnum::WAITING, 'closed_at' => null, 'closed_by' => null]);
+        $colleague = App\Models\Chat\ChatAgent::where('user_id', '!=', $this->user->id)->first()
+            ?? App\Models\Chat\ChatAgent::create(['user_id' => App\Models\SysAdmin\User::where('id', '!=', $this->user->id)->value('id') ?? App\Models\SysAdmin\User::factory()->create(['group_id' => $this->user->group_id])->id]);
+        $this->chat->assignments()->create(['chat_agent_id' => $colleague->id, 'status' => 'active', 'assigned_by' => 'agent', 'assigned_at' => now()]);
+
+        ($this->csTool)(App\Mcp\Tools\CustomerServiceChatWriteTool::class, [...$reply, ...$sent, 'message' => 'Another answer'])->assertHasErrors(['handling this chat']);
+
+        expect($this->chat->messages()->where('sender_type', 'agent')->count())->toBe($count + 1);
     });
 
     test('waits for the customer, then closes the chat', function () {
@@ -7240,4 +7285,15 @@ describe('mailshot content tools', function () {
         'remove the unsubscribe'   => [['action' => 'remove', 'id' => 'm-html']],
         'a heading as HTML'        => [['action' => 'set_html', 'id' => 'm-heading', 'html' => '<p>Hi</p>']],
     ]);
+});
+
+test('mailshot performance takes empty dates as no dates', function () {
+    $answer = function (array $dates): string {
+        $response = AikuServer::actingAs($this->user)->tool(MailshotPerformanceTool::class, ['shop' => $this->shop->slug, ...$dates]);
+        $response->assertOk()->assertSee('"mailshots":');
+
+        return (new ReflectionProperty($response, 'response'))->getValue($response)->toArray()['result']['content'][0]['text'];
+    };
+
+    expect($answer(['from' => null, 'to' => null]))->toBe($answer([]));
 });

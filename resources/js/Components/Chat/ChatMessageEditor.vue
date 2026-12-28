@@ -130,6 +130,6 @@ defineExpose({
     float: left;
     height: 0;
     pointer-events: none;
-    color: #9ca3af;
+    color: var(--tone-ink-faint, #9ca3af);
 }
 </style>

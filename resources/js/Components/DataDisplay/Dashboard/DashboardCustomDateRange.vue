@@ -309,7 +309,7 @@ const _popover = ref(null);
 :deep(.dp--theme-light) {
     --dp-primary-color: var(--theme-color-4);
     --dp-primary-text-color: var(--theme-color-5);
-    --dp-primary-disabled-color: color-mix(in srgb, var(--theme-color-4) 50%, white);
+    --dp-primary-disabled-color: color-mix(in srgb, var(--theme-color-4) 50%, var(--tone-canvas, white));
     --dp-highlight-color: color-mix(in srgb, var(--theme-color-4) 10%, transparent);
     --dp-range-between-dates-background-color: color-mix(in srgb, var(--theme-color-4) 12%, white);
     --dp-range-between-border-color: color-mix(in srgb, var(--theme-color-4) 12%, white);

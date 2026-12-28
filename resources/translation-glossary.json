@@ -16173,6 +16173,7 @@
         "Open customer orders": "Pesanan pelanggan terbuka"
     },
     "sk": {
+        "AI": "AI",
         " Products for sale": " Produkty na predaj",
         " Slots": " Sloty",
         "0m": "0m",
@@ -22042,6 +22043,7 @@
         "workshop": "工作室"
     },
     "bg": {
+        "AI": "ИИ",
         "Auth Store": "Авторизирай магазина",
         "(SKO is a pack of :packs)": "(SKO е опаковка от :packs)",
         "404 visits": "Посещения с 404",
@@ -22102,6 +22104,7 @@
         "will receive :count unit|will receive :count units": "ще получи :count единица|ще получи :count единици"
     },
     "cs": {
+        "AI": "AI",
         "Auth Store": "Autorizovat obchod",
         "(SKO is a pack of :packs)": "(SKO je balení po :packs)",
         "404 visits": "Návštěvy s 404",
@@ -22166,6 +22169,7 @@
         "Could not sign in with passkey": "Nepodařilo se přihlásit přístupovým klíčem"
     },
     "hr": {
+        "AI": "AI",
         "Auth Store": "Autoriziraj trgovinu",
         "(SKO is a pack of :packs)": "(SKO je pakiranje od :packs)",
         "404 visits": "Posjeti s 404",
@@ -22322,6 +22326,7 @@
         "will receive :count unit|will receive :count units": ":count egységet kap|:count egységet kap"
     },
     "it": {
+        "AI": "IA",
         " Products for sale": " Prodotti in vendita",
         " Slots": " Slot",
         " is handling this chat": " sta gestendo questa chat",
@@ -24565,6 +24570,7 @@
         "🔒 This is a pre-order the customer has paid a deposit for. Unlock it from the pre-order panel before changing it.": "🔒 Questo è un preordine per il quale il cliente ha versato un acconto. Lo sblocchi dal pannello dei preordini prima di modificarlo."
     },
     "ja": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": ":count点の商品の寸法が上書きされます。続行しますか？",
         "Auth Store": "ストアを認可",
         "(SKO is a pack of :packs)": "(SKOは:packs個入りパック)",
         "404 visits": "404アクセス",
@@ -26434,6 +26440,7 @@
         "This device already has a passkey for this account": "Den här enheten har redan en nyckel för det här kontot"
     },
     "uk": {
+        "AI": "ШІ",
         "Auth Store": "Авторизувати магазин",
         "This will overwrite :count products dimensions, are you sure want to continue ?": "Це перезапише розміри товарів (:count). Ви впевнені, що хочете продовжити?",
         "(SKO is a pack of :packs)": "(SKO — це упаковка по :packs)",
@@ -26490,5 +26497,60 @@
         "makes :count unit|makes :count units": "виготовляє :count одиницю|виготовляє :count одиниці|виготовляє :count одиниць",
         "not promised": "незарезервовано",
         "will receive :count unit|will receive :count units": "отримає :count одиницю|отримає :count одиниці|отримає :count одиниць"
+    },
+    "lv": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tiks pārrakstīti izmēri produktiem: :count. Vai tiešām vēlaties turpināt?"
+    },
+    "sl": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "S tem boste prepisali mere izbranih izdelkov (:count). Ali res želite nadaljevati?"
+    },
+    "el": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Αυτή η ενέργεια θα αντικαταστήσει τις διαστάσεις :count προϊόντων, θέλετε σίγουρα να συνεχίσετε;"
+    },
+    "da": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette overskriver målene på produkterne (antal: :count). Er du sikker på, at du vil fortsætte?"
+    },
+    "fi": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Tämä korvaa tuotteiden (:count) mitat. Haluatko varmasti jatkaa?"
+    },
+    "lt": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Bus perrašyti prekių (:count) matmenys. Ar tikrai norite tęsti?"
+    },
+    "nb": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Dette vil overskrive produktmålene. Antall produkter: :count. Er du sikker på at du vil fortsette?"
+    },
+    "et": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "See kirjutab üle :count toote mõõdud. Kas soovite kindlasti jätkata?"
+    },
+    "ar": {
+        "AI": "AI",
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "سيؤدي هذا إلى استبدال أبعاد المنتجات وعددها :count، هل أنت متأكد من المتابعة؟"
+    },
+    "he": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "המידות של המוצרים יוחלפו (מוצרים: :count). להמשיך?"
+    },
+    "ko": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "상품 :count개의 치수를 덮어씁니다. 계속하시겠습니까?"
+    },
+    "th": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "การดำเนินการนี้จะเขียนทับขนาดของสินค้า :count รายการ แน่ใจหรือไม่ว่าต้องการดำเนินการต่อ?"
+    },
+    "ru": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Это перезапишет габариты товаров (всего: :count), вы уверены, что хотите продолжить?"
+    },
+    "ur": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "اس سے منتخب پروڈکٹس (:count) کی پیمائش بدل دی جائے گی، کیا آپ واقعی جاری رکھنا چاہتے ہیں؟"
+    },
+    "vi": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Thao tác này sẽ ghi đè kích thước của :count sản phẩm, bạn có chắc chắn muốn tiếp tục không?"
+    },
+    "bn": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "এতে :countটি পণ্যের মাপ প্রতিস্থাপিত হবে, আপনি কি নিশ্চিত যে চালিয়ে যেতে চান?"
+    },
+    "zh-Hant": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "這將覆寫 :count 款商品的尺寸，確定要繼續嗎？"
+    },
+    "ms": {
+        "This will overwrite :count products dimensions, are you sure want to continue ?": "Ini akan menulis ganti dimensi :count produk, adakah anda pasti mahu meneruskan?"
     }
 }

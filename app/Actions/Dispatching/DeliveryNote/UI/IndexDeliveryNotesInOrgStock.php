@@ -229,6 +229,7 @@ class IndexDeliveryNotesInOrgStock extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, OrgStock $orgStock, ActionRequest $request): LengthAwarePaginator
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle(orgStock: $orgStock);
     }
@@ -236,6 +237,7 @@ class IndexDeliveryNotesInOrgStock extends OrgAction
     public function inStockFamily(Organisation $organisation, Warehouse $warehouse, OrgStockFamily $orgStockFamily, OrgStock $orgStock, ActionRequest $request): LengthAwarePaginator
     {
         $this->initialisationFromWarehouse($warehouse, $request);
+        abort_unless($orgStock->organisation_id === $warehouse->organisation_id, 404);
 
         return $this->handle(orgStock: $orgStock);
     }

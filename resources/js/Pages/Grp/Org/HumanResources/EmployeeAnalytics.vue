@@ -14,6 +14,7 @@ import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faUsers, faUserCheck, faClock, faStopwatch, faUserClock, faSignOut, faUmbrellaBeach, faChartBar, faInfoCircle, faCalendarAlt)
 
@@ -176,7 +177,7 @@ const isNarrowScreen = useMediaQuery("(max-width: 639px)")
 const dateFormat = computed(() => (isNarrowScreen.value ? "dd/mm/yy" : "d M yy"))
 const datePickerInputClass = computed(() => isNarrowScreen.value ? "!w-28 !py-1 !text-xs" : "!w-32 !py-1 !text-xs")
 
-const periodFormatter = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" })
+const periodFormatter = new Intl.DateTimeFormat(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 const periodLabel = computed(() =>
 	ctrans(":from to :to", {
 		from: periodFormatter.format(isoToDate(props.filters.start_date) as Date),

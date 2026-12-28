@@ -58,6 +58,7 @@ class ShowSysAdminAnalyticsDashboard extends OrgAction
                     'subNavigation' => $subNavigation,
                 ],
                 'analytics' => GetUserRequestAnalytics::run($group),
+                'chart_labels' => ['requests' => __('Requests'), 'logins' => __('Logins')],
             ]
         );
     }

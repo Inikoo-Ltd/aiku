@@ -84,20 +84,7 @@ class GetCrossChannelSessions
 
         $sourceFilters = array_merge($filters, ['page' => 1, 'limit' => $take]);
 
-        // Asking for nothing in particular means everything, which is what the housekeeping
-        // views want. Naming pairs asks only those, and a table nobody asked for is not queried
-        // at all rather than queried and thrown away.
-        $pairs    = (array) ($filters['pairs'] ?? []);
-        $wantsAll = $pairs === [];
-
-        $channels = collect($pairs)->map(fn ($pair) => explode(':', (string) $pair, 2)[0]);
-
-        // Rubbish is a mark on an imported mailbox's backlog; WhatsApp has no such history and
-        // no such column, so its bin is email and website only.
-        $wantsWhatsapp = (! ($filters['is_rubbish'] ?? false)) && (! ($filters['carrier'] ?? false)) && (! ($filters['colleague'] ?? false))
-            && empty($filters['label_id']) && empty($filters['offline']) && empty($filters['from_assistant'])
-            && ($wantsAll || $channels->contains('whatsapp'));
-        $wantsSessions = $wantsAll || $channels->contains(fn ($channel) => $channel !== 'whatsapp');
+        [$wantsSessions, $wantsWhatsapp] = $this->wantedSources($filters);
 
         $website = $wantsSessions ? GetChatSessions::make()->handle($sourceFilters) : null;
         $meta    = $wantsWhatsapp ? GetMetaChatSessions::make()->handle($sourceFilters) : null;
@@ -133,6 +120,41 @@ class GetCrossChannelSessions
                 || (bool) $meta?->hasMorePages(),
             'total'    => (int) $website?->total() + (int) $meta?->total(),
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    public function total(array $filters = []): int
+    {
+        [$wantsSessions, $wantsWhatsapp] = $this->wantedSources($filters);
+
+        return ($wantsSessions ? GetChatSessions::make()->total($filters) : 0)
+            + ($wantsWhatsapp ? GetMetaChatSessions::make()->total($filters) : 0);
+    }
+
+    /**
+     * @param  array<string, mixed>  $filters
+     * @return array{0: bool, 1: bool}
+     */
+    private function wantedSources(array $filters): array
+    {
+        // Asking for nothing in particular means everything, which is what the housekeeping
+        // views want. Naming pairs asks only those, and a table nobody asked for is not queried
+        // at all rather than queried and thrown away.
+        $pairs    = (array) ($filters['pairs'] ?? []);
+        $wantsAll = $pairs === [];
+
+        $channels = collect($pairs)->map(fn ($pair) => explode(':', (string) $pair, 2)[0]);
+
+        // Rubbish is a mark on an imported mailbox's backlog; WhatsApp has no such history and
+        // no such column, so its bin is email and website only.
+        $wantsWhatsapp = (! ($filters['is_rubbish'] ?? false)) && (! ($filters['carrier'] ?? false)) && (! ($filters['colleague'] ?? false))
+            && empty($filters['label_id']) && empty($filters['offline']) && empty($filters['from_assistant'])
+            && ($wantsAll || $channels->contains('whatsapp'));
+        $wantsSessions = $wantsAll || $channels->contains(fn ($channel) => $channel !== 'whatsapp');
+
+        return [$wantsSessions, $wantsWhatsapp];
     }
 
     protected function lastActivityAt($session)

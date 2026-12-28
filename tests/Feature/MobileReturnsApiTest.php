@@ -93,7 +93,7 @@ function mobileReturnShow(Warehouse $warehouse, ReturnDeliveryNote $returnDelive
 }
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

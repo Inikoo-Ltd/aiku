@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import type { FieldValue } from '@/types/Website/Website/footer1'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faFacebookF, faInstagram, faTiktok, faPinterest, faYoutube, faLinkedinIn, faWhatsapp } from "@fortawesome/free-brands-svg-icons"
@@ -70,14 +71,14 @@ const handle = (type: 'save' | 'cancel') => {
         :key="column.id || cIdx"
         class="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 hover:shadow-xl transition-all duration-200"
       >
-        <h3 class="text-lg font-semibold text-gray-800 mb-4">Column {{ cIdx + 1 }}</h3>
+        <h3 class="text-lg font-semibold text-gray-800 mb-4">{{ ctrans("Column") }} {{ cIdx + 1 }}</h3>
         <div
           v-for="(menu, mIdx) in column.data"
           :key="menu.id || mIdx"
           class="mb-6 pb-4 border-b border-gray-100 last:border-none"
         >
           <div class="mb-3">
-            <div class="text-xs uppercase text-gray-400 mb-1">Master</div>
+            <div class="text-xs uppercase text-gray-400 mb-1">{{ ctrans("Master") }}</div>
             <div class="font-medium text-gray-700 bg-gray-50 rounded-md p-2" v-html="menu.name"></div>
           </div>
           <SideEditorInputHTML   v-if="menu?.translate && menu.translate[translation]" v-model="menu.translate[translation]" :rows="1" :key="key" />
@@ -87,7 +88,7 @@ const handle = (type: 'save' | 'cancel') => {
               :key="item.id || iIdx"
               class="bg-gray-50 p-3 rounded-lg"
             >
-              <div class="text-xs uppercase text-gray-400 mb-1">Master</div>
+              <div class="text-xs uppercase text-gray-400 mb-1">{{ ctrans("Master") }}</div>
               <div class="font-medium text-gray-700 mb-2" v-html="item.name"></div>
               <SideEditorInputHTML v-if="menu?.translate && menu.translate[translation]"  v-model="item.translate[translation]" :rows="1" :key="key" />
             </li>
@@ -123,7 +124,7 @@ const handle = (type: 'save' | 'cancel') => {
     <div
       class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-lg p-4 flex justify-end gap-3 z-50"
     >
-      <Button @click="handle('cancel')" type="gray" label="Cancel" />
+      <Button @click="handle('cancel')" type="gray" :label="ctrans('Cancel')" />
       <Button @click="handle('save')" type="save" />
     </div>
   </div>

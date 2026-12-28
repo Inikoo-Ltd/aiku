@@ -69,7 +69,7 @@ function closeEdit() {
                                 />
                                 <div v-else @click.stop="editOffer(key)"
                                     class="text-sm font-medium text-indigo-900 cursor-text hover:underline">
-                                    {{ offer.label || 'Untitled offer' }}
+                                    {{ offer.label || ctrans('Untitled offer') }}
                                 </div>
 
                             </div>
@@ -116,7 +116,7 @@ function closeEdit() {
                                 />
                                 <div v-else @click.stop="editAllowance(`${key}-${index}`)"
                                     class="text-sm font-medium text-gray-800 cursor-text hover:underline">
-                                    {{ allowance.label || 'Untitled allowance' }}
+                                    {{ allowance.label || ctrans('Untitled allowance') }}
                                 </div>
 
 

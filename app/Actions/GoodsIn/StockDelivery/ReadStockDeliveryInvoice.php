@@ -214,10 +214,7 @@ class ReadStockDeliveryInvoice extends OrgAction
      */
     private function mentionsDelivery(StockDelivery $stockDelivery, string $haystack): ?bool
     {
-        $mentions = collect([$stockDelivery->reference, ...$stockDelivery->purchaseOrders()->pluck('reference')->all()])
-            ->map(fn (string $reference) => StockDeliveryDocumentChecks::mentions($reference, $haystack));
-
-        return $mentions->containsStrict(true) ? true : ($mentions->containsStrict(false) ? false : null);
+        return StockDeliveryDocumentChecks::mentionsAny([$stockDelivery->reference, ...$stockDelivery->purchaseOrders()->pluck('reference')->all()], $haystack);
     }
 
     /**

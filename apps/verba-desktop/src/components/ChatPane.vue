@@ -7,7 +7,8 @@ import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } f
 import { dayOf, relativeAgo } from "../state/messageText"
 import { memberEventText } from "../state/memberEvents"
 import AikuDeskPeopleView from "./AikuDeskPeopleView.vue"
-import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isQuiet, presenceClass, isStarred, loadOlderMessages, otherParticipant, remind, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
+import { deskKeyOf } from "../state/localStore"
+import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isQuiet, presenceClass, isStarred, loadOlderMessages, otherParticipant, remind, SAVED_DESK_CURSOR, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
@@ -79,7 +80,7 @@ const forwardingSlack = ref<{ channelId: number, ts: string } | null>(null)
 const recording = ref<{ kind: "task" | "ticket" | "add", source: MessageSource, messageId: number } | null>(null)
 const remindingAt = ref<ReminderTarget | null>(null)
 const toast = ref<string | null>(null)
-const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
+const slackPanel = ref<{ mode: "thread" | "pins", ts?: string, focusReply?: { ts: string } } | null>(null)
 const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
 const messageDialog = ref<{ mode: "edit" | "remove", message: Message } | null>(null)
 const isDeskMenuOpen = ref(false)
@@ -231,6 +232,17 @@ const title = computed(() => (activeConversation.value ? conversationTitle(activ
 const slackHeader = computed(() => (verba.active?.kind === "slack" ? verba.slackHeaders[verba.active.id] ?? null : null))
 const pairedDesk = computed(() => directDeskOf(activeConversation.value))
 const slackChannelId = computed(() => (verba.active?.kind === "slack" ? verba.active.id : slackChannelOf(activeConversation.value) ?? null))
+
+watch(() => verba.slackReplyToOpen, (reply) => {
+    if (!reply) {
+        return
+    }
+    verba.slackReplyToOpen = null
+    if (reply.channelId === slackChannelId.value) {
+        slackPanel.value = { mode: "thread", ts: reply.threadTs, focusReply: { ts: reply.ts } }
+    }
+}, { immediate: true })
+
 const sendsToSlack = computed(() => goesToSlack(activeConversation.value) && !verba.replyTo)
 
 const directPersonId = computed<number | null>(() => {
@@ -289,7 +301,7 @@ const subtitle = computed(() => {
         if (conversation.team) {
             return t("V·Team")
         }
-        if (conversation.context_label) {
+        if (conversation.context_type) {
             return t("V·Ops chat")
         }
         if (conversation.type === "dm") {
@@ -332,6 +344,9 @@ const joinNotice = computed(() => {
     if (!conversation || !join) {
         return null
     }
+    if (conversation.type === "dm" && conversation.is_bot_direct === false && join.dm) {
+        return { isClosed: true, text: t("To send direct messages, connect your Slack to Verba. It takes a minute.") }
+    }
     if (WORK_CHATS.includes(conversation.context_type ?? "") && join.ops) {
         if (join.deadline_passed) {
             return { isClosed: true, text: t("Connect your Slack to Verba to use V·Ops. Messages and task buttons open again as soon as you connect. It takes a minute.") }
@@ -358,7 +373,8 @@ type SlackRowMessage = (typeof verba.slackMessages)[number][number]
 const slackTimeOf = (message: SlackRowMessage) => message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString()
 
 const activeLoadKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? `v:${verba.active.ulid}` : `s:${verba.active.id}`) : ""))
-const isFetchingNewerNow = computed(() => verba.active?.kind === "verba" && !!verba.fetchingNewer[verba.active.ulid])
+const activeStoreKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : deskKeyOf(verba.active.id)) : ""))
+const isFetchingNewerNow = computed(() => !!verba.fetchingNewer[activeStoreKey.value])
 const isFetchingNewer = ref(false)
 let fetchingNoticeTimer: ReturnType<typeof setTimeout> | undefined
 watch(isFetchingNewerNow, (isFetching) => {
@@ -429,7 +445,7 @@ const rows = computed<Row[]>(() => {
         const oldestVerba = verbaMessages.find((message) => message.id > 0)
         const horizon = Math.max(
             verba.hasOlder[target.ulid] !== false && oldestVerba ? new Date(oldestVerba.created_at ?? 0).getTime() : -Infinity,
-            desk && verba.slackCursor[desk.id] ? new Date(slackTimeOf(slackMessages[0])).getTime() : -Infinity,
+            desk && verba.slackCursor[desk.id] && verba.slackCursor[desk.id] !== SAVED_DESK_CURSOR ? new Date(slackTimeOf(slackMessages[0])).getTime() : -Infinity,
         )
         const timeOfVerba = (message: Message) => (message.id < 0 ? Infinity : new Date(message.created_at ?? 0).getTime())
         const merged: Row[] = []
@@ -584,9 +600,9 @@ function onRemind(target: ReminderTarget, when: "hour" | "tomorrow" | "choose") 
     }
 }
 
-const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value)
+const canDropFiles = computed(() => !!verba.active && chatView.value === "messages" && !writeBlockedReason.value && !joinNotice.value?.isClosed)
 
-const { isDragging, onDragOver, onDragLeave, onDrop, stopDragging } = useDropZone(canDropFiles, (files) => composer.value?.addFiles(files))
+const { isDragging, onDragOver, onDragLeave, onDrop, stopDragging } = useDropZone(canDropFiles, (files) => composer.value?.dropFiles(files))
 
 function focusComposer(): boolean {
     if (chatView.value !== "messages" || !composer.value || writeBlockedReason.value) {
@@ -660,7 +676,7 @@ defineExpose({ focusComposer })
                 </template>
             </header>
             <nav v-if="slackHeader?.bookmarks?.length" class="bookmarks" :aria-label="t('Bookmarks')">
-                <button v-for="bookmark in slackHeader.bookmarks" :key="bookmark.id" type="button" class="bookmark" :title="bookmark.link" @click="openUrl(bookmark.link)" @contextmenu.prevent="removeBookmark(bookmark.id)">
+                <button v-for="bookmark in slackHeader.bookmarks" :key="bookmark.id" type="button" class="bookmark" :title="bookmark.url ?? undefined" @click="bookmark.url && openUrl(bookmark.url)" @contextmenu.prevent="removeBookmark(bookmark.id)">
                     <Icon :icon="faBookmark" /> {{ bookmark.title }}
                 </button>
             </nav>
@@ -679,7 +695,7 @@ defineExpose({ focusComposer })
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" :name="title" :team="activeConversation.team" /></div>
             </Transition>
 
-            <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
+            <p v-if="chatView === 'messages' && verba.savedOnly[activeStoreKey]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
             <div v-show="chatView === 'messages'" ref="scroller" class="messages" :style="wallpaperStyle" @scroll.passive="onScroll">
                 <p v-if="isLoadingOlder" class="notice">{{ t("Loading older messages…") }}</p>
                 <div v-if="activeFailure && !isActiveLoading && !rows.length && verba.active?.kind === 'verba'" class="empty-chat">
@@ -770,6 +786,7 @@ defineExpose({ focusComposer })
             :channel-id="slackChannelId"
             :mode="slackPanel.mode"
             :thread-ts="slackPanel.ts"
+            :focus-reply="slackPanel.focusReply"
             :write-blocked-reason="writeBlockedReason"
             @dragover="stopDragging"
             @close="slackPanel = null"

@@ -33,6 +33,11 @@ enum VerbaPickerItems {
         }.map(String.init)
     }
 
+    static func pictureToCopy(in message: VerbaMessage) -> String? {
+        let pictures = previewFiles(in: [message]).filter(\.isImage).compactMap(\.url)
+        return pictures.count == 1 ? pictures.first : nil
+    }
+
     static func previewFiles(in messages: [VerbaMessage]) -> [VerbaPreviewFile] {
         messages.flatMap { message in
             let first: VerbaPreviewFile? = switch message.attachment {

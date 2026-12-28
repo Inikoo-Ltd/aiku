@@ -117,25 +117,44 @@ struct ClockingPinCode: View {
     }
 }
 
+@MainActor
+enum ClockingCodes {
+    static let quietZoneModules = 10
+
+    private static var drawnBarcode: (code: String, modules: [Bool])?
+    private static var drawnQrCode: (code: String, image: UIImage)?
+
+    static func barcode(_ code: String) -> [Bool]? {
+        if let drawnBarcode, drawnBarcode.code == code { return drawnBarcode.modules }
+        let quietZone = [Bool](repeating: false, count: quietZoneModules)
+        guard let bars = LinearBarcodeModules.code128(code) else { return nil }
+        let modules = quietZone + bars + quietZone
+        drawnBarcode = (code, modules)
+        return modules
+    }
+
+    static func qrCode(_ code: String) -> UIImage? {
+        if let drawnQrCode, drawnQrCode.code == code { return drawnQrCode.image }
+        let text = BarcodeEncoding.trimmed(code)
+        guard !text.isEmpty, let image = TwoFactorQRCode.image(of: Data(text.utf8), correctionLevel: "H") else { return nil }
+        drawnQrCode = (code, image)
+        return image
+    }
+}
+
 struct ClockingBarcodeImage: View {
     let code: String
+    let modules: [Bool]
 
     var body: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 2) {
-                ForEach(ClockingCodePattern.bars) { bar in
-                    Rectangle()
-                        .fill(bar.isDark ? Color(hex: 0x111827) : Color.white)
-                        .frame(width: CGFloat(bar.width))
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .frame(width: 280, height: 96)
-            .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.border))
-            .accessibilityElement()
-            .accessibilityLabel("Your clocking barcode")
+            LinearBarcodeView(modules: modules, barHeight: 76)
+                .padding(.vertical, 10)
+                .frame(width: 280)
+                .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.border))
+                .accessibilityElement()
+                .accessibilityLabel("Your clocking barcode")
             Text(code)
                 .font(.aiku(13, .semibold))
                 .tracking(2.6)
@@ -145,24 +164,18 @@ struct ClockingBarcodeImage: View {
 }
 
 struct ClockingQrImage: View {
+    let image: UIImage
+
     var body: some View {
-        let size = ClockingCodePattern.qrSize
-        let cells = ClockingCodePattern.qrCells
-        VStack(spacing: 0) {
-            ForEach(0..<size, id: \.self) { row in
-                HStack(spacing: 0) {
-                    ForEach(0..<size, id: \.self) { column in
-                        Rectangle().fill(cells[row * size + column] ? Color(hex: 0x111827) : Color.white)
-                    }
-                }
-            }
-        }
-        .padding(12)
-        .frame(width: 200, height: 200)
-        .background(Color.white, in: RoundedRectangle(cornerRadius: 8))
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.border))
-        .accessibilityElement()
-        .accessibilityLabel("Your clocking QR code")
+        Image(uiImage: image)
+            .interpolation(.none)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 200, height: 200)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(AikuColor.border))
+            .accessibilityElement()
+            .accessibilityLabel("Your clocking QR code")
     }
 }
 

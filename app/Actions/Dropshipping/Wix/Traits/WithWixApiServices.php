@@ -65,6 +65,7 @@ trait WithWixApiServices
                 return [
                     'message'          => $this->translateWixError($message).$this->violationSuffix($json),
                     'field_violations' => $this->fieldViolations($json),
+                    'status'           => $response->status(),
                 ];
             }
 

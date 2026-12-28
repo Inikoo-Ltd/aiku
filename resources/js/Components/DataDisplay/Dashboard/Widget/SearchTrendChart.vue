@@ -13,6 +13,7 @@ import {
 import { Line } from "vue-chartjs"
 // ctrans is a template-only global (app.config.globalProperties), script scope needs the import
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 
@@ -25,7 +26,7 @@ const hasData = computed(() => (props.trend ?? []).some((point) => point.searche
 
 const labels = computed(() => (props.trend ?? []).map((point) => {
     const date = new Date(point.day)
-    return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    return date.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }))
 
 const chartData = computed(() => ({

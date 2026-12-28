@@ -15,6 +15,13 @@ struct AppLinksTests {
         #expect(AikuStaffApp.isDebug(bundleIdentifier: nil) == false)
     }
 
+    @Test func anAppKnowsWhichOneItIsFromItsBundleIdentifier() {
+        #expect(AikuStaffApp.of(bundleIdentifier: "io.aiku.hiru") == .hiru)
+        #expect(AikuStaffApp.of(bundleIdentifier: "io.aiku.verba.dev") == .verba)
+        #expect(AikuStaffApp.of(bundleIdentifier: "io.aiku.pika.tests") == nil)
+        #expect(AikuStaffApp.of(bundleIdentifier: nil) == nil)
+    }
+
     @Test func aConversationLinkOpensVerba() throws {
         let url = try #require(AppLinks.url(for: .conversation(ulid: ulid), isDebug: false))
         #expect(url.absoluteString == "io.aiku.verba://conversation/\(ulid)")

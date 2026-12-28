@@ -56,7 +56,7 @@ const addNotes = () => {
             },
             onError: (error) => {
                 notify({
-                    title: "Failed to add new notes",
+                    title: ctrans("Failed to add new notes"),
                     text: error.message ? error.message : 'failed to create notes',
                     type: "error",
                 })
@@ -72,7 +72,7 @@ const addNotes = () => {
       <Table :resource="data" :name="tab">
         <template #add-on-button>
           <Button 
-            label="Add Note" 
+            :label="ctrans('Add Note')" 
             type="create" 
             size="xs" 
             :icon="faStickyNote" 
@@ -98,7 +98,7 @@ const addNotes = () => {
                 :rows="4" 
                 v-model="notes" 
                 class="border rounded-lg p-2 w-full text-gray-700"
-                placeholder="Enter your note here..." 
+                :placeholder="ctrans('Enter your note here...')" 
               />
               <!-- Save Button -->
               <div class="flex justify-end">

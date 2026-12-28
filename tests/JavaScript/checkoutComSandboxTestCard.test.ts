@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path"
 import test from "node:test"
 import { compileScript, parse } from "@vue/compiler-sfc"
+import { build } from "esbuild"
 import { createSSRApp, h } from "vue"
 import { renderToString } from "vue/server-renderer"
 
@@ -39,4 +40,28 @@ test("never shows test card details in production or when the environment is mis
 	assert.doesNotMatch(await render("production"), /5385/)
 	assert.doesNotMatch(await render(undefined), /5385/)
 	assert.doesNotMatch(await render("production"), /real credit/)
+})
+
+test("the card form reports a failure only when Checkout.com's script cannot load", async () => {
+	const directory = mkdtempSync(join(root, "node_modules", ".cache", "card-form-"))
+	const outfile = join(directory, "flow.mjs")
+	writeFileSync(join(directory, "loader.js"), "export const loadCheckoutWebComponents = (options) => globalThis.loadCardForm(options)")
+	await build({
+		entryPoints: [join(root, "resources/js/Composables/useCheckoutComFlow.ts")],
+		bundle: true,
+		format: "esm",
+		outfile,
+		alias: { "@checkout.com/checkout-web-components": join(directory, "loader.js"), "@": join(root, "resources/js") },
+		logLevel: "silent",
+	})
+	const { useCheckoutCom } = await import(outfile)
+	const formAfter = async (loadCardForm: () => Promise<unknown>) => {
+		Object.assign(globalThis, { loadCardForm })
+		const form = useCheckoutCom({ data: {}, public_key: "pk", environment: "sandbox" })
+		await form.initializeCheckout()
+		return [form.isLoading.value, form.hasFormFailed.value]
+	}
+
+	assert.deepEqual(await formAfter(() => Promise.reject(new Error("blocked"))), [false, true])
+	assert.deepEqual(await formAfter(() => Promise.resolve({ create: () => ({ mount: () => {} }) })), [false, false])
 })

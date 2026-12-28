@@ -200,7 +200,7 @@ class ImportLegacyUkPackaging
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
-        ini_set('memory_limit', '2G');
+        raiseMemoryLimit('2G');
 
         $organisation = Organisation::where('slug', $command->argument('organisation'))->firstOrFail();
         $stats        = $this->handle($organisation, $command->argument('file'), (bool)$command->option('write'));

@@ -25,6 +25,7 @@ import UsageHourHeatmap from "@/Components/DevOps/UsageHourHeatmap.vue"
 import UsageElementName from "@/Components/DevOps/UsageElementName.vue"
 import UsageDetail from "@/Components/DevOps/UsageDetail.vue"
 import { change, ComparedPerson, DetailKind, elementName, emptyCell, heatColour, HeatMetric, heatRamp, heatZero, hours, number, pageName, Usage, usageColumns, UsageDetailData, UsageZone } from "@/Components/DevOps/usage"
+import { dateLocale } from "@/Composables/dateLocale"
 
 export type { Usage, UsageDetailData }
 
@@ -234,10 +235,10 @@ const calendarMap = computed(() => {
     const day = new Date(`${calendar.from}T00:00:00Z`)
     for (let index = 0; day.toISOString().slice(0, 10) <= calendar.to || index % 7 !== 0; index++, day.setUTCDate(day.getUTCDate() + 1)) {
         const date = day.toISOString().slice(0, 10)
-        const label = day.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
+        const label = day.toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })
         const column = Math.floor(index / 7) + 2
         if (day.getUTCDate() === 1) {
-            months.push({ column, label: day.toLocaleDateString(undefined, { month: "short", timeZone: "UTC" }) })
+            months.push({ column, label: day.toLocaleDateString(dateLocale(), { month: "short", timeZone: "UTC" }) })
         }
         const row = byDate.get(date) ?? { users: 0, seconds: 0, clicks: 0 }
         const empty = !calendar.since || date < calendar.since || date > calendar.to
@@ -251,7 +252,7 @@ const calendarMap = computed(() => {
     }
     return { cells, months, weeks: Math.ceil(cells.length / 7) }
 })
-const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map(day => new Date(Date.UTC(2024, 0, day)).toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" })))
+const weekdayNames = computed(() => [1, 2, 3, 4, 5, 6, 7].map(day => new Date(Date.UTC(2024, 0, day)).toLocaleDateString(dateLocale(), { weekday: "short", timeZone: "UTC" })))
 
 const userOptions = computed(() => (report.value?.people ?? []).map(person => ({ label: person.name, value: person.user_id })))
 const departmentRows = computed(() => {

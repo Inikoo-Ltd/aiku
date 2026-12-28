@@ -12,6 +12,7 @@ use App\Helpers\EmailTexts;
 use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\Outbox;
 use App\Models\CRM\WebUser;
@@ -68,7 +69,7 @@ trait WithSendWebUserOutboxEmail
                 dispatchedEmail: $dispatchedEmail,
                 sender: $outbox->emailOngoingRun->sender(),
                 subject: EmailTexts::inLocale($shop, $locale, $outbox->emailOngoingRun?->email?->subject),
-                emailHtmlBody: EmailTexts::inLocale($shop, $locale, $emailHtmlBody),
+                emailHtmlBody: RightToLeft::markEmail($locale, EmailTexts::inLocale($shop, $locale, $emailHtmlBody)),
                 unsubscribeUrl: $unsubscribeUrl,
                 additionalData: $additionalData,
                 senderName: $outbox->emailOngoingRun->senderName()

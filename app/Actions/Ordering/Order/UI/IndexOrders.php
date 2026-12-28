@@ -956,7 +956,7 @@ class IndexOrders extends OrgAction
                 [
                     'type'        => 'button',
                     'style'       => 'create',
-                    'label'       => 'Add order',
+                    'label'       => __('Add order'),
                     'key'         => 'add_order',
                     'fullLoading' => true,
                     'route'       => [

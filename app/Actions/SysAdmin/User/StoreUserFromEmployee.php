@@ -79,6 +79,11 @@ class StoreUserFromEmployee extends OrgAction
     public function asController(Employee $employee, ActionRequest $request): User
     {
         $this->initialisation($employee->organisation, $request);
+        abort_if(
+            !$request->user()->canGiveAccess() && $employee->jobPositions()->withPrivilegedPermissions()->exists(),
+            403,
+            __('Only access administrators can create the login of somebody with a privileged position')
+        );
 
         return $this->handle($employee, $this->validatedData);
     }

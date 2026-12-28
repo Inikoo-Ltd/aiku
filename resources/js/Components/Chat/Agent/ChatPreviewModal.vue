@@ -10,6 +10,7 @@ import ChatTimelineEvent from "@/Components/Chat/ChatTimelineEvent.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type PreviewContact = {
     ulid: string | number
@@ -78,7 +79,7 @@ const groupedTimeline = computed(() => {
     const groups: Record<string, typeof entries> = {}
 
     entries.forEach((entry) => {
-        const label = new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(entry.at))
+        const label = new Intl.DateTimeFormat(dateLocale(), { day: "2-digit", month: "long", year: "numeric" }).format(new Date(entry.at))
         ;(groups[label] ??= []).push(entry)
     })
 

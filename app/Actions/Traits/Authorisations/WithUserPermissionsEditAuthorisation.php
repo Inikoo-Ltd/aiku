@@ -9,8 +9,8 @@
 
 namespace App\Actions\Traits\Authorisations;
 
-use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Models\SysAdmin\User;
+use Illuminate\Validation\ValidationException;
 
 trait WithUserPermissionsEditAuthorisation
 {
@@ -31,13 +31,23 @@ trait WithUserPermissionsEditAuthorisation
     }
 
     /**
-     * What a person's own AI assistant may do in Aiku is decided by group administrators only:
+     * What a person's own AI assistant may do in Aiku is decided by access administrators only:
      * not by HR of one organisation, nor by anyone else who can edit users.
      */
     protected function canChangeAiAssistantAccess(User $editor): bool
     {
-        setPermissionsTeamId($editor->group_id);
+        return $editor->canGiveAccess();
+    }
 
-        return $editor->status && $editor->hasRole(RolesEnum::GROUP_ADMIN->value);
+    /**
+     * Nobody changes their own access, whoever they are: somebody else who may give it has to.
+     */
+    protected function refuseChangingOwnAccess(User $editor, User $user): void
+    {
+        if ($editor->id === $user->id) {
+            throw ValidationException::withMessages([
+                'error_in_models' => __('Nobody changes their own access: ask an access administrator'),
+            ]);
+        }
     }
 }

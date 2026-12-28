@@ -78,7 +78,7 @@ const onSubmitAddItem = async (idProduct: number[], customerSalesChannelId: numb
         onBefore: () => isLoadingSubmit.value = true,
         onError: (error) => {
             notify({
-                title: "Something went wrong.",
+                title: ctrans("Something went wrong."),
                 text: error.products || undefined,
                 type: "error"
             })
@@ -115,8 +115,8 @@ const onSuccessEditCheckmark = () => {
 
 const onFailedEditCheckmark = (error: any) => {
     notify({
-        title: "Something went wrong.",
-        text: error?.products || "An error occurred.",
+        title: ctrans("Something went wrong."),
+        text: error?.products || ctrans("An error occurred."),
         type: "error",
     })
 }

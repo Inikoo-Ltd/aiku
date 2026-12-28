@@ -6,9 +6,10 @@ use App\Enums\UI\HumanResources\TimesheetEmployeeViewEnum;
 use App\Exports\HumanResources\Sheets\ClockingsByEmployeeSheet;
 use App\Exports\HumanResources\Sheets\TimesheetsByEmployeeSheet;
 use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\Export;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class TimesheetsByEmployeeExport implements WithMultipleSheets
+class TimesheetsByEmployeeExport implements Export, WithMultipleSheets
 {
     /**
      * @param  array<int, int>  $employeeIds

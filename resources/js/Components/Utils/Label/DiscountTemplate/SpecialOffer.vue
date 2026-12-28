@@ -36,7 +36,7 @@ const maxDiscountLabel = computed(() => {
 </script>
 
 <template>
-    <section class="special-offer" aria-label="Special Offer Label">
+    <section class="special-offer" :aria-label="ctrans('Special Offer Label')">
         <div class="special-offer__title">
             {{ label }}
         </div>

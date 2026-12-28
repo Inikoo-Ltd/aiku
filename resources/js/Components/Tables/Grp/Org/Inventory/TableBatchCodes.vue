@@ -93,7 +93,7 @@ function showRoute(batchCode: { id: number }) {
                         warehouse: routeParams.warehouse,
                         batchCode: item.id,
                     })"
-                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    class="text-gray-400 hover:text-gray-600"
                 >
                     <FontAwesomeIcon :icon="faPencil" fixed-width aria-hidden="true" />
                 </Link>

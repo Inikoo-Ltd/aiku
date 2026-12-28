@@ -16,6 +16,9 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Comms\Ses\SesRegionEnum;
+use App\Models\Catalogue\PreferredShipping;
+use App\Models\HumanResources\WorkSchedule;
+use App\Models\HumanResources\WorkScheduleDay;
 use App\Models\SysAdmin\Organisation;
 use App\Rules\Phone;
 use App\Rules\ValidAddress;
@@ -29,7 +32,6 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rules\File;
 use Lorisleiva\Actions\ActionRequest;
 use App\Actions\HumanResources\WorkSchedule\UpdateWorkSchedule;
-use App\Actions\Audits\DispatchSimpleAudit;
 
 class UpdateOrganisation extends OrgAction
 {
@@ -50,8 +52,6 @@ class UpdateOrganisation extends OrgAction
 
     public function handle(Organisation $organisation, array $modelData): Organisation
     {
-        $settingAudits = $this->customAudit($organisation, $modelData);
-
         if (Arr::has($modelData, 'ui_name')) {
             data_set($modelData, "settings.ui.name", Arr::pull($modelData, 'ui_name'));
         }
@@ -266,7 +266,9 @@ class UpdateOrganisation extends OrgAction
         if (Arr::has($modelData, 'address')) {
             $addressData = Arr::get($modelData, 'address');
             Arr::forget($modelData, 'address');
+            $previousAddress = $this->addressLeaves('address', $organisation->address);
             UpdateAddress::run($organisation->address, $addressData);
+            $this->recordJsonChanges($organisation, $previousAddress, $this->addressLeaves('address', $organisation->address()->first()));
             $organisation->updateQuietly(
                 [
                     'location' => $organisation->address->getLocation()
@@ -283,18 +285,22 @@ class UpdateOrganisation extends OrgAction
                 'originalName' => $image->getClientOriginalName(),
                 'extension'    => $image->getClientOriginalExtension(),
             ];
+            $previousLogo = $organisation->image;
             $organisation = SaveModelImage::run(
                 model: $organisation,
                 imageData: $imageData,
                 scope: 'logo'
             );
+            $this->recordImageChange($organisation, 'logo', $previousLogo, $organisation->image);
         }
 
         if (Arr::has($modelData, 'working_hours')) {
             $workingHours = Arr::pull($modelData, 'working_hours');
             $workSchedule = $organisation->workSchedules()->first();
             if ($workSchedule) {
+                $previousWorkingHours = $this->workingHoursLeaves($workSchedule);
                 app(UpdateWorkSchedule::class)->action($organisation, $workSchedule, ['working_hours' => $workingHours]);
+                $this->recordJsonChanges($organisation, $previousWorkingHours, $this->workingHoursLeaves($workSchedule));
             }
         }
 
@@ -337,35 +343,20 @@ class UpdateOrganisation extends OrgAction
                 throw ValidationException::withMessages(['preferred_shipping' => __('Only one rule per destination can be marked as important')]);
             }
 
-            $keptIds = [];
-            foreach ($preferredShippingRows as $row) {
-                $rowData = Arr::only($row, ['shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']);
-
-                $preferredShipping = Arr::get($row, 'id') ? $organisation->preferredShippings()->find($row['id']) : null;
-                if ($preferredShipping) {
-                    $preferredShipping->update($rowData);
-                } else {
-                    data_set($rowData, 'group_id', $organisation->group_id);
-                    $preferredShipping = $organisation->preferredShippings()->create($rowData);
-                }
-                $keptIds[] = $preferredShipping->id;
-            }
-
-            foreach ($organisation->preferredShippings()->whereNotIn('id', $keptIds)->get() as $obsoleteRule) {
-                $obsoleteRule->delete();
-            }
+            $previousPreferredShipping = $this->preferredShippingLeaves($organisation);
+            PreferredShipping::withoutAuditing(fn () => $this->savePreferredShipping($organisation, $preferredShippingRows));
+            $this->recordJsonChanges($organisation, $previousPreferredShipping, $this->preferredShippingLeaves($organisation));
         }
 
+        $previousBannedCountries = $organisation->banned_country_regions;
 
         $organisation = $this->update($organisation, $modelData, ['data', 'settings']);
 
-        foreach ($settingAudits as $audit) {
-            DispatchSimpleAudit::run(
-                auditableModel: $organisation,
-                logKey: $audit['key'],
-                oldValue: $audit['old'],
-                newValue: $audit['new'],
-                eventName: 'updated',
+        if (Arr::has($modelData, 'banned_country_regions')) {
+            $this->recordJsonChanges(
+                $organisation,
+                $this->dotJsonLeaves(['banned_countries' => $previousBannedCountries ?? []]),
+                $this->dotJsonLeaves(['banned_countries' => $organisation->banned_country_regions ?? []])
             );
         }
 
@@ -375,6 +366,71 @@ class UpdateOrganisation extends OrgAction
         return $organisation;
     }
 
+
+    /**
+     * @param array<int, array<string, mixed>> $rows
+     */
+    private function savePreferredShipping(Organisation $organisation, array $rows): void
+    {
+        $keptIds = [];
+        foreach ($rows as $row) {
+            $rowData = Arr::only($row, ['shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']);
+
+            $preferredShipping = Arr::get($row, 'id') ? $organisation->preferredShippings()->find($row['id']) : null;
+            if ($preferredShipping) {
+                $preferredShipping->update($rowData);
+            } else {
+                data_set($rowData, 'group_id', $organisation->group_id);
+                $preferredShipping = $organisation->preferredShippings()->create($rowData);
+            }
+            $keptIds[] = $preferredShipping->id;
+        }
+
+        foreach ($organisation->preferredShippings()->whereNotIn('id', $keptIds)->get() as $obsoleteRule) {
+            $obsoleteRule->delete();
+        }
+    }
+
+    /**
+     * The rules are recorded on the organisation, by name, because its changelog does not list the history of each rule.
+     *
+     * @return array<string, mixed>
+     */
+    private function preferredShippingLeaves(Organisation $organisation): array
+    {
+        $rules = $organisation->preferredShippings()->with(['shipper', 'shop', 'country'])->orderBy('id')->get()
+            ->mapWithKeys(fn (PreferredShipping $rule) => ["rule_$rule->id" => [
+                'shipper' => $rule->shipper?->name,
+                'shop'    => $rule->shop?->code,
+                'country' => $rule->country?->name,
+                ...$rule->only(['postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']),
+            ]])
+            ->all();
+
+        return $this->dotJsonLeaves(['preferred_shipping' => $rules]);
+    }
+
+    /**
+     * A day that is switched off and a day that was never set up both mean nobody works, so neither has a value.
+     *
+     * @return array<string, string|int|null>
+     */
+    private function workingHoursLeaves(WorkSchedule $workSchedule): array
+    {
+        return $workSchedule->days()->with('breaks')->where('is_working_day', true)->orderBy('day_of_week')->get()
+            ->mapWithKeys(function (WorkScheduleDay $day) {
+                $parts = [substr($day->start_time, 0, 5).' - '.substr($day->end_time, 0, 5)];
+
+                foreach ($day->breaks->sortBy('start_time') as $break) {
+                    $parts[] = trim("$break->break_name {$break->start_time->format('H:i')} - {$break->end_time->format('H:i')}").($break->is_paid ? ' (paid)' : ' (unpaid)');
+                }
+
+                $key = 'working_hours.'.Carbon::getDays()[$day->day_of_week % 7];
+
+                return [$key => implode(', ', $parts), "$key.unpaid_break_minutes" => $day->unpaid_break_minutes];
+            })
+            ->all();
+    }
 
     public function authorize(ActionRequest $request): bool
     {
@@ -589,40 +645,5 @@ class UpdateOrganisation extends OrgAction
         $this->initialisation($organisation, $modelData);
 
         return $this->handle($organisation, $this->validatedData);
-    }
-
-    public function customAudit(Organisation $organisation, array $modelData)
-    {
-        $settingAudits = [];
-
-        foreach ([
-            'access_id'                         => ['email.provider.failover.access_id', true],
-            'access_key'                        => ['email.provider.failover.access_key', true],
-            'region'                            => ['email.provider.failover.region', true],
-            'customer_notification_access_id'   => ['email.provider.customer_notification.access_id', true],
-            'customer_notification_access_key'  => ['email.provider.customer_notification.access_key', true],
-            'customer_notification_region'      => ['email.provider.customer_notification.region', true],
-        ] as $field => [$path, $shouldAudit]) {
-            if (!Arr::has($modelData, $field)) {
-                continue;
-            }
-
-            $oldValue = Arr::get($organisation->settings, $path);
-            $newValue = Arr::pull($modelData, $field);
-
-            data_set($modelData, "settings.$path", $newValue);
-
-            if (!$shouldAudit || $oldValue === $newValue) {
-                continue;
-            }
-
-            $settingAudits[] = [
-                'key' => str_replace('.', '_', $path),
-                'old' => $oldValue,
-                'new' => $newValue,
-            ];
-        };
-
-        return $settingAudits;
     }
 }

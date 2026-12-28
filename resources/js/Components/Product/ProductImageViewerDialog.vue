@@ -152,7 +152,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     class="w-[calc(100vw-3rem)] max-w-6xl !bg-transparent !shadow-none !border-0 !border-transparent">    
     <div class="relative w-full flex flex-col items-center justify-center" @click.self="visible = false">
       <div class="w-full flex justify-end mb-2" @click.self="visible = false">
-        <button class="text-white text-4xl p-2 hover:text-gray-300 z-50" aria-label="Close viewer"
+        <button class="text-white text-4xl p-2 hover:text-gray-300 z-50" :aria-label="ctrans('Close viewer')"
           @click="visible = false">
           <FontAwesomeIcon :icon="faTimes" fixed-width />
         </button>
@@ -186,11 +186,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
       <!-- Navigation (for image only) -->
       <template v-if="!showVideo && images.length > 1">
-        <button class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl z-40" aria-label="Previous image"
+        <button class="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl z-40" :aria-label="ctrans('Previous image')"
           @click="onPrevNavigation">
           <FontAwesomeIcon :icon="faChevronCircleLeft" fixed-width />
         </button>
-        <button class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl z-40" aria-label="Next image"
+        <button class="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl z-40" :aria-label="ctrans('Next image')"
           @click="onNextNavigation">
           <FontAwesomeIcon :icon="faChevronCircleRight" fixed-width />
         </button>

@@ -73,7 +73,7 @@ export const createSidePanel = (layout: any, screenType: Ref<'mobile' | 'tablet'
 
     watch(reservedWidth, (reserved) => {
         document.documentElement.style.setProperty('--iris-side-width', reserved)
-        document.body.style.paddingRight = reserved === '0px' ? '' : 'var(--iris-side-width)'
+        document.body.style.paddingInlineEnd = reserved === '0px' ? '' : 'var(--iris-side-width)'
     })
 
     watch(() => (page.props as any)?.flash?.gtm?.event, (gtmEvent) => {

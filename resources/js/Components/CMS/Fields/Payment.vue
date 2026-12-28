@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from 'vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import Popover from 'primevue/popover'
@@ -192,7 +193,7 @@ const togglePopover = (event: Event, popoverRef: any) => {
     <Button
       type="dashed"
       icon="fal fa-plus"
-      label="Add Payments Method"
+      :label="ctrans('Add Payments Method')"
       full
       size="s"
       class="mt-2"

@@ -11,7 +11,7 @@ use App\Models\Web\Webpage;
 use function Pest\Laravel\artisan;
 
 beforeEach(function () {
-    loadDB();
+    loadDBWithWebsite();
     $this->organisation = createOrganisation();
     $this->shop         = createShop($this->organisation)[2];
     $this->website      = createWebsite($this->shop);

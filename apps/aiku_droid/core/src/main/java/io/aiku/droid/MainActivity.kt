@@ -100,6 +100,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         container.liveUpdates.onBackground()
+        if (container.app.hasVerba && !isChangingConfigurations) {
+            container.verbaNotes.onBackground()
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

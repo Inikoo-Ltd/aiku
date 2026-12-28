@@ -31,6 +31,7 @@ const props = defineProps<{
         number_orders: number
         currency_code: string
     }
+    stat_labels: { customers: string; invoices: string; revenue: string; orders: string }
     top_products?: {}
     seasonal_products?: {}
     couriers?: {}
@@ -42,25 +43,25 @@ const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 const kpiCards = computed(() => [
     {
-        label: 'Customers',
+        label: props.stat_labels.customers,
         value: locale.number(props.stats.number_customers),
         icon: 'fal fa-users',
         color: '#6366f1',
     },
     {
-        label: 'Invoices',
+        label: props.stat_labels.invoices,
         value: locale.number(props.stats.number_invoices),
         icon: 'fal fa-file-invoice',
         color: '#0ea5e9',
     },
     {
-        label: 'Revenue',
+        label: props.stat_labels.revenue,
         value: locale.currencyFormat(props.stats.currency_code, props.stats.total_net_amount),
         icon: 'fal fa-star',
         color: '#10b981',
     },
     {
-        label: 'Orders',
+        label: props.stat_labels.orders,
         value: locale.number(props.stats.number_orders),
         icon: 'fal fa-shopping-cart',
         color: '#f59e0b',

@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ref, onBeforeMount } from "vue"
@@ -37,7 +38,7 @@ const getStockImages = async () => {
     } catch (error: any) {
         loading.value = false
         notify({
-            title: 'Failed',
+            title: ctrans('Failed'),
             text: 'cannot show stock images',
             type: 'error'
         })

@@ -44,6 +44,8 @@ struct VerbaHomeView: View {
                             router.open(VerbaRoute.calls)
                         }
                     }
+                    homeAction("My notes", systemImage: "note.text") { router.open(VerbaRoute.notes) }
+                        .accessibilityIdentifier("verba.home.notes")
                     if store.callsEnabled {
                         HStack(spacing: 10) {
                             homeAction("Call", systemImage: "phone") { callPicker = .voice }
@@ -353,6 +355,12 @@ struct VerbaHomeView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(VerbaColor.text)
                     Spacer()
+                    if store.peopleWithDraft.contains(person.id) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VerbaColor.muted)
+                            .accessibilityLabel(Text(L10n.text("Draft")))
+                    }
                     Circle()
                         .fill(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.lineStrong)
                         .frame(width: 8, height: 8)
@@ -393,7 +401,8 @@ struct VerbaCallPersonSheet: View {
                     } label: {
                         HStack(spacing: 12) {
                             VerbaAvatar(person, size: 28)
-                            Text(verbatim: person.name).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
+                            Text(verbatim: person.name).font(.system(size: 15)).foregroundStyle(VerbaColor.text).lineLimit(1)
+                            VerbaStatusEmoji(person: person)
                             Spacer()
                             Image(systemName: kind == .video ? "video" : "phone")
                                 .font(.system(size: 15))

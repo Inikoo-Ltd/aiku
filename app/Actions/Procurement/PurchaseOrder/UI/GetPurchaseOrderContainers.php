@@ -14,6 +14,7 @@ use App\Actions\GoodsIn\StockDelivery\RemovePurchaseOrderFromStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrderTransaction\UI\IndexPurchaseOrderTransactions;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Http\Resources\Procurement\PurchaseOrderTransactionResource;
 use App\Models\GoodsIn\StockDelivery;
@@ -74,6 +75,7 @@ class GetPurchaseOrderContainers
                 DB::table('model_has_attachments')
                     ->where('model_has_attachments.model_type', 'StockDelivery')
                     ->whereColumn('model_has_attachments.model_id', 'stock_deliveries.id')
+                    ->whereNotIn(DB::raw("coalesce(model_has_attachments.scope, '')"), $isAgentViewing ? PurchaseOrderAttachmentScopeEnum::hiddenFromAgent() : [])
                     ->selectRaw('count(*)'),
                 'number_attachments'
             )

@@ -253,7 +253,7 @@ onMounted(() => {
             </div>
             
             <div class="text-center col-span-2">
-                <div class="font-bold text-2xl">{{ `Sync to ${platform_data.name}` }}</div>
+                <div class="font-bold text-2xl">{{ ctrans("Sync to :name", { name: platform_data.name }) }}</div>
                 <div class="text-gray-500 text-sm italic tracking-wide">
                     {{ ctrans("All you see is unsynced products. You can remove or sync it all in one click.") }}
                 </div>
@@ -364,7 +364,7 @@ onMounted(() => {
                         <Button
                             v-if="portfoliosList?.length"
                             @click="() => bulkUpload()"
-                            :label="`Sync all to ${platform_data.name} (${portfoliosList?.length})`"
+                            :label="ctrans('Sync all to :platform (:count)', { platform: platform_data.name, count: portfoliosList?.length })"
                             icon="fal fa-upload"
                             xsize="s"
                             v-tooltip="is_platform_connected ? null : ctrans('Platform is not connected yet')"

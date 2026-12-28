@@ -31,18 +31,23 @@ class ShopPlatformStatsHydratePortfolios implements ShouldBeUnique
 
     public function handle(Shop $shop, Platform $platform): void
     {
-        $selects  = ['count(distinct portfolios.item_id) as number_products'];
+        $selects  = ['count(items.item_id) as number_products'];
         $bindings = [];
         foreach (ProductStateEnum::cases() as $state) {
-            $selects[]  = 'count(distinct portfolios.item_id) filter (where products.state = ?) as number_products_state_'.$state->snake();
+            $selects[]  = 'count(items.item_id) filter (where products.state = ?) as number_products_state_'.$state->snake();
             $bindings[] = $state->value;
         }
 
-        $stats = (array) DB::table('portfolios')
-            ->leftJoin('products', 'portfolios.item_id', '=', 'products.id')
-            ->where('portfolios.item_type', class_basename(Product::class))
-            ->where('portfolios.shop_id', $shop->id)
-            ->where('portfolios.platform_id', $platform->id)
+        $items = DB::table('portfolios')
+            ->select('item_id')
+            ->where('item_type', class_basename(Product::class))
+            ->where('shop_id', $shop->id)
+            ->where('platform_id', $platform->id)
+            ->groupBy('item_id');
+
+        $stats = (array) DB::query()
+            ->fromSub($items, 'items')
+            ->leftJoin('products', 'items.item_id', '=', 'products.id')
             ->selectRaw(implode(', ', $selects), $bindings)
             ->first();
 

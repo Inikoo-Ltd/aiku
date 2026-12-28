@@ -7,7 +7,7 @@ import { t } from "../i18n"
 import { deskHitPlace, highlighted, hitWhen, verbaHitPlace, wordsOf } from "../state/searchLabels"
 import { slackNodesText } from "../state/mrkdwn"
 import { ui } from "../state/ui"
-import { allDesks, conversationTitle, coworkerById, deskTitle, directDeskIds, jumpToMessage, jumpToSlackMessage, openTarget, personName, verba } from "../state/verba"
+import { allDesks, conversationTitle, coworkerById, deskTitle, directDeskIds, jumpToMessage, jumpToSlackMessage, jumpToSlackReply, openTarget, personName, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import DateField from "./DateField.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -169,7 +169,11 @@ async function openVerbaHit(hit: VerbaSearchHit) {
 
 async function openDeskHit(hit: SlackSearchHit) {
     verba.section = directDeskIds.value.has(hit.channel.id) ? "verbs" : "desks"
-    await jumpToSlackMessage(hit.channel.id, hit.ts)
+    if (hit.is_reply && hit.thread_ts) {
+        await jumpToSlackReply(hit.channel.id, hit.thread_ts, hit.ts)
+    } else {
+        await jumpToSlackMessage(hit.channel.id, hit.ts)
+    }
 }
 
 onMounted(() => {

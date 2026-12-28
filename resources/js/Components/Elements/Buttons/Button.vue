@@ -301,7 +301,7 @@ const visibleTooltip = computed(() => {
     // Primary but less opacity
     @apply bg-transparent text-xl !important;
 
-    color: var(--theme-color-4) !important;
+    color: var(--theme-color-4-ink, var(--theme-color-4)) !important;
 
     &:hover {
         background-color: color-mix(in srgb, var(--theme-color-4) 20%, transparent) !important;

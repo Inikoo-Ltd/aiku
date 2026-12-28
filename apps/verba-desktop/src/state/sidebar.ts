@@ -1,6 +1,7 @@
 import { t } from "../i18n"
 import { computed } from "vue"
 import type { ChatCategorySection, Conversation, SlackDesk } from "../api/types"
+import { hasDraftIn } from "./drafts"
 import { avatarColourFor, initialsOf } from "./messageText"
 import {
     allDesks,
@@ -22,6 +23,7 @@ import {
     isStarred,
     otherParticipant,
     verba,
+    verbaDmForDesk,
     type ChatTarget,
 } from "./verba"
 
@@ -35,7 +37,9 @@ export interface SidebarRow {
     avatarUrl: string | null
     unread: number
     hasNew?: boolean
+    hasFaintNew?: boolean
     hasMention: boolean
+    hasDraft?: boolean
     isMuted: boolean
     isOnline: boolean | null
     isQuiet?: boolean
@@ -68,6 +72,7 @@ export function conversationRow(conversation: Conversation): SidebarRow {
         unread: conversation.is_muted ? 0 : badgeOf(conversation) + (pairedDesk?.unread_count ?? 0),
         hasNew: conversation.unread_count + (pairedDesk?.unread_count ?? 0) > 0,
         hasMention: conversation.has_mention,
+        hasDraft: hasDraftIn(conversation.ulid) || (!!pairedDesk && hasDraftIn(`slack-${pairedDesk.id}`) && verbaDmForDesk(pairedDesk.id)?.ulid === conversation.ulid),
         isMuted: conversation.is_muted,
         isOnline: other ? isOnline(other.id) : null,
         isQuiet: !!other && isQuiet(other.id),
@@ -75,6 +80,10 @@ export function conversationRow(conversation: Conversation): SidebarRow {
         conversation,
     }
 }
+
+const privateDeskIds = computed(() => new Set((verba.desks?.slack_private_channels ?? []).map((desk) => desk.id)))
+
+const isFollowed = (desk: SlackDesk) => privateDeskIds.value.has(desk.id) || isStarred({ kind: "slack", id: desk.id })
 
 const isListed = (desk: SlackDesk) => (desk.in_list !== false && !desk.is_closed) || desk.unread_count > 0 || (!desk.is_hidden && isStarred({ kind: "slack", id: desk.id })) || isSameTarget(verba.active, { kind: "slack", id: desk.id })
 
@@ -92,7 +101,9 @@ function deskRow(desk: SlackDesk): SidebarRow {
         avatarUrl: coworker?.avatar?.original ?? null,
         unread: badgeOfDesk(desk),
         hasMention: !isDeskMuted(desk) && desk.unread_mentions > 0,
+        hasDraft: hasDraftIn(`slack-${desk.id}`),
         hasNew: desk.unread_count > 0,
+        hasFaintNew: !isDirect && !isFollowed(desk) && desk.unread_count > 0 && desk.unread_mentions === 0,
         isMuted: isDeskMuted(desk),
         isOnline: isDirect && !desk.is_notes ? isOnline(desk.other_user_id) : null,
         isQuiet: isDirect && isQuiet(desk.other_user_id),
@@ -176,7 +187,7 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
             { key: "desks-teams", title: t("V·Teams"), rows: keep(teamRows.sort(byTitle)) },
             { key: "desks-starred", title: t("Starred"), rows: keep(openAndOwn.filter((row) => isStarred(row.target)).sort(byTitle)) },
             ...deskCategories.sections,
-            { key: "desks-general", title: t("General"), rows: keep(uncategorised.filter((row) => !isPrivate(row)).sort(byTitle)) },
+            { key: "desks-general", title: t("Public channels"), rows: keep(uncategorised.filter((row) => !isPrivate(row)).sort(byTitle)) },
             { key: "desks-private", title: t("Private channels"), rows: keep(uncategorised.filter(isPrivate).sort(byTitle)) },
             { key: "desks-listed", title: t("Other private channels"), rows: keep(listedDesks.value.map(listedRow).sort(byTitle)) },
             { key: "desks-archived", title: t("Archived (:count)", { count: archived.length }), rows: keep(archived.sort(byTitle)), startsClosed: true },
@@ -202,7 +213,7 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
 
 export const orderedRows = computed(() => sidebarSections.value.filter((section) => !section.startsClosed).flatMap((section) => section.rows))
 
-export const hasUnreadDesks = computed(() => allDesks.value.some((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && desk.unread_count > 0) || verba.conversations.some((conversation) => isNamedDesk(conversation) && !conversation.is_muted && conversation.unread_count > 0))
+export const unreadDeskCount = computed(() => allDesks.value.filter((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && !isDeskMuted(desk) && desk.unread_count > 0 && isFollowed(desk)).length + verba.conversations.filter((conversation) => isNamedDesk(conversation) && !conversation.is_muted && !conversation.my_left_at && conversation.unread_count > 0).length)
 
 export const unreadBySection = computed(() => {
     const counts: Record<"verbs" | "ops" | "desks", number> = { verbs: 0, ops: 0, desks: 0 }
@@ -216,5 +227,10 @@ export const unreadBySection = computed(() => {
     })
     return counts
 })
+
+export const peopleWithDraft = computed(() => new Set([
+    ...verba.conversations.filter((conversation) => conversation.type === "dm" && !isOpsConversation(conversation) && hasDraftIn(conversation.ulid)).map((conversation) => otherParticipant(conversation)?.id),
+    ...(verba.desks?.slack_direct_channels ?? []).filter((desk) => hasDraftIn(`slack-${desk.id}`)).map((desk) => desk.other_user_id),
+]))
 
 export const alertsFeed = computed(() => verba.conversations.find((conversation) => conversation.is_alerts_feed) ?? null)

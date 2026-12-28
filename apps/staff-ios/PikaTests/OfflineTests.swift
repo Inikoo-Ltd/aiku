@@ -77,6 +77,7 @@ struct OfflineTests {
         #expect(request.value(forHTTPHeaderField: "X-Aiku-Device") == "device-1")
         #expect(request.value(forHTTPHeaderField: "X-Aiku-Platform") == "ios")
         #expect(request.value(forHTTPHeaderField: "X-Aiku-App-Version") == "0.1.0 (3)")
+        #expect(request.value(forHTTPHeaderField: "X-Aiku-App") == "pika")
     }
 
     @Test("Routes map detail pages and writes to the record they belong to")

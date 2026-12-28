@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import ModalWebpage from "@/Components/Utils/ModalWebpage.vue"
@@ -92,14 +93,14 @@ const closeModal = () => {
 				<div class="flex items-center ml-1">
 					<button
 						@click="toggle"
-						title="Expand / Collapse"
+						:title="ctrans('Expand / Collapse')"
 						class="p-2 text-gray-600 hover:text-gray-800 focus:outline-none transition-colors duration-150">
 						<FontAwesomeIcon v-if="!isExpanded" icon="fal fa-chevron-right" size="sm" fixed-width />
 						<FontAwesomeIcon v-else icon="fal fa-chevron-down" size="sm" fixed-width />
 					</button>
 					<button
 						@click="openModal"
-						title="Add New Webpage"
+						:title="ctrans('Add New Webpage')"
 						class="ml-2 text-blue-500 hover:text-blue-600 focus:outline-none transition-colors duration-150">
 						<FontAwesomeIcon icon="fal fa-plus" size="sm" fixed-width />
 					</button>
@@ -114,7 +115,7 @@ const closeModal = () => {
 			<td
 				class="px-4 py-2 whitespace-nowrap text-center text-blue-500 font-semibold"
 				colspan="1">
-				Loading...
+				{{ ctrans("Loading...") }}
 			</td>
 		</tr>
 		<TableRow v-for="child in childrenData" :key="child.id" :node="child" :level="level + 1" />

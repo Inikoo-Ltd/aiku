@@ -268,7 +268,7 @@ function openPreview(files: BriefFile[], file: BriefFile) {
                         </div>
                     </div>
                     <div v-else class="flex items-start gap-2">
-                        <p class="min-w-0 flex-1 whitespace-pre-line text-sm" :class="product.brief ? 'text-gray-800' : 'text-gray-400'">{{ product.brief || ctrans("No product brief yet") }}</p>
+                        <p class="min-w-0 flex-1 whitespace-pre-line break-words text-sm" :class="product.brief ? 'text-gray-800' : 'text-gray-400'">{{ product.brief || ctrans("No product brief yet") }}</p>
                         <button v-if="product.brief_route" type="button" class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]" :aria-label="ctrans('Edit the brief of :sku', { sku: product.code })" @click="editProductBrief(product)">
                             <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
                         </button>

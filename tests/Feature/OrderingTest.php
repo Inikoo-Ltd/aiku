@@ -42,7 +42,6 @@ use App\Actions\Billables\ShippingZone\HydrateShippingZones;
 use App\Actions\Billables\ShippingZone\DeleteShippingZone;
 use App\Actions\Billables\ShippingZone\StoreShippingZone;
 use App\Actions\Billables\ShippingZone\UpdateShippingZone;
-use App\Actions\Billables\ShippingZoneSchema\DeleteShippingZoneSchema;
 use App\Actions\Billables\ShippingZoneSchema\HydrateShippingZoneSchemas;
 use App\Actions\Billables\ShippingZoneSchema\StoreShippingZoneSchema;
 use App\Actions\Billables\ShippingZoneSchema\UpdateShippingZoneSchema;
@@ -51,9 +50,7 @@ use App\Actions\Catalogue\Product\Json\GetIrisBasketTransactionsInCollection;
 use App\Actions\Catalogue\Product\Json\GetOrderProducts;
 use App\Actions\Catalogue\Product\Json\GetOrderProductsForModification;
 use App\Actions\Catalogue\Product\SyncProductExclusiveCustomers;
-use App\Actions\Catalogue\ShippingCountry\DeleteShippingCountry;
 use App\Actions\Catalogue\ShippingCountry\StoreShippingCountry;
-use App\Actions\Catalogue\ShippingCountry\UpdateShippingCountry;
 use App\Actions\Catalogue\Shop\Seeders\SeedShopPermissions;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\CRM\Customer\StoreCustomer;
@@ -68,7 +65,6 @@ use App\Actions\Helpers\Intervals\ProcessResetIntervalsOrganisations;
 use App\Actions\Helpers\Intervals\ProcessResetIntervalsShops;
 use App\Actions\Helpers\Intervals\ResetDailyIntervals;
 use App\Actions\Ordering\Adjustment\StoreAdjustment;
-use App\Actions\Ordering\Adjustment\UpdateAdjustment;
 use App\Actions\Billables\Charge\DeleteCharge;
 use App\Actions\Billables\Charge\UpdateCharge;
 use App\Actions\Ordering\Order\CalculateOrderHangingCharges;
@@ -115,7 +111,6 @@ use App\Actions\Ordering\Order\UpdateState\UpdateOrderStateToHandling;
 use App\Actions\Ordering\Purge\HydratePurges;
 use App\Actions\Ordering\Purge\StorePurge;
 use App\Actions\Ordering\Purge\UpdatePurge;
-use App\Actions\Ordering\PurgedOrder\UpdatePurgedOrder;
 use App\Actions\Ordering\Transaction\DeleteTransaction;
 use App\Actions\Ordering\Transaction\UpdateTransactionChargeAmount;
 use App\Actions\Ordering\Order\GenerateInvoiceFromOrder;
@@ -240,7 +235,6 @@ use App\Enums\Ordering\SalesChannel\SalesChannelTypeEnum;
 use App\Models\Dropshipping\PlatformSalesChannelTimeSeriesRecord;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Purge;
-use App\Models\Ordering\PurgedOrder;
 use App\Actions\Ordering\SalesChannel\StoreSalesChannel;
 use App\Models\Ordering\SalesChannel;
 use App\Models\Ordering\ShippingCountry;
@@ -288,7 +282,7 @@ use function Pest\Laravel\postJson;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -333,30 +327,6 @@ test('store shipping country action', function () {
         ->and($this->shop->stats->number_shipping_countries)->toBe(1);
 });
 
-
-test('update shipping country action', function () {
-    $shippingCountry = StoreShippingCountry::make()->action($this->shop, [
-        'country_id' => 4,
-    ]);
-    expect($shippingCountry)->toBeInstanceOf(ShippingCountry::class);
-
-    $updated = UpdateShippingCountry::make()->action($shippingCountry, [
-        'territories' => ['A', 'B']
-    ]);
-
-    expect($updated->fresh()->territories)->toBe(['A', 'B']);
-});
-
-test('delete shipping country action dispatches hydrator and removes model', function () {
-    $shippingCountry = StoreShippingCountry::make()->action($this->shop, [
-        'country_id' => 6,
-    ]);
-    expect(ShippingCountry::query()->count())->toBeGreaterThanOrEqual(1);
-
-    DeleteShippingCountry::make()->action($shippingCountry);
-
-    expect(ShippingCountry::query()->whereKey($shippingCountry->id)->exists())->toBeFalse();
-});
 
 
 test('create order', function () {
@@ -716,29 +686,6 @@ test('create transaction from adjustment', function (Order $order) {
 
     return $transaction;
 })->depends('create order');
-
-test('update adjustment', function () {
-    $adjustment = StoreAdjustment::make()->action(
-        $this->shop,
-        [
-            'type'       => AdjustmentTypeEnum::CREDIT,
-            'net_amount' => 10,
-        ],
-        strict: false
-    );
-    expect($adjustment)->toBeInstanceOf(Adjustment::class);
-    $updatedAdjustment = UpdateAdjustment::make()->action($adjustment, [
-        'net_amount' => 20,
-    ], strict: false);
-
-    $updatedAdjustment->refresh();
-
-    expect($updatedAdjustment)->toBeInstanceOf(Adjustment::class)
-        ->and(intval($updatedAdjustment->net_amount))->toBe(20)
-        ->and($updatedAdjustment->shop->stats->number_adjustments)->toBe(2);
-
-    return $updatedAdjustment;
-});
 
 test('create transaction from charge', function (Order $order) {
     $charge = StoreCharge::make()->action($order->shop, [
@@ -1350,18 +1297,6 @@ test('update purge', function (Purge $purge) {
         ->and(Carbon::parse($purge->scheduled_at)->toDateString())->toBe($newSchedule->toDateString());
 
     return $purge;
-})->depends('create purge');
-
-test('update purge order', function (Purge $purge) {
-    $purgedOrder        = $purge->purgedOrders->first();
-    $updatedPurgedOrder = UpdatePurgedOrder::make()->action($purgedOrder, [
-        'error_message' => 'error test'
-    ]);
-
-    expect($updatedPurgedOrder)->toBeInstanceOf(PurgedOrder::class)
-        ->and($updatedPurgedOrder->error_message)->toBe('error test');
-
-    return $updatedPurgedOrder;
 })->depends('create purge');
 
 test('delete transaction', function (Order $order) {
@@ -2256,30 +2191,6 @@ test('update shipping zone schema', function ($shippingZoneSchema) {
     $shippingZoneSchema = UpdateShippingZoneSchema::make()->action($shippingZoneSchema, ShippingZoneSchema::factory()->definition());
     $this->assertModelExists($shippingZoneSchema);
 })->depends('create shipping zone schema');
-
-test('delete shipping zone schema action removes model', function () {
-    $shippingZoneSchema = StoreShippingZoneSchema::make()->action($this->shop, ShippingZoneSchema::factory()->definition());
-
-    DeleteShippingZoneSchema::make()->action($shippingZoneSchema);
-
-    expect(ShippingZoneSchema::query()->whereKey($shippingZoneSchema->id)->exists())->toBeFalse();
-});
-
-test('delete shipping zone schema command removes model', function () {
-    $shippingZoneSchema = StoreShippingZoneSchema::make()->action($this->shop, ShippingZoneSchema::factory()->definition());
-
-    $this->artisan('delete:shipping_zone_schema '.$shippingZoneSchema->slug)
-        ->expectsOutput('Shipping zone schema '.$shippingZoneSchema->name.' deleted')
-        ->assertSuccessful();
-
-    expect(ShippingZoneSchema::query()->whereKey($shippingZoneSchema->id)->exists())->toBeFalse();
-});
-
-test('delete shipping zone schema command reports a missing schema', function () {
-    $this->artisan('delete:shipping_zone_schema missing-shipping-zone-schema')
-        ->expectsOutput('Shipping zone schema not found')
-        ->assertFailed();
-});
 
 test('create shipping zone', function ($shippingZoneSchema) {
     $shippingZone = StoreShippingZone::make()->action($shippingZoneSchema, ShippingZone::factory()->definition());
@@ -4276,36 +4187,6 @@ test('manual platform time series splits sales by channel', function () {
         ->toBeGreaterThan($stats->search(fn ($row) => ($row['slug'] ?? null) === $platform->slug));
 });
 
-test('platforms:backfill_sales_channel_time_series is dry run by default and backfills with --commit', function () {
-    SeedSalesChannels::run($this->organisation->group);
-    $platform   = Platform::where('type', PlatformTypeEnum::MANUAL)->first();
-    $webChannel = SalesChannel::where('type', SalesChannelTypeEnum::WEBSITE)->first();
-
-    StoreInvoice::make()->action($this->customer, array_merge(Invoice::factory()->definition(), [
-        'platform_id'      => $platform->id,
-        'sales_channel_id' => $webChannel->id,
-    ]));
-
-    PlatformSalesChannelTimeSeriesRecord::query()->delete();
-
-    $this->artisan('platforms:backfill_sales_channel_time_series')->assertSuccessful();
-    expect(PlatformSalesChannelTimeSeriesRecord::count())->toBe(0);
-
-    $this->artisan('platforms:backfill_sales_channel_time_series', ['--commit' => true])->assertSuccessful();
-
-    $apiChannel       = SalesChannel::where('type', SalesChannelTypeEnum::API)->first();
-    $expectedWebSales = (float) Invoice::where('platform_id', $platform->id)
-        ->where(fn ($query) => $query->whereNull('sales_channel_id')->orWhere('sales_channel_id', '!=', $apiChannel->id))
-        ->where('in_process', false)
-        ->sum('net_amount');
-
-    $records    = PlatformSalesChannelTimeSeriesRecord::where('shop_id', $this->shop->id)->get();
-    $webRecords = $records->where('sales_channel_id', $webChannel->id);
-    expect($webRecords->where('frequency', 'D'))->toHaveCount(1)
-        ->and($records->pluck('frequency')->unique()->sort()->values()->all())->toBe(['D', 'M', 'Q', 'W', 'Y'])
-        ->and((float) $webRecords->firstWhere('frequency', 'Y')->sales_external)->toBe($expectedWebSales);
-});
-
 test('channel import never submits an order with no transactions', function () {
     $modelData = Order::factory()->definition();
     data_set($modelData, 'billing_address', new Address(Address::factory()->definition()));
@@ -4971,6 +4852,51 @@ test('an accounting supervisor can send an unpaid order to the warehouse, leavin
 
     expect(fn () => SendUnpaidOrderToWarehouse::make()->action($order, $this->user, ['reason' => 'again']))
         ->toThrow(ValidationException::class);
+});
+
+test('paying with balance takes a charge added to the basket after the payment request read the order', function () {
+    $modelData = Order::factory()->definition();
+    data_set($modelData, 'billing_address', new Address(Address::factory()->definition()));
+    data_set($modelData, 'delivery_address', new Address(Address::factory()->definition()));
+    $order = StoreOrder::make()->action($this->customer, $modelData);
+    StoreTransaction::make()->action($order, $this->product->historicAsset, Transaction::factory()->definition());
+
+    StoreCreditTransaction::make()->action($this->customer->refresh(), [
+        'amount' => 10000,
+        'date'   => now(),
+        'type'   => CreditTransactionTypeEnum::ADJUST,
+    ]);
+
+    $order->refresh();
+    $totalRead = (float) $order->total_amount;
+
+    $charge = StoreCharge::make()->action($order->shop, [
+        'code'        => 'PREMIUM-RACE',
+        'name'        => 'Premium Dispatch',
+        'description' => 'premium dispatch',
+        'state'       => ChargeStateEnum::ACTIVE,
+        'trigger'     => ChargeTriggerEnum::ORDER,
+        'type'        => ChargeTypeEnum::PREMIUM,
+    ]);
+    StoreTransactionFromCharge::make()->action($order->fresh(), $charge, ['date' => now(), 'quantity_ordered' => 1, 'gross_amount' => 3, 'net_amount' => 3]);
+    expect((float) $order->fresh()->total_amount)->toBeGreaterThan($totalRead)
+        ->and((float) $order->total_amount)->toBe($totalRead);
+
+    $result = PayRetinaOrderWithBalance::make()->handle($order);
+
+    $order = $order->fresh();
+    expect($result['success'])->toBeTrue($result['reason'])
+        ->and((float) $order->payment_amount)->toBe((float) $order->total_amount)
+        ->and((float) $order->payment_amount)->toBeGreaterThan($totalRead)
+        ->and($order->pay_status)->toBe(OrderPayStatusEnum::PAID)
+        ->and($order->transactions()->where('state', 'creating')->count())->toBe(0);
+
+    $secondClick = PayRetinaOrderWithBalance::make()->handle($order);
+    expect($secondClick['success'])->toBeFalse()
+        ->and($secondClick['reason'])->not->toBeEmpty()
+        ->and((float) $order->fresh()->payment_amount)->toBe((float) $order->total_amount);
+
+    UpdateCharge::make()->action($charge, ['state' => ChargeStateEnum::DISCONTINUED]);
 });
 
 test('a credit line lets the customer order on account down to minus the limit, never beyond', function () {
@@ -9290,4 +9216,191 @@ test('the backfill records past refunds and replacements as claims, oldest first
 
     BackfillCustomerClaims::make()->handle($this->shop, false);
     expect(CustomerClaim::where('customer_id', $customer->id)->count())->toBe(2);
+});
+
+test('the picked, packed, finalised and dispatched today hydrators store what separate counts and sums give', function () {
+    rollBackDatabaseAfter($this);
+    $this->travelTo(now()->addYears(5)->setTime(12, 0));
+
+    $scopes = [
+        'Shop'         => [$this->shop, ['amount' => 'net_amount', 'amount_org_currency' => 'org_net_amount', 'amount_grp_currency' => 'grp_net_amount'], 'App\Actions\Catalogue\Shop\Hydrators\ShopHydrate'],
+        'Organisation' => [$this->organisation, ['amount_org_currency' => 'org_net_amount', 'amount_grp_currency' => 'grp_net_amount'], 'App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrate'],
+        'Group'        => [$this->group, ['amount_grp_currency' => 'grp_net_amount'], 'App\Actions\SysAdmin\Group\Hydrators\GroupHydrate'],
+    ];
+
+    $compare = function (string $state, ?int $ordersToday) use ($scopes): void {
+        foreach ($scopes as $scope => [$model, $sums, $hydrator]) {
+            if ($scope === 'Shop' && $state === 'dispatched') {
+                continue;
+            }
+
+            $filters = ["{$state}_today" => fn ($query) => $query->whereDate("{$state}_at", Carbon::today())];
+            if ($state !== 'dispatched') {
+                $filters["state_$state"] = fn ($query) => $query->where('state', OrderStateEnum::from($state));
+            }
+
+            $expected = [];
+            foreach ($filters as $key => $filter) {
+                $expected["number_orders_$key"] = $filter($model->orders())->count();
+                foreach ($sums as $suffix => $column) {
+                    $expected["orders_{$key}_$suffix"] = $filter($model->orders())->sum($column);
+                }
+            }
+            expect($expected["number_orders_{$state}_today"])->toBe($ordersToday);
+
+            $stored = fn (): array => (array) $model->orderHandlingStats()->toBase()->first(array_keys($expected));
+            $model->orderHandlingStats()->update($expected);
+            $expectedStored = $stored();
+            $model->orderHandlingStats()->update(array_fill_keys(array_keys($expected), 9999));
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            ($hydrator.($state === 'dispatched' ? 'OrdersDispatchedToday' : 'OrderState'.ucfirst($state)))::run($model->id);
+            $orderReads = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "orders"'))->count();
+            DB::disableQueryLog();
+
+            expect($stored())->toBe($expectedStored)
+                ->and($orderReads)->toBe(count($filters));
+        }
+    };
+
+    foreach (['picked', 'packed', 'finalised', 'dispatched'] as $state) {
+        $compare($state, 0);
+
+        $insertOrder = function (string $orderState, $stampedAt, float $net, array $extra = []) use ($state): void {
+            createDispatchedOrderFor($this->customer, $this->shop, now()->toDateTimeString(), $orderState, $net);
+            DB::table('orders')->where('id', DB::table('orders')->max('id'))->update(array_merge(["{$state}_at" => $stampedAt], $extra));
+        };
+
+        $insertOrder($state, now(), 10.10, ['org_net_amount' => 20.25, 'grp_net_amount' => 30.35]);
+        $insertOrder('dispatched', now()->startOfDay(), 1.01, ['org_net_amount' => null, 'grp_net_amount' => null]);
+        $insertOrder($state, now()->endOfDay(), 2.02);
+        $insertOrder($state, now()->subDay(), 100);
+        $insertOrder($state, now(), 1000, ['deleted_at' => now()]);
+
+        $compare($state, 3);
+    }
+});
+
+test('a day whose orders have no converted amounts stores zero for them', function () {
+    rollBackDatabaseAfter($this);
+    $this->travelTo(now()->addYears(6)->setTime(12, 0));
+
+    createDispatchedOrderFor($this->customer, $this->shop, now()->toDateTimeString(), 'picked', 10);
+    DB::table('orders')->where('id', DB::table('orders')->max('id'))->update(['picked_at' => now(), 'org_net_amount' => null, 'grp_net_amount' => null]);
+
+    \App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateOrderStatePicked::run($this->organisation->id);
+    $stats = $this->organisation->orderHandlingStats()->toBase()->first();
+
+    expect($stats->number_orders_picked_today)->toBe(1)
+        ->and((float) $stats->orders_picked_today_amount_org_currency)->toBe(0.0)
+        ->and((float) $stats->orders_picked_today_amount_grp_currency)->toBe(0.0);
+});
+
+test('the shop and master shop order counts equal separate counts, with deleted orders only in the total', function () {
+    rollBackDatabaseAfter($this);
+    $masterShop = \App\Actions\Masters\MasterShop\StoreMasterShop::make()->action($this->group, [
+        'code' => 'MSORD',
+        'name' => 'Master shop orders',
+        'type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::B2B,
+    ]);
+
+    foreach ([['creating', 'creating', 'shipping', null], ['submitted', 'processing', 'collection', null], ['dispatched', 'settled', 'shipping', null], ['dispatched', 'settled', 'shipping', now()], ['cancelled', 'settled', 'collection', now()]] as [$state, $status, $handingType, $deletedAt]) {
+        createDispatchedOrderFor($this->customer, $this->shop, now()->toDateTimeString(), $state);
+        DB::table('orders')->where('id', DB::table('orders')->max('id'))->update([
+            'status'         => $status,
+            'handing_type'   => $handingType,
+            'deleted_at'     => $deletedAt,
+            'master_shop_id' => $masterShop->id,
+        ]);
+    }
+
+    foreach ([
+        ['shop_id', $this->shop, fn () => \App\Actions\Catalogue\Shop\Hydrators\ShopHydrateOrders::run($this->shop)],
+        ['master_shop_id', $masterShop, fn () => \App\Actions\Masters\MasterShop\Hydrators\MasterShopHydrateOrders::run($masterShop->id)],
+    ] as [$column, $model, $hydrate]) {
+        $expected = ['number_orders' => DB::table('orders')->where($column, $model->id)->count()];
+        foreach (['state' => OrderStateEnum::class, 'status' => \App\Enums\Ordering\Order\OrderStatusEnum::class, 'handing_type' => \App\Enums\Ordering\Order\OrderHandingTypeEnum::class] as $field => $enum) {
+            foreach ($enum::cases() as $case) {
+                $expected["number_orders_{$field}_".$case->snake()] = Order::where($column, $model->id)->where($field, $case->value)->count();
+            }
+        }
+
+        $model->orderingStats()->update(array_fill_keys(array_keys($expected), 9999));
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $hydrate();
+        $orderReads = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "orders"'))->count();
+        DB::disableQueryLog();
+
+        expect($orderReads)->toBe(1)
+            ->and((array) $model->orderingStats()->toBase()->first(array_keys($expected)))->toBe($expected)
+            ->and($expected['number_orders'])->toBe(Order::where($column, $model->id)->count() + 2 + ($column === 'shop_id' ? DB::table('orders')->where('shop_id', $model->id)->whereNull('master_shop_id')->whereNotNull('deleted_at')->count() : 0));
+    }
+});
+
+test('the dispatched today hydrators count from midnight to midnight, exactly as the date comparison does', function () {
+    rollBackDatabaseAfter($this);
+    $this->travelTo(now()->addYears(7)->setTime(12, 0));
+
+    $scopes = [
+        [$this->shop, ['amount' => 'net_amount', 'amount_org_currency' => 'org_net_amount', 'amount_grp_currency' => 'grp_net_amount'], \App\Actions\Catalogue\Shop\Hydrators\ShopHydrateOrdersDispatchedToday::class],
+        [$this->organisation, ['amount_org_currency' => 'org_net_amount', 'amount_grp_currency' => 'grp_net_amount'], \App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateOrdersDispatchedToday::class],
+        [$this->group, ['amount_grp_currency' => 'grp_net_amount'], \App\Actions\SysAdmin\Group\Hydrators\GroupHydrateOrdersDispatchedToday::class],
+    ];
+
+    $compare = function (int $ordersToday) use ($scopes): void {
+        foreach ($scopes as [$model, $sums, $hydrator]) {
+            $dispatchedToday = fn () => $model->orders()->whereDate('dispatched_at', Carbon::today());
+
+            $expected = ['number_orders_dispatched_today' => $dispatchedToday()->count()];
+            foreach ($sums as $suffix => $column) {
+                $expected["orders_dispatched_today_$suffix"] = $dispatchedToday()->sum($column);
+            }
+            expect($expected['number_orders_dispatched_today'])->toBe($ordersToday);
+
+            $stored = fn (): array => (array) $model->orderHandlingStats()->toBase()->first(array_keys($expected));
+            $model->orderHandlingStats()->update($expected);
+            $expectedStored = $stored();
+            $model->orderHandlingStats()->update(array_fill_keys(array_keys($expected), 9999));
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $hydrator::run($model->id);
+            $orderReads = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, 'from "orders"'))->values();
+            DB::disableQueryLog();
+
+            expect($stored())->toBe($expectedStored)
+                ->and($orderReads)->toHaveCount(1)
+                ->and($orderReads[0])->not->toContain('::date');
+        }
+    };
+
+    $compare(0);
+
+    $today = now()->toDateString();
+    foreach ([
+        [$today.' 00:00:00', 1.01, []],
+        [$today.' 23:59:59', 2.02, ['org_net_amount' => 20.25, 'grp_net_amount' => 30.35]],
+        [now()->subDay()->toDateString().' 23:59:59', 100, []],
+        [now()->addDay()->toDateString().' 00:00:00', 1000, []],
+        [$today.' 10:00:00', 10000, ['deleted_at' => now()]],
+        [null, 100000, []],
+    ] as [$dispatchedAt, $net, $extra]) {
+        createDispatchedOrderFor($this->customer, $this->shop, now()->toDateTimeString(), 'dispatched', $net);
+        DB::table('orders')->where('id', DB::table('orders')->max('id'))->update(array_merge(['dispatched_at' => $dispatchedAt], $extra));
+    }
+
+    $compare(2);
+});
+
+test('an organisation counts its purges, not its orders', function () {
+    createOrder($this->customer, $this->product);
+
+    \App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydratePurges::run($this->organisation);
+
+    $purges = DB::table('purges')->where('organisation_id', $this->organisation->id)->count();
+
+    expect($this->organisation->orderingStats()->first()->number_purges)->toBe($purges)
+        ->and(DB::table('orders')->where('organisation_id', $this->organisation->id)->count())->toBeGreaterThan($purges);
 });

@@ -13,7 +13,7 @@ struct GoodsOutWaitingStateView: View {
         if !waiting.isEmpty {
             GoodsOutSectionTitle(title: "Waiting lines")
             GoodsOutLinesCard(lines: waiting, detail: { line in
-                let progress = L10n.format("%lld of %lld", line.picked, line.required)
+                let progress = line.progressText
                 guard let waitingNote = line.waitingNote, !waitingNote.isEmpty else { return progress }
                 return "\(progress) · “\(waitingNote)”"
             })

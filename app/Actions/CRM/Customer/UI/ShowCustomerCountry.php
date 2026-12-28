@@ -6,6 +6,7 @@ use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCRMAuthorisation;
 use App\Actions\Traits\WithCustomersSubNavigation;
+use App\Enums\UI\CRM\CrmDashboardTabsEnum;
 use App\Enums\UI\CRM\CustomerCountryTabsEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
@@ -97,6 +98,12 @@ class ShowCustomerCountry extends OrgAction
                 'country_code' => $data['country_code'],
                 'country_name' => $data['country_name'],
                 'stats'        => $data['stats'],
+                'stat_labels'  => [
+                    'customers' => __('Customers'),
+                    'invoices'  => __('Invoices'),
+                    'revenue'   => __('Revenue'),
+                    'orders'    => __('Orders'),
+                ],
 
                 CustomerCountryTabsEnum::TOP_PRODUCTS->value => $this->tab == CustomerCountryTabsEnum::TOP_PRODUCTS->value
                     ? fn () => IndexTopSoldProductsInCountry::run($this->shop, $data['country_code'], CustomerCountryTabsEnum::TOP_PRODUCTS->value)
@@ -126,8 +133,12 @@ class ShowCustomerCountry extends OrgAction
                     'modelWithIndex' => [
                         'index' => [
                             'route' => [
-                                'name'       => 'grp.org.shops.show.crm.countries.index',
-                                'parameters' => $routeParameters,
+                                'name'       => 'grp.org.shops.show.crm.dashboard',
+                                'parameters' => [
+                                    'organisation' => $routeParameters['organisation'],
+                                    'shop'         => $routeParameters['shop'],
+                                    'tab'          => CrmDashboardTabsEnum::COUNTRIES->value,
+                                ],
                             ],
                             'label' => __('Countries'),
                         ],

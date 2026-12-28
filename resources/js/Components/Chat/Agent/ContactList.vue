@@ -19,6 +19,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@common/Components/Image.vue"
 import SettingChat from "../SettingChat.vue"
 import Dialog from 'primevue/dialog';
+import { dateLocale } from '@/Composables/dateLocale';
 
 
 const layout: any = inject("layout", {})
@@ -196,9 +197,9 @@ const formatTime = (timestamp: string) => {
     } else if (date >= startOfYesterday) {
         return ctrans("Yesterday")
     } else if (date >= threeDaysAgo) {
-        return date.toLocaleDateString([], { weekday: "short" })
+        return date.toLocaleDateString(dateLocale(), { weekday: "short" })
     } else {
-        return date.toLocaleDateString([], { day: "2-digit", month: "short" })
+        return date.toLocaleDateString(dateLocale(), { day: "2-digit", month: "short" })
     }
 }
 
@@ -422,11 +423,11 @@ onMounted(async () => {
         <!-- Header -->
         <div class="px-3 py-2 border-b flex items-center justify-between">
             <span class="text-sm font-semibold text-gray-700">
-                Contacts
+                {{ ctrans("Contacts") }}
             </span>
 
             <button class="p-1.5 rounded hover:bg-gray-100 text-gray-500" @click="openGlobalChatSettings"
-                title="Chat settings" :aria-label="ctrans('Chat settings')">
+                :title="ctrans('Chat settings')" :aria-label="ctrans('Chat settings')">
                 <FontAwesomeIcon :icon="faCog" class="text-sm" fixed-width />
             </button>
         </div>
@@ -510,7 +511,7 @@ onMounted(async () => {
             <div v-if="!selectedSession" class="overflow-y-auto h-[calc(100vh-172px)]">
                 <div v-if="filteredContacts.length === 0"
                     class="h-full flex flex-col items-center justify-center gap-2 text-center px-4">
-                    <div class="text-2xl font-semibold" :style="{ color: 'var(--theme-color-4)' }">
+                    <div class="text-2xl font-semibold" :style="{ color: 'var(--theme-color-4-ink, var(--theme-color-4))' }">
                         💬
                     </div>
 
@@ -693,17 +694,17 @@ onMounted(async () => {
 }
 
 .tabPrimary {
-    color: var(--theme-color-4);
-    border-bottom-color: var(--theme-color-4);
+    color: var(--theme-color-4-ink, var(--theme-color-4));
+    border-bottom-color: var(--theme-color-4-ink, var(--theme-color-4));
     font-weight: 600;
 }
 
 .tabInactive {
-    color: #6b7280;
+    color: var(--tone-ink-soft, #6b7280);
 }
 
 .tabInactive:hover {
-    color: var(--theme-color-4);
+    color: var(--theme-color-4-ink, var(--theme-color-4));
 }
 
 /* Contact item */
@@ -713,13 +714,13 @@ onMounted(async () => {
     align-items: center;
     gap: 10px;
     padding: 8px 12px;
-    border-bottom: 1px solid #e5e7eb;
+    border-bottom: 1px solid var(--tone-line, #e5e7eb);
     cursor: pointer;
     transition: background 0.15s ease;
 }
 
 .contactItem:hover {
-    background: color-mix(in srgb, var(--theme-color-4) 6%, white);
+    background: color-mix(in srgb, var(--theme-color-4) 6%, var(--tone-canvas, white));
 }
 
 .badge {
@@ -730,12 +731,12 @@ onMounted(async () => {
 }
 
 .badgeCustomer {
-    background: color-mix(in srgb, var(--theme-color-4) 15%, white);
-    color: var(--theme-color-4);
+    background: color-mix(in srgb, var(--theme-color-4) 15%, var(--tone-canvas, white));
+    color: var(--theme-color-4-ink, var(--theme-color-4));
 }
 
 .badgeGuest {
-    background: #eff6ff;
+    background: theme('backgroundColor.blue.50');
     color: #2563eb;
 }
 

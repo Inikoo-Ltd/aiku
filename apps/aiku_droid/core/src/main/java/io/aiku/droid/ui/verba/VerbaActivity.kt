@@ -72,7 +72,7 @@ class VerbaActivityViewModel(private val client: VerbaClient, private val onCoun
         if (filter == mutableState.value.filter && mutableState.value.hasLoaded) {
             return
         }
-        mutableState.update { it.copy(filter = filter, items = emptyList(), hasLoaded = false, nextBefore = null) }
+        mutableState.update { it.copy(filter = filter, items = emptyList(), hasLoaded = false, nextBefore = null, isLoading = false, isLoadingMore = false) }
         load()
     }
 
@@ -86,11 +86,11 @@ class VerbaActivityViewModel(private val client: VerbaClient, private val onCoun
             when (val result = client.activity(filter)) {
                 is GoodsOutResult.Loaded -> {
                     mutableState.update {
-                        it.copy(items = result.value.items, nextBefore = result.value.nextBefore, hasLoaded = true, isLoading = false, problem = null)
+                        if (it.filter != filter) it else it.copy(items = result.value.items, nextBefore = result.value.nextBefore, hasLoaded = true, isLoading = false, problem = null)
                     }
                     onCountsChanged()
                 }
-                else -> mutableState.update { it.copy(isLoading = false, problem = result.problem()) }
+                else -> mutableState.update { if (it.filter != filter) it else it.copy(isLoading = false, problem = result.problem()) }
             }
         }
     }
@@ -105,9 +105,9 @@ class VerbaActivityViewModel(private val client: VerbaClient, private val onCoun
             mutableState.update { it.copy(isLoadingMore = true) }
             when (val result = client.activity(current.filter, before)) {
                 is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(items = mergeActivity(it.items, result.value.items), nextBefore = result.value.nextBefore, isLoadingMore = false)
+                    if (it.filter != current.filter) it else it.copy(items = mergeActivity(it.items, result.value.items), nextBefore = result.value.nextBefore, isLoadingMore = false)
                 }
-                else -> mutableState.update { it.copy(isLoadingMore = false) }
+                else -> mutableState.update { if (it.filter != current.filter) it else it.copy(isLoadingMore = false) }
             }
         }
     }

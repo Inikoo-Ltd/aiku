@@ -4,6 +4,7 @@
   -->
 
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { ref, computed, inject } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faCheck, faTimes, faPencil } from '@fas'
@@ -162,7 +163,7 @@ defineExpose({
             <button 
                 v-if="showEditButton && editable"
                 @click="toggleEditEmailSubscriptions"
-                :style="{ color: layout?.app?.theme?.[0] || '#6366f1' }"
+                :style="{ color: themeInk(layout?.app?.theme?.[0] || '#6366f1') }"
                 class="p-1 rounded transition-colors duration-200 hover:bg-gray-100"
                 v-tooltip="isEditingEmailSubscriptions ? ctrans('Cancel Edit') : ctrans('Edit Email Subscriptions')"
             >
@@ -253,10 +254,10 @@ defineExpose({
 
 /* Hover effects */
 .hover\:bg-gray-50:hover {
-    background-color: #f9fafb;
+    background-color: var(--tone-subtle, #f9fafb);
 }
 
 .hover\:bg-gray-100:hover {
-    background-color: #f3f4f6;
+    background-color: var(--tone-fill, #f3f4f6);
 }
 </style>

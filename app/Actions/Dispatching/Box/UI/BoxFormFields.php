@@ -9,6 +9,7 @@
 namespace App\Actions\Dispatching\Box\UI;
 
 use App\Models\Dispatching\Box;
+use Illuminate\Support\Str;
 
 class BoxFormFields
 {
@@ -50,5 +51,16 @@ class BoxFormFields
                 'value'    => $box?->stock ?? 0,
             ],
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function validationAttributes(): array
+    {
+        return array_map(
+            fn (array $field) => Str::lower(trim(preg_replace('/[(（].*$/u', '', $field['label']))),
+            self::fields()
+        );
     }
 }

@@ -202,9 +202,7 @@ enum GoodsOutMapper {
 
     static func date(_ text: String?) -> Date? {
         guard let text, !text.isEmpty else { return nil }
-        let withFraction = ISO8601DateFormatter()
-        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return ISO8601DateFormatter().date(from: text) ?? withFraction.date(from: text)
+        return ServerInstant.date(text)
     }
 
     static func age(of date: Date, now: Date, timeZone: TimeZone = OrganisationTimeZone.current(orElse: GoodsOutDateFormat.timeZone)) -> GoodsOutNoteAge {
@@ -413,7 +411,8 @@ enum GoodsOutMapper {
                 stock: Int((location.stock ?? 0).rounded(.down)),
                 locationOrgStockID: location.locationOrgStockId,
                 stockLabel: FractionGlyphs.apply(location.stockLabel),
-                exactStock: location.stock
+                exactStock: location.stock,
+                quantityPicked: location.quantityPicked ?? 0
             )
         }
         let pickings = (dto.pickings ?? []).map { picking in
@@ -450,6 +449,11 @@ enum GoodsOutMapper {
         line.stockLocations = locations
         line.pickings = pickings
         line.quantityToPick = dto.quantityToPick
+        line.requiredQuantity = dto.quantityRequired
+        line.pickedQuantity = dto.quantityPicked ?? 0
+        line.requiredLabel = FractionGlyphs.apply(nonEmpty(dto.quantityRequiredLabel))
+        line.pickedLabel = FractionGlyphs.apply(nonEmpty(dto.quantityPickedLabel))
+        line.toPickLabel = FractionGlyphs.apply(nonEmpty(dto.quantityToPickLabel))
         line.quantityWaitingWarehouse = dto.quantityWaitingWarehouse ?? 0
         line.noteToPickers = dto.noteToPickers?.text
         line.orgStockID = dto.orgStock?.id
@@ -573,6 +577,11 @@ extension GoodsOutLine {
     }
 
     var remainingQuantity: Double { quantityToPick ?? Double(remaining) }
+
+    func pickAction(adding amount: Double, from location: GoodsOutStockLocation) -> GoodsOutNoteAction? {
+        guard let apiID, let locationOrgStockID = location.locationOrgStockID else { return nil }
+        return .pick(line: apiID, locationOrgStockID: locationOrgStockID, quantity: location.quantityPicked + amount)
+    }
 
 
     func waitingAction(kind: GoodsOutWaitingKind, note: String?) -> GoodsOutNoteAction? {

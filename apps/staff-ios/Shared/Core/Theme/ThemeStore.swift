@@ -58,7 +58,7 @@ final class ThemeStore {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         let theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init(rawValue:)) ?? .deepSea
-        let mode = defaults.string(forKey: Key.mode).flatMap(AppearanceMode.init(rawValue:)) ?? .light
+        let mode = defaults.string(forKey: Key.mode).flatMap(AppearanceMode.init(rawValue:)) ?? .system
         sharedTheme = theme
         self.mode = mode
         colourPerOrganisation = defaults.bool(forKey: Key.colourPerOrganisation)

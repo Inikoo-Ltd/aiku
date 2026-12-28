@@ -11,13 +11,13 @@ use App\Actions\Procurement\OrgAgent\UI\ShowAgentOrderStage;
 use App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\ResolvePurchaseOrderDeliveryAddress;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Helpers\RightToLeft;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -63,14 +63,14 @@ class PdfAgentOrderedPurchaseOrders extends OrgAction
             ->groupBy('currency')
             ->map(fn (Collection $amounts) => $amounts->sum('amount'));
 
-        return PDF::loadView('procurement.templates.pdf.agent-ordered-purchase-orders', [
+        return RightToLeft::loadPdfView('procurement.templates.pdf.agent-ordered-purchase-orders', [
             'organisation'    => $orgAgent->organisation,
             'agent'           => $orgAgent->agent,
             'deliveryAddress' => ResolvePurchaseOrderDeliveryAddress::run($orgAgent->organisation),
             'date'            => now(),
             'sections'        => $sections,
             'totals'          => $totals,
-        ], [], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
+        ], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
     }
 
     public function filename(OrgAgent $orgAgent): string

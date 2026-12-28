@@ -34,7 +34,7 @@ class AromaDiscontinueRetiredVariants
     {
         Nightwatch::dontSample();
 
-        ini_set('memory_limit', '4G');
+        raiseMemoryLimit('4G');
         DB::disableQueryLog();
 
         $live = (bool)$command->option('live');

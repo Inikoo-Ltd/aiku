@@ -461,7 +461,7 @@ const edit_block = (audit_type: string, is_edit: boolean, keep_is_edit: boolean)
                             audited_quantity: form.quantity,
                         },
                         true
-                    )" :stored_items="item.stored_items" @closeModal="closeModal" title="Add Customer's SKO" />
+                    )" :stored_items="item.stored_items" @closeModal="closeModal" :title="ctrans('Add Customer\'s SKO')" />
                 </template>
             </StoredItemsProperty>
         </template>

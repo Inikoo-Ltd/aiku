@@ -284,6 +284,7 @@ const onClickFilterPlatformStatus = (query: string) => {
 const isOpenModal = ref(false)
 const selectedPortfolio = ref(null)
 const isLoadingSubmit = ref(false)
+const matchError = ref<string | null>(null)
 const querySearchPortfolios = ref('')
 const filteredPortfolios = computed(() => {
     if (!querySearchPortfolios.value) {
@@ -311,15 +312,10 @@ const onSubmitVariant = () => {
             preserveScroll: true,
             preserveState: true,
             onStart: () => {
+                matchError.value = null
                 isLoadingSubmit.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully match the product"),
-                    type: "success"
-                })
-
                 isOpenModal.value = false
                 setTimeout(() => {
                     selectedVariant.value = null
@@ -328,11 +324,7 @@ const onSubmitVariant = () => {
 
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errors.message ?? ctrans("Failed to match the product to platform"),
-                    type: "error"
-                })
+                matchError.value = errors.message ?? ctrans("Failed to match the product to platform")
             },
             onFinish: () => {
                 isLoadingSubmit.value = false
@@ -542,7 +534,7 @@ watch(
     { immediate: true }
 )
 
-const errorBluk = ref([])
+const errorBluk = ref<{ id: number, code: string, reason?: string }[]>([])
 const _table = ref(null)
 
 onMounted(() => {
@@ -569,7 +561,7 @@ onMounted(() => {
                 // === Shopify handling ===
                 if (isShopify) {
                     const pf = eventData.portfolio
-                    errorBluk.value = []
+                    errorBluk.value = errorBluk.value.filter((failed) => failed.id !== pf.id)
                     const isSuccess =
                         pf.has_valid_platform_product_id &&
                         pf.platform_status &&
@@ -579,7 +571,7 @@ onMounted(() => {
                         progress.number_success += 1
                     } else {
                         progress.number_fails += 1
-                        errorBluk.value.push(pf.item_code)
+                        errorBluk.value.push({ id: pf.id, code: pf.item_code, reason: pf.errors_response?.message })
                     }
 
 
@@ -619,15 +611,15 @@ onMounted(() => {
              class="relative m-4 pr-10">
         <!-- Close Button -->
         <button @click="errorBluk = []" class="absolute top-0 right-2 text-red-400 hover:text-red-600 transition"
-                aria-label="Close">
+                :aria-label="ctrans('Close')">
             <FontAwesomeIcon :icon="faTimes" class="w-4 h-4" fixed-width/>
         </button>
 
         <!-- Message Content -->
-        <h3 class="font-semibold mb-2 text-red-700">Upload Error(s):</h3>
+        <h3 class="font-semibold mb-2 text-red-700">{{ ctrans("Upload errors") }}:</h3>
         <ul class="list-disc list-inside text-sm text-red-800">
-            <li v-for="(item, index) in errorBluk" :key="index">
-                {{ `Error when uploading item with code: ${item}` }}
+            <li v-for="item in errorBluk" :key="item.id">
+                {{ ctrans("Error when uploading item with code: :code", { code: item.reason ? `${item.code} - ${item.reason}` : item.code }) }}
             </li>
         </ul>
     </Message>
@@ -911,7 +903,7 @@ onMounted(() => {
                 </FontAwesomeLayers>
             </div>
             <PlatformLogResponse
-                v-else-if="!item.platform_status && (item.message || item.message_hint)"
+                v-else-if="(item.message && item.message !== 'OK') || item.message_hint"
                 :message="item.message"
                 :hint="item.message_hint"
                 status="fail"
@@ -1067,7 +1059,7 @@ onMounted(() => {
     </Table>
 
 
-    <Modal :isOpen="isOpenModal" width="w-full max-w-2xl h-full min-h-fit" @close="() => {isOpenModal = false; selectedVariant = null; resultOfFetchShopifyProduct = []; fetchShopifyProductError = null; currentOffset = 0; hasMore = true}">
+    <Modal :isOpen="isOpenModal" width="w-full max-w-2xl h-full min-h-fit" @close="() => {isOpenModal = false; matchError = null; selectedVariant = null; resultOfFetchShopifyProduct = []; fetchShopifyProductError = null; currentOffset = 0; hasMore = true}">
         <div class="relative isolate">
 
             <div v-if="isLoadingSubmit || isLoadingMore"
@@ -1122,7 +1114,7 @@ onMounted(() => {
                         <div v-else-if="querySearchPortfolios || resultOfFetchShopifyProduct?.length" class="min-h-24 relative mb-4 pb-4  p-2 xborder-b xborder-indigo-300 grid grid-cols-2 gap-3 pr-2">
                             <template v-if="resultOfFetchShopifyProduct?.length">
                                 <div v-for="(item, index) in resultOfFetchShopifyProduct" :key="index"
-                                     @click="() => {selectedVariant = item}"
+                                     @click="() => {selectedVariant = item; matchError = null}"
                                      class="relative h-fit rounded cursor-pointer p-2 flex flex-col md:flex-row gap-x-2 border"
                                      :class="[
                                         selectedVariant?.id === item.id ? 'bg-green-100 border-green-400' : ''
@@ -1192,6 +1184,7 @@ onMounted(() => {
                             v-tooltip="!selectedVariant?.id ? ctrans('Select at least one product on your platform') : ''"
                             :label="ctrans('Link :_productcode to selected item on your platform', {_productcode: selectedPortfolio?.code ?? 'it'})" type="primary" full icon="fas fa-plus"
                             :loading="isLoadingSubmit"/>
+                        <p v-if="matchError" role="alert" class="mt-2 text-xs text-red-600">{{ matchError }}</p>
                     </div>
                 </div>
             </div>

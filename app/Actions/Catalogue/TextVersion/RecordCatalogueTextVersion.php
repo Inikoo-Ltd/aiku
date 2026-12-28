@@ -26,6 +26,9 @@ class RecordCatalogueTextVersion
 
     private static ?string $source = null;
 
+    /** @var array<string, string> */
+    private static array $masterTexts = [];
+
     /**
      * @param array<string, mixed> $changed
      * @param array<string, mixed> $before
@@ -43,21 +46,27 @@ class RecordCatalogueTextVersion
 
             $this->store($model, $field, $model->{$field}, $source, in_array($source, [CatalogueTextVersion::SOURCE_USER, CatalogueTextVersion::SOURCE_RESTORE]) ? $this->staffUserId() : null);
 
-            if (!in_array($source, CatalogueTextVersion::MASTER_SOURCES) && $source !== CatalogueTextVersion::SOURCE_SYSTEM) {
+            if (in_array($source, [CatalogueTextVersion::SOURCE_USER, CatalogueTextVersion::SOURCE_RESTORE])) {
                 $versions->clone()->whereIn('source', CatalogueTextVersion::MASTER_SOURCES)->whereNull('checked_at')->update(['checked_at' => now()]);
             }
         }
     }
 
-    public static function as(string $source, callable $callback): mixed
+    /**
+     * @param array<string, string> $masterTexts the English master text each field was translated from
+     */
+    public static function as(string $source, callable $callback, array $masterTexts = []): mixed
     {
-        $previous       = self::$source;
-        self::$source   = $source;
+        $previous            = self::$source;
+        $previousMasterTexts = self::$masterTexts;
+        self::$source        = $source;
+        self::$masterTexts   = $masterTexts;
 
         try {
             return $callback();
         } finally {
-            self::$source = $previous;
+            self::$source      = $previous;
+            self::$masterTexts = $previousMasterTexts;
         }
     }
 
@@ -85,6 +94,7 @@ class RecordCatalogueTextVersion
             'model_id'   => $model->id,
             'field'      => $field,
             'text'       => $text,
+            'master_text' => $source === CatalogueTextVersion::SOURCE_EARLIER ? null : self::$masterTexts[$field] ?? null,
             'source'     => $source,
             'user_id'    => $userId,
             'checked_at' => in_array($source, CatalogueTextVersion::MASTER_SOURCES) ? null : now(),

@@ -55,9 +55,9 @@ const onChange = () => {
                     {{ ctrans("PNG, JPG, GIF up to 10MB (animated GIF up to 300 KB)") }}
                 </p>
                 <div class="mt-2.5 flex items-center justify-center gap-x-2">
-                    <Button id="gallery" :style="`tertiary`" :icon="'fal fa-photo-video'" label="Gallery" size="xs"
+                    <Button id="gallery" :style="`tertiary`" :icon="'fal fa-photo-video'" :label="ctrans('Gallery')" size="xs"
                         class="relative text-white hover:text-gray-700" @click="emits('onClickButtonGallery')" />
-                    <Button id="quickStart" :style="`secondary`" :icon="''" label="Quick Start" size="xs"
+                    <Button id="quickStart" :style="`secondary`" :icon="''" :label="ctrans('Quick Start')" size="xs"
                         class="relative" @click="emits('onClickQuickStart')" />
                 </div>
             </div>

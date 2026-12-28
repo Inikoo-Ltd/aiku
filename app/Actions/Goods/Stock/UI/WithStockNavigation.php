@@ -36,7 +36,7 @@ trait WithStockNavigation
         $routeName = $request->route()->getName();
         $query     = Stock::query();
 
-        if ($routeName === 'grp.org.warehouses.show.inventory.org_stock_families.show.stocks.show') {
+        if (str_starts_with($routeName, 'grp.goods.stock-families.show.stocks.')) {
             $query->where('stock_family_id', $stock->stockFamily->id);
         }
 
@@ -99,7 +99,8 @@ trait WithStockNavigation
                     ]
                 ]
             ],
-            'grp.goods.org_stock_families.show.stocks.show' => [
+            'grp.goods.stock-families.show.stocks.show',
+            'grp.goods.stock-families.show.stocks.edit' => [
                 'label' => $stock->name,
                 'route' => [
                     'name'       => $routeName,

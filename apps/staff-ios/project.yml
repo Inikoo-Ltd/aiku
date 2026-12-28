@@ -25,8 +25,8 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.1"
+    CURRENT_PROJECT_VERSION: "2"
     CODE_SIGN_STYLE: Automatic
 targetTemplates:
   StaffApp:
@@ -44,7 +44,7 @@ targetTemplates:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: en
-        CFBundleLocalizations: [en, bg, cs, de, es, fr, hi, hr, hu, id, it, ja, lv, ne, nl, pl, pt, ro, sk, sv, tr, uk, zh-Hans]
+        CFBundleLocalizations: [en, bg, bn, cs, da, de, el, es, et, fi, fr, hi, hr, hu, id, it, ja, ko, lt, lv, ms, nb, ne, nl, pl, pt, ro, ru, sk, sl, sv, th, tr, uk, vi, zh-Hans, zh-Hant]
         AikuAPIBaseURL: $(API_BASE_URL)
         AikuMobileAppKey: $(AIKU_MOBILE_APP_KEY)
         AikuSentryDSN: $(AIKU_SENTRY_DSN)
@@ -115,6 +115,7 @@ targets:
       properties:
         NSMicrophoneUsageDescription: Verba uses the microphone for calls and voice notes.
         NSCameraUsageDescription: Verba uses the camera for video calls.
+        NSFaceIDUsageDescription: Verba uses Face ID to unlock your notes.
         UIBackgroundModes: [audio, remote-notification]
         FirebaseAppDelegateProxyEnabled: false
         CFBundleURLTypes:
@@ -152,6 +153,17 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.hiru$(BUNDLE_ID_SUFFIX).tests
+        GENERATE_INFOPLIST_FILE: YES
+  VerbaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - VerbaTests
+    dependencies:
+      - target: Verba
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.aiku.verba$(BUNDLE_ID_SUFFIX).tests
         GENERATE_INFOPLIST_FILE: YES
   PikaUITests:
     type: bundle.ui-testing
@@ -195,6 +207,10 @@ schemes:
     build:
       targets:
         Verba: all
+    test:
+      config: Debug
+      targets:
+        - VerbaTests
     run:
       config: Debug
     archive:

@@ -97,6 +97,6 @@ const add = () => {
                 @click="add" />
         </div>
 
-        <p v-if="error" class="mt-1 text-xs text-[#d03b3b]">{{ error }}</p>
+        <p v-if="error" class="mt-1 text-xs text-[#d03b3b] night:text-red-600">{{ error }}</p>
     </div>
 </template>

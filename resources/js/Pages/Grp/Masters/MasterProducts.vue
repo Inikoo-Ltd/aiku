@@ -255,7 +255,7 @@ watch(() => currentTab.value, () => {
             <div v-if="routes?.dataList">
                 <Button
                     type="secondary"
-                    label="Attach Products"
+                    :label="ctrans('Attach Products')"
                     icon="fal fa-plus"
                     @click="isModalOpen.products.value = true"
                     :tooltip="ctrans('Attach products to this collections')"
@@ -336,7 +336,7 @@ watch(() => currentTab.value, () => {
                 <!-- Grid for Price & RRP -->
                 <div class="grid grid-cols-2 gap-4">
                     <div class="flex flex-col gap-1">
-                        <label class="text-sm" for="price">Price</label>
+                        <label class="text-sm" for="price">{{ ctrans("Price") }}</label>
                         <InputNumber v-model="form.price" mode="currency" :currency="currency" :step="0.25" showButtons
                             button-layout="horizontal" inputClass="w-full text-xs">
                             <template #incrementbuttonicon>
@@ -363,12 +363,12 @@ watch(() => currentTab.value, () => {
                 </div>
 
                 <div class="flex flex-col gap-1">
-                    <label class="text-sm" for="unit">Unit</label>
+                    <label class="text-sm" for="unit">{{ ctrans("Unit") }}</label>
                     <PureInput v-model="form.unit" />
                 </div>
 
                 <div class="flex justify-end gap-2 mt-4">
-                    <Button type="tertiary" label="Cancel" @click="isOpenModalEditProducts = false" />
+                    <Button type="tertiary" :label="ctrans('Cancel')" @click="isOpenModalEditProducts = false" />
                     <Button type="save" @click="onSaveEditBulkProduct" :loading="loadingSave"/>
                 </div>
             </form>

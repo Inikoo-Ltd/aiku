@@ -17,7 +17,7 @@ import {
 } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import { onMounted, Ref, ref, watch } from "vue"
@@ -28,14 +28,14 @@ import { capitalize } from "@/Composables/capitalize";
 import PageHeading from "@/Components/Headings/PageHeading.vue";
 import { PageHeadingTypes } from "@/types/PageHeading";
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faArrowUp, faArrowDown, faHandSparkles, faEnvelope, faUser, faHdd, faCloudDownload, faMinus, faAnalytics, faSatelliteDish, faChartNetwork)
 
 const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
-
-
+    chart_labels: { visitors: string; page_views: string }
 	data: {
 		rumAnalyticsTimeseries: {
 			data: {
@@ -340,7 +340,7 @@ const setChartDataAndOptions = () => {
 				if (bucketTime.toDateString() !== prevBucketTime.toDateString()) {
 					// New day: display as "Tue 11"
 					labels.push(
-						bucketTime.toLocaleDateString("en-US", {
+						bucketTime.toLocaleDateString(dateLocale(), {
 							weekday: "short",
 							day: "numeric",
 						})
@@ -374,7 +374,7 @@ const setChartDataAndOptions = () => {
 			labels: labels,
 			datasets: [
 				{
-					label: "Visitors",
+					label: props.chart_labels.visitors,
 					data: dataPoints,
 					borderColor: "#007bff",
 					backgroundColor: "transparent",
@@ -420,7 +420,7 @@ const setChartDataAndOptions = () => {
 						},
 						// The label callback shows the count.
 						label: (tooltipItem) => {
-							return `Count: ${tooltipItem.parsed.y}`
+							return `${ctrans("Count")}: ${tooltipItem.parsed.y}`
 						},
 					},
 				},
@@ -494,7 +494,7 @@ const pageViewsChartData = computed(() => {
 				const prevBucketTime = new Date(startTime.getTime() + (i - 12) * intervalMs)
 				if (bucketTime.toDateString() !== prevBucketTime.toDateString()) {
 					labels.push(
-						bucketTime.toLocaleDateString("en-US", {
+						bucketTime.toLocaleDateString(dateLocale(), {
 							weekday: "short",
 							day: "numeric",
 						})
@@ -524,7 +524,7 @@ const pageViewsChartData = computed(() => {
 		labels: labels,
 		datasets: [
 			{
-				label: "Page Views",
+				label: props.chart_labels.page_views,
 				data: dataPoints,
 				borderColor: "#3b82f6",
 				backgroundColor: "transparent",

@@ -79,7 +79,7 @@ const lastFetched = computed(() => {
             :compare="compare"
             :comparison-label="comparison_label" />
 
-        <div v-if="lastFetched" class="text-xs" :class="lastFetched.isStale ? 'text-[#a15c00]' : 'text-gray-500'">
+        <div v-if="lastFetched" class="text-xs" :class="lastFetched.isStale ? 'text-[#a15c00] night:text-amber-700' : 'text-gray-500'">
             {{ ctrans("Read from Google") }}: {{ lastFetched.label }}
             <span v-if="lastFetched.isStale">· {{ ctrans("the nightly fetch may have stopped") }}</span>
         </div>

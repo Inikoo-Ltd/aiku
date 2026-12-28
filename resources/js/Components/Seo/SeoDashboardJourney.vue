@@ -76,18 +76,18 @@ const amountDrafts = reactive({ min: filters.min, max: filters.max })
 watch(() => amountDrafts.min, (value) => filters.min = value ?? null)
 watch(() => amountDrafts.max, (value) => filters.max = value ?? null)
 
-const dayOptions = [
+const dayOptions = computed(() => [
     { label: ctrans(":days days", { days: 30 }), value: "30" },
     { label: ctrans(":days days", { days: 90 }), value: "90" },
     { label: ctrans(":days days", { days: 180 }), value: "180" },
-]
+])
 
-const visitOptions = [
+const visitOptions = computed(() => [
     { label: ctrans("Any"), value: "" },
     { label: "1", value: "1" },
     { label: "2–3", value: "2-3" },
     { label: "4+", value: "4+" },
-]
+])
 
 const sourceOptions = computed(() => {
     const options = props.data?.source_options ?? []

@@ -48,6 +48,10 @@ beforeEach(function () {
     }
     $this->orgPartner = $orgPartner;
 
+    /* Built once, before each test opens the transaction it rolls back */
+    $sellerShop = $orgPartner->partner->shops()->first() ?? StoreShop::run($orgPartner->partner, Shop::factory()->definition());
+    createOrgStocks($this->organisation, [createProduct($sellerShop)[1]->orgStocks()->first()->stock]);
+
     actingAs($this->adminGuest->getUser());
 });
 

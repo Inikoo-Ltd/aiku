@@ -288,6 +288,7 @@ class StaffConversationResource extends JsonResource
             'purpose'         => $this->purpose,
             'is_open'         => (bool) $this->is_open,
             'is_alerts_feed'  => (bool) $this->is_alerts_feed,
+            'is_bot_direct'   => $this->resource->isBotDirect(),
             'context_type'    => $this->context_type,
             'context_id'      => $this->context_id,
             'context_label'   => $this->context?->reference ?? $this->name,

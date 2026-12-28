@@ -15,6 +15,7 @@ use App\Actions\Helpers\Translations\TranslateModel;
 use App\Actions\Web\Webpage\PublishWebpage;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\Product\ProductStatusEnum;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Masters\MasterAsset;
 use Illuminate\Support\Arr;
@@ -173,6 +174,7 @@ class StoreProductFromMasterProduct extends OrgAction
      */
     public function updateFoundProduct(Product $product, array $modelData, bool $createWebpage, bool $generateVariant = true): void
     {
+        $modelData = Arr::except($modelData, CatalogueTextVersion::restoredFields($product));
         $product = UpdateProduct::run($product, $modelData);
         ProductHydrateLabelInfoFromTradeUnits::run($product);
         CloneProductImagesFromTradeUnits::run($product);

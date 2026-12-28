@@ -36,6 +36,70 @@ enum OrganisationTimeZone {
     }
 }
 
+enum ServerInstant {
+    private struct Formatters {
+        let plain = ISO8601DateFormatter()
+        let withFraction = ISO8601DateFormatter()
+
+        init() {
+            withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        }
+    }
+
+    private static let formatters = OSAllocatedUnfairLock(uncheckedState: Formatters())
+
+    static func date(_ text: String) -> Date? {
+        formatters.withLockUnchecked { known in
+            text.contains(".")
+                ? known.withFraction.date(from: text) ?? known.plain.date(from: text)
+                : known.plain.date(from: text) ?? known.withFraction.date(from: text)
+        }
+    }
+
+    static func text(_ date: Date) -> String {
+        formatters.withLockUnchecked { $0.plain.string(from: date) }
+    }
+}
+
+enum DateTexts {
+    private static let formatters = OSAllocatedUnfairLock<[String: DateFormatter]>(uncheckedState: [:])
+    private static let patterns = OSAllocatedUnfairLock<[String: String]>(initialState: [:])
+
+    static func text(_ date: Date, pattern: String, locale: Locale, timeZone: TimeZone = .current, calendar: Calendar.Identifier? = nil) -> String {
+        withFormatter(pattern: pattern, locale: locale, timeZone: timeZone, calendar: calendar) { $0.string(from: date) }
+    }
+
+    static func date(_ text: String, pattern: String, locale: Locale, timeZone: TimeZone) -> Date? {
+        withFormatter(pattern: pattern, locale: locale, timeZone: timeZone, calendar: nil) { $0.date(from: text) }
+    }
+
+    static func localised(_ pattern: String, locale: Locale) -> String {
+        let key = "\(locale.identifier)|\(pattern)"
+        return patterns.withLock { known in
+            if let localised = known[key] { return localised }
+            let localised = DateFormatter.dateFormat(fromTemplate: pattern.filter(\.isLetter), options: 0, locale: locale) ?? pattern
+            known[key] = localised
+            return localised
+        }
+    }
+
+    private static func withFormatter<Result>(pattern: String, locale: Locale, timeZone: TimeZone, calendar: Calendar.Identifier?, _ use: (DateFormatter) -> Result) -> Result {
+        let key = "\(locale.identifier)|\(timeZone.identifier)|\(calendar.map { "\($0)" } ?? "")|\(pattern)"
+        return formatters.withLockUnchecked { known in
+            if let formatter = known[key] { return use(formatter) }
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.timeZone = timeZone
+            if let calendar {
+                formatter.calendar = Calendar(identifier: calendar)
+            }
+            formatter.dateFormat = pattern
+            known[key] = formatter
+            return use(formatter)
+        }
+    }
+}
+
 enum ListDates {
     static func apiDay(_ date: Date, in timeZone: TimeZone = OrganisationTimeZone.current) -> String {
         let parts = Calendar.gregorian(in: timeZone).dateComponents([.year, .month, .day], from: date)
@@ -50,11 +114,7 @@ enum ListDates {
 
     static func instant(_ text: String) -> Date? {
         guard text.count > 10 else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: text) { return date }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: text)
+        return ServerInstant.date(text)
     }
 
     static func recordDate(_ value: String?, in timeZone: TimeZone = OrganisationTimeZone.current) -> String? {
@@ -64,11 +124,7 @@ enum ListDates {
     }
 
     static func text(_ date: Date, in timeZone: TimeZone = OrganisationTimeZone.current) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = L10n.formatLocale
-        formatter.timeZone = timeZone
-        formatter.dateFormat = L10n.datePattern("d MMM yyyy")
-        return formatter.string(from: date)
+        DateTexts.text(date, pattern: L10n.datePattern("d MMM yyyy"), locale: L10n.formatLocale, timeZone: timeZone)
     }
 
     static func rangeText(_ range: ListDateRange) -> String? {

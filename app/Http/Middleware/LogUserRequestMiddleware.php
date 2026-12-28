@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 class LogUserRequestMiddleware
 {
     /**
-     * Requests an open tab makes on its own timer. They prove a tab is open, not that a person is
+     * Requests an open tab makes on its own timer or live event. They prove a tab is open, not that a person is
      * there, so they must not refresh staff-last-active.
      */
     public const BACKGROUND_ROUTES = [
@@ -29,6 +29,8 @@ class LogUserRequestMiddleware
         'grp.chat.presence.track',
         'grp.chat.inbox_timings.store',
         'grp.profile.push-subscriptions.check',
+        'grp.org.agent.incoming_purchase_orders.count',
+        'grp.org.productions.show.queue_counts',
     ];
 
     /**

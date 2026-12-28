@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { Head, Link } from "@inertiajs/vue3"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import TicketsCreatedInterval from "@/Components/Tickets/TicketsCreatedInterval.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBoxFragile, faTachometerAlt, faHourglassHalf, faArchive } from "@fal"
@@ -13,6 +13,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { PageHeadingTypes } from "@/types/PageHeading"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faBoxFragile, faTachometerAlt, faHourglassHalf, faArchive)
 
@@ -75,7 +76,7 @@ const n = (value: number) => locale.number(value)
 const items = (quantity: number) => locale.number(Math.round(quantity))
 const percent = (part: number, whole: number) => whole ? Math.round(part * 100 / whole) + "%" : "—"
 
-const bucketLabel = (date: string) => new Date(date + "T00:00:00").toLocaleDateString(undefined, props.dashboard.bucket === "month" ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" })
+const bucketLabel = (date: string) => new Date(date + "T00:00:00").toLocaleDateString(dateLocale(), props.dashboard.bucket === "month" ? { month: "short", year: "numeric" } : { day: "numeric", month: "short" })
 
 const deliverySections = computed(() => [
     { key: "carrier", title: ctrans("Claims by carrier"), column: ctrans("Carrier"), rows: props.dashboard.by_carrier },
@@ -210,7 +211,7 @@ const status = computed(() => {
 
     <div class="space-y-6 p-6">
         <div class="space-y-2">
-            <TicketsCreatedInterval :options="intervals" :selected="dashboard.interval" storage-key="claims-dashboard-interval" label="Made" compact />
+            <TicketsCreatedInterval :options="intervals" :selected="dashboard.interval" storage-key="claims-dashboard-interval" :label="ctrans('Created')" compact />
             <p class="text-xs text-gray-500">{{ status.join(" · ") }}</p>
         </div>
 

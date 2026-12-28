@@ -190,17 +190,22 @@ class WixCatalogV3 implements WixCatalog
 
     public function setInventory(string $productId, int $quantity): array
     {
-        $inventoryItem = Arr::get($this->wixUser->makeApiRequest('POST', '/stores/v3/inventory-items/search', [
+        $search = $this->wixUser->makeApiRequest('POST', '/stores/v3/inventory-items/search', [
             'search' => [
                 'filter'       => ['productId' => ['$eq' => $productId]],
                 'cursorPaging' => ['limit' => 1],
             ],
-        ]), 'inventoryItems.0');
+        ]);
 
+        if ($searchError = Arr::get($search, 'message')) {
+            return ['message' => 'Wix inventory search failed: '.$searchError];
+        }
+
+        $inventoryItem   = Arr::get($search, 'inventoryItems.0');
         $inventoryItemId = Arr::get($inventoryItem, 'id');
 
         if (!$inventoryItemId) {
-            return ['message' => 'Wix inventory item not found for product '.$productId];
+            return ['message' => 'Wix inventory item not found for product '.$productId, 'inventory_item_missing' => true];
         }
 
         return $this->wixUser->makeApiRequest('PATCH', "/stores/v3/inventory-items/$inventoryItemId", [
@@ -211,6 +216,11 @@ class WixCatalogV3 implements WixCatalog
             ],
             'reason'        => 'MANUAL',
         ]);
+    }
+
+    public function productIsGone(string $productId): bool
+    {
+        return Arr::get($this->wixUser->makeApiRequest('GET', "/stores/v3/products/$productId"), 'status') === 404;
     }
 
     public function addProductMedia(string $productId, array $imageUrls): array

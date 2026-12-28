@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeadingPublic.vue'
 import Tabs from "@/Components/Navigation/Tabs.vue"
@@ -56,8 +57,8 @@ const fetchProductHasPortfolio = async () => {
     } catch (error) {
         console.error(error);
         notify({
-            title: "Error",
-            text: "Failed to load product portfolio.",
+            title: ctrans("Error"),
+            text: ctrans("Failed to load product portfolio."),
             type: "error"
         });
     } finally {

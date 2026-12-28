@@ -375,7 +375,7 @@ const stateHelp: Record<string, string> = {
                         }) }}
                     </p>
                 </template>
-                <div v-else class="mt-5 flex min-h-24 items-center justify-center rounded-lg text-sm text-gray-500"
+                <div v-else class="mt-5 flex min-h-24 items-center justify-center rounded-lg text-sm text-gray-500 night:![background:repeating-linear-gradient(135deg,var(--tone-subtle)_0_12px,var(--tone-canvas)_12px_24px)]"
                      style="background: repeating-linear-gradient(135deg, #f5f5f4 0 12px, #ffffff 12px 24px)">
                     {{ ctrans("Not calculated yet for this shop: it is worked out on the 1st of every month.") }}
                 </div>
@@ -434,14 +434,14 @@ const stateHelp: Record<string, string> = {
                          v-tooltip="ctrans(':channel · :revenue revenue ÷ :buyers buyers = :perBuyer per buyer', { channel: row.name, revenue: money(row.figures.revenue), buyers: locale.number(row.figures.buyers), perBuyer: row.figures.revenue_per_buyer !== null ? money(row.figures.revenue_per_buyer) : '—' })"
                          class="grid grid-cols-[8rem_minmax(0,1fr)_6rem] md:grid-cols-[11rem_minmax(0,1fr)_7rem] items-center gap-3">
                         <span class="truncate text-sm" :class="row.type === 'no_first_touch' ? 'italic text-gray-500' : 'text-gray-700'">{{ row.name }}</span>
-                        <div class="relative h-4 rounded-r-[4px]" :style="{ background: BAR_TRACK_COLOR }">
+                        <div class="relative h-4 rounded-r-[4px] night:!bg-gray-100" :style="{ background: BAR_TRACK_COLOR }">
                             <div class="absolute inset-y-0 left-0 rounded-r-[4px]" :style="{ width: `${(row.figures.revenue_per_buyer ?? 0) / maxRevenuePerBuyer * 100}%`, background: channelColor(row.type) }" />
                         </div>
                         <span class="text-right text-sm font-medium text-gray-800 tabular-nums">{{ row.figures.revenue_per_buyer !== null ? money(row.figures.revenue_per_buyer) : "—" }}</span>
                     </div>
                     <p v-if="windowGrowing" class="pt-1 text-xs text-gray-400">{{ stateHelp.growing }}</p>
                 </div>
-                <div v-else class="mt-5 flex min-h-36 items-center justify-center rounded-lg text-sm font-medium text-gray-500"
+                <div v-else class="mt-5 flex min-h-36 items-center justify-center rounded-lg text-sm font-medium text-gray-500 night:![background:repeating-linear-gradient(135deg,var(--tone-subtle)_0_12px,var(--tone-canvas)_12px_24px)]"
                      style="background: repeating-linear-gradient(135deg, #f5f5f4 0 12px, #ffffff 12px 24px)">
                     {{ ctrans("Not reached yet") }}
                 </div>

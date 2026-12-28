@@ -287,7 +287,7 @@ const tableClass = "text-xs"
                 <div v-else-if="activeTab === 'serp'">
                     <div v-if="details.serp" class="max-w-xl space-y-1 rounded-md border border-gray-200 p-4">
                         <p class="truncate text-xs text-gray-600">{{ serpBreadcrumb }}</p>
-                        <p class="text-lg leading-snug text-[#1a0dab]">{{ serpTitle || ctrans("(no title)") }}</p>
+                        <p class="text-lg leading-snug text-[#1a0dab] night:text-blue-700">{{ serpTitle || ctrans("(no title)") }}</p>
                         <p class="text-sm text-gray-600">{{ serpDescription || ctrans("(no meta description, Google picks text from the page)") }}</p>
                     </div>
                     <p v-else class="text-gray-500">{{ ctrans("Only crawled pages have a search result preview.") }}</p>

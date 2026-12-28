@@ -292,8 +292,10 @@ fun VerbaChatRow(
     isMuted: Boolean = false,
     onLongPress: (() -> Unit)? = null,
     isUnread: Boolean = unread > 0,
+    hasFaintNew: Boolean = false,
 ) {
     val colors = LocalAikuColors.current
+    val unreadLabel = stringResource(R.string.verba_ops_filter_unread)
     val starLabel = stringResource(if (isStarred) R.string.verba_unstar else R.string.verba_star)
     val action = onToggleStar?.let { VerbaSwipeAction(if (isStarred) R.drawable.ic_verba_star else R.drawable.ic_verba_star_filled, starLabel, it) }
 
@@ -323,6 +325,9 @@ fun VerbaChatRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    if (hasFaintNew) {
+                        Box(modifier = Modifier.size(7.dp).clip(CircleShape).background(colors.textSecondary).semantics { contentDescription = unreadLabel })
+                    }
                     tag?.let { VerbaTag(text = it) }
                 }
                 Text(text = preview, fontSize = 13.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -138,7 +138,7 @@ const activateBlock = () => {
     <EmptyState v-else :data="{ title: 'Empty Families' }">
       <template v-if="visibleDrawer !== undefined" #button-empty-state>
         <Button
-          label="Select sub-department to preview family list"
+          :label="ctrans('Select sub-department to preview family list')"
           type="secondary"
         />
       </template>

@@ -54,7 +54,7 @@ use function Pest\Laravel\patch;
 require_once __DIR__.'/../Support/ProductionHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -233,8 +233,8 @@ test('mixes to prepare are derived from open job orders and become job orders', 
 
 test('assigning a line to an artisan refreshes the manufacture floor tablets', function () {
     $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(1000, 9999);
-    $modelData['alias']           = 'Alias '.rand(1000, 9999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -314,8 +314,8 @@ test('to produce board lists each artisan and their share of a split job order',
 
     [$artisanA, $artisanB] = collect(range(1, 2))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -374,8 +374,8 @@ test('to produce board shows the artisan and name of the step a job order is on'
 
     [$maker, $packer] = collect(range(1, 2))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1700,8 +1700,8 @@ test('a job carried to another day is one row on the board, with the amount the 
 test('a job order planned by hand is one job with its lines on the board, even for a product already there', function () {
     $newEmployee = function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -2318,8 +2318,9 @@ test('decants whose bought oil can not cover the order raise no oil line but tel
     $short = rtrim(rtrim(number_format($perBottle, 3, '.', ''), '0'), '.');
     $bulk->update(['quantity_in_locations' => 3 * $perBottle, 'quantity_available' => 3 * $perBottle]);
     \Illuminate\Support\Facades\Notification::fake();
-    $order = $submit();
-    expect(\App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $bulk->id)->whereNull('transaction_id')->where('created_at', '>=', $order->created_at)->count())->toBe(0);
+    $lastItemId = (int) \App\Models\Procurement\PartnerShoppingListItem::max('id');
+    $order      = $submit();
+    expect(\App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $bulk->id)->whereNull('transaction_id')->where('id', '>', $lastItemId)->count())->toBe(0);
     \Illuminate\Support\Facades\Notification::assertSentTo($supervisor, \App\Notifications\ProductionShortfallNotification::class, fn (\App\Notifications\ProductionShortfallNotification $notification) => $notification->order->is($order)
         && $notification->lines === []
         && $notification->toBuy === [$bulk->code.' '.$bulk->name.': '.$short]
@@ -2608,8 +2609,8 @@ test('a simple board has no preparing or assigned lane and gives a dragged card 
     expect($line->refresh()->job_order_id)->toBeNull();
 
     $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(1000, 9999);
-    $modelData['alias']           = 'Alias '.rand(1000, 9999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -2712,8 +2713,8 @@ test('a simple board finishes a producing card dropped on Done and receives it i
     actingAs($user);
 
     $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(1000, 9999);
-    $modelData['alias']           = 'Alias '.rand(1000, 9999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;

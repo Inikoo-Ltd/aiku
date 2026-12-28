@@ -76,7 +76,7 @@ const handleUpload = async () => {
         }
         addedFiles.value = []
     } catch (error) {
-        notify({ title: "Failed", text: "Error while uploading data", type: "error" })
+        notify({ title: ctrans("Failed"), text: ctrans("Error while uploading data"), type: "error" })
     }
 }
 
@@ -147,7 +147,7 @@ const deleteImage = () => {
     <ImageUploadRecommendationHint :recommendation="recommendation" />
 
     <div class="flex justify-between gap-2 mt-2">
-        <Button id="gallery" :style="`tertiary`" :icon="'fal fa-photo-video'" label="Open gallery" size="xs"
+        <Button id="gallery" :style="`tertiary`" :icon="'fal fa-photo-video'" :label="ctrans('Open gallery')" size="xs"
             @click="(event) => { event.stopPropagation(); isOpenGalleryImages = true }" />
 
         <Button

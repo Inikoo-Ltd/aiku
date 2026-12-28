@@ -29,7 +29,7 @@ import StaffChatContextButtons from '@/Components/Messaging/StaffChatContextButt
 import Modal from '@/Components/Utils/Modal.vue'
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'
 import { notify } from '@kyvg/vue3-notification'
-import { cloneDeep, set } from 'lodash'
+import { cloneDeep, set } from 'lodash-es'
 
 const props = defineProps<{
     title: string,

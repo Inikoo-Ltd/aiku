@@ -169,16 +169,16 @@ const track = (keyword: string) => {
     })
 }
 
-const intentLabels: Record<string, string> = {
+const intentLabels = computed<Record<string, string>>(() => ({
     informational: ctrans("Informational"),
     navigational: ctrans("Navigational"),
     commercial: ctrans("Commercial"),
     transactional: ctrans("Transactional"),
-}
+}))
 
 const intentOptions = computed(() => [
     { value: "all", label: ctrans("All") },
-    ...Object.entries(intentLabels).map(([value, label]) => ({
+    ...Object.entries(intentLabels.value).map(([value, label]) => ({
         value,
         label: `${label} (${wordMatchedIdeas.value.filter((idea) => idea.intent === value).length})`,
     })),
@@ -191,11 +191,11 @@ const ideas = computed(() => wordMatchedIdeas.value
     .filter((idea) => intentFilter.value === "all" || idea.intent === intentFilter.value)
     .map((idea) => ({ ...idea, words: wordCount(idea.keyword) })))
 
-const competitionLabels: Record<string, string> = {
+const competitionLabels = computed<Record<string, string>>(() => ({
     LOW: ctrans("Low"),
     MEDIUM: ctrans("Medium"),
     HIGH: ctrans("High"),
-}
+}))
 
 const tablePt = {
     pcPaginator: { root: { class: "border-t border-gray-100" } },

@@ -233,7 +233,7 @@ class ShowMasterFamily extends OrgAction
                                     'masterDepartment' => $masterFamily->masterDepartment->slug
                                 ]
                             ],
-                            'tooltip' => 'Master Department',
+                            'tooltip' => __('Master Department'),
                             'icon'    => ['fal', 'folder-tree']
                         ] : [],
                         $masterFamily->masterSubDepartment?->masterDepartment ? [
@@ -251,7 +251,7 @@ class ShowMasterFamily extends OrgAction
                         ] : [],
                         [
                             'label'   => $masterFamily->name,
-                            'tooltip' => 'Master Family',
+                            'tooltip' => __('Master Family'),
                             'icon'    => ['fal', 'folder-tree']
                         ]
                     ],

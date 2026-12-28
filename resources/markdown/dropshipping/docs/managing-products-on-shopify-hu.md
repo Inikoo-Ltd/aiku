@@ -72,7 +72,7 @@ Ha termékeinket már értékesíti a Shopifyban, a párosítás előtt adjon mi
 
 Ha termékeink közül többet egyetlen Shopify-termék változataiként értékesít, például egy terméket színenként egy változattal, adja minden változatnak a saját termékének SKU-ját. Nincs mit bekapcsolni: a párosítás minden terméket az SKU-ja szerinti változattal kapcsol össze, és a változatai árát, SKU-ját vagy vonalkódját soha nem módosítjuk. Ezen változatok mindegyikét csak az <b>aiku-</b> helyen szabad raktározni. Távolítson el minden más helyet a Shopifyban, még a 0-t mutatót is, különben a párosítást elutasítjuk, mert a Shopify oda küldhetné a rendeléseit, és azok soha nem érnének el hozzánk.
 
-Az egyetlen változattal rendelkező Shopify-terméket nem így kapcsoljuk össze: a párosítás a változatát a miénkre cseréli. Lásd: [Mi történik a termékleírásaival](/docs/product-descriptions-after-connecting).
+Az egyetlen változattal rendelkező Shopify-terméket nem így kapcsoljuk össze: a párosítás a változatát a miénkre cseréli. Ha ennek a változatnak saját opciói vannak, például méret, az opciókat és értékeiket megtartjuk. Lásd: [Mi történik a termékleírásaival](/docs/product-descriptions-after-connecting).
 
 ## Termékek keresése a listában
 
@@ -108,6 +108,8 @@ Hogy lássa, mi történt az egyes feltöltésekkel, nyissa meg a <b>Naplók</b>
 **"No variant on Shopify matches this sku".** A termék össze van kapcsolva, de az SKU-ját már nem találjuk a Shopifyban. Az SKU megváltozott, vagy a terméket vagy változatot törölték a Shopifyban. Állítsa vissza az SKU-t, vagy kapcsolja újra a terméket a <b>Kapcsolódjon más termékhez</b> gombbal.
 
 **"None of the variants of this Shopify product has the SKU ..."**. Olyan Shopify-termékkel párosított, amelynek vannak opciói, például színek, és egyik változata sem viseli a mi SKU-nkat. Adja a változatnak a termékünk SKU-ját, és párosítson újra, vagy párosítson opciók nélküli termékkel.
+
+**"Shopify did not accept our variant because this product has options ...".** A Shopify nem engedte, hogy lecseréljük egy saját opciókkal, például mérettel rendelkező termék változatát. Távolítsa el a Shopifyban a termék opcióit, és párosítson újra. Ha a terméknek több változata van, inkább adja a megfelelőnek a termékünk SKU-ját.
 
 **"This Shopify variant is also stocked at your location ...".** A változat az Ön egyik saját helyén is raktározva van, így a Shopify oda küldhetné a rendeléseit, és mi soha nem kapnánk meg őket. Távolítsa el azt a helyet a változatról a Shopifyban, még ha 0-t mutat is, és párosítson újra.
 

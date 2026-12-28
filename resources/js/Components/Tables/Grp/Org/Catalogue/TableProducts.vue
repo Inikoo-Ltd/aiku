@@ -641,8 +641,8 @@ const fetchTradeUnits = async (product)   => {
     })
     .catch(() => {
         notify({
-            title: 'Failed to Fetch',
-            text: 'Unable to fetch product trade units.',
+            title: ctrans('Failed to fetch'),
+            text: ctrans('Unable to fetch product trade units.'),
             type: 'error',
         });
         isErrorFetchingTradeUnit.value = true;
@@ -671,15 +671,15 @@ const saveTradeUnits = (value, product) => {
             },
             onSuccess: () => {
                 notify({
-                    title: 'Success',
-                    text: 'Succesfully updated product trade units',
+                    title: ctrans('Success'),
+                    text: ctrans('Successfully updated product trade units'),
                     type: 'success',
                 });
             },
             onError: (errors) => {
                 notify({
-                    title: 'Update Failed',
-                    text: 'Failed to update product trade units',
+                    title: ctrans('Update failed'),
+                    text: ctrans('Failed to update product trade units'),
                     type: 'error',
                 });
                 console.error("Save failed", errors)
@@ -703,7 +703,7 @@ const isLoadingRepairFromChildren = ref("");
 const repairTradeUnitFromChildren = async (product) => {
     if (isLoadingRepairFromChildren.value != "") return;
 
-    if (confirm("Are you sure you want to follow this child product trade unit? Doing so would cause master and the other children to have the same trade unit data.")) {
+    if (confirm(ctrans("Are you sure you want to follow this child product trade unit? Doing so would cause master and the other children to have the same trade unit data."))) {
         
         router.patch(route('grp.models.products.repair_mismatch_trade_units', {
             product: product.id,
@@ -862,7 +862,7 @@ const familyRoute = (item) => {
                             <FontAwesomeIcon :icon="faWarning" fixed-width/> {{ ctrans('Error fetching Trade Unit details') }}
                         </span>
                         <span class="mt-2">
-                            Unable to modify trade unit here. Please access it from the Product Edit page
+                            {{ ctrans("Unable to modify trade unit here. Please access it from the Product Edit page") }}
                         </span>
                     </div>
                     <div v-else>
@@ -1008,7 +1008,7 @@ const familyRoute = (item) => {
         </template>
 
         <template #cell(sold)="{ item }">
-            <div class="inline" v-tooltip="'Number if outers sold'">{{ item.sold }}</div>
+            <div class="inline" v-tooltip="ctrans('Number of outers sold')">{{ item.sold }}</div>
         </template>
 
         <template #cell(sales_grp_currency_external)="{ item: product }">

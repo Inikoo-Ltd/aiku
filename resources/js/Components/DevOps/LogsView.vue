@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue"
 import { Bar } from "vue-chartjs"
 import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -29,7 +30,7 @@ const chart = computed(() => {
     const buckets = [...new Set(props.logs.series.map(point => point.bucket_start))].sort()
     const present = LEVELS.filter(([name]) => props.logs.series.some(point => point.level === name))
     return {
-        labels: buckets.map(bucket => new Date(bucket.replace(" ", "T") + "Z").toLocaleString(undefined, props.logs.range === "7d" ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" })),
+        labels: buckets.map(bucket => new Date(bucket.replace(" ", "T") + "Z").toLocaleString(dateLocale(), props.logs.range === "7d" ? { weekday: "short", hour: "2-digit", minute: "2-digit" } : { hour: "2-digit", minute: "2-digit" })),
         datasets: present.map(([name, colour]) => ({
             label: name,
             data: buckets.map(bucket => Number(props.logs.series.find(point => point.bucket_start === bucket && point.level === name)?.entries ?? 0)),

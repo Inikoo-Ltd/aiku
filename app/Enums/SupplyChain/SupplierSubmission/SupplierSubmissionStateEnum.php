@@ -34,6 +34,20 @@ enum SupplierSubmissionStateEnum: string
     }
 
     /**
+     * How procurement answers a "can't make any more" report.
+     *
+     * @return array<string, string>
+     */
+    public static function cannotMakeLabels(): array
+    {
+        return [
+            ...self::labels(),
+            self::ACCEPTED->value       => __('Noted, finding another supplier'),
+            self::NOT_PROCEEDING->value => __('Not right'),
+        ];
+    }
+
+    /**
      * The supplier can still change a submission while it is a draft or after we asked for more, and a price change
      * at any time until we decide on it.
      */

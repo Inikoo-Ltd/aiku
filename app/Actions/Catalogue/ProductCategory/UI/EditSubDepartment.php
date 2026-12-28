@@ -75,7 +75,7 @@ class EditSubDepartment extends OrgAction
             $warning = [
                 'warning'     => [
                     'type'  => 'warning',
-                    'title' => 'Warning',
+                    'title' => __('Warning'),
                     // 'text'  => __('Changing name or description may affect master sub department .'), // Isn't true anymore. Not neccessarily the case. Turned off
                     'text'  => __('This shop has enabled the Sub Department force follow master setting. Updates made on master will overwrite local changes'),
                     'icon'  => ['fas', 'fa-exclamation-triangle'],

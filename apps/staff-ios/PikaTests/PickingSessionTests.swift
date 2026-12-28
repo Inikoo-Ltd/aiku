@@ -234,6 +234,21 @@ struct PickingSessionTests {
         #expect(store.store(for: 77).session?.reference == "PS-0077")
     }
 
+    @Test("A session can be created from the delivery note list, before the sessions list was ever opened")
+    func createsSessionForAGivenWarehouse() async throws {
+        let calls = PickingSessionCalls()
+        let store = PickingSessionsStore(service: service(calls: calls))
+
+        #expect(await store.createSession(deliveryNoteIDs: [100]) == .failure(PickingSessionFailure(message: "Choose at least one delivery note.")))
+        #expect(await calls.created.isEmpty)
+
+        let result = await store.createSession(deliveryNoteIDs: [100, 101], in: 5)
+
+        #expect(try result.get().id == 77)
+        #expect(await calls.created == [[100, 101]])
+        #expect(store.store(for: 77).session?.reference == "PS-0077")
+    }
+
     @Test("A write shows the server message on success and the refusal otherwise")
     func writes() async throws {
         let started = MobilePickingSessionOutcome(

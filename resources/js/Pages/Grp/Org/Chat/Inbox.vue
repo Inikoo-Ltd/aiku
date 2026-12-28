@@ -43,6 +43,7 @@ import {
     SessionAPI,
     ChatMessage,
 } from "@/types/Chat/chat"
+import { dateLocale } from "@/Composables/dateLocale"
 
 // Loaded beside the inbox, not before it: the list paints first and the thread, side panel and
 // dialogs follow (INI-145). The thread and side panel are fetched as soon as the list is up. A
@@ -391,8 +392,8 @@ const panelSession = computed(() => {
         ulid: String(s.ulid),
         channel,
         contact_name: (webUserId || customerId)
-            ? (s.contact_name || s.guest_identifier || "Customer")
-            : ((s as any).metadata?.name || s.guest_profile?.name || s.guest_identifier || "Guest"),
+            ? (s.contact_name || s.guest_identifier || ctrans("Customer"))
+            : ((s as any).metadata?.name || s.guest_profile?.name || s.guest_identifier || ctrans("Guest")),
         is_guest: !(webUserId || customerId),
         web_user_id: webUserId,
         customer_id: customerId,
@@ -459,7 +460,7 @@ const formatPromiseTime = (iso: string) => {
     const d = new Date(iso)
     const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 
-    return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString([], { weekday: "short" })} ${time}`
+    return d.toDateString() === new Date().toDateString() ? time : `${d.toLocaleDateString(dateLocale(), { weekday: "short" })} ${time}`
 }
 
 const mapSession = (s: SessionAPI): Contact => ({
@@ -1114,7 +1115,7 @@ const markSpam = async (c: Contact, spam: boolean) => {
         fetchInboxNotifications()
         return true
     } catch (e: any) {
-        errorPerContact.value[c.ulid] = e?.response?.data?.message ?? "Failed to update spam"
+        errorPerContact.value[c.ulid] = e?.response?.data?.message ?? ctrans("Failed to update spam")
         return false
     } finally {
         isSpamming.value = { ...isSpamming.value, [c.ulid]: false }
@@ -1142,7 +1143,7 @@ const markRubbish = async (c: Contact, rubbish: boolean, reason?: string) => {
         fetchInboxNotifications()
         return true
     } catch (e: any) {
-        errorPerContact.value[c.ulid] = e?.response?.data?.message ?? "Failed to mark as rubbish"
+        errorPerContact.value[c.ulid] = e?.response?.data?.message ?? ctrans("Failed to mark as rubbish")
         return false
     } finally {
         isSpamming.value = { ...isSpamming.value, [c.ulid]: false }
@@ -1857,7 +1858,7 @@ const patchSession = async (c: Contact, routeName: string, method: "patch" | "de
         await (method === "delete" ? axios.delete(url, { withCredentials: true }) : axios.patch(url, body, { withCredentials: true }))
         return true
     } catch (e: any) {
-        errorPerContact.value[c.ulid] = e?.response?.data?.message ?? "Action failed"
+        errorPerContact.value[c.ulid] = e?.response?.data?.message ?? ctrans("Action failed")
         return false
     } finally {
         isSpamming.value = { ...isSpamming.value, [c.ulid]: false }
@@ -1920,7 +1921,7 @@ const onSessionSynced = (webUser: { id: number; name: string; email: string | nu
 const onSessionUnlinked = () => {
     if (!selectedSession.value) return
     const ulid = selectedSession.value.ulid
-    const guestName = (selectedSession.value as any).metadata?.name || (selectedSession.value as any).guest_profile?.name || selectedSession.value.guest_identifier || "Guest"
+    const guestName = (selectedSession.value as any).metadata?.name || (selectedSession.value as any).guest_profile?.name || selectedSession.value.guest_identifier || ctrans("Guest")
     selectedSession.value = {
         ...selectedSession.value,
         web_user: null,
@@ -3200,7 +3201,7 @@ const onChatListEvent = (e: any) => {
             assigned_agent: {
                 id: (open as any)?.assigned_agent?.id,
                 user_id: s.assigned_user_id,
-                name: s.assigned_agent_name ?? "Agent",
+                name: s.assigned_agent_name ?? ctrans("Agent"),
             } as any,
         } as SessionAPI
     } else if (s.status && s.status !== open.status) {
@@ -3228,7 +3229,7 @@ const onMetaChatListEvent = (e: any) => {
                 assigned_agent: {
                     id: (open as any)?.assigned_agent?.id,
                     user_id: s.assigned_user_id,
-                    name: s.assigned_agent_name ?? "Agent",
+                    name: s.assigned_agent_name ?? ctrans("Agent"),
                 },
             }
             : {}),
@@ -4153,7 +4154,7 @@ onUnmounted(() => {
                         :class="isStatusOn(capsule.key)
                             ? 'bg-white shadow-sm font-semibold border-transparent'
                             : 'border-gray-200 text-gray-500 hover:text-gray-700'"
-                        :style="isStatusOn(capsule.key) ? { color: 'var(--theme-color-4)', borderColor: 'var(--theme-color-4)' } : {}"
+                        :style="isStatusOn(capsule.key) ? { color: 'var(--theme-color-4-ink, var(--theme-color-4))', borderColor: 'var(--theme-color-4-ink, var(--theme-color-4))' } : {}"
                         @click="toggleStatus(capsule.key)">
                         {{ capsule.label }}
                         <span v-if="capsule.count"

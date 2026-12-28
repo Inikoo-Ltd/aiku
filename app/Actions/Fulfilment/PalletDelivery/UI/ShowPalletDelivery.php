@@ -237,6 +237,7 @@ class ShowPalletDelivery extends OrgAction
                 ],
 
                 'can_edit_transactions' => $this->canEdit,
+                'pallet_type_options'   => PalletTypeEnum::options(),
                 'pallet_types'          => GetPalletTypes::options($palletDelivery->organisation),
                 'pallets_required'      => GetPalletTypes::goodsInRequired($palletDelivery->organisation, 'fulfilment_deliveries'),
 
@@ -280,7 +281,7 @@ class ShowPalletDelivery extends OrgAction
                     'channel'         => 'grp.personal.' . $this->organisation->id,
                     'required_fields' => ['type', 'customer_reference', 'notes', 'stored_item_reference', 'quantity', 'stored_item_name'],
                     'template'        => [
-                        'label' => 'Download template (.xlsx)',
+                        'label' => __('Download template (.xlsx)'),
                     ],
                     'route'           => [
                         'upload'   => [
@@ -492,7 +493,7 @@ class ShowPalletDelivery extends OrgAction
                         'channel'         => 'grp.personal.' . $this->organisation->id,
                         'required_fields' => ['pallet_customer_reference', 'pallet_notes', 'pallet_type'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route'           => [
                             'upload'   => [
@@ -548,7 +549,7 @@ class ShowPalletDelivery extends OrgAction
                         'channel'         => 'grp.personal.' . $this->organisation->id,
                         'required_fields' => ['pallet_type', 'pallet_customer_reference', 'pallet_notes', 'sku_reference', 'sku_quantity', 'sku_name'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route'           => [
                             'upload'   => [

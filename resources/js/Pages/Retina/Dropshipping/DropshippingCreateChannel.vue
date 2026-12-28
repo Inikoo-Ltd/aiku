@@ -47,6 +47,7 @@ library.add(faGlobe, faExternalLinkAlt, faUnlink, faUsers)
 
 const props = defineProps<{
 	title: string
+	channel_steps: { ebay: string[]; woocommerce: string[]; tiktok: string[] }
 	channelLanguage: {
 		options: { value: number; label: string }[]
 		value: number
@@ -453,25 +454,14 @@ provide("tiktokUserId", tiktokUserId)
 provide("ebayName", ebayName)
 provide("customerSalesChannelId", customerSalesChannelId)
 
-const stepsEbay = ref([
-	{ name: "Account Name", status: "current" },
-	// { name: "Ebay Site", status: "upcoming" },
-	{ name: "Auth Key", status: "upcoming" },
-	// { name: "Ebay Listing Profile Name", status: "upcoming" },
-	{ name: "Listing Profile Confirmation", status: "upcoming" },
-])
+const toSteps = (names: string[]) =>
+	names.map((name, index) => ({ name, status: index === 0 ? "current" : "upcoming" }))
 
-const stepsWoo = ref([
-	{ name: "Account Name", status: "current" },
-	{ name: "Auth Key", status: "upcoming" },
-	{ name: "Connected", status: "upcoming" },
-])
+const stepsEbay = ref(toSteps(props.channel_steps.ebay))
 
-const stepsTiktok = ref([
-	{ name: "Auth Key", status: "current" },
-	{ name: "Business Accounts", status: "upcoming" },
-	{ name: "Connected", status: "upcoming" },
-])
+const stepsWoo = ref(toSteps(props.channel_steps.woocommerce))
+
+const stepsTiktok = ref(toSteps(props.channel_steps.tiktok))
 
 const steps = computed(() => {
 	if (isModalWooCommerce.value) {
@@ -583,7 +573,7 @@ provide("goNext", goNext)
 				<div class="relative w-full">
 					<Button
 						@click="() => (isModalOpen = 'shopify')"
-						label="Connect"
+						:label="ctrans('Connect')"
 						type="primary"
 						full />
 				</div>
@@ -910,7 +900,7 @@ provide("goNext", goNext)
 				<Button
 					@click="() => onSubmitManual()"
 					full
-					label="Create"
+					:label="ctrans('Create')"
 					:loading="!!isLoading" />
 			</div>
 		</div>
@@ -982,13 +972,11 @@ provide("goNext", goNext)
 				</div>
 				<div class="mt-3 text-center sm:mt-5">
 					<DialogTitle as="h3" class="text-base font-semibold text-amber-600"
-						>Warning</DialogTitle
+						>{{ ctrans("Warning") }}</DialogTitle
 					>
 					<div class="mt-2 text-amber-600">
 						<p class="text-sm">
-							You already have a shop connected to our platform. To connect a
-							different eBay shop, please log out from your current eBay account, use
-							a separate browser profile, or switch to another browser.
+							{{ ctrans("You already have a shop connected to our platform. To connect a different eBay shop, please log out from your current eBay account, use a separate browser profile, or switch to another browser.") }}
 						</p>
 					</div>
 				</div>
@@ -1045,7 +1033,7 @@ provide("goNext", goNext)
 				<Button
 					@click="() => onSubmitMagento()"
 					full
-					label="Create"
+					:label="ctrans('Create')"
 					:loading="!!isLoading" />
 			</div>
 		</div>

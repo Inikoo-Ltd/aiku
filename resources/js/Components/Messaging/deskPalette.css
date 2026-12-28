@@ -12,15 +12,15 @@
 }
 
 .desk-palette .verba-pane {
-    --desk-sidebar: #ffffff;
-    --desk-hover: #f3f4f6;
+    --desk-sidebar: var(--tone-canvas, #ffffff);
+    --desk-hover: var(--tone-fill, #f3f4f6);
     --desk-active: var(--app-accent-soft);
     --desk-active-text: var(--app-accent-deep);
-    --desk-border: #e5e7eb;
-    --desk-text: #4b5563;
-    --desk-strong: #111827;
-    --desk-chip: #f3f4f6;
-    --desk-chip-strong: #e5e7eb;
+    --desk-border: var(--tone-line, #e5e7eb);
+    --desk-text: theme('textColor.gray.600');
+    --desk-strong: var(--tone-ink, #111827);
+    --desk-chip: var(--tone-fill, #f3f4f6);
+    --desk-chip-strong: var(--tone-fill-strong, #e5e7eb);
 }
 
 .desk-palette .desk-kind-toggle {

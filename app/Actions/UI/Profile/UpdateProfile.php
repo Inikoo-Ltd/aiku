@@ -8,6 +8,7 @@
 
 namespace App\Actions\UI\Profile;
 
+use App\Actions\Api\Group\Verba\UpdateMobileVerbaSettings;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\RecordVerbaJoinEvent;
 use App\Rules\StaffPassword;
@@ -156,6 +157,9 @@ class UpdateProfile extends OrgAction
         }
         if (Arr::exists($modelData, 'verba_polish_button')) {
             $modelData['settings']['verba_polish_button'] = Arr::pull($modelData, 'verba_polish_button');
+        }
+        if (Arr::exists($modelData, 'appearance')) {
+            $modelData['settings']['appearance'] = Arr::pull($modelData, 'appearance');
         }
         if (Arr::exists($modelData, 'hide_logo')) {
             $hideLogo                           = Arr::pull($modelData, 'hide_logo');
@@ -379,6 +383,10 @@ class UpdateProfile extends OrgAction
             $modelData['settings']['chat_theme'] = $chatTheme;
         }
 
+        if (Arr::exists($modelData, 'right_bar_theme')) {
+            $modelData['settings']['right_bar_theme'] = Arr::pull($modelData, 'right_bar_theme');
+        }
+
         if (Arr::exists($modelData, 'chat_wallpaper')) {
             $modelData['settings']['chat_wallpaper'] = $this->chatWallpaperSettings($user, (array) Arr::pull($modelData, 'chat_wallpaper'));
         }
@@ -507,7 +515,8 @@ class UpdateProfile extends OrgAction
             'nickname'          => ['sometimes', 'nullable', 'string', 'min:2', 'max:24', 'regex:/^[\pL\pN ._-]+$/u', Rule::unique('users', 'nickname')->ignore(request()->user()->id)],
             'language_id'       => ['sometimes', 'required', 'exists:languages,id'],
             'app_theme'         => ['sometimes', 'required'],
-            'chat_theme'        => ['sometimes', 'nullable', Rule::in(['classic', 'light', 'sky', 'blush', 'sand', 'mint', 'dracula', 'nord', 'gruvbox', 'monokai', 'onedark', 'solarized', 'midnight'])],
+            'chat_theme'        => ['sometimes', 'nullable', Rule::in(UpdateMobileVerbaSettings::CHAT_THEMES)],
+            'right_bar_theme'   => ['sometimes', 'nullable', Rule::in(UpdateMobileVerbaSettings::CHAT_THEMES)],
             'org_themes'                          => ['sometimes', 'array'],
             'org_themes.enabled'                  => ['sometimes', 'boolean'],
             'org_themes.themes'                   => ['sometimes', 'array'],
@@ -521,6 +530,7 @@ class UpdateProfile extends OrgAction
             'verba_send_on_drop' => ['sometimes', 'boolean'],
             'update_popup' => ['sometimes', 'boolean'],
             'verba_polish_button' => ['sometimes', Rule::in(['polish_and_send', 'polish'])],
+            'appearance' => ['sometimes', Rule::in(['system', 'light', 'dark'])],
             'chat_auto_translate' => ['sometimes', 'boolean'],
             'chat_wallpaper'         => ['sometimes', 'array'],
             'chat_wallpaper.pattern' => ['sometimes', 'string', Rule::in([StaffChatWallpaper::NONE, ...array_filter(array_keys(StaffChatWallpaper::PATTERNS), fn (string $pattern) => StaffChatWallpaper::isOffered($pattern))])],

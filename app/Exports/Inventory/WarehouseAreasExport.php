@@ -18,7 +18,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
 
 class WarehouseAreasExport implements FromQuery, WithMapping, ShouldAutoSize, WithHeadings
 {
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|WarehouseArea|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return WarehouseArea::query();
     }

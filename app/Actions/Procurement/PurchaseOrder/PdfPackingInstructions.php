@@ -16,6 +16,7 @@ use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\SupplyChain\PackingSpec\PackingSpecLevelEnum;
 use App\Models\Procurement\PurchaseOrder;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use App\Models\SupplyChain\PackingSpecLine;
 use App\Models\SupplyChain\SupplierProductPackingSpec;
@@ -24,7 +25,6 @@ use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -70,12 +70,12 @@ class PdfPackingInstructions extends OrgAction
         $images = PdfPurchaseOrder::make()->lineImages($lines);
         $photos = $this->openedCartonPhotos($lines);
 
-        return PDF::loadView('procurement.templates.pdf.packing-instructions', [
+        return RightToLeft::loadPdfView('procurement.templates.pdf.packing-instructions', [
             'purchaseOrder' => $purchaseOrder,
             'printedAt'     => now($timezone)->format('d M Y H:i').' ('.$timezone.')',
             'organisation'  => $purchaseOrder->organisation->name.($purchaseOrder->organisation->country ? ' ('.$purchaseOrder->organisation->country->name.')' : ''),
             'products'      => $lines->map(fn (PurchaseOrderTransaction $line) => $this->product($line, $images[$line->id] ?? null, $photos[$line->id] ?? null, $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS)),
-        ], [], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
+        ], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
     }
 
     /**

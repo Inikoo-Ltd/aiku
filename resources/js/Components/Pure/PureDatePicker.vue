@@ -28,6 +28,7 @@ import {
 	type DateSelectionMode,
 	type DateView,
 	type HourFormat,
+	type PickerStartTime,
 } from "@/Composables/datePickerValue"
 
 library.add(faCalendarAlt, faClock, faTimes)
@@ -52,6 +53,7 @@ const props = withDefaults(
 		stepHour?: number
 		stepMinute?: number
 		stepSecond?: number
+		startTime?: PickerStartTime
 		minDate?: Date | null
 		maxDate?: Date | null
 		disabledDates?: Date[] | null
@@ -267,7 +269,7 @@ const moveIntoMenu = (event: KeyboardEvent, isMenuOpen: boolean, openMenu: () =>
 	openMenu()
 }
 
-const readsOwnText = computed(() => props.selectionMode !== "single" && props.manualInput && !props.readonly)
+const readsOwnText = computed(() => (props.selectionMode !== "single" || !!props.startTime) && props.manualInput && !props.readonly)
 const typedText = ref<string | null>(null)
 const commitTypedText = () => {
 	if (typedText.value === null) {
@@ -275,7 +277,7 @@ const commitTypedText = () => {
 	}
 	const text = typedText.value
 	typedText.value = null
-	const next = parseTypedModel(text, mode.value, dateFormat.value, { minDate: props.minDate, maxDate: props.maxDate, disabledDates: props.disabledDates, disabledDays: props.disabledDays }, names.value)
+	const next = parseTypedModel(text, mode.value, dateFormat.value, { minDate: props.minDate, maxDate: props.maxDate, disabledDates: props.disabledDates, disabledDays: props.disabledDays }, names.value, readModelDates(props.modelValue, mode.value, dateFormat.value)[0] ?? null, props.startTime)
 	if (next === undefined || isSameModelValue(next, props.modelValue, mode.value, dateFormat.value)) {
 		return
 	}
@@ -396,6 +398,7 @@ defineExpose({
 				minutesIncrement: stepMinute,
 				minutesGridIncrement: stepMinute,
 				secondsIncrement: stepSecond,
+				startTime,
 			}"
 			:min-date="minDate ?? undefined"
 			:max-date="maxDate ?? undefined"
@@ -515,13 +518,13 @@ defineExpose({
 	--dp-primary-text-color: var(--app-accent-text, #fff);
 	--dp-primary-disabled-color: var(--app-accent-muted, #d1d5db);
 	--dp-highlight-color: var(--app-accent-soft, #f3f4f6);
-	--dp-hover-color: #f3f4f6;
-	--dp-hover-text-color: #111827;
-	--dp-text-color: #374151;
-	--dp-border-color: #e5e7eb;
-	--dp-menu-border-color: #e5e7eb;
+	--dp-hover-color: var(--tone-fill, #f3f4f6);
+	--dp-hover-text-color: var(--tone-ink, #111827);
+	--dp-text-color: var(--tone-ink-body, #374151);
+	--dp-border-color: var(--tone-line, #e5e7eb);
+	--dp-menu-border-color: var(--tone-line, #e5e7eb);
 	--dp-range-between-dates-background-color: var(--app-accent-soft, #f3f4f6);
-	--dp-range-between-dates-text-color: #111827;
+	--dp-range-between-dates-text-color: var(--tone-ink, #111827);
 	--dp-range-between-border-color: var(--app-accent-soft, #f3f4f6);
 	box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
 }

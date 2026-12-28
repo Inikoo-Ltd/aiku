@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from "@inertiajs/vue3"
 import { Disclosure } from "@headlessui/vue"
 
@@ -46,7 +47,7 @@ const isStaging = layout.app.environment === 'staging'
                 <!-- Mobile: Hamburger -->
                 <button class="block md:hidden w-10 h-10 relative focus:outline-none"
                     @click="$emit('sidebarOpen', !sidebarOpen)">
-                    <span class="sr-only">Open sidebar</span>
+                    <span class="sr-only">{{ ctrans("Open sidebar") }}</span>
                     <div class="block w-5 absolute left-1/2 top-1/2   transform  -translate-x-1/2 -translate-y-1/2">
                         <span aria-hidden="true"
                             class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-200 ease-in-out"

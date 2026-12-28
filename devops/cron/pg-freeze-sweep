@@ -8,4 +8,8 @@
 # it likes. This sweep freezes anything past 150M (75%) every Sunday 03:30, so
 # the forced case can never be reached. Typically runs in under a minute: the
 # visibility map lets FREEZE skip already-frozen pages.
-30 3 * * 0 postgres psql -d aiku -tAc "select format('VACUUM (FREEZE) %I;', c.relname) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and age(c.relfrozenxid) > 150000000" | psql -d aiku -f - >> /var/log/postgresql/freeze-sweep.log 2>&1
+#
+# Never write a percent sign in the line below: cron ends the command there, and
+# the redirect to the log is lost with it. It failed silently that way from
+# August to December 2026.
+30 3 * * 0 postgres psql -d aiku -tAc "select 'VACUUM (FREEZE) ' || quote_ident(c.relname) || ';' from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r' and age(c.relfrozenxid) > 150000000" | psql -d aiku -f - >> /var/log/postgresql/freeze-sweep.log 2>&1

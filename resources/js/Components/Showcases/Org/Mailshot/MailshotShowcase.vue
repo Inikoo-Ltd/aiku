@@ -206,14 +206,10 @@ const isReady = computed(() => mailshotState.value === "ready")
                         fixed-width />
                     <div class="flex-1">
                         <h4 class="text-yellow-700 font-semibold text-base mb-1">
-                            Email size exceeds Gmail's recommended limit
+                            {{ ctrans("Email size exceeds Gmail's recommended limit") }}
                         </h4>
                         <p class="text-yellow-600 text-sm leading-relaxed">
-                            Your email content is <span class="font-semibold">{{ data.compiled_layout_size }} KB</span>,
-                            which exceeds the recommended <span class="font-semibold">102 KB</span> limit.
-                            Gmail may clip your message and hide part of the content behind a
-                            "[Message clipped] View entire message" link, which can hurt engagement
-                            and tracking accuracy.
+                            {{ ctrans("Your email content is :size KB, which is over the recommended limit of 102 KB. Gmail may cut your message and hide part of it behind a \"View entire message\" link, which can hurt engagement and tracking accuracy.", { size: data.compiled_layout_size }) }}
                         </p>
                     </div>
                 </div>
@@ -248,7 +244,7 @@ const isReady = computed(() => mailshotState.value === "ready")
                         <Pie :data="dataSet" :options="pieOptions" />
                         <div v-if="totalValue == 0"
                             class="absolute inset-0 flex justify-center items-center bg-gray-100 rounded-lg">
-                            <span class="text-gray-500 text-lg">No Data Available</span>
+                            <span class="text-gray-500 text-lg">{{ ctrans("No Data Available") }}</span>
                         </div>
                     </div>
                 </div>

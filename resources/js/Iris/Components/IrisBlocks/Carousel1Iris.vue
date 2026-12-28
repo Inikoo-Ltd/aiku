@@ -7,7 +7,7 @@ import { ulid } from 'ulid'
 import { inject, ref, watch, computed, nextTick } from 'vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faImage } from '@fal'
-import { getStyles } from '@/Composables/styles'
+import { getStoredStyles, getStyles } from '@/Composables/styles'
 import { faChevronRight, faChevronLeft } from '@fas'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { createReusableTemplate } from '@vueuse/core'
@@ -76,8 +76,8 @@ const gridStyle = computed(() => ({
   gap: `${spaceBetween.value}px`,
 }))
 
-const cardStyle = ref(getStyles(props.fieldValue?.carousel_data?.card_container?.properties, props.screenType, false))
-const ImageContainer = ref(getStyles(props.fieldValue.carousel_data.card_container?.container_image, props.screenType, false))
+const cardStyle = ref(getStoredStyles(props.fieldValue?.carousel_data?.card_container?.properties, props.screenType, false))
+const ImageContainer = ref(getStoredStyles(props.fieldValue.carousel_data.card_container?.container_image, props.screenType, false))
 
 const spaceBetween = ref(((props.fieldValue?.carousel_data?.carousel_setting?.spaceBetween || 0)))
 
@@ -98,8 +98,8 @@ watch(
 watch(
   () => props.fieldValue?.carousel_data?.card_container,
   async () => {
-    cardStyle.value = getStyles(props.fieldValue?.carousel_data?.card_container?.properties, props.screenType, false)
-    ImageContainer.value = getStyles(props.fieldValue.carousel_data.card_container?.container_image, props.screenType, false)
+    cardStyle.value = getStoredStyles(props.fieldValue?.carousel_data?.card_container?.properties, props.screenType, false)
+    ImageContainer.value = getStoredStyles(props.fieldValue.carousel_data.card_container?.container_image, props.screenType, false)
     await refreshCarousel(200)
   },
   { deep: true }

@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import Table from "@/Components/Table/Table.vue"
 import { computed } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"

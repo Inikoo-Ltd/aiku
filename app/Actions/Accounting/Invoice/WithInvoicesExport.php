@@ -15,6 +15,7 @@ use App\Actions\Accounting\EInvoice\IsInvoiceInEInvoiceScope;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Accounting\Invoice;
 use App\Models\Helpers\Address;
 use App\Models\Dispatching\DeliveryNote;
@@ -25,7 +26,6 @@ use Exception;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Sentry;
 
 trait WithInvoicesExport
@@ -435,7 +435,7 @@ trait WithInvoicesExport
 
         $locale = app()->getLocale();
 
-        $pdf = PDF::loadView('invoices.templates.pdf.invoice', [
+        $pdf = RightToLeft::loadPdfView('invoices.templates.pdf.invoice', [
             'translateTo'             => $locale === $invoice->documentLocale() && $locale !== $invoice->shop->language->code ? $locale : null,
             'shop'                    => $invoice->shop,
             'invoice'                 => $invoice,
@@ -460,7 +460,7 @@ trait WithInvoicesExport
             'dispatch_total_units'    => $deliveryNote?->total_units > 0 ? $deliveryNote->total_units : null,
             'dispatch_total_quantity' => $transactions->sum(fn ($t) => $t->quantity ?? 0),
             'goesAsEInvoice'          => IsInvoiceInEInvoiceScope::make()->goesAsEInvoice($invoice),
-        ], [], $config);
+        ], $config);
 
         return [$pdf, $filename];
     }

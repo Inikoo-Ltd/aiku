@@ -63,13 +63,13 @@ const locale = inject("locale", aikuLocaleStructure)
                 <span class="text-gray-400">({{ item.historic_asset_name }})</span>
                 <span v-if="item.pallet && item.handling_date">
                     <br>
-                    <span class="text-gray-400 text-xs">Pallet:
+                    <span class="text-gray-400 text-xs">{{ ctrans("Pallet") }}:
                         <Link :href="route(item.palletRoute?.name, item.palletRoute?.parameters)" class="primaryLink">
                                 {{ item.pallet }}
                         </Link>
                     </span>
                     <br>
-                    <span class="text-gray-400 text-xs">Date: {{ item.handling_date }}</span>
+                    <span class="text-gray-400 text-xs">{{ ctrans("Date") }}: {{ item.handling_date }}</span>
                 </span>
                 <span v-else>
                 </span>

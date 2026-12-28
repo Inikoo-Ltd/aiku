@@ -4,7 +4,10 @@
  */
 
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import postcss from "postcss";
+import rtlcss from "rtlcss";
 
 /*
  * The lang/*.json files hold translations for every app (grp backoffice included).
@@ -31,7 +34,10 @@ export const langFilter = (moduleGraph, extraKeys = () => []) => {
                     continue;
                 }
                 strings.add(value);
-                collect(value);
+                collect(match[2]);
+                if (value !== match[2]) {
+                    collect(value);
+                }
             }
         };
         for (const file of moduleGraph.collectModules()) {
@@ -74,9 +80,8 @@ export const langFilter = (moduleGraph, extraKeys = () => []) => {
  * other types) stay on the pack import for esbuild to drop with the rest of the types,
  * and replacements keep the statement's line count so the sourcemaps still line up.
  *
- * Build only: the per-icon files are commonjs, converted by the build.commonjsOptions
- * that each config pairs with this plugin, but served raw by the dev server, which keeps
- * the already esm pack import instead.
+ * Build only: the per-icon files are commonjs, which the bundler converts but the dev server
+ * serves raw, so it keeps the already esm pack import instead.
  */
 export const faPerIconImports = () => {
     const ICON_PACK_DIRS = {
@@ -131,47 +136,64 @@ export const faPerIconImports = () => {
     };
 };
 
-/*
- * The per-icon files live outside node_modules, which is the only place rollup converts
- * commonjs by default, so faPerIconImports needs this alongside it. CI links private/fa to a
- * shared artifacts/fa checkout and rollup matches the resolved real path, so the pattern keys
- * on the pack directory names rather than on private/fa.
- */
-export const FA_COMMONJS_OPTIONS = {
-    include: [/node_modules/, /[\\/]fa[\\/]pro-[a-z]+-svg-icons[\\/]/]
+export const BROWSER_TARGET = ["es2020", "edge88", "firefox78", "chrome87", "safari14"];
+
+// A date language only reached through import() must stay out of the one-chunk-per-package date-fns file every page downloads.
+export const isOnDemandDateLocale = (id, graph) => {
+    const [, folder, locale] = id.match(/^(.*node_modules\/date-fns\/locale\/)([^/.]+)(?:\/|\.js$)/) ?? [];
+    const info = locale && locale !== "_lib" ? graph.getModuleInfo(`${folder}${locale}.js`) : null;
+
+    return !!info && info.importers.length === 0 && info.dynamicImporters.length > 0;
 };
 
 /*
- * manualChunks giving each npm package one shared chunk, which keeps its hash across deploys,
- * but only for the modules the entry imports statically: those load on every page anyway. A
- * module only pages use is left to rollup, which puts it with the pages that use it. One chunk
- * per whole package made the first load carry what any page used from it (every date-fns
- * locale, the datatable and datepicker styles) as soon as the layout used any part of it.
+ * Gives what loads on every page anyway its own files: one per npm package, which mostly keeps its hash
+ * across deploys, and one for our own code and all styles, which then keep their import order.
+ * A module only pages use is left to the bundler, which puts it with the pages that use it,
+ * unless pagePackages asks for one file per whole package there too. For the back office that
+ * made the first load carry what any page used from a package (every date-fns locale, the
+ * datatable and datepicker styles) as soon as the layout used any part of it.
+ * An app with more than one entry names them, the main one first: what they share gets files of
+ * its own, so that the small window of a second entry does not download the main app's start-up.
+ * The main entry must then import app.css first, or Tailwind loads after the component styles.
  */
-export const startUpVendorChunks = (excluded = []) => {
-    let loadedOnStart = null;
-
-    const walkFromEntries = ({ getModuleIds, getModuleInfo }) => {
-        loadedOnStart = new Set();
-        const pending = [...getModuleIds()].filter((id) => getModuleInfo(id)?.isEntry);
-        while (pending.length) {
-            const id = pending.pop();
-            if (!loadedOnStart.has(id)) {
-                loadedOnStart.add(id);
-                pending.push(...(getModuleInfo(id)?.importedIds ?? []));
-            }
+export const startUpChunks = ({ excluded = [], pagePackages = false, entries = [] } = {}) => {
+    let loadedByEntry = null;
+    const loadedBy = (entry, graph) => {
+        const loaded = new Set([path.resolve(process.cwd(), entry)]);
+        for (const id of loaded) {
+            graph.getModuleInfo(id)?.importedIds.forEach((imported) => loaded.add(imported));
         }
+
+        return loaded;
     };
+    const entriesLoading = (id, graph) => {
+        loadedByEntry ??= entries.map((entry) => loadedBy(entry, graph));
 
-    return (id, meta) => {
-        if (!id.includes("node_modules") || excluded.some((part) => id.includes(part))) {
-            return undefined;
-        }
-        if (loadedOnStart === null) {
-            walkFromEntries(meta);
+        return loadedByEntry.map((loaded) => loaded.has(id));
+    };
+    const isExcluded = (id) => excluded.some((part) => id.includes(part));
+    const packageName = (id) => id.split("node_modules/")[1]?.split("/")[0];
+    const nameOnStart = (id, graph) => {
+        if (isExcluded(id) || graph.getModuleInfo(id)?.isEntry || entriesLoading(id, graph)[0] === false) {
+            return null;
         }
 
-        return loadedOnStart.has(id) ? id.split("node_modules/")[1].split("/")[0] : undefined;
+        return id.endsWith(".css") ? "start-up" : packageName(id) ?? "start-up";
+    };
+    const nameOnEveryStart = (id, graph) => {
+        const name = entriesLoading(id, graph).every(Boolean) ? nameOnStart(id, graph) : null;
+
+        return name && `${name}-shared`;
+    };
+    const nameOnPages = (id, graph) => isExcluded(id) || isOnDemandDateLocale(id, graph) ? null : packageName(id);
+
+    return {
+        groups: [
+            ...(entries.length > 1 ? [{ name: nameOnEveryStart, tags: ["$initial"], priority: 2 }] : []),
+            { name: nameOnStart, tags: ["$initial"], priority: 1 },
+            ...(pagePackages ? [{ name: nameOnPages }] : [])
+        ]
     };
 };
 
@@ -280,3 +302,218 @@ export const mediapipeVisionWasm = () => {
         },
     };
 };
+
+/*
+ * Right-to-left languages (Arabic, INI-790) load a mirrored twin of every stylesheet:
+ * x.css -> x.rtl.css, every left/right rule flipped. The twins are written beside the
+ * finished files once the bundle is on disk, so the manifest and every file the other
+ * languages load stay byte for byte what they were. The page picks the twins itself
+ * (resources/views/partials/rtl-stylesheets.blade.php).
+ */
+// Tailwind keeps sideways moves, turns and slants in custom properties, which rtlcss leaves alone.
+const mirrorTailwindTransforms = (css) =>
+    css.replace(/(--tw-(?:translate-x|rotate|skew-x):\s*)([^;}]+)/g, (declaration, property, value) => {
+        const amount = value.trim();
+        if (/^-?0[a-z%]*$/.test(amount)) {
+            return declaration;
+        }
+        if (amount.startsWith("-")) {
+            return property + amount.slice(1);
+        }
+        return property + (/^[\d.]/.test(amount) ? `-${amount}` : `calc(-1 * (${amount}))`);
+    });
+
+export const rtlStylesheetTwins = () => {
+    let isSsrBuild = false;
+
+    return {
+        name: "rtl-stylesheet-twins",
+        apply: "build",
+        configResolved(config) {
+            isSsrBuild = Boolean(config.build.ssr);
+        },
+        writeBundle(options, bundle) {
+            if (isSsrBuild) {
+                return;
+            }
+            for (const fileName of Object.keys(bundle)) {
+                if (fileName.endsWith(".css")) {
+                    const file = path.join(options.dir, fileName);
+                    fs.writeFileSync(file.replace(/\.css$/, ".rtl.css"), mirrorTailwindTransforms(rtlcss.process(fs.readFileSync(file, "utf8"))));
+                }
+            }
+        },
+    };
+};
+
+/*
+ * Dark view of the back office (INI-791). tailwind.grp.config.js writes every colour with its
+ * light and its dark value, rgb(var(--_l,<light>)var(--_d,<dark>)/<alpha>), which makes the
+ * stylesheet bigger and slower to apply for every page, dark or not. So the build keeps what
+ * it wrote as x.night.css and puts back in x.css what Tailwind itself would have written:
+ * the light value alone, and no rule that needs html.dark. A light page loads the same
+ * stylesheet as before the dark view existed; only a dark page loads the twins
+ * (resources/views/app-grp.blade.php for the first paint, useAppearance.ts afterwards).
+ * Must come after rtlStylesheetTwins in a config: the right-to-left twins are made from the
+ * stylesheet that still carries both values, so a right-to-left page can be dark as it is.
+ */
+const TWO_VALUES = /rgb\(var\(--_l,\s*(\d+) (\d+) (\d+)\)\s*var\(--_d,[^()]*\)\s*\/\s*((?:[^()]|\([^()]*\))*)\)/g;
+const SWITCHES = new Set(["--_l", "--_d", "--_zl", "--_zd"]);
+const TONES = "canvas|subtle|fill-strong|fill|line-strong|line|ink-body|ink-soft|ink-faint|ink";
+const TONE_WITH_LIGHT_VALUE = new RegExp(`(?<!\\[[^\\s[\\]]*)var\\(--tone-(?:${TONES})\\s*,\\s*((?:[^()]|\\([^()]*\\))*)\\)`, "g");
+const INK_WITH_LIGHT_VALUE = /(?<!\[[^\s[\]]*)var\(--theme-color-\d-ink\s*,\s*((?:[^()]|\([^()]*\))*)\)/g;
+const lightValueOnly = (value) => value.replace(TONE_WITH_LIGHT_VALUE, (wrapped, light) => light.trim()).replace(INK_WITH_LIGHT_VALUE, (wrapped, light) => light.trim());
+const LEFT_OVER = new RegExp(`--_(?:l|d|zl|zd)\\b|var\\(--tone-(?:${TONES})\\s*\\)`);
+
+const hexPair = (amount) => Math.round(amount).toString(16).padStart(2, "0");
+
+/* The notation the same colour has when Tailwind writes it alone: the minifier turns a plain
+ * alpha into hex and leaves a custom property as it finds it. */
+const lightValue = (isCustomProperty) => (both, red, green, blue, alpha) => {
+    const amount = /^[\d.]+%?$/.test(alpha) ? parseFloat(alpha) / (alpha.endsWith("%") ? 100 : 1) : null;
+    if (amount === null || (isCustomProperty && amount !== 1)) {
+        return `rgb(${red} ${green} ${blue}${isCustomProperty ? " / " : "/"}${alpha})`;
+    }
+    const pairs = [red, green, blue, ...(amount === 1 ? [] : [amount * 255])].map(hexPair);
+
+    return `#${pairs.every((pair) => pair[0] === pair[1]) ? pairs.map((pair) => pair[0]).join("") : pairs.join("")}`;
+};
+
+/* :not(), :has() and a list of alternatives prove nothing, so they are dropped before looking;
+ * a rule kept by mistake only costs bytes, one dropped by mistake would change a light page. */
+const needsDark = (selector) => {
+    let rest = selector;
+    for (let reduced; (reduced = rest.replace(/:([\w-]+)\(([^()]*)\)/, (pseudo, name, inner) => ((name === "is" || name === "where") && !inner.includes(",") ? ` ${inner} ` : " "))) !== rest;) {
+        rest = reduced;
+    }
+
+    return /(^|[^\\])\.dark(?![\w\\-])/.test(rest);
+};
+
+export const lightStylesheet = (css) => {
+    const root = postcss.parse(css);
+    root.walkRules((rule) => {
+        if (rule.selectors.every(needsDark)) {
+            rule.remove();
+        }
+    });
+    root.walkDecls((declaration) => {
+        if (SWITCHES.has(declaration.prop)) {
+            declaration.remove();
+        } else if (/--_l|--tone-|-ink\b/.test(declaration.value)) {
+            declaration.value = lightValueOnly(declaration.value.replace(TWO_VALUES, lightValue(declaration.prop.startsWith("--"))));
+        }
+    });
+    for (let emptied = true; emptied;) {
+        emptied = false;
+        root.walk((node) => {
+            if ((node.type === "rule" || node.type === "atrule") && node.nodes && node.nodes.length === 0) {
+                node.remove();
+                emptied = true;
+            }
+        });
+    }
+    const light = root.toString();
+    if (LEFT_OVER.test(light)) {
+        throw new Error("night-stylesheet-twins: a colour kept both its values, or a --tone-* variable has no light value (write var(--tone-line, #e5e7eb)), so light pages would show it wrong. The build is stopped; see lightStylesheet in vite.app-plugins.mjs.");
+    }
+
+    return light;
+};
+
+export const nightStylesheetTwins = () => {
+    let isSsrBuild = false;
+
+    return {
+        name: "night-stylesheet-twins",
+        apply: "build",
+        configResolved(config) {
+            isSsrBuild = Boolean(config.build.ssr);
+        },
+        writeBundle(options, bundle) {
+            if (isSsrBuild) {
+                return;
+            }
+            for (const fileName of Object.keys(bundle)) {
+                if (fileName.endsWith(".css")) {
+                    const file = path.join(options.dir, fileName);
+                    const night = fs.readFileSync(file, "utf8");
+                    fs.writeFileSync(file.replace(/\.css$/, ".night.css"), night);
+                    fs.writeFileSync(file, lightStylesheet(night));
+                }
+            }
+        },
+    };
+};
+
+/*
+ * The dark view is the back office's alone (INI-791), but the back office shares components
+ * with the shops, the customer area and the widgets. Their builds read those files without it,
+ * so that what they ship is what they shipped before it existed: no night: class and no zone
+ * class, a tone or an ink as the light value written with it, themeInk() as the colour it was
+ * given, and isDark as false with its dark branch cut where the cut cannot change the meaning.
+ * isDark used any other way than isDark.value or "isDark ? dark : light" is left whole, import
+ * included. An import that goes leaves its line empty, so the source maps still point at the
+ * right line. A <style> block asked for on its own, as a hot update does, is read the way its
+ * component was, or the names Vue gives its v-bind() values would no longer match.
+ *
+ * It is text that is rewritten, in every file of every customer app, so each rule leaves alone
+ * what it cannot be sure of: night:… goes only when it is a class the back office's Tailwind
+ * writes a rule for (an object key, an event name or a sentence with "night:" in it stays), a
+ * tone inside a Tailwind class stays because Tailwind reads the file as written and the class
+ * and its rule must keep the same name, a method called themeInk on something else stays, and
+ * a dark branch is cut only where the whole condition is isDark.
+ */
+const NIGHT_TOKEN = "night:(?:\\[[^\\s\\]]*\\]|[^\\s\"'`;[\\]])+";
+const NIGHT_CLASS = new RegExp(`[ \\t]${NIGHT_TOKEN}|(?<=^|["'\`\\n])${NIGHT_TOKEN}[ \\t]?`, "g");
+let backOfficeClasses;
+const isBackOfficeClass = (name) => {
+    if (!backOfficeClasses) {
+        const require = createRequire(import.meta.url);
+        backOfficeClasses = require("tailwindcss/lib/lib/setupContextUtils").createContext(require("tailwindcss/resolveConfig")(require("./tailwind.grp.config.js")));
+    }
+
+    return backOfficeClasses.getClassOrder([name])[0][1] !== null;
+};
+const withoutNightClasses = (text) => text.replace(NIGHT_CLASS, (found) => (isBackOfficeClass(found.trim()) ? "" : found));
+const ZONE_CLASS = /[ \t](?:tone-light|tone-dark|authored)(?=$|[\s'`])|(?<=^|['`\n])(?:tone-light|tone-dark|authored)(?:[ \t]|(?=$|['`]))/g;
+const CLASS_ATTRIBUTE = /(\s:?class=")([^"]*)"/g;
+const THEME_INK = /(?<![.\w$])themeInk\(([^(),]+)(?:,\s*[\d.]+)?\)/g;
+const THEME_INK_IMPORT = /^[ \t]*import \{ themeInk \} from ["'][^"']*\/useNavigationTheme(?:\.ts)?["'];?[ \t]*$/m;
+const IS_DARK_IMPORT = /^[ \t]*import \{ isDark(?: as (\w+))? \} from ["'][^"']*\/isDark(?:\.ts)?["'];?[ \t]*$/m;
+const DARK_BRANCH = /(?<=(?:[(:,{"`]|(?<![=!<>])=|\$\{|=>|\breturn)\s*)false \? (?:'[^'\n]*'|"[^"\n]*"|[\w.]+\((?:[^()\n]|\([^()\n]*\))*\)) : /g;
+const QUOTED_IN_TEMPLATE = /\$\{'([^'`${}\n]*)'\}|\$\{"([^"`${}\n]*)"\}/g;
+
+export const withoutDarkView = () => ({
+    name: "without-dark-view",
+    enforce: "pre",
+    transform(code, id) {
+        const [file, query] = id.split("?");
+        const isStyleBlock = query !== undefined && /(?:^|&)vue&type=style\b/.test(query);
+        if (!/\/resources\/(?:js|css)\/.+\.(?:vue|ts|js|css)$/.test(file) || (query !== undefined && !isStyleBlock && !file.endsWith(".css"))) {
+            return null;
+        }
+        const component = isStyleBlock ? fs.readFileSync(file, "utf8") : code;
+        const isDark = component.match(IS_DARK_IMPORT)?.[1] ?? (IS_DARK_IMPORT.test(component) ? "isDark" : null);
+        const isDarkCanGo = isDark !== null && !new RegExp(`(?<![.\\w$])${isDark}\\b(?!\\.value\\b| \\?)`).test(component.replace(IS_DARK_IMPORT, ""));
+        let light = code
+            .replace(CLASS_ATTRIBUTE, (attribute, opening, classes) => {
+                const kept = withoutNightClasses(classes).replace(ZONE_CLASS, "");
+
+                return kept.trim() === "" && kept !== classes && opening.trim() === 'class="' ? "" : `${opening}${kept}"`;
+            });
+        light = lightValueOnly(withoutNightClasses(light)).replace(THEME_INK, (call, colour) => (/^[\w$.?[\]]+$/.test(colour.trim()) ? colour.trim() : `(${colour})`));
+        if (light.match(/\bthemeInk\b/g)?.length === 1) {
+            light = light.replace(THEME_INK_IMPORT, "");
+        }
+        if (isDarkCanGo) {
+            light = light
+                .replace(IS_DARK_IMPORT, "")
+                .replace(new RegExp(`(?<![.\\w$])${isDark}\\b(?:\\.value\\b)?`, "g"), "false")
+                .replace(DARK_BRANCH, "")
+                .replace(QUOTED_IN_TEMPLATE, "$1$2");
+        }
+
+        return light === code ? null : { code: light, map: null };
+    },
+});

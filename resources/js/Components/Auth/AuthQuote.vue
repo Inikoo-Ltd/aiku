@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faLanguage } from "@fal"
 import { computed, onMounted, ref } from "vue"
@@ -34,7 +35,7 @@ onMounted(() => {
 				v-if="articleUrl"
 				:href="articleUrl"
 				class="rounded-sm transition hover:text-[#1c1b22] focus:outline-none focus:ring-1 focus:ring-[#1c1b22]/30"
-				title="Read the related engineering note">
+				:title="ctrans('Read the related engineering note')">
 				{{ quote.text }}
 			</a>
 			<template v-else>{{ quote.text }}</template>
@@ -48,10 +49,10 @@ onMounted(() => {
 				class="rounded p-0.5 transition hover:text-[#1c1b22]/80 focus:outline-none focus:ring-1 focus:ring-[#1c1b22]/30"
 				:aria-expanded="showEnglishTranslation"
 				:aria-label="
-					showEnglishTranslation ? 'Hide English translation' : 'Show English translation'
+					showEnglishTranslation ? ctrans('Hide English translation') : ctrans('Show English translation')
 				"
 				:title="
-					showEnglishTranslation ? 'Hide English translation' : 'Show English translation'
+					showEnglishTranslation ? ctrans('Hide English translation') : ctrans('Show English translation')
 				"
 				@click="showEnglishTranslation = !showEnglishTranslation">
 				<FontAwesomeIcon :icon="faLanguage" fixed-width aria-hidden="true" />

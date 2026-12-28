@@ -299,7 +299,7 @@ onMounted(() => {
             </div>
 
             <div class="mt-6 mb-4 relative">
-                <Button @click="() => onCreateNewTag()" label="Submit" :disabled="!newTagName"
+                <Button @click="() => onCreateNewTag()" :label="ctrans('Submit')" :disabled="!newTagName"
                     :loading="isLoadingCreateTag" full />
             </div>
         </div>
@@ -330,7 +330,7 @@ onMounted(() => {
             </div>
 
             <div class="mt-6 mb-4 relative">
-                <Button @click="() => onEditTag()" label="Update tag" :disabled="!selectedUpdateTag?.name"
+                <Button @click="() => onEditTag()" :label="ctrans('Update tag')" :disabled="!selectedUpdateTag?.name"
                     :loading="isLoadingUpdateTag" full />
             </div>
         </div>

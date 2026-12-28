@@ -115,7 +115,7 @@ const selectedMovement = ref<{}|null>(null)
 
 function noteBgColor(movement) {
   let colorBg = '#ffe975';
-  let colorText = 'rgb(55, 65, 81)';
+  let colorText = 'var(--tone-ink-body, rgb(55, 65, 81))';
 
   if (movement?.type == 'audit') {
     colorBg = '#9bcefa'
@@ -343,7 +343,7 @@ function noteColor(movement) {
             />
             <span
               class="align-middle"
-              style="color: rgb(55, 65, 81);"
+              style="color: var(--tone-ink-body, rgb(55, 65, 81));"
             >
               {{ ctrans('Movement Note') }}
               <span class="my-auto ml-2 px-2 py-[0.125rem] border rounded-md border-blue-300 text-blue-500 bg-blue-100 text-xs">

@@ -26,6 +26,7 @@ use App\Models\Dropshipping\WooCommerceUser;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Redis;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -73,6 +74,33 @@ class StoreNewProductToCurrentWooCommerce extends OrgAction implements ShouldBeU
 
     private const int CONNECTION_FAILURES_KEPT_SECONDS = 900;
 
+    /**
+     * A store can answer our check and still refuse every product: one refused 10,700 creates in a
+     * row, first the images and then every call with a 401 (customer sales channel 81660, 23 Dec
+     * 2026). After this many refusals in a row the rest of the upload is not sent. Only an answer
+     * that carries the store's own error code counts, and never a 5xx: a store too slow to answer, or
+     * one that runs out of time making the product, finishes its upload slowly and the nightly retry
+     * takes care of it. In five days of uploads only that store and one
+     * like it reached 10; the next longest run was 4.
+     */
+    public const int REFUSALS_BEFORE_STOP = 10;
+
+    private const int REFUSALS_KEPT_SECONDS = 3600;
+
+    /**
+     * Read by PlatformResponseFormatter, which shows the customer what to do. Must not say "timed
+     * out": the nightly RetryTimedOutWooUploads would queue the upload again.
+     */
+    public const string STOPPED_CODE = 'upload_stopped';
+
+    public const string STOPPED_MESSAGE = 'Not sent, the upload was stopped';
+
+    /**
+     * A duplicated SKU or barcode is the store refusing that one product: it says nothing about the
+     * next one, and trying it again gets the same answer until the customer changes their store.
+     */
+    public const array REFUSALS_OF_ONE_PRODUCT = ['product_invalid_sku', 'product_invalid_global_unique_id', 'woocommerce_rest_product_not_created'];
+
     public function getJobUniqueId(WooCommerceUser $wooCommerceUser, Portfolio $portfolio): string
     {
         return $portfolio->id;
@@ -88,6 +116,7 @@ class StoreNewProductToCurrentWooCommerce extends OrgAction implements ShouldBeU
 
             if ($probe === null || $probe['success']) {
                 $portfolio = StoreWooCommerceProduct::run($wooCommerceUser, $portfolio);
+                $this->countRefusal($wooCommerceUser, $portfolio);
 
                 if (!$portfolio->platform_product_id && $probe === null) {
                     $wooCommerceUser->setTimeout(30);
@@ -165,6 +194,65 @@ class StoreNewProductToCurrentWooCommerce extends OrgAction implements ShouldBeU
             Redis::del($key);
             $this->pauseUploads($wooCommerceUser, $probe['failure']);
         }
+    }
+
+    private function countRefusal(WooCommerceUser $wooCommerceUser, Portfolio $portfolio): void
+    {
+        $key = 'woo_upload_refusals_'.$wooCommerceUser->id;
+
+        if ($portfolio->platform_product_id) {
+            Redis::del($key);
+
+            return;
+        }
+
+        $code = (string) Arr::get($portfolio->errors_response, 'code');
+
+        if ($code === '' || in_array($code, self::REFUSALS_OF_ONE_PRODUCT, true) || Arr::get($portfolio->errors_response, 'data.status') >= 500) {
+            return;
+        }
+
+        $refusals = Redis::incr($key);
+        Redis::expire($key, self::REFUSALS_KEPT_SECONDS);
+
+        if ($refusals >= self::REFUSALS_BEFORE_STOP) {
+            Redis::del($key);
+            $this->stopUploads($wooCommerceUser, $portfolio);
+        }
+    }
+
+    /**
+     * Unlike a pause nothing tells us when the store takes products again, so the waiting uploads
+     * are dropped and say so on the product, and the customer uploads them again once the store is
+     * fixed. Written in one statement per thousand: a stopped upload can hold thousands of products.
+     */
+    private function stopUploads(WooCommerceUser $wooCommerceUser, Portfolio $lastRefused): void
+    {
+        $waiting = collect(DispatchWooUploadQueue::drain($wooCommerceUser));
+
+        $notSent = $wooCommerceUser->customerSalesChannel->portfolios()
+            ->whereIn('id', $waiting->pluck('portfolio_id')->unique())
+            ->whereNull('platform_product_id')
+            ->pluck('id');
+
+        foreach ($notSent->chunk(1000) as $ids) {
+            Portfolio::whereIn('id', $ids)->update([
+                'errors_response' => json_encode(['message' => self::STOPPED_MESSAGE, 'code' => self::STOPPED_CODE]),
+            ]);
+        }
+
+        $waiting->whereIn('portfolio_id', $notSent)
+            ->whereNotNull('bulk_progress')
+            ->groupBy('bulk_progress.cache_key')
+            ->each(function ($entries, string $cacheKey) use ($wooCommerceUser, $lastRefused) {
+                Cache::increment($cacheKey.'_fail', $entries->count());
+
+                UploadProductToSalesChannelProgressEvent::dispatch($wooCommerceUser->customerSalesChannel, $lastRefused, [
+                    'total'   => $entries->first()['bulk_progress']['total'],
+                    'success' => (int) Cache::get($cacheKey.'_success'),
+                    'fail'    => (int) Cache::get($cacheKey.'_fail'),
+                ]);
+            });
     }
 
     /**

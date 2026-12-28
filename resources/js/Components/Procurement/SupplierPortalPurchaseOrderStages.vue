@@ -27,7 +27,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ list: []; open: [purchaseOrderId: number]; startProduction: [purchaseOrderId: number] }>()
 
-const stageActions = { in_production: ctrans("Click to start production") }
+const stageActions = computed(() => ({ in_production: ctrans("Click to start production") }))
 
 const runStageAction = (ribbon: JourneyRibbon, segment: JourneySegment) => {
 	if (segment.key === "in_production") {
@@ -45,14 +45,14 @@ const stageIcons: Record<string, string> = {
 	handed_over: "fal fa-box",
 }
 
-const legend = [
+const legend = computed(() => [
 	{ label: ctrans("Complete"), class: "border-emerald-300 bg-emerald-50" },
 	{ label: ctrans("Current"), class: "border-2 border-gray-700 bg-white" },
 	{ label: ctrans("At risk (due in 3 days)"), class: "border-2 border-amber-400 bg-amber-50" },
 	{ label: ctrans("Target missed"), class: "border-2 border-red-400 bg-red-50" },
 	{ label: ctrans("Upcoming (struck through once the target has passed)"), class: "border-gray-200 bg-gray-50" },
 	{ label: ctrans("Not recorded"), class: "border-dashed border-gray-300 bg-white" },
-]
+])
 
 const inFilter = (ribbon: JourneyRibbon, filter: Filter): boolean => {
 	if (filter === "needs_action") {
@@ -159,16 +159,16 @@ const amount = (ribbon: JourneyRibbon): string => (ribbon.amount !== null && rib
 	position: sticky;
 	left: 0;
 	z-index: 2;
-	background-color: white;
-	box-shadow: 2px 0 0 #e5e7eb;
+	background-color: var(--tone-canvas, white);
+	box-shadow: 2px 0 0 var(--tone-line, #e5e7eb);
 }
 
 .stages-table thead th {
-	box-shadow: inset 0 -2px 0 #d1d5db;
+	box-shadow: inset 0 -2px 0 var(--tone-line-strong, #d1d5db);
 }
 
 .stages-table thead th:first-child {
 	z-index: 3;
-	box-shadow: inset 0 -2px 0 #d1d5db, 2px 0 0 #e5e7eb;
+	box-shadow: inset 0 -2px 0 var(--tone-line-strong, #d1d5db), 2px 0 0 var(--tone-line, #e5e7eb);
 }
 </style>

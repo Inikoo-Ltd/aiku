@@ -35,7 +35,7 @@ const pct = (value: number | null) => value === null ? '—' : value.toFixed(2) 
 /* Below 1 the offer was redeemed no more often by the people we emailed than by everybody else,
    which means the email did not sell it. */
 const liftClass = (lift: number | null) =>
-    lift === null ? 'text-gray-300' : lift >= 1.2 ? 'text-[#006300]' : lift < 1 ? 'text-[#d03b3b]' : 'text-gray-600'
+    lift === null ? 'text-gray-300' : lift >= 1.2 ? 'text-[#006300] night:text-green-700' : lift < 1 ? 'text-[#d03b3b] night:text-red-600' : 'text-gray-600'
 </script>
 
 <template>

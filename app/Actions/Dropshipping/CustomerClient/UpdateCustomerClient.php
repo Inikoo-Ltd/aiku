@@ -9,6 +9,7 @@
 namespace App\Actions\Dropshipping\CustomerClient;
 
 use App\Actions\CRM\Customer\Hydrators\CustomerHydrateClients;
+use App\Actions\Dropshipping\WithDropshippingAuthorisation;
 use App\Actions\Helpers\Address\UpdateAddress;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Rules\WithNoStrictRules;
@@ -25,6 +26,7 @@ use Lorisleiva\Actions\ActionRequest;
 class UpdateCustomerClient extends OrgAction
 {
     use WithActionUpdate;
+    use WithDropshippingAuthorisation;
     use WithNoStrictRules;
     use WithModelAddressActions;
 
@@ -67,7 +69,7 @@ class UpdateCustomerClient extends OrgAction
             return true;
         }
 
-        return $request->user()->authTo("crm.{$this->shop->id}.edit");
+        return $request->user()->authTo($this->getCustomerClientPermissions('edit'));
     }
 
     public function rules(): array

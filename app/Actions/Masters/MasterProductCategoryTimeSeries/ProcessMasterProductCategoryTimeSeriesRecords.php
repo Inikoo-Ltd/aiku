@@ -195,18 +195,19 @@ class ProcessMasterProductCategoryTimeSeriesRecords implements ShouldBeUnique
             return ['dropshippers' => 0, 'listings' => 0];
         }
 
-        $productAssetIds = DB::connection('aiku_no_sticky')->table('assets')
-            ->whereIn('master_asset_id', $masterAssetIds)
-            ->pluck('id');
+        $productIds = DB::connection('aiku_no_sticky')->table('products')
+            ->join('assets', 'assets.id', '=', 'products.asset_id')
+            ->whereIn('assets.master_asset_id', $masterAssetIds)
+            ->pluck('products.id');
 
-        if ($productAssetIds->isEmpty()) {
+        if ($productIds->isEmpty()) {
             return ['dropshippers' => 0, 'listings' => 0];
         }
 
         $result = DB::connection('aiku_no_sticky')->table('portfolios')
             ->selectRaw('COUNT(id) as total_listed, COUNT(DISTINCT customer_id) as total_customers')
             ->where('item_type', 'Product')
-            ->whereIn('item_id', $productAssetIds)
+            ->whereIn('item_id', $productIds)
             ->where('last_added_at', '>=', $periodFrom)
             ->where('last_added_at', '<=', $periodTo)
             ->whereNull('last_removed_at')

@@ -5,6 +5,7 @@
  -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { computed, ref } from "vue"
 import { Head } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -63,7 +64,7 @@ function exportUrl(): string {
     <PageHeading :data="pageHead">
         <template #otherBefore>
             <a :href="exportUrl()" download target="_blank" rel="noopener">
-                <Button :icon="faDownload" label="Excel" type="tertiary" />
+                <Button :icon="faDownload" :label="ctrans('Excel')" type="tertiary" />
             </a>
         </template>
     </PageHeading>

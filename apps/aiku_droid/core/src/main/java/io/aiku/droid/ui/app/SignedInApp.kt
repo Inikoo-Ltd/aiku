@@ -441,6 +441,12 @@ private fun WarehouseApp(
     )
     LaunchedEffect(selected?.id) { badgesViewModel.showWarehouse(selected?.id) }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { badgesViewModel.refresh() }
+    if (app.hasClocking) {
+        var hasShownClocking by remember { mutableStateOf(false) }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) {
+            if (hasShownClocking) clockingViewModel.refresh() else hasShownClocking = true
+        }
+    }
     LaunchedEffect(badgesViewModel) { container.pushInbox.arrivals.collect { badgesViewModel.refresh() } }
     LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_BADGE_EVENTS, live = container.liveUpdates) { badgesViewModel.refresh() }
     val verbaHub: VerbaHubViewModel? = if (app.hasVerba) {

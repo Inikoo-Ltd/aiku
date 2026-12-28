@@ -102,7 +102,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 
@@ -5107,6 +5107,31 @@ describe('competitor prices, HELP-3605', function () {
         expect($this->competitor->refresh()->status)->toBe(\App\Enums\Masters\Competitor\CompetitorStatusEnum::OK);
     });
 
+    test('batches that fail together raise one alert, and a later read that works closes it', function () use ($fakeBrowserAndAi) {
+        \Illuminate\Support\Facades\Bus::fake(array_map(
+            fn (string $action) => fn ($job) => $job instanceof \Lorisleiva\Actions\Decorators\JobDecorator && $job->decorates($action),
+            [\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\PushStaffMessage::class]
+        ));
+        $this->competitor->update(['status' => \App\Enums\Masters\Competitor\CompetitorStatusEnum::OK]);
+        $batches = [$this->competitor->fresh(), $this->competitor->fresh()];
+        $alerts  = fn () => \App\Models\Chat\StaffAlert::where('key', \App\Actions\Masters\Competitor\ResearchCompetitorPrices::alertKey($this->competitor))->get();
+        $read    = fn (\App\Models\Masters\Competitor $competitor) => \App\Actions\Masters\Competitor\ResearchCompetitorPrices::make()->handle($competitor, [$this->competitorMasterAsset->id]);
+
+        $fakeBrowserAndAi(['error' => 'Runtime.callFunctionOn timed out'], []);
+        array_map($read, $batches);
+        expect($alerts())->toHaveCount(1)
+            ->and($alerts()[0]->occurrences)->toBe(2);
+
+        $fakeBrowserAndAi(['login_error' => null, 'cookies' => [], 'pages' => []], []);
+        $read($this->competitor->fresh());
+        expect($alerts()[0]->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_OPEN);
+
+        $this->travel(1)->days();
+        $read($this->competitor->fresh());
+        expect($alerts())->toHaveCount(1)
+            ->and($alerts()[0]->status)->toBe(\App\Models\Chat\StaffAlert::STATUS_RESOLVED);
+    });
+
     test('a search link that lands on a page without the searched words is replaced by the one the site publishes, or flagged', function () {
         $emptySearch = ['login_error' => null, 'cookies' => [], 'pages' => [['url' => 'https://rival.example.com/search?q=x', 'final_url' => 'https://rival.example.com/busqueda', 'status' => 200, 'blocked' => false, 'text' => 'Welcome to Rival, search our catalogue', 'links' => []]]];
         $realSearch  = ['login_error' => null, 'cookies' => [], 'pages' => [['url' => 'https://rival.example.com/busqueda?search=x', 'final_url' => 'https://rival.example.com/busqueda?search=x', 'status' => 200, 'blocked' => false, 'text' => $this->competitorMasterAsset->name.' £16.00', 'links' => []]]];
@@ -5777,7 +5802,7 @@ describe('competitor prices, HELP-3605', function () {
         $fakeIntel($homepage, $facts);
         \App\Actions\Masters\Competitor\FetchCompetitorIntel::run($this->competitor);
 
-        $second = $this->competitor->intelSnapshots()->latest('fetched_at')->first();
+        $second = $this->competitor->intelSnapshots()->latest('id')->first();
         expect($this->competitor->intelSnapshots()->count())->toBe(2)
             ->and(collect($second->changes)->pluck('key')->all())->toBe(['free_shipping_threshold', 'offer_added'])
             ->and($second->changes[0]['from'])->toBe('Orders over £50')
@@ -5790,7 +5815,7 @@ describe('competitor prices, HELP-3605', function () {
         $fakeIntel($homepage, $facts);
         \App\Actions\Masters\Competitor\FetchCompetitorIntel::run($this->competitor);
         expect($this->competitor->intelSnapshots()->count())->toBe(3)
-            ->and($this->competitor->intelSnapshots()->latest('fetched_at')->first()->changes)->toBe([]);
+            ->and($this->competitor->intelSnapshots()->latest('id')->first()->changes)->toBe([]);
 
         $fakeIntel($homepage, $facts);
         \Illuminate\Support\Facades\Http::swap(new \Illuminate\Http\Client\Factory());
@@ -6847,4 +6872,141 @@ test('master shop lists masters and products whose units disagree with their own
 
     $shopBoxes = collect(\App\Actions\Catalogue\Shop\UI\GetCatalogueShowcase::run($this->shop)['stats']['additionalStatBox'] ?? [])->pluck('value', 'route.name');
     expect($shopBoxes['grp.org.shops.show.catalogue.products.units_not_matching_trade_unit.index'])->toBeGreaterThanOrEqual(1);
+});
+
+test('master product creation converts the value in warehouse from the currency of each shop\'s own organisation', function () {
+    rollBackDatabaseAfter($this);
+
+    $pound = Currency::where('code', 'GBP')->firstOrFail();
+    $euro  = Currency::where('code', 'EUR')->firstOrFail();
+    $zloty = Currency::where('code', 'PLN')->firstOrFail();
+
+    $rates = ['GBP-EUR' => 2, 'EUR-GBP' => 0.5, 'GBP-PLN' => 10, 'EUR-PLN' => 5];
+    foreach (['GBP', 'EUR'] as $code) {
+        $rates[$code.'-'.$this->group->currency->code] ??= 1;
+        $rates[$this->group->currency->code.'-'.$code] ??= 1;
+    }
+    foreach ($rates as $pair => $rate) {
+        Cache::put('current-currency-exchange:'.$pair, $rate, 600);
+    }
+
+    $masterShop = createFreshMasterShop();
+    $masterShop->update(['price_exchanges' => ['GBP' => ['is_major' => true]]]);
+
+    $poundOrganisation = $this->organisation;
+    $poundOrganisation->updateQuietly(['currency_id' => $pound->id]);
+    $euroOrganisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        ...\App\Models\SysAdmin\Organisation::factory()->definition(),
+        'code'        => 'viw'.random_int(1000, 9999),
+        'type'        => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        'currency_id' => $euro->id,
+    ]);
+
+    $openShop = function (\App\Models\SysAdmin\Organisation $organisation, Currency $currency) use ($masterShop) {
+        $shop = \App\Actions\Catalogue\Shop\StoreShop::run($organisation, [...Shop::factory()->definition(), 'code' => 'V'.substr(uniqid(), -5)]);
+        $shop->updateQuietly(['master_shop_id' => $masterShop->id, 'currency_id' => $currency->id, 'state' => ShopStateEnum::OPEN]);
+
+        return $shop;
+    };
+    $poundShop = $openShop($poundOrganisation, $pound);
+    $euroShop  = $openShop($euroOrganisation, $euro);
+    $zlotyShop = $openShop($euroOrganisation, $zloty);
+
+    $masterDepartment = StoreMasterDepartment::make()->action($masterShop, ['code' => 'VIWDEP-'.uniqid(), 'name' => 'Value in warehouse dept']);
+    $masterFamily     = StoreMasterFamily::make()->action($masterDepartment, ['code' => 'VIWFAM-'.uniqid(), 'name' => 'Value in warehouse family']);
+
+    $tradeUnit = StoreTradeUnit::make()->action(group(), TradeUnit::factory()->definition());
+    $stock     = \App\Actions\Goods\Stock\StoreStock::make()->action(group(), \App\Models\Goods\Stock::factory()->definition());
+    $stock     = \App\Actions\Goods\Stock\UpdateStock::make()->action($stock, ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]);
+    foreach ([[$poundOrganisation, 10], [$euroOrganisation, 30]] as [$organisation, $skuValue]) {
+        $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $stock);
+        $orgStock->updateQuietly(['sku_value' => $skuValue, 'packed_in' => 1]);
+        $tradeUnit->orgStocks()->attach($orgStock->id, ['quantity' => 1]);
+    }
+
+    $data = \App\Actions\Masters\MasterAsset\Json\GetTradeUnitDataForMasterProductCreation::make()->handle(
+        $masterFamily,
+        ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 1]]]
+    );
+
+    $valuesInWarehouse = collect($data['shops'])->pluck('org_value_in_warehouse_per_shop', 'id')->map(fn ($value) => (float) $value);
+
+    expect($valuesInWarehouse->sortKeys()->all())->toBe([
+        $poundShop->id => 10.0,
+        $euroShop->id  => 30.0,
+        $zlotyShop->id => 150.0,
+    ]);
+});
+
+test('dropshippers and listings in the category and master time series count the portfolios of their own products', function () {
+    $masterShop       = createFreshMasterShop();
+    $masterDepartment = StoreMasterDepartment::make()->action($masterShop, [
+        'code' => 'PF-DEP-'.uniqid(),
+        'name' => 'Portfolio Time Series Dept',
+    ]);
+    $masterFamily = StoreMasterFamily::make()->action($masterDepartment, [
+        'code' => 'PF-FAM-'.uniqid(),
+        'name' => 'Portfolio Time Series Family',
+    ]);
+    $masterAsset = StoreMasterAsset::make()->action($masterFamily, [
+        'code'    => 'PF-AST-'.uniqid(),
+        'name'    => 'Portfolio Time Series Asset',
+        'is_main' => true,
+        'type'    => MasterAssetTypeEnum::PRODUCT,
+        'price'   => 10,
+        'stocks'  => [],
+    ]);
+
+    $now   = now();
+    $today = $now->toDateString();
+
+    DB::statement("select nextval('assets_id_seq')");
+
+    [, $seedProduct] = createProduct($this->shop);
+    $product         = \App\Actions\Catalogue\Product\StoreProduct::make()->action($seedProduct->family, array_merge(
+        Product::factory()->definition(),
+        ['trade_units' => [['id' => $seedProduct->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 5]
+    ));
+    DB::table('assets')->where('id', $product->asset_id)->update(['master_asset_id' => $masterAsset->id]);
+
+    DB::table('portfolios')->insert([
+        'group_id'        => $this->shop->group_id,
+        'organisation_id' => $this->shop->organisation_id,
+        'shop_id'         => $this->shop->id,
+        'customer_id'     => createCustomer($this->shop)->id,
+        'item_type'       => 'Product',
+        'item_id'         => $product->id,
+        'last_added_at'   => $now,
+        'data'            => '{}',
+        'settings'        => '{}',
+        'created_at'      => $now,
+        'updated_at'      => $now,
+    ]);
+
+    \App\Actions\Catalogue\ProductCategoryTimeSeries\ProcessProductCategoryTimeSeriesRecords::run($product->family_id, TimeSeriesFrequencyEnum::DAILY, $today, $today);
+    ProcessMasterAssetTimeSeriesRecords::run($masterAsset->id, TimeSeriesFrequencyEnum::DAILY, $today, $today);
+    \App\Actions\Masters\MasterProductCategoryTimeSeries\ProcessMasterProductCategoryTimeSeriesRecords::run($masterFamily->id, TimeSeriesFrequencyEnum::DAILY, $today, $today);
+
+    $recordOfToday = fn (string $series, string $ownerColumn, int $ownerId) => DB::table($series.' as ts')
+        ->join($series.'_records as r', 'r.'.$series.'_id', '=', 'ts.id')
+        ->where('ts.'.$ownerColumn, $ownerId)
+        ->where('ts.frequency', TimeSeriesFrequencyEnum::DAILY->value)
+        ->where('r.period', $today)
+        ->first(['r.dropshippers', 'r.listings']);
+
+    $listedToday = fn (array $productIds) => (array) DB::table('portfolios')
+        ->where('item_type', 'Product')
+        ->whereIn('item_id', $productIds)
+        ->whereDate('last_added_at', $today)
+        ->whereNull('last_removed_at')
+        ->selectRaw('count(distinct customer_id) as dropshippers, count(id) as listings')
+        ->first();
+
+    $productsOfFamily = DB::table('products')->where('family_id', $product->family_id)->where('is_main', true)->pluck('id')->all();
+
+    expect($product->id)->not->toBe($product->asset_id)
+        ->and((array) $recordOfToday('product_category_time_series', 'product_category_id', $product->family_id))->toEqual($listedToday($productsOfFamily))
+        ->and((array) $recordOfToday('master_asset_time_series', 'master_asset_id', $masterAsset->id))->toEqual(['dropshippers' => 1, 'listings' => 1])
+        ->and((array) $recordOfToday('master_product_category_time_series', 'master_product_category_id', $masterFamily->id))->toEqual(['dropshippers' => 1, 'listings' => 1])
+        ->and($listedToday($productsOfFamily)['listings'])->toBeGreaterThanOrEqual(1);
 });

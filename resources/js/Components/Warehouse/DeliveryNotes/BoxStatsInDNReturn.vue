@@ -361,7 +361,7 @@ const replacementRoute = (replacement) => {
                     <component :is="boxStats?.customer.route ? Link : 'div'" :as="boxStats?.customer.route ? 'a' : undefined" v-if="boxStats?.customer.reference"
                         :href="boxStats?.customer.route ? route(boxStats.customer.route.name, boxStats.customer.route.parameters) : undefined"
                         class="pl-1 flex items-center w-fit flex-none gap-x-2" :class="boxStats?.customer.route ? 'cursor-pointer secondaryLink' : ''">
-                    <dt v-tooltip="'Company name'" class="flex-none">
+                    <dt v-tooltip="ctrans('Company name')" class="flex-none">
                         <FontAwesomeIcon icon="fal fa-id-card-alt" class="text-gray-400" fixed-width
                             aria-hidden="true" />
                     </dt>
@@ -388,19 +388,19 @@ const replacementRoute = (replacement) => {
                     </div>
                     <!-- Field: Email -->
                     <div v-if="boxStats?.customer.email" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                        <dt v-tooltip="'Email'" class="flex-none">
+                        <dt v-tooltip="ctrans('Email')" class="flex-none">
                             <FontAwesomeIcon icon="fal fa-envelope" class="text-gray-400" fixed-width
                                 aria-hidden="true" />
                         </dt>
-                        <a :href="`mailto:${boxStats?.customer.email}`" v-tooltip="'Click to send email'"
+                        <a :href="`mailto:${boxStats?.customer.email}`" v-tooltip="ctrans('Click to send email')"
                             class="text-gray-500 hover:text-gray-700 truncate">{{ boxStats?.customer.email }}</a>
                     </div>
                     <!-- Field: Phone -->
                     <div v-if="boxStats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                        <dt v-tooltip="'Phone'" class="flex-none">
+                        <dt v-tooltip="ctrans('Phone')" class="flex-none">
                             <FontAwesomeIcon icon="fal fa-phone" class="text-gray-400" fixed-width aria-hidden="true" />
                         </dt>
-                        <a :href="`tel:${boxStats?.customer.phone}`" v-tooltip="'Click to make a phone call'"
+                        <a :href="`tel:${boxStats?.customer.phone}`" v-tooltip="ctrans('Click to make a phone call')"
                             class="text-gray-500 hover:text-gray-700">{{ boxStats?.customer.phone }}</a>
                     </div>
                     <!-- Field: Channel -->
@@ -482,7 +482,7 @@ const replacementRoute = (replacement) => {
                 <div v-else-if="boxStats.state == 'done' && !boxStats.refund" class="pl-2 w-max">
                     <FontAwesomeIcon :icon="faFileInvoice" class="pr-1" fixed-width/>
                     <span class="text-xs italic">
-                        - {{ 'No Refund' }}
+                        - {{ ctrans('No Refund') }}
                     </span>
                 </div>
 
@@ -505,7 +505,7 @@ const replacementRoute = (replacement) => {
                 <div v-else-if="boxStats.state == 'done' && !boxStats.refund" class="pl-2 w-max">
                     <FontAwesomeIcon :icon="faFileInvoice" class="pr-1" fixed-width/>
                     <span class="text-xs italic">
-                        - {{ 'No Replacement' }}
+                        - {{ ctrans('No Replacement') }}
                     </span>
                 </div>
             </div>

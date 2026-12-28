@@ -91,7 +91,7 @@ const errors = ref<string[]>([])
                     <span
                         v-if="item.locations?.length > 1"
                         @click="isModalLocation = true"
-                        v-tooltip="`Other ${item.locations?.length - 1} locations`"
+                        v-tooltip="ctrans('Other locations: :count', { count: item.locations?.length - 1 })"
                         class="mr-1 cursor-pointer hover:bg-orange-50 whitespace-nowrap py-0.5 text-gray-400 tabular-nums border border-orange-300 rounded px-1"
                     >
                         <FontAwesomeIcon icon="fal fa-inventory" class="mr-1" fixed-width aria-hidden="true" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, inject } from "vue"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -23,7 +24,7 @@ import { faHeart, faLowVision } from "@far"
 import { notify } from "@kyvg/vue3-notification"
 import SideEditor from "@/Components/Workshop/SideEditor/SideEditor.vue"
 import Blueprint from "./Blueprint"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 
 library.add( faChevronRight, faEllipsisHAlt, faSignOutAlt, faShoppingCart, faHeart, faSearch, faChevronDown, faTimes, faPlusCircle, faBars, faLowVision )
 
@@ -89,7 +90,7 @@ const autoSave = async (value) => {
     }
 
     notify({
-      title: "Something went wrong.",
+      title: ctrans("Something went wrong."),
       text: error.message,
       type: "error",
     })

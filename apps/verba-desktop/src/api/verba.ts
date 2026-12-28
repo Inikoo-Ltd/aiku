@@ -280,11 +280,6 @@ export const loadConversations = () => apiRequest<ConversationList>("GET", "verb
 export const loadMessages = (ulid: string, options: { beforeId?: number, marksRead: boolean }) =>
     apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?mark_read=${options.marksRead ? 1 : 0}${options.beforeId ? `&before_id=${options.beforeId}` : ""}`).then((response) => response.data)
 
-export const CATCH_UP_LIMIT = 100
-
-export const loadMessagesAfter = (ulid: string, afterId: number) =>
-    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?after_id=${afterId}`).then((response) => response.data)
-
 export const reportVoicePlayed = (messageId: number) => apiRequest<unknown>("POST", `verba/messages/${messageId}/voice/listened`)
 
 export const reportSlackVoicePlayed = (messageId: number) => apiRequest<unknown>("POST", `verba/slack/messages/${messageId}/voice/listened`)
@@ -431,7 +426,7 @@ export const sendScheduledNow = (id: number) => apiRequest<unknown>("POST", `ver
 export const searchGifs = (query: string, page?: number | null) =>
     apiRequest<{ data: Gif[], next: number | null }>("GET", `verba/gifs?q=${encodeURIComponent(query)}${page ? `&page=${page}` : ""}`)
 
-export const loadCoworkers = () => apiRequest<{ data: Coworker[] }>("GET", "verba/coworkers").then((response) => response.data)
+export const loadCoworkers = () => apiRequest<{ data: Coworker[], me: MyPresence }>("GET", "verba/coworkers")
 
 export const polishText = (text: string) => apiRequest<{ status: "polished" | "unchanged" | "kept", text: string }>("POST", "verba/polish", { text, channel: "verba" })
 

@@ -86,7 +86,11 @@ struct PasswordInput: View {
                 .padding(.horizontal, 12)
                 Rectangle().fill(AikuColor.borderStrong).frame(width: 1)
                 Button {
+                    let wasTyping = isFocused
                     isVisible.toggle()
+                    if wasTyping {
+                        Task { isFocused = true }
+                    }
                 } label: {
                     (isVisible ? AppIcon.eyeOff : AppIcon.eye).image
                         .font(.system(size: 17))

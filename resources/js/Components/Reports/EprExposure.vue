@@ -16,6 +16,7 @@ import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faGlobeEurope, faExclamationTriangle, faPencil, faCheck, faTimes, faTrashAlt, faHome)
 
@@ -53,8 +54,8 @@ const props = defineProps<{
 
 const locale = useLocaleStore()
 const kg = (value: number) => locale.number(Math.round(value))
-const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString(undefined, { month: "short", year: "2-digit" })
-const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+const monthLabel = (month: string) => new Date(`${month}-01T00:00:00`).toLocaleDateString(dateLocale(), { month: "short", year: "2-digit" })
+const date = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 const toIso = (value: Date | null) => (value ? `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}` : null)
 
 const editing = ref<CountryRow | null>(null)

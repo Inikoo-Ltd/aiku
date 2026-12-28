@@ -8,7 +8,7 @@
 import { Deferred, Head, Link } from "@inertiajs/vue3"
 import axios from "axios"
 import { computed, ref } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import PaymentMethodsWidget from "@/Components/Accounting/PaymentMethodsWidget.vue"
 import InvoiceCountriesWidget from "@/Components/Accounting/InvoiceCountriesWidget.vue"

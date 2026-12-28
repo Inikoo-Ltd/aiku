@@ -223,7 +223,7 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
         <!-- PREV -->
         <button v-if="swiperInstance?.allowSlidePrev" ref="prevEl"
           class="absolute left-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full cursor-pointer text-gray-500"
-          @click.stop="scrollLeft" @keydown="onArrowKeyLeft" aria-label="Scroll left" type="button">
+          @click.stop="scrollLeft" @keydown="onArrowKeyLeft" :aria-label="ctrans('Scroll left')" type="button">
           <FontAwesomeIcon :icon="['fas', 'chevron-circle-left']" fixed-width />
         </button>
 
@@ -248,7 +248,7 @@ watch([allItems, () => props.modelValue?.chip, () => props.modelValue?.container
         <!-- NEXT -->
         <button v-if="swiperInstance?.allowSlideNext" ref="nextEl"
           class="absolute right-0 top-1/2 -translate-y-1/2 z-10 p-2 rounded-full cursor-pointer text-gray-500"
-          @click.stop="scrollRight" @keydown="onArrowKeyRight" aria-label="Scroll right"
+          @click.stop="scrollRight" @keydown="onArrowKeyRight" :aria-label="ctrans('Scroll right')"
           type="button">
           <FontAwesomeIcon :icon="['fas', 'chevron-circle-right']" fixed-width />
         </button>

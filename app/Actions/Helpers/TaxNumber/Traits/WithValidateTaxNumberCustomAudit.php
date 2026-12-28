@@ -20,6 +20,9 @@ trait WithValidateTaxNumberCustomAudit
     {
         // Binded to customer instead
         $customer = $newTaxNumber->owner;
+        if (!$customer) {
+            return;
+        }
         $customer->auditEvent = 'tax_number_validation';
         $customer->isCustomEvent = true;
 

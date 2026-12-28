@@ -1,7 +1,10 @@
 import { invoke } from "@tauri-apps/api/core"
 import Pusher from "pusher-js"
 import { ref } from "vue"
+import { ApiError } from "../api/http"
 import { authorizeChannel, loadRealtimeServer } from "../api/verba"
+import { hasJustWoken } from "../desktop/computerSleep"
+import { reportTrouble } from "../desktop/troubleReports"
 
 export type LiveState = "connecting" | "connected" | "offline"
 
@@ -15,10 +18,36 @@ export interface LiveConnection {
 }
 
 const SECURE_SCHEME = "https"
+const OUTAGE_CHECK_MS = 15_000
+const OUTAGE_REPORTED_AFTER_MS = 120_000
+
+function watchForOutage() {
+    let offlineMs = 0
+    let checkedAt = Date.now()
+    let lastCode = "none"
+    const timer = setInterval(async () => {
+        const passed = Math.min(Date.now() - checkedAt, OUTAGE_CHECK_MS * 2)
+        checkedAt = Date.now()
+        if ((await hasJustWoken()) || liveState.value === "connected") {
+            offlineMs = 0
+            return
+        }
+        const before = offlineMs
+        offlineMs += passed
+        if (before < OUTAGE_REPORTED_AFTER_MS && offlineMs >= OUTAGE_REPORTED_AFTER_MS) {
+            void reportTrouble("Live connection down for 2 minutes", { code: lastCode })
+        }
+    }, OUTAGE_CHECK_MS)
+    return {
+        failedWith: (code: unknown) => (lastCode = typeof code === "number" ? String(code) : "none"),
+        stop: () => clearInterval(timer),
+    }
+}
 
 export async function connectLive(onEvent: LiveEventHandler): Promise<LiveConnection> {
     const server = await loadRealtimeServer().catch((error: Error) => {
         void invoke("report_problem", { message: `Live connection settings could not be loaded: ${error.message}` }).catch(() => undefined)
+        void reportTrouble("Live connection settings could not be loaded", { status: error instanceof ApiError ? error.status : "none" })
         return null
     })
     if (!server) {
@@ -46,7 +75,10 @@ export async function connectLive(onEvent: LiveEventHandler): Promise<LiveConnec
         },
     })
 
-    pusher.connection.bind("error", (error: unknown) => {
+    const outage = watchForOutage()
+
+    pusher.connection.bind("error", (error: { data?: { code?: number }, error?: { data?: { code?: number } } } | null) => {
+        outage.failedWith(error?.data?.code ?? error?.error?.data?.code)
         void invoke("report_problem", { message: `Live connection to ${server.host ?? "pusher"}:${server.port ?? ""} failed: ${JSON.stringify(error).slice(0, 600)}` }).catch(() => undefined)
     })
 
@@ -73,6 +105,9 @@ export async function connectLive(onEvent: LiveEventHandler): Promise<LiveConnec
                 }
             })
         },
-        disconnect: () => pusher.disconnect(),
+        disconnect: () => {
+            outage.stop()
+            pusher.disconnect()
+        },
     }
 }

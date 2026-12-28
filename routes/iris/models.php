@@ -21,7 +21,6 @@ use App\Actions\Iris\CRM\DeleteIrisPortfolioFavourites;
 use App\Actions\Iris\CRM\StoreIrisBackInStockReminder;
 use App\Actions\Iris\CRM\StoreIrisFavourites;
 use App\Actions\Iris\CRM\UpdateIrisCustomer;
-use App\Actions\Iris\Portfolio\DeleteIrisPortfolioFromMultiChannels;
 use App\Actions\Iris\Portfolio\StoreIrisPortfolioToAllChannels;
 use App\Actions\Iris\Portfolio\StoreIrisPortfolioToMultiChannels;
 use App\Actions\Retina\Dropshipping\Bundle\CalculateRetinaBundleItemPriceDetails;
@@ -30,7 +29,6 @@ use App\Actions\Retina\Dropshipping\Bundle\GenerateRetinaProductBundleDescriptio
 use App\Actions\Retina\Dropshipping\Bundle\GenerateRetinaProductBundleTitle;
 use App\Actions\Retina\Dropshipping\Bundle\GenerateRetinaProductImages;
 use App\Actions\Retina\Dropshipping\Bundle\StoreOrUpdateRetinaBundle;
-use App\Actions\Retina\Dropshipping\Bundle\StoreRetinaBundle;
 use App\Actions\Retina\Dropshipping\Bundle\UpdateRetinaBundle;
 use App\Actions\Retina\Dropshipping\Bundle\UploadRetinaBundleProductImages;
 use App\Actions\Retina\Dropshipping\Orders\RemoveRetinaOrderVoucher;
@@ -59,8 +57,6 @@ Route::post('review/{order:id}/{token}', StoreIrisOrderReview::class)->name('ord
 Route::post('portfolio-all-channels', StoreIrisPortfolioToAllChannels::class)->name('all_channels.portfolio.store');
 Route::post('portfolio-multi-channels', StoreIrisPortfolioToMultiChannels::class)->name('multi_channels.portfolio.store');
 Route::post('product-category/{productCategory:id}/portfolio-multi-channels', [StoreIrisPortfolioToMultiChannels::class, 'inProductCategory'])->name('multi_channels.product_category.portfolio.store')->whereNumber('productCategory');
-
-Route::post('delete-portfolio-multi-channels', DeleteIrisPortfolioFromMultiChannels::class)->name('multi_channels.portfolio.delete');
 
 Route::post('favourite/{product:id}', StoreIrisFavourites::class)->name('favourites.store')->whereNumber('product');
 Route::delete('un-favourite/{product:id}', DeleteIrisPortfolioFavourites::class)->name('favourites.delete')->whereNumber('product');
@@ -96,7 +92,6 @@ Route::name('dropshipping.')->prefix('dropshipping')->group(function () {
     });
 
     Route::prefix('{customerSalesChannel:id}/bundles')->name('bundles.')->whereNumber('customerSalesChannel')->group(function () {
-        Route::post('/', StoreRetinaBundle::class)->name('store');
         Route::post('store-or-update', StoreOrUpdateRetinaBundle::class)->name('store_or_update');
         Route::patch('{bundle:id}', UpdateRetinaBundle::class)->name('update')->withoutScopedBindings()->whereNumber('bundle');
         Route::post('products/{product:id}/images-generator', GenerateRetinaProductImages::class)->name('products.images.generate')->withoutScopedBindings()->whereNumber('product');

@@ -106,13 +106,15 @@ class ShowRetinaPalletDelivery extends RetinaAction
                                     'type'  => 'button',
                                     'style' => 'secondary',
                                     'icon'  => ['fal', 'fa-upload'],
-                                    'label' => 'upload',
+                                    'key'   => 'upload',
+                                    'label' => __('Upload'),
                                 ],
                                 [
                                     'type'  => 'button',
                                     'style' => 'secondary',
                                     'icon'  => ['far', 'fa-layer-plus'],
-                                    'label' => 'multiple',
+                                    'key'   => 'multiple',
+                                    'label' => __('Multiple'),
                                     'route' => [
                                         'name'       => 'retina.models.pallet-delivery.multiple-pallets.store',
                                         'parameters' => [
@@ -263,7 +265,7 @@ class ShowRetinaPalletDelivery extends RetinaAction
                     'channel'         => 'retina.personal.'.$palletDelivery->organisation->id,
                     'required_fields' => ['pallet_customer_reference', 'pallet_notes', 'pallet_stored_items', 'pallet_type'],
                     'template'        => [
-                        'label' => 'Download template (.xlsx)',
+                        'label' => __('Download template (.xlsx)'),
                     ],
                     'route'           => [
                         'upload'   => [
@@ -313,7 +315,7 @@ class ShowRetinaPalletDelivery extends RetinaAction
                         'channel'         => 'grp.personal.'.$this->organisation->id,
                         'required_fields' => ['pallet_customer_reference', 'pallet_notes', 'pallet_stored_items', 'pallet_type'],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route'           => [
                             'upload'   => [
@@ -366,7 +368,7 @@ class ShowRetinaPalletDelivery extends RetinaAction
                         'channel'         => 'grp.personal.'.$this->organisation->id,
                         'required_fields' => ['pallet_type', 'pallet_customer_reference', 'pallet_notes', 'sku_reference', 'sku_quantity', 'sku_name' ],
                         'template'        => [
-                            'label' => 'Download template (.xlsx)',
+                            'label' => __('Download template (.xlsx)'),
                         ],
                         'route'           => [
                             'upload'   => [
@@ -450,6 +452,7 @@ class ShowRetinaPalletDelivery extends RetinaAction
                 ],
 
                 'pallet_limits' => $palletLimitData,
+                'pallet_type_options' => PalletTypeEnum::options(),
 
                 'data'       => PalletDeliveryResource::make($palletDelivery),
                 'box_stats'  => [

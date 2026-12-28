@@ -158,7 +158,7 @@ const removeTradeUnit = (id: number) => {
         :on-close="valueTradeUnit = []"
     >
         <div class="flex flex-col gap-3 h-full">
-            <label class="text-sm font-medium">Trade Unit</label>
+            <label class="text-sm font-medium">{{ ctrans("Trade Unit") }}</label>
 
             <PureMultiselectInfiniteScroll v-model="valueTradeUnit"
                 :fetch-route="{ name: 'grp.json.brand.all_trade_units', parameters: {
@@ -192,8 +192,8 @@ const removeTradeUnit = (id: number) => {
             </div>
 
             <div class="flex justify-end gap-2 mt-4">
-                <Button label="Cancel" type="gray" @click="closeModal" />
-                <Button label="Save" @click="addTradeUnit" :loading="loading" />
+                <Button :label="ctrans('Cancel')" type="gray" @click="closeModal" />
+                <Button :label="ctrans('Save')" @click="addTradeUnit" :loading="loading" />
             </div>
         </div>
     </Dialog>

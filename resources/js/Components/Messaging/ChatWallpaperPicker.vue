@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
-import { isCoverPattern, tileStyle, type ChatWallpaperCatalogue } from "@/Components/Messaging/chatWallpaper"
+import { isDark } from "@/Composables/isDark"
+import { isCoverPattern, tileStyle, wallpaperStyle, type ChatWallpaperCatalogue } from "@/Components/Messaging/chatWallpaper"
 
 const props = defineProps<{
     catalogue: ChatWallpaperCatalogue
@@ -37,7 +38,7 @@ const swatchClass = (isChosen: boolean) =>
         <div>
             <div class="mb-1.5 text-xs font-medium text-gray-500">{{ ctrans("Pattern") }}</div>
             <div class="flex flex-wrap gap-2">
-                <button type="button" :class="swatchClass(pattern === 'none')" :style="{ backgroundColor: colourHex }" :aria-pressed="pattern === 'none'" @click="pattern = 'none'">
+                <button type="button" :class="swatchClass(pattern === 'none')" :style="isDark ? wallpaperStyle({ pattern: null, colour: colour === 'none' ? null : colourHex }) : { backgroundColor: colourHex }" :aria-pressed="pattern === 'none'" @click="pattern = 'none'">
                     <span class="mb-1 rounded bg-white/90 px-1 text-[10px] text-gray-700">{{ ctrans("None") }}</span>
                 </button>
                 <button
@@ -45,7 +46,7 @@ const swatchClass = (isChosen: boolean) =>
                     :key="option.key"
                     type="button"
                     :class="swatchClass(pattern === option.key)"
-                    :style="{ backgroundColor: colourHex, ...tileStyle(option.key) }"
+                    :style="isDark ? wallpaperStyle({ pattern: option.key, colour: colour === 'none' ? null : colourHex }) : { backgroundColor: colourHex, ...tileStyle(option.key) }"
                     :aria-pressed="pattern === option.key"
                     v-tooltip="showUsage ? usersLabel(option.users) : undefined"
                     @click="pattern = option.key">

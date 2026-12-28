@@ -17,6 +17,7 @@ import Dialog from 'primevue/dialog';
 import PureInput from '@/Components/Pure/PureInput.vue'
 
 const props = defineProps<{
+    labels: Record<"note" | "reference" | "customer" | "location" | "items" | "notes" | "info" | "state" | "status" | "barcode" | "customer_reference" | "state_value" | "status_value", string>
     data: {
         data: {
             id: number
@@ -54,22 +55,22 @@ const typeForm = ref('customer_reference')
 
 const blueprint = {
     note: {
-        label: 'Note',
+        label: props.labels.note,
     },
     reference: {
-        label: 'Reference',
+        label: props.labels.reference,
         value: props.data.data.reference || '-'
     },
     customer: {
-        label: 'Customer',
+        label: props.labels.customer,
         value: props.data.data.customer || '-'
     },
     location: {
-        label: 'Location',
+        label: props.labels.location,
         value: props.data.data.location || '-'
     },
     items: {
-        label: 'Items',
+        label: props.labels.items,
         value: props.data.data.items || '-'
     },
 }
@@ -164,25 +165,25 @@ onMounted(() => {
             </div>
 
             <div class="border-t border-gray-200 pt-4 border-t">
-                <dt class="font-medium">Notes</dt>
+                <dt class="font-medium">{{ labels.notes }}</dt>
                 <dd class="mt-2 text-sm text-gray-500 text-justify">
                     <div>{{ props?.data?.data?.notes }}</div>
                 </dd>
             </div>
 
             <div class="border-t border-gray-200 pt-4">
-                <dt class="font-medium">Info</dt>
-                <dd class="mt-2 text-sm text-gray-500 text-justify">State:
-                    <Tag :label="data.data.state"></Tag>
+                <dt class="font-medium">{{ labels.info }}</dt>
+                <dd class="mt-2 text-sm text-gray-500 text-justify">{{ labels.state }}:
+                    <Tag :label="labels.state_value"></Tag>
                 </dd>
-                <dd class="mt-2 text-sm text-gray-500 text-justify">Status :
+                <dd class="mt-2 text-sm text-gray-500 text-justify">{{ labels.status }}:
                     <Tag label="" :class="data.data.status_icon.color && 'text-white'"
                         :style="{ backgroundColor: data.data.status_icon.color }">
 
                         <template #label>
                             <div class="flex gap-2">
                                 <FontAwesomeIcon :icon="data.data.status_icon.icon" fixed-width></FontAwesomeIcon>
-                                <div>{{ data.data.status }}</div>
+                                <div>{{ labels.status_value }}</div>
                             </div>
                         </template>
                     </Tag>
@@ -196,7 +197,7 @@ onMounted(() => {
             <div class="flex flex-col items-center gap-6">
                 <!-- Pallet Code -->
                 <div class="relative w-full border rounded-lg p-4 shadow-sm bg-gray-50 group">
-                    <div class="text-sm font-medium text-center mb-2">Barcode</div>
+                    <div class="text-sm font-medium text-center mb-2">{{ labels.barcode }}</div>
                     <div class="relative">
                         <div v-if="props.data.data.slug" class="relative hover:bg-black/30 rounded-lg p-2">
                             <svg id="palletBarcode" class="mx-auto group-hover:fill-black"></svg>
@@ -219,7 +220,7 @@ onMounted(() => {
 
                 <!-- Customer Reference -->
                 <div class="relative w-full border  rounded-lg p-4 shadow-sm bg-gray-50 group">
-                    <div class="text-sm font-medium text-center mb-2">Customer Reference</div>
+                    <div class="text-sm font-medium text-center mb-2">{{ labels.customer_reference }}</div>
                     <div class="relative">
                         <div v-if="props.data.data.customer_reference"
                             class="relative hover:bg-black/30 rounded-lg p-2">
@@ -249,17 +250,17 @@ onMounted(() => {
     <Dialog v-model:visible="visible" modal header="Edit Profile" :style="{ width: '25rem' }" :showHeader="false">
         <div class="mt-4">
             <div v-if="typeForm == 'customer_reference'" class="items-center gap-4 mb-4">
-                <span class="font-semibold w-24 mb-2">Customer Reference</span>
+                <span class="font-semibold w-24 mb-2">{{ labels.customer_reference }}</span>
                 <PureInput v-model="form.customer_reference"></PureInput>
             </div>
             <div v-if="typeForm == 'notes'" class="items-center gap-4 mb-4">
-                <span class="font-semibold w-24 mb-2">Notes</span>
+                <span class="font-semibold w-24 mb-2">{{ labels.notes }}</span>
                 <PureTextarea :rows="4" v-model="form.notes"></PureTextarea>
             </div>
             <p v-if="editError" class="mb-2 text-xs text-red-600">{{ editError }}</p>
             <div class="flex justify-end gap-2">
-                <Button type="white" label="Cancel" @click="visible = false"></Button>
-                <Button type="save" label="Save" @click="sendEdit"></Button>
+                <Button type="white" :label="ctrans('Cancel')" @click="visible = false"></Button>
+                <Button type="save" :label="ctrans('Save')" @click="sendEdit"></Button>
             </div>
         </div>
 

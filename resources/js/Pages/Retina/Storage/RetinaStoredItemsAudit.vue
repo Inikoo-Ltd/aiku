@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, Link, router } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeadingPublic.vue'
 import { capitalize } from "@/Composables/capitalize"
@@ -197,20 +198,20 @@ function palletRoute(pallet: Pallet) {
 
             <div v-if="item.audited_at" class="flex items-center justify-center">
                 <font-awesome-icon :icon="['fas', 'check-circle']" class="text-lg text-green-500 mr-2"
-                    v-tooltip="`Audited at: ${useFormatTime(item.audited_at)}`" fixed-width />
+                    v-tooltip="ctrans('Audited at: :date', { date: useFormatTime(item.audited_at) })" fixed-width />
 
                 <Popover>
                     <template #button="{ isOpen }">
-                        <Button label="Undo" type="tertiary" size="xs" icon="fal fa-history" />
+                        <Button :label="ctrans('Undo')" type="tertiary" size="xs" icon="fal fa-history" />
                     </template>
 
                     <template #content="{ open, close }">
-                        <div class="font-bold text-xs mb-3">are you sure to undo the Audit ?</div>
+                        <div class="font-bold text-xs mb-3">{{ ctrans("Are you sure you want to undo the audit?") }}</div>
                         <div class="flex justify-end gap-1">
-                            <Button label="No" type="tertiary" size="xs" @click="close()" />
+                            <Button :label="ctrans('No')" type="tertiary" size="xs" @click="close()" />
                             <Link :href="route(item.resetAuditRoute.name, item.resetAuditRoute.parameters)"
                                 method="delete" type="button" preserve-scroll>
-                            <Button label="Yes" size="xs" />
+                            <Button :label="ctrans('Yes')" size="xs" />
                             </Link>
                         </div>
                     </template>

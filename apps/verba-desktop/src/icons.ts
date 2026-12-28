@@ -111,6 +111,7 @@ export const faUserMinus = icon(`<circle cx="9.5" cy="8" r="3.5"/><path d="M3 20
 export const faCamera = icon(`<path d="M4.5 7.5h3l1.5-2.5h6l1.5 2.5h3a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18V9a1.5 1.5 0 0 1 1.5-1.5z"/><circle cx="12" cy="13" r="3.5"/>`)
 export const faKey = icon(`<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2.5 2.5M14 9l2 2"/>`)
 export const faLock = icon(`<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5v-3a4 4 0 0 1 8 0v3M12 14.5v2"/>`)
+export const faLockOpen = icon(`<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5v-3a4 4 0 0 1 7.7-1.5M12 14.5v2"/>`)
 export const faUnlock = icon(`<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5v-3a4 4 0 0 1 7.7-1.5M12 14.5v2"/>`)
 export const faEye = icon(`<path d="M2.8 12C4.8 7.8 8.1 5.5 12 5.5s7.2 2.3 9.2 6.5c-2 4.2-5.3 6.5-9.2 6.5S4.8 16.2 2.8 12z"/><circle cx="12" cy="12" r="3"/>`)
 export const faAt = icon(`<circle cx="12" cy="12" r="3.5"/><path d="M15.5 8.5v4.75a2.25 2.25 0 0 0 4.5 0V12a8 8 0 1 0-3.2 6.4"/>`)

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { themeInk } from "@/Composables/useNavigationTheme"
 import { computed, inject, toRef } from 'vue'
 import { ctrans } from '@/Composables/useTrans'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
@@ -59,7 +60,7 @@ const isFieldDifferent = (field: ComparableField) => {
 
         <div class="grid grid-cols-1 gap-x-8 md:grid-cols-2">
             <div class="mb-2 hidden rounded-lg px-3 py-2 md:block" :style="{ backgroundColor: `${primaryColor}14` }">
-                <span class="text-sm font-semibold" :style="{ color: primaryColor }">{{ ctrans('Master') }}</span>
+                <span class="text-sm font-semibold" :style="{ color: themeInk(primaryColor) }">{{ ctrans('Master') }}</span>
             </div>
 
             <div class="mb-2 hidden items-center justify-between gap-2 rounded-lg bg-sky-50 px-3 py-2 md:flex">
@@ -79,14 +80,14 @@ const isFieldDifferent = (field: ComparableField) => {
                     <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ field.label }}</h3>
                 </div>
 
-                <div class="mb-3 rounded-lg border-l-2 px-3 py-2" :style="{ borderColor: primaryColor, backgroundColor: `${primaryColor}0d` }">
-                    <div class="mb-0.5 text-[10px] uppercase tracking-wide md:hidden" :style="{ color: primaryColor }">
+                <div class="mb-3 rounded-lg border-l-2 px-3 py-2" :style="{ borderColor: themeInk(primaryColor), backgroundColor: `${primaryColor}0d` }">
+                    <div class="mb-0.5 text-[10px] uppercase tracking-wide md:hidden" :style="{ color: themeInk(primaryColor) }">
                         {{ ctrans('Master') }}
                     </div>
                     <p v-if="!masterValue(field.key)" class="text-sm text-gray-400">—</p>
                     <p
                         v-else-if="field.isHtml"
-                        class="whitespace-pre-line text-sm text-gray-600"
+                        class="whitespace-pre-line text-sm text-gray-600 authored"
                         v-html="masterValue(field.key)"
                     />
                     <p v-else class="whitespace-pre-line text-sm text-gray-600">{{ masterValue(field.key) }}</p>
@@ -99,7 +100,7 @@ const isFieldDifferent = (field: ComparableField) => {
                     <p v-if="!shopValue(field.key)" class="text-sm text-gray-400">—</p>
                     <p
                         v-else-if="field.isHtml"
-                        class="whitespace-pre-line text-sm text-gray-600"
+                        class="whitespace-pre-line text-sm text-gray-600 authored"
                         v-html="shopValue(field.key)"
                     />
                     <p v-else class="whitespace-pre-line text-sm text-gray-600">{{ shopValue(field.key) }}</p>

@@ -1,7 +1,9 @@
 <script setup lang='ts'>
+import { ctrans } from "@/Composables/useTrans"
 import codemirrorPkg from 'vue-codemirror'
 import { json } from "@codemirror/lang-json"
 import { computed } from 'vue'
+import { isDark } from '@/Composables/isDark'
 
 const props = defineProps<{
   form?: Record<string, any>
@@ -30,14 +32,14 @@ const codeValue = computed({
   <div class="max-w-2xl rounded-md">
     <div class="mt-3">
       <label class="text-gray-600 font-semibold cursor-pointer">
-        SEO Structured Data (JSON-LD)
+        {{ ctrans("SEO Structured Data (JSON-LD)") }}
       </label>
       <Codemirror
         v-model="codeValue"
         :style="{
           height: '500px',
           textOverflow: 'ellipsis',
-          border: '1px solid #ddd'
+          border: `1px solid ${isDark ? 'var(--tone-line)' : '#ddd'}`
         }"
         :autofocus="true"
         :indent-with-tab="true"

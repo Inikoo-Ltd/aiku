@@ -45,7 +45,6 @@ use Illuminate\Support\Arr;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
-use App\Enums\Ordering\Order\OrderStateEnum;
 
 class ShowRetinaDropshippingOrder extends RetinaAction
 {
@@ -75,13 +74,8 @@ class ShowRetinaDropshippingOrder extends RetinaAction
 
         $nonProductItems = NonProductItemsResource::collection(IndexNonProductItems::run($order));
 
-        $reviewsEnabled       = (bool) data_get($order->shop->settings, 'reviews.enabled', false);
-        $hoursAfterDispatched = (int) data_get($order->shop->settings, 'reviews.data.hours_after_dispatched', 24);
-        $reviewAvailable      = $reviewsEnabled
-            && $order->state === OrderStateEnum::DISPATCHED
-            && $order->dispatched_at !== null
-            && now()->diffInHours($order->dispatched_at, false) <= -$hoursAfterDispatched;
-        $hasReviews           = $reviewAvailable && Review::where('order_id', $order->id)->exists();
+        $reviewAvailable = $order->canBeReviewed();
+        $hasReviews      = $reviewAvailable && Review::where('order_id', $order->id)->exists();
 
         $customerSalesChannel = $order->customerSalesChannel;
 

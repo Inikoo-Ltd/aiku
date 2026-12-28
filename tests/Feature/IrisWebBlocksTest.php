@@ -110,7 +110,7 @@ const COLLECTION_WEBPAGE_BLOCKS = [
 ];
 
 beforeEach(function () {
-    loadDB();
+    loadDBWithWebsite();
     $this->organisation = createOrganisation();
     $this->shop         = createShop($this->organisation)[2];
     $this->website      = createWebsite($this->shop);
@@ -1414,7 +1414,12 @@ test('iris side basket sends the customer credit balance', function () {
     $fetchBasket = \App\Actions\Iris\Basket\FetchIrisEcomBasket::make();
     (fn () => $this->shop = $order->shop)->call($fetchBasket);
 
-    expect((float) $fetchBasket->jsonResponse($order->refresh())['balance'])->toBe(25.5);
+    $sideBasket   = $fetchBasket->jsonResponse($order->refresh());
+    $productsLine = $sideBasket['order_summary'][0][0];
+
+    expect((float) $sideBasket['balance'])->toBe(25.5)
+        ->and($productsLine['label'])->toBe('Products')
+        ->and($productsLine['quantity'])->toBe(1);
 });
 
 test('department families list takes collection families only from active collections attached to the department', function () {
@@ -1703,6 +1708,57 @@ test('closing a page with an old redirect repoints it and forgets the cached pat
     expect(Cache::has($pathKey))->toBeFalse();
 });
 
+test('a closed page with an empty live layout is published when it reopens', function (string $route, bool $hasOldTemplate) {
+    [, $product] = createProduct($this->shop);
+    $user        = createAdminGuest($this->organisation->group)->getUser();
+    $this->actingAs($user);
+    $this->website->refresh()->storefront->update(['state' => WebpageStateEnum::LIVE]);
+
+    $webpage  = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $template = \App\Actions\Web\Website\Layouts\FetchUsedProductWebBlock::run($webpage->website);
+
+    if ($hasOldTemplate) {
+        $oldTemplate = collect(\App\Enums\Web\WebBlockType\WebBlockTemplateEnum::PRODUCT->templateCodes())->first(fn (string $code) => $code !== $template);
+        $webpage->webBlocks()->whereHas('webBlockType', fn ($query) => $query->where('code', $template))->firstOrFail()
+            ->update(['web_block_type_id' => \App\Models\Web\WebBlockType::where('code', $oldTemplate)->firstOrFail()->id]);
+    } else {
+        $webpage->modelHasWebBlocks()->delete();
+    }
+    $webpage->update(['state' => WebpageStateEnum::CLOSED, 'published_layout' => ['web_blocks' => []]]);
+    $webpage->refresh();
+
+    match ($route) {
+        'reopen' => ReopenWebpage::run($webpage),
+        'update' => \App\Actions\Web\Webpage\UpdateWebpage::make()->action($webpage, ['state_data' => ['state' => WebpageStateEnum::LIVE->value]]),
+    };
+
+    $types = collect($webpage->refresh()->published_layout['web_blocks'])->pluck('type');
+
+    expect($webpage->state)->toBe(WebpageStateEnum::LIVE)
+        ->and($types->first())->toBe($template)
+        ->and($types->filter(fn (string $type) => str_starts_with($type, 'product-')))->toHaveCount(1)
+        ->and($webpage->is_dirty)->toBeFalse()
+        ->and(\App\Models\Tasks\StaffTask::where('data->kind', \App\Actions\Web\Webpage\AskWebEditorsToReviewWebpage::TASK_KIND)->where('data->shop_id', $webpage->shop_id)->exists())->toBeFalse();
+})->with(['reopen', 'update'])->with(['no blocks' => false, 'old template' => true]);
+
+test('reopening a page that has live content leaves its unpublished changes unpublished', function () {
+    [, $product] = createProduct($this->shop);
+    $webpage     = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    PublishWebpage::make()->action($webpage, ['comment' => 'live']);
+    $webpage->refresh()->modelHasWebBlocks()->orderByDesc('position')->first()->delete();
+    \App\Actions\Web\Webpage\UpdateWebpageContent::run($webpage->refresh());
+    $webpage->update(['state' => WebpageStateEnum::CLOSED]);
+    $liveSnapshotId = $webpage->refresh()->live_snapshot_id;
+    $liveLayout     = $webpage->published_layout;
+
+    ReopenWebpage::run($webpage);
+
+    expect($webpage->refresh()->state)->toBe(WebpageStateEnum::LIVE)
+        ->and($webpage->live_snapshot_id)->toBe($liveSnapshotId)
+        ->and($webpage->published_layout)->toEqual($liveLayout)
+        ->and($webpage->is_dirty)->toBeTrue();
+});
+
 test('a collection only under departments gets its canonical url under the department it was attached to first', function () {
     [, $product]     = createProduct($this->shop);
     $firstDepartment = $product->department;
@@ -1921,4 +1977,326 @@ test('video carousel refuses an instagram post that is not a video', function ()
         ->handle($this->shop, 'https://www.instagram.com/p/'.$shortcode.'/'))
         ->toThrow(Illuminate\Validation\ValidationException::class, 'not a video');
     expect(Illuminate\Support\Facades\Storage::disk('catalogue-iris-r2')->allFiles('web-videos'))->toBeEmpty();
+});
+
+function copyIrisProduct(App\Models\Catalogue\Product $product, string $code, array $attributes = []): App\Models\Catalogue\Product
+{
+    $copy = $product->replicate(['asset_id', 'current_historic_asset_id', 'source_id', 'webpage_id', 'url', 'master_product_id'])->forceFill([
+        'code'               => $code,
+        'slug'               => strtolower($code).'-'.Illuminate\Support\Str::lower(Illuminate\Support\Str::random(8)),
+        'name'               => 'Name '.$code,
+        'is_for_sale'        => true,
+        'is_golden_product'  => false,
+        'index_under_family' => null,
+        ...$attributes,
+    ]);
+    $copy->saveQuietly();
+
+    return $copy;
+}
+
+function copyIrisWebpage(Webpage $webpage, string $url, array $attributes = []): Webpage
+{
+    $copy = $webpage->replicate(['source_id', 'live_snapshot_id', 'unpublished_snapshot_id'])->forceFill([
+        'code'          => $url,
+        'slug'          => $url.'-'.Illuminate\Support\Str::lower(Illuminate\Support\Str::random(8)),
+        'url'           => $url,
+        'canonical_url' => 'https://www.example.test/'.$url,
+        'state'         => WebpageStateEnum::LIVE,
+        ...$attributes,
+    ]);
+    $copy->saveQuietly();
+
+    return $copy;
+}
+
+function failingOnMissingAttributes(Closure $callback): mixed
+{
+    Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes();
+    try {
+        return $callback();
+    } finally {
+        Illuminate\Database\Eloquent\Model::preventAccessingMissingAttributes(false);
+    }
+}
+
+function countingQueries(Closure $callback, string $containing = ''): array
+{
+    DB::connection()->flushQueryLog();
+    DB::connection()->enableQueryLog();
+    $result  = $callback();
+    $queries = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, $containing));
+    DB::connection()->disableQueryLog();
+
+    return [$result, $queries->values()->all()];
+}
+
+test('family marketing images come from the family first and the department only fills the gaps, as in one single sorted query', function () {
+    [, $product] = createProduct($this->shop);
+    $family     = $product->family;
+    $department = $family->department;
+    DB::table('products')->where('shop_id', $this->shop->id)->update(['is_for_sale' => false]);
+
+    $otherFamily = StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), ['type' => ProductCategoryTypeEnum::FAMILY->value]));
+
+    $gallery = fn (string $name) => ['main' => ['gallery' => ['original' => $name, 'avif' => $name.'.avif', 'webp' => $name.'.webp']]];
+    $add     = fn (string $code, ?int $familyId, array $attributes = []) => copyIrisProduct($product, $code, [
+        'family_id'     => $familyId,
+        'department_id' => $department->id,
+        'web_images'    => $gallery($code),
+        ...$attributes,
+    ]);
+
+    $images = fn (ProductCategory $family) => App\Http\Resources\Web\WebBlockFamilyResource::getTabsData($family)['marketing_images'];
+    $before = fn (ProductCategory $family) => App\Models\Catalogue\Product::where(function ($query) use ($family) {
+        $query->where('family_id', $family->id);
+        if ($family->department_id) {
+            $query->orWhere('department_id', $family->department_id);
+        }
+    })
+        ->where('is_for_sale', true)
+        ->where('state', '!=', App\Enums\Catalogue\Product\ProductStateEnum::DISCONTINUED->value)
+        ->whereNotNull('web_images->main->gallery')
+        ->orderByRaw('family_id = ? desc', [$family->id])
+        ->orderByDesc('is_golden_product')
+        ->orderBy('id')
+        ->limit(5)
+        ->pluck('web_images')
+        ->map(fn (?array $webImages) => Arr::only(Arr::get($webImages, 'main.gallery') ?? [], ['avif', 'avif_2x', 'original', 'original_2x']))
+        ->filter()
+        ->values()
+        ->all();
+
+    $add('DEP1', $otherFamily->id);
+    $add('DEP2', $otherFamily->id);
+    $add('DEP3', $otherFamily->id);
+    $add('DEPGOLD', $otherFamily->id, ['is_golden_product' => true]);
+    $add('DEPOFF', $otherFamily->id, ['is_for_sale' => false, 'is_golden_product' => true]);
+    $add('DEPBARE', $otherFamily->id, ['web_images' => ['main' => []], 'is_golden_product' => true]);
+
+    expect(array_column($images($family), 'original'))->toBe(['DEPGOLD', 'DEP1', 'DEP2', 'DEP3'])
+        ->and($images($family))->toBe($before($family));
+
+    $add('FAM1', $family->id);
+    $add('FAMEMPTY', $family->id, ['web_images' => ['main' => ['gallery' => []]]]);
+    $add('FAMGOLD', $family->id, ['is_golden_product' => true]);
+
+    [$filled, $queries] = countingQueries(fn () => $images($family), 'is_golden_product');
+    expect(array_column($filled, 'original'))->toBe(['FAMGOLD', 'FAM1', 'DEPGOLD', 'DEP1'])
+        ->and($filled)->toBe($before($family))
+        ->and($filled[0])->toEqual(['original' => 'FAMGOLD', 'avif' => 'FAMGOLD.avif'])
+        ->and($queries)->toHaveCount(2);
+
+    $withoutDepartment = (clone $family)->forceFill(['department_id' => null]);
+    expect(array_column($images($withoutDepartment), 'original'))->toBe(['FAMGOLD', 'FAM1'])
+        ->and($images($withoutDepartment))->toBe($before($withoutDepartment));
+
+    $loose = $add('LOOSE', null);
+    expect(array_column($images($family), 'original'))->toBe(['FAMGOLD', 'FAM1', 'DEPGOLD', 'DEP1']);
+    DB::table('products')->where('id', $loose->id)->update(['is_golden_product' => true]);
+    DB::table('products')->where('code', 'DEPGOLD')->update(['is_golden_product' => false]);
+    expect(array_column($images($family), 'original'))->toBe(['FAMGOLD', 'FAM1', 'LOOSE', 'DEP1']);
+    $loose->forceDelete();
+
+    $add('FAM2', $family->id);
+    $add('FAM3', $family->id);
+    $add('FAM4', $family->id);
+
+    [$ownOnly, $queries] = countingQueries(fn () => $images($family), 'is_golden_product');
+    expect(array_column($ownOnly, 'original'))->toBe(['FAMGOLD', 'FAM1', 'FAM2', 'FAM3'])
+        ->and($ownOnly)->toBe($before($family))
+        ->and($queries)->toHaveCount(1);
+});
+
+test('previous and next product links are the same as when the whole family is loaded, in the shop language and in another one', function () {
+    [, $product] = createProduct($this->shop);
+    DB::table('products')->where('shop_id', $this->shop->id)->update(['is_for_sale' => false]);
+    $template  = StoreProductWebpage::make()->action($product);
+    $otherCode = $this->shop->language->code === 'de' ? 'fr' : 'de';
+
+    $add = function (string $code, int $index, array $attributes = [], ?array $webpageAttributes = []) use ($product, $template) {
+        $copy = copyIrisProduct($product, $code, ['index_under_family' => $index, ...$attributes]);
+        if ($webpageAttributes !== null) {
+            copyIrisWebpage($template, strtolower($code), ['model_type' => 'Product', 'model_id' => $copy->id, ...$webpageAttributes]);
+        }
+
+        return $copy;
+    };
+
+    $products = [
+        $add('NAVC', 1, ['name_i8n' => [$otherCode => 'Dritter']]),
+        $add('NAVB', 2, ['name_i8n' => []]),
+        $add('NAVCLOSED', 3, [], ['state' => WebpageStateEnum::CLOSED]),
+        $add('NAVNOURL', 4, [], ['canonical_url' => null]),
+        $add('NAVNOPAGE', 5, [], null),
+        $add('NAVA', 6, ['name_i8n' => [$otherCode => 'Erster']]),
+        $add('NAVOFF', 7, ['is_for_sale' => false]),
+        $add('NAVD', 8),
+    ];
+
+    $before = function (Webpage $webpage): ?array {
+        $siblings = App\Models\Catalogue\Product::where('family_id', $webpage->model->family_id)
+            ->where(fn ($query) => $query->whereNull('variant_id')->orWhere('is_variant_leader', true))
+            ->where(fn ($query) => $query->where('is_for_sale', true)->orWhere('is_variant_leader', true))
+            ->orderBy('index_under_family')
+            ->orderBy('code')
+            ->get()
+            ->map(fn ($sibling) => [
+                'id'      => $sibling->id,
+                'webpage' => Webpage::where('model_type', 'Product')->where('model_id', $sibling->id)->where('website_id', $webpage->website_id)->where('state', WebpageStateEnum::LIVE)->first(),
+                'label'   => App\Helpers\WebsiteLanguage::text($sibling, 'name'),
+            ])
+            ->filter(fn (array $sibling) => $sibling['webpage'] && ($sibling['webpage']->canonical_url || $sibling['id'] === $webpage->model_id))
+            ->values();
+
+        $current = $siblings->search(fn (array $sibling) => $sibling['id'] === $webpage->model_id);
+        if ($current === false) {
+            return null;
+        }
+        $link = fn (?array $sibling) => $sibling ? ['label' => $sibling['label'], 'url' => $sibling['webpage']->canonical_url] : null;
+
+        return ['previous' => $link($siblings->get($current - 1)), 'next' => $link($siblings->get($current + 1))];
+    };
+
+    $navigation = fn (Webpage $webpage) => failingOnMissingAttributes(fn () => ShowIrisWebpage::make()->getIrisProductNavigation($webpage));
+    $webpages   = Webpage::where('model_type', 'Product')->whereIn('model_id', collect($products)->pluck('id'))->get();
+
+    foreach ([null, $otherCode] as $locale) {
+        if ($locale) {
+            App\Helpers\WebsiteLanguage::set($this->shop, $locale);
+        }
+        foreach ($webpages as $webpage) {
+            expect($navigation($webpage))->toBe($before($webpage));
+        }
+    }
+
+    $middle = $webpages->firstWhere('url', 'navb');
+    [$translated, $queries] = countingQueries(fn () => $navigation($middle->fresh()));
+    expect($translated)->toBe([
+        'previous' => ['label' => 'Dritter', 'url' => 'https://www.example.test/navc'],
+        'next'     => ['label' => 'Erster', 'url' => 'https://www.example.test/nava'],
+    ])->and($queries)->toHaveCount(4);
+
+    request()->attributes->remove('website_translation_locale');
+    expect($navigation($middle)['previous']['label'])->toBe('Name NAVC');
+});
+
+test('breadcrumbs find each parent page as before, reading a live one once', function () {
+    [, $product] = createProduct($this->shop);
+    $webpage = StoreProductWebpage::make()->action($product);
+    $webpage->update(['state' => WebpageStateEnum::LIVE]);
+    $webpage = $webpage->fresh();
+
+    $live   = copyIrisWebpage($webpage, 'live-parent', ['model_type' => null, 'model_id' => null, 'title' => 'Live parent']);
+    $closed = copyIrisWebpage($webpage, 'closed-parent', ['model_type' => null, 'model_id' => null, 'state' => WebpageStateEnum::CLOSED]);
+    $gone   = copyIrisWebpage($webpage, 'gone-parent', ['model_type' => null, 'model_id' => null]);
+    $gone->deleteQuietly();
+
+    $redirect = fn (string $path, int $webpageId) => DB::table('redirects')->insert([
+        'group_id'        => $webpage->group_id,
+        'organisation_id' => $webpage->organisation_id,
+        'shop_id'         => $webpage->shop_id,
+        'website_id'      => $webpage->website_id,
+        'type'            => RedirectTypeEnum::PERMANENT->value,
+        'from_path'       => $path,
+        'from_url'        => 'https://www.example.test/'.$path,
+        'to_webpage_id'   => $webpageId,
+    ]);
+    $redirect('old-parent', $live->id);
+    $redirect('Old-Case', $live->id);
+    $redirect('to-self', $webpage->id);
+    $redirect('to-closed', $closed->id);
+    $redirect('to-gone', $gone->id);
+
+    $before = function (string $path) use ($webpage): ?int {
+        $id = ShowIrisWebpage::make()->getWebpageID($webpage->website, $path);
+
+        return $id == $webpage->id ? null : Webpage::find($id)?->id;
+    };
+
+    $paths = ['live-parent', 'LIVE-Parent', 'closed-parent', 'gone-parent', 'old-parent', 'Old-Case', 'old-case', 'to-self', 'to-closed', 'to-gone', 'no-such-page', $webpage->url];
+    $found = array_map(fn (string $path) => ShowIrisWebpage::make()->getPathWebpage($webpage, $path)?->id, $paths);
+
+    expect($found)->toBe(array_map($before, $paths))
+        ->and($found)->toBe([$live->id, $live->id, null, null, $live->id, $live->id, null, null, $closed->id, null, null, null])
+        ->and(ShowIrisWebpage::make()->getPathWebpage($webpage, 'live-parent')->getAttributes())->toEqual(Webpage::find($live->id)->getAttributes());
+
+    [$breadcrumbs, $queries] = countingQueries(fn () => failingOnMissingAttributes(fn () => ShowIrisWebpage::make()->getIrisBreadcrumbs($webpage, ['live-parent', 'no-such-page'])), 'from "webpages"');
+    expect(array_column(array_column($breadcrumbs, 'simple'), 'url'))->toBe(['/', $live->canonical_url, $webpage->canonical_url])
+        ->and($queries)->toHaveCount(2);
+});
+
+test('short image links use the same homepage address when only its address is read', function (string $environment, bool $hasStorefront) {
+    config(['img-proxy.base_url' => 'https://media.example.test']);
+    $this->website->update(['settings' => array_merge($this->website->settings ?? [], ['short_image_urls' => true])]);
+    $this->website->storefront->update(['canonical_url' => 'https://www.home-address.test']);
+    if (!$hasStorefront) {
+        DB::table('websites')->where('id', $this->website->id)->update(['storefront_id' => null]);
+    }
+
+    $encodedId = new Tuupola\Base32(['characters' => Tuupola\Base32::CROCKFORD, 'padding' => false, 'crockford' => true])->encode('0000000123');
+    $source    = rtrim(strtr(base64_encode('s3://media/'.substr($encodedId, -2).'/'.substr($encodedId, -4, 2).'/'.$encodedId.'/photo.jpg'), '+/', '-_'), '=');
+    $data      = ['picture' => 'https://media.example.test/signature/rs::300:300::/'.$source.'.avif'];
+
+    app()->detectEnvironment(fn () => $environment);
+    try {
+        $website  = App\Models\Web\Website::find($this->website->id);
+        $homepage = $website->storefront?->getCanonicalUrl() ?? $website->getUrl();
+        $expected = App\Actions\Helpers\Images\ShortenWebsiteImageUrls::run($data, $website, ShowIrisWebpage::make()->getEnvironmentUrl($homepage));
+
+        $shortened = failingOnMissingAttributes(fn () => (new ReflectionMethod(ShowIrisWebpage::class, 'withShortImageUrls'))
+            ->invoke(ShowIrisWebpage::make(), $data, App\Models\Web\Website::find($this->website->id)));
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    expect($shortened)->toBe($expected)->not->toBe($data);
+    if ($environment === 'testing' && $hasStorefront) {
+        expect($shortened['picture'])->toStartWith('https://www.home-address.test/i/');
+    }
+})->with([
+    'homepage'                  => ['testing', true],
+    'homepage on a local copy'  => ['local', true],
+    'website without homepage'  => ['testing', false],
+]);
+
+test('catalogue product rows are the same with their webpages read together', function () {
+    [, $product] = createProduct($this->shop);
+    DB::table('products')->where('shop_id', $this->shop->id)->update(['is_for_sale' => false]);
+    $template = StoreProductWebpage::make()->action($product);
+
+    foreach (['CATA', 'CATB', 'CATC'] as $code) {
+        $copy = copyIrisProduct($product, $code);
+        copyIrisWebpage($template, strtolower($code), ['model_type' => 'Product', 'model_id' => $copy->id]);
+    }
+    $collidingFamilyPage = copyIrisWebpage($template, 'not-a-product', ['model_type' => 'ProductCategory', 'model_id' => $copy->id]);
+    $deletedOnly         = copyIrisProduct($product, 'CATD');
+    copyIrisWebpage($template, 'catd', ['model_type' => 'Product', 'model_id' => $deletedOnly->id])->deleteQuietly();
+
+    $request = Lorisleiva\Actions\ActionRequest::createFrom(request());
+    $request->merge(['website' => $this->website]);
+    $list = fn () => App\Actions\Iris\Catalogue\IndexIrisCatalogue::make()->initialisation($request)->handle([
+        'scope'      => 'product',
+        'parent'     => 'family',
+        'parent_key' => $product->family_id,
+    ]);
+    $rows = fn ($products) => json_decode(json_encode(App\Http\Resources\Catalogue\ProductsResource::collection($products)->resolve()), true);
+
+    $products = $list();
+    $urls     = failingOnMissingAttributes(fn () => collect($products->items())->mapWithKeys(fn ($item) => [$item->code => $item->webpage?->canonical_url])->sortKeys()->all());
+    expect($urls)->toBe([
+        'CATA' => 'https://www.example.test/cata',
+        'CATB' => 'https://www.example.test/catb',
+        'CATC' => 'https://www.example.test/catc',
+        'CATD' => null,
+    ])->and($collidingFamilyPage->canonical_url)->not->toBe($urls['CATC'])
+        ->and(collect($products->toArray()['data'])->filter(fn (array $row) => array_key_exists('webpage', $row)))->toBeEmpty();
+
+    [$together, $queriesTogether] = countingQueries(fn () => $rows($products), 'from "webpages"');
+    collect($products->items())->each(fn ($item) => $item->unsetRelation('webpage'));
+    [$oneByOne, $queriesOneByOne] = countingQueries(fn () => $rows($products), 'from "webpages"');
+
+    expect($together)->toBe($oneByOne)->toHaveCount(4)
+        ->and($queriesTogether)->toBeEmpty()
+        ->and(count($queriesOneByOne))->toBeGreaterThanOrEqual(4);
 });

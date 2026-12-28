@@ -11,6 +11,7 @@ namespace App\Actions\Comms\Traits;
 use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Accounting\Invoice;
 use App\Helpers\EmailTexts;
 use App\Models\Comms\Outbox;
@@ -155,7 +156,7 @@ trait WithOrderingCustomerNotification
             app()->setLocale($locale);
         }
 
-        return [EmailTexts::inLocale($customer->shop, $locale, $outbox->emailOngoingRun->email->liveSnapshot->compiled_layout), $dispatchedEmail];
+        return [RightToLeft::markEmail($locale, EmailTexts::inLocale($customer->shop, $locale, $outbox->emailOngoingRun->email->liveSnapshot->compiled_layout)), $dispatchedEmail];
     }
 
 

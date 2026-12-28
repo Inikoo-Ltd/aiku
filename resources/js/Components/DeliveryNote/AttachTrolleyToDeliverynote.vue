@@ -209,7 +209,7 @@ const getUrlDeliveryNote = (deliveryNoteSlug: string) => {
                                 })"
                                 target="_blank"
                             >
-                                <Button label="Create Trolley" icon="fas fa-plus" size="xs" type="secondary" key="4">
+                                <Button :label="ctrans('Create Trolley')" icon="fas fa-plus" size="xs" type="secondary" key="4">
 
                                 </Button>
                             </a>

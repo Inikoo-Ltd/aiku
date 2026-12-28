@@ -45,7 +45,7 @@ watch(selectedState, (state) => {
 <template>
     <div class="relative space-y-4">
         <RadioGroup v-model="form[fieldName].state">
-            <RadioGroupLabel class="text-base font-semibold leading-6 sr-only">Select the employee state</RadioGroupLabel>
+            <RadioGroupLabel class="text-base font-semibold leading-6 sr-only">{{ ctrans("Select the employee state") }}</RadioGroupLabel>
             <div class="grid grid-cols-2 gap-x-3 gap-y-4 justify-around flex-wrap">
                 <RadioGroupOption as="template" v-for="option in fieldData.options" :key="option.value" :value="option.value" v-slot="{ checked }">
                     <div :class="[

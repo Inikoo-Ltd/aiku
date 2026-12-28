@@ -19,6 +19,7 @@ use App\Actions\Procurement\OrgAgent\GetAgentLeadTimes;
 use App\Actions\Procurement\OrgAgent\GetAgentOrderCapacity;
 use App\Actions\Procurement\OrgAgent\GetAgentStockCoverBuckets;
 use App\Actions\Procurement\OrgAgent\WithAgentShoppingSubNavigation;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
@@ -266,7 +267,7 @@ class IndexAgentCoverBucketItems extends OrgAction
 
         $orgStockIds      = $rows->pluck('org_stock_id')->filter()->unique()->values();
         $orgStocks        = OrgStock::with('stats', 'stock.stockFamily')->whereIn('id', $orgStockIds)->get()->keyBy('id');
-        $supplierProducts = SupplierProduct::whereIn('id', $rows->pluck('supplier_product_id')->unique())->get()->keyBy('id');
+        $supplierProducts = SupplierProduct::with('openCannotMakeReport')->whereIn('id', $rows->pluck('supplier_product_id')->unique())->get()->keyBy('id');
         $quarterlyUsage   = $orgStockIds->isEmpty() ? collect() : GetOrgStocksQuarterlyUsage::run($orgStockIds);
         $stockDeliveries  = $orgStockIds->isEmpty() ? collect() : GetOrgStocksStockDeliveries::run($orgStockIds);
         $discontinueSuggestions = OrgStockDiscontinueSuggestion::tallyForOrgStocks($orgStockIds);
@@ -281,12 +282,14 @@ class IndexAgentCoverBucketItems extends OrgAction
         $paginator->getCollection()->transform(function (OrgSupplierProduct $row) use ($draftQuantities, $otherOrganisationsDrafts, $webImages, $orgStocks, $supplierProducts, $quarterlyUsage, $stockDeliveries, $discontinueSuggestions, $exchanges) {
             $images   = json_decode($webImages->get($row->org_stock_id) ?? 'null', true);
             $orgStock = $orgStocks->get($row->org_stock_id);
+            $report   = $supplierProducts->get($row->supplier_product_id)?->openCannotMakeReport;
 
             return [
                 'id'                   => $row->id,
                 'slug'                 => $row->slug,
                 'code'                 => $row->code,
                 'name'                 => $row->name,
+                'cannot_make'          => $report ? NotifyPurchasingOfSupplierCannotMake::note($report) : null,
                 'image'                => Arr::get($images, 'main.gallery') ?? Arr::get($images, 'main.thumbnail'),
                 'bucket'               => $row->bucket,
                 'supplier_code'        => $row->supplier_code,

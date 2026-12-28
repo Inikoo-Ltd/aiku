@@ -30,6 +30,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faSpinner, faChevronDown, faLink, faCheck, faLifeRing, faToolbox, faUserHeadset, faComment, faComments, faEnvelope, faCommentDots, faCircle, faUserCheck, faClock, faRocket, faCheckCircle, faBan, faPencil, faArrowLeft } from "@fal"
 import { editContentUrl } from "@/Composables/useEditContentUrl"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faArrowLeft, faPencil, faLifeRing,faToolbox, faUserHeadset, faTimes, faSpinner, faChevronDown, faLink, faCheck, faWhatsapp, faComment, faComments, faEnvelope, faCommentDots, faCircle, faUserCheck, faClock, faRocket, faCheckCircle, faBan)
 
@@ -48,7 +49,7 @@ const isControlsUnavailable = ref(false)
 const displayTicket = computed(() => controls.value?.ticket ?? ticket.value)
 
 const shortDate = (value: string | null) =>
-    value ? new Date(value).toLocaleDateString([], { day: "numeric", month: "short" }) : ""
+    value ? new Date(value).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }) : ""
 
 const isLinkCopied = ref(false)
 

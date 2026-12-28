@@ -59,7 +59,9 @@ class SubmitRetinaOrder extends RetinaAction
         ->where('platform_id', $order->platform_id)
         ->first();
 
-        CustomerSalesChannelsHydrateOrders::dispatch($customerSalesChannel);
+        if ($customerSalesChannel) {
+            CustomerSalesChannelsHydrateOrders::dispatch($customerSalesChannel);
+        }
 
         return $order;
     }

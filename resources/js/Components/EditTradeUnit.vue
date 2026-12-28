@@ -136,7 +136,7 @@ const brandRoutes = {
         <!-- ✅ Tags field -->
         <div>
             <label for="tags" class="block text-sm font-semibold text-gray-800">
-                Tags
+                {{ ctrans("Tags") }}
             </label>
             <TagsTradeUnits id="tags" :form="form" field-name="tags" :fieldData="{ tag_routes: tagRoutes }" />
         </div>
@@ -144,7 +144,7 @@ const brandRoutes = {
         <!-- ✅ Brands field -->
         <div>
             <label for="brands" class="block text-sm font-semibold text-gray-800">
-                Brands
+                {{ ctrans("Brands") }}
             </label>
             <BrandsTradeUnit id="brands" :form="form" field-name="brands"
                 :fieldData="{ brand_routes: brandRoutes, labelProp: 'name', valuePorp: 'id' }" />
@@ -157,10 +157,10 @@ const brandRoutes = {
         <div class="flex justify-end gap-3">
             <Button type="negative"
                 class="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 transition"
-                label="Cancel" @click="emit('cancel')" />
+                :label="ctrans('Cancel')" @click="emit('cancel')" />
             <Button type="save" :disabled="form.processing" @click="submit"
                 class="px-4 py-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50 transition"
-                label="Save" />
+                :label="ctrans('Save')" />
         </div>
     </form>
 </template>

@@ -26,6 +26,8 @@ class ShowRetinaStorageDashboard extends RetinaAction
     public function asController(ActionRequest $request): FulfilmentCustomer
     {
         $this->initialisation($request);
+        abort_unless($this->customer->fulfilmentCustomer, 404);
+
         return $this->customer->fulfilmentCustomer;
     }
 

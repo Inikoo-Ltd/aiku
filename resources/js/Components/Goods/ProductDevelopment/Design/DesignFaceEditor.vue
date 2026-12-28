@@ -249,7 +249,7 @@ const emit = defineEmits<{
 }>()
 
 const fonts = [
-    { value: "", label: "Default" },
+    { value: "", label: ctrans("Default") },
     { value: "Arial, Helvetica, sans-serif", label: "Arial" },
     { value: "Georgia, serif", label: "Georgia" },
     { value: "'Times New Roman', Times, serif", label: "Times New Roman" },
@@ -268,9 +268,9 @@ const alignModes = computed(() => [
 ])
 
 const alignOptions = [
-    { value: "left", label: "Left", icon: "fal fa-align-left" },
-    { value: "center", label: "Centre", icon: "fal fa-align-center" },
-    { value: "right", label: "Right", icon: "fal fa-align-right" },
+    { value: "left", label: ctrans("Left"), icon: "fal fa-align-left" },
+    { value: "center", label: ctrans("Centre"), icon: "fal fa-align-center" },
+    { value: "right", label: ctrans("Right"), icon: "fal fa-align-right" },
 ]
 
 const stage = ref<HTMLElement | null>(null)

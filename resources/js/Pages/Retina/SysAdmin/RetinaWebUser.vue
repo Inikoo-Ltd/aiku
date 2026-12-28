@@ -72,7 +72,7 @@
                           {{ print.label }}
                       </div>
                       <div class="font-medium text-sm">
-                          <Tag v-if="print.key === 'status'" :theme="print.value ? 3 : undefined" :label="print.value ? 'Active' : 'Inactive'" />
+                          <Tag v-if="print.key === 'status'" :theme="print.value ? 3 : undefined" :label="print.value ? ctrans('Active') : ctrans('Inactive')" />
                           <span v-else>{{print.value}}</span>
                       </div>
                   </div>

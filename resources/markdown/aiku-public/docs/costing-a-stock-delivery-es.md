@@ -1,8 +1,8 @@
 ---
 title: Calcular el coste de una entrega de stock
 summary: Introduce lo que costó realmente una entrega - la factura del agente o del proveedor y las facturas pagadas en destino por transporte, aduanas y portes - para que el stock se valore a su coste puesto en almacén.
-date: 2026-11-18
-source_date: 2026-11-18
+date: 2026-12-23
+source_date: 2026-12-23
 tags: procurement, stock deliveries, costing, landed cost, service invoices, customs
 category: procurement
 ---
@@ -92,14 +92,16 @@ No se calcula ningún coste hasta que pulsas ese botón. La factura se lee dos v
 
 - las dos lecturas no coinciden en un importe, la referencia, la fecha o la moneda,
 - un importe, la referencia o la moneda que se leyó no está impreso en el documento,
-- el documento no menciona la entrega, o menciona también otra entrega, incluso una que ya está calculada o que pertenece a otra organización,
+- el documento menciona otra entrega, incluso una que ya está calculada o que pertenece a otra organización,
 - las líneas no suman el total de la factura,
 - la factura no tiene referencia, fecha o moneda,
 - ya hay introducida una factura con la misma referencia, o ya hay en la entrega una del mismo importe,
 - la factura es mayor que el valor de la mercancía,
 - la entrega está calculada, cancelada o es una entrega de un socio.
 
-Una factura rechazada muestra **Enter it by hand**: añádela con **Add**, como en la sección anterior. Un escaneo o una foto no tiene texto que aiku pueda comprobar, así que te pide que marques que has comprobado tú mismo cada importe.
+Una factura rechazada muestra **Enter it by hand**: añádela con **Add**, como en la sección anterior. aiku sabe que la factura es de esta entrega cuando el documento lleva impresa la referencia de la entrega o su **Shipper reference**, el número que el transitario dio al envío. Introduce ese número en la entrega antes de leer la factura, o pulsa **Read again** después de introducirlo. Cuando el documento no lleva ninguna de las dos, aiku muestra las referencias que sí aparecen y te pide que escribas una breve confirmación de que es la factura correcta. Un número muy corto, como AW07, no basta para reconocer una entrega. Cuando la entrega no tiene nada más largo, aiku te pide que marques que has comprobado la factura tú mismo.
+
+Un escaneo o una foto no tiene texto que aiku pueda comprobar, así que te pide que marques que has comprobado tú mismo cada importe.
 
 El IVA de la factura se deja fuera del coste y se escribe en las notas de la factura de servicio.
 

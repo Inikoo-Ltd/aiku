@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from '@/Composables/capitalize'
@@ -21,6 +22,8 @@ const props = defineProps<{
         priority: string
         is_guest: boolean
     }
+    statusLabels: Record<string, string>
+    senderLabels: { agent: string; system: string; customer: string; unknown: string }
     messages: Array<{
         id: number
         message_text: string | null
@@ -84,11 +87,11 @@ function isFromAgent(msg: typeof props.messages[0]): boolean {
 }
 
 function senderLabel(msg: typeof props.messages[0]): string {
-    if (msg.is_agent) return 'Agent'
+    if (msg.is_agent) return props.senderLabels.agent
     if (msg.is_ai) return 'AI'
-    if (msg.is_system) return 'System'
-    if (msg.is_user || msg.is_guest) return props.chatSession.contact_name || 'Customer'
-    return 'Unknown'
+    if (msg.is_system) return props.senderLabels.system
+    if (msg.is_user || msg.is_guest) return props.chatSession.contact_name || props.senderLabels.customer
+    return props.senderLabels.unknown
 }
 
 function formatTimestamp(raw: string): string {
@@ -110,25 +113,25 @@ function formatFileSize(bytes: number | null): string {
     <div class="px-6 py-4 max-w-4xl mx-auto">
         <div class="bg-white shadow rounded-lg p-4 mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <div class="flex items-center gap-x-1.5">
-                <span class="text-gray-500">Status:</span>
+                <span class="text-gray-500">{{ ctrans("Status") }}:</span>
                 <span
                     class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize"
                     :class="statusColors[chatSession.status] ?? 'bg-gray-100 text-gray-600'"
                 >
-                    {{ chatSession.status }}
+                    {{ statusLabels[chatSession.status] ?? chatSession.status }}
                 </span>
             </div>
             <div v-if="chatSession.assigned_agent" class="flex items-center gap-x-1.5">
                 <FontAwesomeIcon icon="fal fa-headset" class="text-gray-400" fixed-width />
-                <span class="text-gray-500">Agent:</span>
+                <span class="text-gray-500">{{ ctrans("Agent") }}:</span>
                 <span class="font-medium">{{ chatSession.assigned_agent }}</span>
             </div>
             <div v-if="chatSession.created_at" class="flex items-center gap-x-1.5">
-                <span class="text-gray-500">Started:</span>
+                <span class="text-gray-500">{{ ctrans("Started") }}:</span>
                 <span>{{ chatSession.created_at.formatted }}</span>
             </div>
             <div v-if="chatSession.closed_at" class="flex items-center gap-x-1.5">
-                <span class="text-gray-500">Closed:</span>
+                <span class="text-gray-500">{{ ctrans("Closed") }}:</span>
                 <span>{{ chatSession.closed_at.formatted }}</span>
             </div>
         </div>
@@ -209,7 +212,7 @@ function formatFileSize(bytes: number | null): string {
             </template>
 
             <div v-if="!messages.length" class="text-center text-gray-400 py-12">
-                No messages in this session.
+                {{ ctrans("No messages in this session.") }}
             </div>
         </div>
     </div>

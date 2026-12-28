@@ -78,7 +78,7 @@ defineExpose({
 			<Column :field="col.key" :style="{ width: col.width || 'auto' }">
 				<template #header>
 					<slot :name="`${col.key}-header`" :index="index">
-						<span class="font-bold">{{ col.header }}</span>
+						<span class="font-bold">{{ ctrans(col.header) }}</span>
 					</slot>
 				</template>
 				<template #body="slotProps">

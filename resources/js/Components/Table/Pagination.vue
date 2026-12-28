@@ -59,7 +59,7 @@
                     </div>
                     <!-- Group of Button Page -->
                     <div v-if="HideButton">
-                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                        <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" :aria-label="ctrans('Pagination')">
                             <!-- Button Page: Back -->
                             <component :is="previousPageUrl ? 'a' : 'div'" :class="{
                                 'cursor-not-allowed text-gray-400': !previousPageUrl,
@@ -120,7 +120,7 @@ import { routeType } from "@/types/route"
 import { ctrans } from '@/Composables/useTrans'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 
-const translations = getTranslations()
+const translations = computed(() => getTranslations())
 const locale = inject('locale', aikuLocaleStructure)
 
 const props = withDefaults(defineProps<{

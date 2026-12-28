@@ -76,7 +76,7 @@ const onLogoutAuth = () => {
 </script>
 
 <template>
-    <Head title="Two Factor Authentication" />
+    <Head :title="ctrans('Two Factor Authentication')" />
     <form class="relative z-10 space-y-6" @submit.prevent="submit">
         <div>
             <label for="one_time_password" class="block text-sm font-medium text-gray-700">
@@ -89,7 +89,7 @@ const onLogoutAuth = () => {
         </div>
 
         <div class="flex space-x-2">
-            <Button full native-type="submit" :loading="form.processing" :disabled="form.processing" label="Enter" type="indigo"/>
+            <Button full native-type="submit" :loading="form.processing" :disabled="form.processing" :label="ctrans('Enter')" type="indigo"/>
             <Button :type="'red-r-outline'" :injectStyle="['margin-top:unset', 'margin-left:8px']" @click="onLogoutAuth()">
                 <FontAwesomeIcon :icon="faSignOutAlt" fixed-width />
                 <LoadingIcon v-if="isLoadingLogout"/>

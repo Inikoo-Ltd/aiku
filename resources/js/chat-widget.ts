@@ -18,6 +18,7 @@ import widgetStyles from "../css/chat-widget.css?inline"
 import { useColorTheme } from "@/Composables/useStockList"
 import { setColorStyleRootByEl } from "@/Composables/useApp"
 import { ctrans } from "@/Composables/useTrans"
+import { keepPageLanguage } from "@/Composables/keepPageLanguage"
 
 const CONTAINER_ID = "aiku-chat-widget"
 
@@ -162,6 +163,7 @@ const mount = (config: WidgetConfig, baseUrl: string, stylesheet: string | null)
     }
 
     const root = document.createElement("div")
+    root.lang = "en"
     shadow.appendChild(root)
 
     /*
@@ -206,6 +208,7 @@ const mount = (config: WidgetConfig, baseUrl: string, stylesheet: string | null)
 
     app.use(i18nVue, {
         resolve: async () => ({ default: {} }),
+        onLoad: keepPageLanguage(document.documentElement),
     })
 
     /* Templates call ctrans() without importing it, so it has to be global here as it is in the

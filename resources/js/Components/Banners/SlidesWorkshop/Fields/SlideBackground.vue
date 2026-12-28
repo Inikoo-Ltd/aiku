@@ -111,7 +111,7 @@ const onPickImage = (res:any) => {
 
             <!-- IMAGE PICKER -->
             <div class="flex items-center gap-x-4 py-1">
-                <div>An Image:</div>
+                <div>{{ ctrans("An Image") }}:</div>
 
                 <div class="flex items-center gap-x-2">
 
@@ -135,7 +135,7 @@ const onPickImage = (res:any) => {
                     <Button
                         style="tertiary"
                         icon="fal fa-photo-video"
-                        label="Gallery"
+                        :label="ctrans('Gallery')"
                         size="xs"
                         @click="isOpen = true"
                     />

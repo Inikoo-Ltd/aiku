@@ -9,6 +9,8 @@
 
 namespace App\Actions\Masters\MasterProductCategory\Traits;
 
+use App\Actions\Helpers\Translations\GetCatalogueTranslationBrief;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\Helpers\Translations\Translate;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Helpers\Language;
@@ -25,12 +27,30 @@ trait TranslateJsonbField
             return $field;
         }
 
-        $translatedField = Translate::run(json_encode($field), $english, $shopLanguage, 'catalogue');
-        if (!is_string($translatedField)) {
-            return $field;
+        $text            = json_encode($field);
+        $brief           = GetCatalogueTranslationBrief::run($shopLanguage, null, $productCategory->shop);
+        $translatedField = Translate::run($text, $english, $shopLanguage, 'catalogue', brief: $brief);
+        $needsLocalCheck = str_contains($translatedField, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK)
+            || SyncTextFromMaster::cameBackInEnglish($text, $translatedField, $shopLanguage);
+        SyncTextFromMaster::flagLocalCheck($productCategory, $translatedField === $text ? [] : [$fieldName], $needsLocalCheck ? [$fieldName => true] : []);
+
+        if ($needsLocalCheck) {
+            $shopField = $productCategory->{$fieldName};
+            if ($shopField && $shopField != $field) {
+                return $shopField;
+            }
+            $translatedField = Translate::run($text, $english, $shopLanguage, 'catalogue', brief: GetCatalogueTranslationBrief::run($shopLanguage, null, $productCategory->shop, false));
         }
 
         $decodedField = json_decode($translatedField, true);
+
+        if ($fieldName === 'faq' && SyncTextFromMaster::hasQuestions($field)
+            && (!SyncTextFromMaster::hasQuestions($decodedField) || SyncTextFromMaster::cameBackInEnglish($text, $translatedField, $shopLanguage))) {
+            SyncTextFromMaster::flagLocalCheck($productCategory, ['faq'], ['faq' => true]);
+            $shopFaq = $productCategory->faq;
+
+            return $shopFaq && $shopFaq != $field ? $shopFaq : [];
+        }
 
         return is_array($decodedField) ? $decodedField : $field;
     }

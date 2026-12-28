@@ -5,6 +5,7 @@
 -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ref } from "vue"
 import { useForm } from "@inertiajs/vue3"
@@ -30,7 +31,7 @@ const sendToServer = async (data) => {
     router.patch(route(props.updateRoute.name, props.updateRoute.parameters), { ...data }, {
         onError: (e) => {
             notify({
-                title: "Failed to move stored items",
+                title: ctrans("Failed to move stored items"),
                 text: e.quantity,
                 type: "error"
             })
@@ -53,7 +54,7 @@ const form = useForm({ quantity: props.pallet.stored_items_quantity, pallet_id: 
 </script>
 
 <template>
-    <div class="" v-tooltip="'Move stored item'">
+    <div class="" v-tooltip="ctrans('Move stored item')">
         <Button :icon="'far fa-person-dolly'" @click="() => isModalOpen = true" type="secondary" />
     </div>
 

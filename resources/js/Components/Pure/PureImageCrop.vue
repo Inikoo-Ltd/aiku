@@ -149,7 +149,7 @@ watch(() => props.src_image, (val) => {
             </div>
 
             <div class="w-full mt-6">
-                <Button @click="submitCrop" label="Crop" full size="xl" />
+                <Button @click="submitCrop" :label="ctrans('Crop')" full size="xl" />
             </div>
         </Dialog>
 
@@ -166,7 +166,7 @@ watch(() => props.src_image, (val) => {
                 v-else
                 class="flex items-center justify-center h-full text-xs text-gray-400"
             >
-                No image
+                {{ ctrans("No image") }}
             </div>
 
             <!-- overlay -->

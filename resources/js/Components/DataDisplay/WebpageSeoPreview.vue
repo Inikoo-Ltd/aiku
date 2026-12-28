@@ -71,7 +71,7 @@ const previewTab = ref<PreviewTab>("search")
 		</div>
 
 		<div v-else>
-			<div class="overflow-hidden rounded-lg border border-gray-200" :class="previewTab === 'whatsapp' ? 'bg-[#dcf8c6]' : 'bg-white'">
+			<div class="tone-light overflow-hidden rounded-lg border border-gray-200" :class="previewTab === 'whatsapp' ? 'bg-[#dcf8c6]' : 'bg-white'">
 				<div v-if="previewTab !== 'whatsapp'" class="aspect-[1.91/1] w-full bg-gray-100">
 					<img v-if="shareImage?.url" :src="shareImage.url" :alt="shareImage.alt ?? undefined" class="h-full w-full object-cover" />
 					<div v-else class="flex h-full w-full flex-col items-center justify-center gap-2 text-gray-400">

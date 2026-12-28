@@ -2883,3 +2883,85 @@ test('the inventory dashboard counts fulfilment picking locations where an item 
         Location::whereIn('id', $flaggedBefore)->update(['is_fulfilment_picking' => true]);
     }
 });
+
+test('fulfilment staff see and edit the clients of their own customers and of nobody else', function () {
+    rollBackDatabaseAfter($this);
+
+    $fulfilmentCustomer = $this->customer->fulfilmentCustomer;
+    $fulfilment         = $fulfilmentCustomer->fulfilment;
+    $manualPlatform     = \App\Models\Dropshipping\Platform::where('type', \App\Enums\Ordering\Platform\PlatformTypeEnum::MANUAL)->firstOrFail();
+    $otherCustomer      = \App\Actions\CRM\Customer\StoreCustomer::make()->action($fulfilment->shop, \App\Models\CRM\Customer::factory()->definition());
+
+    $storeChannelWithClients = function (\App\Models\CRM\Customer $customer, int $numberClients) use ($manualPlatform) {
+        $channel = \App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel::make()->action($customer, $manualPlatform, []);
+
+        return [
+            $channel,
+            collect(range(1, $numberClients))->map(fn () => \App\Actions\Dropshipping\CustomerClient\StoreCustomerClient::make()->action(
+                $channel,
+                \App\Models\Dropshipping\CustomerClient::factory()->definition()
+            ))->sortBy('ulid')->values()
+        ];
+    };
+
+    [$customerSalesChannel, [$customerClient, $nextClient]] = $storeChannelWithClients($this->customer, 2);
+    [$otherChannel, [$otherClient]]                         = $storeChannelWithClients($otherCustomer, 1);
+
+    $customerRoute = 'grp.org.fulfilments.show.crm.customers.show';
+    $routeName     = "$customerRoute.customer_sales_channels.show.customer_clients";
+    $parameters    = [
+        'organisation'         => $fulfilment->organisation->slug,
+        'fulfilment'           => $fulfilment->slug,
+        'fulfilmentCustomer'   => $fulfilmentCustomer->slug,
+        'customerSalesChannel' => $customerSalesChannel->slug,
+    ];
+    $clientUrl = fn (string $page, \App\Models\Dropshipping\CustomerClient $client) => route("$routeName.$page", [...$parameters, 'customerClient' => $client->ulid]);
+    $updateUrl = route('grp.models.customer_client.update', $customerClient->id);
+
+    $actingAsStaffWithRole = function (\App\Enums\SysAdmin\Authorisation\RolesEnum $role) use ($fulfilment): void {
+        $user = \App\Models\SysAdmin\User::factory()->create(['group_id' => $fulfilment->group_id, 'status' => true]);
+        setPermissionsTeamId($fulfilment->group_id);
+        $user->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName($role->value, $fulfilment));
+        \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($user->refresh());
+        actingAs($user->refresh());
+    };
+    $actionRoutes = fn ($actions) => collect($actions)->filter()->pluck('route.name')->all();
+
+    $actingAsStaffWithRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::FULFILMENT_SHOP_VIEWER);
+    $this->get(route("$routeName.index", $parameters))->assertOk();
+    $this->get(route("$customerRoute.customer_clients.index", \Illuminate\Support\Arr::except($parameters, 'customerSalesChannel')))->assertOk();
+    $this->get($clientUrl('show', $customerClient))->assertInertia(
+        fn (AssertableInertia $page) => $page->where('pageHead.actions', fn ($actions) => $actionRoutes($actions) === [])->etc()
+    );
+    $this->get($clientUrl('edit', $customerClient))->assertForbidden();
+    $this->patch($updateUrl, ['contact_name' => 'Refused'])->assertForbidden();
+
+    $actingAsStaffWithRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::FULFILMENT_SHOP_CLERK);
+    $this->get(route("$routeName.index", $parameters))->assertInertia(
+        fn (AssertableInertia $page) => $page->where('pageHead.actions', [])->has('data.data', 2)->etc()
+    );
+    $this->get($clientUrl('show', $customerClient))->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->where('pageHead.actions', fn ($actions) => $actionRoutes($actions) === ["$routeName.edit"])
+            ->where('navigation.previous', null)
+            ->where('navigation.next.route.parameters.customerClient', (string) $nextClient->ulid)
+            ->etc()
+    );
+    $this->get($clientUrl('show', $nextClient))->assertInertia(fn (AssertableInertia $page) => $page->where('navigation.next', null)->etc());
+    $this->get($clientUrl('edit', $customerClient))->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->component('EditModel')
+            ->where('formData.args.updateRoute.name', 'grp.models.customer_client.update')
+            ->where('formData.args.updateRoute.parameters.customerClient', $customerClient->id)
+            ->where('pageHead.actions.0.route.name', "$routeName.show")
+            ->where('breadcrumbs', fn ($breadcrumbs) => count($breadcrumbs) > 1)
+            ->etc()
+    );
+    $this->patch($updateUrl, ['contact_name' => 'New contact'])->assertSessionHasNoErrors();
+    expect($customerClient->refresh()->contact_name)->toBe('New contact');
+
+    $this->get($clientUrl('show', $otherClient))->assertNotFound();
+    $this->get($clientUrl('edit', $otherClient))->assertNotFound();
+    $this->get(route("$routeName.index", [...$parameters, 'customerSalesChannel' => $otherChannel->slug]))->assertNotFound();
+    $this->get(route("$customerRoute.customer_clients.show", [...\Illuminate\Support\Arr::except($parameters, 'customerSalesChannel'), 'customerClient' => $otherClient->ulid]))->assertNotFound();
+});

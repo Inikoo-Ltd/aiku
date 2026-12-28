@@ -222,8 +222,8 @@ onUnmounted(() => {
 
         <template #footer>
             <div class="flex justify-end gap-2">
-                <Button label="Cancel" type="tertiary" @click="showValidationDialog = false" />
-                <Button label="Confirm" type="negative" @click="onSave" />
+                <Button :label="ctrans('Cancel')" type="tertiary" @click="showValidationDialog = false" />
+                <Button :label="ctrans('Confirm')" type="negative" @click="onSave" />
             </div>
         </template>
     </Dialog>

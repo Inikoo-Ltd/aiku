@@ -71,7 +71,7 @@ const onSaveAll = () => {
             onError: (errors) => {
                 console.error('Save failed:', errors);
                 notify({
-                    title: "Failed to Save",
+                    title: ctrans("Failed to save"),
                     text: errors,
                     type: "error"
                 })
@@ -86,17 +86,17 @@ const onSaveAll = () => {
 
 const confirmSave = () => {
     confirm.require({
-        message: 'Save changes? This will affect all webpages.',
-        header: 'Confirm Save',
+        message: ctrans('Save changes? This will affect all webpages.'),
+        header: ctrans('Confirm Save'),
         icon: 'pi pi-exclamation-triangle',
         group: "alert-save",
         rejectProps: {
-            label: 'Cancel',
+            label: ctrans('Cancel'),
             severity: 'secondary',
             outlined: true,
         },
         acceptProps: {
-            label: 'Save',
+            label: ctrans('Save'),
             severity: 'primary',
         },
         accept: () => {
@@ -140,23 +140,23 @@ const onUpload = async (files: File[], clear) => {
             <div class="flex justify-between items-center border-b pb-4 mb-4">
                 <h3 class="text-xl font-semibold">{{ title }}</h3>
                 <div v-if="!disabled">
-                    <Button v-if="!departmentEdit" label="Edit Department" :size="'xs'" :type="'primary'" :icon="faEdit"
+                    <Button v-if="!departmentEdit" :label="ctrans('Edit Department')" :size="'xs'" :type="'primary'" :icon="faEdit"
                     @click="departmentEdit = true" />
                 <div v-else class="flex gap-3">
-                    <Button label="Cancel" :size="'xs'" :type="'tertiary'" @click="departmentEdit = false" />
-                    <Button label="Save" :size="'xs'" :type="'primary'" :icon="faSave"  @click="() => confirmSave()" />
+                    <Button :label="ctrans('Cancel')" :size="'xs'" :type="'tertiary'" @click="departmentEdit = false" />
+                    <Button :label="ctrans('Save')" :size="'xs'" :type="'primary'" :icon="faSave"  @click="() => confirmSave()" />
                 </div>
                 </div>
 
             </div>
             <div class="flex items-center justify-between mb-6">
-                <button @click="goToPrev" aria-label="Previous">
+                <button @click="goToPrev" :aria-label="ctrans('Previous')">
                     <FontAwesomeIcon :icon="faChevronCircleLeft" class="text-xl text-gray-600 hover:text-primary" fixed-width />
                 </button>
                 <div class="flex-1 mx-4">
                     <component :is="getComponentDepartment(usedTemplate.code)" :data="form" />
                 </div>
-                <button @click="goToNext" aria-label="Next">
+                <button @click="goToNext" :aria-label="ctrans('Next')">
                     <FontAwesomeIcon :icon="faChevronCircleRight" class="text-xl text-gray-600 hover:text-primary" fixed-width />
                 </button>
             </div>
@@ -165,12 +165,12 @@ const onUpload = async (files: File[], clear) => {
                 <slot name="form" :form="form">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">{{ctrans('Label')}}</label>
-                        <PureInput v-model="form.name" type="text" placeholder="Enter name" />
+                        <PureInput v-model="form.name" type="text" :placeholder="ctrans('Enter name')" />
                         <p class="text-red-500 text-xs">{{ form.errors?.name }}</p>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-1">{{ctrans('Description')}}</label>
-                        <PureTextarea v-model="form.description" type="text" :rows="4" placeholder="Enter name" />
+                        <PureTextarea v-model="form.description" type="text" :rows="4" :placeholder="ctrans('Enter name')" />
                         <p class="text-red-500 text-xs">{{ form.errors?.description }}</p>
                     </div>
                     <div>
@@ -180,7 +180,7 @@ const onUpload = async (files: File[], clear) => {
                     </div>
                     <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">{{ctrans('Image')}}</label>
-                    <Button label="Upload Image" :type="'tertiary'" :icon="faImage" @click="isModalGallery = true" />
+                    <Button :label="ctrans('Upload Image')" :type="'tertiary'" :icon="faImage" @click="isModalGallery = true" />
                 </div>
                     <slot name="another-form" :form="form"></slot>
                 </slot>

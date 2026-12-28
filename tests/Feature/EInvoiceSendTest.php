@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 uses()->group('base');
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {

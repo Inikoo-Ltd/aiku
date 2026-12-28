@@ -11,12 +11,7 @@ enum GoodsOutDateFormat {
     }
 
     static func stamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = L10n.formatLocale
-        formatter.timeZone = timeZone
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.dateFormat = L10n.datePattern("d MMM HH:mm")
-        return formatter.string(from: date)
+        DateTexts.text(date, pattern: L10n.datePattern("d MMM HH:mm"), locale: L10n.formatLocale, timeZone: timeZone, calendar: .gregorian)
     }
 
     static func time(_ date: Date) -> String {

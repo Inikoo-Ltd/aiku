@@ -43,7 +43,7 @@ defineProps<{
             <div class="flex gap-2 justify-end">
                 <Link
                     :href="route('grp.trade_units.brands.edit', brand.slug)"
-                    class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    class="text-gray-400 hover:text-gray-600"
                 >
                     <FontAwesomeIcon :icon="faPencil" fixed-width aria-hidden="true" />
                 </Link>
@@ -53,7 +53,7 @@ defineProps<{
                         name: 'grp.models.brand.delete',
                         parameters: [brand.id],
                     }"
-                    :title="`Delete brand &quot;${brand.name}&quot;?`"
+                    :title="ctrans('Delete brand :name?', { name: brand.name })"
                     @success="router.reload()"
                 >
                     <template #warning>

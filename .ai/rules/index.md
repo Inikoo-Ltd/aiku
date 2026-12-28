@@ -32,6 +32,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | devops/** | .ai/rules/devops.md |
 | app/Actions/Dispatching/** | .ai/rules/dispatching.md |
 | app/Actions/Dropshipping/** | .ai/rules/dropshipping.md |
+| app/Actions/Dropshipping/Ebay/** | .ai/rules/ebay.md |
 | vite.*.config.mjs | .ai/rules/general.md |
 | app/Actions/GoodsIn/** | .ai/rules/goods-in.md |
 | app/Actions/Goods/** | .ai/rules/goods.md |
@@ -77,6 +78,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Enums/UI/** | .ai/rules/u-i.md |
 | app/Actions/Ordering/Order/UpdateState/CancelOrder.php | .ai/rules/update-state.md |
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
+| app/Actions/Chat/Staff/Notes/**, resources/js/VerbaNotes/**, apps/verba-desktop/**, apps/aiku_droid/**, apps/staff-ios/Verba/** | .ai/rules/verba-notes.md |
 | app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, routes/grp/web/verba*.php, resources/js/Components/Messaging/**, resources/js/Composables/useDirectSlackMessages.ts, apps/verba-desktop/**, apps/aiku_droid/**, apps/staff-ios/** | .ai/rules/verba-platforms.md |
 | app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, resources/js/Components/Messaging/**, apps/verba-desktop/**, apps/aiku_droid/**, apps/staff-ios/** | .ai/rules/verba-text.md |
 | app/Actions/Helpers/Video/** | .ai/rules/video.md |

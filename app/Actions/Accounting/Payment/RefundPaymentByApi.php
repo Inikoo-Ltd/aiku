@@ -32,6 +32,7 @@ use App\Models\Accounting\PaymentAccountShop;
 use App\Models\CRM\Customer;
 use App\Models\Ordering\Order;
 use Checkout\CheckoutApiException;
+use Checkout\CheckoutArgumentException;
 use Checkout\Payments\PaymentsClient;
 use Checkout\Payments\RefundRequest;
 use Illuminate\Support\Arr;
@@ -442,6 +443,8 @@ class RefundPaymentByApi extends OrgAction
             }
             $codes = implode(', ', Arr::get($e->error_details ?? [], 'error_codes', []));
             throw ValidationException::withMessages(['amount' => __('Checkout.com refused the refund: :reason', ['reason' => $codes ?: $e->getMessage()])]);
+        } catch (CheckoutArgumentException $e) {
+            throw ValidationException::withMessages(['amount' => __('Checkout.com refused the refund: :reason', ['reason' => $e->getMessage()])]);
         }
 
         $actionId = (string) Arr::get($response, 'action_id');

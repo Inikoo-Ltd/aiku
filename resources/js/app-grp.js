@@ -4,18 +4,19 @@
  * Copyright (c) 2025, Raul A Perusquia Flores
  */
 
-import "./bootstrap";
 import "../css/app.css";
+import "floating-vue/dist/style.css";
+import "./bootstrap";
 import "../css/verba-phone.css";
+import "../css/grp-dark.css";
 import { createApp, h } from "vue";
 import { createInertiaApp, http, router, usePage } from "@inertiajs/vue3";
 import axios from "axios";
-import { i18nVue } from "laravel-vue-i18n";
+import { startTranslations } from "@/Composables/startTranslations";
 import Notifications from "@kyvg/vue3-notification";
 import { createPinia } from "pinia";
 import * as Sentry from "@sentry/vue";
 import FloatingVue, { vTooltip } from "floating-vue";
-import "floating-vue/dist/style.css";
 import Layout from "@/Layouts/Grp.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";
@@ -24,6 +25,7 @@ import ConfirmationService from "primevue/confirmationservice";
 import { ZiggyVue, route as ziggyRoute } from "ziggy-js";
 import { setAgentOrganisations, withAgentRoutes } from "@/Composables/useAgentRoutes";
 import { cacheCurrentRoute } from "@/Composables/cacheCurrentRoute";
+import { followSavedAppearance, nightStylesheetsOnTheirWay, useAppearanceSync } from "@/Composables/useAppearance";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 import { noteUserInput, unattendedHeaders } from "@/Composables/unattendedTab";
 import { cancelPageLoadsOnLeave } from "@/Composables/cancelPageLoadsOnLeave";
@@ -39,18 +41,22 @@ import { startFreezeRecording } from "@/Composables/useInboxTimings";
 import { lazyPlainTextTooltips, startSharedTooltip } from "@/Composables/sharedTooltip";
 import { formatAppTitle } from "@/Composables/useAppTitle";
 
+const translationsReady = startTranslations();
+
 Object.hasOwn ??= (target, key) => Object.prototype.hasOwnProperty.call(target, key);
 skipUnchangedTooltips(vTooltip);
 lazyPlainTextTooltips(vTooltip);
 
 // The page load itself is judged by the server, and what a tab asks for on opening is the tab, so a
 // tab that reloads itself after a deploy stays in the background (unattendedTab.ts). The first input
-// after a load tells the server the person is there, once: the load may not have counted.
-let isPersonAnnounced = false;
+// after a load tells the server the person is there, as the load may not have counted, and so does input
+// every 5 minutes after it: somebody reading one long page asks the server for nothing else.
+const ANNOUNCE_EVERY_MS = 5 * 60 * 1000;
+let announcedAt = 0;
 const onUserInput = () => {
   noteUserInput();
-  if (!isPersonAnnounced && usePage().props?.auth?.user) {
-    isPersonAnnounced = true;
+  if (Date.now() - announcedAt > ANNOUNCE_EVERY_MS && usePage().props?.auth?.user) {
+    announcedAt = Date.now();
     axios.post(route("grp.chat.staff.here")).catch(() => {});
   }
 };
@@ -79,6 +85,13 @@ const MyPreset = definePreset(Aura, {
       800: "{gray.800}",
       900: "{gray.900}",
       950: "{gray.950}"
+    },
+    colorScheme: {
+      dark: {
+        surface  : { 0: "#ffffff", 50: "#f1f2f4", 100: "#e9ebee", 200: "#c9cdd4", 300: "#b3b8c1", 400: "#969ca7", 500: "#767c87", 600: "#535861", 700: "#3b3f47", 800: "#26292f", 900: "#1b1d21", 950: "#1b1d21" },
+        formField: { color: "{surface.100}", borderColor: "{surface.700}", hoverBorderColor: "{surface.600}" },
+        text     : { color: "{surface.100}", hoverColor: "{surface.100}" }
+      }
     }
   },
   components: {
@@ -86,10 +99,10 @@ const MyPreset = definePreset(Aura, {
       header: { padding: "1rem 1.25rem 0.5rem", gap: "0.5rem" },
       title : { fontSize: "0.875rem", fontWeight: "600" },
       css   : `
-        .p-dialog .p-dialog-title { color: #374151; }
-        .p-dialog .p-dialog-header .p-dialog-close-button.p-button { width: 1.75rem; height: 1.75rem; min-width: 0; padding: 0; border: 0; background: transparent; color: #9ca3af; box-shadow: none; outline: none; }
+        .p-dialog .p-dialog-title { color: var(--tone-ink-body, #374151); }
+        .p-dialog .p-dialog-header .p-dialog-close-button.p-button { width: 1.75rem; height: 1.75rem; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--tone-ink-faint, #9ca3af); box-shadow: none; outline: none; }
         .p-dialog .p-dialog-header .p-dialog-close-button.p-button:hover,
-        .p-dialog .p-dialog-header .p-dialog-close-button.p-button:focus-visible { background: #f3f4f6; color: #374151; box-shadow: none; outline: none; }
+        .p-dialog .p-dialog-header .p-dialog-close-button.p-button:focus-visible { background: var(--tone-fill, #f3f4f6); color: var(--tone-ink-body, #374151); box-shadow: none; outline: none; }
       `
     }
   }
@@ -106,6 +119,11 @@ prefetchInboxListOnVisit(router);
 
 useFlagEmojiFont(flagFontUrl);
 
+useAppearanceSync();
+const savedAppearance = (page) => page.props.auth?.user?.settings?.appearance;
+router.on("beforeUpdate", ({ detail: { page } }) => savedAppearance(page) && followSavedAppearance(savedAppearance(page), page.component));
+router.on("success", ({ detail: { page } }) => followSavedAppearance(savedAppearance(page), page.component));
+
 createInertiaApp(
   {
     title  : formatAppTitle,
@@ -113,7 +131,7 @@ createInertiaApp(
       const pages = import.meta.glob("./Pages/Grp/**/*.vue");
       if (!pages) console.error(
         `File './Pages/Grp/${name}.vue' is not exist`);
-      let page = await pages[`./Pages/Grp/${name}.vue`]();
+      const [page] = await Promise.all([pages[`./Pages/Grp/${name}.vue`](), nightStylesheetsOnTheirWay(), translationsReady]);
       page.default.layout = page.default?.layout || Layout;
       return page;
     },
@@ -179,6 +197,7 @@ createInertiaApp(
       }
 
       app.use(plugin);
+      app.config.globalProperties.$t = ctrans;
       app.config.globalProperties.ctrans = ctrans;  // global function for <template> -- Custom translation
       
       app.use(createPinia()).
@@ -191,17 +210,8 @@ createInertiaApp(
           theme: {
             preset : MyPreset,
             options: {
-              darkModeSelector: ".my-app-dark"  // dark mode of Primevue
-              // depends .my-add-dark in
-              // <html>
+              darkModeSelector: ".dark"
             }
-          }
-        }).
-        use(i18nVue, {
-          resolve: async (lang) => {
-            const languages = import.meta.glob(
-              "../../lang/*.json");
-            return await languages[`../../lang/${lang}.json`]();
           }
         }).
         mount(el);

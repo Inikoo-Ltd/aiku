@@ -42,7 +42,7 @@ use Illuminate\Support\Arr;
  * @property mixed $has_extra_packing
  * @property mixed $has_gift_message
  * @property mixed $customer_notes
- * @property mixed $internal_notes
+ * @property mixed $private_warehouse_note
  * @property mixed $public_notes
  * @property mixed $shipping_notes
  * @property mixed $shipping_data
@@ -136,7 +136,7 @@ class DeliveryNotesResource extends JsonResource
             'items_count'                 => (int) ($this->items_count ?? 0),
             'waiting_crm_count'           => (int) $this->waiting_crm_count,
             'customer_notes'              => $this->customer_notes,
-            'internal_notes'              => $this->internal_notes,
+            'private_warehouse_note'      => $this->private_warehouse_note,
             'public_notes'                => $this->public_notes,
             'shipping_notes'              => $this->shipping_notes,
             'shipping_data'               => $this->shipping_data,

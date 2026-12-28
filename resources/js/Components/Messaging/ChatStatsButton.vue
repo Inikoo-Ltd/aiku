@@ -15,6 +15,7 @@ import { ctrans } from "@/Composables/useTrans"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faChartBar, faBook)
 
@@ -89,8 +90,8 @@ const parseDay = (day: string) => {
     const [year, month, date] = day.split("-").map(Number)
     return new Date(year, month - 1, date)
 }
-const dayLabel = (day: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) => parseDay(day).toLocaleDateString(undefined, options)
-const weekdayName = (isoWeekday: number) => new Date(2024, 0, isoWeekday).toLocaleDateString(undefined, { weekday: "short" })
+const dayLabel = (day: string, options: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", month: "short" }) => parseDay(day).toLocaleDateString(dateLocale(), options)
+const weekdayName = (isoWeekday: number) => new Date(2024, 0, isoWeekday).toLocaleDateString(dateLocale(), { weekday: "short" })
 
 const calendar = computed(() => {
     if (!stats.value) return []
@@ -164,7 +165,7 @@ const burstLine = computed(() => {
     return ctrans("Longest burst: :messages messages in :minutes min, :date", {
         messages: number(burst.messages),
         minutes: String(Math.max(1, burst.minutes)),
-        date: new Date(burst.started_at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }),
+        date: new Date(burst.started_at).toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" }),
     })
 })
 </script>

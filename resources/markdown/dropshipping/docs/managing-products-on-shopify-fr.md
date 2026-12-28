@@ -71,7 +71,7 @@ Si vous vendez déjà nos produits dans Shopify, donnez à chaque produit (ou va
 
 Si vous vendez plusieurs de nos produits comme les variantes d'un seul produit Shopify, par exemple un produit avec une variante par couleur, donnez à chaque variante le SKU de son produit. Il n'y a rien à activer : la correspondance lie chaque produit à la variante portant son SKU, et nous ne changeons jamais le prix, le SKU ou le code-barres de vos variantes. Chacune de ces variantes doit être en stock uniquement à l'emplacement <b>aiku-</b>. Retirez-lui dans Shopify tout autre emplacement, même un emplacement affichant 0, sinon la correspondance est refusée, car Shopify pourrait y envoyer ses commandes et elles ne nous parviendraient jamais.
 
-Un produit Shopify avec une seule variante n'est pas lié de cette façon : la correspondance remplace sa variante par la nôtre. Voir [Ce qu'il advient de vos descriptions de produits](/docs/product-descriptions-after-connecting).
+Un produit Shopify avec une seule variante n'est pas lié de cette façon : la correspondance remplace sa variante par la nôtre. Si cette variante a ses propres options, comme la taille, nous gardons les options et leurs valeurs. Voir [Ce qu'il advient de vos descriptions de produits](/docs/product-descriptions-after-connecting).
 
 ## Trouver des produits dans la liste
 
@@ -107,6 +107,8 @@ Pour voir ce qui s'est passé pour chaque import, ouvrez l'onglet <b>Logs</b> da
 **« No variant on Shopify matches this sku ».** Le produit est lié, mais nous ne trouvons plus son SKU dans Shopify. Le SKU a été changé, ou le produit ou la variante a été supprimé dans Shopify. Remettez le SKU en place, ou reliez le produit avec <b>Connect with other product</b>.
 
 **« None of the variants of this Shopify product has the SKU ... »**. Vous avez fait correspondre avec un produit Shopify ayant des options, comme des couleurs, et aucune de ses variantes ne porte notre SKU. Donnez à la variante le SKU de notre produit et refaites correspondre, ou faites correspondre avec un produit sans options.
+
+**« Shopify did not accept our variant because this product has options ... ».** Shopify ne nous a pas laissés remplacer la variante d'un produit ayant ses propres options, comme la taille. Dans Shopify, supprimez les options du produit et refaites correspondre. Si le produit a plusieurs variantes, donnez plutôt à la bonne le SKU de notre produit.
 
 **« This Shopify variant is also stocked at your location ... ».** La variante est aussi en stock à l'un de vos propres emplacements, donc Shopify pourrait y envoyer ses commandes et nous ne les recevrions jamais. Retirez cet emplacement de la variante dans Shopify, même s'il affiche 0, et refaites correspondre.
 

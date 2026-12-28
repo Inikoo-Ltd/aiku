@@ -14,6 +14,7 @@ use App\Actions\Procurement\OrgAgent\UI\IndexAgentCoverBucketItems;
 use App\Actions\Procurement\OrgPartner\GetPartnerLeadTime;
 use App\Actions\Procurement\OrgSupplier\GetSupplierLeadTime;
 use App\Actions\Procurement\OrgSupplier\GetSupplierStockCoverBuckets;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
 use App\Enums\Catalogue\HealthRankEnum;
 use App\Models\Inventory\OrgStockDiscontinueSuggestion;
 use App\Models\SupplyChain\SupplierProduct;
@@ -96,8 +97,23 @@ class IndexPurchaseOrderOrgSupplierProducts extends OrgAction
         $this->attachOrgStockData($paginator, $purchaseOrder);
         $this->attachOtherOpenPurchaseOrders($paginator, $orgId, $purchaseOrder?->id);
         $this->attachOtherOrganisationsDrafts($paginator, $orgId);
+        $this->attachCannotMakeReports($paginator);
 
         return $paginator;
+    }
+
+    private function attachCannotMakeReports(LengthAwarePaginator $paginator): void
+    {
+        $reported = SupplierProduct::whereIn('id', $paginator->getCollection()->pluck('supplier_product_id')->unique())
+            ->whereHas('openCannotMakeReport')
+            ->with('openCannotMakeReport')
+            ->get()
+            ->keyBy('id');
+
+        $paginator->getCollection()->each(function (OrgSupplierProduct $row) use ($reported) {
+            $report           = $reported->get($row->supplier_product_id)?->openCannotMakeReport;
+            $row->cannot_make = $report ? NotifyPurchasingOfSupplierCannotMake::note($report) : null;
+        });
     }
 
     /**

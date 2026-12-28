@@ -41,8 +41,34 @@ class IndexUkManufacturingSurveyReport extends OrgAction
                     'name'       => 'grp.org.reports.uk-manufacturing-survey.export',
                     'parameters' => $request->route()->originalParameters(),
                 ],
+                'rangePresets'  => $this->rangePresets(),
             ]
         );
+    }
+
+    /**
+     * @return array<int, array{label: string, value: string}>
+     */
+    private function rangePresets(): array
+    {
+        $year    = now()->year;
+        $presets = [
+            ['label' => __('Current month'), 'value' => 'current-month'],
+            ['label' => __('Last month'), 'value' => 'last-month'],
+        ];
+
+        foreach (range(1, now()->quarter) as $quarter) {
+            $presets[] = ['label' => __('Q:quarter :year', ['quarter' => $quarter, 'year' => $year]), 'value' => 'q'.$quarter];
+        }
+
+        $presets[] = ['label' => __('Year to date'), 'value' => 'ytd'];
+        $presets[] = ['label' => __(':year (full year)', ['year' => $year - 1]), 'value' => 'last-year'];
+
+        if (now()->month === 12) {
+            $presets[] = ['label' => __(':year (full year)', ['year' => $year]), 'value' => 'full-year'];
+        }
+
+        return $presets;
     }
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array

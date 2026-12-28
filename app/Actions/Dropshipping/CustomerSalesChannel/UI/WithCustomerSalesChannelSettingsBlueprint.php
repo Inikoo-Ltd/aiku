@@ -210,6 +210,8 @@ trait WithCustomerSalesChannelSettingsBlueprint
                         'return_description' => [
                             'type' => 'textarea',
                             'label' => __('Return description'),
+                            'maxLength' => EbayUser::RETURN_DESCRIPTION_MAX_LENGTH,
+                            'counter' => true,
                             'hidden' => !Arr::get($customerSalesChannel->settings, 'return.accepted'),
                             'value' => Arr::get($customerSalesChannel->settings, 'return.description')
                         ],

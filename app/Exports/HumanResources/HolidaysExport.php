@@ -19,7 +19,7 @@ class HolidaysExport implements FromQuery, WithMapping, ShouldAutoSize, WithHead
     ) {
     }
 
-    public function query(): Relation|Builder|Holiday
+    public function query(): Relation|Builder
     {
         $query = Holiday::query()
             ->where('organisation_id', $this->organisationId)

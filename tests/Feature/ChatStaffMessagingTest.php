@@ -27,6 +27,8 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
+use App\Helpers\NightStylesheets;
+use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
@@ -155,6 +157,12 @@ describe('staff messaging', function () {
 
         $choose(['focus_until' => now()->addHour()->toIso8601String()]);
         expect($push())->toBe([]);
+
+        $ownClock = fn (int $hoursFromNow) => now()->setTimezone($this->otherUser->fresh()->timezone_name)->addHours($hoursFromNow)->format('H:i');
+        $choose(['quiet_hours' => ['from' => $ownClock(-1), 'to' => $ownClock(1)]]);
+        expect($push())->toBe([]);
+        $choose(['quiet_hours' => ['from' => $ownClock(1), 'to' => $ownClock(2)]]);
+        expect($push())->toHaveCount(2);
 
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['last_read_at' => now()->addSecond()]);
         $choose([]);
@@ -1479,6 +1487,24 @@ describe('staff messaging chat theme', function () {
         expect(Arr::get($this->user->fresh()->settings, 'chat_theme'))->toBe('classic');
     });
 
+    test('right bar has a theme of its own and an unknown one is rejected', function () {
+        $this->user->update(['settings' => [...Arr::except($this->user->settings ?? [], 'right_bar_theme'), 'chat_theme' => 'nord']]);
+
+        expect(Arr::get(App\Actions\UI\Grp\Layout\GetLayout::run($this->user->fresh()), 'right_bar_theme'))->toBeNull();
+
+        actingAs($this->user->fresh())
+            ->patchJson(route('grp.models.profile.update'), ['right_bar_theme' => 'mint'])
+            ->assertOk();
+
+        $layout = App\Actions\UI\Grp\Layout\GetLayout::run($this->user->fresh());
+        expect($layout['right_bar_theme'])->toBe('mint')
+            ->and($layout['chat_theme'])->toBe('nord');
+
+        actingAs($this->user->fresh())
+            ->patchJson(route('grp.models.profile.update'), ['right_bar_theme' => 'not-a-theme'])
+            ->assertStatus(422);
+    });
+
     test('changing chat theme busts the cached layout props', function () {
         config()->set('ui.cache.layout', true);
 
@@ -1497,6 +1523,72 @@ describe('staff messaging chat theme', function () {
         actingAs($this->user)
             ->patchJson(route('grp.models.profile.update'), ['chat_theme' => 'not-a-theme'])
             ->assertStatus(422);
+    });
+
+    test('user can set appearance to dark and light keeping other settings', function () {
+        $this->user->update(['settings' => [...$this->user->settings ?? [], 'chat_theme' => 'nord']]);
+
+        foreach (['dark', 'light'] as $appearance) {
+            actingAs($this->user->fresh())
+                ->patchJson(route('grp.models.profile.update'), ['appearance' => $appearance])
+                ->assertOk();
+
+            expect(Arr::get($this->user->fresh()->settings, 'appearance'))->toBe($appearance)
+                ->and(Arr::get($this->user->fresh()->settings, 'chat_theme'))->toBe('nord');
+        }
+    });
+
+    test('invalid appearance is rejected and not stored', function () {
+        $this->user->update(['settings' => Arr::except($this->user->settings ?? [], 'appearance')]);
+
+        actingAs($this->user)
+            ->patchJson(route('grp.models.profile.update'), ['appearance' => 'sepia'])
+            ->assertStatus(422);
+
+        expect(Arr::has($this->user->fresh()->settings, 'appearance'))->toBeFalse();
+    });
+
+    test('back office page prints the appearance choice only for signed-in staff', function () {
+        $this->withoutVite();
+        $this->user->update(['settings' => Arr::except($this->user->settings ?? [], 'appearance')]);
+
+        $this->get(route('grp.login.show'))->assertOk()->assertDontSee('data-appearance', false);
+
+        actingAs($this->user->fresh())->get(route('grp.chat.staff.settings.index'))->assertOk()->assertSee('data-appearance="system"', false);
+
+        $this->user->update(['settings' => [...$this->user->settings, 'appearance' => 'dark']]);
+
+        actingAs($this->user->fresh())->get(route('grp.chat.staff.settings.index'))->assertOk()->assertSee('data-appearance="dark"', false)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.user.settings.appearance', 'dark'));
+
+        foreach (['Web/PreviewWorkshop', 'Chat/StaffMeeting', 'SupplyChain/SupplierShare', 'SysAdmin/ResetUserPassword'] as $pageWithItsOwnLook) {
+            $printed = Inertia::render($pageWithItsOwnLook)->rootView('app-grp')->toResponse(request())->getContent();
+
+            expect($printed)->toContain(str_replace('/', '\\/', $pageWithItsOwnLook))->not->toContain('data-appearance');
+        }
+    });
+
+    test('only a page known to be dark is sent the dark stylesheets', function () {
+        $correctedInThePage = 'document.write(';
+        $settingsPage = fn (string $appearance, ?string $device = null) => actingAs(tap($this->user->fresh())->update(['settings' => [...$this->user->fresh()->settings, 'appearance' => $appearance]]))
+            ->withHeaders($device ? ['Cookie' => 'other=1; '.NightStylesheets::DEVICE_COOKIE.'='.$device] : [])
+            ->get(route('grp.chat.staff.settings.index'))->assertOk();
+
+        $settingsPage('system')->assertSee($correctedInThePage, false)->assertSee(NightStylesheets::DEVICE_COOKIE, false);
+        $settingsPage('system', 'light')->assertSee($correctedInThePage, false);
+        $settingsPage('system', 'dark')->assertDontSee($correctedInThePage, false);
+        $settingsPage('dark')->assertDontSee($correctedInThePage, false);
+        $settingsPage('light', 'dark')->assertDontSee($correctedInThePage, false);
+
+        expect(NightStylesheets::wanted('dark', null))->toBeTrue()
+            ->and(NightStylesheets::wanted('system', 'a=b; '.NightStylesheets::DEVICE_COOKIE.'=dark'))->toBeTrue()
+            ->and(NightStylesheets::wanted('system', NightStylesheets::DEVICE_COOKIE.'=light'))->toBeFalse()
+            ->and(NightStylesheets::wanted('system', null))->toBeFalse()
+            ->and(NightStylesheets::wanted('light', NightStylesheets::DEVICE_COOKIE.'=dark'))->toBeFalse()
+            ->and(NightStylesheets::wanted(null, NightStylesheets::DEVICE_COOKIE.'=dark'))->toBeFalse()
+            ->and(NightStylesheets::tags('<link rel="preload" as="style" href="/grp/assets/app-1.css" /><link rel="stylesheet" href="/grp/assets/app-1.css" /><link rel="modulepreload" href="/grp/assets/app-1.js" />'))
+            ->toBe('<link rel="preload" as="style" href="/grp/assets/app-1.night.css" /><link rel="stylesheet" href="/grp/assets/app-1.night.css" /><link rel="modulepreload" href="/grp/assets/app-1.js" />')
+            ->and(NightStylesheets::tags('<link rel="stylesheet" href="/grp/assets/app-1.night.css" />'))->toBe('<link rel="stylesheet" href="/grp/assets/app-1.night.css" />');
     });
 
     test('each person chooses their own alert sounds, which reach the layout', function () {
@@ -3541,7 +3633,7 @@ describe('let a colleague help me', function () {
 
     test('while helping, neither person gets lasting access through an employee, guest or agent staff record, other people can still be changed', function () use ($grant, $start, $employeeOf, $makeAdmin, $refused) {
         $makeAdmin($this->granter);
-        $position  = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'hr-m')->firstOrFail();
+        $position  = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->where('code', 'buy')->firstOrFail();
         $positions = ['job_positions' => [['slug' => $position->slug, 'scopes' => []]]];
         $records   = [$employeeOf($this->helper), $employeeOf($this->granter)];
         $other     = $employeeOf($this->stranger);
@@ -3558,7 +3650,11 @@ describe('let a colleague help me', function () {
             $rolesBefore = $user->roles()->pluck('name')->sort()->values()->all();
             $before      = $user->fresh()->only(['username', 'password', 'status']);
 
-            foreach ([$positions, ['permissions' => ['hr-m' => []]], ['password' => 'taken-over-1'], ['username' => 'taken-over'], ['user_model_status' => false], ['state' => 'left']] as $change) {
+            foreach ([$positions, ['permissions' => ['hr-m' => []]]] as $change) {
+                $response = actingAs($this->helper)->patchJson(route('grp.models.employee.update', $employee->id), $change);
+                $user->is($this->helper) ? $response->assertJsonValidationErrors('job_positions') : $response->assertForbidden()->assertJsonPath('message', $refused);
+            }
+            foreach ([['password' => 'taken-over-1'], ['username' => 'taken-over'], ['user_model_status' => false], ['state' => 'left']] as $change) {
                 actingAs($this->helper)->patchJson(route('grp.models.employee.update', $employee->id), $change)->assertForbidden()->assertJsonPath('message', $refused);
             }
 

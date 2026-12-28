@@ -103,7 +103,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
 
 <template>
     <div>
-        <div v-if="text" class="ticket-body text-sm break-words" v-html="html" />
+        <div v-if="text" class="ticket-body text-sm break-words authored" v-html="html" />
         <div v-if="images?.length" class="mt-2 flex flex-wrap gap-2">
             <button v-for="(image, index) in images" :key="index" type="button" class="block cursor-zoom-in" @click="openPreview(index)">
                 <span class="relative flex h-32 w-32 items-center justify-center overflow-hidden rounded border border-gray-200 bg-gray-50">
@@ -161,13 +161,13 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown))
 .ticket-body :deep(p) { margin: 0 0 0.75em; }
 .ticket-body :deep(p:last-child) { margin-bottom: 0; }
 .ticket-body :deep(a) { color: rgb(79 70 229); text-decoration: underline; word-break: break-all; }
-.ticket-body :deep(.ticket-mention) { background: rgb(219 234 254); color: rgb(29 78 216); border-radius: 0.25rem; padding: 0 0.25rem; font-weight: 500; white-space: nowrap; }
+.ticket-body :deep(.ticket-mention) { background: theme('backgroundColor.blue.100'); color: theme('textColor.blue.700'); border-radius: 0.25rem; padding: 0 0.25rem; font-weight: 500; white-space: nowrap; }
 .ticket-body :deep(ul) { list-style: disc; padding-left: 1.5em; margin: 0 0 0.75em; }
 .ticket-body :deep(ol) { list-style: decimal; padding-left: 1.5em; margin: 0 0 0.75em; }
 .ticket-body :deep(h1), .ticket-body :deep(h2), .ticket-body :deep(h3) { font-weight: 600; margin: 0.5em 0; }
-.ticket-body :deep(blockquote) { border-left: 3px solid rgb(209 213 219); padding-left: 0.75em; color: rgb(75 85 99); margin: 0 0 0.75em; }
-.ticket-body :deep(pre) { background: rgb(243 244 246); padding: 0.5em; border-radius: 0.25em; overflow-x: auto; margin: 0 0 0.75em; }
+.ticket-body :deep(blockquote) { border-left: 3px solid var(--tone-line-strong, rgb(209 213 219)); padding-left: 0.75em; color: theme('textColor.gray.600'); margin: 0 0 0.75em; }
+.ticket-body :deep(pre) { background: var(--tone-fill, rgb(243 244 246)); padding: 0.5em; border-radius: 0.25em; overflow-x: auto; margin: 0 0 0.75em; }
 .ticket-body :deep(code) { font-family: ui-monospace, monospace; font-size: 0.9em; }
 .ticket-body :deep(table) { border-collapse: collapse; margin: 0 0 0.75em; }
-.ticket-body :deep(td), .ticket-body :deep(th) { border: 1px solid rgb(209 213 219); padding: 0.25em 0.5em; }
+.ticket-body :deep(td), .ticket-body :deep(th) { border: 1px solid var(--tone-line-strong, rgb(209 213 219)); padding: 0.25em 0.5em; }
 </style>

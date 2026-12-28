@@ -58,22 +58,22 @@ const component = computed(() => {
 })
 
 const setPalletUsable = (pallet) => {
-    if(confirm('Are you sure you want to set this pallet back into storing? This would remove the pallet from its current open pallet order')){
+    if(confirm(ctrans('Are you sure you want to set this pallet back into storing? This would remove the pallet from its current open pallet order'))){
         router.patch(
             route('grp.models.pallet.pallet.back-to-storing', {pallet: pallet.data.id}), 
             {},
             {
                 onSuccess: () => {
                     notify({
-                        title: "Successful",
-                        text: "Pallet is marked as usable and sent back to storing state",
+                        title: ctrans("Successful"),
+                        text: ctrans("Pallet is marked as usable and sent back to storing state"),
                         type: "success"
                     })
                 },
                 onError: (e) => {
                     notify({
-                        title: "Error",
-                        text: "An error occured. Unable to set pallet back to storing state",
+                        title: ctrans("Error"),
+                        text: ctrans("An error occurred. Unable to set the pallet back to storing state"),
                         type: "error"
                     })
                 }

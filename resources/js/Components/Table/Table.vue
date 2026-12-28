@@ -1571,7 +1571,7 @@ const getSeverity = (type?: string) => {
                                     <template v-if="virtualScroll">
                                         <tr v-if="virtualTopSpacerHeight > 0" aria-hidden="true" class="bg-gray-50/70">
                                             <td :colspan="virtualColSpan" :style="{ height: `${virtualTopSpacerHeight}px`, padding: 0, border: 'none' }">
-                                                <div class="h-full animate-pulse" :style="{ background: 'repeating-linear-gradient(to bottom, rgb(249 250 251) 0px, rgb(249 250 251) 59px, rgb(229 231 235) 59px, rgb(229 231 235) 60px)' }" />
+                                                <div class="h-full animate-pulse" :style="{ background: 'repeating-linear-gradient(to bottom, var(--tone-subtle, rgb(249 250 251)) 0px, var(--tone-subtle, rgb(249 250 251)) 59px, var(--tone-line, rgb(229 231 235)) 59px, var(--tone-line, rgb(229 231 235)) 60px)' }" />
                                             </td>
                                         </tr>
 
@@ -1648,7 +1648,7 @@ const getSeverity = (type?: string) => {
 
                                         <tr v-if="virtualBottomSpacerHeight > 0" aria-hidden="true" class="bg-gray-50/70">
                                             <td :colspan="virtualColSpan" :style="{ height: `${virtualBottomSpacerHeight}px`, padding: 0, border: 'none' }">
-                                                <div class="h-full animate-pulse" :style="{ background: 'repeating-linear-gradient(to bottom, rgb(249 250 251) 0px, rgb(249 250 251) 59px, rgb(229 231 235) 59px, rgb(229 231 235) 60px)' }" />
+                                                <div class="h-full animate-pulse" :style="{ background: 'repeating-linear-gradient(to bottom, var(--tone-subtle, rgb(249 250 251)) 0px, var(--tone-subtle, rgb(249 250 251)) 59px, var(--tone-line, rgb(229 231 235)) 59px, var(--tone-line, rgb(229 231 235)) 60px)' }" />
                                             </td>
                                         </tr>
                                     </template>

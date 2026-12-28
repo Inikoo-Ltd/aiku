@@ -85,7 +85,7 @@ const deletePickBay = (pickedBay: any) => {
 		},
 		onSuccess: () => {
 			notify({
-				title: "Success",
+				title: ctrans("Success"),
 				text: ctrans("Picked Bay has been successfully deleted"),
 				type: "success",
 			})
@@ -93,7 +93,7 @@ const deletePickBay = (pickedBay: any) => {
 		onError: (err) => {
 			const errMsg = err.pickedBay;
 			notify({
-				title: "Failed",
+				title: ctrans("Failed"),
 				text: errMsg ??  ctrans("Failed to delete Picked Bay"),
 				type: "error",
 			})

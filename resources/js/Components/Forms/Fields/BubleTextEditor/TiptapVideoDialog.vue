@@ -34,7 +34,7 @@ function onSubmit() {
   >
     <form @submit.prevent="onSubmit" class="flex flex-col space-y-5">
       <div>
-        <div class="select-none text-sm text-gray-600 mb-2">Youtube Link</div>
+        <div class="select-none text-sm text-gray-600 mb-2">{{ ctrans("Youtube Link") }}</div>
         <PureInput
           type="url"
           id="input-add-youtube-url"

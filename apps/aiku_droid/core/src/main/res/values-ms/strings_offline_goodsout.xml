@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="goodsout_offline_copy_title">Luar talian · salinan disimpan dari %1$s</string>
+    <string name="goodsout_offline_copy_body">Kerja anda pada nota ini disimpan pada telefon ini dan dihantar apabila anda kembali dalam talian.</string>
+    <string name="goodsout_offline_saved">Disimpan pada telefon ini. Ia disegerakkan apabila anda kembali dalam talian.</string>
+    <string name="goodsout_offline_waiting_to_sync">Menunggu disegerakkan</string>
+    <string name="goodsout_offline_needs_you">Memerlukan anda</string>
+    <string name="goodsout_offline_queued_group">Disimpan pada telefon ini</string>
+    <string name="goodsout_offline_queued_pick">Diambil %1$s di %2$s</string>
+    <string name="goodsout_offline_queued_pick_plain">Diambil %1$s</string>
+    <string name="goodsout_offline_queued_not_picked">Tidak diambil %1$s</string>
+    <string name="goodsout_offline_queued_waiting_warehouse">Menunggu gudang %1$s</string>
+    <string name="goodsout_offline_queued_waiting_crm">Diserahkan kepada khidmat pelanggan %1$s</string>
+    <string name="goodsout_offline_queued_pack">Dibungkus %1$s</string>
+    <string name="goodsout_offline_flush_waiting">Kerja anda pada nota ini belum disegerakkan. Cuba lagi selepas ia disegerakkan.</string>
+    <string name="goodsout_offline_flush_needs_you">Sebahagian kerja anda pada nota ini memerlukan anda sebelum ini boleh dibuat.</string>
+    <string name="goodsout_offline_scan_online_only">Memerlukan sambungan</string>
+    <string name="goodsout_offline_scan_queued">+%1$s · menunggu disegerakkan</string>
+    <string name="goodsout_offline_online_only_kicker">Memerlukan sambungan</string>
+    <string name="goodsout_offline_online_only_title">Ini memerlukan sambungan</string>
+    <string name="goodsout_offline_online_only_body">Memulakan, menamatkan atau mengambil alih kerja, pembungkusan, pemuktamadan, penghantaran dan sesi pengambilan disemak oleh Aiku serta-merta, jadi hanya berfungsi dalam talian.</string>
+    <string name="goodsout_offline_online_only_waiting">Tindakan yang menunggu disegerakkan pada telefon ini: %1$d. Ia selamat dan dihantar sebaik sahaja anda kembali dalam talian.</string>
+    <string name="goodsout_offline_online_only_nothing_waiting">Tiada apa-apa daripada anda yang menunggu disegerakkan pada telefon ini.</string>
+    <string name="goodsout_offline_online_only_back_online">Anda kembali dalam talian. Kembali untuk meneruskan.</string>
+    <string name="goodsout_offline_online_only_view">Lihat kerja yang menunggu</string>
+</resources>

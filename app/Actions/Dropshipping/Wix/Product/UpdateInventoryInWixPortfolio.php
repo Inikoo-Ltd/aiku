@@ -6,6 +6,8 @@
 
 namespace App\Actions\Dropshipping\Wix\Product;
 
+use App\Actions\Dropshipping\WithStockUpdateFailures;
+use App\Actions\Dropshipping\Wix\Traits\WithWixStockLevel;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Catalogue\Product;
@@ -19,12 +21,15 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class UpdateInventoryInWixPortfolio
 {
     use AsAction;
+    use WithStockUpdateFailures;
+    use WithWixStockLevel;
 
     public string $commandSignature = 'wix:update-inventory {customerSalesChannel?}';
 
     public function handle(?CustomerSalesChannel $customerSalesChannel = null): void
     {
         $platformIds = Platform::where('type', PlatformTypeEnum::WIX)->pluck('id');
+        $sweepOfEveryChannel = $customerSalesChannel === null;
 
         if ($customerSalesChannel === null) {
             $customerSalesChannels = CustomerSalesChannel::whereIn('platform_id', $platformIds)
@@ -56,23 +61,21 @@ class UpdateInventoryInWixPortfolio
 
             try {
                 $wixUser->getUserInfo();
-            } catch (\Exception) {
-                $customerSalesChannel->update([
-                    'ban_stock_update_util' => now()->addSeconds(10)
-                ]);
+            } catch (\Exception $e) {
+                $this->connectionFailed($customerSalesChannel, PlatformTypeEnum::WIX, $e->getMessage());
 
                 continue;
             }
 
-            $customerSalesChannel->update([
-                'ban_stock_update_util' => null
-            ]);
+            $this->connectionWorks($customerSalesChannel, PlatformTypeEnum::WIX);
 
             $portfolios = Portfolio::where('customer_sales_channel_id', $customerSalesChannel->id)
                 ->whereNotNull('platform_product_id')
                 ->where('item_type', 'Product')
                 ->where('platform_status', true)
                 ->get();
+
+            $portfolios->filter(fn (Portfolio $portfolio) => $portfolio->stock_last_updated_at || $portfolio->stock_last_fail_updated_at)->load('item');
 
             $first = true;
             /** @var Portfolio $portfolio */
@@ -82,6 +85,10 @@ class UpdateInventoryInWixPortfolio
                 }
 
                 if ($first) {
+                    if ($portfolio->relationLoaded('item')) {
+                        $portfolio->load('item');
+                    }
+
                     UpdateInventoryWix::run($portfolio);
                     $first = false;
                 } else {
@@ -89,16 +96,26 @@ class UpdateInventoryInWixPortfolio
                 }
             }
         }
+
+        $this->markChannelsThatLostTheirConnection($sweepOfEveryChannel);
     }
 
     public function checkIfApplicable(Portfolio $portfolio): bool
     {
-        if (!$portfolio->stock_last_updated_at) {
+        if (!$portfolio->stock_last_updated_at && !$portfolio->stock_last_fail_updated_at) {
             return true;
         }
 
         /** @var Product $product */
         $product = $portfolio->item;
+
+        if ($this->isWaitingAfterFailedPush($portfolio, $product, fn () => $this->wixStockLevel($portfolio))) {
+            return false;
+        }
+
+        if (!$portfolio->stock_last_updated_at) {
+            return true;
+        }
 
         return !$product->available_quantity_updated_at
             || $product->available_quantity_updated_at->gt($portfolio->stock_last_updated_at);

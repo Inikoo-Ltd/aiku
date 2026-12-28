@@ -26,7 +26,7 @@ const channels = ["general", "buying", "warehouse", "trnava"]
 <template>
     <div class="flex overflow-hidden rounded-lg border border-gray-200 bg-white text-sm" :aria-label="ctrans('Preview')">
         <div class="flex w-28 shrink-0 flex-col gap-0.5 bg-[var(--vx-sidebar,#3f0e40)] px-1.5 py-2 text-xs text-[var(--vx-sidebar-text,rgba(255,255,255,0.7))]">
-            <span class="mb-1 px-1.5 font-[Lobster] text-base text-[var(--vx-sidebar-strong,#ffffff)]">Verba</span>
+            <span class="mb-1 px-1.5 font-[Lobster] text-base text-[var(--vx-sidebar-strong,#ffffff)]">{{ ctrans("Verba") }}</span>
             <span
                 v-for="channel in channels"
                 :key="channel"

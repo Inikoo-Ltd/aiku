@@ -42,6 +42,8 @@ class StoreProductToAllegro extends RetinaAction
     use WithAllegroShippingRates;
     use WithPortfolioErrorResponse;
 
+    public const string NO_COMPLAINTS_TERMS_MESSAGE = 'Your Allegro account has no complaints terms, so Allegro refuses every product. Add complaints terms in your Allegro sales settings, then upload again.';
+
     public function handle(Portfolio $portfolio): Portfolio
     {
         /** @var CustomerSalesChannel $customerSalesChannel */
@@ -80,7 +82,7 @@ class StoreProductToAllegro extends RetinaAction
             $catalogueProduct = null;
             if ($product->barcode) {
                 $catalogueProduct = $this->catalogueProductWithBarcode(
-                    Arr::get($allegroUser->getProductByEan($product->barcode), 'products', []),
+                    Arr::get($allegroUser->getProductByEan(ProposeAllegroProduct::make()->allegroGtin($product->barcode)), 'products', []),
                     $product->barcode
                 );
             }
@@ -88,17 +90,12 @@ class StoreProductToAllegro extends RetinaAction
             if ($catalogueCategoryId = Arr::get($catalogueProduct, 'category.id')) {
                 $categoryId = $catalogueCategoryId;
             } else {
-                $parent = $product->subDepartment?->name;
-                if (!$parent) {
-                    $parent = $product->name;
-                }
-
-                $getRecommendedCategory = $allegroUser->getRecommendedCategory($parent);
-                $categoryId = Arr::get($getRecommendedCategory, 'matchingCategories.0.id');
-
-                if (!$categoryId) {
-                    throw new \Exception(Arr::get($getRecommendedCategory, 'message', "Allegro has no matching category for \"$parent\"."));
-                }
+                $categoryId = $this->recommendedCategoryId($allegroUser, [
+                    $product->subDepartment?->name,
+                    $product->name,
+                    $portfolio->customer_product_name,
+                    $product->family?->name,
+                ]);
             }
 
             $getParameters = $allegroUser->getCategoryParameters($categoryId);
@@ -204,7 +201,7 @@ class StoreProductToAllegro extends RetinaAction
                         ]
                     ]
                 ],
-                'name' => Str::substr($portfolio->customer_product_name, 0, 75),
+                'name' => ProposeAllegroProduct::make()->allegroProductName($portfolio),
                 'category' => [
                     'id' => $offerCategoryId
                 ],
@@ -269,7 +266,9 @@ class StoreProductToAllegro extends RetinaAction
             $allegroOfferId = Arr::get($allegroOffer, 'id');
 
             if (!$allegroOfferId) {
-                throw new \Exception(Arr::get($allegroOffer, 'message', 'Failed to create Allegro offer: no offer ID returned.'));
+                $offerError = Arr::get($allegroOffer, 'message', 'Failed to create Allegro offer: no offer ID returned.');
+
+                throw new \Exception(Str::contains($offerError, 'Complaints Terms') ? self::NO_COMPLAINTS_TERMS_MESSAGE : $offerError);
             }
 
             UpdatePortfolio::run($portfolio, [
@@ -316,6 +315,30 @@ class StoreProductToAllegro extends RetinaAction
 
             return $portfolio;
         }
+    }
+
+    /**
+     * @param array<int, string|null> $phrases
+     *
+     * @throws \Exception
+     */
+    public function recommendedCategoryId(AllegroUser $allegroUser, array $phrases): string
+    {
+        $phrases = collect($phrases)->map(fn (?string $phrase) => Str::squish((string) $phrase))->filter()->unique()->values();
+
+        foreach ($phrases as $phrase) {
+            $recommendedCategory = $allegroUser->getRecommendedCategory($phrase);
+
+            if ($categoryId = Arr::get($recommendedCategory, 'matchingCategories.0.id')) {
+                return (string) $categoryId;
+            }
+
+            if ($error = Arr::get($recommendedCategory, 'message')) {
+                throw new \Exception($error);
+            }
+        }
+
+        throw new \Exception('Allegro has no matching category for "'.$phrases->implode('", "').'".');
     }
 
     public function activateOffer(AllegroUser $allegroUser, Portfolio $portfolio): Portfolio
@@ -419,9 +442,24 @@ class StoreProductToAllegro extends RetinaAction
             return true;
         }
 
+        if ($this->nameCarriesCode(Arr::get($catalogueProduct, 'name'), $productCode)) {
+            return true;
+        }
+
         $ourWords = collect($ourNames)->flatMap($this->significantWords(...))->unique();
 
         return $ourWords->intersect($this->significantWords(Arr::get($catalogueProduct, 'name')))->isNotEmpty();
+    }
+
+    /**
+     * DS at the end of a code marks its dropshipping version, and Allegro's catalogue carries the code without it.
+     */
+    private function nameCarriesCode(?string $name, ?string $productCode): bool
+    {
+        $code = preg_replace('/DS$/', '', (string) $productCode);
+
+        return preg_match('/^(?=.*\d)(?=.*\p{L}).{5,}$/u', $code)
+            && preg_match('/(?<![\p{L}\p{N}-])'.preg_quote($code, '/').'(?![\p{L}\p{N}-])/iu', (string) $name);
     }
 
     /**

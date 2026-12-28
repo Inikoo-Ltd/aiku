@@ -19,9 +19,11 @@ import Aura from "@primevue/themes/aura"
 import { definePreset } from "@primevue/themes"
 import { i18nVue } from "laravel-vue-i18n"
 import { ctrans } from "@/Composables/useTrans"
+import { loadDateLocale } from "@/Composables/loadDateLocale"
 import { irisI18nOptions, loadLocaleMessages, normalizeLocale } from "@/Composables/useIrisTranslations"
 import IrisLayout from "@/Layouts/Iris.vue"
 import cluster from "node:cluster"
+import { mirrorBlockStylesFor } from "@/Composables/styles"
 import { existsSync, readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
@@ -97,6 +99,7 @@ const startServer = () => createServer(
 	async (page) => {
 		const irisLocale = normalizeLocale(page.props?.iris?.locale)
 		const irisLocaleMessages = await loadLocaleMessages(irisLocale)
+		await loadDateLocale(irisLocale)
 
 		const ssrContext = {}
 		let appHtml = ""
@@ -129,6 +132,7 @@ const startServer = () => createServer(
 			},
 			setup({ App, props, plugin }) {
 				const app = createSSRApp({ render: () => h(App, props) })
+				mirrorBlockStylesFor(app, props.initialPage.props.iris?.locale)
 
 				app.config.globalProperties.ctrans = ctrans
 

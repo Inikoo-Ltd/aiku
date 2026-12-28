@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { computed } from "vue"
 import { Link } from "@inertiajs/vue3"
 import Icon from "../Icon.vue"
@@ -155,7 +156,7 @@ const isWeakValue = (value: number | null | undefined) => {
 
                 <div class="h-10 md:h-12 flex items-center justify-center text-xs md:text-lg border-t border-gray-200">
                     <span class="md:hidden">Σ</span>
-                    <span class="hidden md:inline">Total</span>
+                    <span class="hidden md:inline">{{ ctrans("Total") }}</span>
                 </div>
             </div>
 
@@ -271,7 +272,7 @@ const isWeakValue = (value: number | null | undefined) => {
             <div class="basis-0 min-w-[20px] sm:min-w-[40px] md:min-w-[140px] flex flex-col rounded-lg md:rounded-xl border border-gray-200"
                 :style="{ flexGrow: 1 }">
                 <div class="h-14 md:h-20 flex flex-col items-center justify-center font-semibold text-xs md:text-lg gap-1 border-b border-gray-200">
-                    <span class="hidden md:inline">Total</span>
+                    <span class="hidden md:inline">{{ ctrans("Total") }}</span>
                     <Icon v-if="data?.grand_total?.icon" :data="data.grand_total" class='text-xs md:text-lg' />
                 </div>
 

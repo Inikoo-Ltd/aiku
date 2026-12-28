@@ -115,10 +115,10 @@ const isLoadingVisit = ref(false)
                         <!-- Email Preview Header -->
                         <div class="mb-4 border-b pb-2">
                             <p class="text-sm text-gray-500">
-                                <strong>From:</strong> {{ data.outbox.sender || "Unknown Sender" }}
+                                <strong>{{ ctrans("From") }}:</strong> {{ data.outbox.sender || "Unknown Sender" }}
                             </p>
                             <p class="text-sm text-gray-500">
-                                <strong>Subject:</strong>
+                                <strong>{{ ctrans("Subject") }}:</strong>
                                 {{ data.outbox.subject || "(No Subject)" }}
                             </p>
                         </div>
@@ -145,10 +145,10 @@ const isLoadingVisit = ref(false)
             </div>
             <div class="mb-4 border-b pb-2 p-2">
                 <p class="text-sm text-gray-500">
-                    <strong>From:</strong> {{ data.outbox.sender || "Unknown Sender" }}
+                    <strong>{{ ctrans("From") }}:</strong> {{ data.outbox.sender || "Unknown Sender" }}
                 </p>
                 <p class="text-sm text-gray-500">
-                    <strong>Subject:</strong> {{ data.outbox.subject || "(No Subject)" }}
+                    <strong>{{ ctrans("Subject") }}:</strong> {{ data.outbox.subject || "(No Subject)" }}
                 </p>
             </div>
             <div v-html="data.compiled_layout"></div>

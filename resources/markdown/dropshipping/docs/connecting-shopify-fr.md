@@ -89,7 +89,7 @@ Si la page ne charge toujours pas en dehors des heures de match, indiquez-nous d
 
 **« Shopify shop ... not found ».** Aucune boutique Shopify n'a ce nom. Vérifiez l'orthographe. Le nom est souvent un code de lettres et de chiffres, pas le nom de votre boutique.
 
-**« Shopify shop ... already exists, please use other name ».** Cette boutique est déjà connectée à un compte dropshipping. Vérifiez votre liste <b>Sales Channels</b>. Si elle est connectée à un autre de vos comptes, supprimez-la d'abord là-bas.
+**« Cette boutique Shopify est déjà connectée à un autre compte. »** La boutique est liée à un autre compte dropshipping, c'est pourquoi elle n'apparaît pas ici dans votre liste <b>Sales Channels</b>. Si ce compte est le vôtre, connectez-vous-y et utilisez la boutique là-bas. Pour utiliser la boutique dans ce compte-ci, appuyez d'abord sur <b>Delete channel</b> dans l'autre compte, puis reconnectez la boutique ici. Si l'autre compte n'est pas le vôtre, contactez-nous.
 
 **« Shop name cannot contain spaces ».** Le nom myshopify.com ne contient jamais d'espaces. Copiez-le depuis Shopify plutôt que de taper le nom de votre boutique.
 

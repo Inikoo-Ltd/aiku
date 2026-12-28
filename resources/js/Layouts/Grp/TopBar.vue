@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import { isDark } from "@/Composables/isDark"
+import { menuStripColour, menuTheme } from "@/Composables/useNavigationTheme"
 import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 import { Link, router } from "@inertiajs/vue3"
@@ -189,12 +191,12 @@ const label = {
                 <div class="flex items-center border-b border-gray-300">
                     <!-- Mobile: Hamburger -->
                     <button class="block md:hidden w-10 h-10 relative focus:outline-none" @click="$emit('sidebarOpen', !sidebarOpen)">
-                        <span class="sr-only">Open sidebar</span>
+                        <span class="sr-only">{{ ctrans("Open sidebar") }}</span>
                         <div class="block w-5 absolute left-1/2 top-1/2   transform  -translate-x-1/2 -translate-y-1/2">
-                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-200 ease-in-out"
+                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-current text-gray-900 transform transition duration-200 ease-in-out"
                                   :class="{'rotate-45': sidebarOpen,' -translate-y-1.5': !sidebarOpen }"></span>
-                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-100 ease-in-out" :class="{'opacity-0': sidebarOpen } "></span>
-                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-gray-900 transform transition duration-200 ease-in-out"
+                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-current text-gray-900 transform transition duration-100 ease-in-out" :class="{'opacity-0': sidebarOpen } "></span>
+                            <span aria-hidden="true" class="block absolute rounded-full h-0.5 w-5 bg-current text-gray-900 transform transition duration-200 ease-in-out"
                                   :class="{'-rotate-45': sidebarOpen, ' translate-y-1.5': !sidebarOpen}"></span>
                         </div>
                     </button>
@@ -203,8 +205,9 @@ const label = {
                     <div v-if="!layoutStore.user?.settings?.hide_logo" class="verba-full-hidden overflow-hidden relative flex flex-1 items-center justify-center md:justify-start transition-all duration-300 ease-in-out"
                          :class="[layoutStore.leftSidebar.show ? 'md:w-48 md:pr-4' : 'md:w-12']"
                          :style="{
-                            'background-color': layoutStore.app.navigation_theme[0],
-                            'color': layoutStore.app.navigation_theme[1],
+                            'background-color': menuTheme(layoutStore.app.navigation_theme)[0],
+                            'color': menuTheme(layoutStore.app.navigation_theme)[1],
+                            'box-shadow': isDark ? `inset 3px 0 0 ${menuStripColour(layoutStore.app.navigation_theme, layoutStore.app.theme)}` : undefined,
                             'border-bottom': `1px solid ${layoutStore.app.navigation_theme[2]}3F`
                         }"
                     >
@@ -243,15 +246,15 @@ const label = {
                             @click="isDeskJumpOpen = true">
                             <FontAwesomeIcon icon="fal fa-edit" class="translate-x-[1px] -translate-y-[1px] text-sm" fixed-width aria-hidden="true" />
                         </button>
-                        <Link v-else-if="!isDeskSidebarCollapsed" :href="route('grp.chat.staff.feed')" class="flex items-center gap-x-2.5 hover:opacity-90" aria-label="Verba">
+                        <Link v-else-if="!isDeskSidebarCollapsed" :href="route('grp.chat.staff.feed')" class="flex items-center gap-x-2.5 hover:opacity-90" :aria-label="ctrans('Verba')">
                             <DeskIcon class="text-[28px]" />
-                            <span v-if="!isDeskSidebarCollapsed" class="font-[Lobster] text-[28px] leading-none tracking-[0.01em]">Verba</span>
+                            <span v-if="!isDeskSidebarCollapsed" class="font-[Lobster] text-[28px] leading-none tracking-[0.01em]">{{ ctrans("Verba") }}</span>
                         </Link>
                     </div>
 
-                    <Link v-if="isVerbaRoute" :href="route('grp.chat.staff.feed')" class="verba-brand flex items-center gap-x-1.5 md:hidden" aria-label="Verba">
+                    <Link v-if="isVerbaRoute" :href="route('grp.chat.staff.feed')" class="verba-brand flex items-center gap-x-1.5 md:hidden" :aria-label="ctrans('Verba')">
                         <DeskIcon class="text-2xl" />
-                        <span class="font-[Lobster] text-[22px] leading-none text-[var(--vx-sidebar,#3f0e40)] max-[379px]:hidden">Verba</span>
+                        <span class="font-[Lobster] text-[22px] leading-none text-[var(--vx-sidebar,#3f0e40)] max-[379px]:hidden">{{ ctrans("Verba") }}</span>
                     </Link>
 
                     <!-- Dropdown: TopBars -->

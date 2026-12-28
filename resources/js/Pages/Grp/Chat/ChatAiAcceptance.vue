@@ -11,6 +11,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { capitalize } from "@/Composables/capitalize"
+import { dateLocale } from "@/Composables/dateLocale"
 
 type Band = "high" | "medium" | "low" | null
 type Week = { start: string; decided: number; rate: number | null; band: Band; url: string }
@@ -53,7 +54,7 @@ const weeks = computed(() =>
     props.summary.weeks.map((week) => ({
         ...week,
         rate: week.decided ? Math.round((100 * week.adopted) / week.decided) : null,
-        label: new Date(week.start).toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+        label: new Date(week.start).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" }),
     }))
 )
 

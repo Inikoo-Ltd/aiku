@@ -27,7 +27,7 @@ class PurchaseOrdersExport implements FromQuery, WithMapping, ShouldAutoSize, Wi
     {
     }
 
-    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|PurchaseOrder|Builder
+    public function query(): Relation|\Illuminate\Database\Eloquent\Builder|Builder
     {
         return PurchaseOrder::query()->where('organisation_id', $this->organisation->id)->with('currency');
     }

@@ -25,6 +25,7 @@ use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\HumanResources\Employee\EmployeeTypeEnum;
 use App\Enums\HumanResources\Employee\EmploymentTypeEnum;
 use App\Models\HumanResources\Employee;
+use App\Models\HumanResources\JobPosition;
 use App\Models\HumanResources\Workplace;
 use App\Models\SysAdmin\Organisation;
 use App\Rules\AlphaDashDot;
@@ -48,6 +49,12 @@ class StoreEmployee extends OrgAction
     use WithReorganisePositions;
     use WithNoStrictRules;
     use WithModelAddressActions;
+
+    /**
+     * Set by imports: a spreadsheet never gives a privileged position, whoever uploads it. An access administrator
+     * gives those by hand afterwards.
+     */
+    public bool $ordinaryPositionsOnly = false;
 
     /**
      * @throws \Throwable
@@ -80,6 +87,9 @@ class StoreEmployee extends OrgAction
         data_forget($modelData, 'positions');
         $positions = $this->reorganisePositionsSlugsToIds($positions, $organisation);
         $positions = $this->keepWithheldJobPositionsAsTheyWere($positions, $parent instanceof Workplace ? $parent->organisation : $parent, $this->asAction ? null : request()->user());
+        if ($this->ordinaryPositionsOnly) {
+            $positions = array_diff_key($positions, array_flip(JobPosition::privileged()->whereIn('job_positions.id', array_keys($positions))->pluck('job_positions.id')->all()));
+        }
 
         $employee = DB::transaction(function () use ($parent, $modelData, $positions, $credentials, $contactAddressData, $contractData) {
             /** @var Employee $employee */

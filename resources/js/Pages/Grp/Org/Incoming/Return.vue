@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Head, Link } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import { capitalize } from "@/Composables/capitalize"
@@ -92,7 +93,7 @@ const stateColorClass = computed(() => {
             <div class="bg-white rounded-lg shadow p-4">
                 <div class="flex items-center gap-2 text-gray-500 mb-2">
                     <FontAwesomeIcon icon="fal fa-user" fixed-width />
-                    <span class="text-sm font-medium">Customer</span>
+                    <span class="text-sm font-medium">{{ ctrans("Customer") }}</span>
                 </div>
                 <Link v-if="box_stats?.customer?.route"
                       :href="route(box_stats.customer.route.name, box_stats.customer.route.parameters)"
@@ -106,7 +107,7 @@ const stateColorClass = computed(() => {
             <div class="bg-white rounded-lg shadow p-4">
                 <div class="flex items-center gap-2 text-gray-500 mb-2">
                     <FontAwesomeIcon icon="fal fa-box" fixed-width />
-                    <span class="text-sm font-medium">Original Order</span>
+                    <span class="text-sm font-medium">{{ ctrans("Original Order") }}</span>
                 </div>
                 <Link v-if="box_stats?.order?.route"
                       :href="route(box_stats.order.route.name, box_stats.order.route.parameters)"
@@ -120,7 +121,7 @@ const stateColorClass = computed(() => {
             <div class="bg-white rounded-lg shadow p-4">
                 <div class="flex items-center gap-2 text-gray-500 mb-2">
                     <FontAwesomeIcon icon="fal fa-undo-alt" fixed-width />
-                    <span class="text-sm font-medium">Items</span>
+                    <span class="text-sm font-medium">{{ ctrans("Items") }}</span>
                 </div>
                 <div class="text-lg font-semibold">{{ box_stats?.items?.total }} items</div>
                 <div class="text-sm text-gray-500 flex gap-2 mt-1">
@@ -135,7 +136,7 @@ const stateColorClass = computed(() => {
         <!-- Return Items Table -->
         <div class="bg-white rounded-lg shadow">
             <div class="px-4 py-5 border-b border-gray-200">
-                <h3 class="text-lg leading-6 font-medium text-gray-900">Return Items</h3>
+                <h3 class="text-lg leading-6 font-medium text-gray-900">{{ ctrans("Return Items") }}</h3>
             </div>
             <Table :resource="data" />
         </div>

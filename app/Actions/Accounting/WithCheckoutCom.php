@@ -12,8 +12,10 @@ use App\Models\Accounting\PaymentAccountShop;
 use App\Models\CRM\Customer;
 use App\Models\Helpers\Address;
 use Checkout\CheckoutApiException;
+use Checkout\CheckoutArgumentException;
 use Checkout\Customers\CustomerRequest;
 use Checkout\CheckoutSdk;
+use Checkout\DefaultHttpClientBuilder;
 use Checkout\Environment;
 use Checkout\Payments\BillingInformation;
 use Checkout\Payments\PaymentsQueryFilter;
@@ -33,11 +35,7 @@ trait WithCheckoutCom
     {
         $checkoutApi = null;
         try {
-            $checkoutApi = CheckoutSdk::builder()->staticKeys()
-                ->publicKey($publicKey)
-                ->secretKey($secretKey)
-                ->environment(app()->environment('production') ? Environment::production() : Environment::sandbox())
-                ->build();
+            $checkoutApi = $this->buildCheckoutApi($publicKey, $secretKey);
         } catch (\Exception $e) {
             Sentry::captureException($e);
         }
@@ -45,6 +43,19 @@ trait WithCheckoutCom
         return $checkoutApi;
     }
 
+    /**
+     * @throws \Checkout\CheckoutArgumentException
+     */
+    private function buildCheckoutApi(?string $publicKey, ?string $secretKey): \Checkout\CheckoutApi
+    {
+        return CheckoutSdk::builder()->staticKeys()
+            ->publicKey($publicKey)
+            ->secretKey($secretKey)
+            ->environment(app()->environment('production') ? Environment::production() : Environment::sandbox())
+            ->useLegacyDomain()
+            ->httpClientBuilder(new DefaultHttpClientBuilder([]))
+            ->build();
+    }
 
     private function setBillingInformation(PaymentSessionsRequest|PaymentLinkRequest $paymentSessionRequest, ?Address $billingAddress): PaymentSessionsRequest|PaymentLinkRequest
     {
@@ -207,9 +218,9 @@ trait WithCheckoutCom
 
         try {
             return $checkoutApi->getPaymentsClient()->getPaymentDetails($paymentID);
-        } catch (CheckoutApiException $e) {
+        } catch (CheckoutApiException|CheckoutArgumentException $e) {
             \Sentry\captureException($e);
-            $error_details    = $e->error_details;
+            $error_details    = $e->error_details ?? null;
             $http_status_code = isset($e->http_metadata) ? $e->http_metadata->getStatusCode() : null;
 
             return [

@@ -101,7 +101,7 @@ const selectPt = { label: { class: "!py-1 !text-xs" } }
 				<Button type="tertiary" size="xs" icon="fal fa-file-pdf" label="PDF" />
 			</a>
 			<a :href="downloadUrl('xlsx')" data-track="action:hr-report-xlsx">
-				<Button type="tertiary" size="xs" icon="fal fa-file-excel" label="Excel" />
+				<Button type="tertiary" size="xs" icon="fal fa-file-excel" :label="ctrans('Excel')" />
 			</a>
 			<a :href="downloadUrl('csv')" data-track="action:hr-report-csv">
 				<Button type="tertiary" size="xs" icon="fal fa-file-csv" label="CSV" />

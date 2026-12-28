@@ -8,6 +8,7 @@
 
 use App\Actions\Accounting\MitSavedCard\WebHooks\CheckoutComMitSavedCardFailure;
 use App\Actions\Accounting\MitSavedCard\WebHooks\CheckoutComMitSavedCardSuccess;
+use App\Actions\Accounting\OrderPaymentApiPoint\GetOrderPaymentApiPointIsCurrent;
 use App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentCompleted;
 use App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentFailure;
 use App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess;
@@ -27,6 +28,7 @@ Route::name('webhooks.')->prefix('webhooks')->withoutMiddleware(App\Http\Middlew
         Route::get('order-payment-success/{orderPaymentApiPoint:ulid}', CheckoutComOrderPaymentSuccess::class)->name('order_payment_success');
         Route::get('order-payment-failure/{orderPaymentApiPoint:ulid}', CheckoutComOrderPaymentFailure::class)->name('order_payment_failure');
         Route::post('order-payment-completed/{orderPaymentApiPoint:ulid}', CheckoutComOrderPaymentCompleted::class)->name('order_payment_completed');
+        Route::get('order-payment-current/{orderPaymentApiPoint:ulid}', GetOrderPaymentApiPointIsCurrent::class)->name('order_payment_current');
 
         Route::get('top-up-payment-success/{topUpPaymentApiPoint:ulid}', TopUpPaymentSuccess::class)->name('top_up_payment_success');
         Route::get('top-up-payment-failure/{topUpPaymentApiPoint:ulid}', TopUpPaymentFailure::class)->name('top_up_payment_failure');

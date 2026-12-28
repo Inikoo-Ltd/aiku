@@ -33,12 +33,19 @@ class GroupHydrateOrdersDispatchedToday implements ShouldBeUnique
         if (!$group) {
             return;
         }
+
+        $today = Carbon::today();
+
+        $ordersDispatchedToday = $group->orders()
+            ->where('dispatched_at', '>=', $today)
+            ->where('dispatched_at', '<', $today->copy()->addDay())
+            ->selectRaw('count(*) as total, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
-
-
-            'number_orders_dispatched_today'              => $group->orders()->whereDate('dispatched_at', Carbon::today())->count(),
-            'orders_dispatched_today_amount_grp_currency' => $group->orders()->whereDate('dispatched_at', Carbon::today())->sum('grp_net_amount'),
-
+            'number_orders_dispatched_today'              => $ordersDispatchedToday->total,
+            'orders_dispatched_today_amount_grp_currency' => $ordersDispatchedToday->grp_amount ?: 0,
         ];
 
         $group->orderHandlingStats()->update($stats);

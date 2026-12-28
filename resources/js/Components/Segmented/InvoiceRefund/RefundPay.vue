@@ -18,7 +18,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import ActionCell from "./ActionCell.vue"
 import { InputText, Message } from "primevue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 import { InvoiceResource } from "@/types/invoice"
 
 const screenType = inject('screenType', ref('desktop'))

@@ -179,6 +179,8 @@ const openModal = ref(false)
 const isLoadingButton = ref<string | boolean>(false)
 const isLoadingData = ref<string | boolean>(false)
 const isModalUploadOpen = ref(false)
+const numberUploads = ref(0)
+const isStoredItemUpload = computed(() => props.data?.data?.type === 'stored_item')
 
 const isFulfilmentOperationsPalletReturnPage = computed(() => {
     return route().current('grp.org.fulfilments.show.operations.pallet-returns.show')
@@ -550,7 +552,7 @@ provide("listError", listError.value)
 		:is="component"
 		:data="props[currentTab]"
 		:state="timeline.state"
-		:key="timeline.state"
+		:key="`${timeline.state}-${numberUploads}`"
 		:tab="currentTab"
 		:can_edit_transactions="can_edit_transactions"
 		:route_checkmark="currentTab == 'pallets' ? routeStorePallet : route_check_stored_items"
@@ -573,16 +575,17 @@ provide("listError", listError.value)
 	<UploadExcel
 		v-if="upload_spreadsheet"
 		v-model="isModalUploadOpen"
-		scope="Pallet delivery"
 		:title="{
-			label: 'Upload your new pallet deliveries',
-			information: `The list of column file: ${upload_spreadsheet.required_fields.join(
-				', '
-			)}`,
+			label: isStoredItemUpload ? ctrans('Upload SKOs') : ctrans('Upload storing pallet'),
+			information: isStoredItemUpload
+				? ctrans('The list of column file: reference, quantity')
+				: ctrans('The list of column file: reference'),
 		}"
-		progressDescription="Adding Pallet Deliveries"
+		:progressDescription="isStoredItemUpload ? ctrans('Adding SKOs to the Return') : ctrans('Adding pallets to the Return')"
 		:upload_spreadsheet
-		:additionalDataToSend="interest.pallets_storage ? ['stored_items'] : undefined" />
+		:additionalDataToSend="interest.pallets_storage ? ['stored_items'] : undefined"
+		:propsRefreshAfterFinish="['pallets', 'stored_items', 'pageHead', 'tabs', 'box_stats', 'data', 'queryBuilderProps']"
+		@refreshed="numberUploads++" />
 
 	<UploadAttachment
 		v-model="isModalUploadFileOpen"

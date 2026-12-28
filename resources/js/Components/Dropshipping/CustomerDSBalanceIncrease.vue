@@ -79,7 +79,7 @@ const onSubmitIncrease = () => {
                 console.error("Error updating balance:", errors)
                 notify({
                     title: ctrans("Something went wrong"),
-                    text: Object.values(errors ?? {})[0] ?? "Contact administrator.",
+                    text: Object.values(errors ?? {})[0] ?? ctrans("Contact administrator."),
                     type: "error"
                 })
             },

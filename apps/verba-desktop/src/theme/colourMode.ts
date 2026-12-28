@@ -1,31 +1,46 @@
-import { ref } from "vue"
+import { computed, ref } from "vue"
 
 export type ColourMode = "light" | "dark"
+export type ColourChoice = ColourMode | "system"
 
 const STORAGE_KEY = "verba.colour-mode"
 
-export const colourMode = ref<ColourMode>(rememberedMode())
+const deviceDark = window.matchMedia("(prefers-color-scheme: dark)")
+const isDeviceDark = ref(deviceDark.matches)
 
-function rememberedMode(): ColourMode {
-    return localStorage.getItem(STORAGE_KEY) === "dark" ? "dark" : "light"
+export const colourChoice = ref<ColourChoice>(rememberedChoice())
+export const colourMode = computed<ColourMode>(() => (colourChoice.value === "system" ? (isDeviceDark.value ? "dark" : "light") : colourChoice.value))
+
+function rememberedChoice(): ColourChoice {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    return saved === "light" || saved === "dark" ? saved : "system"
 }
 
 export function applyRememberedColourMode() {
     document.documentElement.dataset.mode = colourMode.value
 }
 
-export function setColourMode(mode: ColourMode) {
-    colourMode.value = mode
-    localStorage.setItem(STORAGE_KEY, mode)
+function switchColourMode() {
     const root = document.documentElement
     root.classList.add("mode-switching")
-    root.dataset.mode = mode
+    applyRememberedColourMode()
     window.setTimeout(() => root.classList.remove("mode-switching"), 260)
 }
 
+export function setColourMode(choice: ColourChoice) {
+    colourChoice.value = choice
+    localStorage.setItem(STORAGE_KEY, choice)
+    switchColourMode()
+}
+
+deviceDark.addEventListener("change", (event) => {
+    isDeviceDark.value = event.matches
+    switchColourMode()
+})
+
 window.addEventListener("storage", (event) => {
     if (event.key === STORAGE_KEY) {
-        colourMode.value = rememberedMode()
+        colourChoice.value = rememberedChoice()
         applyRememberedColourMode()
     }
 })

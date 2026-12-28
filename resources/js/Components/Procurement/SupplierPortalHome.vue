@@ -150,7 +150,7 @@ const productionGap = (production: NonNullable<PortalSummary["production"]>, ave
 </script>
 
 <template>
-	<div class="flex flex-col gap-4 lg:gap-6">
+	<div class="flex flex-col gap-4 lg:gap-6 tone-light night:bg-white">
 		<section class="relative overflow-hidden rounded-xl shadow-sm" :style="{ backgroundColor: theme.background, color: theme.text }">
 			<span class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full" :style="{ backgroundColor: theme.badge }" aria-hidden="true" />
 			<span class="pointer-events-none absolute -bottom-24 right-40 h-48 w-48 rounded-full opacity-60" :style="{ backgroundColor: theme.badge }" aria-hidden="true" />

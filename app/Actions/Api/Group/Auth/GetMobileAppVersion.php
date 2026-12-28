@@ -9,7 +9,9 @@
 
 namespace App\Actions\Api\Group\Auth;
 
+use App\Actions\DevOps\StaffApps\RecordStaffAppDevice;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsController;
 
@@ -24,16 +26,27 @@ class GetMobileAppVersion
     public const string DEFAULT_VERSION_NAME = '0.1.0';
 
     /**
+     * Pika, Hiru and Verba are released apart, so each may have its own versions and update link per platform. What an
+     * app has not been given, and an app that does not say who it is, takes the platform's shared values.
+     *
      * @return array<string, array{minimum_version_code: int, latest_version_code: int, latest_version_name: string, update_url: string|null}>
      */
-    public function handle(): array
+    public function handle(?string $app = null): array
     {
         $versions = config('app.mobile_versions');
         $versions = is_array($versions) ? $versions : [];
+        $app      = in_array($app, RecordStaffAppDevice::APPS, true) ? $app : null;
 
         return collect(self::PLATFORMS)
-            ->mapWithKeys(fn (string $platform) => [$platform => $this->platformVersion(Arr::get($versions, $platform))])
+            ->mapWithKeys(fn (string $platform) => [$platform => $this->platformVersion($this->ownOrShared(Arr::get($versions, $platform), $app))])
             ->all();
+    }
+
+    private function ownOrShared(mixed $platformVersion, ?string $app): mixed
+    {
+        $own = $app && is_array($platformVersion) ? Arr::get($platformVersion, 'apps.'.$app) : null;
+
+        return is_array($own) ? [...$platformVersion, ...array_filter($own, fn (mixed $value) => $value !== null && $value !== '')] : $platformVersion;
     }
 
     /**
@@ -72,8 +85,8 @@ class GetMobileAppVersion
         return filter_var($updateUrl, FILTER_VALIDATE_URL) === false ? null : $updateUrl;
     }
 
-    public function asController(): JsonResponse
+    public function asController(Request $request): JsonResponse
     {
-        return response()->json(['data' => $this->handle()]);
+        return response()->json(['data' => $this->handle(strtolower(trim((string) $request->header(RecordStaffAppDevice::APP_HEADER))))]);
     }
 }

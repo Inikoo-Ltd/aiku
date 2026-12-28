@@ -77,7 +77,7 @@ class GetStaffAppsStatus
      */
     protected function status(?Group $group): array
     {
-        $mobile  = app(GetMobileAppVersion::class)->handle();
+        $mobile  = app(GetMobileAppVersion::class)->handle(StaffAppEnum::PIKA->appCode());
         $devices = StaffAppDevice::query()
             ->with('user:id,username,contact_name')
             ->when($group, fn ($query) => $query->where('group_id', $group->id))

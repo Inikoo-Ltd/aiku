@@ -138,7 +138,7 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
         <BoxStatPallet class="gap-y-2 py-2 px-3" icon="fal fa-user">
             <!-- Field: Contact name -->
             <dl v-if="box_stats?.customer.contact_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Contact name'" class="flex-none">
+                <dt v-tooltip="ctrans('Contact name')" class="flex-none">
                     <span class="sr-only">{{ ctrans("Contact name") }}</span>
                     <FontAwesomeIcon icon="fal fa-user" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true" />
@@ -148,7 +148,7 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
 
             <!-- Field: Company name -->
             <dl v-if="box_stats?.customer.company_name" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Company name'" class="flex-none">
+                <dt v-tooltip="ctrans('Company name')" class="flex-none">
                     <span class="sr-only">{{ ctrans("Company name") }}</span>
                     <FontAwesomeIcon icon="fal fa-building" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true" />
@@ -158,8 +158,8 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
 
             <!-- Field: Phone -->
             <dl v-if="box_stats?.customer.phone" class="pl-1 flex items-center w-full flex-none gap-x-2">
-                <dt v-tooltip="'Phone'" class="flex-none">
-                    <span class="sr-only">Phone</span>
+                <dt v-tooltip="ctrans('Phone')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Phone") }}</span>
                     <FontAwesomeIcon icon="fal fa-phone" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true" />
                 </dt>
@@ -169,7 +169,7 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
             <!-- Field: Tax Number -->
             <dl v-if="invoice.tax_number && invoice.tax_number_valid" class="pl-1 flex items-center w-full flex-none gap-x-2">
                 <dt v-tooltip="ctrans('Tax Number')" class="flex-none">
-                    <span class="sr-only">Tax Number</span>
+                    <span class="sr-only">{{ ctrans("Tax Number") }}</span>
                     <FontAwesomeIcon icon="fal fa-receipt" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true"/>
                 </dt>
@@ -210,8 +210,8 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
 
             <!-- Field: Address -->
             <dl class="pl-1 flex items-start w-full gap-x-2">
-                <dt v-tooltip="'Phone'" class="flex-none">
-                    <span class="sr-only">Phone</span>
+                <dt v-tooltip="ctrans('Address')" class="flex-none">
+                    <span class="sr-only">{{ ctrans("Address") }}</span>
                     <FontAwesomeIcon icon="fal fa-map-marker-alt" size="xs" class="text-gray-400" fixed-width
                                      aria-hidden="true" />
                 </dt>
@@ -231,7 +231,7 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
         <!-- Section: Detail -->
         <BoxStatPallet class="py-2 px-3">
             <div class="mt-1 space-y-1.5">
-                <dl v-tooltip="'Recurring bill'"
+                <dl v-tooltip="ctrans('Recurring bill')"
                     class="w-fit flex items-center flex-none gap-x-2">
                     <dt class="flex-none">
                         <FontAwesomeIcon icon="fal fa-receipt" fixed-width aria-hidden="true" class="text-gray-500" />
@@ -245,7 +245,7 @@ const taxNumberStatusText = computed(() => ctrans(taxNumberCheckDisplay[taxNumbe
                     </component>
                 </dl>
 
-                <dl v-tooltip="'Invoice created'"
+                <dl v-tooltip="ctrans('Invoice created')"
                     class="flex items-center w-full flex-none gap-x-2">
                     <dt class="flex-none">
                         <FontAwesomeIcon icon="fal fa-calendar-alt" fixed-width aria-hidden="true" class="text-gray-500" />

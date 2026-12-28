@@ -29,7 +29,7 @@ class OrganisationHydrateSubDepartments implements ShouldBeUnique
     public function handle(Organisation $organisation): void
     {
         $stats = [
-            'number_sub_departments' => $organisation->subDepartments()->count(),
+            'number_sub_departments' => $organisation->productCategories()->where('type', ProductCategoryTypeEnum::SUB_DEPARTMENT)->count(),
         ];
 
         $stats = array_merge(

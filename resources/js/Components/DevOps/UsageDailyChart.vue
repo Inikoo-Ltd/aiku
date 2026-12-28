@@ -10,6 +10,7 @@ import { Line } from "vue-chartjs"
 import { CategoryScale, Chart as ChartJS, LinearScale, LineElement, PointElement, Tooltip } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
 import { Daily, hours } from "@/Components/DevOps/usage"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
@@ -23,7 +24,7 @@ const isHourly = computed(() => props.daily.some(day => day.date.includes("T")))
 const chart = computed(() => ({
     labels: props.daily.map(day => isHourly.value
         ? new Date(day.date).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-        : new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })),
+        : new Date(`${day.date}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })),
     datasets: series.value.map(item => ({ label: item.label, data: item.data, borderColor: item.colour, backgroundColor: item.colour, borderWidth: 1.5, pointRadius: props.daily.length > 40 ? 0 : 2.5, tension: 0, fill: false, yAxisID: item.axis })),
 }))
 const options = computed(() => ({

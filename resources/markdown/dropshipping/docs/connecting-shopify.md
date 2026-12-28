@@ -90,7 +90,7 @@ If it still does not load outside match hours, tell us in the chat the time you 
 
 **"Shopify shop ... not found".** No Shopify store has that name. Check the spelling. The name is often a code of letters and numbers, not your shop name.
 
-**"Shopify shop ... already exists, please use other name".** This store is already connected to a dropshipping account. Check your <b>Sales Channels</b> list. If it is connected to another account of yours, delete it there first.
+**"This Shopify store is already connected to another account."** The store is linked to a different dropshipping account, so it is not in your <b>Sales Channels</b> list here. If that account is yours, log in to it and use the store there. To use the store in this account instead, press <b>Delete channel</b> in the other account first, then connect the store again here. If the other account is not yours, contact us.
 
 **"Shop name cannot contain spaces".** The myshopify.com name never has spaces. Copy it from Shopify instead of typing your shop name.
 

@@ -23,6 +23,7 @@ use App\Enums\Comms\EmailBulkRun\EmailBulkRunStateEnum;
 use App\Enums\Comms\EmailDeliveryChannel\EmailDeliveryChannelStateEnum;
 use App\Enums\Comms\Mailshot\MailshotStateEnum;
 use App\Enums\Comms\Outbox\OutboxBuilderEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\EmailBulkRun;
 use App\Models\Comms\EmailBulkRunRecipient;
@@ -82,6 +83,8 @@ class SendEmailDeliveryChannel
         if ($model->requiresUnsubscribeLink()) {
             $emailHtmlBody = EnsureEmailHasUnsubscribeLink::run($emailHtmlBody);
         }
+
+        $emailHtmlBody = RightToLeft::markEmail((string) ($locale ?? ''), $emailHtmlBody);
 
         if ($emailDeliveryChannel->state == EmailDeliveryChannelStateEnum::READY) {
             UpdateEmailDeliveryChannel::run(

@@ -20,7 +20,7 @@ struct GoodsOutBlockReasonSheet: View {
     }
 
     var body: some View {
-        SheetScaffold(title: L10n.format("Set %@ as waiting", line.sko), subtitle: L10n.format("Delivery note %@ · %lld not found in %@", note.reference, line.remaining, line.pickLocation)) {
+        SheetScaffold(title: L10n.format("Set %@ as waiting", line.sko), subtitle: line.notFoundText(on: note.reference)) {
             ForEach(GoodsOutWaitingReason.allCases, id: \.self) { option in
                 RadioCard(option.title, subtitle: option.detail, isSelected: reason == option) {
                     reason = option

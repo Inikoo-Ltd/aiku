@@ -89,7 +89,7 @@ const displayDate = computed(() => {
     <!-- Title as textarea -->
     <div  class="text-4xl font-bold tracking-tight mb-3 leading-snug text-gray-900" :style="{fontFamily: 'Raleway, sans-serif', ...getStyles(modelValue?.properties, screenType)}">
         <Editor v-model="modelValue.title" @update:modelValue="() => emits('autoSave')" class="mb-6"
-          placeholder="Blog Title" :uploadImageRoute="{
+          :placeholder="ctrans('Blog Title')" :uploadImageRoute="{
             name: webpageData.images_upload_route.name,
             parameters: {
               ...webpageData.images_upload_route.parameters,
@@ -126,7 +126,7 @@ const displayDate = computed(() => {
     <!-- Content Editor -->
     <div :style="{fontFamily: 'Raleway, sans-serif', fontSize: '1.1250rem', ...getStyles(modelValue?.properties, screenType)}" >
       <Editor v-model="modelValue.content" @update:modelValue="() => emits('autoSave')" class="mb-6"
-        placeholder="Blog content" :toggle="BLOG_EDITOR_TOOLS" :productCarouselRoutes="productCarouselRoutes" :uploadImageRoute="{
+        :placeholder="ctrans('Blog content')" :toggle="BLOG_EDITOR_TOOLS" :productCarouselRoutes="productCarouselRoutes" :uploadImageRoute="{
           name: webpageData.images_upload_route.name,
           parameters: {
             ...webpageData.images_upload_route.parameters,

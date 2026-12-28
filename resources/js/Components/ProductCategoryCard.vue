@@ -57,8 +57,8 @@ const status = computed(() => ({
     <div v-if="!imageOnly" class="border-t pt-4 space-y-4 text-sm text-gray-700">
       <div class="text-lg font-semibold text-gray-800">{{ data?.name }}</div>
       <div class="space-y-2">
-        <div class="text-gray-600 leading-relaxed" v-if="status.description" v-html="props.data?.description"></div>
-        <div v-if="showExtra" class="text-gray-600 leading-relaxed" v-html="props.data?.description_extra"></div>
+        <div class="text-gray-600 leading-relaxed authored" v-if="status.description" v-html="props.data?.description"></div>
+        <div v-if="showExtra" class="text-gray-600 leading-relaxed authored" v-html="props.data?.description_extra"></div>
         <button v-if="props.data?.description_extra" @click="showExtra = !showExtra"
           class="text-blue-500 text-xs font-medium hover:underline focus:outline-none">
           {{ showExtra ? ctrans("Show Less") : ctrans("Read More") }}

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans";
 import { watch, ref } from 'vue';
 
 const props = withDefaults(defineProps<{
@@ -81,7 +82,7 @@ const selectedIndex =  ref(0)
       </button>
     </template>
     <div class="item" v-else>
-      No result
+      {{ ctrans("No result") }}
     </div>
   </div>
 </template>

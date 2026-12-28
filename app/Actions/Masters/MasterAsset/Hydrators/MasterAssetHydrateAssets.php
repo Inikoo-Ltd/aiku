@@ -41,7 +41,7 @@ class MasterAssetHydrateAssets implements ShouldBeUnique
         $numberAssetsFromClosedShops = DB::table('assets')
             ->join('shops', 'shops.id', '=', 'assets.shop_id')
             ->where('master_asset_id', $masterAsset->id)
-            ->where('shops.state', '!=', ShopStateEnum::CLOSED)->count();
+            ->where('shops.state', ShopStateEnum::CLOSED)->count();
 
         if ($masterAsset->type == MasterAssetTypeEnum::PRODUCT) {
             $numberCurrentAssets = DB::table('products')

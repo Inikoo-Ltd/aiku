@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { withDefaults, ref, onMounted } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import SectionTable from "@/Components/Table/SectionTable.vue";
 
 // Props definition

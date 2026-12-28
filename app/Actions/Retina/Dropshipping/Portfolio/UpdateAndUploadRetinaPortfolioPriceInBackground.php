@@ -10,11 +10,13 @@ namespace App\Actions\Retina\Dropshipping\Portfolio;
 
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Dropshipping\Portfolio;
+use Illuminate\Support\Traits\Localizable;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class UpdateAndUploadRetinaPortfolioPriceInBackground
 {
     use AsAction;
+    use Localizable;
 
     public int $jobTries = 1;
 
@@ -23,11 +25,11 @@ class UpdateAndUploadRetinaPortfolioPriceInBackground
 
     /**
      * Nobody waits for this job, so a price the store refuses is kept on the product, where My Products shows it,
-     * instead of being thrown.
+     * instead of being thrown. The refusal is saved as a finished sentence, so the job carries the customer's language.
      */
-    public function handle(Portfolio $portfolio, array $modelData, bool $isDraft = false): void
+    public function handle(Portfolio $portfolio, array $modelData, bool $isDraft = false, ?string $locale = null): void
     {
-        UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->updatePrice($portfolio, $modelData, $isDraft);
+        $this->withLocale($locale, fn () => UpdateAndUploadRetinaPortfolioToCurrentChannel::make()->updatePrice($portfolio, $modelData, $isDraft));
     }
 
     public static function queueFor(Portfolio $portfolio): string

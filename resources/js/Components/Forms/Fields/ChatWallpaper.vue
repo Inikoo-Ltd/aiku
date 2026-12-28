@@ -93,7 +93,7 @@ const previewWallpaper = computed(() => ({
         <div class="min-w-0 flex-1 space-y-6">
             <div>
                 <div class="mb-2 text-sm font-medium text-gray-500">{{ ctrans("Sidebar colour") }}</div>
-                <ChatTheme :form="sidebar" field-name="chat_theme" :field-data="{ noSaveButton: true }" :submit="saveSidebar" />
+                <ChatTheme :form="sidebar" field-name="chat_theme" :submit="saveSidebar" />
                 <p v-if="sidebarError" class="mt-1 text-xs text-red-600">{{ sidebarError }}</p>
             </div>
             <div>

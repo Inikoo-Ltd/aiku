@@ -146,7 +146,7 @@ class ShowDepartment extends OrgAction
                                     'department'   => $department->slug
                                 ]
                             ],
-                            'tooltip' => 'Department',
+                            'tooltip' => __('Department'),
                             'icon' => ['fal', 'folder-tree']
                         ],
                     ],

@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 
 class StoreNewProductToCurrentShopify extends OrgAction implements ShouldBeUnique
 {
@@ -28,13 +29,25 @@ class StoreNewProductToCurrentShopify extends OrgAction implements ShouldBeUniqu
 
     public bool $jobDeleteWhenMissingModels = true;
 
+    public int $jobTries = 4;
+
+    public int $jobMaxExceptions = 1;
+
+    private const int RETRY_SECONDS = 20;
+
+    private bool $isWorthTryingLater = false;
+
     public function getJobUniqueId(Portfolio $portfolio): int
     {
         return $portfolio->id;
     }
 
 
-    public function asJob(Portfolio $portfolio, ?array $bulkProgress = null): void
+    /**
+     * A refusal that is only Shopify being busy puts the job back, with a longer wait each time, and nothing is
+     * reported to the waiting page until the last attempt.
+     */
+    public function asJob(?JobDecorator $job, Portfolio $portfolio, ?array $bulkProgress = null): void
     {
         try {
             $portfolio = $this->handle($portfolio, []);
@@ -44,6 +57,12 @@ class StoreNewProductToCurrentShopify extends OrgAction implements ShouldBeUniqu
             if (!$bulkProgress) {
                 throw $e;
             }
+        }
+
+        if ($job && $this->isWorthTryingLater && $job->attempts() < $this->jobTries) {
+            $job->release(self::RETRY_SECONDS * $job->attempts() + random_int(0, 20));
+
+            return;
         }
 
         if ($bulkProgress) {
@@ -84,7 +103,10 @@ class StoreNewProductToCurrentShopify extends OrgAction implements ShouldBeUniqu
 
     public function handle(Portfolio $portfolio, array $modelData): Portfolio
     {
-        [$stored] = StoreShopifyProduct::run($portfolio, $modelData);
+        $result = StoreShopifyProduct::run($portfolio, $modelData);
+        $stored = $result[0];
+
+        $this->isWorthTryingLater = !$stored && (($result[2] ?? false) || StoreShopifyProduct::isThrottle($result[1]));
 
         if ($stored) {
             $portfolio = CheckShopifyPortfolio::run($portfolio->refresh());

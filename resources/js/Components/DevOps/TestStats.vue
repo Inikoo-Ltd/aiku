@@ -3,6 +3,7 @@ import { computed } from "vue"
 import { Bar } from "vue-chartjs"
 import { Chart as ChartJS, BarElement, CategoryScale, LinearScale, Tooltip, Legend } from "chart.js"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend)
 
@@ -28,7 +29,7 @@ const tiles = computed(() => [
 ])
 
 const chart = computed(() => ({
-    labels: props.stats.daily.map(day => new Date(`${day.day}T00:00:00`).toLocaleDateString([], { day: "numeric", month: "short" })),
+    labels: props.stats.daily.map(day => new Date(`${day.day}T00:00:00`).toLocaleDateString(dateLocale(), { day: "numeric", month: "short" })),
     datasets: [
         { label: ctrans("Passed"), data: props.stats.daily.map(day => day.passed), backgroundColor: "#10b981", stack: "runs" },
         { label: ctrans("Failed"), data: props.stats.daily.map(day => day.failed), backgroundColor: "#ef4444", stack: "runs" },

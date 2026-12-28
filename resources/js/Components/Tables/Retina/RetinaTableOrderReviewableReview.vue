@@ -178,7 +178,7 @@ const saveReview = async () => {
                         </p>
 
                         <div v-if="item.quantity_ordered !== null" class="mt-1 text-sm font-medium px-1">
-                          Qty order :  {{ item.quantity_ordered }}
+                          {{ ctrans("Quantity ordered") }}:  {{ item.quantity_ordered }}
                         </div>
                     </div>
                 </div>

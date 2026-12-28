@@ -12,6 +12,7 @@ use App\Models\SysAdmin\Group;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Sentry;
 
 class ReceiveCheckoutComPaymentWebhook
 {
@@ -42,35 +43,34 @@ class ReceiveCheckoutComPaymentWebhook
             ], 400);
         }
 
-        $validKeys = [];
-        if (app()->environment('local')) {
-            if ($localKey = config('app.sandbox.checkout_com.webhook_key')) {
-                $validKeys[] = $localKey;
-            }
-        } elseif ($sandboxKey = Arr::get($group->settings, 'checkout_com.webhook_auth.sandbox.authorization')) {
-            $validKeys[] = $sandboxKey;
-        }
-        if ($productionKey = Arr::get($group->settings, 'checkout_com.webhook_auth.production.authorization')) {
-            $validKeys[] = $productionKey;
-        }
+        $authorizedKeys = collect($this->webhookKeys($group))
+            ->filter(fn (array $keys) => $keys['authorization'] && hash_equals((string)$keys['authorization'], (string)$authorization));
 
-        $authorized = false;
-        foreach ($validKeys as $validKey) {
-            if (hash_equals((string)$validKey, (string)$authorization)) {
-                $authorized = true;
-            }
-        }
-
-        if (!$authorized) {
+        if ($authorizedKeys->isEmpty()) {
             return response()->json([
                 'error' => 'Unauthorized'
             ], 400);
         }
 
+        $signature = strtolower((string)$request->headers->get('cko-signature'));
+
+        $isSigned = $authorizedKeys->contains(
+            fn (array $keys) => $keys['signature'] && hash_equals(hash_hmac('sha256', $request->getContent(), (string)$keys['signature']), $signature)
+        );
+
+        if (!$isSigned) {
+            Sentry::captureMessage('Checkout.com webhook refused: its signature does not match the body ('.$request->json('type').' '.$request->json('id').')');
+
+            return response()->json([
+                'error' => 'Invalid signature'
+            ], 400);
+        }
+
+        /** Only the body is signed, so nothing from the query string may reach the payload */
         $paymentGatewayLog = $group->paymentGatewayLogs()->create([
-            'payload' => $request->all(),
+            'payload' => $request->json()->all(),
             'data' => [
-                'headers' => $request->headers->all(),
+                'headers' => Arr::except($request->headers->all(), ['authorization']),
             ],
             'gateway' => 'checkout-com'
         ]);
@@ -80,5 +80,29 @@ class ReceiveCheckoutComPaymentWebhook
         return response()->json(['message' => 'Webhook received']);
     }
 
+    /**
+     * @return array<int, array{authorization: ?string, signature: ?string}>
+     */
+    private function webhookKeys(Group $group): array
+    {
+        $testKeys = app()->environment('local')
+            ? [
+                'authorization' => config('app.sandbox.checkout_com.webhook_key'),
+                'signature'     => config('app.sandbox.checkout_com.webhook_signature_key'),
+            ]
+            : $this->groupWebhookKeys($group, 'sandbox');
 
+        return [$testKeys, $this->groupWebhookKeys($group, 'production')];
+    }
+
+    /**
+     * @return array{authorization: ?string, signature: ?string}
+     */
+    private function groupWebhookKeys(Group $group, string $environment): array
+    {
+        return [
+            'authorization' => Arr::get($group->settings, "checkout_com.webhook_auth.$environment.authorization"),
+            'signature'     => Arr::get($group->settings, "checkout_com.webhook_auth.$environment.signature"),
+        ];
+    }
 }

@@ -346,13 +346,13 @@ const debounceSaveWorkshop = (block, reload = false, reloadIframe = false) => {
 
       if (error?.response?.data?.message) {
         notify({
-          title: "Failed to auto save",
+          title: ctrans("Failed to auto save"),
           text: error.response.data.message,
           type: "error",
         });
       } else {
         notify({
-          title: "Failed to auto save",
+          title: ctrans("Failed to auto save"),
           text: error.message,
           type: "error",
         });
@@ -486,7 +486,7 @@ const onPublish = async (action: routeType, popover) => {
   } catch (error) {
     notify({
       title: ctrans("Something went wrong"),
-      text: error?.response?.data?.message || error.message || "Unknown error occurred",
+      text: error?.response?.data?.message || error.message || ctrans("Unknown error occurred"),
       type: "error"
     });
   } finally {
@@ -545,12 +545,12 @@ const checkTitleBeforePublish = (route, popover) => {
 
 const confirmPublish = (route, popover) => {
   confirm.require({
-    message: 'You Dont have title/ h1 in code, are you sure to publish ?',
-    header: 'Confirmation',
+    message: ctrans('There is no title (h1) on this page. Are you sure you want to publish it?'),
+    header: ctrans('Confirmation'),
     icon: 'pi pi-exclamation-triangle',
     group: "alert-publish",
-    rejectProps: { label: 'Cancel', severity: 'secondary', outlined: true },
-    acceptProps: { label: 'Publish' },
+    rejectProps: { label: ctrans('Cancel'), severity: 'secondary', outlined: true },
+    acceptProps: { label: ctrans('Publish') },
     accept: () => onPublish(route, popover)
   });
 };

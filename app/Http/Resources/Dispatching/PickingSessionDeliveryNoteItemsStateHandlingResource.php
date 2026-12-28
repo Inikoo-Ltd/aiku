@@ -45,7 +45,7 @@ use Illuminate\Support\Facades\DB;
  * @property mixed $warehouse_area_picking_position
  * @property mixed $delivery_note_customer_notes
  * @property mixed $delivery_note_public_notes
- * @property mixed $delivery_note_internal_notes
+ * @property mixed $delivery_note_private_warehouse_note
  * @property mixed $delivery_note_shipping_notes
  * @property mixed $delivery_note_is_premium_dispatch
  * @property mixed $delivery_note_has_extra_packing
@@ -210,7 +210,7 @@ class PickingSessionDeliveryNoteItemsStateHandlingResource extends JsonResource
             'delivery_note_has_waiting_items'   => (bool)$this->delivery_note_has_waiting_items,
             'delivery_note_customer_notes'      => $this->delivery_note_customer_notes,
             'delivery_note_public_notes'        => $this->delivery_note_public_notes,
-            'delivery_note_internal_notes'      => $this->delivery_note_internal_notes,
+            'delivery_note_private_warehouse_note'      => $this->delivery_note_private_warehouse_note,
             'delivery_note_shipping_notes'      => $this->delivery_note_shipping_notes,
             'delivery_note_is_premium_dispatch' => $this->delivery_note_is_premium_dispatch,
             'delivery_note_has_extra_packing'   => $this->delivery_note_has_extra_packing,

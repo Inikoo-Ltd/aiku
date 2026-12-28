@@ -18,6 +18,21 @@ class MarkStaffActive
 {
     private const string DESKTOP_MARKS_BACKGROUND_FROM = '0.2.32';
 
+    /**
+     * What an app does by itself, whatever headers it sends: looking for a new version (Verba Desktop, every 30
+     * minutes), signing in again to its live channels, saying a message arrived, and loading the pictures and files a
+     * chat shows.
+     */
+    public const array BACKGROUND_ROUTES = [
+        'grp.api.mobile.broadcasting.auth',
+        'grp.api.mobile.verba.staff.conversations.delivered',
+        'grp.api.mobile.verba.staff.desktop.update',
+        'grp.api.mobile.verba.staff.desktop.update_file',
+        'grp.api.mobile.verba.staff.messages.attachments.show',
+        'grp.api.mobile.verba.staff.messages.file.show',
+        'grp.api.mobile.verba.staff.slack.files.show',
+    ];
+
     public function handle(Request $request, Closure $next)
     {
         $response = $next($request);
@@ -35,7 +50,10 @@ class MarkStaffActive
      */
     private function isBackgroundRequest(Request $request): bool
     {
-        return $request->hasHeader('X-Background-Request') || $request->has('after_id') || $this->isOldDesktopRead($request);
+        return $request->hasHeader('X-Background-Request')
+            || $request->has('after_id')
+            || $request->routeIs(self::BACKGROUND_ROUTES)
+            || $this->isOldDesktopRead($request);
     }
 
     /**

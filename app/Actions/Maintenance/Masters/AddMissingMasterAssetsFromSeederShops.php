@@ -17,7 +17,6 @@ use App\Actions\Masters\MasterAsset\StoreMasterAsset;
 use App\Actions\Masters\MasterAsset\UpdateMasterAsset;
 use App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum;
 use App\Enums\Catalogue\Product\ProductStateEnum;
-use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Masters\MasterAsset\MasterAssetTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
@@ -164,7 +163,7 @@ class AddMissingMasterAssetsFromSeederShops
             $maskForDiscontinued = $product->mark_for_discontinued_at;
         }
 
-        if ($product->state == ProductCategoryStateEnum::DISCONTINUING) {
+        if ($product->state == ProductStateEnum::DISCONTINUING) {
             $markForDiscontinued = true;
             $maskForDiscontinued = $product->mark_for_discontinued_at;
         }
@@ -239,7 +238,7 @@ class AddMissingMasterAssetsFromSeederShops
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
-        ini_set('memory_limit', '2G');
+        raiseMemoryLimit('2G');
         DB::connection()->disableQueryLog();
 
         if ($command->argument('master')) {

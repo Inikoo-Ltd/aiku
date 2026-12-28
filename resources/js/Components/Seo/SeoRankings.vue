@@ -149,19 +149,19 @@ const checkNow = (ranking?: RankingRow) => {
     })
 }
 
-const frequencyLabels: Record<string, string> = {
+const frequencyLabels = computed<Record<string, string>>(() => ({
     on_request: ctrans("On request"),
     monthly: ctrans("Monthly"),
     weekly: ctrans("Weekly"),
     daily: ctrans("Daily"),
-}
+}))
 
-const intentLabels: Record<string, string> = {
+const intentLabels = computed<Record<string, string>>(() => ({
     informational: ctrans("Informational"),
     navigational: ctrans("Navigational"),
     commercial: ctrans("Commercial"),
     transactional: ctrans("Transactional"),
-}
+}))
 
 const share = (count: number, total: number) => total ? Math.round(count / total * 100) : 0
 
@@ -258,11 +258,11 @@ const toggleWatch = (ranking: RankingRow) => {
     })
 }
 
-const alertLabels: Record<string, string> = {
+const alertLabels = computed<Record<string, string>>(() => ({
     left_top_10: ctrans("Left the top 10"),
     lost: ctrans("Out of the results"),
     dropped: ctrans("Dropped"),
-}
+}))
 
 const urlPath = (url: string) => {
     try {

@@ -157,6 +157,7 @@ use App\Audits\Transformer\RelationTransformer;
  * @property string|null $google_ads_click_id_type
  * @property \Illuminate\Support\Carbon|null $google_ads_clicked_at
  * @property bool|null $google_ads_ad_user_data_consent
+ * @property string|null $google_ads_campaign_ref
  * @property int|null $master_shop_id
  * @property OrderPayDetailedStatusEnum|null $pay_detailed_status
  * @property bool $is_premium_dispatch
@@ -828,6 +829,15 @@ class Order extends Model implements HasMedia, Auditable
     public function reviewStats(): HasOne
     {
         return $this->hasOne(OrderReviewStat::class);
+    }
+
+    public function canBeReviewed(): bool
+    {
+        $hoursAfterDispatched = (int) Arr::get($this->shop->settings, 'reviews.data.hours_after_dispatched', 24);
+
+        return Arr::get($this->shop->settings, 'reviews.enabled', false)
+            && $this->state === OrderStateEnum::DISPATCHED
+            && $this->dispatched_at?->lte(now()->subHours($hoursAfterDispatched));
     }
 
     /**

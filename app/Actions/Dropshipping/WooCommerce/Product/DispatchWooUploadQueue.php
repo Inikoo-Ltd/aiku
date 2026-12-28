@@ -102,6 +102,22 @@ class DispatchWooUploadQueue implements ShouldBeUniqueUntilProcessing
     }
 
     /**
+     * Empties the list without sending anything, for a store that refuses every product.
+     *
+     * @return array<int, array{portfolio_id: int, check_connection: bool, bulk_progress: array{cache_key: string, total: int}|null}>
+     */
+    public static function drain(WooCommerceUser $wooCommerceUser): array
+    {
+        $entries = [];
+
+        while ($entry = Redis::lpop(self::queueKey($wooCommerceUser))) {
+            $entries[] = json_decode($entry, true);
+        }
+
+        return $entries;
+    }
+
+    /**
      * Counted from the pause: uploads asked for while paused go in the same list and do not keep it
      * alive any longer.
      */

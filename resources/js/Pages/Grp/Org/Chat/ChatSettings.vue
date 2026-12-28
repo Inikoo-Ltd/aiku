@@ -128,10 +128,6 @@ const holidayDate = (key: "holiday_from" | "holiday_until") =>
             return new Date(year, month - 1, day, hour, minute)
         },
         set: (value) => {
-            if (value && !outOfHoursForm[key]) {
-                value = new Date(value)
-                key === "holiday_from" ? value.setHours(0, 0) : value.setHours(23, 59)
-            }
             outOfHoursForm[key] = value
                 ? `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}`
                 : null
@@ -349,9 +345,9 @@ const saveCouriers = () => {
                 {{ ctrans("For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.") }}
             </p>
             <div class="flex flex-wrap items-center gap-2 text-sm">
-                <DatePicker v-model="holidayFrom" :maxDate="holidayUntil ?? undefined" showTime hourFormat="24" dateFormat="dd/mm/yy" showIcon iconDisplay="input" :placeholder="ctrans('From')" :aria-label="ctrans('From')" />
+                <DatePicker v-model="holidayFrom" :maxDate="holidayUntil ?? undefined" showTime :startTime="{ hours: 0, minutes: 0 }" hourFormat="24" dateFormat="dd/mm/yy" showIcon iconDisplay="input" :placeholder="ctrans('From')" :aria-label="ctrans('From')" />
                 <span class="text-gray-400">–</span>
-                <DatePicker v-model="holidayUntil" :minDate="holidayFrom ?? undefined" showTime hourFormat="24" dateFormat="dd/mm/yy" showIcon iconDisplay="input" :placeholder="ctrans('Until')" :aria-label="ctrans('Until')" />
+                <DatePicker v-model="holidayUntil" :minDate="holidayFrom ?? undefined" showTime :startTime="{ hours: 23, minutes: 59 }" hourFormat="24" dateFormat="dd/mm/yy" showIcon iconDisplay="input" :placeholder="ctrans('Until')" :aria-label="ctrans('Until')" />
                 <span class="text-gray-500">{{ outOfHours.holiday.timezone }}</span>
             </div>
             <p v-if="outOfHoursForm.errors.holiday_from || outOfHoursForm.errors.holiday_until" class="text-sm text-red-600">{{ outOfHoursForm.errors.holiday_from || outOfHoursForm.errors.holiday_until }}</p>

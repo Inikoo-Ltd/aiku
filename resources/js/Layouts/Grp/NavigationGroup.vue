@@ -5,6 +5,7 @@
   -->
 
 <script setup lang='ts'>
+import { menuTheme } from '@/Composables/useNavigationTheme'
 import { Disclosure, DisclosureButton, DisclosurePanel } from '@headlessui/vue'
 import { useLayoutStore } from '@/Stores/layout'
 import NavigationSimple from '@/Layouts/Grp/NavigationSimple.vue'
@@ -38,11 +39,11 @@ const isPanelOpen = ref(isCurrentRouteActive.value || props.itemKey == layout.or
     <Disclosure >
         <div class="relative isolate ring-1 ring-white/20 rounded transition-all duration-200 ease-in-out mb-1"
             :class="layout.leftSidebar.show ? 'px-1' : 'px-0'"
-            :style="{'box-shadow': `0 0 0 1px ${layout.app.navigation_theme[1]}55`}"
+            :style="{'box-shadow': `0 0 0 1px ${menuTheme(layout.app.navigation_theme)[1]}55`}"
         >
             <!-- Label: Icon shops/warehouses and slug -->
             <DisclosureButton @click="isPanelOpen = !isPanelOpen" class="w-full flex justify-between items-end pt-2 px-2.5 pb-2"
-                :style="{color: layout.app.navigation_theme[1] + '99'}"
+                :style="{color: menuTheme(layout.app.navigation_theme)[1] + '99'}"
             >
                 <div class="flex gap-x-1.5 items-center">
                     <FontAwesomeIcon v-if="icon" :icon='icon' class='text-xxs' fixed-width aria-hidden='true' />

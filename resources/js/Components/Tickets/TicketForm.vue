@@ -239,7 +239,7 @@ const submit = () =>
 <style scoped>
 .thinScrollbar {
     scrollbar-width: thin;
-    scrollbar-color: rgb(209 213 219) transparent;
+    scrollbar-color: var(--tone-line-strong, rgb(209 213 219)) transparent;
 }
 
 .thinScrollbar::-webkit-scrollbar {
@@ -247,7 +247,7 @@ const submit = () =>
 }
 
 .thinScrollbar::-webkit-scrollbar-thumb {
-    background-color: rgb(209 213 219);
+    background-color: theme('backgroundColor.gray.300');
     border-radius: 9999px;
 }
 

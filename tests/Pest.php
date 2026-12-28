@@ -14,20 +14,15 @@ use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\CRM\WebUser\StoreWebUser;
 use App\Actions\Goods\Stock\StoreStock;
 use App\Actions\Goods\TradeUnit\StoreTradeUnit;
-use App\Actions\Helpers\Avatars\GetDiceBearAvatar;
 use App\Actions\Inventory\OrgStock\StoreOrgStock;
 use App\Actions\Inventory\Warehouse\StoreWarehouse;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
-use App\Actions\SysAdmin\Group\StoreGroup;
-use App\Actions\SysAdmin\Guest\StoreGuest;
-use App\Actions\SysAdmin\Organisation\StoreOrganisation;
 use App\Actions\Web\Website\StoreWebsite;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Goods\Stock\StockStateEnum;
-use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
@@ -47,6 +42,10 @@ use App\Models\SysAdmin\Guest;
 use App\Models\SysAdmin\Organisation;
 use App\Models\Web\Website;
 use Illuminate\Foundation\Testing\TestCase;
+use Illuminate\Foundation\Testing\WithCachedRoutes;
+
+require_once __DIR__.'/Support/BaseFixtureHelpers.php';
+require_once __DIR__.'/Support/TestDatabase.php';
 
 /*
  * Faker is seeded per test from the test's own name, so every factory draws the same values on
@@ -55,25 +54,35 @@ use Illuminate\Foundation\Testing\TestCase;
  * of bug this line deletes. Edge cases (zero quantities, empty strings, …) must be explicit in
  * the test that wants them, never left to the dice.
  */
-$seedFaker = function (): void {
+function seedFakerForTest(PHPUnit\Framework\TestCase $test): void
+{
     /* toString() rather than name(): a dataset test runs once per case, and cases sharing one
        seed draw identical unique values - the second guest is "already taken". */
-    $seed = crc32(static::class.'::'.$this->toString());
-    fake()->seed($seed);
-    fake('en_GB')->seed($seed);
+    seedFaker($test::class.'::'.$test->toString());
+}
+
+$seedFaker = function (): void {
+    seedFakerForTest($this);
 };
 
-uses(TestCase::class)->beforeEach(function () use ($seedFaker): void {
+uses(TestCase::class, WithCachedRoutes::class)->beforeEach(function () use ($seedFaker): void {
     $seedFaker->call($this);
     $this->withoutVite();
+    /* One round trip to the database per query instead of three (prepare, execute, deallocate): the parameters still go
+       separately from the SQL. On a Mac, where Postgres runs in Docker, a small query takes 0.25 ms instead of 0.70. */
+    config(['database.connections.aiku.options' => [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]]);
     /* Auditing is switched off per model class (static), and actions called with audit: false never
-       switch it back on: one test leaving Employee unaudited made audit checks in later files fail
-       at random, depending on which worker ran which file. */
-    \App\Models\HumanResources\Employee::enableAuditing();
+       switch it back on: one test leaving Employee or Product unaudited made audit checks in later files
+       fail at random, depending on which worker ran which file. */
+    foreach (get_declared_classes() as $class) {
+        if (str_starts_with($class, 'App\\Models\\') && method_exists($class, 'enableAuditing')) {
+            $class::enableAuditing();
+        }
+    }
 })->in('Feature');
-uses(TestCase::class)->beforeEach($seedFaker)->in('Unit');
-uses(TestCase::class)->group('integration')->beforeEach($seedFaker)->in('Integration');
-uses(TestCase::class)->group('browser')->beforeEach($seedFaker)->in('Browser');
+uses(TestCase::class, WithCachedRoutes::class)->beforeEach($seedFaker)->in('Unit');
+uses(TestCase::class, WithCachedRoutes::class)->group('integration')->beforeEach($seedFaker)->in('Integration');
+uses(TestCase::class, WithCachedRoutes::class)->group('browser')->beforeEach($seedFaker)->in('Browser');
 
 /**
  * Records the developer alerts raised during a test (title and body, as one string) instead of posting them to the
@@ -91,44 +100,50 @@ function recordDeveloperAlerts(): ArrayObject
     return $alerts;
 }
 
-function loadDB(): void
+/**
+ * For files that need a clean database in every test: loadDBWithShop() and the calling file's own shop with its website once per
+ * file, and every test in a transaction that is rolled back, so createOrganisation(), createShop() and createWebsite() find
+ * their rows instead of spending seconds creating them again.
+ *
+ * @throws \Throwable
+ */
+function loadDBWithWebsite(): void
 {
-    $dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/../', '.env.testing');
-    $dotenv->load();
+    static $loadedFor = null;
 
-    $databaseName = env('DB_DATABASE_TEST', 'aiku_test');
-    $numberParallelRestoreJobs = 16;
-    if (env('TEST_TOKEN')) {
-        $databaseName .= '_'.env('TEST_TOKEN');
-        $numberParallelRestoreJobs = 2;
+    $caller = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS, 1)[0]['file'];
+    $test   = Pest\TestSuite::getInstance()->test;
 
-        // The app boots and reads DB_DATABASE for its 'aiku'/'aiku_no_sticky'
-        // connections after this runs, so the env var (not just the dump target)
-        // must point at the token-suffixed database for TEST_TOKEN isolation to work.
-        putenv("DB_DATABASE={$databaseName}");
-        $_ENV['DB_DATABASE']    = $databaseName;
-        $_SERVER['DB_DATABASE'] = $databaseName;
+    if ($loadedFor !== $caller) {
+        loadDBWithShop();
+
+        /* Seeded by file, so the fixture is the same whichever test of the file runs first, and then by test again. */
+        seedFaker(basename($caller));
+        createWebsite(createOwnShop($caller)[2]);
+        seedFakerForTest($test);
+
+        $loadedFor = $caller;
     }
 
-    exec(
-        './devops/devel/reset_test_database.sh '.
-        $databaseName.' '.
-        env('DB_PORT').' '.
-        env('DB_USERNAME').' '.
-        env('DB_PASSWORD').' '.
-        env('DB_HOST').
-        ' tests/datasets/db_dumps/aiku.dump '.$numberParallelRestoreJobs.' 2>&1',
-        $output,
-        $exitCode
-    );
+    rollBackDatabaseAfter($test);
+}
 
-    /* A silently half-restored database shows up much later as an unrelated test failing on a
-       missing sequence or an empty table - fail here, where the cause is still readable. */
-    if ($exitCode !== 0) {
-        throw new RuntimeException("Restoring {$databaseName} failed:\n".implode("\n", $output));
-    }
+/**
+ * What Laravel's DatabaseTransactions trait does, but starting when called instead of before every beforeEach.
+ */
+function rollBackDatabaseAfter(PHPUnit\Framework\TestCase $test): void
+{
+    $connection   = DB::connection('aiku');
+    $transactions = new Illuminate\Foundation\Testing\DatabaseTransactionsManager(['aiku']);
 
-    assertTestDumpHasAllMigrations($databaseName);
+    app()->instance('db.transactions', $transactions);
+    $connection->setTransactionManager($transactions);
+    $connection->beginTransaction();
+
+    (fn () => $this->beforeApplicationDestroyed(function () use ($connection): void {
+        $connection->rollBack(0);
+        $connection->disconnect();
+    }))->call($test);
 }
 
 /**
@@ -155,72 +170,6 @@ function assertTestDumpHasAllMigrations(string $databaseName): void
             ."\nRegenerate it: PATH=\"/opt/homebrew/opt/postgresql@18/bin:\$PATH\" ./generate_testing_db_dumps.sh php aiku localhost 5432 C"
         );
     }
-}
-
-function createGroup(): Group
-{
-    // ponytail: ordered, a test creating a second group must not change which one every other test gets
-    $group = Group::orderBy('id')->first();
-    if (!$group) {
-        $group = StoreGroup::make()->action(Group::factory()->definition());
-    }
-
-    return $group;
-}
-
-/**
- * @throws \Throwable
- */
-function createOrganisation(): Organisation
-{
-    GetDiceBearAvatar::mock()
-        ->shouldReceive('handle')
-        ->andReturn(Storage::disk('art')->get('icons/shapes.svg'));
-
-    $group = createGroup();
-
-    $organisation = Organisation::where('code', 'acme')->first();
-    if (!$organisation) {
-        $modelData = Organisation::factory()->definition();
-        data_set($modelData, 'code', 'acme');
-        data_set($modelData, 'type', OrganisationTypeEnum::SHOP);
-
-        $organisation = StoreOrganisation::make()->action($group, $modelData);
-    }
-
-    return $organisation;
-}
-
-
-function createAdminGuest(Group $group): Guest
-{
-    app()->instance('group', $group);
-    setPermissionsTeamId($group->id);
-
-    $guest = Guest::where('group_id', $group->id)->get()->first(fn (Guest $candidate) => $candidate->getUser()?->hasRole('group-admin'));
-    if (!$guest) {
-        try {
-            $guest = StoreGuest::make()
-                ->action(
-                    $group,
-                    array_merge(
-                        Guest::factory()->definition(),
-                        [
-                            'positions' => [
-                                [
-                                    'slug'   => 'group-admin',
-                                    'scopes' => []
-                                ]
-                            ]
-                        ]
-                    )
-                );
-        } catch (Exception|Throwable) {
-            //
-        }
-    }
-
-    return $guest;
 }
 
 /**
@@ -265,6 +214,14 @@ function createShop(): array
 function createOwnShop(string $key): array
 {
     static $shops = [];
+    static $database = null;
+
+    /* Files sharing a setup helper share its key: without this, the second one a worker runs keeps the
+       remembered shop and leaves the template's shop to be handed out as somebody else's. */
+    if ($database !== testDatabaseCopies()) {
+        $shops    = [];
+        $database = testDatabaseCopies();
+    }
 
     /* A test that resets the database mid-file (loadDB() in a test body) leaves the cached models
        pointing at rows that no longer exist; detect that and rebuild instead of handing them out. */
@@ -276,7 +233,7 @@ function createOwnShop(string $key): array
         $organisation = createOrganisation();
         $adminGuest   = createAdminGuest($organisation->group);
 
-        $shop = StoreShop::run($organisation, Shop::factory()->definition());
+        $shop = shopFromTemplate() ?? StoreShop::run($organisation, Shop::factory()->definition());
         $shop->refresh();
 
         $shops[$key] = [$organisation, $adminGuest->getUser(), $shop];

@@ -60,7 +60,7 @@ const save = () => {
     form.post(route(props.save_route.name, props.save_route.parameters), {
         onSuccess: () => {
             notify({
-                title: "Success",
+                title: ctrans("Success"),
                 type: "success",
                 duration: 3000
             })
@@ -71,7 +71,7 @@ const save = () => {
                 : ctrans("Please try again")
 
             notify({
-                title: "Something went wrong",
+                title: ctrans("Something went wrong"),
                 data: { html: messages },
                 type: "error",
                 duration: 5000
@@ -145,7 +145,7 @@ const sanitizeVariants = () => {
             <div>
                 <PureVariantField v-model="form.data_variants" :master_assets_route="master_assets_route" :master_asset="master_asset" />
             </div>
-            <Button full class="bg-blue-600 text-white disabled:opacity-50" :loading="form.processing" @click="save" :disabled="isValid" :label="'Save Variants'"></Button>
+            <Button full class="bg-blue-600 text-white disabled:opacity-50" :loading="form.processing" @click="save" :disabled="isValid" :label="ctrans('Save Variants')"></Button>
         </div>
     </div>
 </template>

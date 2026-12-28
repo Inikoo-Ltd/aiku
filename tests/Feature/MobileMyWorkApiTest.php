@@ -29,7 +29,7 @@ use Illuminate\Support\Str;
 require_once __DIR__.'/../Support/MobileMyWorkHelpers.php';
 
 beforeAll(function () {
-    loadDB();
+    loadDBWithShop();
 });
 
 beforeEach(function () {
@@ -38,7 +38,9 @@ beforeEach(function () {
     $this->customer  = createCustomer($this->shop);
     $this->product   = createProduct($this->shop)[1];
     $this->order     = createOrder($this->customer, $this->product);
-    $this->warehouse = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse = createWarehouse();
+
+    rollBackDatabaseAfter($this);
 
     SendPalletReturnNotification::shouldRun()->andReturn();
 });

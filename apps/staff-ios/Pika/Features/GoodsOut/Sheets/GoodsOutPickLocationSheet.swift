@@ -21,7 +21,7 @@ struct GoodsOutPickLocationSheet: View {
 
     var body: some View {
         let locations = Self.locations(for: line, note: note)
-        SheetScaffold(title: L10n.format("Location list for %@", line.sko), subtitle: L10n.format("%@ · %lld still to pick", line.name, line.remaining)) {
+        SheetScaffold(title: L10n.format("Location list for %@", line.sko), subtitle: line.stillToPickText) {
             HStack(spacing: 12) {
                 ProductThumb(size: 56, label: L10n.format("Product photo of %@", line.sko))
                 Text("Pick the rest from any location that has stock.")
@@ -48,15 +48,14 @@ struct GoodsOutPickLocationSheet: View {
         } footer: {
             AikuButton(selected.map { L10n.format("Pick from %@", $0) } ?? "Pick from another location") {
                 guard let selected else { return }
-                if let lineID = line.apiID {
-                    guard let location = locations.first(where: { $0.code == selected })?.locationOrgStockID else { return }
-                    let action = GoodsOutNoteAction.pick(line: lineID, locationOrgStockID: location, quantity: line.remainingQuantity)
-                    GoodsOutRun.action(action, on: note.reference, fallback: L10n.format("%@ picked ×%lld from %@", line.sko, line.remaining, selected), toasts: toasts) { close() }
+                if line.apiID != nil {
+                    guard let action = locations.first(where: { $0.code == selected }).flatMap({ line.pickAction(adding: line.remainingQuantity, from: $0) }) else { return }
+                    GoodsOutRun.action(action, on: note.reference, fallback: line.pickedToast(from: selected), toasts: toasts) { close() }
                     return
                 }
                 let previous = store.pick(note.reference, line: line.id, quantity: line.remaining, from: selected)
                 close()
-                GoodsOutFeedback.done(L10n.format("%@ picked ×%lld from %@", line.sko, line.remaining, selected), previous: previous, toasts: toasts)
+                GoodsOutFeedback.done(line.pickedToast(from: selected), previous: previous, toasts: toasts)
             }
             .disabled(selected == nil)
             .accessibilityIdentifier("goodsOut.pickFromLocation")

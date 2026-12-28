@@ -239,7 +239,10 @@ beforeAll(function () {
 beforeEach(function () {
     $this->organisation = createOrganisation();
     $this->group        = $this->organisation->group;
-    $this->warehouse    = StoreWarehouse::make()->action($this->organisation, Warehouse::factory()->definition());
+    $this->warehouse    = createWarehouse();
+
+    rollBackDatabaseAfter($this);
+
     $this->user         = offlineUser($this);
     $this->device       = (string) Str::uuid();
 

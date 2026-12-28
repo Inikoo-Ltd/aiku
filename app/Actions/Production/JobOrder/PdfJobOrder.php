@@ -9,6 +9,7 @@
 namespace App\Actions\Production\JobOrder;
 
 use App\Actions\OrgAction;
+use App\Helpers\RightToLeft;
 use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItem;
 use App\Models\Production\JobOrderItemTask;
@@ -16,7 +17,6 @@ use App\Models\Production\Production;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 class PdfJobOrder extends OrgAction
@@ -52,13 +52,13 @@ class PdfJobOrder extends OrgAction
                 'packed_in'   => $item->artefact->packedIn(),
             ]);
 
-        $pdf = PDF::loadView('production.job-order', [
+        $pdf = RightToLeft::loadPdfView('production.job-order', [
             'title'      => trim(__('Job order').' '.$jobOrder->reference.' '.$jobOrder->public_notes),
             'jobOrder'   => $jobOrder,
             'sentAt'     => $jobOrder->confirmed_at,
             'items'      => $items,
             'printedAt'  => now()->format('j M Y H:i'),
-        ], [], [
+        ], [
             'format'        => 'A4-L',
             'margin_top'    => 30,
             'margin_header' => 10,

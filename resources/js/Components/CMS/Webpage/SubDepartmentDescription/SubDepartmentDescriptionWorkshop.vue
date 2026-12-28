@@ -64,8 +64,8 @@ const saveDescription = debounce(async (key: string, value: string) => {
   } catch (error: any) {
     console.error('Save failed:', error)
     notify({
-      title: 'Failed to Save',
-      text: error?.response?.data?.message || 'Please check your input and try again.',
+      title: ctrans('Failed to save'),
+      text: error?.response?.data?.message || ctrans('Please check your input and try again.'),
       type: 'error',
     })
   }
@@ -101,7 +101,7 @@ watch(name, (val) => {
       <div class="rounded-lg">
         <transition name="fade">
           <div v-if="showExtra">
-            <EditorV2 v-model="modelValue.sub_department.description_extra" placeholder="Extra Description"
+            <EditorV2 v-model="modelValue.sub_department.description_extra" :placeholder="ctrans('Extra Description')"
               @update:model-value="(e) => saveDescription('description_extra', e)" :uploadImageRoute="{
                 name: webpageData?.images_upload_route?.name,
                 parameters: { modelHasWebBlocks: blockData?.id }

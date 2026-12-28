@@ -49,7 +49,7 @@ log "npm ci + build"
 as_aiku "npm ci --no-audit --no-fund && NODE_OPTIONS=--max-old-space-size=12288 npm run build.parallel"
 
 log "caches"
-as_aiku "php8.4 artisan storage:link && php8.4 artisan config:cache && php8.4 artisan route:cache && php8.4 artisan view:cache && php8.4 artisan event:cache"
+as_aiku "php8.4 artisan storage:link && php8.4 artisan config:cache && php8.4 artisan action-commands:cache && php8.4 artisan route:cache && php8.4 artisan view:cache && php8.4 artisan event:cache"
 
 ln -sfn "$path" "$base/current"
 # Octane and SSR run from a real copy: RoadRunner does not follow the release symlinks

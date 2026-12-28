@@ -63,11 +63,13 @@ class GetDispatchHubShowcase
         $stats        = $organisation->stats;
         $hasB2CShops  = $organisation->shops()->where('type', ShopTypeEnum::B2C)->exists();
 
+        $partnerStateCounts = $this->partnerDeliveryNotesStateCounts($organisation);
+
         $widgets = [
             ...($stats->has_fulfilment ? GetDispatchHubFulfilmentWidget::run($warehouse) : []),
-            GetDispatchHubB2BWidget::run($warehouse),
+            GetDispatchHubB2BWidget::run($warehouse, $partnerStateCounts),
             ...($stats->has_marketplace ? [GetDispatchHubExternalWidget::run($warehouse)] : []),
-            ...($this->hasPartnerCustomers($organisation) ? [GetDispatchHubPartnersWidget::run($warehouse)] : []),
+            ...($this->hasPartnerCustomers($organisation) ? [GetDispatchHubPartnersWidget::run($warehouse, $partnerStateCounts)] : []),
             ...($hasB2CShops ? [GetDispatchHubB2CWidget::run($warehouse)] : []),
             ...($stats->has_dropshipping ? [GetDispatchHubDropshippingWidget::run($warehouse)] : []),
         ];

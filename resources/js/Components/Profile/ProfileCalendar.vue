@@ -7,6 +7,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCalendarAlt, faCalendarDay, faChevronLeft, faChevronRight, faClipboardListCheck, faTicket } from "@fal"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faCalendarAlt, faCalendarDay, faChevronLeft, faChevronRight, faClipboardListCheck, faTicket)
 
@@ -191,7 +192,7 @@ const daysWithEntries = computed(() => (calendar.value?.weeks ?? []).flat().filt
                 <ul v-else class="space-y-3">
                     <li v-for="day in daysWithEntries" :key="day.date" class="rounded-lg border border-gray-200 bg-white p-3">
                         <div class="mb-2 text-sm font-semibold" :class="day.is_today ? 'text-[var(--app-accent)]' : 'text-gray-700'">
-                            {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" }) }}
+                            {{ new Date(`${day.date}T00:00:00`).toLocaleDateString(dateLocale(), { weekday: "long", day: "numeric", month: "long" }) }}
                         </div>
                         <ul class="space-y-1">
                             <li v-for="entry in visible(day.entries)" :key="entry.key">

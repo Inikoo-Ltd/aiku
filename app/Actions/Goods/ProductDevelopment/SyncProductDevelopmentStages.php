@@ -9,14 +9,17 @@
 namespace App\Actions\Goods\ProductDevelopment;
 
 use App\Actions\Goods\ProductDevelopment\Costing\SyncProductDevelopmentCosting;
+use App\Actions\Traits\AsUniqueUntilProcessingAction;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStageEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum;
 use App\Models\Goods\ProductDevelopment;
+use App\Models\Goods\ProductDevelopmentFormulation;
+use App\Models\Goods\ProductDevelopmentItem;
 use App\Models\SysAdmin\User;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Laravel\Nightwatch\Facades\Nightwatch;
-use Lorisleiva\Actions\Concerns\AsAction;
 use Throwable;
 
 /**
@@ -26,11 +29,33 @@ use Throwable;
  * withdrawn and Artwork to supplier is never passed before the artwork is sent. There it keeps the automatic
  * compliance sign-off and the sign-off tasks up to date (HELP-5364).
  */
-class SyncProductDevelopmentStages
+class SyncProductDevelopmentStages implements ShouldBeUniqueUntilProcessing
 {
-    use AsAction;
+    use AsUniqueUntilProcessingAction;
+
+    private const int SECONDS_FOR_A_RECIPE_TO_BE_SAVED = 5;
 
     public string $commandSignature = 'product-developments:stages';
+
+    public int $jobUniqueFor = 600;
+
+    public function getJobUniqueId(ProductDevelopment $productDevelopment): string
+    {
+        return (string) $productDevelopment->id;
+    }
+
+    /**
+     * After a recipe change in Production, for the developments waiting for their sign-offs. A recipe is saved line by
+     * line, so the short delay lets one run cover all its lines.
+     */
+    public static function dispatchForArtefact(int $artefactId): void
+    {
+        ProductDevelopment::whereIn('id', ProductDevelopmentItem::where('artefact_id', $artefactId)->select('product_development_id'))
+            ->orWhereIn('id', ProductDevelopmentFormulation::where('artefact_id', $artefactId)->select('product_development_id'))
+            ->get()
+            ->filter(fn (ProductDevelopment $productDevelopment) => SignOffProductDevelopment::isOpenForSignOff($productDevelopment))
+            ->each(fn (ProductDevelopment $productDevelopment) => static::dispatch($productDevelopment)->delay(self::SECONDS_FOR_A_RECIPE_TO_BE_SAVED)->afterCommit());
+    }
 
     public function handle(ProductDevelopment $productDevelopment, ?User $user = null): ProductDevelopment
     {

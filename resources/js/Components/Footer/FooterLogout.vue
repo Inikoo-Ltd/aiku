@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faSignOutAlt } from "@fal"
+import { faRunning } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue"
 import { inject, ref } from "vue"
@@ -9,10 +9,13 @@ import { useLogoutAuth } from "@/Composables/useAppMethod"
 import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 
-library.add(faSignOutAlt)
+library.add(faRunning)
 
 const layout = inject("layout", layoutStructure)
 const isLoggingOut = ref(false)
+
+const redTone = (isOpen: boolean) => isOpen ? "text-[var(--chat-red)]" : "text-[var(--chat-muted)] group-hover/logout:text-[var(--chat-red)] group-focus-visible/logout:text-[var(--chat-red)]"
+const greenTone = (isOpen: boolean) => isOpen ? "text-[var(--chat-green)]" : "text-[var(--chat-muted)] group-hover/logout:text-[var(--chat-green)] group-focus-visible/logout:text-[var(--chat-green)]"
 
 const logout = () => {
     useLogoutAuth(layout.user, {
@@ -30,17 +33,20 @@ const logout = () => {
                     type="button"
                     :class="layout.messagingSidebar.show
                         ? ['h-8 rounded-md border text-[var(--chat-text)] hover:border-[var(--chat-red)] focus-visible:border-[var(--chat-red)]', open ? 'border-[var(--chat-red)] bg-[var(--chat-line)]' : 'border-[var(--chat-line)]']
-                        : ['h-9', open && 'bg-[var(--chat-line)]']"
-                    v-tooltip="{ content: layout.messagingSidebar.show ? '' : ctrans('Log out'), placement: 'left' }"
+                        : ['h-11 flex-col gap-y-1', open && 'bg-[var(--chat-line)]']"
                     :aria-label="ctrans('Log out')"
                     class="group/logout flex w-full items-center justify-center gap-x-2 outline-none transition-colors hover:bg-[var(--chat-line)] focus-visible:bg-[var(--chat-line)]">
                     <FontAwesomeIcon
-                        icon="fal fa-sign-out-alt"
+                        icon="fal fa-running"
                         class="text-xs transition-colors"
-                        :class="open ? 'text-[var(--chat-red)]' : 'text-[var(--chat-muted)] group-hover/logout:text-[var(--chat-red)] group-focus-visible/logout:text-[var(--chat-red)]'"
+                        :class="layout.messagingSidebar.show ? redTone(open) : greenTone(open)"
                         fixed-width
                         aria-hidden="true" />
                     <span v-if="layout.messagingSidebar.show" class="whitespace-nowrap text-xs font-medium">{{ ctrans("Log out") }}</span>
+                    <span
+                        v-else
+                        class="w-full truncate px-0.5 text-center text-[9px] leading-none transition-colors"
+                        :class="greenTone(open)">{{ ctrans("Exit") }}</span>
                 </button>
             </PopoverButton>
         </div>

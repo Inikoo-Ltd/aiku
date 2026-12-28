@@ -193,7 +193,7 @@ const editor = useEditor({
     content: props.modelValue ? { type: "doc", content: boxTextToDoc(boxText(props.modelValue), props.people, props.channels, props.styledContent, props.labelledLinks) } : undefined,
     extensions: [
         StarterKit.configure({ heading: false, horizontalRule: false, link: false, underline: false, trailingNode: false }),
-        Link.configure({ autolink: true, openOnClick: false, HTMLAttributes: { class: "text-[#1264a3] underline", target: null, rel: null } }),
+        Link.configure({ autolink: true, openOnClick: false, HTMLAttributes: { class: "text-[#1264a3] night:text-[#62a9e6] underline", target: null, rel: null } }),
         Placeholder.configure({ placeholder: () => props.placeholder ?? "" }),
         Mention.configure({
             HTMLAttributes: { class: "desk-mention" },
@@ -329,7 +329,7 @@ defineExpose({
                 role="option"
                 :aria-selected="index === suggest.index"
                 class="flex w-full items-center gap-x-2 px-4 py-1 text-left text-[15px]"
-                :class="index === suggest.index ? 'bg-[#1264a3] text-white' : 'text-gray-900'"
+                :class="index === suggest.index ? 'bg-[#1264a3] night:bg-[#2f7fc1] text-white' : 'text-gray-900'"
                 @mouseenter="suggest.index = index"
                 @mousedown.prevent="choose(index)">
                 <template v-if="item.kind === '@' && item.person.outside">
@@ -452,7 +452,7 @@ defineExpose({
     padding: 0 2px;
 }
 .desk-editor :deep(.desk-mention.is-outside) {
-    background: #f3f4f6;
-    color: #9ca3af;
+    background: var(--tone-fill, #f3f4f6);
+    color: var(--tone-ink-faint, #9ca3af);
 }
 </style>

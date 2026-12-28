@@ -14,7 +14,7 @@ HOST=localhost
 PHP="${1:-$PHP}"
 USER="${2:-$USER}"
 HOST="${3:-$HOST}"
-DB_PORT="${4:-$DB_PORT}"
+export DB_PORT="${4:-$DB_PORT}"
 DB_COLLATE="${5:-$DB_COLLATE}"
 
 echo -e "✨ Resetting database ${ITALIC}${DB}${NONE}"

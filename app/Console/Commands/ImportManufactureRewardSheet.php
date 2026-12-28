@@ -308,7 +308,7 @@ class ImportManufactureRewardSheet extends Command
 
         for ($row = 1; $row <= $highestRow; $row++) {
             for ($col = 1; $col <= 10; $col++) {
-                $value = $sheet->getCellByColumnAndRow($col, $row)->getValue();
+                $value = $sheet->getCell([$col, $row])->getValue();
 
                 if (is_string($value) && strtolower(trim($value)) === 'family') {
                     return $row;
@@ -329,7 +329,7 @@ class ImportManufactureRewardSheet extends Command
         $highestColIndex = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($highestCol);
 
         for ($col = 1; $col <= $highestColIndex; $col++) {
-            $value = $sheet->getCellByColumnAndRow($col, $headerRow)->getValue();
+            $value = $sheet->getCell([$col, $headerRow])->getValue();
 
             if ($value === null || $value === '') {
                 continue;

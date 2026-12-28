@@ -19,6 +19,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { dateToIso, isoToDate } from "@/Composables/datePickerValue"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faChartLine, faFilter)
 
@@ -76,7 +77,7 @@ const clockHours = (hours: number) => {
     return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`
 }
 
-const finishedAt = (iso: string) => new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
+const finishedAt = (iso: string) => new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
 
 const tiles = computed(() => [
     { label: ctrans("Hours working"), value: clockHours(props.totals.hours) },

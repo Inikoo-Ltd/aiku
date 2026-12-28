@@ -27,6 +27,7 @@ class ShowBatchCode extends OrgAction
     public function asController(Organisation $organisation, Warehouse $warehouse, BatchCode $batchCode, ActionRequest $request): BatchCode
     {
         $this->initialisationFromWarehouse($warehouse, $request)->withTab(BatchCodeTabsEnum::values());
+        abort_unless($batchCode->organisation_id === $warehouse->organisation_id, 404);
 
         return $batchCode;
     }

@@ -6,6 +6,7 @@ import CallsView from "./components/CallsView.vue"
 import PersonHoverCard from "./components/PersonHoverCard.vue"
 import CallWindow from "./components/CallWindow.vue"
 import HomeView from "./components/HomeView.vue"
+import NotesView from "./components/NotesView.vue"
 import SettingsView from "./components/SettingsView.vue"
 import SlackSearchView from "./components/SlackSearchView.vue"
 import StatusDialog from "./components/StatusDialog.vue"
@@ -20,7 +21,7 @@ import TitleBar from "./components/TitleBar.vue"
 import VerbaRail from "./components/VerbaRail.vue"
 import { startDesktopIntegration, whenPopupIsFollowed } from "./desktop/desktop"
 import { useWindowLayout } from "./desktop/windowLayout"
-import { resumeSession, session, whenSigningOut } from "./session/session"
+import { resumeSession, session, whenClearingSession, whenSigningOut } from "./session/session"
 import { orderedRows } from "./state/sidebar"
 import { isChatSection, isSameTarget, markActiveRead, markEverythingRead, openTarget, startChatWith, startVerba, stopVerba, totalUnread, verba, type ChatTarget } from "./state/verba"
 import { getCurrentWindow } from "@tauri-apps/api/window"
@@ -41,6 +42,7 @@ import { answerIncoming, declineIncoming } from "./state/calls"
 import { showWhatsNewAfterUpdate } from "./state/whatsNew"
 
 whenSigningOut(hangUpCallWindow)
+whenClearingSession(stopVerba)
 
 const hasUnread = computed(() => totalUnread.value > 0)
 const isSignedIn = computed(() => session.status === "signed-in")
@@ -147,8 +149,11 @@ onMounted(async () => {
     })
     void listen<string>("go-section", (event) => {
         const section = event.payload
-        if (["home", "verbs", "ops", "desks", "activity", "calls"].includes(section)) {
+        if (["home", "verbs", "ops", "desks", "activity", "calls", "settings"].includes(section)) {
             verba.section = section as typeof verba.section
+        } else if (section === "updates" && isSignedIn.value) {
+            ui.isUpdateCheckWanted = true
+            verba.section = "settings"
         }
     })
     await startDesktopIntegration().catch(() => undefined)
@@ -176,7 +181,8 @@ onBeforeUnmount(() => {
             <SlackSearchView v-else-if="verba.section === 'search'" />
             <CallsView v-else-if="verba.section === 'calls'" />
             <SettingsView v-else-if="verba.section === 'settings'" />
-            <OnlinePanel v-if="onlinePanel.isOpen" :floating="isNarrowWindow" />
+            <NotesView v-else-if="verba.section === 'notes'" />
+            <OnlinePanel v-if="onlinePanel.isOpen && !(isNarrowWindow && verba.section === 'notes')" :floating="isNarrowWindow" />
             <CallWindow v-if="calls.active || calls.incoming" />
             <CallBar />
             <StartedCalls />

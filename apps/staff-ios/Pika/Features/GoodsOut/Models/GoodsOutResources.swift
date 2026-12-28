@@ -46,6 +46,7 @@ struct GoodsOutStockLocation: Identifiable, Hashable, Sendable {
     var locationOrgStockID: Int?
     var stockLabel: String?
     var exactStock: Double?
+    var quantityPicked: Double = 0
 
     var id: String { code }
     var isEmpty: Bool { (exactStock ?? Double(stock)) <= 0 }

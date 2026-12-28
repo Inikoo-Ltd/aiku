@@ -1,9 +1,9 @@
 <?php
 
 /*
- * Author: Steven Wicca <stewicalf@gmail.com>
- * Created: Fri, 13 Feb 2026 16:32:00 Central Indonesia Time, Sanur, Bali, Indonesia
- * Copyright (c) 2026, Steven Wicca Alfredo
+ * Author: Raul Perusquia <raul@inikoo.com>
+ * Created: Mon, 28 Dec 2026 Malaysia Time, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
  */
 
 namespace App\Actions\Accounting\Reports\IntrastatImportTimeSeries;
@@ -48,9 +48,9 @@ class RedoIntrastatImportTimeSeries implements ShouldBeUnique
     {
         return [
             [
-                'query' => fn () => DB::connection('aiku_no_sticky')->table('stock_deliveries')->whereNotNull('checked_at'),
+                'query' => fn () => DB::connection('aiku_no_sticky')->table('stock_deliveries')->whereNotNull('received_at'),
                 'key'   => 'organisation_id',
-                'date'  => 'checked_at',
+                'date'  => 'received_at',
             ],
         ];
     }
@@ -88,6 +88,4 @@ class RedoIntrastatImportTimeSeries implements ShouldBeUnique
             }
         }
     }
-
-
 }

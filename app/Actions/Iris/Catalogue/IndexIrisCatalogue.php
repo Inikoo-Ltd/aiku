@@ -160,6 +160,7 @@ class IndexIrisCatalogue extends IrisAction
             ->leftJoin('product_categories as department', 'department.id', "products.department_id")
             ->leftJoin('product_categories as sub_department', 'sub_department.id', "products.sub_department_id")
             ->leftJoin('product_categories as family', 'family.id', "products.family_id")
+            ->with('webpage:id,model_id,model_type,canonical_url')
             ->select([
                     'products.id',
                     'products.slug',
@@ -242,11 +243,17 @@ class IndexIrisCatalogue extends IrisAction
             default => [],
         };
 
-        return $queryBuilder
+        $paginator = $queryBuilder
             ->allowedFilters([$globalSearch])
             ->allowedSorts(['code', 'name', ...$additionalSortableKeys])
             ->withPaginator($prefix, tableName: request()->route()?->getName())
             ->appends(Arr::except(request()->query(), ['domain', 'website']));
+
+        if ($scope === strtolower(class_basename(Product::class))) {
+            $paginator->getCollection()->each->makeHidden('webpage');
+        }
+
+        return $paginator;
     }
 
     public function tableStructure(string $scope, ?string $parent = null, $prefix = null): Closure

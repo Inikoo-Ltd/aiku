@@ -37,7 +37,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * zone, or the buyer pays shipping for a fulfilment request we then reject (PRE-113); one banned only by
  * postcode keeps its zone.
  * Each variant belongs to one profile, so the merchant's own locations do not ship these products.
- * A channel set to use the merchant's own shipping rates keeps the profile, with every rate off.
+ * A channel set to use the merchant's own shipping rates keeps the profile, with every rate off. From then on
+ * its rates are the merchant's: some put their own in our profile, so ours are not written over them (PRE-226).
  *
  * A store still on shipping profiles keeps the merchant's rates: the aiku- location joins the profiles the
  * previous aiku location was in, or the merchant's default profile, and nothing else is touched. The app
@@ -64,10 +65,14 @@ class SyncShopifyDeliveryProfile
     private const string LINKS_CHANGED_SINCE_CHECKED = <<<'SQL'
         exists (
             select 1
-            from portfolios
-            join shopify_users on shopify_users.id = customer_sales_channels.platform_user_id
-            where portfolios.customer_sales_channel_id = customer_sales_channels.id
-              and portfolios.updated_at > coalesce((shopify_users.data->'delivery_profile'->>'checked_at')::timestamptz, '-infinity'::timestamptz)
+            from (
+                select coalesce((shopify_users.data->'delivery_profile'->>'checked_at')::timestamptz, '-infinity'::timestamptz) as checked_at
+                from shopify_users
+                where shopify_users.id = customer_sales_channels.platform_user_id
+                offset 0
+            ) as last_check
+            join portfolios on portfolios.customer_sales_channel_id = customer_sales_channels.id
+              and portfolios.updated_at > last_check.checked_at
         )
         SQL;
 
@@ -157,7 +162,8 @@ class SyncShopifyDeliveryProfile
 
         $toAssociate    = array_values(array_diff($variantIds, $profile['variantIds']));
         $toDissociate = array_values(array_diff($profile['variantIds'], $variantIds));
-        $ratesChanged   = Arr::get($shopifyUser->data, 'delivery_profile.rates_fingerprint') !== $ratesFingerprint;
+        $merchantRates  = $ownShippingRates && Arr::get($shopifyUser->data, 'delivery_profile.own_shipping_rates');
+        $ratesChanged   = !$merchantRates && Arr::get($shopifyUser->data, 'delivery_profile.rates_fingerprint') !== $ratesFingerprint;
         $renamed        = $profile['name'] !== self::profileName($customerSalesChannel);
 
         if ($dryRun) {

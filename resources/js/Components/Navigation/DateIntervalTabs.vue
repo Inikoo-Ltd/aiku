@@ -7,6 +7,7 @@
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
+import { dateLocale } from "@/Composables/dateLocale"
 
 /**
  * Chips rather than a dropdown: the period is the control that changes most often on a performance
@@ -52,7 +53,7 @@ const customLabel = computed(() => {
 	if (!props.customRange) return ctrans("Custom")
 
 	const format = (value: string) =>
-		new Date(value + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+		new Date(value + "T00:00:00").toLocaleDateString(dateLocale(), { day: "numeric", month: "short", year: "numeric" })
 
 	return format(props.customRange.from) + " " + ctrans("to") + " " + format(props.customRange.to)
 })

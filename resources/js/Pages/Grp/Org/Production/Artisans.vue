@@ -29,6 +29,7 @@ import { faUserHardHat, faChevronDown, faChevronUp, faCheck, faTimes, faFilter, 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import ArtisanWorkAreas from "@/Components/Production/ArtisanWorkAreas.vue"
+import { dateLocale } from "@/Composables/dateLocale"
 
 library.add(faUserHardHat, faChevronDown, faChevronUp, faCheck, faTimes, faFilter, faClock, faExclamationTriangle, faHatWizard, faCog, faPlus, faLock)
 
@@ -520,7 +521,7 @@ function setPayType() {
     )
 }
 
-const longDate = (iso: string) => (isoToDate(iso) as Date).toLocaleDateString([], { weekday: "short", day: "numeric", month: "short", year: "numeric" })
+const longDate = (iso: string) => (isoToDate(iso) as Date).toLocaleDateString(dateLocale(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })
 
 const guruDates = ref<Record<number, { since: Date | null, until: Date | null }>>(
     Object.fromEntries(props.artisans.map((artisan) => [artisan.user_id, {
@@ -940,7 +941,7 @@ function saveBand(reset = false) {
 const hourMinute = (iso: string | null) => iso ? new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "…"
 
 function clockTime(iso: string | null) {
-    return iso ? new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "—"
+    return iso ? new Date(iso).toLocaleString(dateLocale(), { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : "—"
 }
 
 const bandClasses: Record<string, string> = {

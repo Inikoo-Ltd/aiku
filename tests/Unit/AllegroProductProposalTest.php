@@ -10,12 +10,14 @@ namespace Tests\Unit;
 
 use App\Actions\Dropshipping\Allegro\Product\ProposeAllegroProduct;
 use App\Actions\Dropshipping\Allegro\Product\StoreProductToAllegro;
+use App\Actions\Dropshipping\Allegro\Product\UploadProductImageToAllegro;
 use App\Actions\Dropshipping\Allegro\User\ProcessShippingRates;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Dropshipping\AllegroUser;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
+use App\Models\Helpers\Media;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use App\Actions\Dropshipping\Allegro\Product\CheckAllegroPortfolio;
@@ -506,4 +508,97 @@ test('Allegro order city is stored as the address locality', function () {
     expect($address->locality)->toBe('Gogolin')
         ->and($address->administrative_area)->toBeNull()
         ->and($address->country_code)->toBe('PL');
+});
+
+test('a description reaches Allegro with only the tags it takes, each where it takes them', function (string $description, string $expected) {
+    expect((new AllegroUser())->sanitizeAllegroDescription($description))->toBe($expected);
+})->with([
+    'bold inside a list' => [
+        '<p>Use with a <a href="https://x.test"><span style="color: red"><strong>burner</strong></span></a>.</p><p><br></p><ul style="padding: 0"><li style="text-align: justify;">Burn time: <strong>20 minutes.</strong> </li><li><p>Hand made &amp; <em>slow</em></p></li></ul>',
+        '<p>Use with a <b>burner</b>.</p><ul><li>Burn time: 20 minutes.</li><li>Hand made &amp; slow</li></ul>',
+    ],
+    'line break with a style' => ['<p>First.<br style="color: red">Second.</p>', '<p>First. Second.</p>'],
+    'paragraph with a style'  => ['<p style="text-align: left;">Serene</p>', '<p>Serene</p>'],
+    'loose text and headings' => ['Loose <strong>bold</strong><h3>Set <b>Includes</b>:</h3><ol><li>1x Teapot</li></ol>tail', '<p>Loose <b>bold</b></p><h2>Set Includes:</h2><ol><li>1x Teapot</li></ol><p>tail</p>'],
+    'nested bold'             => ['<p><strong>Benefits of <strong>Dhoop</strong>:</strong><strong>&nbsp;</strong></p>', '<p><b>Benefits of Dhoop:</b></p>'],
+    'nested list'             => ['<ul><li>Box<ul><li>Lid</li><li>Base</li></ul></li></ul>', '<ul><li>Box Lid Base</li></ul>'],
+    'list inside bold'        => ['<strong><ul><li>5 < 6 &lt;b&gt;</li></ul></strong>', '<ul><li>5 &lt; 6 &lt;b&gt;</li></ul>'],
+    'table'                   => ['<table><tbody><tr><td>Size</td><td>4cm</td></tr></tbody></table>', '<p>Size 4cm</p>'],
+    'escaped closing tag'     => ['<p>Made in <em>India</em><\/p><p>Pine<\/p>', '<p>Made in India</p><p>Pine</p>'],
+    'nothing to say'          => ['<p><br></p><p>&nbsp;</p>', '<p>No description available</p>'],
+]);
+
+test('a proposal carries at most 16 images, a name without no-break spaces and a 13 digit EAN', function () {
+    $product = Mockery::mock(Product::class)->makePartial();
+    $product->fill(['code' => 'HHS-01', 'barcode' => '05055796585908']);
+    $product->setRelation('family', null);
+    $product->shouldReceive('orderedImages')->andReturn(new Collection(array_fill(0, 18, new Media())));
+    UploadProductImageToAllegro::shouldRun()->times(16)->andReturn(['location' => 'https://x.test/i.jpg']);
+
+    $portfolio   = allegroTestPortfolio($product, ['customer_product_name' => "Bamboo Socks\u{00A0}- Lucky Cats\u{00A0}", 'customer_description' => 'Socks']);
+    $allegroUser = Mockery::mock(AllegroUser::class)->makePartial();
+    $allegroUser->shouldReceive('proposeProduct')->once()->andReturnUsing(fn (array $productData) => $productData);
+
+    $proposal = ProposeAllegroProduct::run($allegroUser, $portfolio, ['category_id' => '99', 'parameters' => ['parameters' => [
+        ['id' => '225693', 'name' => 'EAN (GTIN)', 'type' => 'string', 'required' => true],
+    ]]]);
+
+    expect($proposal['images'])->toHaveCount(16)
+        ->and($proposal['name'])->toBe('Bamboo Socks - Lucky Cats')
+        ->and($proposal['parameters'])->toBe([['id' => '225693', 'values' => ['5055796585908']]]);
+});
+
+test('required volume, length/height and series are filled from what the product says, and stay unfilled otherwise', function () {
+    $categoryParameters = [
+        ['id' => '1', 'name' => 'Volume', 'type' => 'float', 'required' => true, 'unit' => 'l', 'restrictions' => ['precision' => 2]],
+        ['id' => '2', 'name' => 'Capacity (ml)', 'type' => 'integer', 'required' => true, 'unit' => 'ml'],
+        ['id' => '3', 'name' => 'Volume', 'type' => 'float', 'required' => true, 'unit' => 'cl', 'restrictions' => ['precision' => 1]],
+        ['id' => '4', 'name' => 'Length/height', 'type' => 'float', 'required' => true, 'unit' => 'cm', 'restrictions' => ['precision' => 1]],
+        ['id' => '5', 'name' => 'Series', 'type' => 'string', 'required' => true],
+        ['id' => '6', 'name' => 'Volume', 'type' => 'dictionary', 'required' => true, 'dictionary' => [['id' => '6_1', 'value' => '500 ml'], ['id' => '6_2', 'value' => '1000 ml']]],
+    ];
+
+    $teapot = allegroTestProduct(['name' => 'Glass Infuser Teapot - 850ml', 'marketing_dimensions' => ['l' => 0.05, 'w' => 0.05, 'h' => 0.3]]);
+    $teapot->setRelation('family', new ProductCategory(['name' => 'Glass Teapots']));
+
+    $parasol = allegroTestProduct(['name' => 'Parasol - 40cm', 'marketing_dimensions' => ['l' => 0.68, 'w' => 0.4, 'h' => 0]]);
+    $parasol->setRelation('family', null);
+
+    $teapotParameters = proposeAllegroProductWithParameters($teapot, $categoryParameters);
+
+    expect(Arr::pluck($teapotParameters, 'values', 'id'))->toBe([
+        '1' => ['0.85'], '2' => ['850'], '4' => ['30'], '5' => ['Glass Teapots'], '6' => null,
+    ])->and(Arr::last($teapotParameters)['valuesIds'])->toBe(['6_1'])
+        ->and(Arr::pluck(proposeAllegroProductWithParameters($parasol, $categoryParameters), 'values', 'id'))->toBe([
+            '2' => ['10'], '4' => ['68'], '6' => null,
+        ]);
+});
+
+test('the category is asked for with the next name when Allegro has none for the sub-department', function () {
+    $allegroUser = Mockery::mock(AllegroUser::class)->makePartial();
+    $allegroUser->shouldReceive('getRecommendedCategory')->with('Collectables & Statues')->andReturn(['matchingCategories' => []]);
+    $allegroUser->shouldReceive('getRecommendedCategory')->with('Mini Sitting Buddha')->andReturn(['matchingCategories' => [['id' => '77']]]);
+
+    $storeProductToAllegro = new StoreProductToAllegro();
+
+    expect($storeProductToAllegro->recommendedCategoryId($allegroUser, ['Collectables & Statues', 'Mini Sitting Buddha', 'Mini Sitting Buddha', null]))->toBe('77')
+        ->and(fn () => $storeProductToAllegro->recommendedCategoryId($allegroUser, [null, 'Collectables & Statues']))
+        ->toThrow(\Exception::class, 'Allegro has no matching category for "Collectables & Statues".');
+
+    $allegroUser->shouldReceive('getRecommendedCategory')->with('Resins')->andReturn(['message' => 'Too many requests']);
+
+    expect(fn () => $storeProductToAllegro->recommendedCategoryId($allegroUser, ['Resins', 'Mini Sitting Buddha']))
+        ->toThrow(\Exception::class, 'Too many requests');
+});
+
+test('a catalogue product named with our product code is ours, and one named with a sibling code is not', function () {
+    $storeProductToAllegro = new StoreProductToAllegro();
+    $catalogueProduct      = ['name' => 'Set AgnesOrganic ACWM-03/sztuka', 'parameters' => []];
+    $ourNames              = ['Box of 8 Wax Melts - Fell Berry'];
+
+    expect($storeProductToAllegro->catalogueProductIsOurs($catalogueProduct, 'ACWM-03', $ourNames))->toBeTrue()
+        ->and($storeProductToAllegro->catalogueProductIsOurs($catalogueProduct, 'ACWM-03DS', $ourNames))->toBeTrue()
+        ->and($storeProductToAllegro->catalogueProductIsOurs($catalogueProduct, 'ACWM-02', $ourNames))->toBeFalse()
+        ->and($storeProductToAllegro->catalogueProductIsOurs(['name' => 'Set ACWM-031'], 'ACWM-03', $ourNames))->toBeFalse()
+        ->and($storeProductToAllegro->catalogueProductIsOurs(['name' => 'Ceramic Scented Burner Ancient Wisdom 20 cm'], 'AATOM-43', ['Futuristic Ribbed Aroma Diffuser']))->toBeFalse();
 });

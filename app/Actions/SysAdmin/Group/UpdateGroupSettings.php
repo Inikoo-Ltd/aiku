@@ -37,11 +37,13 @@ class UpdateGroupSettings extends OrgAction
                 'originalName' => $image->getClientOriginalName(),
                 'extension'    => $image->getClientOriginalExtension(),
             ];
-            $group = SaveModelImage::run(
+            $previousLogo = $group->image;
+            $group        = SaveModelImage::run(
                 model: $group,
                 imageData: $imageData,
                 scope: 'logo'
             );
+            $this->recordImageChange($group, 'logo', $previousLogo, $group->image);
         }
         Cache::forget('bound-group-'.$group->id);
 
@@ -81,6 +83,9 @@ class UpdateGroupSettings extends OrgAction
         }
         if (Arr::has($modelData, 'rrp_multiplier')) {
             data_set($modelData, 'settings.product_development.rrp_multiplier', (float) Arr::pull($modelData, 'rrp_multiplier'));
+        }
+        if (Arr::has($modelData, 'components_warning_days')) {
+            data_set($modelData, 'settings.product_development.components_warning_days', (int) Arr::pull($modelData, 'components_warning_days'));
         }
         if (Arr::has($modelData, 'timezones')) {
             data_set($modelData, 'settings.timezones', array_values(Arr::pull($modelData, 'timezones') ?? []));
@@ -155,6 +160,7 @@ class UpdateGroupSettings extends OrgAction
             'print_by_printnode' => ['sometimes', 'boolean', 'nullable'],
             'allow_vimeo_videos' => ['sometimes', 'boolean'],
             'rrp_multiplier'     => ['sometimes', 'required', 'numeric', 'gt:0', 'max:100'],
+            'components_warning_days' => ['sometimes', 'required', 'integer', 'min:1', 'max:90'],
             'timezones'          => ['sometimes', 'array'],
             'timezones.*'        => ['string', 'timezone'],
             'official_stock_valuation_method' => ['sometimes', Rule::in([
@@ -185,7 +191,7 @@ class UpdateGroupSettings extends OrgAction
 
     public function asController(ActionRequest $request): Group
     {
-        $this->initialisationFromGroup(app('group'), $request);
+        $this->initialisationFromGroup(app('group')->fresh(), $request);
 
         return $this->handle($this->group, $this->validatedData);
     }

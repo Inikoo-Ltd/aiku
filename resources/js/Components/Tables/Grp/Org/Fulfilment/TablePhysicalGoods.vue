@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { Link } from '@inertiajs/vue3'
 import Table from '@/Components/Table/Table.vue'
 import Icon from "@/Components/Icon.vue"
@@ -92,7 +93,7 @@ function physicalGoodsRoute(product: {}) {
                     :onStart="() => isActionLoading = 'delete' + service.id"
                     :onSuccess="() => emits('renderTableKey')"
                     :onFinish="() => isActionLoading = false"
-                    v-tooltip="'Unselect this physical good'"
+                    v-tooltip="ctrans('Unselect this physical good')"
                     class="w-fit"
                 >
                     <Button :key="'physicalGoodsDelete' + (isActionLoading == 'delete' + service.id)" icon="far fa-trash-alt" :loading="isActionLoading == 'delete' + service.id" type="negative" />

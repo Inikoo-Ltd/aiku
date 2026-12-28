@@ -33,13 +33,11 @@ class IntrastatImportExcel implements FromQuery, WithMapping, WithHeadings, Shou
             ->where('intrastat_import_time_series_records.frequency', 'D')
             ->join('intrastat_import_time_series', 'intrastat_import_time_series_records.intrastat_import_time_series_id', '=', 'intrastat_import_time_series.id')
             ->leftJoin('countries', 'intrastat_import_time_series.country_id', '=', 'countries.id')
-            ->leftJoin('tax_categories', 'intrastat_import_time_series.tax_category_id', '=', 'tax_categories.id')
             ->select([
                 'intrastat_import_time_series_records.from as date',
                 'intrastat_import_time_series.tariff_code',
                 'countries.code as country_code',
                 'countries.name as country_name',
-                'tax_categories.name as tax_category_name',
                 'intrastat_import_time_series_records.supplier_deliveries_count',
                 'intrastat_import_time_series_records.invoices_count',
                 'intrastat_import_time_series_records.valid_tax_numbers_count',
@@ -71,7 +69,6 @@ class IntrastatImportExcel implements FromQuery, WithMapping, WithHeadings, Shou
             __('Tariff Code'),
             __('Country Code'),
             __('Country Name'),
-            __('VAT Category'),
             __('Deliveries'),
             __('Invoices'),
             __('Valid Tax Numbers'),
@@ -79,7 +76,7 @@ class IntrastatImportExcel implements FromQuery, WithMapping, WithHeadings, Shou
             __('Quantity'),
             __('Value'),
             __('Currency'),
-            __('Weight (kg)'),
+            __('Gross weight (kg)'),
         ];
     }
 
@@ -90,7 +87,6 @@ class IntrastatImportExcel implements FromQuery, WithMapping, WithHeadings, Shou
             $row->tariff_code,
             $row->country_code,
             $row->country_name,
-            $row->tax_category_name ?? '',
             $row->supplier_deliveries_count,
             $row->invoices_count,
             $row->valid_tax_numbers_count,

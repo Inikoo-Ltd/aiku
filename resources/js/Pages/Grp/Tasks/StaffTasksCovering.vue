@@ -64,7 +64,7 @@ const workToTakeOver = (work: CoveredWork[]) => work.filter((kind) => kind.items
             </div>
 
             <div v-else class="grid gap-4 px-4 py-3 md:grid-cols-2">
-                <div v-for="kind in workToTakeOver(cover.work)" :key="kind.key">
+                <div v-for="kind in workToTakeOver(cover.work)" :key="kind.key" class="min-w-0">
                     <p class="mb-1 flex items-center gap-x-1.5 text-xs font-medium uppercase tracking-wide text-gray-400">
                         <FontAwesomeIcon :icon="kind.icon" fixed-width aria-hidden="true" />
                         {{ kind.label }}

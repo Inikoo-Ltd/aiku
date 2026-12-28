@@ -38,7 +38,7 @@ class PlatformHydrateCustomers implements ShouldBeUnique
         ];
 
         foreach (CustomerStateEnum::cases() as $state) {
-            $stats['number_customers_state_' . $state->value] = $query->where('customers.state', $state->value)->count('customer_id');
+            $stats['number_customers_state_' . $state->value] = (clone $query)->where('customers.state', $state->value)->count('customer_id');
         }
 
 

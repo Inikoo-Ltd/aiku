@@ -35,17 +35,28 @@ class ShopHydrateOrderStateFinalised implements ShouldBeUnique
             return;
         }
 
+        $finalisedOrders = $shop->orders()
+            ->where('state', OrderStateEnum::FINALISED)
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
+        $ordersFinalisedToday = $shop->orders()
+            ->whereDate('finalised_at', Carbon::today())
+            ->selectRaw('count(*) as total, sum(net_amount) as amount, sum(org_net_amount) as org_amount, sum(grp_net_amount) as grp_amount')
+            ->toBase()
+            ->first();
+
         $stats = [
-            'number_orders_state_finalised'              => $shop->orders()->where('state', OrderStateEnum::FINALISED)->count(),
-            'orders_state_finalised_amount'              => $shop->orders()->where('state', OrderStateEnum::FINALISED)->sum('net_amount'),
-            'orders_state_finalised_amount_org_currency' => $shop->orders()->where('state', OrderStateEnum::FINALISED)->sum('org_net_amount'),
-            'orders_state_finalised_amount_grp_currency' => $shop->orders()->where('state', OrderStateEnum::FINALISED)->sum('grp_net_amount'),
+            'number_orders_state_finalised'              => $finalisedOrders->total,
+            'orders_state_finalised_amount'              => $finalisedOrders->amount ?: 0,
+            'orders_state_finalised_amount_org_currency' => $finalisedOrders->org_amount ?: 0,
+            'orders_state_finalised_amount_grp_currency' => $finalisedOrders->grp_amount ?: 0,
 
-            'number_orders_finalised_today'              => $shop->orders()->whereDate('finalised_at', Carbon::Today())->count(),
-            'orders_finalised_today_amount'              => $shop->orders()->whereDate('finalised_at', Carbon::Today())->sum('net_amount'),
-            'orders_finalised_today_amount_org_currency' => $shop->orders()->whereDate('finalised_at', Carbon::Today())->sum('org_net_amount'),
-            'orders_finalised_today_amount_grp_currency' => $shop->orders()->whereDate('finalised_at', Carbon::Today())->sum('grp_net_amount'),
-
+            'number_orders_finalised_today'              => $ordersFinalisedToday->total,
+            'orders_finalised_today_amount'              => $ordersFinalisedToday->amount ?: 0,
+            'orders_finalised_today_amount_org_currency' => $ordersFinalisedToday->org_amount ?: 0,
+            'orders_finalised_today_amount_grp_currency' => $ordersFinalisedToday->grp_amount ?: 0,
         ];
 
         $shop->orderHandlingStats()->update($stats);

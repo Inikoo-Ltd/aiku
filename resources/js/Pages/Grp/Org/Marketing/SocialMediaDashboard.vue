@@ -36,6 +36,7 @@ import { routeType } from '@/types/route'
 import { Intervals, Settings } from '@/types/Components/Dashboard'
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend } from 'chart.js'
 import { Line } from 'vue-chartjs'
+import { dateLocale } from '@/Composables/dateLocale'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Filler, Tooltip, Legend)
 library.add(faAd, faArrowDown, faArrowUp, faBookmark, faChartLine, faClone, faExternalLink, faFileExport, faFilm,
@@ -434,8 +435,8 @@ const formatStyle = (type: string) => FORMAT_STYLE[type] ?? FORMAT_STYLE[Object.
 
 const bucketLabel = (date: string) => {
     const parsed = new Date(date)
-    if (props.performance?.trend.bucket === 'month') return parsed.toLocaleDateString(undefined, { month: 'short', year: '2-digit' })
-    return parsed.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    if (props.performance?.trend.bucket === 'month') return parsed.toLocaleDateString(dateLocale(), { month: 'short', year: '2-digit' })
+    return parsed.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })
 }
 
 const trendLabels = computed(() => (props.performance?.trend.points ?? []).map(point => bucketLabel(point.date)))

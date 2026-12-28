@@ -377,15 +377,13 @@ watch(() => layout.iris?.is_logged_in, syncLoggedInClass)
 
                 <div
                     v-if="bundle.open.value"
-                    :class="bundle.open.value
-                        ? 'w-[350px] border-l-gray-300 sticky z-[52] border-l top-0 pointer-events-auto h-screen transition-all'
-                        : 'w-0 border-transparent'"
+                    class="fixed inset-0 z-[61] w-full sm:sticky sm:inset-auto sm:top-0 sm:z-[52] sm:h-screen sm:w-[350px] border-l border-l-gray-300 pointer-events-auto transition-all"
                     >
                     <BundleSidebar :symbol="layout.iris.currency?.symbol" :code="layout.iris.currency?.code"/>
                 </div>
 
                 <div
-                    v-if="layout?.iris?.is_logged_in && screenType !== 'mobile' && layout.app?.name === 'iris' && layout.retina?.type === 'dropshipping'"
+                    v-if="layout?.iris?.is_logged_in && layout.app?.name === 'iris' && layout.retina?.type === 'dropshipping'"
                     @click="bundle.open.value = !bundle.open.value"
                     class="fixed z-[60] w-8 aspect-square rounded-full flex items-center justify-center cursor-pointer
                         bg-[var(--theme-color-0)]

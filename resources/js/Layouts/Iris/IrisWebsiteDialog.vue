@@ -45,7 +45,12 @@ const fetchCustomerDismissals = async () => {
 
 const saveCustomerDismissal = (dialog: IrisWebsiteDialog) => {
     customerDismissals.value = { ...(customerDismissals.value ?? {}), [dialog.ulid]: dialog.version ?? null }
-    axios.post(route("iris.json.website_dialog_dismissals.store", { websiteDialog: dialog.ulid })).catch(() => null)
+    const token = decodeURIComponent(document.cookie.match(/XSRF-TOKEN=([^;]+)/)?.[1] ?? "")
+    fetch(route("iris.json.website_dialog_dismissals.store", { websiteDialog: dialog.ulid }), {
+        method: "POST",
+        keepalive: true,
+        headers: { Accept: "application/json", "X-XSRF-TOKEN": token },
+    }).catch(() => null)
 }
 const closedOnThisPage = ref(new Set<string>())
 

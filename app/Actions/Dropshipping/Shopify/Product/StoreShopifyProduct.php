@@ -38,6 +38,21 @@ class StoreShopifyProduct extends RetinaAction
 
     private const int SKU_LOOKUP_PAGES = 5;
 
+    public const string ALREADY_IN_STORE_MESSAGE_START = 'Your Shopify store already has a product with the sku ';
+
+    public const string UNVERIFIED_MESSAGE = 'Could not check whether this product is already in Shopify, nothing was created to avoid a duplicate';
+
+    private bool $lookUpWasThrottled = false;
+
+    /**
+     * Shopify's rate limit says nothing about the product: the same upload goes through a little later, so a
+     * queued upload is put back instead of recorded as the result. Any other refusal is final.
+     */
+    public static function isThrottle(mixed $refusal): bool
+    {
+        return Str::contains(Str::lower(is_string($refusal) ? $refusal : (string) json_encode($refusal)), ['throttled', 'calls per second']);
+    }
+
     public function handle(Portfolio $portfolio, array $productData = []): array
     {
         if ($portfolio->isShopifyVariantAdopted()) {
@@ -93,6 +108,8 @@ class StoreShopifyProduct extends RetinaAction
         $productExistsInShopify = CheckIfProductExistsInShopify::run($shopifyUser, $portfolio->platform_product_id);
 
         if ($productExistsInShopify['error']) {
+            $this->lookUpWasThrottled = $productExistsInShopify['throttled'] ?? false;
+
             return $this->refuseUnverifiedUpload($portfolio, $logs);
         }
 
@@ -100,6 +117,8 @@ class StoreShopifyProduct extends RetinaAction
             $variantAtLocation = CheckIfProductHasVariantAtLocation::run($shopifyUser, $portfolio->platform_product_id, $portfolio->platform_product_variant_id, true);
 
             if ($variantAtLocation['error']) {
+                $this->lookUpWasThrottled = $variantAtLocation['throttled'] ?? false;
+
                 return $this->refuseUnverifiedUpload($portfolio, $logs);
             }
 
@@ -130,7 +149,7 @@ class StoreShopifyProduct extends RetinaAction
         }
 
         if ($listedWithSku) {
-            $errorMessage = 'Your Shopify store already has a product with the sku '.$portfolio->sku.' ('.Str::lower($listedWithSku['status']).', '.$listedWithSku['handle'].'). Match this product to it instead of uploading a new one';
+            $errorMessage = self::ALREADY_IN_STORE_MESSAGE_START.$portfolio->sku.' ('.Str::lower($listedWithSku['status']).', '.$listedWithSku['handle'].'). Match this product to it instead of uploading a new one';
             UpdatePortfolio::run($portfolio, [
                 'errors_response' => $this->portfolioErrorResponse($errorMessage)
             ]);
@@ -384,12 +403,16 @@ class StoreShopifyProduct extends RetinaAction
             }
 
             if (!empty($response['errors']) || !isset($response['body'])) {
+                $this->lookUpWasThrottled = self::isThrottle([$response['errors'] ?? null, $response['body'] ?? null]);
+
                 return false;
             }
 
             $body = $response['body']->toArray();
 
             if (Arr::has($body, 'errors')) {
+                $this->lookUpWasThrottled = self::isThrottle($body['errors']);
+
                 return false;
             }
 
@@ -433,7 +456,7 @@ class StoreShopifyProduct extends RetinaAction
 
     private function refuseUnverifiedUpload(Portfolio $portfolio, PlatformPortfolioLogs $logs): array
     {
-        $errorMessage = 'Could not check whether this product is already in Shopify, nothing was created to avoid a duplicate';
+        $errorMessage = self::UNVERIFIED_MESSAGE;
         UpdatePortfolio::run($portfolio, [
             'errors_response' => $this->portfolioErrorResponse($errorMessage)
         ]);
@@ -443,7 +466,7 @@ class StoreShopifyProduct extends RetinaAction
             'response' => $errorMessage
         ]);
 
-        return [false, $errorMessage];
+        return [false, $errorMessage, $this->lookUpWasThrottled];
     }
 
     private function storeVariant(Portfolio $portfolio, PlatformPortfolioLogs $logs, array $shopifyProduct): array

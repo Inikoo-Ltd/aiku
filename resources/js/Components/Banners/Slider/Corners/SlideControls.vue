@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import { ctrans } from "@/Composables/useTrans"
 import { faPlay, faPause, faChevronRight, faChevronLeft } from '@fas'
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -38,7 +39,7 @@ const toggleAutoplay = (swiper: any) => {
         <!-- Button: Left (if on pause) -->
         <div v-if="swiperAutoplayPause" @click="() => props.swiperRef.$el.swiper.slidePrev()"
             class="relative flex items-center justify-center cursor-pointer w-8 overflow-hidden isolate h-fit aspect-square border border-gray-400 rounded-full hover:bg-black/10 hover:text-white active:bg-gray-300/80"
-            title="Go to previous banner" id="previous"
+            :title="ctrans('Go to previous banner')" id="previous"
             :style="{'color': dataBanner.navigation.colorNav}"
         >
             <FontAwesomeIcon icon='fas fa-chevron-left' class='z-10 text-xl mr-0.5' fixed-width aria-hidden='true' />
@@ -49,7 +50,7 @@ const toggleAutoplay = (swiper: any) => {
         <div @click="toggleAutoplay(props.swiperRef.$el.swiper)"
             class="relative flex items-center justify-center cursor-pointer w-9 overflow-hidden isolate aspect-square border border-gray-400 rounded-full hover:bg-black/10 active:bg-gray-300/80"
             :style="{'color': dataBanner.navigation.colorNav}"
-            title="Pause/resume autoplay" id="autoplay">
+            :title="ctrans('Pause/resume autoplay')" id="autoplay">
             <FontAwesomeIcon v-if="swiperAutoplayPause" icon="fas fa-play" class='text-xl ml-1' fixed-width aria-hidden='true' />
             <FontAwesomeIcon v-if="!swiperAutoplayPause" icon="fas fa-pause" class='text-xl' fixed-width aria-hidden='true' />
             <div :style="[`background-color: ${dataBanner.navigation.colorNav}`]" class="-z-10 absolute opacity-30 inset-0"></div>
@@ -59,7 +60,7 @@ const toggleAutoplay = (swiper: any) => {
         <div v-if="swiperAutoplayPause" @click="() => props.swiperRef.$el.swiper.slideNext()"
             class="relative flex items-center justify-center cursor-pointer w-8 overflow-hidden isolate h-fit aspect-square border border-gray-400 rounded-full hover:bg-black/10 active:bg-gray-300/80"
             :style="{'color': dataBanner.navigation.colorNav}"
-            title="Go to next banner" id="next">
+            :title="ctrans('Go to next banner')" id="next">
             <FontAwesomeIcon icon='fas fa-chevron-right' class='text-xl ml-0.5' fixed-width aria-hidden='true' />
             <div :style="[`background-color: ${dataBanner.navigation.colorNav}`]" class="-z-10 absolute opacity-30 inset-0"></div>
         </div>
