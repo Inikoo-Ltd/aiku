@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { usePage } from "@inertiajs/vue3"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import Dialog from "primevue/dialog"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -39,7 +39,7 @@ const isWaitingOnThem = (ulid: string) => {
     return !conversation.participants.some((participant: any) => participant.id !== myId.value && (Date.parse(participant.last_read_at ?? "") || 0) >= sentAt)
 }
 const isWaiting = computed(() => chats.value.some((chat) => isWaitingOnThem(chat.ulid)))
-const menu = ref<InstanceType<typeof Menu> | null>(null)
+const menu = ref<InstanceType<typeof FloatingMenu> | null>(null)
 const menuItems = computed(() => [
     ...chats.value.map((chat) => ({ label: ctrans(":who chat", { who: AUDIENCE_NAMES[chat.audience] ?? chat.audience }), icon: "fal fa-comments", command: () => open(chat.audience) })),
     ...props.context.audiences.filter((audience) => !chats.value.some((chat) => chat.audience === audience.key)).map((audience) => ({ label: audience.label, command: () => open(audience.key) })),
@@ -102,7 +102,7 @@ const open = async (audience: string, joinChecked = false) => {
             {{ ctrans('V·Ops') }}
         </button>
         </ChangeBubble>
-        <Menu ref="menu" :model="menuItems" popup />
+        <FloatingMenu ref="menu" :model="menuItems" />
     </div>
     <div v-else :class="full ? 'flex w-full flex-col gap-y-1' : 'flex items-center gap-x-2'">
         <Button

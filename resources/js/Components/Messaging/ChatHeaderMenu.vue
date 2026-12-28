@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCaretDown } from "@fas"
@@ -57,7 +57,7 @@ const model = computed(() => props.items.map((item) => ({
             <FontAwesomeIcon icon="fas fa-caret-down" class="text-[9px]" aria-hidden="true" />
             <span v-if="hasNew" class="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-[var(--app-accent)]" :aria-label="ctrans('New')" />
         </button>
-        <Menu ref="menu" :model="model" popup>
+        <FloatingMenu ref="menu" :model="model">
             <template #item="{ item, props: itemProps }">
                 <a v-bind="itemProps.action" class="flex items-center gap-x-2 text-sm">
                     <FontAwesomeIcon :icon="(item.icon as string)" class="text-gray-500" fixed-width aria-hidden="true" />
@@ -65,6 +65,6 @@ const model = computed(() => props.items.map((item) => ({
                     <span v-if="item.isNew" class="h-2 w-2 rounded-full bg-[var(--app-accent)]" aria-hidden="true" />
                 </a>
             </template>
-        </Menu>
+        </FloatingMenu>
     </span>
 </template>

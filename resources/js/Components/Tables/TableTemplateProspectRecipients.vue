@@ -28,7 +28,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faFilter, faTimes, faPlus } from "@fas"
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { InputNumber } from 'primevue'
-import Menu from 'primevue/menu'
+import FloatingMenu from '@/Components/Utils/FloatingMenu.vue'
 import Badge from 'primevue/badge'
 import Dropdown from 'primevue/dropdown'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
@@ -98,7 +98,7 @@ const availableFilters = computed(() => {
             if (!activeFilters.value[key]) {
                 list.push({
                     label: filter.label,
-                    icon: filter.icon ?? 'pi pi-filter',
+                    icon: filter.icon ?? faFilter,
                     command: () => addFilter(key, filter)
                 })
             }
@@ -153,8 +153,7 @@ watch(
         <div class="flex justify-between items-center mb-6">
             <!-- left side -->
             <div class="flex items-center gap-3">
-                <Menu :model="availableFilters" popup ref="filterMenu">
-                </Menu>
+                <FloatingMenu :model="availableFilters" ref="filterMenu" />
 
                 <Button @click="filterMenu.toggle($event)" class="h-10 px-4" :type="'secondary'">
                     <FontAwesomeIcon :icon="faPlus" fixed-width />

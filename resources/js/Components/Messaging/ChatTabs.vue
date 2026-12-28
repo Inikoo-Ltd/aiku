@@ -10,7 +10,7 @@ import { usePage } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCommentAlt, faComments, faLifeRing, faShoppingBasket, faShoppingCart, faTasks, faThumbtack, faTimes, faTruck, faPlusCircle, faChevronDoubleDown } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import ContextMenu from "primevue/contextmenu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { nameFor } from "@/Composables/useStaffNicknames"
 import { useStaffMessaging, type StaffConversation } from "@/Stores/staff-messaging"
@@ -137,7 +137,7 @@ const startDrag = (event: PointerEvent, { ulid, title, unread, isPinned }: { uli
     window.addEventListener("keydown", endDrag)
 }
 
-const menu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const menu = ref<InstanceType<typeof FloatingMenu> | null>(null)
 const menuTab = ref<{ ulid: string; unread: number; isPinned: boolean } | null>(null)
 const menuItems = computed(() => {
     const tab = menuTab.value
@@ -329,7 +329,7 @@ onBeforeUnmount(() => {
             <span class="whitespace-nowrap">{{ ctrans("New") }}</span>
         </button>
 
-        <ContextMenu ref="menu" :model="menuItems" />
+        <FloatingMenu ref="menu" :model="menuItems" atPointer />
 
         <Teleport to="body">
             <div

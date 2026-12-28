@@ -56,7 +56,7 @@ import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDesk
 import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackChannelStream.vue"
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
 import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, mentionsMe, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
-import TieredMenu from "primevue/tieredmenu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
 import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
 import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory, isChatStarred, moveChatCategory, moveChatToCategory, myChatCategories, renameChatCategory, startChatLists, toggleChatStar, type ChatCategory, type ChatCategorySection } from "@/Composables/useChatCategories"
@@ -1861,7 +1861,7 @@ onUnmounted(() => {
         <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" @conversation="openNewConversation" />
         <NewChatCategoryDialog v-model:visible="isNewCategoryOpen" :section-label="categorySectionLabel" :create="createCategory" />
         <LeaveChatDialog v-if="leavingConversation" v-model:visible="isLeaveOpen" :conversation="leavingConversation" :name="conversationTitle(leavingConversation)" @left="onLeft" />
-        <TieredMenu ref="rowMenu" :model="rowMenuModel" popup>
+        <FloatingMenu ref="rowMenu" :model="rowMenuModel" submenus>
             <template #item="{ item, props: itemProps, hasSubmenu }">
                 <a v-bind="itemProps.action" class="flex items-center gap-x-2 text-sm">
                     <FontAwesomeIcon v-if="item.icon" :icon="(item.icon as string)" class="text-gray-500" fixed-width aria-hidden="true" />
@@ -1870,7 +1870,7 @@ onUnmounted(() => {
                     <FontAwesomeIcon v-if="hasSubmenu" icon="fal fa-chevron-right" class="text-gray-400" fixed-width aria-hidden="true" />
                 </a>
             </template>
-        </TieredMenu>
+        </FloatingMenu>
         <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 

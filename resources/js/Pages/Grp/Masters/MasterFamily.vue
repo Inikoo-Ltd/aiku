@@ -48,7 +48,7 @@ import RelatedProductCategory from "@/Components/Master/RelatedProductCategory.v
 import MasterFamilyIndexOrdering from "@/Components/Master/MasterFamilyIndexOrdering.vue"
 import MasterFamilyWebpageLockButton from "@/Components/CMS/Webpage/MasterFamilyWebpageLockButton.vue"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 
 library.add(
     faMoneyBill,
@@ -145,7 +145,7 @@ const component = computed(() => {
 
 const showDialog = ref(false);
 
-const addMenu = ref<InstanceType<typeof Menu> | null>(null)
+const addMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
 
 type PageHeadAction = { key?: string, route: routeType } | false
 
@@ -191,14 +191,14 @@ const addMenuItems = computed(() => {
     <PageHeading :data="pageHeadWithMenus">
         <template #button-master-product>
             <Button type="primary" :label="ctrans('Add')" :icon="faPlus" :iconRight="faChevronDown" aria-haspopup="true" aria-controls="master-family-add-menu" @click="(event) => addMenu?.toggle(event)" />
-            <Menu id="master-family-add-menu" ref="addMenu" :model="addMenuItems" popup class="text-sm">
+            <FloatingMenu id="master-family-add-menu" ref="addMenu" :model="addMenuItems" class="text-sm">
                 <template #item="{ item, props: itemProps }">
                     <a v-bind="itemProps.action" v-tooltip="item.tooltip" class="flex items-center gap-2">
                         <FontAwesomeIcon :icon="item.faIcon" class="text-gray-500" fixed-width aria-hidden="true" />
                         <span>{{ item.label }}</span>
                     </a>
                 </template>
-            </Menu>
+            </FloatingMenu>
         </template>
 
         <template #afterTitle2>

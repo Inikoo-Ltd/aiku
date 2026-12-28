@@ -11,7 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCrown, faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faUsers, faCommentAlt, faSync, faThLarge, faUserCircle, faChevronLeft, faChevronRight, faUserPlus, faPhone } from "@fal"
 import Popover from "primevue/popover"
-import ContextMenu from "primevue/contextmenu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import StaffPeoplePicker, { type PickedPerson } from "@/Components/Messaging/Call/StaffPeoplePicker.vue"
 import Select from "primevue/select"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -156,7 +156,7 @@ const confirmingRemove = ref<{ key: string; name: string } | null>(null)
 const actAsHost = async (action: "mute" | "mute-all" | "remove" | "screen-share" | "host", body: Record<string, unknown>) => {
     hostError.value = await store.actAsHost(call.value, action, body)
 }
-const hostMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const hostMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
 const hostMenuItems = ref<{ label: string; command: () => void }[]>([])
 const openHostMenu = (event: MouseEvent, tile: { key: string; name: string; isLocal: boolean; isGuest: boolean; isSharing?: boolean; isHostMuted?: boolean }) => {
     if (!isHost.value || tile.isLocal) return
@@ -1377,7 +1377,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     </div>
                 </div>
             </aside>
-            <ContextMenu ref="hostMenu" :model="hostMenuItems" />
+            <FloatingMenu ref="hostMenu" :model="hostMenuItems" atPointer />
             <Popover ref="addPeoplePopover">
                 <div class="flex w-80 flex-col gap-3 text-sm">
                     <StaffPeoplePicker v-model="toInvite" :label="ctrans('People to ring')" :exclude-ids="call.present_user_ids" />

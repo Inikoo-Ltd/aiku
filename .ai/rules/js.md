@@ -74,3 +74,12 @@ INI-791, Dec 2026. The back office builds with `tailwind.grp.config.js`, which g
 
 ## Page labels are translated in PHP and sent as props
 Raul, 25 Dec 2026, for performance: when a page has its own action, its labels, tabs, dropdown options and table headers are translated there with `__()` and passed as props (example: `labels()` in ShowTicketsReports). Use `ctrans` only where no page action can send the text: shared components, and messages that arise in the browser. Never do both for one text: a label already translated in PHP is shown as it is.
+
+## Menus are our FloatingMenu, never primevue/menu, contextmenu or tieredmenu
+INI-774 (28 Dec 2026): `import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()` and `visible`. `model` is a list of `{ label, icon, disabled, separator, command, items }`, typed as `MenuItem` in `@/Composables/menuRows`; `icon` is a Font Awesome icon.
+- An item with `items` is a heading above them; with the `submenus` prop it opens them beside it, one level deep.
+- `atPointer` is the right-click menu: call `show(event)` from `@contextmenu`.
+- To draw items yourself use the `item` slot (`item`, `props`, `hasSubmenu`) with `v-bind="props.action"` on the one element in it.
+- A command runs after the menu closed and focus went back to the button.
+- Code that looks for an open menu uses `[data-overlay='menu']` or `[role='menu']`, never a class name.
+- Tests: `node --test tests/JavaScript/menu.test.ts`.

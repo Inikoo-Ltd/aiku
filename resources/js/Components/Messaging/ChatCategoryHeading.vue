@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import Dialog from "primevue/dialog"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -130,14 +130,14 @@ const onDrop = (event: DragEvent) => {
             @click="(event) => menu.toggle(event)">
             <FontAwesomeIcon icon="fal fa-ellipsis-h" class="text-xs" fixed-width aria-hidden="true" />
         </button>
-        <Menu ref="menu" :model="model" popup>
+        <FloatingMenu ref="menu" :model="model">
             <template #item="{ item, props: itemProps }">
                 <a v-bind="itemProps.action" class="flex items-center gap-x-2 text-sm" :class="item.key === 'delete' && 'text-red-600'">
                     <FontAwesomeIcon :icon="(item.icon as string)" :class="item.key === 'delete' ? 'text-red-500' : 'text-gray-500'" fixed-width aria-hidden="true" />
                     <span class="flex-1">{{ item.label }}</span>
                 </a>
             </template>
-        </Menu>
+        </FloatingMenu>
 
         <Dialog v-model:visible="isDeleteOpen" modal dismissable-mask :header="ctrans('Delete “:name”?', { name })" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }">
             <p class="text-sm text-gray-700">{{ ctrans("Its :count chats go back to their usual place. No chat or message is deleted.", { count: String(count) }) }}</p>

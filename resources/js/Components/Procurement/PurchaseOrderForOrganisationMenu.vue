@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import Menu from "primevue/menu"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPlus, faChevronDown, faBuilding } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -19,7 +19,7 @@ const props = defineProps<{
     }
 }>()
 
-const menu = ref<InstanceType<typeof Menu> | null>(null)
+const menu = ref<InstanceType<typeof FloatingMenu> | null>(null)
 const isCreating = ref(false)
 const menuId = computed(() => `purchase-order-for-organisation-${props.action.key}`)
 
@@ -41,12 +41,12 @@ const items = computed(() =>
 
 <template>
     <Button type="create" :label="ctrans('Purchase Order')" :icon="faPlus" :iconRight="faChevronDown" :loading="isCreating" aria-haspopup="true" :aria-controls="menuId" @click="(event) => menu?.toggle(event)" />
-    <Menu :id="menuId" ref="menu" :model="items" popup class="text-sm">
+    <FloatingMenu :id="menuId" ref="menu" :model="items" class="text-sm">
         <template #item="{ item, props: itemProps }">
             <a v-bind="itemProps.action" class="flex items-center gap-2 whitespace-nowrap">
                 <FontAwesomeIcon :icon="faBuilding" class="text-gray-500" fixed-width aria-hidden="true" />
                 <span>{{ item.label }}</span>
             </a>
         </template>
-    </Menu>
+    </FloatingMenu>
 </template>

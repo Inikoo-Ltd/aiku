@@ -9,8 +9,8 @@
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
-import Menu from "primevue/menu"
-import type { MenuItem } from "primevue/menuitem"
+import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
+import type { MenuItem } from "@/Composables/menuRows"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ProductImageViewerDialog from "@/Components/Product/ProductImageViewerDialog.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -70,7 +70,7 @@ const preferredBadgeClass = "mt-1 inline-flex items-center gap-1 rounded-full bg
 
 const archivedBadgeClass = "shrink-0 rounded-full bg-gray-100 px-1.5 py-px text-xxs font-medium text-gray-500"
 
-const preferredMenu = ref<InstanceType<typeof Menu> | null>(null)
+const preferredMenu = ref<InstanceType<typeof FloatingMenu> | null>(null)
 const preferredMenuItems = ref<MenuItem[]>([])
 const savingId = ref<number | null>(null)
 const result = ref<{ id: number; message: string; tone: "done" | "skipped" | "error" } | null>(null)
@@ -259,7 +259,7 @@ const gridClass = props.compact ? "grid gap-2" : "grid gap-2 sm:grid-cols-2 lg:g
             </div>
         </template>
 
-        <Menu id="provided-by-preferred-menu" ref="preferredMenu" :model="preferredMenuItems" popup class="text-sm" />
+        <FloatingMenu id="provided-by-preferred-menu" ref="preferredMenu" :model="preferredMenuItems" class="text-sm" />
         <ProductImageViewerDialog v-if="viewerImages.length" v-model:visible="isImageViewerVisible" :images="viewerImages" />
     </div>
 </template>
