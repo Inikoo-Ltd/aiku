@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, type Ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCopy, faPlug } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"

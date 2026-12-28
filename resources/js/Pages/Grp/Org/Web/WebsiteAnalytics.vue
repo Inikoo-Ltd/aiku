@@ -17,7 +17,7 @@ import {
 } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import { onMounted, Ref, ref, watch } from "vue"

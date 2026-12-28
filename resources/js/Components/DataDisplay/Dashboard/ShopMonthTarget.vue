@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/DashboardWidgetBox.vue"
 import { Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"

@@ -9,7 +9,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { Head, Link } from '@inertiajs/vue3'
 import PageHeading from '@/Components/Headings/PageHeading.vue'
 import MiniBar from '@/Components/DataDisplay/Dashboard/Widget/MiniBar.vue'
-import Chart from 'primevue/chart'
+import Chart from '@/Components/Utils/Chart.vue'
 import { computed } from 'vue'
 
 import { capitalize } from "@/Composables/capitalize"

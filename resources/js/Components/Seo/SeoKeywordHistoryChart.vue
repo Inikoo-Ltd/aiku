@@ -7,7 +7,7 @@
 import { computed, onMounted, ref } from "vue"
 import axios from "axios"
 import { route } from "ziggy-js"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"

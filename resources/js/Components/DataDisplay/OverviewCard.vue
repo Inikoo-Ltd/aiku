@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 
 const props = defineProps<{
 	label: string

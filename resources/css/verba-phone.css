@@ -184,11 +184,11 @@
         font-size: 13px;
     }
 
-    html.verba-phone div:has(> div > .p-chart) {
+    html.verba-phone div:has(> div > .aiku-chart) {
         min-width: 0;
     }
 
-    html.verba-phone .p-chart canvas {
+    html.verba-phone .aiku-chart canvas {
         max-width: 100%;
     }
 

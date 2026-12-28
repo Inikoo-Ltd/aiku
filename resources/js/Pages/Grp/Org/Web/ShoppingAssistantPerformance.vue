@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import { Head, Link, router, usePage } from "@inertiajs/vue3"
 import { useMediaQuery } from "@vueuse/core"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import Select from "primevue/select"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"

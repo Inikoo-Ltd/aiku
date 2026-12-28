@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import Dialog from "primevue/dialog"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import MultiSelect from "primevue/multiselect"

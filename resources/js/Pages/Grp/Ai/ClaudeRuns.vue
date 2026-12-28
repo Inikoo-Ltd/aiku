@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head } from "@inertiajs/vue3"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faList, faTachometerAltFast } from "@fal"
 import { faAnthropic } from "@/Components/Ai/anthropicIcon"

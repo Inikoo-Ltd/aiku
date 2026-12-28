@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { router } from "@inertiajs/vue3"
 import { debounce } from "lodash-es"

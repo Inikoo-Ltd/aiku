@@ -4,7 +4,7 @@ import { faCheck, faExclamation, faInfo, faPlay } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { computed, inject, ref } from "vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { Link } from "@inertiajs/vue3"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { useLocaleStore } from "@/Stores/locale"
@@ -258,7 +258,6 @@ const formattedVisual = computed(() => {
 				<div class="w-full h-full">
 					<Chart
 						:type="visual.type"
-						:labels="visual.label"
 						:data="formattedVisual"
 						:height="200"
 						:options="setChartOptions()" />

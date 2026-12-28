@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import RadioButton from "primevue/radiobutton"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCopy, faPlug, faCheck } from "@fal"

@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { useLocalStorage } from "@vueuse/core"
 import { ctrans } from "@/Composables/useTrans"
 import TicketsCreatedInterval from "@/Components/Tickets/TicketsCreatedInterval.vue"

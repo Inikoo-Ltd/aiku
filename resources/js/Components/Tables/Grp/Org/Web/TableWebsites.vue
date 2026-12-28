@@ -12,7 +12,7 @@ import Icon from "@/Components/Icon.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faSkull } from "@fal"
 import axios from "axios"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import { ref } from "vue"
 
 library.add(faSkull)

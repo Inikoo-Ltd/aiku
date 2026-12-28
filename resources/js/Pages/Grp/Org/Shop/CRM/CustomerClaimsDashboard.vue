@@ -2,7 +2,7 @@
 import { computed, ref } from "vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { Head, Link } from "@inertiajs/vue3"
-import Chart from "primevue/chart"
+import Chart from "@/Components/Utils/Chart.vue"
 import TicketsCreatedInterval from "@/Components/Tickets/TicketsCreatedInterval.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faBoxFragile, faTachometerAlt, faHourglassHalf, faArchive } from "@fal"
