@@ -40,13 +40,25 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
 
     @MainActor
     var shownStatus: String? {
+        guard let mark = statusMark else { return nil }
+        return [mark.emoji, mark.label].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    @MainActor
+    var statusMark: VerbaStatusMark? {
         if let leaveLabel {
-            return "🌴 " + leaveLabel
+            return VerbaStatusMark(emoji: "🌴", label: leaveLabel)
         }
         if let statusUntil, statusUntil <= .now { return nil }
         guard statusEmoji != nil || statusText != nil else { return nil }
         let label = [statusText, statusUntil.map { L10n.format("until %@", Self.timeLabel($0)) }].compactMap { $0 }.joined(separator: " · ")
-        return [statusEmoji ?? "💬", label].filter { !$0.isEmpty }.joined(separator: " ")
+        return VerbaStatusMark(emoji: statusEmoji ?? "💬", label: label)
+    }
+
+    @MainActor
+    var nameMarks: [VerbaStatusMark] {
+        let quiet = isQuiet && leaveEnd == nil ? VerbaStatusMark(emoji: "🧘", label: presenceLabel) : nil
+        return [quiet, statusMark].compactMap { $0 }
     }
 
     @MainActor
@@ -82,6 +94,11 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
         let parts = [statusEmoji, statusText].compactMap { $0 }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
+}
+
+struct VerbaStatusMark: Hashable, Sendable {
+    let emoji: String
+    let label: String
 }
 
 enum VerbaSection: String, CaseIterable, Hashable, Sendable {

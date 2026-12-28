@@ -401,7 +401,8 @@ struct VerbaCallPersonSheet: View {
                     } label: {
                         HStack(spacing: 12) {
                             VerbaAvatar(person, size: 28)
-                            Text(verbatim: person.name).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
+                            Text(verbatim: person.name).font(.system(size: 15)).foregroundStyle(VerbaColor.text).lineLimit(1)
+                            VerbaStatusEmoji(person: person)
                             Spacer()
                             Image(systemName: kind == .video ? "video" : "phone")
                                 .font(.system(size: 15))

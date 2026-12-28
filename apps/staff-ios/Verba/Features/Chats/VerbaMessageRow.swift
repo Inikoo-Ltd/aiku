@@ -150,6 +150,7 @@ struct VerbaMessageRow: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(VerbaColor.text)
             }
+            VerbaStatusEmoji(person: author)
             if author?.isApp == true, author?.id != VerbaStore.aikuID {
                 Text(verbatim: "APP")
                     .font(.system(size: 9, weight: .bold))
