@@ -28,6 +28,8 @@ use Throwable;
  * pages with the most Google clicks in the last 28 days, the way an SEO consultant would: what the
  * page is for, whether its title, description, headings and text serve the searches it gets, and
  * what to change first. Each review is kept on the audit's page row; paid from the SEO API budget.
+ * A page that reads the same as when it was last reviewed keeps that review, for up to
+ * `REVIEW_KEPT_DAYS` days, because the searches it gets change even when its text does not.
  */
 class ReviewSiteAuditPagesWithAi
 {
@@ -37,6 +39,8 @@ class ReviewSiteAuditPagesWithAi
     public const string MODEL = 'anthropic/claude-opus-5.5';
 
     public const int PAGES_REVIEWED = 20;
+
+    public const int REVIEW_KEPT_DAYS = 28;
 
     private const int TEXT_LENGTH = 8000;
 
@@ -58,8 +62,14 @@ class ReviewSiteAuditPagesWithAi
         $reviewed = 0;
 
         foreach ($this->pagesToReview($crawl) as $page) {
+            if ($lastReview = $this->lastReviewOfSameContent($crawl, $page)) {
+                $page->update(['ai_review' => $lastReview]);
+
+                continue;
+            }
+
             if (SeoApiBudget::isReached()) {
-                break;
+                continue;
             }
 
             $review = $this->review($crawl, $page);
@@ -71,6 +81,30 @@ class ReviewSiteAuditPagesWithAi
         }
 
         return $reviewed;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function lastReviewOfSameContent(Crawl $crawl, CrawlPage $page): ?array
+    {
+        if ($page->content_hash === null) {
+            return null;
+        }
+
+        $siteColumn = $crawl->website_id ? 'website_id' : 'seo_site_id';
+
+        return CrawlPage::whereIn('crawl_id', Crawl::where($siteColumn, $crawl->$siteColumn)->whereKeyNot($crawl->id)->select('id'))
+            ->where('url_hash', $page->url_hash)
+            ->where('content_hash', $page->content_hash)
+            ->where('title', $page->title)
+            ->where('meta_description', $page->meta_description)
+            ->where('h1', $page->h1)
+            ->where('ai_review->model', self::MODEL)
+            ->where('ai_review->reviewed_at', '>', now()->subDays(self::REVIEW_KEPT_DAYS)->toIso8601String())
+            ->latest('id')
+            ->first()
+            ?->ai_review;
     }
 
     /**

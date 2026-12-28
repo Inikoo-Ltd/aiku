@@ -792,6 +792,40 @@ test('the most visited pages of a completed site audit are reviewed by AI and sh
     $audit->delete();
 });
 
+test('a site audit keeps the last AI review of a page that reads the same, and pays again when it changed or the review is old', function () {
+    config(['services.openrouter.api_key' => 'test-key']);
+    DB::table('search_console_page_days')->where('website_id', $this->website->id)->delete();
+    Http::fake([
+        'https://ecom.test/' => Http::response(siteAuditHtml('Home')),
+        'openrouter.ai/*'    => Http::response(['choices' => [['message' => ['content' => json_encode(['score' => 70, 'summary' => 'New review.', 'findings' => []])]]], 'usage' => ['cost' => 0.05]]),
+    ]);
+    $auditedHome = function (array $attributes = []) {
+        $audit = AuditWebsite::startFor($this->website, CrawlTriggerEnum::USER);
+        $audit->update(['state' => CrawlStateEnum::FINISH, 'end_at' => now()]);
+
+        return CrawlPage::create(['crawl_id' => $audit->id, 'url' => 'https://ecom.test/', 'url_hash' => md5('https://ecom.test/'), 'status_code' => 200, 'is_indexable' => true, 'link_depth' => 0, 'title' => 'Home', 'content_hash' => md5('same text'), ...$attributes]);
+    };
+    $review   = fn (int $daysAgo) => ['score' => 40, 'summary' => 'Old review.', 'findings' => [], 'model' => ReviewSiteAuditPagesWithAi::MODEL, 'reviewed_at' => now()->subDays($daysAgo)->toIso8601String()];
+    $reviewed = $auditedHome(['ai_review' => $review(7)]);
+
+    $same = $auditedHome();
+    expect(ReviewSiteAuditPagesWithAi::run(Crawl::find($same->crawl_id)))->toBe(0)
+        ->and($same->refresh()->ai_review)->toEqual($reviewed->refresh()->ai_review);
+    Http::assertNothingSent();
+
+    foreach ([['content_hash' => md5('other text')], ['title' => 'New title'], ['meta_description' => 'New description'], ['h1' => 'New heading']] as $change) {
+        $changed = $auditedHome($change);
+        expect(ReviewSiteAuditPagesWithAi::run(Crawl::find($changed->crawl_id)))->toBe(1)
+            ->and($changed->refresh()->ai_review['summary'])->toBe('New review.');
+    }
+
+    $reviewed->update(['ai_review' => $review(29)]);
+    $same->update(['ai_review' => $review(29)]);
+    $stale = $auditedHome();
+    expect(ReviewSiteAuditPagesWithAi::run(Crawl::find($stale->crawl_id)))->toBe(1)
+        ->and($stale->refresh()->ai_review['summary'])->toBe('New review.');
+});
+
 test('a site audit AI review cut off at the token limit is logged as cut off, not as a bad answer', function () {
     config(['services.openrouter.api_key' => 'test-key']);
     $audit = AuditWebsite::startFor($this->website, CrawlTriggerEnum::USER);
