@@ -29,7 +29,10 @@ use App\Actions\Dropshipping\Tiktok\Product\CheckTiktokPortfolio;
 use App\Actions\CRM\WebUser\StoreWebUser;
 use App\Actions\Dropshipping\Tiktok\Product\CreateNewAllPortfoliosToTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\MatchPortfolioToCurrentTiktokProduct;
+use App\Actions\Dropshipping\Tiktok\Product\StoreNewProductToCurrentTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\StoreProductToTiktok;
+use App\Actions\Dropshipping\Tiktok\Product\UploadProductImageToTiktok;
+use App\Events\UploadProductToSalesChannelProgressEvent;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateInventoryTiktokProducts;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateTiktokInventory;
 use App\Actions\Dropshipping\Allegro\User\AuthenticateAllegroAccount;
@@ -68,6 +71,7 @@ use App\Models\Dropshipping\Portfolio;
 use App\Models\CRM\WebUser;
 use App\Models\Dropshipping\TiktokUser;
 use App\Models\Helpers\Address;
+use App\Models\Helpers\Media;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\Client\Request;
@@ -75,7 +79,9 @@ use Illuminate\Http\RedirectResponse;
 use App\Helpers\PlatformResponseFormatter;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -918,6 +924,141 @@ test('tiktok refusing the create for missing certifications shows the customer w
     expect($portfolio->platform_product_id)->toBeNull()
         ->and(PlatformResponseFormatter::make()->format(Arr::get($portfolio->errors_response, 'message'))['hint'])->toBe(StoreProductToTiktok::CERTIFICATIONS_REQUIRED_MESSAGE)
         ->and(tiktokLastLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+});
+
+test('a category that needs a manufacturer or a responsible person the shop has not registered is never sent to tiktok, and a lookup tiktok refuses is not read as none, INI-799', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'COMPLY-1', 'customer_price' => 5]);
+
+    $upload = function (array $manufacturers, array $responsiblePersons, array $create = []) use ($portfolio): Portfolio {
+        fakeTiktok([
+            '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+            '/rules' => tiktokOk(['product_certifications' => [], 'manufacturer' => ['is_required' => true], 'responsible_person' => ['is_required' => true]]),
+            '/attributes' => tiktokOk(['attributes' => []]),
+            '/compliance/manufacturers/search' => $manufacturers,
+            '/compliance/responsible_persons/search' => $responsiblePersons,
+            '/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0]),
+            ...$create,
+        ]);
+
+        return StoreProductToTiktok::run($portfolio);
+    };
+    $createWasSent = fn (Request $request) => $request->method() === 'POST' && str_ends_with(parse_url($request->url(), PHP_URL_PATH), '/product/202309/products');
+
+    $portfolio = $upload(tiktokOk(['manufacturers' => []]), tiktokOk(['responsible_persons' => [['id' => 'RP1']]]));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::MANUFACTURER_REQUIRED_MESSAGE)
+        ->and(tiktokLastLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+
+    $portfolio = $upload(tiktokOk(['manufacturers' => [['id' => 'MF1']]]), tiktokOk(['responsible_persons' => []]));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::RESPONSIBLE_PERSON_REQUIRED_MESSAGE)
+        ->and(tiktokLastLog($portfolio)->platform_errors)->toBeNull()
+        ->and(PlatformResponseFormatter::make()->format(StoreProductToTiktok::MANUFACTURER_REQUIRED_MESSAGE)['hint'])->toContain('requires a manufacturer')
+        ->and(PlatformResponseFormatter::make()->format(StoreProductToTiktok::RESPONSIBLE_PERSON_REQUIRED_MESSAGE)['hint'])->toContain('requires a responsible person')
+        ->and(PlatformResponseFormatter::make()->format('Precondition Required. This operation requires category qualification for this restricted category. Apply through the Qualification Center in Seller Center and retry.')['hint'])->toContain('Qualification Center of TikTok Shop Seller Center')
+        ->and(PlatformResponseFormatter::make()->format('Value Out Of Range. The parameter `product_image_dimensions for image 3` must be within the allowed range (at least 300 x 300 pixels). Please adjust and retry.')['hint'])->toContain('too small for TikTok');
+
+    $portfolio = $upload(tiktokError(36009003, 'Internal error. Retry later.'), tiktokOk(['responsible_persons' => [['id' => 'RP1']]]));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe('Internal error. Retry later.')
+        ->and(tiktokLastLog($portfolio)->response)->toBe('Internal error. Retry later.')
+        ->and(Arr::get(tiktokLastLog($portfolio)->platform_errors, 'code'))->toBe(36009003);
+
+    $portfolio = $upload(tiktokOk(['manufacturers' => [['id' => 'MF1']]]), tiktokError(36009003, ''));
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe(StoreProductToTiktok::NO_ANSWER_MESSAGE);
+
+    Http::assertNotSent($createWasSent);
+
+    $portfolio = $upload(
+        tiktokOk(['manufacturers' => [['id' => 'MF1']]]),
+        tiktokOk(['responsible_persons' => [['id' => 'RP1']]]),
+        ['/product/202309/products' => tiktokError(12052901, 'invalid params')]
+    );
+    expect(Arr::get($portfolio->errors_response, 'message'))->toBe('invalid params')
+        ->and(tiktokLastLog($portfolio)->platform_errors)->toHaveKeys(['code', 'request_id'])
+        ->and(Arr::get(tiktokLastLog($portfolio)->platform_errors, 'code'))->toBe(12052901);
+
+    Http::assertSent(fn (Request $request) => $createWasSent($request)
+        && $request->data()['manufacturer_ids'] === ['MF1']
+        && $request->data()['responsible_person_ids'] === ['RP1']);
+});
+
+test('a bulk upload stops sending once tiktok says the shop is at its probation listing limit, in the words tiktok uses now, INI-799', function () {
+    Event::fake([UploadProductToSalesChannelProgressEvent::class]);
+    $tiktokUser = tiktokChannel($this->customer);
+    cache()->forget("tiktok_safe_category_v2_$tiktokUser->id");
+
+    fakeTiktok(['/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0])]);
+    $portfolio = StorePortfolio::make()->action($tiktokUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'PROBATION-1', 'customer_price' => 5]);
+
+    $refusal = 'Product(s) cannot be published. Reason: You are currently in a Shop probation period. Based on your probation tier, you are currently limited to 100 total product listings.';
+
+    fakeTiktok([
+        '/categories/recommend' => tiktokOk(['leaf_category_id' => '600009', 'categories' => [['id' => '600009', 'is_leaf' => true, 'permission_statuses' => ['AVAILABLE']]]]),
+        '/rules' => tiktokOk(['product_certifications' => []]),
+        '/attributes' => tiktokOk(['attributes' => []]),
+        '/product/202309/products/search' => tiktokOk(['products' => [], 'total_count' => 0]),
+        '/product/202309/products' => tiktokError(12052024, $refusal),
+    ]);
+
+    $bulkProgress = ['cache_key' => 'upload_progress_test_'.Str::random(8), 'total' => 2];
+    Cache::put($bulkProgress['cache_key'].'_success', 0);
+    Cache::put($bulkProgress['cache_key'].'_fail', 0);
+
+    StoreNewProductToCurrentTiktok::make()->asJob($portfolio, $bulkProgress);
+    $callsOfTheRefusedUpload = Http::recorded()->count();
+
+    expect(Arr::get($portfolio->fresh()->errors_response, 'message'))->toBe($refusal)
+        ->and($callsOfTheRefusedUpload)->toBeGreaterThan(0);
+
+    $portfolio->update(['errors_response' => null]);
+    StoreNewProductToCurrentTiktok::make()->asJob($portfolio, $bulkProgress);
+
+    expect(Http::recorded()->count())->toBe($callsOfTheRefusedUpload)
+        ->and(Arr::get($portfolio->fresh()->errors_response, 'message'))->toBe($refusal)
+        ->and((int) Cache::get($bulkProgress['cache_key'].'_fail'))->toBe(2);
+});
+
+test('an image under 300 pixels is enlarged and an animated one goes to tiktok as a still, the rest as before, INI-799', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    config(['img-proxy.base_url' => 'http://imgproxy.test', 'img-proxy.key' => str_repeat('ab', 16), 'img-proxy.salt' => str_repeat('cd', 16)]);
+
+    fakeTiktok([
+        'imgproxy.test' => ['image' => 'bytes'],
+        '/images/upload' => tiktokOk(['uri' => 'tos-image']),
+    ]);
+
+    $imageUrlFor = function (int $side, bool $isAnimated, string $extension) use ($tiktokUser): string {
+        $media = Media::create([
+            'group_id'              => $this->group->id,
+            'ulid'                  => (string) Str::ulid(),
+            'uuid'                  => (string) Str::uuid(),
+            'name'                  => 'picture',
+            'file_name'             => 'picture.'.$extension,
+            'mime_type'             => 'image/'.$extension,
+            'disk'                  => 'local',
+            'collection_name'       => 'image',
+            'size'                  => 4,
+            'width'                 => $side,
+            'height'                => $side,
+            'is_animated'           => $isAnimated,
+            'manipulations'         => [],
+            'custom_properties'     => [],
+            'generated_conversions' => [],
+            'responsive_images'     => [],
+        ]);
+
+        expect(Arr::get(UploadProductImageToTiktok::run($tiktokUser, $media), 'data.uri'))->toBe('tos-image');
+
+        return Http::recorded(fn (Request $request) => str_contains($request->url(), 'imgproxy.test'))->last()[0]->url();
+    };
+
+    expect($imageUrlFor(2000, false, 'jpeg'))->toContain('/rs::480:480::/')->not->toEndWith('.jpg')
+        ->and($imageUrlFor(270, false, 'jpeg'))->toContain('/rs::480:480:1:/')->not->toEndWith('.jpg')
+        ->and($imageUrlFor(450, true, 'gif'))->toContain('/rs::480:480::/')->toEndWith('.jpg');
 });
 
 test('a portfolio without a listing is matched by seller sku in the shape the retina table expects and can be adopted', function () {

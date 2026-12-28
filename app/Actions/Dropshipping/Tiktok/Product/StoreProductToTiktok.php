@@ -54,6 +54,14 @@ class StoreProductToTiktok extends RetinaAction
     /** @var array<string, array> */
     private array $attributesByCategory = [];
     private const array HAZARD_PICTOGRAMS = ['pictogram_toxic', 'pictogram_corrosive', 'pictogram_explosive', 'pictogram_flammable', 'pictogram_gas', 'pictogram_environment', 'pictogram_health', 'pictogram_oxidising', 'pictogram_danger'];
+    /**
+     * TikTok's own words for these two refusals, so the customer gets the same translated hint as when TikTok says it.
+     */
+    public const string MANUFACTURER_REQUIRED_MESSAGE = 'Product manufacturer is required';
+    public const string RESPONSIBLE_PERSON_REQUIRED_MESSAGE = 'Product Responsible Person is required';
+    public const string NO_ANSWER_MESSAGE = 'TikTok did not give a usable answer. Nothing is wrong with your product, try again in a few minutes.';
+    /** @var array{code: mixed, request_id: mixed}|null */
+    private ?array $refusalReference = null;
     public const string CERTIFICATIONS_REQUIRED_MESSAGE = 'TikTok needs certification documents for this type of product, and we cannot send them from here. Create the product in TikTok Seller Center with its documents, then match it in My Products.';
 
     /**
@@ -72,6 +80,8 @@ class StoreProductToTiktok extends RetinaAction
             'type' => PlatformPortfolioLogsTypeEnum::UPLOAD
         ]);
 
+        $this->refusalReference = null;
+
         try {
             /** @var Product $product */
             $product = $portfolio->item;
@@ -87,7 +97,7 @@ class StoreProductToTiktok extends RetinaAction
 
             foreach ([$categoryRules, $this->categoryAttributes($tiktokUser, $leafCategoryId)] as $categoryResponse) {
                 if (Arr::get($categoryResponse, 'error')) {
-                    throw new \Exception(Arr::get($categoryResponse, 'data'));
+                    throw $this->refusal($categoryResponse);
                 }
             }
 
@@ -97,42 +107,25 @@ class StoreProductToTiktok extends RetinaAction
                 throw new \Exception(self::CERTIFICATIONS_REQUIRED_MESSAGE);
             }
 
+            $requiredPersonResponsible = Arr::get($categoryRules, 'data.responsible_person.is_required')
+                ? ['responsible_person_ids' => [$this->firstRegisteredId($tiktokUser->getPersonResponsible(), 'responsible_persons', self::RESPONSIBLE_PERSON_REQUIRED_MESSAGE)]]
+                : [];
+
+            $requiredManufacturer = Arr::get($categoryRules, 'data.manufacturer.is_required')
+                ? ['manufacturer_ids' => [$this->firstRegisteredId($tiktokUser->getManufacturers(), 'manufacturers', self::MANUFACTURER_REQUIRED_MESSAGE)]]
+                : [];
+
             $productImages = [];
             foreach ($product->orderedImages() as $image) {
                 $productImage = UploadProductImageToTiktok::run($tiktokUser, $image);
 
                 if (Arr::get($productImage, 'error')) {
-                    throw new \Exception(Arr::get($productImage, 'data'));
+                    throw $this->refusal($productImage);
                 }
 
                 $productImages[] = [
                     'uri' => Arr::get($productImage, 'data.uri')
                 ];
-            }
-
-            $requiredPersonResponsible = [];
-
-            if (Arr::get($categoryRules, 'data.responsible_person.is_required')) {
-                $personResponsible = $tiktokUser->getPersonResponsible();
-                /** @var array $personId */
-                $personId = collect(Arr::get($personResponsible, 'data.responsible_persons', []))->first();
-                $requiredPersonResponsible = [
-                    'responsible_person_ids' => [Arr::get($personId, 'id')]
-                ];
-            }
-
-            $requiredManufacturer = [];
-
-            if (Arr::get($categoryRules, 'data.manufacturer.is_required')) {
-                $manufacturers = $tiktokUser->getManufacturers();
-                /** @var array $manufacturer */
-                $manufacturer = collect(Arr::get($manufacturers, 'data.manufacturers', []))->first();
-
-                if (Arr::get($manufacturer, 'id')) {
-                    $requiredManufacturer = [
-                        'manufacturer_ids' => [Arr::get($manufacturer, 'id')]
-                    ];
-                }
             }
 
             $identifierCode = blank($product->barcode) ? [] : [
@@ -212,7 +205,8 @@ class StoreProductToTiktok extends RetinaAction
 
                 UpdatePlatformPortfolioLog::run($logs, [
                     'status' => PlatformPortfolioLogsStatusEnum::FAIL,
-                    'response' => Arr::get($tiktokProduct, 'data')
+                    'response' => Arr::get($tiktokProduct, 'data'),
+                    'platform_errors' => self::tiktokReference($tiktokProduct)
                 ]);
             }
 
@@ -225,7 +219,8 @@ class StoreProductToTiktok extends RetinaAction
             if ($logs) {
                 UpdatePlatformPortfolioLog::run($logs, [
                     'status'   => PlatformPortfolioLogsStatusEnum::FAIL,
-                    'response' => $e->getMessage()
+                    'response' => $e->getMessage(),
+                    'platform_errors' => $this->refusalReference
                 ]);
             }
 
@@ -238,6 +233,48 @@ class StoreProductToTiktok extends RetinaAction
         $this->initialisation($request);
 
         $this->handle($portfolio);
+    }
+
+    /**
+     * The seller registers these in Seller Center, so a shop with none is told before anything is sent:
+     * the create could only be refused. A lookup TikTok did not answer is never read as "none registered".
+     *
+     * @throws \Exception
+     */
+    private function firstRegisteredId(array $lookup, string $listKey, string $noneRegisteredMessage): string
+    {
+        if (Arr::get($lookup, 'error')) {
+            throw $this->refusal($lookup);
+        }
+
+        $id = Arr::get(collect(Arr::get($lookup, "data.$listKey", []))->first(), 'id');
+
+        if (blank($id)) {
+            throw new \Exception($noneRegisteredMessage);
+        }
+
+        return (string) $id;
+    }
+
+    /**
+     * TikTok's code and request id are kept on the upload log where only staff read them:
+     * "invalid params" alone says nothing about which call or why.
+     */
+    private function refusal(array $response): \Exception
+    {
+        $this->refusalReference = self::tiktokReference($response);
+
+        return new \Exception((string) Arr::get($response, 'data') ?: self::NO_ANSWER_MESSAGE);
+    }
+
+    /**
+     * @return array{code: mixed, request_id: mixed}|null
+     */
+    private static function tiktokReference(array $response): ?array
+    {
+        return Arr::get($response, 'error') && Arr::get($response, 'code')
+            ? Arr::only($response, ['code', 'request_id'])
+            : null;
     }
 
     /**
