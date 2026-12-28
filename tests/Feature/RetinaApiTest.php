@@ -1471,3 +1471,18 @@ test('every tab of the dropshipping order review page brings its own page headin
     $this->get($reviewUrl('product_reviews'))
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('product_reviews.pageHead.title', 'Products review'));
 });
+
+test('a retina order of a platform the customer has no channel for is submitted', function () {
+    $platform = Platform::where('type', PlatformTypeEnum::SHOPIFY)->firstOrFail();
+    $customer = createOwnCustomer($this->dropshippingShop, 'retina-order-without-channel');
+    $order    = StoreOrder::make()->action($customer, ['reference' => 'order-without-channel']);
+    StoreTransaction::make()->action($order, $this->product->currentHistoricProduct, ['quantity_ordered' => 1]);
+    $order->updateQuietly(['platform_id' => $platform->id]);
+
+    expect($customer->customerSalesChannels()->where('platform_id', $platform->id)->exists())->toBeFalse();
+
+    $submitted = \App\Actions\Retina\Dropshipping\Orders\SubmitRetinaOrder::make()->handle($order->fresh());
+
+    expect($submitted->refresh()->state)->not->toBe(OrderStateEnum::CREATING)
+        ->and($submitted->submitted_at)->not->toBeNull();
+});

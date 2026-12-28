@@ -2320,3 +2320,32 @@ test('brands, trade unit families and trade unit translations are changed with g
         actingAsUserWithRoles($user, $originalRoles);
     }
 });
+
+test('previous and next of a SKO opened inside its family stay in that family', function (string $page) {
+    $this->withoutExceptionHandling();
+
+    $suffix      = strtoupper(Str::random(6));
+    $stockFamily = StoreStockFamily::make()->action($this->group, array_merge(StockFamily::factory()->definition(), ['code' => 'FAMNAV'.$suffix]));
+    $makeStock   = fn (StockFamily|\App\Models\SysAdmin\Group $parent, string $code) => StoreStock::make()->action($parent, array_merge(Stock::factory()->definition(), ['code' => $code.$suffix]))->refresh();
+
+    $first = $makeStock($stockFamily, 'FAMSKOA');
+    $makeStock($this->group, 'FAMSKOB');
+    $last = $makeStock($stockFamily, 'FAMSKOC');
+
+    $routeName = 'grp.goods.stock-families.show.stocks.'.$page;
+    $linkTo    = fn (Stock $stock) => ['name' => $routeName, 'parameters' => ['stockFamily' => $stockFamily->slug, 'stock' => $stock->slug]];
+
+    get(route($routeName, [$stockFamily->slug, $first->slug]))->assertOk()->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->where('navigation.previous', null)
+            ->where('navigation.next.route', $linkTo($last))
+            ->etc()
+    );
+
+    get(route($routeName, [$stockFamily->slug, $last->slug]))->assertOk()->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->where('navigation.previous.route', $linkTo($first))
+            ->where('navigation.next', null)
+            ->etc()
+    );
+})->with(['show', 'edit']);

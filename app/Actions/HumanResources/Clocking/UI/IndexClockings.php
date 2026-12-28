@@ -127,7 +127,7 @@ class IndexClockings extends OrgAction
                 ->column(key: 'clocking_machine_name', label: __('Machine'), canBeHidden: false)
                 ->column(key: 'clocking_machine_qr_code', label: __('QR Code'), canBeHidden: false)
                 ->column(key: 'notes', label: __('Notes'), canBeHidden: false, sortable: false, searchable: true)
-                ->defaultSort('clocked_at', 'desc');
+                ->defaultSort('-clocked_at');
 
             if ($showActions && class_basename($parent) == 'Timesheet') {
                 $table->column(key: 'actions', label: __('Actions'));

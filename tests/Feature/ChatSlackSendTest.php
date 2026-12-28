@@ -2255,3 +2255,17 @@ test('a Slack DM or group DM header lists the aiku people in it other than the r
     actingAs($this->writer)->get(route('grp.chat.staff.direct.slack.show', $group))->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('slack_channel.member_user_ids', collect([$this->reader->id, $this->bob->id])->sort()->values()->all()));
 });
+
+test('a member who can read but not write a private Slack channel opens it, with none of the options', function () {
+    $private = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GRO{$this->s}", 'name' => "read-only-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_archived' => true]);
+    $private->members()->create(['slack_user_id' => "UREAD{$this->s}"]);
+
+    expect(ShowStaffSlackChannels::make()->privateWriteState($this->reader, $private))->toBeNull()
+        ->and(ShowStaffSlackChannels::deskOptions($private, $this->reader, null, null))->toHaveCount(7)->each->toBeFalse();
+
+    actingAs($this->reader)->get(route('grp.chat.staff.groups.slack.show', $private))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('slack_channel.id', $private->id)
+            ->where('slack_channel.write', null)
+            ->where('slack_channel.options.can_join', false));
+});

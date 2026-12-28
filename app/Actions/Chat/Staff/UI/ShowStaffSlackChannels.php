@@ -682,7 +682,7 @@ class ShowStaffSlackChannels extends OrgAction
      * @param  array<string, mixed>  $write
      * @return array{can_add_people: bool, can_change_topic: bool, can_rename: bool, can_leave: bool, can_archive: bool, can_join: bool, can_move_to_verba: bool}
      */
-    public static function deskOptions(SlackChannel $slackChannel, User $viewer, array $write, ?bool $isMine): array
+    public static function deskOptions(SlackChannel $slackChannel, User $viewer, ?array $write, ?bool $isMine): array
     {
         $isOpenDesk = $slackChannel->is_public && !$slackChannel->is_private && !$slackChannel->direct_type && !$slackChannel->is_archived && !$slackChannel->detached_at;
         $writesOwn  = $isOpenDesk && ($write['allowed'] ?? false) && !($write['reason'] ?? null);

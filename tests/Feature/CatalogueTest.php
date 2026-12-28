@@ -3296,3 +3296,37 @@ test('a closed product page goes to its family only while the family has somethi
 
     expect($resolve()?->id)->toBe($familyPage->id);
 });
+
+test('a product can lose its family and move to another one', function () {
+    $shop             = createShop()[2];
+    $product          = createProduct($shop)[1]->refresh();
+    $originalFamilyId = $product->family_id;
+    $department       = $shop->productCategories()->where('type', ProductCategoryTypeEnum::DEPARTMENT)->firstOrFail();
+
+    $createFamily = fn (string $code) => StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), [
+        'type' => ProductCategoryTypeEnum::FAMILY->value,
+        'code' => $code,
+    ]));
+    $firstFamily  = $createFamily('LOSEFAM1');
+    $secondFamily = $createFamily('LOSEFAM2');
+
+    \Illuminate\Support\Facades\Queue::fake();
+
+    $setFamily = fn (array $modelData) => \App\Actions\Catalogue\Product\UpdateProductFamily::run($product->refresh(), $modelData)->refresh();
+
+    foreach ([['family_id' => null], []] as $withoutFamily) {
+        expect($setFamily(['family_id' => $firstFamily->id])->family_id)->toBe($firstFamily->id);
+
+        $withNoFamily = $setFamily($withoutFamily);
+        expect($withNoFamily->family_id)->toBeNull()
+            ->and($withNoFamily->department_id)->toBeNull()
+            ->and($withNoFamily->sub_department_id)->toBeNull();
+    }
+
+    $setFamily(['family_id' => $firstFamily->id]);
+    $moved = $setFamily(['family_id' => $secondFamily->id]);
+    expect($moved->family_id)->toBe($secondFamily->id)
+        ->and($moved->department_id)->toBe($department->id);
+
+    $setFamily(['family_id' => $originalFamilyId]);
+});

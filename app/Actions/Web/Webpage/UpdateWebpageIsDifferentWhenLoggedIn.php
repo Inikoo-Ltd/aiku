@@ -49,7 +49,7 @@ class UpdateWebpageIsDifferentWhenLoggedIn
         if ($command->argument('webpage')) {
             $webpage = Webpage::where('slug', $command->argument('webpage'))->firstOrFail();
             $this->handle($webpage);
-            $command->info("Updated webpage is_different_when_logged_in: $webpage->slug ".$webpage->is_different_when_logged_in ? 'Yes' : 'No');
+            $command->info("Updated webpage is_different_when_logged_in: $webpage->slug ".($webpage->is_different_when_logged_in ? 'Yes' : 'No'));
 
             return;
         }

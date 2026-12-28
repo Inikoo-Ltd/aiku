@@ -49,7 +49,7 @@ class ChargeHydrateStats implements ShouldBeUnique
         $bar = $command->getOutput()->createProgressBar(Charge::count());
         $bar->start();
 
-        Charge::chunk(50, function ($charges) use (&$total, &$errors, $bar) {
+        Charge::chunk(50, function ($charges) use (&$total, &$errors, $bar, $command) {
             foreach ($charges as $charge) {
                 try {
                     static::dispatch($charge->id);

@@ -17,7 +17,6 @@
 
 const KNOWN_UNRESOLVED = [
     'App\Actions\Billables\Service\UI\ServicestateEnum',
-    'App\Actions\Billables\ShippingZone\Hydrators\ShippingZone',
     'App\Actions\CRM\WebUser\WebUserFailedLogIn',
     'App\Actions\Catalogue\Product\WebPageStateEnum',
     'App\Actions\Fulfilment\PalletDelivery\UI\ServicestateEnum',

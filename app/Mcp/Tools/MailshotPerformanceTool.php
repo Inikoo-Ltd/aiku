@@ -43,11 +43,11 @@ class MailshotPerformanceTool extends AikuTool
             ->with('stats')
             ->latest('sent_at');
 
-        if ($request->has('from') && $request->string('from')) {
+        if ($request->filled('from')) {
             $query->where('sent_at', '>=', $request->date('from'));
         }
 
-        if ($request->has('to') && $request->string('to')) {
+        if ($request->filled('to')) {
             $query->where('sent_at', '<=', $request->date('to')->endOfDay());
         }
 
