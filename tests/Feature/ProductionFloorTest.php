@@ -574,8 +574,8 @@ test('making more than the job asked for needs a manager badge or pin and grows 
 
     $employeeWithPin = function (string $positionCode, string $pin) {
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(10000, 99999);
-        $modelData['alias']           = 'Alias '.rand(10000, 99999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -634,8 +634,8 @@ test('closing a step at ten times its target rate needs a manager badge or pin',
     \Illuminate\Support\Facades\RateLimiter::clear('overproduction-manager-code:'.$user->id);
 
     $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(10000, 99999);
-    $modelData['alias']           = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -682,8 +682,8 @@ test('closing a step at ten times its target rate needs a manager badge or pin',
     expect($item->refresh()->quantity)->toBe(10)
         ->and($jobOrder->refresh()->data['overproductions'] ?? [])->toBe([]);
 
-    $modelData['worker_number'] = 'W'.rand(10000, 99999);
-    $modelData['alias']         = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number'] = 'W'.uniqid();
+    $modelData['alias']         = 'Alias '.uniqid();
     $modelData['username']      = 'hourly'.rand(10000, 99999);
     $hourly                     = StoreEmployee::make()->action($this->organisation, $modelData);
     $hourly->update(['artisan_pay_type' => \App\Enums\Production\Artisan\ArtisanPayTypeEnum::HOURLY]);
@@ -757,8 +757,8 @@ test('a quantity only step records who made it and when with no hours and no rat
     $user = $this->guest->getUser();
 
     $modelData                  = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number'] = 'W'.rand(10000, 99999);
-    $modelData['alias']         = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number'] = 'W'.uniqid();
+    $modelData['alias']         = 'Alias '.uniqid();
     $hourly                     = StoreEmployee::make()->action($this->organisation, $modelData);
     $hourly->update(['artisan_pay_type' => \App\Enums\Production\Artisan\ArtisanPayTypeEnum::HOURLY]);
 
@@ -1406,8 +1406,8 @@ test('closing with nothing made keeps the job when continued later and refuses t
 test('floor shows job orders addressed to the worker first and the dashboard lists artisans with nothing queued', function () {
     $employees = collect(range(1, 2))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1465,8 +1465,8 @@ test('floor shows job orders addressed to the worker first and the dashboard lis
 test('a job order line is split between artisans who each work, and are paid for, their own part', function () {
     [$artisanA, $artisanB, $artisanC] = collect(range(1, 3))->map(function () {
         $modelData = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(1000, 9999);
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1689,8 +1689,8 @@ test('a step of a carried job cannot go past what the step before it made there,
     \Illuminate\Support\Facades\RateLimiter::clear('overproduction-manager-code:'.$user->id);
 
     $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-    $modelData['worker_number']   = 'W'.rand(10000, 99999);
-    $modelData['alias']           = 'Alias '.rand(10000, 99999);
+    $modelData['worker_number']   = 'W'.uniqid();
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -1769,8 +1769,8 @@ test('a carried job takes the mix its order already made, and extra made on one 
 
     $employee = function (string $positionCode) {
         $modelData                    = Employee::factory()->make(['organisation_id' => $this->organisation->id])->toArray();
-        $modelData['worker_number']   = 'W'.rand(10000, 99999);
-        $modelData['alias']           = 'Alias '.rand(10000, 99999);
+        $modelData['worker_number']   = 'W'.uniqid();
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;

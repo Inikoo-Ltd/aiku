@@ -74,7 +74,7 @@ function dayPlanOperator(\App\Models\SysAdmin\Organisation $organisation): Emplo
 {
     $modelData = Employee::factory()->make(['organisation_id' => $organisation->id])->toArray();
     $modelData['worker_number']   = 'W'.uniqid();
-    $modelData['alias']           = 'Alias '.rand(10000, 99999);
+    $modelData['alias']           = 'Alias '.uniqid();
     $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
     $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
     $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;
@@ -87,7 +87,7 @@ function stepOwnerFixture(object $test): array
     [$artisanA, $artisanB] = collect(range(1, 2))->map(function () use ($test) {
         $modelData = Employee::factory()->make(['organisation_id' => $test->organisation->id])->toArray();
         $modelData['worker_number']   = 'W'.uniqid();
-        $modelData['alias']           = 'Alias '.rand(1000, 9999);
+        $modelData['alias']           = 'Alias '.uniqid();
         $modelData['type']            = \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE;
         $modelData['employment_type'] = \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME;
         $modelData['state']           = \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING;

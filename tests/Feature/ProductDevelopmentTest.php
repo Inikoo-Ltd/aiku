@@ -2263,8 +2263,8 @@ test('an in-house SKU is formulated in named stages, each with its own trial run
     $organisation = $production->organisation;
     $artisan      = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $organisation->id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -3784,8 +3784,8 @@ test('the To produce board lists the trial runs a development asks for, counts t
     [$first, $second]                  = $productDevelopment->items()->orderBy('position')->get()->all();
     $artisan                           = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -4073,8 +4073,8 @@ test('an artisan finds the trial runs they finished in Trial runs: pink and open
     $item                              = $productDevelopment->items()->firstOrFail();
     $artisan                           = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
@@ -4091,8 +4091,8 @@ test('an artisan finds the trial runs they finished in Trial runs: pink and open
 
     $picker  = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($production->organisation, [
         ...\App\Models\HumanResources\Employee::factory()->make(['organisation_id' => $production->organisation_id])->toArray(),
-        'worker_number'   => 'W'.rand(1000, 9999),
-        'alias'           => 'Alias '.rand(1000, 9999),
+        'worker_number'   => 'W'.uniqid(),
+        'alias'           => 'Alias '.uniqid(),
         'type'            => \App\Enums\HumanResources\Employee\EmployeeTypeEnum::EMPLOYEE,
         'employment_type' => \App\Enums\HumanResources\Employee\EmploymentTypeEnum::FULL_TIME,
         'state'           => \App\Enums\HumanResources\Employee\EmployeeStateEnum::WORKING,
