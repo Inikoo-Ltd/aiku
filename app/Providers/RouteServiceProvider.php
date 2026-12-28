@@ -34,8 +34,12 @@ class RouteServiceProvider extends ServiceProvider
 
         $this->configureRateLimiting();
 
-        /* The tests register the routes once per process and reuse them (WithCachedRoutes). */
-        if ($this->app->environment('testing') && $this->app->routesAreCached()) {
+        /*
+         * With a route cache the framework loads the routes from it, so registering them here first is work thrown
+         * away. That is a deployed server (route:cache), and the tests, which register the routes once per process and
+         * reuse them (WithCachedRoutes). route:cache itself starts a fresh application without the cache.
+         */
+        if ($this->app->routesAreCached()) {
             return;
         }
 

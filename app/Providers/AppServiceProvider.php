@@ -34,12 +34,14 @@ use Lorisleiva\Actions\Concerns\AsCommand;
 use Lorisleiva\Actions\DesignPatterns\CommandDesignPattern;
 use Lorisleiva\Actions\DesignPatterns\ControllerDesignPattern;
 use Lorisleiva\Actions\Facades\Actions;
+use Lorisleiva\Lody\ClassnameLazyCollection;
 use Lorisleiva\Lody\Lody;
 use Illuminate\Support\Facades\Event;
 use App\Events\BroadcastPurchaseOrderLastEdited;
 use OwenIt\Auditing\Events\Audited;
 use PhpOffice\PhpSpreadsheet\Cell\Cell;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use Throwable;
 use Laravel\Nightwatch\Records\OutgoingRequest;
 
 /**
@@ -123,21 +125,67 @@ class AppServiceProvider extends ServiceProvider
 
 
     /**
-     * Same as Actions::registerCommands(), but app/Actions (over 9,000 files) is scanned once per process instead of on
-     * every boot: the tests boot the application again for each test.
+     * Same as Actions::registerCommands(), but without loading app/Actions (over 9,000 files) on every start. A deploy
+     * writes the list of command actions once (action-commands:cache) and it is read from there. Without that list, as on
+     * a dev machine and in the tests, app/Actions is scanned once per process: the tests boot the application again for
+     * each test.
      */
     private function registerActionCommands(): void
     {
-        self::$actionCommands ??= Lody::classes('app/Actions')
+        self::$actionCommands ??= self::cachedActionCommands() ?? self::scanActionCommands();
+
+        foreach (self::$actionCommands as $action) {
+            Actions::registerCommandsForAction($action);
+        }
+    }
+
+    public static function actionCommandsCachePath(): string
+    {
+        return getenv('APP_ACTION_COMMANDS_CACHE') ?: app()->bootstrapPath('cache/action-commands.php');
+    }
+
+    /**
+     * @return array<int, class-string>
+     */
+    public static function scanActionCommands(): array
+    {
+        return self::commandActionsIn(Lody::classes('app/Actions'));
+    }
+
+    /**
+     * Null without a list, when the file cannot be read as one, and when it names a class that is not a command action
+     * (deleted or changed since the list was written): the caller then scans app/Actions, as it did before the list
+     * existed.
+     *
+     * @return array<int, class-string>|null
+     */
+    public static function cachedActionCommands(): ?array
+    {
+        $path = self::actionCommandsCachePath();
+        if (!is_file($path)) {
+            return null;
+        }
+
+        try {
+            $listed = require $path;
+
+            return is_array($listed) && $listed && self::commandActionsIn(ClassnameLazyCollection::make($listed)->classExists()) === $listed ? $listed : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * @return array<int, class-string>
+     */
+    private static function commandActionsIn(ClassnameLazyCollection $classes): array
+    {
+        return $classes
             ->isNotAbstract()
             ->hasTrait(AsCommand::class)
             ->filter(fn (string $action): bool => property_exists($action, 'commandSignature') || method_exists($action, 'getCommandSignature'))
             ->values()
             ->all();
-
-        foreach (self::$actionCommands as $action) {
-            Actions::registerCommandsForAction($action);
-        }
     }
 
     public function boot(): void
@@ -218,6 +266,7 @@ class AppServiceProvider extends ServiceProvider
 
         if ($this->app->runningInConsole()) {
             $this->registerActionCommands();
+            $this->optimizes(clear: 'action-commands:clear');
         }
 
         Vite::macro('flushPreloadedAssets', function () {

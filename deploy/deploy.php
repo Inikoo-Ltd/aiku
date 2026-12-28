@@ -603,6 +603,9 @@ set('writable_dirs', function () use ($defaultWritableDirs) {
     return $defaultWritableDirs;
 });
 
+desc('List the command actions of this release, so a starting artisan does not load every file in app/Actions to find them');
+task('artisan:action-commands:cache', artisan('action-commands:cache', ['showOutput']));
+
 desc('👩🏼‍💻 One server only view cache ');
 task('deploy:view-cache', function () {
     if (currentHost()->get('environment') === 'production' && currentHost()->getAlias() !== 'aiku') {
@@ -695,6 +698,7 @@ $deploySteps = [
     'deploy:set-release',
     'artisan:storage:link',
     'artisan:config:cache',
+    'artisan:action-commands:cache',
     'artisan:route:cache',
     'deploy:view-cache',
     'artisan:event:cache',
