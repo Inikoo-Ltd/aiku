@@ -49,9 +49,14 @@ class FindSpecificShopifyProductVariant
                     price
                     updatedAt
                     inventoryQuantity
+                    selectedOptions {
+                      name
+                      value
+                    }
                     product {
                       id
                       title
+                      hasOnlyDefaultVariant
                     }
                   }
                 }
@@ -79,13 +84,17 @@ class FindSpecificShopifyProductVariant
                 return null;
             }
 
-            $variant = Arr::get($body['data']['productVariants'], 'edges.0.node');
+            $variants = Arr::get($body['data']['productVariants'], 'edges', []);
+            $variant  = Arr::get($variants, '0.node');
+
+            $isOnlyVariantWithOptions = count($variants) === 1 && Arr::get($variant, 'product.hasOnlyDefaultVariant') === false;
 
             // Return variant data as object
             return [
                 'id' => $variant['id'],
                 'title' => $variant['title'],
-                'price' => $variant['price']
+                'price' => $variant['price'],
+                'options_to_keep' => $isOnlyVariantWithOptions ? Arr::get($variant, 'selectedOptions', []) : []
             ];
         } catch (\Exception $e) {
             Log::error("Exception in variant search: ".$e->getMessage());

@@ -63,6 +63,7 @@ Návody na poslanie: <b>managing-products-on-shopify</b>, <b>connecting-shopify<
 - <b>"Throttled"</b>, <b>HTTP 502 alebo 504</b>: Shopify bol vyťažený. Skúsia to znova neskôr.
 - <b>Produkty sa v Shopify zobrazujú ako vypredané</b>: lokalita <b>aiku-</b> chýba v ich shippingovom profile.
 - <b>"None of the variants of this Shopify product has the SKU ..."</b> (pred 28. okt. 2026 <b>"You need to add option values"</b> od Shopify): napojili produkt s možnosťami a žiadna z jeho variantov nemá naše SKU. Dajú variante naše SKU a napoja znova. Napojenie na existujúce varianty nepotrebuje nič zapínať, takže žiadny ticket.
+- <b>"Shopify did not accept our variant because this product has options ..."</b>: jediný variant produktu nahrádzame a jeho možnosti zachováme, ale Shopify to odmietol. Odstránia možnosti produktu v Shopify, alebo dajú naše SKU správnemu variantu, ak ich je viac, a napoja znova. Žiadny ticket.
 
 ## WooCommerce
 
