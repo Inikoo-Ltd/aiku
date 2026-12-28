@@ -7,6 +7,7 @@ import { get } from 'lodash-es'
 import { retinaLayoutStructure } from '@/Composables/useRetinaLayoutStructure'
 import { useLocaleStore } from '@/Stores/locale'
 import { ctrans } from '@/Composables/useTrans'
+import { searchTooLong } from '@/Iris/Composables/useSearchRoute'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { getStyles } from '@/Composables/styles'
 import Image from '@common/Components/Image.vue'
@@ -668,9 +669,9 @@ const isMobileFilterOpen = ref(false)
                             </div>
                         </div>
 
-                        <div v-else class="flex h-40 items-center justify-center text-[#767676] bg-[#ececec] rounded-sm p-2.5 md:p-5 transition-opacity"
+                        <div v-else class="flex h-40 items-center justify-center text-center text-[#767676] bg-[#ececec] rounded-sm p-2.5 md:p-5 transition-opacity"
                             :class="isResultsRefreshing ? 'opacity-60' : ''">
-                            {{ ctrans("We couldn't find any suitable results") }}
+                            {{ searchTooLong(searchQuery) || ctrans("We couldn't find any suitable results") }}
                         </div>
 
                         <!-- Pagination: load more + info -->

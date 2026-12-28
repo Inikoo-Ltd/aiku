@@ -11,7 +11,7 @@ import { faTimes } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { Image as ImgTS } from '@/types/Image'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import { searchRoute } from '@/Iris/Composables/useSearchRoute'
+import { searchRoute, searchTooLong } from '@/Iris/Composables/useSearchRoute'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import GoldenProductBadge from '@/Components/CMS/Webpage/Products/GoldenProductBadge.vue'
 
@@ -321,7 +321,7 @@ const getProductPrice = (product: { price?: number | string | null; unit?: strin
             <div v-else-if="props.results?.products?.length" class="flex flex-1 items-center justify-center text-center text-gray-400 text-sm">
                 {{ ctrans('No product name contains all your search words') }}
             </div>
-            <div v-else class="flex flex-1 items-center justify-center text-gray-400 text-sm">
+            <div v-else-if="!searchTooLong(query)" class="flex flex-1 items-center justify-center text-gray-400 text-sm">
                 {{ ctrans('No products found') }}
             </div>
         </div>
@@ -386,7 +386,7 @@ const getProductPrice = (product: { price?: number | string | null; unit?: strin
                     </LinkIris>
                 </div>
                 <div v-else class="flex h-32 items-center justify-center text-gray-400 text-sm">
-                    {{ ctrans('No products found') }}
+                    {{ searchTooLong(query) || ctrans('No products found') }}
                 </div>
             </div>
         </div>
