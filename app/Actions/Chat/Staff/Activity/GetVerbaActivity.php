@@ -203,6 +203,7 @@ class GetVerbaActivity
         }
 
         return $this->between($this->slackMessagesOfOthers($user, $channels), 'sent_at', $from, $before, $strict)
+            ->whereRaw("text like '%<@%'")
             ->where('text', '~', $mention)
             ->latest('sent_at')->limit($limit)->get(['id', 'sent_at'])
             ->map(fn (SlackMessage $message) => ['kind' => 'mention', 'source' => 'slack', 'id' => $message->id, 'replies' => 0, 'at' => $message->sent_at]);
@@ -212,17 +213,18 @@ class GetVerbaActivity
     {
         $mention = $this->mentionPattern($user);
         $ids     = SlackChannel::linkedSlackIds($user);
+        $mine    = fn (string $column) => fn ($mine) => $mine->from('slack_messages as mine')
+            ->whereColumn('mine.slack_channel_id', 'slack_messages.slack_channel_id')
+            ->whereColumn($column, 'slack_messages.thread_ts')
+            ->whereNull('mine.deleted_at')
+            ->where(fn ($who) => $who->where('mine.user_id', $user->id)
+                ->when($ids, fn ($query) => $query->orWhereIn('mine.slack_user_id', $ids))
+                ->when($mention, fn ($query) => $query->orWhere('mine.text', '~', $mention)));
 
         $answers = $this->between($this->slackMessagesOfOthers($user), 'sent_at', $from, null, $strict)
             ->whereNotNull('thread_ts')->whereColumn('thread_ts', '<>', 'ts')
             ->when($mention, fn (Builder $query) => $query->whereRaw("coalesce(text, '') !~ ?", [$mention]))
-            ->whereExists(fn ($mine) => $mine->from('slack_messages as mine')
-                ->whereColumn('mine.slack_channel_id', 'slack_messages.slack_channel_id')
-                ->where(fn ($thread) => $thread->whereColumn('mine.thread_ts', 'slack_messages.thread_ts')->orWhereColumn('mine.ts', 'slack_messages.thread_ts'))
-                ->whereNull('mine.deleted_at')
-                ->where(fn ($who) => $who->where('mine.user_id', $user->id)
-                    ->when($ids, fn ($query) => $query->orWhereIn('mine.slack_user_id', $ids))
-                    ->when($mention, fn ($query) => $query->orWhere('mine.text', '~', $mention))))
+            ->where(fn (Builder $query) => $query->whereExists($mine('mine.thread_ts'))->orWhereExists($mine('mine.ts')))
             ->toBase()
             ->selectRaw('id, sent_at, row_number() over (partition by slack_channel_id, thread_ts order by ts desc) as position, count(*) over (partition by slack_channel_id, thread_ts) as replies');
 
