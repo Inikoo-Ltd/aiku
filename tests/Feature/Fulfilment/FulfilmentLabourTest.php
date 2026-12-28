@@ -336,6 +336,7 @@ test('a job left running ends at the clock-out, or is flagged when there is no c
 
 test('UI labour page shows the dashboard and the work recorded, and only supervisors record', function () {
     Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    Carbon::setTestNow(now()->startOfSecond());
     $worker = ($this->newWorker)();
     StoreFulfilmentWorkSessions::make()->action($this->fulfilment, ['employee_ids' => [$worker->id], 'activity' => 'goods_in']);
 
@@ -382,6 +383,7 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     actingAs($warehouseSupervisor->refresh());
 
     get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', true)->where('can_charge', false)->where('services', []));
+    Carbon::setTestNow(now()->addMinute());
     post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertSessionHasNoErrors();
     expect(FulfilmentWorkSession::where('employee_id', $worker->id)->running()->value('activity')->value)->toBe('other');
 
