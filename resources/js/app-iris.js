@@ -143,7 +143,6 @@ createInertiaApp(
       }
 
       app.use(plugin);
-      app.provide("largeDialogHeader", true);
       app.config.globalProperties.ctrans = ctrans;  // global function for
                                                     // <template> -- Custom
                                                     // translation

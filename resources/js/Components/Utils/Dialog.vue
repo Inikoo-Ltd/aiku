@@ -6,7 +6,7 @@
 -->
 
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from "vue"
 import { FocusTrap } from "@headlessui/vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCompress, faExpand, faTimes } from "@fal"
@@ -61,7 +61,6 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
-const hasLargeHeader = inject("largeDialogHeader", false)
 const dialogId = useId()
 const titleId = `${dialogId}-title`
 
@@ -297,7 +296,7 @@ onBeforeUnmount(() => {
             <Transition name="aiku-dialog" appear @enter="onEnter" @after-enter="onAfterEnter" @leave="onLeave" @after-leave="onAfterLeave">
                 <div v-if="visible" ref="panel" role="dialog" data-overlay="dialog" tabindex="-1" :aria-modal="modal"
                     v-bind="{ ...labelAttributes, ...$attrs }"
-                    :class="['aiku-dialog', sectionAttributes(pt?.root).class, { 'aiku-dialog-maximized': isMaximized, 'aiku-dialog-large': hasLargeHeader }]"
+                    :class="['aiku-dialog', sectionAttributes(pt?.root).class, { 'aiku-dialog-maximized': isMaximized }]"
                     :style="[sectionAttributes(pt?.root).style as any, panelStyle]">
                     <FocusTrap as="div" style="display: contents" :features="focusTrapFeatures" :initial-focus="(initialFocus as any)" :containers="focusMayGoAnywhereByClick">
                         <slot v-if="$slots.container" name="container" :closeCallback="close" />
@@ -444,19 +443,6 @@ onBeforeUnmount(() => {
 .aiku-dialog-action:focus-visible {
     background: var(--tone-fill, #f3f4f6);
     color: var(--tone-ink-body, #374151);
-}
-
-.aiku-dialog-large .aiku-dialog-header {
-    padding: 1.25rem;
-}
-
-.aiku-dialog-large .aiku-dialog-title {
-    font-size: 1.25rem;
-}
-
-.aiku-dialog-large .aiku-dialog-action {
-    width: 2.5rem;
-    height: 2.5rem;
 }
 
 .aiku-dialog-content {
