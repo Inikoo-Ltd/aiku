@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

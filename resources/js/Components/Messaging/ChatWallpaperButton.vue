@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPalette, faUndo } from "@fal"

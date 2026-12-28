@@ -74,3 +74,10 @@ INI-791, Dec 2026. The back office builds with `tailwind.grp.config.js`, which g
 
 ## Page labels are translated in PHP and sent as props
 Raul, 25 Dec 2026, for performance: when a page has its own action, its labels, tabs, dropdown options and table headers are translated there with `__()` and passed as props (example: `labels()` in ShowTicketsReports). Use `ctrans` only where no page action can send the text: shared components, and messages that arise in the browser. Never do both for one text: a label already translated in PHP is shown as it is.
+
+## Popovers are our AnchoredPopover, never primevue/popover
+INI-774 (28 Dec 2026): `import Popover from "@/Components/Utils/AnchoredPopover.vue"`. A ref on it has `toggle(event, target?)`, `show(event, target?)`, `hide()`, `visible` and `container`; it emits show and hide. Props: dismissable, closeOnEscape, placement (default bottom-start), boundary (a selector around the target the box stays inside, `[data-chat-drop]` in the chat) and pt (root, content).
+- It follows its target on scroll, resize and when its content grows, stays inside the window, and closes when the target scrolls out of view: never move it by hand after `show`.
+- Code that looks for an open popover uses `[data-overlay='popover']`, never a class name. A new kind of dropdown that can open inside a popover is added to `DROPDOWN_LAYERS` in `@/Composables/popoverLayers`, else a press in it closes the popover.
+- `@/Components/Utils/Popover.vue` and `@/Components/Popover.vue` are older Headless UI ones that sit inside the page.
+- Tests: `node --test tests/JavaScript/popover.test.ts`.

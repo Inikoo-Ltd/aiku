@@ -9,7 +9,7 @@ import { Link, router } from '@inertiajs/vue3'
 import Table from '@/Components/Table/Table.vue'
 import Icon from "@/Components/Icon.vue"
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import Popover from 'primevue/popover';
+import Popover from "@/Components/Utils/AnchoredPopover.vue";
 import { ref, inject } from 'vue'
 import { ctrans } from "@/Composables/useTrans"
 import PureTextarea from '@/Components/Pure/PureTextarea.vue';

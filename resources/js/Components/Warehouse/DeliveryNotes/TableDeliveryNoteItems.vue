@@ -26,7 +26,7 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure";
 import Modal from "@/Components/Utils/Modal.vue"
 import { RadioButton, Dialog, InputNumber } from "primevue"
 import type { InputNumberInputEvent } from "primevue/inputnumber"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
 import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue"
 import FractionDisplayFE from "@/Components/DataDisplay/FractionDisplayFE.vue"

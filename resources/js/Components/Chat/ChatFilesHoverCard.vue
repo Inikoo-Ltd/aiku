@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from "vue"
 import axios from "axios"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFile } from "@fal"
 import { ctrans } from "@/Composables/useTrans"

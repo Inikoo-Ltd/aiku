@@ -1,0 +1,89 @@
+/*
+    * Author: Vika Aqordi
+    * Created on: 2026-12-28 20:00
+    * Github: https://github.com/aqordeon
+    * Copyright: 2026
+*/
+
+import assert from "node:assert/strict"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
+import test, { beforeEach } from "node:test"
+import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex } from "../../resources/js/Composables/popoverLayers.ts"
+
+class FakeElement {
+	zIndex = "auto"
+	isShown = true
+	isClosing = false
+	parentElement: FakeElement | null = null
+	children: FakeElement[] = []
+	dropdown: FakeElement | null = null
+	inlineDropdown: FakeElement | null = null
+
+	constructor(options: Partial<FakeElement> = {}) {
+		Object.assign(this, options)
+	}
+
+	getClientRects() { return this.isShown ? [{}] : [] }
+	matches() { return this.isClosing }
+	contains(element: FakeElement): boolean { return element === this || this.children.some((child) => child.contains(element)) }
+	closest() { return this.dropdown }
+	querySelector() { return this.inlineDropdown }
+}
+
+const fake = (options: Partial<FakeElement> = {}) => new FakeElement(options) as any
+let layers: any[] = []
+
+Object.assign(globalThis, {
+	document: { querySelectorAll: () => layers },
+	getComputedStyle: (element: FakeElement) => ({ zIndex: element.zIndex }),
+})
+
+beforeEach(() => {
+	layers = []
+})
+
+test("a popover goes over the dialog, drawer or modal its button is in", () => {
+	assert.equal(popoverZIndex(null), 1000)
+	const dialog = fake({ zIndex: "1101" })
+	assert.equal(popoverZIndex(fake({ parentElement: fake({ zIndex: "5", parentElement: dialog }) })), 1101)
+	assert.equal(popoverZIndex(fake({ zIndex: "22" })), 1000)
+})
+
+test("a layer that is hidden or closing is not open", () => {
+	const open = fake()
+	layers = [open, fake({ isShown: false }), fake({ isClosing: true })]
+	assert.deepEqual(openLayers(), [open])
+})
+
+test("Escape belongs to a dropdown opened from the popover, not to what was open before it", () => {
+	const panel = fake()
+	const dialogBelow = fake()
+	layers = [panel, dialogBelow]
+	assert.equal(isLayerOpenedFrom(panel, [dialogBelow]), false)
+	layers = [panel, dialogBelow, fake()]
+	assert.equal(isLayerOpenedFrom(panel, [dialogBelow]), true)
+	layers = [panel]
+	assert.equal(isLayerOpenedFrom(fake({ inlineDropdown: fake() }), []), true)
+})
+
+test("a press in the popover or in a dropdown opened from it is not outside", () => {
+	const button = fake()
+	const panel = fake({ children: [button] })
+	const dropdown = fake()
+	assert.equal(isPressOutside(panel, button, []), false)
+	assert.equal(isPressOutside(panel, fake({ dropdown }), []), false)
+	assert.equal(isPressOutside(panel, fake({ dropdown }), [dropdown]), true)
+	assert.equal(isPressOutside(panel, fake(), []), true)
+})
+
+test("nothing takes Popover from PrimeVue", () => {
+	const root = join(import.meta.dirname, "../../resources/js")
+	const offenders = readdirSync(root, { recursive: true, encoding: "utf8" })
+		.filter((file) => /\.(vue|ts|js)$/.test(file))
+		.filter((file) => {
+			const source = readFileSync(join(root, file), "utf8")
+			return /["']primevue\/popover["']/.test(source) || /import\s*\{[^}]*\bPopover\b[^}]*\}\s*from\s*["']primevue["']/.test(source)
+		})
+	assert.deepEqual(offenders, [])
+})

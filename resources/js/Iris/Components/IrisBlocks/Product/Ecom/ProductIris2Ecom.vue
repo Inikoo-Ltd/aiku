@@ -59,7 +59,7 @@ import ProfitCalculationList from "@/Components/Utils/Iris/ProfitCalculationList
 import StepDiscountOffer from "@/Components/CMS/Webpage/Product1/StepDiscountOffer.vue"
 import { getBestOffer } from "@/Composables/useOffers"
 import { activeSpecialOfferPercentageOff } from "@/Composables/stepDiscountAgainstOffer"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 library.add(
     faCube,

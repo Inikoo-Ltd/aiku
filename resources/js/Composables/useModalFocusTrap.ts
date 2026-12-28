@@ -11,7 +11,7 @@ const openTraps: HTMLElement[] = []
 let scrollLockCount = 0
 let previousBodyOverflow = ""
 
-const floatingLayerSelector = ".p-popover, .p-dialog, .p-overlay-mask, .p-connected-overlay, [role='dialog'], [role='listbox'], [role='menu']"
+const floatingLayerSelector = "[data-overlay], .p-dialog, .p-overlay-mask, .p-connected-overlay, [role='dialog'], [role='listbox'], [role='menu']"
 const focusableSelector = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, video[controls], [tabindex]:not([tabindex='-1'])"
 
 const lockPageScroll = () => {

@@ -12,7 +12,8 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faWhatsapp } from "@fortawesome/free-brands-svg-icons"
 import { faUsers } from "@fortawesome/free-solid-svg-icons"
 import { faPauseCircle, faPlayCircle } from "@fal"
-import { Message, Popover } from "primevue"
+import { Message } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { VueDatePicker } from "@vuepic/vue-datepicker"
 import { toZonedTime, formatInTimeZone } from "date-fns-tz"
 import { Pie } from "vue-chartjs"
@@ -614,7 +615,7 @@ const handleCancelSchedule = async () => {
             </div>
         </div>
 
-        <Popover ref="schedulePicker" :visible="showSchedulePicker" @hide="closeSchedulePicker" appendTo="body">
+        <Popover ref="schedulePicker" @hide="closeSchedulePicker">
             <div class="p-2 min-w-80 bg-white flex flex-col items-center">
                 <h3 class="text-lg font-semibold mb-4 text-gray-900">
                     {{ ctrans("Timezone") }}: <span class="text-red-600">{{ selectedTimezone }}</span>

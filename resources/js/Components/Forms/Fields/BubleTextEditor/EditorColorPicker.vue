@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import ColorPickerPanel from '@/Components/Utils/ColorPickerPanel.vue'
 import type { ColorValue } from '@/Components/Utils/colorValue'
 
@@ -18,8 +18,6 @@ const emits = defineEmits<{
     (e: 'close'): void
 }>()
 
-const MIN_SPACE_ABOVE_BUBBLE = 12
-
 const root = ref<HTMLElement | null>(null)
 const overlayPanel = ref<InstanceType<typeof Popover> | null>(null)
 const isOpen = ref(false)
@@ -29,7 +27,7 @@ const closePicker = (): void => overlayPanel.value?.hide()
 const bubbleElement = (): HTMLElement | null =>
     (root.value?.closest('[data-bubble-menu]') as HTMLElement | null) ?? root.value
 
-const panelElement = (): Element | null => (overlayPanel.value as unknown as { container?: Element })?.container ?? null
+const panelElement = (): HTMLElement | null => overlayPanel.value?.container ?? null
 
 const isInsidePicker = (target: Node): boolean => {
     if (root.value?.contains(target)) {
@@ -38,7 +36,7 @@ const isInsidePicker = (target: Node): boolean => {
 
     const panel = panelElement()
 
-    return panel ? panel.contains(target) : Boolean((target as Element).closest?.('.p-popover'))
+    return panel ? panel.contains(target) : Boolean((target as Element).closest?.('[data-overlay="popover"]'))
 }
 
 const onDocumentPointerDown = (event: PointerEvent): void => {
@@ -75,25 +73,6 @@ const unbindDismissListeners = (): void => {
     document.removeEventListener('keydown', onDocumentKeyDown, true)
 }
 
-const placeAboveBubble = (): void => {
-    const panel = panelElement() as HTMLElement | null
-    const bubble = bubbleElement()
-
-    if (!panel || !bubble) {
-        return
-    }
-
-    const bubbleTop = bubble.getBoundingClientRect().top
-
-    if (bubbleTop - panel.offsetHeight < MIN_SPACE_ABOVE_BUBBLE) {
-        return
-    }
-
-    panel.style.top = `${bubbleTop + window.scrollY - panel.offsetHeight}px`
-    panel.setAttribute('data-p-popover-flipped', 'true')
-    panel.classList.add('p-popover-flipped')
-}
-
 const pickColor = (value: ColorValue): void => emits('changeColor', value.hex)
 
 const startPicking = (event: MouseEvent): void => {
@@ -106,11 +85,20 @@ const startPicking = (event: MouseEvent): void => {
     emits('open')
 }
 
-const togglePicker = (event: MouseEvent): void => overlayPanel.value?.toggle(event)
+const aroundBubble = (button: HTMLElement) => ({
+    contextElement: button,
+    getBoundingClientRect: (): DOMRect => {
+        const buttonBox = button.getBoundingClientRect()
+        const bubbleBox = bubbleElement()?.getBoundingClientRect() ?? buttonBox
+
+        return new DOMRect(buttonBox.left, bubbleBox.top, buttonBox.width, bubbleBox.height)
+    }
+})
+
+const togglePicker = (event: MouseEvent): void => overlayPanel.value?.toggle(event, aroundBubble(event.currentTarget as HTMLElement))
 
 const onPickerShown = (): void => {
     isOpen.value = true
-    placeAboveBubble()
     bindDismissListeners()
 }
 
@@ -133,7 +121,7 @@ onBeforeUnmount(() => {
             <slot name="button" />
         </div>
 
-        <Popover ref="overlayPanel" :dismissable="false" :pt="{ content: { style: 'padding: 0' } }" @show="onPickerShown"
+        <Popover ref="overlayPanel" placement="top-start" :dismissable="false" :pt="{ content: { style: 'padding: 0' } }" @show="onPickerShown"
             @hide="onPickerHidden">
             <ColorPickerPanel class="p-3" :color="color" :label="label" closable
                 @changeColor="pickColor" @close="closePicker" />

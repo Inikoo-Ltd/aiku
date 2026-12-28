@@ -21,7 +21,7 @@ interface DeskShortcutHandlers {
 const OVERLAYS = [
     ".p-dialog-mask",
     ".p-dialog",
-    ".p-popover",
+    "[data-overlay]",
     ".p-overlay-mask",
     ".p-menu-overlay",
     ".p-tieredmenu-overlay",

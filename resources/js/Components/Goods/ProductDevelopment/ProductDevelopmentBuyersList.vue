@@ -9,7 +9,7 @@
 import { nextTick, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ProductDevelopmentRemoteSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRemoteSelect.vue"

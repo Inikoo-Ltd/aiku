@@ -9,7 +9,7 @@
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import InputText from "primevue/inputtext"
 import Checkbox from "primevue/checkbox"
 import Textarea from "primevue/textarea"
