@@ -14,12 +14,13 @@ const props = defineProps <{
     pageHead: object
     title: string
     data:object
+    noVisitorsLabel: string
 }>()
 </script>
 
 <template>
     <Head :title="capitalize(title)"/>
     <PageHeading :data="pageHead"></PageHeading>
-    <TableWebsites :data="data" />
+    <TableWebsites :data="data" :noVisitorsLabel="noVisitorsLabel" />
 </template>
 
