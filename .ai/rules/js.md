@@ -84,6 +84,6 @@ INI-774 (28 Dec 2026): dialogs are `@/Components/Utils/Dialog.vue` (Headless UI'
 ## Confirmations are our ConfirmDialog and ConfirmPopup, never primevue/useconfirm
 INI-774 (28 Dec 2026): `useConfirm` from `@/Composables/useConfirm`, `@/Components/Utils/ConfirmDialog.vue` and `@/Components/Utils/ConfirmPopup.vue`. `confirm.require()` takes what it took: group, target, header, message, icon, acceptLabel, rejectLabel, acceptProps, rejectProps, accept, reject, onHide, and any extra field a `#container` or `#message` slot reads.
 - One request is answered by one box: of the boxes with the same `group`, the popup when there is a `target`, else the dialog, and of those the one mounted last. PrimeVue opened all of them.
-- The buttons are ours: `acceptProps: { severity: 'danger' }` gives the amber warning icon, anything else the green check. `icon` is a FontAwesome icon, never `pi pi-*`.
+- The buttons are ours: `acceptProps: { severity: 'danger' }` gives the amber warning icon and, on the default buttons, starts the focus on No; anything else gets the green check and focus on Yes. `icon` is a FontAwesome icon, never `pi pi-*`.
 - `onHide` runs when the question is closed without an answer (Escape, the x, a click outside a popup).
 - Tests: `node --test tests/JavaScript/confirm.test.ts`.

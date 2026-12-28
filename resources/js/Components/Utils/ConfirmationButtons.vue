@@ -29,13 +29,13 @@ const focusClass = "focus-visible:ring-2 focus-visible:ring-offset-1 focus-visib
 
 <template>
     <div class="flex w-full justify-end gap-2">
-        <Button type="tertiary" :size="size" :class="focusClass"
+        <Button type="tertiary" :size="size" :autofocus="isDestructive || undefined" :class="focusClass"
             :label="options.rejectLabel || options.rejectProps?.label || ctrans('No')" @click="emit('reject')">
             <template #icon>
                 <FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
             </template>
         </Button>
-        <Button type="tertiary" :size="size" autofocus :class="focusClass"
+        <Button type="tertiary" :size="size" :autofocus="!isDestructive || undefined" :class="focusClass"
             :label="options.acceptLabel || options.acceptProps?.label || ctrans('Yes')" @click="emit('accept')">
             <template #icon>
                 <FontAwesomeIcon :icon="isDestructive ? faExclamationTriangle : faCheck" :class="isDestructive ? 'text-amber-500' : 'text-green-600'"

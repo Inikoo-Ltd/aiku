@@ -59,7 +59,7 @@ const place = async () => {
     if (!panel.value || !arrowElement.value) {
         return
     }
-    Object.assign(panel.value.style, { left: `${x}px`, top: `${y}px` })
+    Object.assign(panel.value.style, { left: `${x}px`, top: `${y}px`, right: "auto" })
     arrowElement.value.style.left = `${middlewareData.arrow?.x ?? 20}px`
     panel.value.dataset.side = placement.startsWith("top") ? "top" : "bottom"
 }
