@@ -8,6 +8,7 @@
 
 namespace App\Actions\GoodsIn\StockDelivery\Hydrators;
 
+use App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemDiscrepancyEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -74,6 +75,8 @@ class StockDeliveriesHydrateItems implements ShouldBeUnique
         }
 
         $stockDelivery->update($stats);
+
+        ProcessIntrastatImportTimeSeriesRecords::dispatchForStockDelivery($stockDelivery);
     }
 
     private function getDeliveryDiscrepancy(StockDelivery $stockDelivery): array
