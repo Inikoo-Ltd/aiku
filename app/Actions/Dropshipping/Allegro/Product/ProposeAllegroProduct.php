@@ -30,7 +30,11 @@ class ProposeAllegroProduct
         'width'  => 'm',
         'height' => 'm',
         'depth'  => 'm',
+        'length_or_height' => 'm',
+        'volume' => 'ml',
     ];
+
+    private const int MAX_IMAGES = 16;
 
     private const string UNKNOWN_CUSTOM_VALUE = 'Not specified';
 
@@ -47,7 +51,7 @@ class ProposeAllegroProduct
         $product = $portfolio->item;
 
         $productImages = [];
-        foreach ($product->orderedImages() as $image) {
+        foreach ($product->orderedImages()->take(self::MAX_IMAGES) as $image) {
             $image = UploadProductImageToAllegro::run($allegroUser, $image);
             $productImages[] = [
                 'url' => Arr::get($image, 'location')
@@ -58,7 +62,7 @@ class ProposeAllegroProduct
         $description = $allegroUser->sanitizeAllegroDescription($portfolio->customer_description, $this->allegroOfferTextLocale($language));
 
         $productData = [
-            'name'     => Str::substr($portfolio->customer_product_name, 0, 75),
+            'name'     => $this->allegroProductName($portfolio),
             'category' => [
                 'id' => Arr::get($attributes, 'category_id')
             ],
@@ -80,6 +84,16 @@ class ProposeAllegroProduct
         ];
 
         return $allegroUser->proposeProduct($productData);
+    }
+
+    public function allegroProductName(Portfolio $portfolio): string
+    {
+        return Str::substr(Str::squish((string) $portfolio->customer_product_name), 0, 75);
+    }
+
+    public function allegroGtin(string $barcode): string
+    {
+        return preg_match('/^0\d{13}$/', $barcode) ? substr($barcode, 1) : $barcode;
     }
 
     public function buildParameters(Portfolio $portfolio, array $categoryParameters, array $knownValueIds = []): array
@@ -107,13 +121,19 @@ class ProposeAllegroProduct
                 if ($product->barcode) {
                     $parameters[] = [
                         'id'     => $paramId,
-                        'values' => [(string) $product->barcode]
+                        'values' => [$this->allegroGtin($product->barcode)]
                     ];
                 }
                 continue;
             }
 
             $attribute = $this->resolveProductAttribute($paramName) ?? '';
+            $takesVolume = in_array(Str::upper($paramType), ['INTEGER', 'FLOAT'], true) && in_array(Arr::get($param, 'unit'), ['ml', 'l'], true);
+            if ($attribute === 'capacity' && $productAttributeMap['volume'] && $takesVolume) {
+                $attribute = 'volume';
+            } elseif ($attribute === 'volume' && !$takesVolume) {
+                $attribute = '';
+            }
             $value     = $productAttributeMap[$attribute] ?? null;
 
             $entry = ['id' => $paramId];
@@ -201,6 +221,9 @@ class ProposeAllegroProduct
             'width'       => Arr::get($product->marketing_dimensions, 'w') ?: null,
             'height'      => Arr::get($product->marketing_dimensions, 'h') ?: null,
             'depth'       => Arr::get($product->marketing_dimensions, 'l') ?: null,
+            'length_or_height' => Arr::get($product->marketing_dimensions, 'h') ?: Arr::get($product->marketing_dimensions, 'l') ?: null,
+            'volume'      => $this->volumeInMillilitres($product->name),
+            'series'      => $product->family?->name ?? null,
             'material'    => 'Mix',
             'model'       => $product->family?->name ?? null,
             'mpn'         => $product->mpn ?? null,         // Manufacturer Part Number
@@ -216,6 +239,19 @@ class ProposeAllegroProduct
         ];
     }
 
+    private function volumeInMillilitres(?string $productName): ?float
+    {
+        if (!preg_match('/(\d+(?:[.,]\d+)?)\s*(ml|cl|l|lt|ltr|lit(?:re|er)s?)\b/i', (string) $productName, $matches)) {
+            return null;
+        }
+
+        return (float) str_replace(',', '.', $matches[1]) * match (Str::lower($matches[2])) {
+            'ml'    => 1,
+            'cl'    => 10,
+            default => 1000,
+        };
+    }
+
     private function resolveProductAttribute(string $paramName): ?string
     {
         $keywordMap = [
@@ -227,6 +263,9 @@ class ProposeAllegroProduct
             'width'    => ['width', 'szerokosc', 'szerokość'],
             'height'   => ['height', 'wysokosc', 'wysokość'],
             'depth'    => ['depth', 'glebokosc', 'głębokość', 'length', 'dlugosc', 'długość'],
+            'length_or_height' => ['length/height', 'height/length', 'długość/wysokość', 'wysokość/długość'],
+            'volume'    => ['volume', 'pojemność', 'pojemnosc', 'objętość'],
+            'series'    => ['series', 'seria'],
             'material'   => ['material', 'materiał', 'skład', 'sklad', 'composition', 'ingredients'],
             'model'     => ['model', 'nazwa handlowa', 'trade name'],
             'mpn'      => ['mpn', 'part number', 'numer katalogowy'],
@@ -241,7 +280,7 @@ class ProposeAllegroProduct
             'units' => ['number of pieces in the package', 'number of items', 'number of pieces', 'liczba sztuk w opakowaniu', 'liczba sztuk'],
         ];
 
-        $exactMatchOnly = ['type', 'name', 'units'];
+        $exactMatchOnly = ['type', 'name', 'units', 'length_or_height', 'volume', 'series'];
 
         $paramName = trim($paramName);
 
