@@ -72,9 +72,13 @@ uses(TestCase::class, WithCachedRoutes::class)->beforeEach(function () use ($see
        separately from the SQL. On a Mac, where Postgres runs in Docker, a small query takes 0.25 ms instead of 0.70. */
     config(['database.connections.aiku.options' => [PDO::PGSQL_ATTR_DISABLE_PREPARES => true]]);
     /* Auditing is switched off per model class (static), and actions called with audit: false never
-       switch it back on: one test leaving Employee unaudited made audit checks in later files fail
-       at random, depending on which worker ran which file. */
-    \App\Models\HumanResources\Employee::enableAuditing();
+       switch it back on: one test leaving Employee or Product unaudited made audit checks in later files
+       fail at random, depending on which worker ran which file. */
+    foreach (get_declared_classes() as $class) {
+        if (str_starts_with($class, 'App\\Models\\') && method_exists($class, 'enableAuditing')) {
+            $class::enableAuditing();
+        }
+    }
 })->in('Feature');
 uses(TestCase::class, WithCachedRoutes::class)->beforeEach($seedFaker)->in('Unit');
 uses(TestCase::class, WithCachedRoutes::class)->group('integration')->beforeEach($seedFaker)->in('Integration');

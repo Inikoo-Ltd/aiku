@@ -3356,7 +3356,7 @@ test('the six-hourly stock push leaves a product deleted from the store alone fo
     $lookedAt = function (bool $isScheduled = true) use ($channel) {
         BulkUpdateShopifyPortfolio::run($channel->id, null, $isScheduled);
 
-        return array_map(fn (string $id) => Str::afterLast($id, '/'), Arr::last(ShopifyFake::calls('getProductsVariants'))['variables']['ids']);
+        return collect(Arr::last(ShopifyFake::calls('getProductsVariants'))['variables']['ids'])->map(fn (string $id) => Str::afterLast($id, '/'))->sort()->values()->all();
     };
     $logsOfDeleted = fn () => PlatformPortfolioLogs::where('portfolio_id', $deleted->id)->count();
 
