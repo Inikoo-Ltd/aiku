@@ -305,6 +305,7 @@ struct VerbaThreadView: View {
                 pendingFiles: $work.files,
                 onSendVoice: { voice in send(VerbaOutgoing(voice: voice)) },
                 slackPeople: store.mentionables(in: chatID, parentID: messageID),
+                slackChannels: store.channelMentionables(in: chatID, parentID: messageID),
                 chosenMentions: $work.mentions,
                 textLimit: textLimit,
                 fileLimit: store.fileCountLimit(in: chatID, parentID: messageID)

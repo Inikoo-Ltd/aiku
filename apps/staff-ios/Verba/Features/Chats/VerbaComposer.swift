@@ -18,6 +18,7 @@ struct VerbaComposer: View {
     var onQuickReply: ((String) -> Void)?
     var onSendVoice: ((VerbaRecordedVoice) -> Void)?
     var slackPeople: [VerbaMentionable]?
+    var slackChannels: [VerbaMentionable] = []
     var chosenMentions: Binding<[VerbaMentionable]>?
     var textLimit = VerbaTextLimit.verba
     var fileLimit = VerbaUploadFile.verbaFileCount
@@ -50,6 +51,19 @@ struct VerbaComposer: View {
     private var slackMatches: [VerbaMentionable] {
         guard let slackPeople, let query = mentionQuery else { return [] }
         return VerbaSlackMentions.matching(query, in: slackPeople)
+    }
+
+    private var channelQuery: String? {
+        let token = draft.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
+        guard token.hasPrefix(VerbaSlackMentions.channelPrefix) else { return nil }
+        let query = token.dropFirst()
+        guard query.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" || $0 == "-" }) else { return nil }
+        return String(query)
+    }
+
+    private var channelMatches: [VerbaMentionable] {
+        guard let query = channelQuery else { return [] }
+        return VerbaSlackMentions.matchingChannels(query, in: slackChannels)
     }
 
     private var emojiQuery: String? {
@@ -104,6 +118,8 @@ struct VerbaComposer: View {
                 mentionList
             } else if !slackMatches.isEmpty {
                 VerbaSlackMentionList(people: slackMatches, onPick: insertMention)
+            } else if !channelMatches.isEmpty {
+                VerbaSlackMentionList(people: channelMatches, onPick: insertChannel)
             } else if draft.isEmpty, files.isEmpty, replyingTo == nil, !quickReplies.isEmpty, !isRecording {
                 quickReplyRow
             }
@@ -130,6 +146,14 @@ struct VerbaComposer: View {
         draft = String(draft[..<atIndex]) + "@\(person.label) "
         if let chosenMentions, !chosenMentions.wrappedValue.contains(person) {
             chosenMentions.wrappedValue.append(person)
+        }
+    }
+
+    private func insertChannel(_ channel: VerbaMentionable) {
+        guard channelQuery != nil, let hashIndex = draft.lastIndex(of: "#") else { return }
+        draft = String(draft[..<hashIndex]) + VerbaSlackMentions.typed(channel) + " "
+        if let chosenMentions, !chosenMentions.wrappedValue.contains(channel) {
+            chosenMentions.wrappedValue.append(channel)
         }
     }
 
@@ -505,7 +529,7 @@ struct VerbaSlackMentionList: View {
                 Button {
                     onPick(person)
                 } label: {
-                    Text(verbatim: "@\(person.label)")
+                    Text(verbatim: VerbaSlackMentions.typed(person))
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(VerbaColor.text)
                         .padding(.horizontal, 10)

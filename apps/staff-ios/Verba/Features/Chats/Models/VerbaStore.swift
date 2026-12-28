@@ -99,6 +99,7 @@ final class VerbaStore {
     var deskCanWrite: [String: Bool] = [:]
     private var slackWrites: [String: VerbaAPISlackWrite] = [:]
     private var slackMentionables: [String: [VerbaMentionable]] = [:]
+    private var slackChannelMentionables: [String: [VerbaMentionable]] = [:]
     private(set) var settingsProblem: VerbaWriteProblem?
     private(set) var chatCategories: [VerbaChatCategory] = []
     private(set) var categoriesProblem: VerbaWriteProblem?
@@ -573,6 +574,10 @@ final class VerbaStore {
             guard let label = person.label, !label.isEmpty else { return nil }
             return VerbaMentionable(id: person.id, label: label)
         }
+        slackChannelMentionables[chatID] = (write?.channels ?? []).compactMap { channel in
+            guard let label = channel.label, !label.isEmpty, !channel.id.isEmpty else { return nil }
+            return VerbaMentionable(id: VerbaSlackMentions.channelPrefix + channel.id, label: label)
+        }
     }
 
     private func verbaRows(_ answer: [VerbaAPIMessage], identity: VerbaRemoteIdentity, participants: [VerbaAPIParticipant]) -> [VerbaDatedMessage] {
@@ -713,6 +718,7 @@ final class VerbaStore {
         directSlack = [:]
         slackWrites = [:]
         slackMentionables = [:]
+        slackChannelMentionables = [:]
         scheduled = []
         accountTimeZone = nil
         identity = nil
@@ -759,6 +765,10 @@ final class VerbaStore {
 
     func mentionables(in chatID: String, parentID: Int? = nil) -> [VerbaMentionable]? {
         goesToSlack(chatID, parentID: parentID) ? slackMentionables[chatID] ?? [] : nil
+    }
+
+    func channelMentionables(in chatID: String, parentID: Int? = nil) -> [VerbaMentionable] {
+        goesToSlack(chatID, parentID: parentID) ? slackChannelMentionables[chatID] ?? [] : []
     }
 
     func textLimit(in chatID: String, parentID: Int? = nil) -> VerbaTextLimit {

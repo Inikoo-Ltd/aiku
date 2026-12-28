@@ -693,6 +693,7 @@ struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
         var label: String?
     }
     var people: [Person]?
+    var channels: [Person]?
     var allowed: Bool?
     var reason: String?
     var standIn: Bool?

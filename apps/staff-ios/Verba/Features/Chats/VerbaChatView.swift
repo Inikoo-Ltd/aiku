@@ -213,6 +213,7 @@ struct VerbaChatView: View {
                 },
                 onSendVoice: voiceAction,
                 slackPeople: store.mentionables(in: chatID, parentID: parentID),
+                slackChannels: store.channelMentionables(in: chatID, parentID: parentID),
                 chosenMentions: $work.mentions,
                 textLimit: store.textLimit(in: chatID, parentID: parentID),
                 fileLimit: store.fileCountLimit(in: chatID, parentID: parentID)

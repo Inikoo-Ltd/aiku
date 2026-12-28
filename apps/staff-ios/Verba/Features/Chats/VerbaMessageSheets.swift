@@ -337,7 +337,7 @@ struct VerbaEditMessageSheet: View {
             }
         }
         .onAppear {
-            let box = VerbaSlackMentions.boxText(message.editText, people: message.isSlack ? store.mentionables(in: chatID) ?? [] : [])
+            let box = VerbaSlackMentions.boxText(message.editText, people: message.isSlack ? (store.mentionables(in: chatID) ?? []) + store.channelMentionables(in: chatID) : [])
             mentions = box.chosen
             initial = box.text
             text = box.text
