@@ -227,6 +227,12 @@ struct VerbaChatListView: View {
                 .foregroundStyle(chat.isMuted ? VerbaColor.sidebarFaint : (isUnread ? VerbaColor.sidebarStrong : VerbaColor.sidebarText))
                 .lineLimit(1)
             Spacer(minLength: 8)
+            if store.hasDraft(in: chat) {
+                Image(systemName: "pencil")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.sidebarFaint)
+                    .accessibilityLabel(Text(L10n.text("Draft")))
+            }
             if chat.isMuted {
                 Image(systemName: "bell.slash")
                     .font(.system(size: 13))

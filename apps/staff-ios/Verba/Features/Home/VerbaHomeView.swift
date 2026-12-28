@@ -355,6 +355,12 @@ struct VerbaHomeView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(VerbaColor.text)
                     Spacer()
+                    if store.peopleWithDraft.contains(person.id) {
+                        Image(systemName: "pencil")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VerbaColor.muted)
+                            .accessibilityLabel(Text(L10n.text("Draft")))
+                    }
                     Circle()
                         .fill(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.lineStrong)
                         .frame(width: 8, height: 8)

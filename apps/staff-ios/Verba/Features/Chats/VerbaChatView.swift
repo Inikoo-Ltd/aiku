@@ -228,6 +228,7 @@ struct VerbaChatView: View {
 
     private func restoreWork() {
         guard work.isEmpty else { return }
+        store.takeSlackDirectDraft(into: chatID)
         let kept = store.unsentWork(in: .chat(chatID))
         restoredText = kept.text
         work = kept

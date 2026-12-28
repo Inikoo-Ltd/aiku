@@ -131,6 +131,7 @@ final class VerbaStore {
     private(set) var slackLiveChannels: [String] = []
     private var latestSlackTS: [String: String] = [:]
     private var slackDirectChannelIDs: [Int: Int] = [:]
+    private(set) var draftPlaceKeys: Set<String> = []
     private var unreadByHand: Set<String> = []
     private(set) var openChatID: String?
     private(set) var openThreadChatID: String?
@@ -282,6 +283,9 @@ final class VerbaStore {
 
     private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, slackDirectUnread: [Int: VerbaAPISlackDirectUnread]?, deskMuteChangesBefore: Int) {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId, languageID: settings.languageId)
+        if self.identity?.myUserID != identity.myUserID {
+            draftPlaceKeys = Self.savedDraftPlaceKeys(of: identity.myUserID)
+        }
         self.identity = identity
         starredKeys = settings.starred ?? []
         let isDeskMuteAnswerFresh = deskMuteChangesBefore == deskMuteChanges && waitingDeskMuteSaves == 0
@@ -635,6 +639,13 @@ final class VerbaStore {
 
     func keepUnsentWork(_ work: VerbaUnsentWork, in place: VerbaWritingPlace) {
         keptWork[place] = work.isEmpty ? nil : work
+        if work.hasText != draftPlaceKeys.contains(place.key) {
+            if work.hasText {
+                draftPlaceKeys.insert(place.key)
+            } else {
+                draftPlaceKeys.remove(place.key)
+            }
+        }
         guard let key = draftKey(place) else { return }
         let defaults = UserDefaults.standard
         if work.hasText {
@@ -647,6 +658,31 @@ final class VerbaStore {
         } else {
             defaults.removeObject(forKey: Self.mentionsKey(key))
         }
+    }
+
+    func hasDraft(in chat: VerbaChat) -> Bool {
+        let key = VerbaWritingPlace.chat(chat.id).key
+        return draftPlaceKeys.contains { $0 == key || $0.hasPrefix(key + ".thread.") }
+    }
+
+    var peopleWithDraft: Set<Int> {
+        Set(chats.filter { !$0.isNotes && hasDraft(in: $0) }.compactMap { $0.directPersonID ?? ($0.kind == .slackDirect ? $0.otherPersonID : nil) })
+    }
+
+    func takeSlackDirectDraft(into chatID: String) {
+        guard let personID = chat(chatID)?.directPersonID, let channelID = slackDirectChannelIDs[personID] else { return }
+        let slackPlace = VerbaWritingPlace.chat("slack-\(channelID)")
+        let left = unsentWork(in: slackPlace)
+        guard left.hasText, !unsentWork(in: .chat(chatID)).hasText else { return }
+        keepUnsentWork(VerbaUnsentWork(text: left.text, mentions: left.mentions), in: .chat(chatID))
+        keepUnsentWork(VerbaUnsentWork(), in: slackPlace)
+    }
+
+    private static func savedDraftPlaceKeys(of userID: Int) -> Set<String> {
+        let prefix = "\(draftPrefix)\(userID)."
+        return Set(UserDefaults.standard.dictionaryRepresentation().keys
+            .filter { $0.hasPrefix(prefix) && !$0.hasSuffix(".mentions") }
+            .map { String($0.dropFirst(prefix.count)) })
     }
 
     private func draftKey(_ place: VerbaWritingPlace) -> String? {
@@ -666,6 +702,7 @@ final class VerbaStore {
             defaults.removeObject(forKey: key)
         }
         keptWork = [:]
+        draftPlaceKeys = []
         outgoingByID = [:]
         scheduleAttempt = nil
         everyoneQuestion = nil
