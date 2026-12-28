@@ -4,6 +4,7 @@ import { FontAwesomeIcon, FontAwesomeLayers } from "@fortawesome/vue-fontawesome
 import { faSortNumericDown, faWeight, faMapPin, faChevronDown, faBadgePercent, faExclamationCircle } from "@fal"
 import OrderSummary from "@/Components/Summary/OrderSummary.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { leftToRightBlockStyle, leftToRightText } from "@/Composables/isRightToLeft"
 import { computed, inject, ref } from "vue"
 import { Address, AddressManagement } from "@/types/PureComponent/Address"
 import Modal from "@/Components/Utils/Modal.vue"
@@ -184,7 +185,7 @@ const updateCollection = (value: boolean) => {
                         {{ ctrans("You will collect this order from :shop", { shop: layout?.iris?.shop?.name ?? '' }) }}.
                     </div>
                     <template v-else>
-                    <div v-if="summary?.customer?.addresses?.delivery?.formatted_address" class="pr-3 leading-snug text-gray-600" v-html="summary?.customer?.addresses?.delivery?.formatted_address">
+                    <div v-if="summary?.customer?.addresses?.delivery?.formatted_address" class="pr-3 leading-snug text-gray-600" :style="leftToRightBlockStyle()" v-html="summary?.customer?.addresses?.delivery?.formatted_address">
                     </div>
                     <div v-else class="text-gray-400 italic pr-3">
                         {{ ctrans("No delivery address") }}
@@ -192,7 +193,7 @@ const updateCollection = (value: boolean) => {
                     </template>
                     <div class="clear-both mt-3 rounded-md border border-gray-200 px-3 py-2 text-xs text-gray-600 leading-snug">
                         <span class="font-medium">{{ ctrans("Billing address") }}:</span>
-                        {{ billingAddressLine || ctrans("No billing address") }}
+                        {{ leftToRightText(billingAddressLine) || ctrans("No billing address") }}
                         <Link :href="route('retina.sysadmin.settings.edit')" class="ml-1 whitespace-nowrap underline hover:text-gray-800">
                             {{ ctrans("Edit") }}
                         </Link>
@@ -206,7 +207,7 @@ const updateCollection = (value: boolean) => {
                         <div>
                             <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="mr-1" fixed-width aria-hidden="true" />{{ ctrans("Your last order went to:") }}
                         </div>
-                        <div class="mt-1 pl-5" v-html="earlierDeliveryAddress.previous_address"></div>
+                        <div class="mt-1 pl-5" :style="leftToRightBlockStyle()" v-html="earlierDeliveryAddress.previous_address"></div>
                         <div v-if="earlierDeliveryAddress.actions" class="mt-2 pl-5 flex flex-col gap-y-1.5">
                             <div class="block w-full text-center cursor-pointer rounded-md border border-yellow-400 bg-yellow-100 px-3 py-1.5 font-medium hover:bg-yellow-200"
                                 :class="choosingDeliveryAddress ? 'pointer-events-none opacity-50' : ''"
@@ -367,7 +368,7 @@ const updateCollection = (value: boolean) => {
                     <dt v-tooltip="ctrans('Weight')" class="flex-none pl-1">
                         <FontAwesomeIcon :icon="faWeight" fixed-width aria-hidden="true" class="text-gray-600" />
                     </dt>
-                    <dd class="text-gray-600 sep" v-tooltip="ctrans('Estimated weight of all products')">
+                    <dd dir="ltr" class="text-gray-600 sep" v-tooltip="ctrans('Estimated weight of all products')">
                         {{ summary?.order_properties?.weight || 0 }}
                     </dd>
                 </dl>
@@ -404,7 +405,7 @@ const updateCollection = (value: boolean) => {
                                     {{ fieldSummary.label }}
                                 </span>
 
-                                <span v-tooltip="ctrans('Estimated weight of all products')" class="md:hidden ml-1.5 text-gray-400 flex items-center gap-x-0.5 whitespace-nowrap">
+                                <span dir="ltr" v-tooltip="ctrans('Estimated weight of all products')" class="md:hidden ml-1.5 text-gray-400 flex items-center gap-x-0.5 whitespace-nowrap">
                                     <FontAwesomeIcon :icon="faWeight" fixed-width aria-hidden="true" class="text-xs" />
                                     {{ summary?.order_properties?.weight || 0 }}
                                 </span>

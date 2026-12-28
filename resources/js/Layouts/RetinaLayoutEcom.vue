@@ -86,7 +86,7 @@ const screenType = inject('screenType', ref<'mobile' | 'tablet' | 'desktop'>('de
 							class="xbg-slate-300 xborder border-slate-500 px-0 md:px-4 py-0.5 rounded-full flex items-center gap-x-2 xtext-indigo-600"
 						>
 							{{ ctrans("Customer") }}:
-							<span class="font-semibold tabular-nums">
+							<span dir="ltr" class="font-semibold tabular-nums">
 								#{{ layout?.iris_variables?.reference }}
 							</span>
 						</div>

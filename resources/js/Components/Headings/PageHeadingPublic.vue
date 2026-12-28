@@ -238,6 +238,7 @@ const setError = (e) => {
 									}}</span>
 									<div
 										v-if="data.afterTitle"
+										dir="auto"
 										class="font-normal text-lg leading-none"
 										v-tooltip="data.afterTitle.tooltip || ''"
 									>

@@ -126,7 +126,7 @@ const getValueColumn4Transleted = (value: string) => {
             <div v-if="modelValue?.whatsapp?.number"
                 class="relative group flex-1 flex gap-x-1.5 justify-center md:justify-start items-center">
                 <a :href="`https://wa.me/${modelValue?.whatsapp?.number.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(modelValue?.whatsapp?.message || '')}`"
-                    class="flex gap-x-2 items-center">
+                    dir="ltr" class="flex gap-x-2 items-center">
                     <!--                  This icon cause an error-->
                     <FontAwesomeIcon class="text-[#00EE52]" icon="fab fa-whatsapp" style="font-size: 22px" fixed-width />
                     WA: <span style="font-size: 17px">{{ modelValue?.whatsapp?.number }}</span>
@@ -134,7 +134,7 @@ const getValueColumn4Transleted = (value: string) => {
             </div>
 
             <div class="group relative flex-1 flex flex-col items-center md:items-end justify-center">
-                <a v-for="phone of modelValue?.phone?.numbers" :href="`tel:${phone}`" style="font-size: 17px">
+                <a v-for="phone of modelValue?.phone?.numbers" :href="`tel:${phone}`" dir="ltr" style="font-size: 17px">
                     {{ phone }}
                 </a>
 
