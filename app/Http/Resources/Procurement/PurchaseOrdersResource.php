@@ -23,6 +23,7 @@ use Illuminate\Support\Arr;
  * @property mixed $parent_name
  * @property mixed $reference
  * @property ?string $description
+ * @property ?string $agent_reference
  * @property mixed $parent_type
  * @property mixed $state
  * @property mixed $org_currency_code
@@ -48,6 +49,7 @@ class PurchaseOrdersResource extends JsonResource
             'reference'         => $this->reference,
             'description'       => $this->description,
             'agent_order_reference' => $this->agent_order_reference,
+            'agent_reference'   => $this->agent_reference,
             'state'             => $this->state,
             'state_label'       => PurchaseOrderStateEnum::labels()[$this->state->value],
             'state_icon'        => PurchaseOrderStateEnum::stateIcon()[$this->state->value],
