@@ -70,6 +70,8 @@ createInertiaApp(
         }
 
 
+        app.provide("largeDialogHeader", true)
+
         app.use(plugin)
             .use(createPinia())
             .use(ZiggyVue, Ziggy)

@@ -9,8 +9,17 @@ export type DialogPosition = "center" | "top" | "bottom" | "left" | "right"
 export type DialogSectionPassThrough = string | { class?: unknown, style?: unknown }
 export type DialogPassThrough = Partial<Record<"mask" | "root" | "header" | "title" | "content" | "footer", DialogSectionPassThrough>>
 
-type Offset = { x: number, y: number }
-type Box = { left: number, top: number, right: number, bottom: number }
+interface Offset {
+    x: number
+    y: number
+}
+
+interface Box {
+    left: number
+    top: number
+    right: number
+    bottom: number
+}
 
 export const sectionAttributes = (section?: DialogSectionPassThrough): { class?: unknown, style?: unknown } =>
     typeof section === "string" ? { class: section } : section ?? {}
