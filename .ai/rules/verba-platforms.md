@@ -174,7 +174,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Send a video to a Verba chat in pieces, so one close to 100 MB can fail | Verba Desktop | None recorded |
 | Remove a member, choose who may invite, change a V·Desk's photo | Android | None recorded |
 | A pencil on a chat with unsent text (Verba Desktop and iOS have it on every chat and on Home's people; the web only on V·Desks) | Web (Verbs, V·Ops), Android | None recorded. Found 23 Dec 2026 (INI-650); iOS added 28 Dec 2026 |
-| Custom emoji show as `:name:` | Android, iOS | None recorded |
+| Custom emoji show as `:name:`; the web draws every one aiku lists in `custom-emojis`, Verba Desktop and iOS only the two pictures they carry (`catjam`, `cat-roomba`, also in their emoji picker and `:` suggestions) | Android shows all as `:name:`; Verba Desktop and iOS show the rest as `:name:` | The pictures are served from `/media/attachment/{ulid}`, which opens only with a web sign-in, not with the apps' token. iOS took Desktop's two pictures on 28 Dec 2026 rather than add a route |
 | 🧘 beside the name of a colleague on do not disturb, as 🌴 is for leave (`StaffStatusEmoji.vue`); the violet dot stays in all four | Verba Desktop, Android, iOS | Raul asked for it on the web on 26 Dec 2026; not built in the apps yet |
 | Typing # in a chat that goes to Slack offers the V·Desks to name (`write.channels`) | Android | None recorded; found 23 Dec 2026 while adding it to Verba Desktop (INI-651); iOS added 28 Dec 2026 |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |

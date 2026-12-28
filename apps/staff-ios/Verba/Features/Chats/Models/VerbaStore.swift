@@ -3042,7 +3042,7 @@ final class VerbaStore {
         if let target = slackTarget(messageID, in: chatID) {
             let existing = before.first { $0.emoji == emoji }
             let adds = existing?.isMine != true
-            runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName, emoji: emoji, add: adds) }, revert: { [weak self] in
+            runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
                 guard let at = self?.messages[chatID]?.firstIndex(where: { $0.id == messageID }) else { return }
                 self?.messages[chatID]?[at].reactions = before
             })
@@ -3063,7 +3063,7 @@ final class VerbaStore {
         guard let target = slackTarget(replyID, in: chatID) else { return }
         let existing = before.first { $0.emoji == emoji }
         let adds = existing?.isMine != true
-        runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName, emoji: emoji, add: adds) }, revert: { [weak self] in
+        runDesk({ try await $0.reactSlack(channelID: target.channelID, ts: target.ts, name: existing?.slackName ?? VerbaCustomEmoji.pictureName(of: emoji), emoji: emoji, add: adds) }, revert: { [weak self] in
             guard let at = self?.threadReplies[parentID]?.firstIndex(where: { $0.id == replyID }) else { return }
             self?.threadReplies[parentID]?[at].reactions = before
         })

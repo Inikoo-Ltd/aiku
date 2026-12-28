@@ -73,13 +73,31 @@ struct VerbaComposer: View {
     }
 
     private var emojiList: some View {
-        let matches = VerbaEmojiNames.matching(emojiQuery ?? "")
+        let customMatches = VerbaCustomEmoji.matching(emojiQuery ?? "")
+        let matches = Array(VerbaEmojiNames.matching(emojiQuery ?? "").prefix(max(0, 8 - customMatches.count)))
         return VStack(alignment: .leading, spacing: 0) {
             Text(L10n.format("Emoji matching %@", ":" + (emojiQuery ?? "")))
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
+            ForEach(customMatches, id: \.self) { name in
+                Button {
+                    insertEmoji(VerbaCustomEmoji.code(of: name))
+                } label: {
+                    HStack(spacing: 8) {
+                        VerbaEmojiGlyph(emoji: VerbaCustomEmoji.code(of: name), side: 20)
+                        Text(verbatim: VerbaCustomEmoji.code(of: name))
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.text)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             ForEach(matches, id: \.name) { match in
                 Button {
                     insertEmoji(match.emoji)
@@ -111,7 +129,7 @@ struct VerbaComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !VerbaEmojiNames.matching(emojiQuery ?? "").isEmpty {
+            if !VerbaEmojiNames.matching(emojiQuery ?? "").isEmpty || !VerbaCustomEmoji.matching(emojiQuery ?? "").isEmpty {
                 emojiList
             }
             if !mentionMatches.isEmpty {

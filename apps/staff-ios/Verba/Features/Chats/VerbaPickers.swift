@@ -3,6 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct VerbaEmojiPickerSheet: View {
+    var offersCustom = false
     let onPick: (String) -> Void
     @State private var typed = ""
 
@@ -21,6 +22,25 @@ struct VerbaEmojiPickerSheet: View {
                 }
                 .accessibilityIdentifier("verba.emoji.field")
                 .padding(.bottom, 6)
+            if offersCustom {
+                Text(L10n.text("Custom").uppercased())
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.horizontal, 2)
+                    .padding(.top, 6)
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 8), spacing: 0) {
+                    ForEach(VerbaCustomEmoji.names, id: \.self) { name in
+                        Button {
+                            onPick(VerbaCustomEmoji.code(of: name))
+                        } label: {
+                            VerbaEmojiGlyph(emoji: VerbaCustomEmoji.code(of: name), side: 28)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
             ForEach(VerbaPickerItems.emojiGroups, id: \.title) { group in
                 Text(L10n.text(group.title).uppercased())
                     .font(.system(size: 11, weight: .bold))

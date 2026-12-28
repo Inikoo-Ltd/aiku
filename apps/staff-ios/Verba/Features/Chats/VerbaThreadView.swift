@@ -126,8 +126,8 @@ struct VerbaThreadView: View {
                 }
             }
         case .emoji:
-            VerbaEmojiPickerSheet { emoji in
-                work.text += emoji
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
+                work.text = VerbaCustomEmoji.joined(emoji, after: work.text)
                 sheet = nil
             }
         case .gif:

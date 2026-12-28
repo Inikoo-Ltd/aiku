@@ -360,7 +360,7 @@ struct VerbaMessageRow: View {
         let showsTranslation = message.translation != nil && !showsOriginal
         let text = showsTranslation ? message.translation ?? message.body : message.body
         let styled = message.slackNodes.flatMap { showsTranslation ? nil : VerbaMessageText.slackStyled($0) }.flatMap { $0.characters.isEmpty ? nil : $0 }
-        return Text(styled ?? VerbaMessageText.styled(text, marks: !message.isSlack))
+        return VerbaMessageText.text(styled ?? VerbaMessageText.styled(text, marks: !message.isSlack), glyph: VerbaCustomEmojiImages.glyph)
             .font(.system(size: 15))
             .foregroundStyle(VerbaColor.text)
             .tint(VerbaColor.link)
@@ -759,7 +759,7 @@ struct VerbaMessageRow: View {
                     onReact(reaction.emoji)
                 } label: {
                     HStack(spacing: 4) {
-                        Text(verbatim: reaction.emoji).font(.system(size: 13))
+                        VerbaEmojiGlyph(emoji: reaction.emoji)
                         Text(verbatim: "\(reaction.count)")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(reaction.isMine ? VerbaColor.link : VerbaColor.textSoft)

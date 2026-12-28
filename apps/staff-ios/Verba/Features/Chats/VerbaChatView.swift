@@ -813,13 +813,13 @@ struct VerbaChatView: View {
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
         case .reactions(let message):
-            VerbaEmojiPickerSheet { emoji in
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
                 store.toggleReaction(emoji, on: message.id, in: chatID)
                 sheet = nil
             }
         case .emoji:
-            VerbaEmojiPickerSheet { emoji in
-                work.text += emoji
+            VerbaEmojiPickerSheet(offersCustom: true) { emoji in
+                work.text = VerbaCustomEmoji.joined(emoji, after: work.text)
                 sheet = nil
             }
         case .gif:
