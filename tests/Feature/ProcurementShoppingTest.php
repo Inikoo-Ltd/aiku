@@ -1255,14 +1255,15 @@ test('a submitted order expects its goods when this organisation last received f
     };
 
     $received = function (int $submittedDaysAgo, int $receivedAfterDays, ?int $bookedInAfterDays = null) use ($orgSupplier, $supplierProduct): void {
+        $submittedAt   = now()->subDays($submittedDaysAgo);
         $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
         StorePurchaseOrderTransaction::make()->action($purchaseOrder, $supplierProduct->historicSupplierProduct, $this->orgStocks[0], [...PurchaseOrderTransaction::factory()->definition(), 'quantity_ordered' => 10]);
-        $purchaseOrder->update(['state' => PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => now()->subDays($submittedDaysAgo)]);
+        $purchaseOrder->update(['state' => PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => $submittedAt]);
 
         $stockDelivery = StoreStockDelivery::make()->action($orgSupplier, ['reference' => 'ETA-'.uniqid(), 'date' => date('Y-m-d')], strict: false);
         DB::table('stock_deliveries')->where('id', $stockDelivery->id)->update([
-            'received_at'  => now()->subDays($submittedDaysAgo - $receivedAfterDays),
-            'booked_in_at' => now()->subDays($submittedDaysAgo - ($bookedInAfterDays ?? $receivedAfterDays)),
+            'received_at'  => $submittedAt->copy()->addDays($receivedAfterDays),
+            'booked_in_at' => $submittedAt->copy()->addDays($bookedInAfterDays ?? $receivedAfterDays),
             'placed_at'    => null,
         ]);
         DB::table('purchase_order_stock_delivery')->insert(['purchase_order_id' => $purchaseOrder->id, 'stock_delivery_id' => $stockDelivery->id, 'created_at' => now(), 'updated_at' => now()]);
