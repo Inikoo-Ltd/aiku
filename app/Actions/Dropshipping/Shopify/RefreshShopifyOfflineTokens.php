@@ -22,8 +22,10 @@ class RefreshShopifyOfflineTokens
 
     /**
      * Renews the store's refresh token before it runs out. A store that uninstalled us or revoked the token
-     * answers 400, 401 or 404: that is the merchant's doing, not a fault, so the channel is shown as disconnected
-     * instead of being reported every night until the token expires.
+     * answers invalid_grant or invalid_request, a frozen, closed or locked one 402, 404 or 423: that is the
+     * merchant's doing, not a fault, so the channel is shown as disconnected instead of being reported every
+     * night until the token expires. Any other refusal can be a fault of our own app, which every store would
+     * answer at once, so it never disconnects a channel.
      *
      * @throws Throwable when the renewal failed for any other reason
      */
@@ -54,7 +56,15 @@ class RefreshShopifyOfflineTokens
     {
         $previous = $exception->getPrevious();
 
-        return $previous instanceof ClientException && in_array($previous->getResponse()->getStatusCode(), [400, 401, 404], true);
+        if (!$previous instanceof ClientException) {
+            return false;
+        }
+
+        return match ($previous->getResponse()->getStatusCode()) {
+            400, 401      => in_array($exception->getMessage(), ['invalid_grant', 'invalid_request'], true),
+            402, 404, 423 => true,
+            default       => false,
+        };
     }
 
     public function asCommand(Command $command): int

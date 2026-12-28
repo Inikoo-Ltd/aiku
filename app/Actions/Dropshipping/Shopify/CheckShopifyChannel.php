@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Shopify;
 
+use App\Actions\Dropshipping\PlatformOutboundGuard;
 use App\Actions\Dropshipping\Shopify\FulfilmentService\GetFulfilmentServiceName;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
@@ -44,7 +45,7 @@ class CheckShopifyChannel
 
         [$status, $storeData] = $this->getShopifyShopData($customerSalesChannel);
 
-        if ($status === null) {
+        if ($status === null && !$this->storeRefusesOurToken($customerSalesChannel->user)) {
             // try latter
             return $customerSalesChannel;
         }
@@ -428,6 +429,23 @@ class CheckShopifyChannel
             Sentry::captureException($e);
 
             return null;
+        }
+    }
+
+    /**
+     * The access token is renewed before any call, so a store that refuses the renewal leaves us without a
+     * client and never gets to answer the check itself.
+     */
+    private function storeRefusesOurToken(ShopifyUser $shopifyUser): bool
+    {
+        if (PlatformOutboundGuard::blocks('Shopify')) {
+            return false;
+        }
+
+        try {
+            return !RefreshShopifyOfflineTokens::run($shopifyUser);
+        } catch (\Throwable) {
+            return false;
         }
     }
 

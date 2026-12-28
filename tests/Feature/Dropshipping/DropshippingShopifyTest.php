@@ -2909,6 +2909,9 @@ test('two products linked to one shopify listing: orders go to the product whose
     BulkUpdateShopifyPortfolio::run($channel->id);
 
     $responses = PlatformPortfolioLogs::whereIn('portfolio_id', [$owner->id, $sharer->id])->pluck('response', 'portfolio_id');
+    expect(PlatformPortfolioLogs::whereIn('portfolio_id', [$owner->id, $sharer->id])->pluck('status')->unique()->all())->toBe([PlatformPortfolioLogsStatusEnum::OK])
+        ->and($sharer->refresh()->stock_last_fail_updated_at)->toBeNull()
+        ->and($sharer->stock_last_updated_at)->toBeNull();
     expect(ShopifyFake::calls('inventorySetQuantities')[0]['variables']['input']['quantities'])->toHaveCount(1)
         ->and($owner->refresh()->last_stock_value)->toBe(7)
         ->and($responses[$sharer->id])->toBe('This Shopify listing is also linked to '.$ownerProduct->code.', so its stock is not sent');
@@ -3300,6 +3303,116 @@ test('a shopify store that refuses us is shown as disconnected, a passing shopif
         ->and($answerWith(['errors' => true, 'status' => 401, 'body' => null])->can_connect_to_platform)->toBeFalse()
         ->and($channel->platform_status)->toBeFalse();
 });
+
+test('the daily check shows a store as disconnected when it refuses to renew our access, and leaves it alone while shopify has a passing error or refuses our own app', function (int $status, array $answer, bool $connected) {
+    $shopifyUser = shopifyProductChannel($this, 'renewal-refused-'.Str::lower(Str::random(6)));
+    $channel     = $shopifyUser->customerSalesChannel;
+    $channel->update(['can_connect_to_platform' => true, 'platform_status' => true]);
+    Config::set('shopify-app.expiring_offline_tokens', true);
+    $shopifyUser->forceFill([
+        'password'                                 => 'fake-access-token',
+        'shopify_offline_refresh_token'            => \Illuminate\Support\Facades\Crypt::encryptString('fake-refresh-token'),
+        'shopify_offline_access_token_expires_at'  => now()->subDay(),
+        'shopify_offline_refresh_token_expires_at' => now()->addDays(60),
+    ])->save();
+    ShopifyFake::fake(['POST access_token' => fn () => Http::response($answer, $status)]);
+
+    CheckShopifyChannel::run($channel->refresh());
+
+    expect($channel->refresh()->platform_status)->toBe($connected)
+        ->and($channel->can_connect_to_platform)->toBe($connected);
+})->with([
+    'frozen store'               => [402, ['errors' => 'Unavailable Shop'], false],
+    'revoked access'             => [400, ['error' => 'invalid_grant'], false],
+    'uninstalled app'            => [401, ['error' => 'invalid_request'], false],
+    'closed store'               => [404, ['errors' => 'Not Found'], false],
+    'our app secret is refused'  => [401, ['error' => 'invalid_client'], true],
+    'our server is blocked'      => [403, ['errors' => 'Forbidden'], true],
+    'shopify is down'            => [503, ['errors' => 'Internal Server Error'], true],
+    'too many calls'             => [429, ['errors' => 'Throttled'], true],
+]);
+
+test('the six-hourly stock push leaves a product deleted from the store alone for a week, and never stops for a product that takes stock', function () {
+    Queue::fake();
+    $channel    = shopifyProductChannel($this, 'known-gone-'.Str::lower(Str::random(6)))->customerSalesChannel;
+    $newListing = function (string $id, bool $connected) use ($channel) {
+        $product = \App\Actions\Catalogue\Product\StoreProduct::make()->action($this->product->family, array_merge(\App\Models\Catalogue\Product::factory()->definition(), ['trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]], 'price' => 50]));
+        $product->update(['available_quantity' => 7]);
+
+        return tap(StorePortfolio::make()->action($channel, $product, []))->update(['platform_product_id' => "gid://shopify/Product/$id", 'platform_product_variant_id' => "gid://shopify/ProductVariant/$id", 'platform_status' => $connected, 'exist_in_platform' => $connected]);
+    };
+    $deleted      = $newListing('9901', true);
+    $notConnected = $newListing('9902', false);
+
+    $inStore = ['gid://shopify/Product/9902'];
+    $fake    = function ($stockReply = null) use (&$inStore) {
+        ShopifyFake::fake([
+            'getProductsVariants'    => function (array $variables) use (&$inStore) {
+                return ShopifyFake::graphql(['nodes' => array_map(fn (string $id) => in_array($id, $inStore) ? ['id' => $id, 'status' => 'ACTIVE', 'variants' => ['edges' => [['node' => ['id' => str_replace('Product/', 'ProductVariant/', $id), 'sku' => '', 'inventoryItem' => ['id' => str_replace('Product/', 'InventoryItem/', $id)]]]]]] : null, $variables['ids'])]);
+            },
+            'inventorySetQuantities' => $stockReply ?? ShopifyFake::graphql(['inventorySetQuantities' => ['userErrors' => []]]),
+        ]);
+    };
+    $lookedAt = function (bool $isScheduled = true) use ($channel) {
+        BulkUpdateShopifyPortfolio::run($channel->id, null, $isScheduled);
+
+        return array_map(fn (string $id) => Str::afterLast($id, '/'), Arr::last(ShopifyFake::calls('getProductsVariants'))['variables']['ids']);
+    };
+    $logsOfDeleted = fn () => PlatformPortfolioLogs::where('portfolio_id', $deleted->id)->count();
+
+    $fake(Http::response(['errors' => [['message' => 'Throttled', 'extensions' => ['code' => 'THROTTLED']]]]));
+    expect($lookedAt())->toBe(['9901', '9902'])
+        ->and($notConnected->refresh()->stock_last_fail_updated_at)->not->toBeNull()
+        ->and($notConnected->platform_status)->toBeFalse()
+        ->and($deleted->refresh()->platform_status)->toBeFalse()
+        ->and($deleted->data['gone_from_store']['product_id'])->toBe('gid://shopify/Product/9901');
+
+    $fake();
+    $this->travel(6)->hours();
+    expect($lookedAt())->toBe(['9902'])
+        ->and($notConnected->refresh()->last_stock_value)->toBe(7)
+        ->and($logsOfDeleted())->toBe(1);
+
+    expect($lookedAt(false))->toBe(['9901', '9902'])
+        ->and($logsOfDeleted())->toBe(2);
+
+    $this->travel(8)->days();
+    expect($lookedAt())->toBe(['9901', '9902'])
+        ->and($lookedAt())->toBe(['9902']);
+
+    $inStore[] = 'gid://shopify/Product/9901';
+    $this->travel(1)->hours();
+    expect($lookedAt(false))->toBe(['9901', '9902'])
+        ->and($deleted->refresh()->last_stock_value)->toBe(7)
+        ->and($lookedAt())->toBe(['9901', '9902']);
+
+    $inStore = ['gid://shopify/Product/9902'];
+    $this->travel(1)->hours();
+    $lookedAt();
+    expect($lookedAt())->toBe(['9902']);
+    $deleted->update(['platform_product_id' => 'gid://shopify/Product/9903']);
+    expect($lookedAt())->toEqualCanonicalizing(['9902', '9903']);
+});
+
+test('a store whose products could not be read logs why, and not that its products do not match or are gone', function ($reply, string $reason) {
+    Queue::fake();
+    $channel   = shopifyProductChannel($this, 'unread-catalogue-'.Str::lower(Str::random(6)))->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    $portfolio->update(['platform_product_id' => 'gid://shopify/Product/9950', 'platform_product_variant_id' => 'gid://shopify/ProductVariant/9950', 'platform_status' => true, 'exist_in_platform' => true]);
+    ShopifyFake::fake(['getProductsVariants' => $reply()]);
+
+    BulkUpdateShopifyPortfolio::run($channel->id, null, true);
+
+    $log = PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->sole();
+    expect($log->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and($log->response)->toContain($reason)
+        ->and($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($portfolio->data)->not->toHaveKey('gone_from_store');
+})->with([
+    'store frozen'                 => [fn () => fn () => Http::response(['errors' => 'Unavailable Shop'], 402), 'Unavailable Shop'],
+    'throttled'                    => [fn () => fn () => Http::response(['errors' => [['message' => 'Throttled']]]), 'Throttled'],
+    'no access, products left out' => [fn () => fn () => ShopifyFake::graphql(['nodes' => [null]], [['message' => 'Access denied for nodes field.']]), 'Access denied'],
+]);
 
 test('a store that revoked our refresh token is shown as disconnected, any other renewal failure is raised', function () {
     $customer    = createCustomer($this->shop);
