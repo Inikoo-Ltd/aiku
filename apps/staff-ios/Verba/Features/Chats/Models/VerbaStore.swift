@@ -3165,13 +3165,14 @@ final class VerbaStore {
         }
     }
 
-    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter, pickedUntil: Date? = nil) async -> String? {
+    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter, pickedUntil: Date? = nil, isDurationPicked: Bool = true) async -> String? {
         do {
             let presence: VerbaAPIPresence?
             if emoji == nil && text == nil {
                 presence = try await api.clearStatus()
             } else {
-                presence = try await api.updateStatus(emoji: emoji, text: text, until: clearAfter == .pick ? pickedUntil : clearAfter.until(), clearAfter: clearAfter.serverKey)
+                let until = clearAfter.statusUntil(isDurationPicked: isDurationPicked, currentUntil: myStatusUntil, pickedUntil: pickedUntil)
+                presence = try await api.updateStatus(emoji: emoji, text: text, until: until, clearAfter: clearAfter.serverKey)
             }
             applyMyStatus(presence?.staffStatus)
             return nil
