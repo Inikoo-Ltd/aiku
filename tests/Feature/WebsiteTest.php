@@ -4324,7 +4324,13 @@ describe('live visitor tracking', function () {
     });
 
     it('keeps the pages a customer went through, across their sessions', function () {
-        Redis::del("website:{$this->website->id}:customer:{$this->customer->id}:trail", "website:{$this->website->id}:visitor:session-guest-trail:trail");
+        Redis::del(
+            "website:{$this->website->id}:customer:{$this->customer->id}:trail",
+            "website:{$this->website->id}:visitor:session-guest-trail:trail",
+            "website:{$this->website->id}:visitor:session-guest-trail:data",
+            "website:{$this->website->id}:visitor:session-a:data",
+            "website:{$this->website->id}:visitor:session-b:data",
+        );
 
         $hit = fn (string $session, string $page) => $this->tracker->handle($this->website, $session, [
             'web_user_id' => $this->webUser->id,
@@ -4509,6 +4515,8 @@ describe('checkout abandonment', function () {
 
 describe('deployment crawling', function () {
     test('deployment crawls are delayed and staggered without delaying other crawls', function () {
+        rollBackDatabaseAfter($this);
+
         Website::query()->update(['migrated' => false]);
 
         foreach (range(1, 3) as $index) {
@@ -4552,6 +4560,8 @@ describe('deployment crawling', function () {
     });
 
     test('surge protection only lowers the assigned concurrency', function () {
+        rollBackDatabaseAfter($this);
+
         $website = Website::factory()->create([
             'shop_id'         => $this->shop->id,
             'organisation_id' => $this->organisation->id,
