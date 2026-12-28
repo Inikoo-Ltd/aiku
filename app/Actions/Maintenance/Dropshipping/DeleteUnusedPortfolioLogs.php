@@ -21,7 +21,7 @@ class DeleteUnusedPortfolioLogs
     protected function handle(): void
     {
         DB::table('platform_portfolio_logs')
-            ->whereIn('type', [PlatformPortfolioLogsTypeEnum::UPLOAD, PlatformPortfolioLogsTypeEnum::MATCH])
+            ->whereIn('type', [PlatformPortfolioLogsTypeEnum::UPLOAD, PlatformPortfolioLogsTypeEnum::MATCH, PlatformPortfolioLogsTypeEnum::UPDATE_PRODUCT])
             ->where('created_at', '<=', now()->subDays(5))->delete();
 
         DB::table('platform_portfolio_logs')

@@ -83,7 +83,7 @@ class UpdateWooCustomerSalesChannelPortfolio implements ShouldBeUnique
                     /** @var Product $product */
                     $product = $portfolio->item;
 
-                    $updatesByVariationParent[(int) $portfolio->woo_variation_parent_id][] = [
+                    $updatesByVariationParent[(int) $portfolio->woo_variation_parent_id][$portfolio->id] = [
                         'id'             => $portfolio->platform_product_id,
                         'manage_stock'   => true,
                         'stock_quantity' => self::quantityToSend($product, $customerSalesChannel),
@@ -91,10 +91,10 @@ class UpdateWooCustomerSalesChannelPortfolio implements ShouldBeUnique
                 }
 
                 foreach ($updatesByVariationParent as $variationParentId => $updates) {
-                    foreach (array_chunk($updates, 20) as $updateChunk) {
+                    foreach (array_chunk($updates, 20, true) as $updateChunk) {
                         UpdateBatchWooCustomerSalesChannelPortfolio::dispatch($wooCommerceUser, [
-                            'update' => $updateChunk,
-                        ], $variationParentId ?: null);
+                            'update' => array_values($updateChunk),
+                        ], $variationParentId ?: null, array_keys($updateChunk));
                     }
                 }
             });

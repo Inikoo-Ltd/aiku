@@ -1659,7 +1659,8 @@ test('a price update eBay refuses is reported back and logged as failed', functi
     ]);
 
     expect(UpdateEbayOffer::run($portfolio->refresh()))->toContain('Price is too low')
-        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL);
+        ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and(lastPortfolioLog($portfolio)->type)->toBe(PlatformPortfolioLogsTypeEnum::UPDATE_PRODUCT);
 });
 
 test('nothing is sent to eBay when the channel or the portfolio opted out of price updates', function () {

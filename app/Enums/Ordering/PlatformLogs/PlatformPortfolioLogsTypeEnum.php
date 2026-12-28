@@ -17,13 +17,15 @@ enum PlatformPortfolioLogsTypeEnum: string
     case UPDATE_STOCK = 'update-stock';
     case UPLOAD = 'upload';
     case MATCH = 'match';
+    case UPDATE_PRODUCT = 'update-product';
 
     public function labels(): array
     {
         return [
-            'update-stock' => 'Update Stock',
-            'upload'       => 'Upload',
-            'match'        => 'Match'
+            'update-stock'   => 'Update Stock',
+            'upload'         => 'Upload',
+            'match'          => 'Match',
+            'update-product' => 'Update Product',
         ];
     }
 }

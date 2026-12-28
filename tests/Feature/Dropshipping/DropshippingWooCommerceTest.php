@@ -72,6 +72,7 @@ use App\Enums\Dropshipping\OrderImportRetryStatusEnum;
 use App\Enums\Dropshipping\WooCommerceConnectionFailureEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
+use App\Http\Resources\Dropshipping\PlatformPortfolioLogsResource;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Dispatching\Shipment;
@@ -1164,7 +1165,8 @@ test('the stock push sends a binned listing to the check, which marks it missing
     UpdateWooCustomerSalesChannelPortfolio::run($wooCommerceUser->customerSalesChannel, true);
 
     expect($portfolio->refresh()->platform_status)->toBeFalse()
-        ->and($portfolio->stock_last_updated_at)->toBeNull();
+        ->and($portfolio->stock_last_updated_at)->toBeNull()
+        ->and(PlatformPortfolioLogsResource::make(PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->where('type', PlatformPortfolioLogsTypeEnum::UPDATE_STOCK)->sole())->toArray(request())['response_code'])->toBe('product_in_bin');
 });
 
 test('a listing the store has in the bin is reported missing', function () {
@@ -1326,7 +1328,8 @@ test('editing a portfolio pushes its name, price and description to the listed p
     UpdateWooProduct::run($portfolio->refresh());
 
     $body = wooSent('PUT', 'products/794')->first()->data();
-    expect($body)->toBe(['regular_price' => '9.99', 'name' => 'Renamed', 'description' => 'New text<br><br>', 'short_description' => 'New text<br><br>']);
+    expect($body)->toBe(['regular_price' => '9.99', 'name' => 'Renamed', 'description' => 'New text<br><br>', 'short_description' => 'New text<br><br>'])
+        ->and(PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->sole()->type)->toBe(PlatformPortfolioLogsTypeEnum::UPDATE_PRODUCT);
 });
 
 test('a store selling in another currency gets the price converted, on upload and on edit', function () {
@@ -1527,6 +1530,18 @@ test('the stock push batches the channel portfolios and records each product res
         ->and($dead->exist_in_platform)->toBeFalse()
         ->and($live->platform_status)->toBeTrue()
         ->and($channel->refresh()->ban_stock_update_util)->toBeNull();
+
+    $liveLog = PlatformPortfolioLogs::where('portfolio_id', $live->id)->sole();
+    $deadLog = PlatformPortfolioLogs::where('portfolio_id', $dead->id)->sole();
+    expect($liveLog->type)->toBe(PlatformPortfolioLogsTypeEnum::UPDATE_STOCK)
+        ->and($liveLog->status)->toBe(PlatformPortfolioLogsStatusEnum::OK)
+        ->and($liveLog->last_stock_value)->toBe(20)
+        ->and($liveLog->platform_type)->toBe('woocommerce')
+        ->and($liveLog->customer_sales_channel_id)->toBe($channel->id)
+        ->and($deadLog->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and($deadLog->last_stock_value)->toBeNull()
+        ->and(PlatformPortfolioLogsResource::make($deadLog)->toArray(request()))->toMatchArray(['response' => 'Invalid ID.', 'response_code' => 'woocommerce_rest_product_invalid_id'])
+        ->and(PlatformPortfolioLogs::where('portfolio_id', $off->id)->exists())->toBeFalse();
 });
 
 test('a store with stock management switched off fails the push and is flagged on the channel until it applies our stock', function () {
@@ -1542,7 +1557,13 @@ test('a store with stock management switched off fails the push and is flagged o
         ->and($portfolio->stock_last_fail_updated_at)->not->toBeNull()
         ->and($portfolio->last_stock_value)->toBeNull()
         ->and(Arr::get($channel->refresh()->settings, 'woocommerce.stock_management_off'))->toBeTrue()
-        ->and(RetinaCustomerSalesChannelResource::make($channel)->toArray(request())['stock_management_off'])->toBeTrue();
+        ->and(RetinaCustomerSalesChannelResource::make($channel)->toArray(request())['stock_management_off'])->toBeTrue()
+        ->and(PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->sole()->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and(PlatformPortfolioLogsResource::make(PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->sole())->toArray(request()))->toMatchArray([
+            'response'      => 'Stock management is switched off for this product in your store',
+            'response_code' => 'stock_management_off',
+            'response_hint' => 'Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.',
+        ]);
 
     $customer = $channel->customer;
     $channel->update(['platform_status' => true]);
@@ -1573,7 +1594,7 @@ test('a rejected batch bans the channel briefly unless the store says the reques
     $wooCommerceUser = wooConnect(wooCustomer($this->shop));
     $channel         = $wooCommerceUser->customerSalesChannel;
     $this->product->update(['available_quantity' => 3]);
-    wooPortfolio($channel, $this->product, '794');
+    $portfolio = wooPortfolio($channel, $this->product, '794');
 
     wooFake(['POST products/batch' => Http::response('<!DOCTYPE html><html><head><title>502</title></head></html>', 502)]);
     UpdateWooCustomerSalesChannelPortfolio::run($channel, true);
@@ -1584,10 +1605,40 @@ test('a rejected batch bans the channel briefly unless the store says the reques
     UpdateWooCustomerSalesChannelPortfolio::run($channel, true);
     expect($channel->refresh()->ban_stock_update_util)->toBeNull();
 
+    $logs = PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->orderBy('id')->get();
+    expect($logs)->toHaveCount(2)
+        ->and($logs->pluck('status')->all())->toBe([PlatformPortfolioLogsStatusEnum::FAIL, PlatformPortfolioLogsStatusEnum::FAIL])
+        ->and(PlatformPortfolioLogsResource::make($logs[0])->toArray(request())['response'])->toContain('web page instead of data')
+        ->and(PlatformPortfolioLogsResource::make($logs[1])->toArray(request()))->toMatchArray(['response' => 'Invalid parameter(s): update', 'response_code' => 'rest_invalid_param'])
+        ->and($portfolio->refresh()->stock_last_fail_updated_at)->toBeNull();
+
     wooFake(wooDown(wooError('woocommerce_rest_authentication_error', 'Consumer key is invalid.', 401)));
     UpdateWooCustomerSalesChannelPortfolio::run($channel, true);
     expect($channel->refresh()->ban_stock_update_util)->not->toBeNull()
         ->and(wooSent('POST', 'products/batch'))->toHaveCount(0);
+});
+
+test('a stock push is logged only for the portfolios it sent, and a reply the log cannot store does not fail it', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $channel         = $wooCommerceUser->customerSalesChannel;
+    $this->product->update(['available_quantity' => 7]);
+    $sent    = wooPortfolio($channel, $this->product, '794', 'shared-sku');
+    $notSent = wooPortfolio($channel, wooSecondProduct($this->shop, $this->product), '794', 'shared-sku-2');
+    $notSent->update(['platform_status' => false]);
+
+    wooFake(['POST products/batch' => Http::response(['update' => [wooProduct(794, ['stock_quantity' => 7])]])]);
+    UpdateWooCustomerSalesChannelPortfolio::run($channel, true);
+
+    expect(PlatformPortfolioLogs::where('portfolio_id', $sent->id)->sole()->last_stock_value)->toBe(7)
+        ->and(PlatformPortfolioLogs::where('portfolio_id', $notSent->id)->exists())->toBeFalse();
+
+    wooFake(['POST products/batch' => Http::response("Acc\xe8s refus\xe9\0", 403)]);
+    UpdateWooCustomerSalesChannelPortfolio::run($channel, true);
+    expect(PlatformPortfolioLogs::where('portfolio_id', $sent->id)->latest('id')->first()->response)->toBe('Acc?s refus?');
+
+    wooFake(['POST products/batch' => Http::response('', 502)]);
+    UpdateWooCustomerSalesChannelPortfolio::run($channel, true);
+    expect(PlatformPortfolioLogs::where('portfolio_id', $sent->id)->latest('id')->first()->response)->toBe('Your store did not give a usable answer');
 });
 
 test('the inventory scheduler skips banned, closed and manual-stock channels', function () {

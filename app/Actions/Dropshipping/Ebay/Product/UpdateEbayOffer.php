@@ -12,6 +12,7 @@ use App\Actions\Dropshipping\Portfolio\Logs\StorePlatformPortfolioLog;
 use App\Actions\Dropshipping\Portfolio\Logs\UpdatePlatformPortfolioLog;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
+use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsTypeEnum;
 use App\Models\Dropshipping\EbayUser;
 use App\Models\Dropshipping\Portfolio;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -70,7 +71,7 @@ class UpdateEbayOffer implements ShouldBeUnique
             return null;
         }
 
-        $platformPortfolioLog = StorePlatformPortfolioLog::run($portfolio, []);
+        $platformPortfolioLog = StorePlatformPortfolioLog::run($portfolio, ['type' => PlatformPortfolioLogsTypeEnum::UPDATE_PRODUCT]);
 
         try {
             [$response, $error] = $this->pushPriceAndTitle($ebayUser, $portfolio, $sendsPrice, $withTitle);

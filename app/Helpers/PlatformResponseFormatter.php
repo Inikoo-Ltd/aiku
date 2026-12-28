@@ -67,6 +67,8 @@ class PlatformResponseFormatter
         'woocommerce_rest_cannot_view'            => 'The account connected to your store is not allowed to read products. Reconnect the channel using an account with read permissions.',
         'woocommerce_rest_authentication_error'   => 'Your store rejected the credentials. Reconnect the channel to generate new ones.',
         'woocommerce_rest_invalid_product_id'     => 'This product no longer exists in your store, upload it again or match it with an existing product.',
+        'stock_management_off'                    => 'Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.',
+        'product_in_bin'                          => 'This product is in the bin of your store. Restore it there, or match this item with another product of your store.',
     ];
 
     /**

@@ -41662,5 +41662,7 @@
     "in :place": "于 :place",
     "Your store already holds a product with the barcode of this one (GTIN, UPC, EAN or ISBN) and does not take the same barcode twice. A bulk upload leaves this product out: once the barcode is free in your store, upload it with the upload button of its row.": "您的店铺中已有一个与此商品条形码相同的商品（GTIN、UPC、EAN 或 ISBN），且店铺不接受重复的条形码。批量上传会跳过此商品：待该条形码在您的店铺中可用后，请使用其所在行的上传按钮上传。",
     "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "此商品未发送。您的店铺连续拒绝了多个商品，因此我们停止了上传，没有继续发送其余商品。请在失败的商品上查看原因，在您的店铺中解决后，再重新上传这些商品。",
-    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "您的店铺以未授权为由拒绝了此请求。您店铺中的安全插件或规则正在拒绝我们的请求。请让店铺管理员放行这些请求，然后重新上传。"
+    "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "您的店铺以未授权为由拒绝了此请求。您店铺中的安全插件或规则正在拒绝我们的请求。请让店铺管理员放行这些请求，然后重新上传。",
+    "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "您的店铺对该商品保留自己的数量，因为它的库存管理已关闭。请在 WooCommerce 中为该商品开启库存管理，下次同步就会设置其库存。",
+    "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "该商品在您店铺的回收站中。请在那里恢复它，或将此条目与您店铺中的其他商品匹配。"
 }
