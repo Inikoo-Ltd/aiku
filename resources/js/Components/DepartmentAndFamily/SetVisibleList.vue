@@ -3,8 +3,8 @@ import { ctrans } from "@/Composables/useTrans";
 import { routeType } from '@/types/route';
 import { faImage, faEye, faEyeSlash, faExclamationTriangle } from '@far';
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome';
-import ConfirmPopup from 'primevue/confirmpopup';
-import { useConfirm } from "primevue/useconfirm";
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue";
+import { useConfirm } from "@/Composables/useConfirm";
 import { router } from '@inertiajs/vue3';
 import { notify } from '@kyvg/vue3-notification';
 import EmptyState from '../Utils/EmptyState.vue';
@@ -30,7 +30,7 @@ const confirmHideAndShow = (event: MouseEvent, item: { id: number; name: string;
             ? ctrans('Are you sure you want to hide ":name" from view Families?', { name: item.name })
             : ctrans('Are you sure you want to show ":name" in view Families?', { name: item.name }),
         header: ctrans('Confirm Action'),
-        icon: 'pi pi-exclamation-triangle',
+        icon: 'fal fa-exclamation-triangle',
         rejectProps: {
             label: ctrans('Cancel'),
             severity: 'secondary',

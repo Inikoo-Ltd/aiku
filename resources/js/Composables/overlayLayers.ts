@@ -9,17 +9,15 @@ import { computed, shallowRef } from "vue"
 
 export const DIALOG_BASE_Z_INDEX = 1000
 
-export const DIALOG_SELECTOR = "[data-overlay='dialog'], .p-dialog"
+export const DIALOG_SELECTOR = "[data-overlay='dialog']"
 
 const FLOATING_LAYERS = [
     "[data-overlay='popover']",
     "[data-overlay='menu']",
     "[data-overlay='list']",
-    ".p-dialog-mask",
     ".p-drawer-mask",
     ".p-drawer",
     ".p-popover",
-    ".p-confirmpopup",
     ".p-menu-overlay",
     ".p-tieredmenu-overlay",
     ".p-contextmenu",
@@ -76,6 +74,11 @@ export const visibleFloatingLayers = (): Element[] =>
 
 export const zIndexAbove = (layers: Element[]): number =>
     Math.max(DIALOG_BASE_Z_INDEX, ...openDialogs.value.map(({ mask }) => zIndexOf(mask)), ...layers.map(zIndexOf))
+
+const ancestorsOf = (element: Element | null): Element[] => element ? [element, ...ancestorsOf(element.parentElement)] : []
+
+export const popupZIndexAbove = (openedFrom: Element | null, popup: Element): number =>
+    zIndexAbove([...visibleFloatingLayers().filter((layer) => layer !== popup), ...ancestorsOf(openedFrom)]) + 1
 
 export const isLayerOpenAbove = (mask: HTMLElement, target: EventTarget | null): boolean => {
     const focusOwner = target instanceof Element ? target.closest(FOCUS_OWNER_SELECTOR) : null

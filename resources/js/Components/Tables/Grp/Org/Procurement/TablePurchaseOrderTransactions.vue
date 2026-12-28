@@ -37,11 +37,11 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faBox, faPallet, faStopCircle, faTrashAlt, faPeopleArrows, faBalanceScale, faExclamationTriangle, faBoxOpen, faBoxCheck, faTruckContainer, faTimes, faCheck, faExchange, faUndo, faWarehouse, faCodeBranch, faTags, faRedoAlt } from '@fal'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { faExclamationCircle, faSpinner, faMinusCircle } from '@fas'
-import ConfirmPopup from 'primevue/confirmpopup'
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
 import Popover from 'primevue/popover'
 import Checkbox from 'primevue/checkbox'
 import Textarea from 'primevue/textarea'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import { routeType } from '@/types/route'
 import Toggle from '@/Components/Pure/Toggle.vue'
 import ProductImageViewerDialog from '@/Components/Product/ProductImageViewerDialog.vue'
@@ -627,11 +627,10 @@ function confirmRemoveFromContainer(event: MouseEvent, item: any, container: any
     confirm.require({
         target: event.currentTarget as HTMLElement,
         message: ctrans('Take the :units units of :code out of :container?', { units: locale.number(container.unit_quantity), code: item.code, container: container.reference }),
-        icon: 'pi pi-exclamation-triangle',
+        icon: 'fal fa-exclamation-triangle',
         acceptLabel: ctrans('Remove'),
         rejectLabel: ctrans('Cancel'),
-        acceptClass: 'p-button-danger',
-        rejectClass: 'p-button-text',
+        acceptProps: { severity: 'danger' },
         accept: () => removeFromContainer(item, container),
     })
 }
@@ -649,11 +648,10 @@ function confirmDeleteItem(event: MouseEvent, item: any) {
     confirm.require({
         target: event.currentTarget as HTMLElement,
         message: ctrans('Remove this product from the purchase order?'),
-        icon: 'pi pi-exclamation-triangle',
+        icon: 'fal fa-exclamation-triangle',
         acceptLabel: ctrans('Delete'),
         rejectLabel: ctrans('Cancel'),
-        acceptClass: 'p-button-danger',
-        rejectClass: 'p-button-text',
+        acceptProps: { severity: 'danger' },
         accept: () => onDeleteItem(item),
     })
 }
@@ -706,11 +704,10 @@ function confirmCancelItem(event: MouseEvent, item: any) {
         message: props.state === 'confirmed'
             ? ctrans('Only cancel if the supplier has not sent it. If it is already on its way, wait for it and deal with it on the delivery. Cancel this item?')
             : ctrans('Cancel this item?'),
-        icon: 'pi pi-exclamation-triangle',
+        icon: 'fal fa-exclamation-triangle',
         acceptLabel: ctrans('Cancel item'),
         rejectLabel: ctrans('Keep'),
-        acceptClass: 'p-button-danger',
-        rejectClass: 'p-button-text',
+        acceptProps: { severity: 'danger' },
         accept: () => onCancelItem(item),
     })
 }

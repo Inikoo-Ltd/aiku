@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ConfirmDialog, Select } from "primevue"
+import { Select } from "primevue"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { SEO_WEBMASTER_CONFIRM_GROUP } from "@/Composables/useSeoWebmasterConfirm"
 

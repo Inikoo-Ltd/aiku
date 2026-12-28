@@ -6,7 +6,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import { ctrans } from "@/Composables/useTrans"
 
 /**

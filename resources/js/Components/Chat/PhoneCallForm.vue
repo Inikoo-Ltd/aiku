@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import axios from "axios"
-import ConfirmPopup from "primevue/confirmpopup"
-import { useConfirm } from "primevue/useconfirm"
+import ConfirmPopup from "@/Components/Utils/ConfirmPopup.vue"
+import { useConfirm } from "@/Composables/useConfirm"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPhone, faPhoneSlash, faTrash } from "@fas"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
@@ -131,7 +131,7 @@ const onCancel = (event: Event) => {
         icon: "fal fa-exclamation-triangle",
         acceptLabel: ctrans("Throw it away"),
         rejectLabel: ctrans("Keep the call"),
-        acceptClass: "p-button-danger",
+        acceptProps: { severity: "danger" },
         accept: async () => {
             await cancel()
             emits("close")

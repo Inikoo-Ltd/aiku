@@ -20,7 +20,8 @@ import { useIrisLayoutStore } from "@/Stores/irisLayout"
 import Image from '../../Common/Components/Image.vue';
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'
 import { useLocaleStore } from "@/Stores/locale"
-import { useConfirm, ConfirmDialog } from "primevue"
+import { useConfirm } from "@/Composables/useConfirm"
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue"
 import { formatIndicative } from "@/Composables/useDisplayCurrency"
 
 const props = defineProps<{

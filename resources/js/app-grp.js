@@ -21,7 +21,6 @@ import Layout from "@/Layouts/Grp.vue";
 import PrimeVue from "primevue/config";
 import Aura from "@primevue/themes/aura";
 import { definePreset } from "@primevue/themes";
-import ConfirmationService from "primevue/confirmationservice";
 import { ZiggyVue, route as ziggyRoute } from "ziggy-js";
 import { setAgentOrganisations, withAgentRoutes } from "@/Composables/useAgentRoutes";
 import { cacheCurrentRoute } from "@/Composables/cacheCurrentRoute";
@@ -92,18 +91,6 @@ const MyPreset = definePreset(Aura, {
         formField: { color: "{surface.100}", borderColor: "{surface.700}", hoverBorderColor: "{surface.600}" },
         text     : { color: "{surface.100}", hoverColor: "{surface.100}" }
       }
-    }
-  },
-  components: {
-    dialog: {
-      header: { padding: "1rem 1.25rem 0.5rem", gap: "0.5rem" },
-      title : { fontSize: "0.875rem", fontWeight: "600" },
-      css   : `
-        .p-dialog .p-dialog-title { color: var(--tone-ink-body, #374151); }
-        .p-dialog .p-dialog-header .p-dialog-close-button.p-button { width: 1.75rem; height: 1.75rem; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--tone-ink-faint, #9ca3af); box-shadow: none; outline: none; }
-        .p-dialog .p-dialog-header .p-dialog-close-button.p-button:hover,
-        .p-dialog .p-dialog-header .p-dialog-close-button.p-button:focus-visible { background: var(--tone-fill, #f3f4f6); color: var(--tone-ink-body, #374151); box-shadow: none; outline: none; }
-      `
     }
   }
 });
@@ -205,7 +192,6 @@ createInertiaApp(
         use({ install: (vueApp) => { vueApp.config.globalProperties.route = withAgentRoutes(vueApp.config.globalProperties.route); } }).
         use(Notifications).
         use(FloatingVue).
-        use(ConfirmationService).
         use(PrimeVue, {
           theme: {
             preset : MyPreset,

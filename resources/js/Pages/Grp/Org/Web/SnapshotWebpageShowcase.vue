@@ -9,8 +9,8 @@ import PageHeading from "@/Components/Headings/PageHeading.vue";
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { capitalize } from "@/Composables/capitalize";
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import ConfirmDialog from 'primevue/confirmdialog';
-import { useConfirm } from "primevue/useconfirm";
+import ConfirmDialog from "@/Components/Utils/ConfirmDialog.vue";
+import { useConfirm } from "@/Composables/useConfirm";
 import Dialog from '@/Components/Utils/Dialog.vue';
 import { ctrans } from '@/Composables/useTrans'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import { useConfirm } from "primevue/useconfirm"
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from "@kyvg/vue3-notification"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import StockDeliveryServiceInvoiceDialog, { type ServiceInvoiceRow } from "@/Components/Procurement/StockDeliveryServiceInvoiceDialog.vue"

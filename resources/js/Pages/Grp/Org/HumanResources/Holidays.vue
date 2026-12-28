@@ -7,7 +7,7 @@ import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import Checkbox from 'primevue/checkbox'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faTrashAlt, faPencil, faCheck, faTimes, faUmbrella, faPlus, faUndo, faRedo, faTachometerAlt, faList, faLayerGroup, faCalendar, faCalendarAlt } from '@fal'

@@ -15,7 +15,7 @@ import Select from 'primevue/select'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import RadioButton from 'primevue/radiobutton'
 import Textarea from 'primevue/textarea'
-import { useConfirm } from 'primevue/useconfirm'
+import { useConfirm } from "@/Composables/useConfirm"
 import { notify } from '@kyvg/vue3-notification'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { useFormatTime } from '@/Composables/useFormatTime'
