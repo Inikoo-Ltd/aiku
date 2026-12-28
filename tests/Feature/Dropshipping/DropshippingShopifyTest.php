@@ -2298,6 +2298,33 @@ test('retina basket charge toggles refuse an order that has left the basket', fu
     expect($order->fresh()->is_premium_dispatch)->toBeTrue();
 });
 
+test('a basket toggle that started before the order was submitted changes nothing once it is', function (string $action, array $modelData) {
+    Queue::fake();
+    $channel = shopifyProductChannel($this, 'retina-toggle-race-'.Str::random(6))->customerSalesChannel;
+    $order   = StoreOrder::make()->action($channel->customer, [
+        'reference'                 => 'toggle-race-'.$channel->id,
+        'date'                      => date('Y-m-d'),
+        'customer_id'               => $channel->customer_id,
+        'customer_sales_channel_id' => $channel->id,
+        'platform_id'               => $channel->platform_id,
+        'delivery_address'          => new Address(Address::factory()->definition()),
+        'billing_address'           => new Address(Address::factory()->definition()),
+    ])->refresh();
+
+    Order::whereKey($order->id)->update(['state' => OrderStateEnum::IN_WAREHOUSE]);
+    $before = $order->fresh()->getAttributes();
+    expect($order->state)->toBe(OrderStateEnum::CREATING)
+        ->and(fn () => $action::make()->handle($order, $modelData))->toThrow(ValidationException::class)
+        ->and($order->fresh()->getAttributes())->toBe($before)
+        ->and($order->transactions()->count())->toBe(0);
+})->with([
+    'same day dispatch' => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderPremiumDispatch::class, ['is_premium_dispatch' => true]],
+    'insurance'         => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderInsurance::class, ['has_insurance' => true]],
+    'extra packing'     => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderExtraPacking::class, ['has_extra_packing' => true]],
+    'gift message'      => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderGiftMessage::class, ['has_gift_message' => true]],
+    'packaging'         => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderPackaging::class, ['personalised_message' => 'Hi']],
+]);
+
 dataset('retina platform write routes', [
     ['patch', 'retina.dropshipping.platform.shopify_user.order.sync-cancellation'],
     ['patch', 'retina.models.customer-client.update'],
