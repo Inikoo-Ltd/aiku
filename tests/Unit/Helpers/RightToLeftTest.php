@@ -133,3 +133,32 @@ test('a PDF written piece by piece takes the call it always took unless the lang
     PDF::shouldReceive('chunkLoadHTML')->once()->with('<html-separator/>', '<html dir="rtl"><head></head><body><p>'.LRM.'GB-01'.LRM.'</p><html-separator/><p>'.LRM.'31 Main Street'.LRM.'</p></body></html>', ['title' => 'GB1'])->andReturn(new LaravelMpdf());
     RightToLeft::chunkLoadPdfView('<html-separator/>', 'rtl-test::right-to-left-chunks', $data, ['title' => 'GB1']);
 });
+
+test('a page the caller rendered keeps its call unless the language is right to left', function () {
+    $html   = '<html><head></head><body><p>GB-01</p></body></html>';
+    $config = ['format' => 'A4'];
+
+    app()->setLocale('en');
+    PDF::shouldReceive('loadHTML')->once()->with($html, $config)->andReturn(new LaravelMpdf());
+    RightToLeft::loadPdfHtml($html, $config);
+
+    app()->setLocale('ar');
+    PDF::shouldReceive('loadHTML')->once()->with('<html dir="rtl"><head></head><body><p>'.LRM.'GB-01'.LRM.'</p></body></html>', $config)->andReturn(new LaravelMpdf());
+    RightToLeft::loadPdfHtml($html, $config);
+});
+
+test('a mirrored page moves left aligned headers right and keeps brackets paired around an element', function () {
+    $html = '<html><head><style>table.lines th { text-align: left; } th.right { text-align: right; } td, th { text-align: left; } h1 { letter-spacing: 1pt; }</style></head><body><p>(<small>Lawnmower 38kg</small>)</p></body></html>';
+
+    expect(RightToLeft::document($html))
+        ->toContain('table.lines th { text-align: right; }')
+        ->toContain('th.right { text-align: right; }')
+        ->toContain('h1 { letter-spacing:normal; }')
+        ->toContain('td, th { text-align: left; }')
+        ->toContain('<small>'.LRM.'(Lawnmower 38kg)'.LRM.'</small>');
+});
+
+test('a dot between two items reads right to left, so a day stays with its month', function () {
+    expect(RightToLeft::document('<html><body><p>PO-11 · 8 أكتوبر</p></body></html>'))
+        ->toContain('<p>'.LRM.'PO-11'.LRM." \u{200F}·\u{200F} ".LRM.'8'.LRM.' أكتوبر</p>');
+});

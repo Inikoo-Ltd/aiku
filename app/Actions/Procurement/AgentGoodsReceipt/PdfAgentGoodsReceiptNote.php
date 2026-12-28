@@ -12,6 +12,7 @@ namespace App\Actions\Procurement\AgentGoodsReceipt;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Helpers\RightToLeft;
 use App\Models\Helpers\Media;
 use App\Models\Procurement\AgentGoodsReceipt;
 use App\Models\Procurement\AgentGoodsReceiptItem;
@@ -19,7 +20,6 @@ use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Throwable;
 
 /**
@@ -43,13 +43,13 @@ class PdfAgentGoodsReceiptNote extends OrgAction
         $agentOrganisation = $receipt->agent->organisation;
         $agentOrganisation->loadMissing(['address', 'image']);
 
-        return PDF::loadView('procurement.templates.pdf.agent-goods-receipt-note', [
+        return RightToLeft::loadPdfView('procurement.templates.pdf.agent-goods-receipt-note', [
             'receipt'      => $receipt,
             'agent'        => $agentOrganisation,
             'logo'         => $this->logo($agentOrganisation->image),
             'supplierName' => $receipt->supplier?->officialName(),
             'lines'        => $this->lines($receipt->items),
-        ])->output();
+        ], [])->output();
     }
 
     /**

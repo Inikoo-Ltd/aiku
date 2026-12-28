@@ -9,10 +9,10 @@
 namespace App\Actions\SupplyChain\AgentInvoice;
 
 use App\Actions\OrgAction;
+use App\Helpers\RightToLeft;
 use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Mpdf\MpdfException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -30,9 +30,9 @@ class PdfAgentInvoice extends OrgAction
     {
         $agentInvoice->loadMissing(['agent.organisation.address', 'organisation.address', 'stockDelivery', 'currency']);
 
-        $pdf = PDF::loadView('supplyChain.templates.pdf.agent-invoice', [
+        $pdf = RightToLeft::loadPdfView('supplyChain.templates.pdf.agent-invoice', [
             'invoice' => $agentInvoice,
-        ]);
+        ], []);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')

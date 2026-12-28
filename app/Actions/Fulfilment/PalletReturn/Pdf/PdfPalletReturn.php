@@ -11,12 +11,12 @@ namespace App\Actions\Fulfilment\PalletReturn\Pdf;
 use App\Actions\Traits\Authorisations\WithPalletDocumentAuthorisation;
 use App\Actions\Traits\WithExportData;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletReturnItem;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 class PdfPalletReturn
@@ -94,7 +94,7 @@ class PdfPalletReturn
             data_set($data, 'stored_items_pallet_data', $storedItems);
         }
 
-        $pdf = PDF::chunkLoadView('<html-separator/>', 'pickings.templates.pdf.return', $data, [], $config);
+        $pdf = RightToLeft::chunkLoadPdfView('<html-separator/>', 'pickings.templates.pdf.return', $data, $config);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')

@@ -11,12 +11,12 @@ namespace App\Actions\HumanResources\Timesheet\Pdf;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithHumanResourcesAuthorisation;
 use App\Actions\Traits\WithExportData;
+use App\Helpers\RightToLeft;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\Timesheet;
 use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 class PdfTimesheet extends OrgAction
@@ -45,12 +45,12 @@ class PdfTimesheet extends OrgAction
         $query->where('subject_id', $employee->id);
         $query->withFilterPeriod('date');
 
-        $pdf = PDF::chunkLoadView('<html-separator/>', 'hr.timesheet', [
+        $pdf = RightToLeft::chunkLoadPdfView('<html-separator/>', 'hr.timesheet', [
             'filename' => $filename,
             'organisation' => $employee->organisation,
             'employee' => $employee,
             'timesheets' => $query->get()
-        ], [], $config);
+        ], $config);
 
         return response($pdf->output(), 200)
             ->header('Content-Type', 'application/pdf')

@@ -15,6 +15,7 @@ use App\Actions\SupplyChain\Supplier\GetSupplierTerms;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Helpers\Media;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\OrgPartner;
@@ -28,7 +29,6 @@ use Illuminate\Support\Collection;
 use Illuminate\Http\Client\Response as ImageResponse;
 use Illuminate\Support\Facades\Http;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 class PdfPurchaseOrder extends OrgAction
@@ -76,7 +76,7 @@ class PdfPurchaseOrder extends OrgAction
     {
         $this->loadAgreements(collect([$purchaseOrder]));
 
-        return PDF::loadView('procurement.templates.pdf.purchase-order', $this->viewData($purchaseOrder), [], ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
+        return RightToLeft::loadPdfView('procurement.templates.pdf.purchase-order', $this->viewData($purchaseOrder), ['autoScriptToLang' => true, 'autoLangToFont' => true])->output();
     }
 
     /**

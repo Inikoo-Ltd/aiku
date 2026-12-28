@@ -13,13 +13,13 @@ use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\FetchSeoPageSpeed;
 use App\Actions\Web\Seo\GetSeoAuditSummary;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoAuditScore;
 use App\Models\Web\SeoSite;
 use Illuminate\Http\Response;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\ActionRequest;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 
 /**
  * The Overview of one audit snapshot as a client-ready PDF (INI-688): the same stored snapshot,
@@ -57,7 +57,7 @@ class ExportSeoAuditPdf extends OrgAction
             'topKeywords' => self::TOP_KEYWORDS,
         ])->render();
 
-        $pdf      = PDF::loadHTML($html, ['format' => 'A4', 'margin_top' => 12, 'margin_bottom' => 14, 'margin_left' => 12, 'margin_right' => 12, 'autoScriptToLang' => true, 'autoLangToFont' => true]);
+        $pdf      = RightToLeft::loadPdfHtml($html, ['format' => 'A4', 'margin_top' => 12, 'margin_bottom' => 14, 'margin_left' => 12, 'margin_right' => 12, 'autoScriptToLang' => true, 'autoLangToFont' => true]);
         $filename = Str::slug($site->domain).'-seo-audit-'.$audit->finished_at?->toDateString();
 
         return response($pdf->output(), 200)

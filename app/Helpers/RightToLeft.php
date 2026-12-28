@@ -24,7 +24,16 @@ final class RightToLeft
      */
     private const array PDF_FONTS = ['ur' => 'xbriyaz'];
 
+    /**
+     * A th rule that aligns its headers left, when the rule is for headers alone and so its cells follow the direction.
+     */
+    private const string LEFT_ALIGNED_HEADERS = '/((?<![\w-])(?<!,)(?<!,\s)th(?:\.[\w-]+)?\s*\{[^{}]*?text-align\s*:\s*)left\b/i';
+
+    private const string BRACKETED_ELEMENT = '/\(\s*(<(small|b|strong|span|em)\b[^>]*>)\s*([^<]*?)\s*(<\/\2>)\s*\)/iu';
+
     private const string LEFT_TO_RIGHT_MARK = "\u{200E}";
+
+    private const string RIGHT_TO_LEFT_DOT = "\u{200F}·\u{200F}";
 
     private const string TAG = '<[a-z\/!?](?:"[^"]*"|\'[^\']*\'|[^\'">])*+>';
 
@@ -44,7 +53,17 @@ final class RightToLeft
             return PDF::loadView($view, $data, [], $config);
         }
 
-        return PDF::loadHTML(self::pdfPage($view, $data), $config);
+        return PDF::loadHTML(self::pdfPage(view($view, $data)->render()), $config);
+    }
+
+    /**
+     * The same for a page the caller has rendered itself.
+     *
+     * @param  array<string, mixed>  $config
+     */
+    public static function loadPdfHtml(string $html, array $config): LaravelMpdf
+    {
+        return PDF::loadHTML(WebsiteLanguage::isRightToLeft() ? self::pdfPage($html) : $html, $config);
     }
 
     /**
@@ -59,15 +78,12 @@ final class RightToLeft
             return PDF::chunkLoadView($separator, $view, $data, [], $config);
         }
 
-        return PDF::chunkLoadHTML($separator, self::pdfPage($view, $data), $config);
+        return PDF::chunkLoadHTML($separator, self::pdfPage(view($view, $data)->render()), $config);
     }
 
-    /**
-     * @param  array<string, mixed>  $data
-     */
-    private static function pdfPage(string $view, array $data): string
+    private static function pdfPage(string $html): string
     {
-        $html = self::document(view($view, $data)->render());
+        $html = self::document($html);
         $font = self::PDF_FONTS[app()->getLocale()] ?? null;
 
         if (!$font) {
@@ -79,11 +95,19 @@ final class RightToLeft
 
     /**
      * A whole HTML page for a PDF, mirrored by its direction, with codes, numbers, amounts and addresses kept in reading
-     * order. Italics become upright: the slanted cut of the PDF font has no Arabic or Hebrew letters and prints boxes.
+     * order. Italics become upright: the slanted cut of the PDF font has no Arabic or Hebrew letters and prints boxes. Letter
+     * spacing goes: it pulls joined Arabic letters apart.
+     * Headers aligned left move right, over their cells, and brackets around an element move inside it so they stay paired.
      */
     public static function document(string $html): string
     {
-        return self::keepLeftToRightRunsInOrder(self::withDirection((string) preg_replace('/font-style\s*:\s*italic/i', 'font-style:normal', $html)));
+        $html = (string) preg_replace(
+            ['/font-style\s*:\s*italic/i', '/letter-spacing\s*:[^;"\'}<]+/i', self::LEFT_ALIGNED_HEADERS, self::BRACKETED_ELEMENT],
+            ['font-style:normal', 'letter-spacing:normal', '$1right', '$1($3)$4'],
+            $html
+        );
+
+        return self::keepLeftToRightRunsInOrder(self::withDirection($html));
     }
 
     /**
@@ -147,7 +171,8 @@ final class RightToLeft
     /**
      * In a right-to-left paragraph "31 Main Street" reads "Main Street 31" and "+44 114" reads "114 44+". A left-to-right
      * mark on each side of such a run keeps it as written. Only the words of the body are touched: never a tag, a comment
-     * (Outlook's own blocks are comments), a style or a script.
+     * (Outlook's own blocks are comments), a style or a script. A "·" separates items that read right to left: in "PO-11 · 8
+     * أكتوبر" the day belongs to the month, not to the reference.
      */
     private static function keepLeftToRightRunsInOrder(string $html): string
     {
@@ -156,16 +181,21 @@ final class RightToLeft
             return $html;
         }
 
+        $markRun = function (array $run): string {
+            $unopened = max(0, substr_count($run[0], ')') - substr_count($run[0], '('));
+            $kept     = rtrim($run[0], ')');
+            $closing  = strlen($run[0]) - strlen($kept);
+            $outside  = min($unopened, $closing);
+
+            return self::LEFT_TO_RIGHT_MARK.$kept.str_repeat(')', $closing - $outside).self::LEFT_TO_RIGHT_MARK.str_repeat(')', $outside);
+        };
+
         $body = preg_replace_callback(
             '/<!--.*?-->(*SKIP)(*F)|<(style|script|textarea|pre|title)\b.*?<\/\1>(*SKIP)(*F)|'.self::TAG.'(*SKIP)(*F)|<[^<]*(*SKIP)(*F)|[^<]+/isu',
-            fn (array $text) => preg_replace_callback(self::LEFT_TO_RIGHT_RUN, function (array $run) {
-                $unopened = max(0, substr_count($run[0], ')') - substr_count($run[0], '('));
-                $kept     = rtrim($run[0], ')');
-                $closing  = strlen($run[0]) - strlen($kept);
-                $outside  = min($unopened, $closing);
-
-                return self::LEFT_TO_RIGHT_MARK.$kept.str_repeat(')', $closing - $outside).self::LEFT_TO_RIGHT_MARK.str_repeat(')', $outside);
-            }, $text[0]) ?? $text[0],
+            fn (array $text) => implode(self::RIGHT_TO_LEFT_DOT, array_map(
+                fn (string $item) => preg_replace_callback(self::LEFT_TO_RIGHT_RUN, $markRun, $item) ?? $item,
+                explode('·', $text[0])
+            )),
             $parts[1]
         );
 
