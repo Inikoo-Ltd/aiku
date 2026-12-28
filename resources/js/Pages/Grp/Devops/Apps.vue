@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import { ctrans } from "@/Composables/useTrans"
 

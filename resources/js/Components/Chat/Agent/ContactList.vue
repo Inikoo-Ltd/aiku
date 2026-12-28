@@ -18,7 +18,7 @@ import { faChevronUp, faChevronDown, faChevronDoubleUp, faEquals } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@common/Components/Image.vue"
 import SettingChat from "../SettingChat.vue"
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import { dateLocale } from '@/Composables/dateLocale';
 
 

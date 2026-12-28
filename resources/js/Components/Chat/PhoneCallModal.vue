@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import PhoneCallForm from "@/Components/Chat/PhoneCallForm.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useChatPhoneCall } from "@/Composables/useChatPhoneCall"

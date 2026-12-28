@@ -9,7 +9,7 @@
 import { computed, nextTick, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Popover from "primevue/popover"
 import Image from "@common/Components/Image.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"

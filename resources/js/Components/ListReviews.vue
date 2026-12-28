@@ -5,7 +5,7 @@ import { Table as TableTS } from "@/types/Table"
 import { GridProducts } from "@/Components/Product"
 import Tag from "primevue/tag"
 import Rating from "primevue/rating"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { router } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -382,9 +382,5 @@ const toggleReaction = (item: any, target: "review" | "review_reply", isLike: bo
 <style scoped>
 :deep(.rating .p-rating-option-active .p-rating-icon) {
 	color: #f59e0b !important;
-}
-
-:deep(.p-dialog-mask) {
-	background-color: rgba(0, 0, 0, 0.9) !important;
 }
 </style>

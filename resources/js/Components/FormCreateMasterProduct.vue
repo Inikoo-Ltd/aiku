@@ -16,7 +16,7 @@ import TableSetPriceProduct from "@/Components/TableSetPriceProduct.vue";
 import axios from "axios";
 import SideEditorInputHTML from "./CMS/Fields/SideEditorInputHTML.vue";
 import PureInputDimension from "./Pure/PureInputDimension.vue";
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import EditTradeUnit from "@/Components/EditTradeUnit.vue";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import {

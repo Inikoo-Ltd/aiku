@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import GalleryManagement from '@/Components/Utils/GalleryManagement/GalleryManagement.vue'
 import { ctrans } from '@/Composables/useTrans'
 import { GalleryCategory, useShopGalleryCategories } from '@/Composables/useShopGalleryCategories'

@@ -14,7 +14,7 @@ import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { faTrashAlt, faExclamationTriangle } from "@fal"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { useTruncate } from "@/Composables/useTruncate"
 import Tag from "@/Components/Tag.vue"
 

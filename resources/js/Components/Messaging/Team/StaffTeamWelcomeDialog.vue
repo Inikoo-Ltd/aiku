@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faFlag, faIdBadge, faVoteYea, faBellSlash } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"

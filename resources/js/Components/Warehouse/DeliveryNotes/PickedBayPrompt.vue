@@ -8,7 +8,7 @@
 import { onBeforeUnmount, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

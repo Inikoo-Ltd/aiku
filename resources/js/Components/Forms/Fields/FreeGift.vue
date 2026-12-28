@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { inject, ref, computed, onMounted, onUnmounted } from 'vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import axios from 'axios'
 import { layoutStructure } from '@/Composables/useLayoutStructure'

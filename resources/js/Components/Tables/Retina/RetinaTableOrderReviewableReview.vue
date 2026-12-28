@@ -7,7 +7,7 @@ import Image from "@/Common/Components/Image.vue"
 import { retinaLayoutStructure } from "@/Composables/useRetinaLayoutStructure"
 
 import Rating from "primevue/rating"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 

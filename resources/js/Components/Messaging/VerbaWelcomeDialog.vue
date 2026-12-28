@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faHashtag, faComments, faCheck, faQuestionCircle, faLongArrowRight, faExternalLink, faShield } from "@fal"

@@ -17,7 +17,7 @@ import DevelopmentFeedback from '@/Components/Production/DevelopmentFeedback.vue
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import Checkbox from 'primevue/checkbox'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import SegmentedToggle from '@/Components/Utils/SegmentedToggle.vue'
 import TappableArtefactImage from '@/Components/Production/TappableArtefactImage.vue'

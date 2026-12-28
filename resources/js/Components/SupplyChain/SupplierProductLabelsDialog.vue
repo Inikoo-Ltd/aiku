@@ -9,7 +9,7 @@
 import { computed, inject, ref, watch } from "vue"
 import axios from "axios"
 import { useLocalStorage } from "@vueuse/core"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import InputNumber from "primevue/inputnumber"
 import Checkbox from "primevue/checkbox"

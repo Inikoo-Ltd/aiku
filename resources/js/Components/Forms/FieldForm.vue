@@ -20,7 +20,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import Modal from '../Utils/Modal.vue'
 import { ctrans } from '@/Composables/useTrans'
 import Button from '../Elements/Buttons/Button.vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 library.add(fadSave, faQuestion, falSave, faInfoCircle, faAsterisk, faRobot, faQuestionCircle)
 
 const props = defineProps<{

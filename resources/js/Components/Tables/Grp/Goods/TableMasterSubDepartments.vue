@@ -12,7 +12,7 @@ import { ref, inject } from 'vue';
 import { faFolderTree } from "@fal";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import axios from "axios";
 import {notify} from "@kyvg/vue3-notification";
 import { ctrans } from "@/Composables/useTrans"

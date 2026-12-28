@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { Dialog } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { wordDiff } from "@/Composables/useWordDiff"

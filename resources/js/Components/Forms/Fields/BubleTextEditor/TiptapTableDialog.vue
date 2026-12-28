@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
 import { ref, computed } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "primevue/inputnumber"
 import InputSwitch from "primevue/inputswitch"
 import Button from "primevue/button"

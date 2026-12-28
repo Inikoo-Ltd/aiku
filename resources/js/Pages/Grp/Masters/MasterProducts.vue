@@ -20,7 +20,7 @@ import { routeType } from "@/types/route"
 import FormCreateMasterProduct from "@/Components/FormCreateMasterProduct.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { notify } from '@kyvg/vue3-notification'
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "primevue/inputnumber"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PureInput from "@/Components/Pure/PureInput.vue"

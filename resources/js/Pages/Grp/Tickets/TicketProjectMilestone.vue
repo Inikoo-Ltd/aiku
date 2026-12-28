@@ -7,7 +7,8 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Head, Link, router, useForm } from "@inertiajs/vue3"
-import { Dialog, InputText, Textarea, Checkbox } from "primevue"
+import { InputText, Textarea, Checkbox } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Chart from "@/Components/Utils/Chart.vue"
 import { ctrans } from "@/Composables/useTrans"

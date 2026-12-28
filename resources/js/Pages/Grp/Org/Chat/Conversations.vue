@@ -9,7 +9,7 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import { faComments, faFileDownload } from '@fal'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { PageHeadingTypes } from '@/types/PageHeading'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Select from 'primevue/select'
 import InputNumber from 'primevue/inputnumber'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { router, usePage } from "@inertiajs/vue3"
 import { reactive, ref, watch } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"

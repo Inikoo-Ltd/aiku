@@ -18,7 +18,7 @@ import TableDeliveryNotes from "@/Components/Tables/Grp/Org/Dispatching/TableDel
 import { ref, inject } from "vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { ctrans } from '@/Composables/useTrans'
-import { Dialog } from 'primevue'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import axios from 'axios'
 import { debounce } from 'lodash-es'
 import LoadingIcon from '@/Components/Utils/LoadingIcon.vue'

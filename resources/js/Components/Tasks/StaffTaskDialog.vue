@@ -8,7 +8,7 @@
 import { computed, inject, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { format } from "date-fns"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"

@@ -24,7 +24,8 @@ import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue";
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue";
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure";
 import Modal from "@/Components/Utils/Modal.vue"
-import { RadioButton, Dialog, InputNumber } from "primevue"
+import { RadioButton, InputNumber } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import type { InputNumberInputEvent } from "primevue/inputnumber"
 import Popover from "primevue/popover"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"

@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import FileUpload from "primevue/fileupload"
 import InputNumber from "primevue/inputnumber"
 import Textarea from "primevue/textarea"

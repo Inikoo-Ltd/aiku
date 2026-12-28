@@ -9,7 +9,7 @@
 import { computed, ref } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { dateToIso } from "@/Composables/datePickerValue"
 import Textarea from "primevue/textarea"

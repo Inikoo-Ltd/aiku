@@ -7,7 +7,7 @@ import { faUndoAlt, faInfoCircle, faImage, faTrashAlt, faPen, faCrop, faLink } f
 import { faSpinnerThird } from "@fad";
 import { library } from "@fortawesome/fontawesome-svg-core";
 
-import Dialog from "primevue/dialog";
+import Dialog from "@/Components/Utils/Dialog.vue";
 import Button from "@/Components/Elements/Buttons/Button.vue";
 import PureInput from "@/Components/Pure/PureInput.vue";
 import { Cropper } from "vue-advanced-cropper";
