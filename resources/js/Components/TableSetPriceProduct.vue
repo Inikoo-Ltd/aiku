@@ -291,7 +291,7 @@ function roundDown2(num: number) {
                             <!-- STOCK -->
 
                             <!-- VALUE -->
-                            <div v-if="item.product?.org_value_in_warehouse" v-tooltip="ctrans('Value in warehouse')"
+                            <div v-if="item.product?.org_value_in_warehouse" v-tooltip="ctrans('Stock value of one unit')"
                                 class="flex items-center gap-1 text-[11px] text-gray-500">
                                 <span class="font-medium text-gray-600">
                                      {{ locale.currencyFormat(item.product?.shop_currency ?? currency,item.product?.org_value_in_warehouse_per_shop) }}
