@@ -36,7 +36,7 @@ const isInsidePicker = (target: Node): boolean => {
 
     const panel = panelElement()
 
-    return panel ? panel.contains(target) : Boolean((target as Element).closest?.('[data-overlay="popover"]'))
+    return panel ? panel.contains(target) : target instanceof Element && target.closest('[data-overlay="popover"]') !== null
 }
 
 const onDocumentPointerDown = (event: PointerEvent): void => {
@@ -85,7 +85,7 @@ const startPicking = (event: MouseEvent): void => {
     emits('open')
 }
 
-const aroundBubble = (button: HTMLElement) => ({
+const aroundBubble = (button: Element) => ({
     contextElement: button,
     getBoundingClientRect: (): DOMRect => {
         const buttonBox = button.getBoundingClientRect()
@@ -95,7 +95,11 @@ const aroundBubble = (button: HTMLElement) => ({
     }
 })
 
-const togglePicker = (event: MouseEvent): void => overlayPanel.value?.toggle(event, aroundBubble(event.currentTarget as HTMLElement))
+const togglePicker = (event: MouseEvent): void => {
+    if (event.currentTarget instanceof Element) {
+        overlayPanel.value?.toggle(event, aroundBubble(event.currentTarget))
+    }
+}
 
 const onPickerShown = (): void => {
     isOpen.value = true

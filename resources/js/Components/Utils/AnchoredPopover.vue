@@ -7,14 +7,14 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
-import { arrow, autoUpdate, computePosition, flip, hide as hideWithTarget, offset, shift, type Placement } from "@floating-ui/dom"
+import { arrow, autoUpdate, computePosition, flip, hide as hideWithTarget, offset, shift, type ComputePositionReturn, type Placement } from "@floating-ui/dom"
 import { FocusTrap } from "@headlessui/vue"
-import { anchorOf, type Anchor } from "@/Composables/floatingAnchor"
+import { anchorOf, type Anchor } from "../../Composables/floatingAnchor"
 import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf, POPOVER_BASE_Z_INDEX } from "@/Composables/popoverLayers"
 
-type SectionPassThrough = { class?: unknown, style?: unknown, [listener: string]: unknown }
+interface SectionPassThrough { class?: unknown, style?: unknown, [listener: string]: unknown }
 type VirtualTarget = Pick<Anchor, "getBoundingClientRect" | "contextElement">
-type OpeningEvent = { currentTarget?: EventTarget | null, target?: EventTarget | null }
+interface OpeningEvent { currentTarget?: EventTarget | null, target?: EventTarget | null }
 
 defineOptions({ inheritAttrs: false })
 
@@ -71,6 +71,9 @@ const anchorOfVirtual = ({ contextElement, getBoundingClientRect }: VirtualTarge
     }
 }
 
+const isVirtualTarget = (target: EventTarget | VirtualTarget | null | undefined): target is VirtualTarget =>
+    !!target && "getBoundingClientRect" in target && !(target instanceof Element)
+
 const toElement = (target: unknown): HTMLElement | null => target instanceof HTMLElement ? target : null
 
 const fitHeight = (panel: HTMLElement) => {
@@ -81,18 +84,13 @@ const fitHeight = (panel: HTMLElement) => {
     panel.toggleAttribute("data-tall", naturalHeight > window.innerHeight - 2 * VIEWPORT_GUTTER)
 }
 
-const place = async () => {
-    const panel = container.value
-    const arrowBox = arrowElement.value
-    if (!panel || !arrowBox || !anchor) {
-        return
-    }
-    const boundary = props.boundary ? anchor.contextElement?.closest(props.boundary) : null
+const computeBeside = (target: Anchor, panel: HTMLElement, arrowBox: HTMLElement) => {
+    const boundary = props.boundary ? target.contextElement?.closest(props.boundary) : null
     const room = boundary?.clientWidth ?? document.documentElement.clientWidth
     fitHeight(panel)
     panel.style.setProperty("--popover-room", `${room - 2 * VIEWPORT_GUTTER}px`)
 
-    const { x, y, placement, middlewareData } = await computePosition(anchor, panel, {
+    return computePosition(target, panel, {
         strategy: "fixed",
         placement: props.placement,
         middleware: [
@@ -103,23 +101,39 @@ const place = async () => {
             hideWithTarget(),
         ],
     })
-    if (!visible.value || container.value !== panel) {
-        return
-    }
+}
 
-    const isTargetInView = !middlewareData.hide?.referenceHidden
-    if (wasTargetInView && !isTargetInView && isShown(anchor.contextElement)) {
-        hide()
-        return
-    }
+const hasScrolledAway = (isTargetInView: boolean): boolean => {
+    const hasLeft = wasTargetInView && !isTargetInView && isShown(anchor?.contextElement)
     wasTargetInView ||= isTargetInView
 
+    return hasLeft
+}
+
+const applyPosition = (panel: HTMLElement, arrowBox: HTMLElement, { x, y, placement, middlewareData }: ComputePositionReturn) => {
     const lowestTop = window.innerHeight - VIEWPORT_GUTTER - panel.offsetHeight
     const top = Math.max(VIEWPORT_GUTTER, Math.min(y, lowestTop))
     Object.assign(panel.style, { left: `${x}px`, top: `${top}px`, right: "auto" })
     panel.dataset.side = placement.startsWith("top") ? "top" : "bottom"
     arrowBox.style.left = `${middlewareData.arrow?.x ?? 0}px`
     arrowBox.hidden = Math.abs(top - y) > 1
+}
+
+const place = async () => {
+    const panel = container.value
+    const arrowBox = arrowElement.value
+    if (!panel || !arrowBox || !anchor) {
+        return
+    }
+    const position = await computeBeside(anchor, panel, arrowBox)
+    if (!visible.value || container.value !== panel) {
+        return
+    }
+    if (hasScrolledAway(!position.middlewareData.hide?.referenceHidden)) {
+        hide()
+        return
+    }
+    applyPosition(panel, arrowBox, position)
 }
 
 const onPress = (event: PointerEvent) => {
@@ -184,9 +198,7 @@ const onAfterLeave = () => {
 const show = (event?: OpeningEvent | null, target?: EventTarget | VirtualTarget | null) => {
     trigger = toElement(triggerOf(event, target))
     const requested = target ?? event?.currentTarget ?? event?.target
-    anchor = requested && "getBoundingClientRect" in requested && !(requested instanceof Element)
-        ? anchorOfVirtual(requested as VirtualTarget)
-        : anchorOf(requested as EventTarget | null | undefined)
+    anchor = isVirtualTarget(requested) ? anchorOfVirtual(requested) : anchorOf(requested)
 
     if (visible.value) {
         startListening()
@@ -200,7 +212,13 @@ const hide = () => {
     visible.value = false
 }
 
-const toggle = (event?: OpeningEvent | null, target?: EventTarget | VirtualTarget | null) => visible.value ? hide() : show(event, target)
+const toggle = (event?: OpeningEvent | null, target?: EventTarget | VirtualTarget | null) => {
+    if (visible.value) {
+        hide()
+        return
+    }
+    show(event, target)
+}
 
 onBeforeUnmount(stopListening)
 
