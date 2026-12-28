@@ -42,7 +42,7 @@ Pokud okno zavřete před dokončením, zeptá se vás <b>Zahodit balíček?</b>
 1. Přihlaste se a procházejte náš web.
 2. U karty produktu stiskněte kulaté tlačítko balíčku (<b>Vytvořit balíček</b>). Na stránce produktu stiskněte <b>Přidat do balíčku</b>. Na boku se otevře panel <b>Vytvořte si balíček</b>.
 3. Vyberte <b>Prodejní kanál</b>, pro který je balíček určen.
-4. Procházejte dál a přidávejte další produkty. Množství změníte nebo produkt odeberete tlačítkem koše.
+4. Procházejte dál a přidávejte další produkty. Množství změníte nebo produkt odeberete tlačítkem koše. Na telefonu panel zabere celou obrazovku: tlačítkem <b>Přidat další</b> se vrátíte k produktům a kulatým tlačítkem balíčku panel znovu otevřete.
 5. Zadejte <b>Název balíčku</b>, stiskněte <b>Další</b> a poté přidejte popis a obrázky jako výše.
 
 Tlačítko balíčku se zobrazuje jen u produktů, které jsou skladem. Dokud je balíček otevřený, web vám nedovolí stránku opustit, dokud balíček nedokončíte nebo nezahodíte.

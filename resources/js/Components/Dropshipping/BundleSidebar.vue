@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useBundle } from '@/Composables/useBundle';
+import { useBundle, bundleSalesChannelId } from '@/Composables/useBundle';
 import { onBeforeUnmount, ref, watch, computed } from 'vue'
 import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
@@ -39,7 +39,7 @@ const isStoringBundle = ref<boolean>(false)
 const showMediaModal = ref<boolean>(false)
 const isLoadingMedia = ref<boolean>(false)
 const showGenerateModalAI = ref<boolean>(false)
-const customerChannelsId = ref<string | null>(null)
+const customerChannelsId = bundleSalesChannelId
 
 const customerChannelOptions = computed(() => {
     const data = layout?.user?.customerSalesChannels
@@ -350,6 +350,7 @@ const submitBundle = async () => {
                 uploadError.value = null
                 selectedMediaIds.value = []
                 selectedMediaForAI.value = []
+                customerChannelsId.value = null
                 bundle.close()
                 bundle.resetBundle()
                 localStorage.removeItem('iris_bundle_products')
@@ -686,11 +687,12 @@ onBeforeUnmount(() => {
                     <div v-if="!bundle.products.value.length" class="text-center text-gray-400 text-sm py-10">
                         {{ ctrans("No products added yet") }}
                     </div>
+                    <Button @click="bundle.close()" type="tertiary" icon="fas fa-plus" :label="ctrans('Add more')" full class="mt-4 sm:hidden" />
 
                 </div>
 
                 <!-- FOOTER -->
-                <div class="border-t p-4 space-y-2">
+                <div class="border-t p-4 pb-14 sm:pb-4 space-y-2">
                     <small v-if="!customerChannelsId" class="text-red-500">{{ ctrans("Choose a sales channel to calculate the bundle") }}</small>
                     <template v-if="bundle.isSummaryLoading.value">
                         <div class="space-y-2 py-1">
@@ -743,7 +745,7 @@ onBeforeUnmount(() => {
             </template>
             <!-- UI Step 2 -->
             <template v-if="bundle.step.value === 2">
-                <div class="w-full p-3 h-full overflow-auto">
+                <div class="w-full p-3 pb-14 sm:pb-3 h-full overflow-auto">
                     <!-- HEADER -->
                     <div class="mb-5 flex justify-between items-start">
 

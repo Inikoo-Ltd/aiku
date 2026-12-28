@@ -42,7 +42,7 @@ Ak okno zatvoríte pred koncom, opýta sa <b>Zahodiť balíček?</b>. Zatvorení
 1. Prihláste sa a prechádzajte našu webovú stránku.
 2. Na karte produktu stlačte okrúhle tlačidlo balíčka (<b>Vytvoriť balíček</b>). Na stránke produktu stlačte <b>Pridať do balíčka</b>. Na boku sa otvorí panel <b>Vytvorte svoj balíček</b>.
 3. Vyberte <b>Predajný kanál</b>, pre ktorý je balíček určený.
-4. Prechádzajte ďalej a pridávajte ďalšie produkty. Množstvá môžete meniť a produkt odstrániť tlačidlom koša.
+4. Prechádzajte ďalej a pridávajte ďalšie produkty. Množstvá môžete meniť a produkt odstrániť tlačidlom koša. Na telefóne panel zaberie celú obrazovku: tlačidlom <b>Pridať viac</b> sa vrátite k produktom a okrúhlym tlačidlom balíčka panel znova otvoríte.
 5. Zadajte <b>Názov balíčka</b>, stlačte <b>Ďalej</b> a potom pridajte popis a obrázky ako vyššie.
 
 Tlačidlo balíčka sa zobrazuje iba pri produktoch, ktoré sú na sklade. Kým je balíček otvorený, web vám nedovolí opustiť stránku, kým ho nedokončíte alebo nezahodíte.

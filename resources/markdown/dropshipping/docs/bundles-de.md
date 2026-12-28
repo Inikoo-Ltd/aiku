@@ -42,7 +42,7 @@ Wenn Sie das Fenster vor dem Ende schließen, erscheint die Frage <b>Discard bun
 1. Melden Sie sich an und stöbern Sie auf unserer Website.
 2. Drücken Sie auf einer Produktkarte die runde Set-Schaltfläche (<b>Create bundle</b>). Auf einer Produktseite drücken Sie <b>Add to bundle</b>. Ein Panel <b>Create Your Bundle</b> öffnet sich seitlich.
 3. Wählen Sie den <b>Sales Channel</b>, für den das Set bestimmt ist.
-4. Stöbern Sie weiter und fügen Sie weitere Produkte hinzu. Ändern Sie Mengen oder entfernen Sie ein Produkt mit der Papierkorb-Schaltfläche.
+4. Stöbern Sie weiter und fügen Sie weitere Produkte hinzu. Ändern Sie Mengen oder entfernen Sie ein Produkt mit der Papierkorb-Schaltfläche. Auf dem Handy füllt das Panel den ganzen Bildschirm: Mit <b>Add more</b> kehren Sie zu den Produkten zurück, mit der runden Set-Schaltfläche öffnen Sie das Panel wieder.
 5. Geben Sie den <b>Bundle Title</b> ein, drücken Sie <b>Next</b>, und fügen Sie dann wie oben Beschreibung und Bilder hinzu.
 
 Die Set-Schaltfläche wird nur bei Produkten angezeigt, die vorrätig sind. Solange ein Set geöffnet ist, hindert Sie die Website am Verlassen der Seite, bis Sie fertig sind oder abbrechen.

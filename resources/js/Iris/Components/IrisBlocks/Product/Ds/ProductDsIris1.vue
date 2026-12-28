@@ -300,6 +300,14 @@ const openBundlePanel = (product:any) => {
             <ButtonAddPortfolio :buttonStyleLogin="getStyles(fieldValue?.buttonLogin?.properties, screenType)"
                 :product="product" :productHasPortfolio="productExistenceInChannels"
                 :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)" />
+            <Button
+                v-if="layout?.iris?.is_logged_in && props.product.stock > 0"
+                @click.prevent="openBundlePanel(product)"
+                type="tertiary"
+                icon="fas fa-layer-group"
+                :label="ctrans('Add to bundle')"
+                full
+            />
         </div>
 
 

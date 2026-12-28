@@ -42,7 +42,7 @@ Si vous fermez la fenêtre avant la fin, elle demande <b>Discard bundle?</b>. Fe
 1. Connectez-vous et parcourez notre site.
 2. Sur une fiche produit, appuyez sur le bouton rond lot (<b>Create bundle</b>). Sur une page produit, appuyez sur <b>Add to bundle</b>. Un panneau <b>Create Your Bundle</b> s'ouvre sur le côté.
 3. Choisissez le <b>Sales Channel</b> pour lequel le lot est destiné.
-4. Continuez à parcourir et ajoutez d'autres produits. Changez les quantités ou retirez un produit avec le bouton corbeille.
+4. Continuez à parcourir et ajoutez d'autres produits. Changez les quantités ou retirez un produit avec le bouton corbeille. Sur un téléphone, le panneau occupe tout l'écran : appuyez sur <b>Add more</b> pour revenir aux produits, et sur le bouton rond lot pour rouvrir le panneau.
 5. Saisissez le <b>Bundle Title</b>, appuyez sur <b>Next</b>, puis ajoutez la description et les images comme ci-dessus.
 
 Le bouton lot n'apparaît que sur les produits en stock. Tant qu'un lot est ouvert, le site vous empêche de quitter la page tant que vous n'avez pas terminé ou abandonné.

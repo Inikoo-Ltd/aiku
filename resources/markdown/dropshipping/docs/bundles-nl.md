@@ -42,7 +42,7 @@ Sluit u het venster voordat u klaar bent, dan verschijnt de vraag <b>Discard bun
 1. Log in en blader door onze website.
 2. Druk op een productkaart op de ronde bundelknop (<b>Create bundle</b>). Op een productpagina drukt u op <b>Add to bundle</b>. Een <b>Create Your Bundle</b>-paneel opent aan de zijkant.
 3. Kies het <b>Sales Channel</b> waarvoor de bundel is bedoeld.
-4. Blijf bladeren en voeg meer producten toe. Wijzig aantallen of verwijder een product met de prullenbakknop.
+4. Blijf bladeren en voeg meer producten toe. Wijzig aantallen of verwijder een product met de prullenbakknop. Op een telefoon vult het paneel het hele scherm: druk op <b>Add more</b> om terug te gaan naar de producten en op de ronde bundelknop om het paneel weer te openen.
 5. Vul de <b>Bundle Title</b> in, druk op <b>Next</b>, en voeg daarna de beschrijving en afbeeldingen toe zoals hierboven.
 
 De bundelknop verschijnt alleen bij producten die op voorraad zijn. Zolang een bundel open staat, laat de website u de pagina niet verlaten voordat u klaar bent of de bundel weggooit.
