@@ -1,5 +1,43 @@
 [
     {
+        "version": "0.2.44",
+        "date": "2026-12-28",
+        "title": "Verba in 13 more languages, and a theme that follows your computer",
+        "image": null,
+        "sections": [
+            {
+                "heading": "More languages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Thirteen new ones.",
+                        "text": "Bengali, Danish, Estonian, Finnish, Greek, Korean, Lithuanian, Malay, Norwegian, Russian, Thai, Traditional Chinese and Vietnamese. Choose yours in Settings."
+                    }
+                ]
+            },
+            {
+                "heading": "Light or dark, like your computer",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "Same as my device.",
+                        "text": "Verba can now change between light and dark together with your computer. If you never chose a theme, it does this from now on. You can choose Light or Dark in Settings at any time."
+                    }
+                ]
+            },
+            {
+                "heading": "Fixed",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "No false alarms after sleep.",
+                        "text": "Verba no longer reports a connection problem to the Aiku team only because your computer was asleep."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.43",
         "date": "2026-12-25",
         "title": "V·Desks you follow, and My notes",

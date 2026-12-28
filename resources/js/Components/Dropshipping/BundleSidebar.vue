@@ -7,7 +7,8 @@ import axios from 'axios'
 import { routeType } from '@/types/route'
 import { debounce } from 'lodash-es'
 import Button from '../Elements/Buttons/Button.vue';
-import { InputText, Select, Dialog, Textarea, Checkbox, Skeleton } from "primevue"
+import { InputText, Select, Textarea, Checkbox, Skeleton } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import InformationIcon from '../Utils/InformationIcon.vue';
 import { faLayerGroup, faSparkles, faTrashAlt, faImages, faSpinner, faPlus, faMinus, faUpload } from '@fas'

@@ -6,7 +6,7 @@ import ImageUploadWithCroppedFunction from '@/Components/ImageUploadWithCroppedF
 import { imageUploadRecommendations } from '@/Composables/imageUploadRecommendations'
 import PureRadio from '@/Components/Pure/PureRadio.vue'
 import ColorPicker from '@/Components/Utils/ColorPicker.vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import RadioButton from 'primevue/radiobutton'
 import PureMultiselect from '@/Components/Pure/PureMultiselect.vue'
 import ColorGradientPicker from '@/Components/Utils/ColorGradientPicker.vue'

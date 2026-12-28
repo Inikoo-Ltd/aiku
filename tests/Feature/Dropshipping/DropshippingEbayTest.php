@@ -1553,7 +1553,31 @@ test('a publish refused for a location eBay lists as enabled is not retried and 
         ->and($portfolio->upload_warning)->toContain('Location information not found');
 });
 
-test('a draft upload whose offer eBay refuses for a location missing on the account recreates it and stores the draft', function () {
+test('a location list eBay answers in a shape we do not know creates nothing and is logged with the answer', function () {
+    $ebayUser     = ebayChannel($this);
+    $portfolio    = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+    $answer       = ['limit' => 100, 'offset' => 0];
+    $publishCalls = 0;
+
+    fakeEbay($this, ['/publish' => publishRefusedOnceForLocation($publishCalls)] + ebayCatalogueRoutes() + [
+        '/sell/inventory/v1/location' => $answer,
+        '/sell/inventory/v1/offer'    => ebayOfferRoutes(),
+    ]);
+    Log::spy();
+
+    $portfolio = StoreEbayProduct::run($ebayUser, $portfolio)->refresh();
+
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/sell/inventory/v1/location'));
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'eBay inventory locations not read, location not restored'
+        && $context['customer_sales_channel_id'] === $ebayUser->customer_sales_channel_id
+        && $context['location_key'] === 'aw-warehouse-gb'
+        && $context['response'] === $answer)->once();
+
+    expect($publishCalls)->toBe(1)
+        ->and($portfolio->upload_warning)->toContain('Location information not found');
+});
+
+test('a draft upload whose offer eBay refuses for a location missing on the account recreates it and stores the draft', function (array $noLocations) {
     $ebayUser = ebayChannel($this);
     $ebayUser->customerSalesChannel->update(['settings' => ['upload_as_draft' => true]]);
     $portfolio  = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
@@ -1563,7 +1587,7 @@ test('a draft upload whose offer eBay refuses for a location missing on the acco
     fakeEbay($this, ebayCatalogueRoutes() + [
         '/sell/inventory/v1/location' => fn (Request $request) => $request->method() === 'POST'
             ? Http::response(null, 204)
-            : Http::response(['locations' => [], 'total' => 0]),
+            : Http::response($noLocations),
         '/sell/inventory/v1/offer' => function (Request $request) use (&$offerPosts, $offers) {
             if ($request->method() === 'POST' && ++$offerPosts === 1) {
                 return Http::response(['errors' => [['errorId' => 25002, 'domain' => 'API_INVENTORY', 'category' => 'Request', 'message' => 'A user error has occurred. Location information not found. Please try again or contact customer service.']]], 400);
@@ -1580,7 +1604,10 @@ test('a draft upload whose offer eBay refuses for a location missing on the acco
         ->and($portfolio->platform_product_id)->toBe('offer-draft')
         ->and($portfolio->upload_warning)->toBeNull()
         ->and(lastPortfolioLog($portfolio)->status)->toBe(PlatformPortfolioLogsStatusEnum::OK);
-});
+})->with([
+    'counted'                                        => [['locations' => [], 'total' => 0]],
+    'the empty list eBay answers an account with none' => [['locations' => []]],
+]);
 
 test('uploading with a token eBay no longer accepts shows the authorisation error and never publishes', function () {
     $ebayUser  = ebayChannel($this);
@@ -2338,7 +2365,7 @@ test('the OAuth callback exchanges the code, stores the tokens and hands the use
         && str_starts_with($request->header('Authorization')[0], 'Basic '));
 });
 
-test('the OAuth callback creates the channel location on the eBay account just authorised when it is not there', function () {
+test('the OAuth callback creates the channel location on the eBay account just authorised when it is not there', function (array $noLocations) {
     $ebayUser = ebayChannel($this);
     $ebayUser->update(['step' => EbayUserStepEnum::MARKETPLACE, 'data' => ['ebay_user' => ['userId' => 'u-first', 'username' => 'first_seller']]]);
 
@@ -2347,7 +2374,7 @@ test('the OAuth callback creates the channel location on the eBay account just a
         '/commerce/identity/v1/user/' => ['userId' => 'u-second', 'username' => 'second_seller', 'accountType' => 'BUSINESS'],
         '/sell/inventory/v1/location' => fn (Request $request) => $request->method() === 'POST'
             ? Http::response(null, 204)
-            : Http::response(['locations' => [], 'total' => 0]),
+            : Http::response($noLocations),
     ]);
     CheckEbayChannel::mock()->shouldReceive('handle')->once()->andReturn($ebayUser->customerSalesChannel);
 
@@ -2356,7 +2383,10 @@ test('the OAuth callback creates the channel location on the eBay account just a
     expect(sentEbayRequest('POST', '/sell/inventory/v1/location/aw-warehouse-gb')->data()['location']['address']['country'])->toBe('GB')
         ->and($ebayUser->refresh()->location_key)->toBe('aw-warehouse-gb')
         ->and(Arr::get($ebayUser->data, 'ebay_user.userId'))->toBe('u-second');
-});
+})->with([
+    'counted'                                        => [['locations' => [], 'total' => 0]],
+    'the empty list eBay answers an account with none' => [['locations' => []]],
+]);
 
 test('the OAuth callback with no channel waiting for it just sends the customer to the success page', function () {
     $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());

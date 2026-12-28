@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { useForm } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
 import Rating from "primevue/rating"
 import Textarea from "primevue/textarea"

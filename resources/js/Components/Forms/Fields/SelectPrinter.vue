@@ -19,7 +19,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown } from '@fas'
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { ref, computed, onMounted } from "vue"
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Tag from '@/Components/Tag.vue'
 import InputText from 'primevue/inputtext'
 import { ctrans } from "@/Composables/useTrans"

@@ -485,6 +485,9 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 					{{ ctrans(depositStepBadges[depositStep(purchaseOrder)!].label) }}
 				</span>
 			</div>
+			<div v-if="purchaseOrder.agent_reference" class="mt-0.5 whitespace-nowrap text-sm text-gray-400 italic" :class="{ 'pl-[18px]': purchaseOrder.is_agent_order_member }">
+				{{ ctrans("Agent's number: :number", { number: purchaseOrder.agent_reference }) }}
+			</div>
 			<div v-if="purchaseOrder.description" class="mt-0.5 w-fit max-w-xs truncate rounded bg-violet-50 px-1.5 text-sm text-violet-800" :class="{ 'pl-[18px]': purchaseOrder.is_agent_order_member }">
 				{{ purchaseOrder.description }}
 			</div>

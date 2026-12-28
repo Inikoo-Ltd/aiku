@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import AutoComplete from "primevue/autocomplete"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"

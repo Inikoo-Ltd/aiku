@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
-import { Dialog } from "primevue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

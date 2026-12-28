@@ -41,6 +41,19 @@ class PayRetinaOrderWithBalance extends RetinaAction
      */
     public function handle(Order $order, bool $submitOrder = true): array
     {
+        /** The order is locked before its total is read: an option the customer switches in the basket at the same moment is either paid for or refused (PRE-233) */
+        return DB::transaction(function () use ($order, $submitOrder) {
+            Order::whereKey($order->id)->lockForUpdate()->first();
+
+            return $this->payLockedOrder($order->refresh(), $submitOrder);
+        });
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    private function payLockedOrder(Order $order, bool $submitOrder): array
+    {
         $warning = $this->getWarnings($order);
 
         if ($warning) {

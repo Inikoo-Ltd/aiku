@@ -11,7 +11,7 @@ import { capitalize } from "@/Composables/capitalize";
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import ConfirmDialog from 'primevue/confirmdialog';
 import { useConfirm } from "primevue/useconfirm";
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import { ctrans } from '@/Composables/useTrans'
 
 import {

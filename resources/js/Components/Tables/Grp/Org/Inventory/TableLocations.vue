@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { Link, useForm } from "@inertiajs/vue3";
 import { computed, ref } from "vue";
-import Dialog from "primevue/dialog";
+import Dialog from "@/Components/Utils/Dialog.vue";
 import InputText from "primevue/inputtext";
 import { notify } from "@kyvg/vue3-notification";
 import Button from "@/Components/Elements/Buttons/Button.vue";

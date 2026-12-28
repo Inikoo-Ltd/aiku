@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { router } from '@inertiajs/vue3'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'
 import SlackConsentDetails from '@/Components/Forms/Fields/SlackConsentDetails.vue'

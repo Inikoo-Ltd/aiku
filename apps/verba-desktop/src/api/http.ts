@@ -6,7 +6,7 @@ import { reportTrouble, routeOf } from "../desktop/troubleReports"
 
 const REQUEST_TIMEOUT_MS = 30_000
 const UPLOAD_TIMEOUT_MS = 180_000
-const SLEPT_AFTER_MS = 5_000
+const SLOWED_AFTER_MS = 5_000
 
 export class ApiError extends Error {
     constructor(public readonly status: number, public readonly body: Record<string, unknown>) {
@@ -106,7 +106,7 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
         if (error instanceof ApiError) {
             throw error
         }
-        reportTrouble(`aiku could not be reached: ${method} ${routeOf(path)}`)
+        void reportTrouble(`aiku could not be reached: ${method} ${routeOf(path)}`)
         throw new AikuUnreachable()
     } finally {
         clearTimeout(timer)
@@ -125,8 +125,8 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
 
 function reportSlowRequest(method: string, path: string, timeoutMs: number, waitedMs: number) {
     void invoke("report_problem", { message: `${method} ${path} gave no answer within ${timeoutMs / 1000}s` }).catch(() => undefined)
-    if (waitedMs < timeoutMs + SLEPT_AFTER_MS) {
-        reportTrouble(`No answer in ${timeoutMs / 1000} seconds: ${method} ${routeOf(path)}`)
+    if (waitedMs < timeoutMs + SLOWED_AFTER_MS) {
+        void reportTrouble(`No answer in ${timeoutMs / 1000} seconds: ${method} ${routeOf(path)}`)
     }
 }
 

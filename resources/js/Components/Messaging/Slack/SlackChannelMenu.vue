@@ -8,8 +8,9 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
-import { AutoComplete, Dialog, InputText, Textarea } from "primevue"
+import { AutoComplete, InputText, Textarea } from "primevue";
 import Popover from "@/Components/Utils/AnchoredPopover.vue"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

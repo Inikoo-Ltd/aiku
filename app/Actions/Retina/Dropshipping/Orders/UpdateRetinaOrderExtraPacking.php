@@ -19,9 +19,12 @@ class UpdateRetinaOrderExtraPacking extends RetinaAction
 {
     use WithRetinaBasketOnlyOrder;
 
+    /**
+     * @throws \Throwable
+     */
     public function handle(Order $order, array $modelData): void
     {
-        UpdateOrderExtraPacking::run($order, $modelData);
+        $this->changeBasket($order, fn () => UpdateOrderExtraPacking::run($order, $modelData));
     }
 
     public function authorize(ActionRequest $request): bool
@@ -38,6 +41,9 @@ class UpdateRetinaOrderExtraPacking extends RetinaAction
         ];
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function asController(Order $order, ActionRequest $request): void
     {
         $this->initialisation($request);

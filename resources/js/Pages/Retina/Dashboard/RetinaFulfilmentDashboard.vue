@@ -14,7 +14,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { Link } from "@inertiajs/vue3"
 import Tag from "@/Components/Tag.vue"
 import { useLocaleStore } from "@/Stores/locale"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { get } from "lodash-es"
 import ButtonPrimeVue from "primevue/button"
 

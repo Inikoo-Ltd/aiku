@@ -13,7 +13,7 @@ const lastNote = sharedRef<string | null>(null)
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Textarea from "primevue/textarea"

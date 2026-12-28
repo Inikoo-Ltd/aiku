@@ -8,7 +8,7 @@
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import { useConfirm } from "primevue/useconfirm"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Checkbox from "primevue/checkbox"
 import Image from "@common/Components/Image.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"

@@ -47,7 +47,7 @@ import { faHatCowboy } from "@far"
 import { faCheck as falCheck, faTimes as falTimes } from "@fal"
 import TableOffers from '@/Components/Shop/Offers/TableOffers.vue'
 import TableReviews from "@/Components/Shop/Reviews/TableReviews.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import IndivisibleSetIcon from "@/Components/Catalogue/IndivisibleSetIcon.vue"
 import FormReview from "@/Components/Retina/FormReview.vue"
 import { notify } from '@kyvg/vue3-notification'

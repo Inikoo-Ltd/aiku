@@ -11,6 +11,7 @@ use App\Actions\Accounting\CreditTransaction\UI\IndexCustomerCredit;
 use App\Actions\Accounting\Reports\BillingRegionTaxCategory\UI\IndexBillingRegionTaxCategoryInvoices;
 use App\Actions\Accounting\Reports\BillingRegionTaxCategory\UI\IndexBillingRegionTaxCategoryReport;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatAeat;
+use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatArrivalsAeat;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatExcel;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatImportExcel;
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatXml;
@@ -52,6 +53,7 @@ Route::get('/intrastat/exports/export-aeat', ExportIntrastatAeat::class)->name('
 Route::get('/intrastat/exports/export-excel', ExportIntrastatExcel::class)->name('intrastat.exports.export-excel');
 
 Route::get('/intrastat/imports', IndexIntrastatImportReport::class)->name('intrastat.imports');
+Route::get('/intrastat/imports/export-aeat', ExportIntrastatArrivalsAeat::class)->name('intrastat.imports.export-aeat');
 Route::get('/intrastat/imports/export-excel', ExportIntrastatImportExcel::class)->name('intrastat.imports.export-excel');
 
 Route::get('/billing-region-tax-code', IndexBillingRegionTaxCategoryReport::class)->name('billing-region-tax-code');

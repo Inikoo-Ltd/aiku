@@ -8,7 +8,7 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import Checkbox from "primevue/checkbox"

@@ -51,7 +51,7 @@ import TableEmployeeSearches from '@/Components/Tables/Grp/Org/HumanResources/Ta
 import TableEmployeeChats from '@/Components/Tables/Grp/Org/HumanResources/TableEmployeeChats.vue';
 import TableEmployeeAiQueries from '@/Components/Tables/Grp/Org/HumanResources/TableEmployeeAiQueries.vue';
 import { ctrans } from '@/Composables/useTrans'
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 
 library.add(

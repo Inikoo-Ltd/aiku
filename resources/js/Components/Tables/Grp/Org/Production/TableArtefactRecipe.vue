@@ -17,7 +17,7 @@ import InputText from 'primevue/inputtext'
 import ToggleSwitch from 'primevue/toggleswitch'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import { dateToIso } from '@/Composables/datePickerValue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import PureMultiselectInfiniteScroll from '@/Components/Pure/PureMultiselectInfiniteScroll.vue'
 import InformationIcon from '@/Components/Utils/InformationIcon.vue'

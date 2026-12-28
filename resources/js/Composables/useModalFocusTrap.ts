@@ -6,30 +6,12 @@
 */
 
 import { nextTick, onBeforeUnmount, watch, type Ref } from "vue"
+import { lockPageScroll, unlockPageScroll } from "@/Composables/pageScrollLock"
 
 const openTraps: HTMLElement[] = []
-let scrollLockCount = 0
-let previousBodyOverflow = ""
 
 const floatingLayerSelector = "[data-overlay], .p-dialog, .p-overlay-mask, .p-connected-overlay, [role='dialog'], [role='listbox'], [role='menu']"
 const focusableSelector = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, video[controls], [tabindex]:not([tabindex='-1'])"
-
-const lockPageScroll = () => {
-    if (scrollLockCount === 0) {
-        // Body only, like PrimeVue's p-overflow-hidden: it propagates to the viewport, which keeps its offset.
-        // Hiding <html> too makes the h-full body clip itself to one screen, snapping the page back to the top.
-        previousBodyOverflow = document.body.style.overflow
-        document.body.style.overflow = "hidden"
-    }
-    scrollLockCount++
-}
-
-const unlockPageScroll = () => {
-    scrollLockCount = Math.max(0, scrollLockCount - 1)
-    if (scrollLockCount === 0) {
-        document.body.style.overflow = previousBodyOverflow
-    }
-}
 
 const isInsideFloatingLayer = (element: Element | null) => Boolean(element?.closest?.(floatingLayerSelector))
 

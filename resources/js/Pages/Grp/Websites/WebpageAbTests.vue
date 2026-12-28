@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"

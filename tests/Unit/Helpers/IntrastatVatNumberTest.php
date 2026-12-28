@@ -9,6 +9,7 @@
 namespace Tests\Unit\Helpers;
 
 use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatAeat;
+use App\Actions\Accounting\Reports\Intrastat\ExportIntrastatArrivalsAeat;
 use App\Enums\Accounting\Intrastat\IntrastatNatureOfTransactionEnum;
 use App\Helpers\IntrastatVatNumber;
 use App\Models\Accounting\IntrastatExportTimeSeries;
@@ -127,4 +128,28 @@ test('aeat files split at the row limit', function () {
     expect($files)->toHaveCount(2)
         ->and(substr_count($files[0], "\r\n"))->toBe(ExportIntrastatAeat::ROWS_PER_FILE)
         ->and($files[1])->toBe("x\r\n");
+});
+
+test('aeat arrivals add up the same goods, need supplementary units and leave problem lines out', function () {
+    $arrival = fn (array $attributes = []) => (object) array_merge([
+        'delivery_reference' => 'PO1', 'arrived_at' => '2026-01-26', 'invoice_reference' => 'EUi1', 'org_stock_code' => 'SOCK-1', 'quantity' => 10.0, 'value' => 50.0,
+        'tariff_code' => '6115969900', 'country_code' => 'SK', 'origin_country_code' => 'CN', 'net_weight' => '60', 'gross_weight' => '55', 'content_weight' => '60',
+    ], $attributes);
+    $result = (new ExportIntrastatArrivalsAeat())->buildArrivals(collect([
+        $arrival(),
+        $arrival(['quantity' => 5.0, 'value' => 25.5]),
+        $arrival(['origin_country_code' => null]),
+        $arrival(['net_weight' => null]),
+        $arrival(['net_weight' => '6', 'content_weight' => '63']),
+        $arrival(['net_weight' => '80']),
+        $arrival(['value' => 0.0]),
+        $arrival(['tariff_code' => null]),
+    ]), collect(['PO2' => 3]));
+
+    expect($result['lines'])->toBe(['SK;29;DAP;11;3;;61159699;CN;1;0,9;15;75,50;75,50;'])
+        ->and($result['errors'])->toHaveCount(7)
+        ->and($result['errors'][6])->toBe('PO2: 3 items received but not checked yet')
+        ->and($result['summary']['received but not checked yet'])->toBe(3)
+        ->and($result['errors'][0])->toBe('PO1 SOCK-1: country of origin missing on the item')
+        ->and($result['log'])->toHaveCount(10);
 });

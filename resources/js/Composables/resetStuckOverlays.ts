@@ -1,3 +1,5 @@
+import { DIALOG_SELECTOR } from "@/Composables/overlayLayers"
+
 /**
  * Clears overlay side effects that outlive the component that created them.
  *
@@ -19,13 +21,13 @@ export const resetStuckOverlays = (): void => {
     const headlessPortal = document.getElementById("headlessui-portal-root")
     const hasOpenModal =
         (headlessPortal?.children.length ?? 0) > 0 ||
-        document.querySelector(".p-dialog") !== null
+        document.querySelector(DIALOG_SELECTOR) !== null
 
     if (hasOpenModal) {
         return
     }
 
-    document.querySelectorAll(".p-dialog-mask").forEach((mask) => {
+    document.querySelectorAll(".p-dialog-mask, [data-overlay-mask]").forEach((mask) => {
         mask.remove()
     })
 

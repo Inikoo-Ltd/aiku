@@ -8,7 +8,7 @@
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faUserShield } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import { ref } from "vue"

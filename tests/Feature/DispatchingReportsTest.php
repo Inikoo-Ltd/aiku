@@ -60,10 +60,9 @@ test('dispatching an intra-EU delivery note queues the intrastat export time ser
         fn ($job) => $job->getAction() instanceof \App\Actions\Accounting\Reports\IntrastatExportTimeSeries\ProcessIntrastatExportTimeSeriesRecords
             && $job->delay >= \App\Actions\Accounting\Reports\IntrastatExportTimeSeries\ProcessIntrastatExportTimeSeriesRecords::DEBOUNCE_SECONDS
     );
-    Queue::assertPushed(
+    Queue::assertNotPushed(
         \App\Jobs\BoundedUniqueUntilProcessingJobDecorator::class,
         fn ($job) => $job->getAction() instanceof \App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords
-            && $job->delay >= \App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords::DEBOUNCE_SECONDS
     );
     expect(\App\Actions\Accounting\Reports\IntrastatExportTimeSeries\ProcessIntrastatExportTimeSeriesRecords::makeJob($deliveryNote->organisation_id, \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::DAILY, '2026-03-10', '2026-03-10'))
         ->toBeInstanceOf(\Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing::class);
@@ -163,6 +162,82 @@ test('intrastat export keeps each nature of transaction on its own line, adds up
     expect($lineOf('D'))->toBe([[...$expectedDaily[0], 'quantity' => '10.00', 'value_org_currency' => '100.00', 'weight' => 100, 'delivery_notes_count' => 1]])
         ->and($replacementSeries->number_records)->toBe(0)
         ->and($replacementSeries->from)->toBeNull();
+});
+
+test('intrastat arrivals count a placed partner delivery once, by the item itself, valued from the partner invoice', function () {
+    $countryId = fn (string $code) => \App\Models\Helpers\Country::where('code', $code)->value('id');
+    $company   = function (string $code) use ($countryId) {
+        $organisation = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+            'code' => 'IA'.random_int(10000, 99999),
+            'name' => 'Intrastat company',
+            'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+        ] + \App\Models\SysAdmin\Organisation::factory()->definition());
+        DB::table('organisations')->where('id', $organisation->id)->update(['country_id' => $countryId($code), 'currency_id' => $this->shop->currency_id]);
+
+        return $organisation->refresh();
+    };
+    [$buyer, $seller] = [$company('ES'), $company('SK')];
+    $orgPartner       = \App\Models\Procurement\OrgPartner::updateOrCreate(['group_id' => $this->group->id, 'organisation_id' => $buyer->id, 'partner_id' => $seller->id], ['status' => true]);
+
+    $sellerStock = $this->product->orgStocks()->firstOrFail();
+    $this->product->orgStocks()->sync([$sellerStock->id => ['quantity' => 1]]);
+    $tradeUnitId = $this->product->tradeUnits()->firstOrFail()->id;
+    DB::table('products')->where('id', $this->product->id)->update(['tariff_code' => '1211908690, 3307410000']);
+    DB::table('trade_units')->where('id', $tradeUnitId)->update(['tariff_code' => '3307410000', 'origin_country_id' => $countryId('IN'), 'net_weight' => 100, 'gross_weight' => 120, 'marketing_weight' => 100]);
+
+    $buyerStockId = DB::table('org_stocks')->insertGetId([...collect((array) DB::table('org_stocks')->find($sellerStock->id))->except(['id', 'source_id'])->all(), 'organisation_id' => $buyer->id, 'slug' => 'ia-'.Str::random(8), 'packed_in' => 4]);
+    DB::table('model_has_trade_units')->insert(['model_type' => 'OrgStock', 'model_id' => $buyerStockId, 'trade_unit_id' => $tradeUnitId, 'quantity' => 4]);
+
+    $invoiceReference = 'IAi'.random_int(100000, 999999);
+    $ids              = ['group_id' => $this->group->id, 'organisation_id' => $seller->id, 'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'tax_category_id' => DB::table('tax_categories')->value('id'), 'data' => '{}'];
+    $invoiceId        = DB::table('invoices')->insertGetId([...$ids, 'slug' => Str::lower($invoiceReference), 'reference' => $invoiceReference, 'type' => 'invoice', 'in_process' => false, 'currency_id' => $this->shop->currency_id, 'payment_data' => '{}', 'date' => '2025-12-18']);
+    DB::table('invoice_transactions')->insert([...$ids, 'invoice_id' => $invoiceId, 'date' => '2025-12-18', 'model_type' => 'Product', 'model_id' => $this->product->id, 'net_amount' => 100]);
+
+    $deliveryIds = ['group_id' => $this->group->id, 'organisation_id' => $buyer->id, 'data' => '{}'];
+    $deliveryId  = DB::table('stock_deliveries')->insertGetId([...$deliveryIds, 'slug' => 'ia-'.Str::random(8), 'reference' => "PO1 ($invoiceReference)New", 'parent_type' => 'OrgPartner', 'parent_id' => $orgPartner->id, 'parent_code' => 'SK', 'parent_name' => 'Partner', 'currency_id' => $this->shop->currency_id, 'cost_data' => '{}', 'state' => 'placed', 'date' => '2026-01-26', 'received_at' => '2026-01-26 10:00:00', 'checked_at' => '2026-02-09 10:00:00']);
+    foreach ([[30, 30], [10, 8]] as [$expected, $checked]) {
+        DB::table('stock_delivery_items')->insert([...$deliveryIds, 'stock_delivery_id' => $deliveryId, 'org_stock_id' => $buyerStockId, 'stock_id' => $sellerStock->stock_id, 'state' => 'placed', 'unit_quantity' => $expected, 'unit_quantity_checked' => $checked, 'org_net_amount' => 0]);
+    }
+
+    $process = fn () => \App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords::run($buyer->id, \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::DAILY, '2026-01-26', '2026-01-26');
+    $records = fn () => DB::table('intrastat_import_time_series_records as record')
+        ->join('intrastat_import_time_series as series', 'series.id', '=', 'record.intrastat_import_time_series_id')
+        ->where('record.organisation_id', $buyer->id)
+        ->get(['series.tariff_code', 'record.period', 'record.quantity', 'record.value_org_currency', 'record.weight', 'record.supplier_deliveries_count', 'record.invoices_count'])
+        ->map(fn ($row) => (array) $row)->all();
+    $aeat    = fn (string $dates) => \App\Actions\Accounting\Reports\Intrastat\ExportIntrastatArrivalsAeat::make()->handle($buyer, ['between' => ['from' => $dates]]);
+
+    $process();
+    expect($records())->toBe([['tariff_code' => '3307410000', 'period' => '2026-01-26', 'quantity' => '38.00', 'value_org_currency' => '95.00', 'weight' => 4560, 'supplier_deliveries_count' => 1, 'invoices_count' => 1]])
+        ->and($aeat('20260101-20260131')['lines'])->toBe(['SK;29;DAP;11;3;;33074100;IN;1;3,8;;95,00;95,00;'])
+        ->and($aeat('20260101-20260131')['errors'])->toBe([])
+        ->and($aeat('20260201-20260228')['lines'])->toBe([])
+        ->and($aeat('20260101-20260228')['errors'])->toHaveCount(1);
+
+    $this->actingAs($this->adminGuest->getUser())
+        ->get(route('grp.org.reports.intrastat.imports.export-aeat', ['organisation' => $buyer->slug, 'between' => ['from' => '20260101-20260131'], 'check' => 1]))
+        ->assertOk()->assertJson(['errors' => [], 'rows' => 2]);
+    $download = $this->get(route('grp.org.reports.intrastat.imports.export-aeat', ['organisation' => $buyer->slug, 'between' => ['from' => '20260101-20260131']]))->assertOk();
+    expect($download->headers->get('content-disposition'))->toContain('intrastat_aeat_arrivals_');
+
+    Queue::fake();
+    \App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords::dispatchForStockDelivery(\App\Models\GoodsIn\StockDelivery::find($deliveryId));
+    Queue::assertPushed(\App\Jobs\BoundedUniqueUntilProcessingJobDecorator::class, count(\App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::cases()));
+
+    $uniqueId = fn (string $date) => \App\Actions\Accounting\Reports\IntrastatImportTimeSeries\ProcessIntrastatImportTimeSeriesRecords::make()->getJobUniqueId($buyer->id, \App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum::YEARLY, $date, $date);
+    expect($uniqueId('2026-10-19'))->toBe($uniqueId('2026-10-28'));
+
+    DB::table('stock_delivery_items')->where('stock_delivery_id', $deliveryId)->update(['state' => 'received']);
+    expect($aeat('20260101-20260131')['errors'])->toBe(["PO1 ($invoiceReference)New: 2 items received but not checked yet"]);
+    DB::table('stock_delivery_items')->where('stock_delivery_id', $deliveryId)->update(['state' => 'placed']);
+
+    DB::table('invoices')->where('id', $invoiceId)->update(['reference' => 'OTHER'.$invoiceId]);
+    expect($aeat('20260101-20260131')['lines'])->toBe([])
+        ->and($aeat('20260101-20260131')['summary'])->toBe(['no cost on the delivery and no partner invoice for it' => 2]);
+
+    DB::table('stock_deliveries')->where('id', $deliveryId)->update(['state' => 'cancelled']);
+    $process();
+    expect($records())->toBe([]);
 });
 
 test('intrastat export redo works a year of dispatches at a time', function () {

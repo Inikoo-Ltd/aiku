@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { defineAsyncComponent } from "vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { isAllNotificationsOpen } from "@/Composables/useRailNotifications"
 

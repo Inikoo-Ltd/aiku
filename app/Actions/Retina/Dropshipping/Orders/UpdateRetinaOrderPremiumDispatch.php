@@ -19,9 +19,12 @@ class UpdateRetinaOrderPremiumDispatch extends RetinaAction
 {
     use WithRetinaBasketOnlyOrder;
 
+    /**
+     * @throws \Throwable
+     */
     public function handle(Order $order, array $modelData): void
     {
-        UpdateOrderPremiumDispatch::run($order, $modelData);
+        $this->changeBasket($order, fn () => UpdateOrderPremiumDispatch::run($order, $modelData));
     }
 
     public function authorize(ActionRequest $request): bool
@@ -38,6 +41,9 @@ class UpdateRetinaOrderPremiumDispatch extends RetinaAction
         ];
     }
 
+    /**
+     * @throws \Throwable
+     */
     public function asController(Order $order, ActionRequest $request): void
     {
         $this->initialisation($request);

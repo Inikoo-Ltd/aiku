@@ -11,7 +11,7 @@ import {
 import { ctrans } from '@/Composables/useTrans'
 import Image from '@common/Components/Image.vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
-import Dialog from 'primevue/dialog'
+import Dialog from '@/Components/Utils/Dialog.vue'
 
 const props = defineProps<{
   images: { source: any; thumbnail?: any; zoom?: any; alt?: string; original_url?: string | null; download_url?: string | null }[]
@@ -202,15 +202,5 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 <style scoped lang="scss">
 button {
   outline: none;
-}
-
-:deep(.p-dialog-mask) {
-  background-color: rgba(0, 0, 0, 0.9) !important;
-}
-
-:deep(.p-dialog) {
-  background: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
 }
 </style>

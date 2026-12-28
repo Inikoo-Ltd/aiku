@@ -6,7 +6,7 @@ import Image from "@common/Components/Image.vue";
 import { getStyles } from "@/Composables/styles";
 import { routeType } from "@/types/route";
 import FormEditProductCategory from "@/Components/DepartmentAndFamily/FormEditProductCategory.vue";
-import Dialog from "primevue/dialog";
+import Dialog from "@/Components/Utils/Dialog.vue";
 import { ctrans } from "@/Composables/useTrans"
 import { ulid } from "ulid";
 import { get, isPlainObject } from "lodash-es";

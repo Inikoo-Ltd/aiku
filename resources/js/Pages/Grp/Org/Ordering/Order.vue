@@ -16,7 +16,8 @@ import { useTabChange } from "@/Composables/tab-change"
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue"
 import Popover from "@/Components/Popover.vue"
 import AnchoredPopover from "@/Components/Utils/AnchoredPopover.vue"
-import { Checkbox, InputNumber, InputGroup, InputGroupAddon, Select, InputText, Column, DataTable, Dialog } from "primevue";
+import { Checkbox, InputNumber, InputGroup, InputGroupAddon, Select, InputText, Column, DataTable } from "primevue";
+import Dialog from '@/Components/Utils/Dialog.vue';
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import StaffChatContextButtons from "@/Components/Messaging/StaffChatContextButtons.vue"
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
@@ -3354,7 +3355,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
         </div>
     </Modal>
 
-    <Dialog v-model:visible="isOpenModalAddCharges" modal :header="ctrans('Add Discretionary Charges')" class="w-full max-w-lg" xstyle="{ width: '25rem' }">
+    <Dialog v-model:visible="isOpenModalAddCharges" modal :header="ctrans('Add Discretionary Charges')" class="w-full max-w-lg">
         <PageMessages class="mb-4" />
         <div class="isolate bg-white px-6 lg:px-8">
 

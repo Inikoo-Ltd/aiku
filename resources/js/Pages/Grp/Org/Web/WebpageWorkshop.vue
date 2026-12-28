@@ -37,7 +37,7 @@ import WebpageSideEditor from "@/Components/Workshop/WebpageSideEditor.vue";
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue";
 import ConfirmDialog from 'primevue/confirmdialog';
 import ToggleSwitch from 'primevue/toggleswitch';
-import Dialog from 'primevue/dialog';
+import Dialog from '@/Components/Utils/Dialog.vue';
 import ImageUploadWithCroppedFunction from '@/Components/ImageUploadWithCroppedFunction.vue'
 import CreateTemplateDialog from '@/Components/Workshop/CreateTemplateDialog.vue'
 import ApplyTemplateDialog from '@/Components/Workshop/ApplyTemplateDialog.vue'
@@ -1117,7 +1117,7 @@ const isShortcutBlocked = () =>
   || dialogUploadImageVisible.value
   || isShortcutsDialogVisible.value
   || isRepairBase64DialogVisible.value
-  || !!document.querySelector(".p-dialog-mask, .p-confirmpopup");
+  || !!document.querySelector("[data-overlay='dialog'], .p-dialog-mask, .p-confirmpopup");
 
 const { listenTo: listenForShortcuts } = useWorkshopShortcuts(shortcuts, isShortcutBlocked);
 

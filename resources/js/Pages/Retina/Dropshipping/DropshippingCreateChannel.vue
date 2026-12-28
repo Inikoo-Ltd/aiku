@@ -10,7 +10,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { routeType } from "@/types/route"
 
 import Modal from "@/Components/Utils/Modal.vue"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import ConfirmDialog from "primevue/confirmdialog"
 import Select from "primevue/select"
 import { useConfirm } from "primevue/useconfirm"

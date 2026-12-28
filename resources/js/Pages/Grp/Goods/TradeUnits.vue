@@ -14,7 +14,7 @@ import { computed, ref } from "vue";
 import Tabs from "@/Components/Navigation/Tabs.vue";
 import { useTabChange } from "@/Composables/tab-change";
 import Button from "@/Components/Elements/Buttons/Button.vue";
-import Dialog from "primevue/dialog";
+import Dialog from "@/Components/Utils/Dialog.vue";
 import InputText from "primevue/inputtext";
 import PickList from 'primevue/picklist';
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";

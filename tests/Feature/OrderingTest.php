@@ -4854,6 +4854,51 @@ test('an accounting supervisor can send an unpaid order to the warehouse, leavin
         ->toThrow(ValidationException::class);
 });
 
+test('paying with balance takes a charge added to the basket after the payment request read the order', function () {
+    $modelData = Order::factory()->definition();
+    data_set($modelData, 'billing_address', new Address(Address::factory()->definition()));
+    data_set($modelData, 'delivery_address', new Address(Address::factory()->definition()));
+    $order = StoreOrder::make()->action($this->customer, $modelData);
+    StoreTransaction::make()->action($order, $this->product->historicAsset, Transaction::factory()->definition());
+
+    StoreCreditTransaction::make()->action($this->customer->refresh(), [
+        'amount' => 10000,
+        'date'   => now(),
+        'type'   => CreditTransactionTypeEnum::ADJUST,
+    ]);
+
+    $order->refresh();
+    $totalRead = (float) $order->total_amount;
+
+    $charge = StoreCharge::make()->action($order->shop, [
+        'code'        => 'PREMIUM-RACE',
+        'name'        => 'Premium Dispatch',
+        'description' => 'premium dispatch',
+        'state'       => ChargeStateEnum::ACTIVE,
+        'trigger'     => ChargeTriggerEnum::ORDER,
+        'type'        => ChargeTypeEnum::PREMIUM,
+    ]);
+    StoreTransactionFromCharge::make()->action($order->fresh(), $charge, ['date' => now(), 'quantity_ordered' => 1, 'gross_amount' => 3, 'net_amount' => 3]);
+    expect((float) $order->fresh()->total_amount)->toBeGreaterThan($totalRead)
+        ->and((float) $order->total_amount)->toBe($totalRead);
+
+    $result = PayRetinaOrderWithBalance::make()->handle($order);
+
+    $order = $order->fresh();
+    expect($result['success'])->toBeTrue($result['reason'])
+        ->and((float) $order->payment_amount)->toBe((float) $order->total_amount)
+        ->and((float) $order->payment_amount)->toBeGreaterThan($totalRead)
+        ->and($order->pay_status)->toBe(OrderPayStatusEnum::PAID)
+        ->and($order->transactions()->where('state', 'creating')->count())->toBe(0);
+
+    $secondClick = PayRetinaOrderWithBalance::make()->handle($order);
+    expect($secondClick['success'])->toBeFalse()
+        ->and($secondClick['reason'])->not->toBeEmpty()
+        ->and((float) $order->fresh()->payment_amount)->toBe((float) $order->total_amount);
+
+    UpdateCharge::make()->action($charge, ['state' => ChargeStateEnum::DISCONTINUED]);
+});
+
 test('a credit line lets the customer order on account down to minus the limit, never beyond', function () {
     $newBasket = function () {
         $modelData = Order::factory()->definition();

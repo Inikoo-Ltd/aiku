@@ -8,7 +8,7 @@
 import { computed, ref } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import Menu from "primevue/menu"
-import Dialog from "primevue/dialog"
+import Dialog from "@/Components/Utils/Dialog.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Button from "@/Components/Elements/Buttons/Button.vue"
