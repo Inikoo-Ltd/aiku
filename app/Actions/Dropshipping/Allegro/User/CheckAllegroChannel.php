@@ -13,6 +13,7 @@ use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
 use App\Models\Dropshipping\AllegroUser;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Sentry;
 
@@ -20,6 +21,10 @@ class CheckAllegroChannel
 {
     use AsAction;
 
+    /**
+     * Only Allegro's own answer changes the channel: an account it lets us read is connected, a
+     * 401 or 403 is not, and a call that failed for any other reason leaves the channel as it was.
+     */
     public function handle(AllegroUser $allegroUser): void
     {
         $platformStatus = $canConnectToPlatform = $existInPlatform = false;
@@ -31,13 +36,17 @@ class CheckAllegroChannel
         }
 
         try {
-            $checkConnection = $allegroUser->getUserInfo();
-
-            if ($checkConnection) {
-                $platformStatus = $canConnectToPlatform = $existInPlatform = true;
-            }
+            $response = $allegroUser->restApi()->get('/me');
         } catch (\Exception $e) {
             Sentry::captureException($e);
+
+            return;
+        }
+
+        if ($response->successful() && Arr::get($response->json(), 'id')) {
+            $platformStatus = $canConnectToPlatform = $existInPlatform = true;
+        } elseif (!in_array($response->status(), [401, 403])) {
+            return;
         }
 
         $data = [

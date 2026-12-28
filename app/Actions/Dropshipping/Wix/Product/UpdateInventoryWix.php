@@ -8,6 +8,7 @@ namespace App\Actions\Dropshipping\Wix\Product;
 
 use App\Actions\Dropshipping\Portfolio\Logs\StorePlatformPortfolioLog;
 use App\Actions\Dropshipping\Portfolio\Logs\UpdatePlatformPortfolioLog;
+use App\Actions\Dropshipping\WithStockUpdateFailures;
 use App\Actions\Dropshipping\Wix\Traits\WithWixStockLevel;
 use App\Actions\RetinaAction;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
@@ -21,7 +22,10 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class UpdateInventoryWix extends RetinaAction
 {
     use AsAction;
+    use WithStockUpdateFailures;
     use WithWixStockLevel;
+
+    public const string GONE_MESSAGE = 'Wix no longer has this product. Upload it again or match it to another product of the site.';
 
     public function handle(Portfolio $portfolio): void
     {
@@ -35,10 +39,15 @@ class UpdateInventoryWix extends RetinaAction
 
         $availableQuantity = $this->wixStockLevel($portfolio);
 
+        $listingIsGone = false;
+
         try {
-            $response = $wixUser->catalog()->setInventory($portfolio->platform_product_id, $availableQuantity);
+            $catalog  = $wixUser->catalog();
+            $response = $catalog->setInventory($portfolio->platform_product_id, $availableQuantity);
 
             if ($message = Arr::get($response, 'message')) {
+                $listingIsGone = Arr::get($response, 'inventory_item_missing') === true && $catalog->productIsGone($portfolio->platform_product_id);
+
                 throw new \Exception($message);
             }
 
@@ -68,6 +77,10 @@ class UpdateInventoryWix extends RetinaAction
             $portfolio->update([
                 'stock_last_fail_updated_at' => now()
             ]);
+
+            if ($listingIsGone) {
+                $this->markListingGone($portfolio, self::GONE_MESSAGE);
+            }
         }
     }
 

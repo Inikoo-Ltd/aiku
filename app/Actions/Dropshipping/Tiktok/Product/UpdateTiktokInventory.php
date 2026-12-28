@@ -10,6 +10,7 @@ namespace App\Actions\Dropshipping\Tiktok\Product;
 
 use App\Actions\Dropshipping\Portfolio\Logs\StorePlatformPortfolioLog;
 use App\Actions\Dropshipping\Portfolio\Logs\UpdatePlatformPortfolioLog;
+use App\Actions\Dropshipping\WithStockUpdateFailures;
 use App\Enums\Ordering\PlatformLogs\PlatformPortfolioLogsStatusEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Dropshipping\CustomerSalesChannel;
@@ -24,6 +25,11 @@ class UpdateTiktokInventory implements ShouldBeUnique
 {
     use AsAction;
     use WithAttributes;
+    use WithStockUpdateFailures;
+
+    public const string DELETED_MESSAGE = 'This listing was deleted on TikTok Shop. Upload the product again or match it to another TikTok product.';
+
+    public const int SELLER_INACTIVE_PAUSE_HOURS = 6;
 
     public string $jobQueue = 'tiktok';
 
@@ -64,6 +70,10 @@ class UpdateTiktokInventory implements ShouldBeUnique
             return;
         }
 
+        if (self::sellerAccountIsPaused($customerSalesChannel)) {
+            return;
+        }
+
         $platformPortfolioLog = StorePlatformPortfolioLog::run($portfolio, []);
 
         $availableQuantity = self::quantityToSend($product, $customerSalesChannel);
@@ -99,19 +109,48 @@ class UpdateTiktokInventory implements ShouldBeUnique
                 'stock_last_updated_at' => now()
             ]);
         } else {
+            $message               = (string) ($failed ? Arr::get($tiktokInventory, 'data') : Arr::get($tiktokInventory, 'data.errors.0.message', ''));
+            $sellerAccountInactive = self::isSellerAccountInactive($message);
+
             UpdatePlatformPortfolioLog::run($platformPortfolioLog, [
                 'status' => PlatformPortfolioLogsStatusEnum::FAIL,
-                'response' => 'E1: ' . ($failed ? Arr::get($tiktokInventory, 'data') : Arr::get($tiktokInventory, 'data.errors.0.message', ''))
+                'response' => 'E1: ' . $message
             ]);
 
             $customerSalesChannel->update([
-                'ban_stock_update_util' => now()->addSeconds(10)
+                'ban_stock_update_util' => $sellerAccountInactive ? now()->addHours(self::SELLER_INACTIVE_PAUSE_HOURS) : now()->addSeconds(self::SHORT_BAN_SECONDS)
             ]);
-
 
             $portfolio->update([
                 'stock_last_fail_updated_at' => now()
             ]);
+
+            if (!$sellerAccountInactive && $this->isDeletedOnTiktok($tiktokUser, $portfolio)) {
+                $this->markListingGone($portfolio, self::DELETED_MESSAGE, true);
+            }
         }
+    }
+
+    /**
+     * TikTok refuses every push of a seller whose account is inactive, so one refusal answers for
+     * the whole channel: it is left alone for SELLER_INACTIVE_PAUSE_HOURS, forced pushes included,
+     * and the first refusal after that pauses it again before most of its other listings are tried.
+     * The pause is short because nothing but time lifts it once the seller is active again.
+     */
+    public static function isSellerAccountInactive(string $message): bool
+    {
+        return str_contains(strtolower($message), 'seller account is inactive');
+    }
+
+    public static function sellerAccountIsPaused(CustomerSalesChannel $customerSalesChannel): bool
+    {
+        return (bool) $customerSalesChannel->ban_stock_update_util?->gt(now()->addHour());
+    }
+
+    private function isDeletedOnTiktok(TiktokUser $tiktokUser, Portfolio $portfolio): bool
+    {
+        $tiktokProduct = $tiktokUser->getProduct($portfolio->platform_product_id);
+
+        return Arr::get($tiktokProduct, 'error') !== true && Arr::get($tiktokProduct, 'data.status') === 'DELETED';
     }
 }

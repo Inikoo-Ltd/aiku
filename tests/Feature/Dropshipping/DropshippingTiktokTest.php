@@ -2151,3 +2151,94 @@ test('the TikTok stock sweep loads the products of a channel in one go and queue
         ->and($sweep($cases))->toBe(['jobs' => 6, 'product queries' => 1])
         ->and($sweep($cases, true))->toBe(['jobs' => 7, 'product queries' => 1]);
 });
+
+test('an inactive TikTok seller pauses the channel for six hours after one refusal, and only a listing TikTok says is deleted leaves the sweep (INI-793)', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    $channel    = $tiktokUser->customerSalesChannel;
+    $portfolio  = tiktokListedPortfolio($tiktokUser, $this->product, 'TT-DEAD', 'SKU-DEAD');
+    $this->product->update(['available_quantity' => 20, 'available_quantity_updated_at' => now()->subDay()]);
+    $channel->update(['stock_update' => true]);
+
+    $notEditable = tiktokError(12052024, 'Operation Not Allowed. Cannot perform this operation on this product: the product must be in one of these statuses: DRAFT, PENDING, FAILED, ACTIVATE, SELLER_DEACTIVATED.');
+
+    fakeTiktok(['/inventory/update' => $notEditable, '/products/TT-DEAD' => tiktokError(36009003, 'Internal error')]);
+    UpdateTiktokInventory::run($portfolio, $channel);
+    expect($portfolio->refresh()->platform_status)->toBeTrue();
+
+    fakeTiktok(['/inventory/update' => $notEditable, '/products/TT-DEAD' => tiktokOk(['id' => 'TT-DEAD', 'status' => 'FREEZE'])]);
+    UpdateTiktokInventory::run($portfolio, $channel);
+    expect($portfolio->refresh()->platform_status)->toBeTrue()
+        ->and($channel->refresh()->ban_stock_update_util->lt(now()->addMinute()))->toBeTrue();
+
+    fakeTiktok(['/inventory/update' => $notEditable, '/products/TT-DEAD' => tiktokOk(['id' => 'TT-DEAD', 'status' => 'DELETED'])]);
+    UpdateTiktokInventory::run($portfolio, $channel);
+    expect($portfolio->refresh()->platform_status)->toBeFalse()
+        ->and($portfolio->exist_in_platform)->toBeTrue()
+        ->and($portfolio->errors_response)->toBe(['message' => UpdateTiktokInventory::DELETED_MESSAGE]);
+
+    $other = $portfolio;
+    $other->update(['platform_status' => true, 'errors_response' => null]);
+    $channel->update(['ban_stock_update_util' => null]);
+    fakeTiktok(['/inventory/update' => tiktokError(12019027, 'Precondition Required. This operation requires an active seller account (the current seller account is inactive). Please activate the seller account and retry.')]);
+    UpdateTiktokInventory::run($other, $channel->refresh());
+
+    expect($channel->refresh()->ban_stock_update_util->gt(now()->addHours(5)))->toBeTrue()
+        ->and($other->refresh()->platform_status)->toBeTrue()
+        ->and(tiktokLastLog($other)->response)->toContain('seller account is inactive');
+
+    $logs = PlatformPortfolioLogs::where('portfolio_id', $other->id)->count();
+    UpdateTiktokInventory::run($other, $channel->refresh());
+
+    expect(PlatformPortfolioLogs::where('portfolio_id', $other->id)->count())->toBe($logs);
+});
+
+test('a TikTok channel whose authorisation check fails is marked as not connected only after three days of failures while other channels answer, and keeps its state (INI-793)', function () {
+    Queue::fake();
+    $tiktokUser = tiktokChannel($this->customer);
+    $tiktokUser->update(['access_token' => 'dead-token']);
+    $channel = $tiktokUser->customerSalesChannel;
+    $channel->update(['stock_update' => true, 'platform_status' => true, 'state' => CustomerSalesChannelStateEnum::READY]);
+    tiktokListedPortfolio($tiktokUser, $this->product, 'TT-AUTH');
+
+    $otherUser = tiktokChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()));
+    $otherUser->customerSalesChannel->update(['stock_update' => true, 'platform_status' => true]);
+
+    $everyoneFails = false;
+    $probe         = function (Request $request) use (&$everyoneFails, $otherUser) {
+        return $everyoneFails || $request->header('x-tts-access-token')[0] === 'dead-token'
+            ? tiktokError(105002, 'Access token is invalid')
+            : tiktokShopFixtures($otherUser)['/authorization/'];
+    };
+    $failingForFourDays = function () use ($channel) {
+        $settings = $channel->refresh()->settings;
+        data_set($settings, 'stock_update.connection_failing', ['since' => now()->subDays(4)->toIso8601String(), 'last' => now()->subHours(2)->toIso8601String(), 'reason' => 'earlier']);
+        $channel->update(['settings' => $settings]);
+        \App\Models\Dropshipping\CustomerSalesChannel::query()->update(['ban_stock_update_util' => null]);
+    };
+
+    fakeTiktok(['/authorization/' => $probe]);
+    UpdateInventoryTiktokProducts::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeTrue()
+        ->and(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe('Access token is invalid');
+
+    $failingForFourDays();
+    UpdateInventoryTiktokProducts::run($channel);
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $everyoneFails = true;
+    $failingForFourDays();
+    UpdateInventoryTiktokProducts::run();
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $everyoneFails = false;
+    $failingForFourDays();
+    UpdateInventoryTiktokProducts::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeFalse()
+        ->and($channel->state)->toBe(CustomerSalesChannelStateEnum::READY)
+        ->and(Arr::get($channel->settings, 'tiktok.not_ready_reason'))->toBe('Access token is invalid');
+    UpdateTiktokInventory::assertNotPushed(fn (UpdateTiktokInventory $job, array $arguments) => $arguments[0]->customer_sales_channel_id === $channel->id);
+});

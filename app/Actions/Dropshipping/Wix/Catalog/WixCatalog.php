@@ -47,7 +47,15 @@ interface WixCatalog
      */
     public function listedSkus(): array;
 
+    /**
+     * @return array{message?: string, inventory_item_missing?: bool}
+     */
     public function setInventory(string $productId, int $quantity): array;
+
+    /**
+     * True only when Wix itself answers that it has no such product, never when the call failed.
+     */
+    public function productIsGone(string $productId): bool;
 
     /**
      * @param array<int, string> $imageUrls

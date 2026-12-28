@@ -413,3 +413,138 @@ test('the Wix stock sweep loads the products of a channel in one go, and sends a
         ->and($small['product queries'])->toBe(2)
         ->and($large['product queries'])->toBe(2);
 });
+
+test('a refused Wix stock push says why, waits a day, and only a product Wix answers as gone leaves the sweep (INI-793)', function () {
+    $answers = ['search' => [['message' => 'Permission denied'], 403], 'product' => [[], 500], 'instance' => [['instance' => ['instanceId' => 'instance']], 200]];
+
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                     => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/apps/v1/instance'                 => function () use (&$answers) {
+            return Http::response(...$answers['instance']);
+        },
+        '*/stores/v3/provision/version'      => Http::response(['catalogVersion' => 'V3_CATALOG']),
+        '*/stores/v3/inventory-items/search' => function () use (&$answers) {
+            return Http::response(...$answers['search']);
+        },
+        '*/stores/v3/products/*'             => function () use (&$answers) {
+            return Http::response(...$answers['product']);
+        },
+        '*'                                  => Http::response([]),
+    ]);
+
+    $channel   = wixChannel($this->customer)->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+    Portfolio::whereKey($portfolio->id)->update(['platform_product_id' => 'wix-gone', 'platform_status' => true, 'exist_in_platform' => true]);
+    Product::whereKey($this->product->id)->update(['available_quantity' => 10, 'is_for_sale' => true, 'available_quantity_updated_at' => now()->subDays(2)]);
+    $portfolio->refresh();
+
+    $lastResponse = fn () => \App\Models\Dropshipping\PlatformPortfolioLogs::where('portfolio_id', $portfolio->id)->latest('id')->firstOrFail()->response;
+    $isDue        = fn () => UpdateInventoryInWixPortfolio::make()->checkIfApplicable($portfolio->fresh());
+
+    UpdateInventoryWix::run($portfolio);
+
+    expect($lastResponse())->toBe('E1: Wix inventory search failed: Permission denied')
+        ->and($portfolio->fresh()->platform_status)->toBeTrue()
+        ->and($isDue())->toBeFalse();
+
+    Portfolio::whereKey($portfolio->id)->update(['stock_last_fail_updated_at' => now()->subHours(25)]);
+    expect($isDue())->toBeTrue();
+
+    Portfolio::whereKey($portfolio->id)->update(['stock_last_fail_updated_at' => now()->subHour(), 'stock_last_updated_at' => now()->subHours(3)]);
+    expect($isDue())->toBeFalse();
+
+    Product::whereKey($this->product->id)->update(['available_quantity_updated_at' => now()->subMinute()]);
+    expect($isDue())->toBeTrue();
+
+    Product::whereKey($this->product->id)->update(['available_quantity_updated_at' => now()->subHours(2), 'available_quantity' => 0]);
+    Portfolio::whereKey($portfolio->id)->update(['last_stock_value' => 4]);
+    expect($isDue())->toBeTrue();
+    Product::whereKey($this->product->id)->update(['available_quantity' => 3]);
+    expect($isDue())->toBeTrue();
+    Product::whereKey($this->product->id)->update(['available_quantity' => 10]);
+    expect($isDue())->toBeFalse();
+    Product::whereKey($this->product->id)->update(['is_for_sale' => false]);
+    expect($isDue())->toBeTrue();
+    Product::whereKey($this->product->id)->update(['is_for_sale' => true]);
+
+    $answers['search'] = [['inventoryItems' => []], 200];
+    UpdateInventoryWix::run($portfolio->fresh());
+
+    expect($lastResponse())->toBe('E1: Wix inventory item not found for product wix-gone')
+        ->and($portfolio->fresh()->platform_status)->toBeTrue();
+
+    $answers['product'] = [['message' => 'Product not found'], 404];
+    UpdateInventoryWix::run($portfolio->fresh());
+
+    expect($portfolio->fresh()->platform_status)->toBeFalse()
+        ->and($portfolio->fresh()->exist_in_platform)->toBeFalse()
+        ->and($portfolio->fresh()->errors_response)->toBe(['message' => UpdateInventoryWix::GONE_MESSAGE]);
+});
+
+test('a Wix channel whose connection check fails is skipped, and marked as not connected only after three days of failures while other channels answer (INI-793)', function () {
+    Queue::fake();
+    $failing = [];
+
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'     => fn ($request) => Http::response(['access_token' => $request['instance_id'], 'expires_in' => 3600]),
+        '*/apps/v1/instance' => function ($request) use (&$failing) {
+            return in_array('*', $failing) || in_array($request->header('Authorization')[0], $failing)
+                ? Http::response(['message' => 'App is not installed on this site'], 404)
+                : Http::response(['instance' => ['instanceId' => 'instance']]);
+        },
+        '*'                  => Http::response([]),
+    ]);
+
+    $wixUser = wixChannel($this->customer);
+    $channel = $wixUser->customerSalesChannel;
+    $channel->update(['platform_status' => true, 'stock_update' => true]);
+    wixChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()))->customerSalesChannel->update(['platform_status' => true, 'stock_update' => true]);
+
+    $failingFor = function (int $days, int $lastHoursAgo = 2) use ($channel) {
+        $settings = $channel->refresh()->settings;
+        data_set($settings, 'stock_update.connection_failing', ['since' => now()->subDays($days)->toIso8601String(), 'last' => now()->subHours($lastHoursAgo)->toIso8601String(), 'reason' => 'earlier']);
+        $channel->update(['settings' => $settings]);
+        \App\Models\Dropshipping\CustomerSalesChannel::query()->update(['ban_stock_update_util' => null]);
+    };
+
+    $failing = [$wixUser->wix_instance_id];
+    UpdateInventoryInWixPortfolio::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeTrue()
+        ->and(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe('App is not installed on this site');
+
+    $failing = [];
+    $channel->update(['ban_stock_update_util' => null]);
+    UpdateInventoryInWixPortfolio::run();
+
+    expect(Arr::has($channel->refresh()->settings, 'stock_update.connection_failing'))->toBeFalse();
+
+    $failing = [$wixUser->wix_instance_id];
+    $failingFor(4, 48);
+    UpdateInventoryInWixPortfolio::run();
+
+    expect($channel->refresh()->platform_status)->toBeTrue()
+        ->and(\Illuminate\Support\Carbon::parse(Arr::get($channel->settings, 'stock_update.connection_failing.since'))->gt(now()->subMinute()))->toBeTrue();
+
+    $failingFor(4);
+    UpdateInventoryInWixPortfolio::run($channel);
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $failing = ['*'];
+    $failingFor(4);
+    UpdateInventoryInWixPortfolio::run();
+    expect($channel->refresh()->platform_status)->toBeTrue();
+
+    $failing = [$wixUser->wix_instance_id];
+    $failingFor(4);
+    UpdateInventoryInWixPortfolio::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeFalse()
+        ->and($channel->state)->toBe(\App\Enums\Dropshipping\CustomerSalesChannelStateEnum::NOT_READY)
+        ->and(Arr::get($channel->settings, 'wix.not_ready_reason'))->toBe('App is not installed on this site')
+        ->and(Arr::has($channel->settings, 'stock_update.connection_failing'))->toBeFalse();
+});

@@ -7,6 +7,7 @@
 namespace App\Actions\Dropshipping\Wix\Catalog;
 
 use App\Actions\Dropshipping\Wix\Traits\WithWixShippingWeight;
+use App\Enums\Dropshipping\WixCatalogVersionEnum;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\WixUser;
 use Illuminate\Support\Arr;
@@ -148,17 +149,22 @@ class WixCatalogV1 implements WixCatalog
 
     public function setInventory(string $productId, int $quantity): array
     {
-        $inventoryItem = Arr::get($this->wixUser->makeApiRequest('POST', '/stores/v2/inventoryItems/query', [
+        $search = $this->wixUser->makeApiRequest('POST', '/stores/v2/inventoryItems/query', [
             'query' => [
                 'filter' => json_encode(['productId' => ['$eq' => $productId]]),
                 'paging' => ['limit' => 1, 'offset' => 0],
             ],
-        ]), 'inventoryItems.0');
+        ]);
 
+        if ($searchError = Arr::get($search, 'message')) {
+            return ['message' => 'Wix inventory search failed: '.$searchError];
+        }
+
+        $inventoryItem   = Arr::get($search, 'inventoryItems.0');
         $inventoryItemId = Arr::get($inventoryItem, 'id');
 
         if (!$inventoryItemId) {
-            return ['message' => 'Wix inventory item not found for product '.$productId];
+            return ['message' => 'Wix inventory item not found for product '.$productId, 'inventory_item_missing' => true];
         }
 
         $variantIds = collect(Arr::get($inventoryItem, 'variants', []))
@@ -180,6 +186,12 @@ class WixCatalogV1 implements WixCatalog
                 ])->all(),
             ],
         ]);
+    }
+
+    public function productIsGone(string $productId): bool
+    {
+        return Arr::get($this->wixUser->makeApiRequest('GET', "/stores/v1/products/$productId"), 'status') === 404
+            && $this->wixUser->getCatalogVersion(true) === WixCatalogVersionEnum::V1;
     }
 
     public function addProductMedia(string $productId, array $imageUrls): array
