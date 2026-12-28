@@ -49,6 +49,16 @@ function shopFromTemplate(?bool $available = null): ?Shop
     return Shop::orderBy('id')->first();
 }
 
+/**
+ * How many fresh databases this process has been given: models remembered under another number belong to an older one.
+ */
+function testDatabaseCopies(bool $copied = false): int
+{
+    static $copies = 0;
+
+    return $copied ? ++$copies : $copies;
+}
+
 function useTestDatabase(): string
 {
     $dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/../../', '.env.testing');
@@ -100,6 +110,7 @@ function copyTestDatabase(Closure $template, string $databaseName): void
             $templateName = $template();
             $server->exec("drop database if exists \"$databaseName\" with (force)");
             $server->exec("create database \"$databaseName\" template \"$templateName\"");
+            testDatabaseCopies(true);
 
             return;
         } catch (PDOException $exception) {

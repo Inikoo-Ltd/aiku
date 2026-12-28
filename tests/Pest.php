@@ -210,6 +210,14 @@ function createShop(): array
 function createOwnShop(string $key): array
 {
     static $shops = [];
+    static $database = null;
+
+    /* Files sharing a setup helper share its key: without this, the second one a worker runs keeps the
+       remembered shop and leaves the template's shop to be handed out as somebody else's. */
+    if ($database !== testDatabaseCopies()) {
+        $shops    = [];
+        $database = testDatabaseCopies();
+    }
 
     /* A test that resets the database mid-file (loadDB() in a test body) leaves the cached models
        pointing at rows that no longer exist; detect that and rebuild instead of handing them out. */
