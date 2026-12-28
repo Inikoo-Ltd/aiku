@@ -54,6 +54,9 @@ export const isPressOutside = (panel: Element, pressed: Element, layersBelow: El
     return dropdown === null || layersBelow.includes(dropdown)
 }
 
+export const triggerOf = (event: { currentTarget?: unknown } | null | undefined, target: unknown): unknown =>
+    event ? event.currentTarget ?? target : null
+
 export const popoverZIndex = (openedFrom: Element | null | undefined): number => {
     const own = openedFrom ? Number.parseInt(getComputedStyle(openedFrom).zIndex, 10) || 0 : 0
 

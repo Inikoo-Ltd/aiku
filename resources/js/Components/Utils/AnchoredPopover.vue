@@ -10,7 +10,7 @@ import { onBeforeUnmount, ref } from "vue"
 import { arrow, autoUpdate, computePosition, flip, hide as hideWithTarget, offset, shift, type Placement } from "@floating-ui/dom"
 import { FocusTrap } from "@headlessui/vue"
 import { anchorOf, type Anchor } from "@/Composables/floatingAnchor"
-import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, POPOVER_BASE_Z_INDEX } from "@/Composables/popoverLayers"
+import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf, POPOVER_BASE_Z_INDEX } from "@/Composables/popoverLayers"
 
 type SectionPassThrough = { class?: unknown, style?: unknown, [listener: string]: unknown }
 type VirtualTarget = Pick<Anchor, "getBoundingClientRect" | "contextElement">
@@ -116,7 +116,7 @@ const place = async () => {
 
     const lowestTop = window.innerHeight - VIEWPORT_GUTTER - panel.offsetHeight
     const top = Math.max(VIEWPORT_GUTTER, Math.min(y, lowestTop))
-    Object.assign(panel.style, { left: `${x}px`, top: `${top}px` })
+    Object.assign(panel.style, { left: `${x}px`, top: `${top}px`, right: "auto" })
     panel.dataset.side = placement.startsWith("top") ? "top" : "bottom"
     arrowBox.style.left = `${middlewareData.arrow?.x ?? 0}px`
     arrowBox.hidden = Math.abs(top - y) > 1
@@ -182,7 +182,7 @@ const onAfterLeave = () => {
 }
 
 const show = (event?: OpeningEvent | null, target?: EventTarget | VirtualTarget | null) => {
-    trigger = toElement(event?.currentTarget)
+    trigger = toElement(triggerOf(event, target))
     const requested = target ?? event?.currentTarget ?? event?.target
     anchor = requested && "getBoundingClientRect" in requested && !(requested instanceof Element)
         ? anchorOfVirtual(requested as VirtualTarget)

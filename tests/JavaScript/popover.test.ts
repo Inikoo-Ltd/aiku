@@ -9,7 +9,8 @@ import assert from "node:assert/strict"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import test, { beforeEach } from "node:test"
-import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex } from "../../resources/js/Composables/popoverLayers.ts"
+import rtlcss from "rtlcss"
+import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf } from "../../resources/js/Composables/popoverLayers.ts"
 
 class FakeElement {
 	zIndex = "auto"
@@ -75,6 +76,21 @@ test("a press in the popover or in a dropdown opened from it is not outside", ()
 	assert.equal(isPressOutside(panel, fake({ dropdown }), []), false)
 	assert.equal(isPressOutside(panel, fake({ dropdown }), [dropdown]), true)
 	assert.equal(isPressOutside(panel, fake(), []), true)
+})
+
+test("the trigger is still known when the popover is shown after the click has finished", () => {
+	const button = fake()
+	const other = fake()
+	assert.equal(triggerOf({ currentTarget: button }, other), button)
+	assert.equal(triggerOf({ currentTarget: null }, button), button)
+	assert.equal(triggerOf(null, button), null)
+})
+
+test("the script overrides the side that the right-to-left stylesheet pins", () => {
+	const source = readFileSync(join(import.meta.dirname, "../../resources/js/Components/Utils/AnchoredPopover.vue"), "utf8")
+	const mirrored = rtlcss.process(source.split("<style>")[1].split("</style>")[0])
+	assert.match(mirrored, /\.aiku-popover \{[^}]*\bright: 0;/)
+	assert.match(source, /Object\.assign\(panel\.style, .*\bright: "auto"/)
 })
 
 test("nothing takes Popover from PrimeVue", () => {
