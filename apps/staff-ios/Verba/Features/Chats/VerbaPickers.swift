@@ -266,6 +266,8 @@ struct VerbaFilePreview: View {
     @State private var isDownloading = false
     @State private var downloadFailed = false
     @State private var sharedFile: VerbaSharedFile?
+    @State private var isCopying = false
+    @State private var copyNote: String?
 
     private static let zoomSteps: [CGFloat] = [0.5, 0.75, 1, 1.5, 2, 3, 4]
     private static let dim = Color.white.opacity(0.6)
@@ -297,7 +299,7 @@ struct VerbaFilePreview: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
-            Text(downloadFailed ? L10n.text("The file could not be downloaded.") : L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file."))
+            Text(copyNote ?? (downloadFailed ? L10n.text("The file could not be downloaded.") : L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file.")))
                 .font(.system(size: 12))
                 .foregroundStyle(Self.dim)
                 .multilineTextAlignment(.center)
@@ -308,6 +310,16 @@ struct VerbaFilePreview: View {
         .preferredColorScheme(.dark)
         .sheet(item: $sharedFile) { file in
             VerbaShareSheet(url: file.url)
+        }
+    }
+
+    private func copyPicture() {
+        guard let url = file.url, !isCopying else { return }
+        isCopying = true
+        copyNote = nil
+        Task {
+            copyNote = await VerbaImageCopy.copy(url) ? L10n.text("Image copied") : L10n.text("Could not copy the image")
+            isCopying = false
         }
     }
 
@@ -338,6 +350,13 @@ struct VerbaFilePreview: View {
                     .foregroundStyle(Self.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if file.isImage, file.url != nil {
+                if isCopying {
+                    ProgressView().tint(.white).frame(width: 44, height: 44)
+                } else {
+                    iconButton("doc.on.doc", label: "Copy image", action: copyPicture)
+                }
+            }
             if isDownloading {
                 ProgressView().tint(.white).frame(width: 44, height: 44)
             } else if file.url != nil {
@@ -443,6 +462,7 @@ struct VerbaFilePreview: View {
             zoom = 1
             offset = .zero
             downloadFailed = false
+            copyNote = nil
         }
     }
 

@@ -746,7 +746,19 @@ struct VerbaChatView: View {
                 onEdit: store.canEdit(message, in: chatID) ? { openEdit(message) } : nil,
                 onDelete: store.canDelete(message, in: chatID) ? { deleteMessage(message) } : nil,
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
-                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
+                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil,
+                onCopyImage: VerbaPickerItems.pictureToCopy(in: message).map { picture in
+                    {
+                        sheet = nil
+                        Task {
+                            if await VerbaImageCopy.copy(picture) {
+                                toasts.show(L10n.text("Image copied"))
+                            } else {
+                                toasts.show(L10n.text("Could not copy the image"), tone: .danger)
+                            }
+                        }
+                    }
+                }
             )
         case .deskOptions:
             if let chat, chat.isSlack {

@@ -590,13 +590,22 @@ struct VerbaMessageActions: View {
     var onDelete: (() -> Void)?
     var onReceipts: (() -> Void)?
     var onMarkUnread: (() -> Void)?
+    var onCopyImage: (() -> Void)?
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
+
+    @ViewBuilder
+    private var copyRows: some View {
+        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if let onCopyImage {
+            VerbaSheetRow(systemImage: "photo.on.rectangle", title: "Copy image", action: onCopyImage)
+        }
+    }
 
     var body: some View {
         if isCopyOnly {
             VerbaSheet {
-                VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+                copyRows
                 forwardRow
             }
         } else {
@@ -642,7 +651,7 @@ struct VerbaMessageActions: View {
     @ViewBuilder
     private var threadRows: some View {
         VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
-        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        copyRows
         if let onForward {
             VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward)
         }
@@ -659,7 +668,7 @@ struct VerbaMessageActions: View {
     @ViewBuilder
     private var deskRows: some View {
         VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
-        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        copyRows
         forwardRow
         if !message.isSlack, hasTranslation {
             VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
@@ -716,7 +725,7 @@ struct VerbaMessageActions: View {
             if let onReplyInThread {
                 VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
             }
-            VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+            copyRows
             forwardRow
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)

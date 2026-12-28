@@ -109,7 +109,19 @@ struct VerbaThreadView: View {
                 onDismiss: { sheet = nil },
                 onForward: message.isSlack && !store.canForwardSlack(message, in: chatID) ? nil : { sheet = .forward(message) },
                 onRemind: { date in remind(about: message, at: date) },
-                isThreadReply: true
+                isThreadReply: true,
+                onCopyImage: VerbaPickerItems.pictureToCopy(in: message).map { picture in
+                    {
+                        sheet = nil
+                        Task {
+                            if await VerbaImageCopy.copy(picture) {
+                                toasts.show(L10n.text("Image copied"))
+                            } else {
+                                toasts.show(L10n.text("Could not copy the image"), tone: .danger)
+                            }
+                        }
+                    }
+                }
             )
         case .forward(let message):
             VerbaForwardSheet(message: message, currentChatID: chatID, onForwarded: { place in
