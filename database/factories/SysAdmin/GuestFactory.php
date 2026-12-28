@@ -18,7 +18,7 @@ class GuestFactory extends Factory
         return [
             'alias'                    => fake()->lexify('??????'),
             'contact_name'             => fake()->company(),
-            'email'                    => fake()->unique()->email,
+            'email'                    => Str::lower(Str::random(8)).'.'.fake()->unique()->email,
             'identity_document_number' => fake('en_GB')->vat(),
             'identity_document_type'   => 'passport',
             'user'                     => [
