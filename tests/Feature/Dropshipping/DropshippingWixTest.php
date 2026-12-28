@@ -6,6 +6,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\External\Wix\AuthenticateWixExternalShop;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
@@ -15,24 +16,33 @@ use App\Actions\Dropshipping\Wix\Order\GetWixOrdersFromApi;
 use App\Actions\Dropshipping\Wix\Order\StoreWixOrder;
 use App\Actions\Dropshipping\Wix\Order\ValidateIncomingWixOrder;
 use App\Actions\Dropshipping\Wix\Product\SearchWixProducts;
+use App\Actions\Dropshipping\Wix\Product\UpdateInventoryInWixPortfolio;
+use App\Actions\Dropshipping\Wix\Product\UpdateInventoryWix;
 use App\Actions\Dropshipping\Wix\User\AuthenticateWixAccount;
 use App\Actions\Dropshipping\Wix\User\StoreWixUser;
 use App\Actions\Dropshipping\Wix\Webhooks\HandleWixAppInstanceInstalled;
 use App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioToCurrentChannel;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dropshipping\WixCatalogVersionEnum;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
+use App\Models\Dropshipping\Portfolio;
 use App\Models\Dropshipping\WixUser;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
+use Lorisleiva\Actions\Decorators\JobDecorator;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 beforeAll(function () {
@@ -312,4 +322,94 @@ test('a Wix price edit sends the price only, and an edited title only the name, 
     $product = $patches()->last()['product'];
     expect($product['name'])->toBe('New title')
         ->and($product)->not->toHaveKey('plainDescription');
+});
+
+test('the Wix stock sweep loads the products of a channel in one go, and sends and queues what loading them one by one did', function () {
+    Http::swap(new HttpFactory());
+    Http::fake([
+        '*/oauth2/token'                    => Http::response(['access_token' => 'token', 'expires_in' => 3600]),
+        '*/apps/v1/instance'                => Http::response(['instance' => ['instanceId' => 'instance']]),
+        '*/stores/v3/provision/version'     => Http::response(['catalogVersion' => 'V3_CATALOG']),
+        '*/stores/v3/inventory-items/search' => Http::response(['inventoryItems' => [['id' => 'wix-inventory', 'revision' => '3']]]),
+        '*'                                 => Http::response([]),
+    ]);
+
+    $family   = $this->shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first();
+    $products = collect([$this->product])->concat(collect(range(1, 6))->map(fn () => StoreProduct::make()->action($family, array_merge(Product::factory()->definition(), [
+        'trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]],
+        'price'       => 50,
+    ]))));
+
+    $sweep = function (array $cases) use ($products) {
+        $channel = wixChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()))->customerSalesChannel;
+
+        foreach ($cases as $index => $case) {
+            $portfolio = StorePortfolio::make()->action($channel, $products[$index], []);
+            Portfolio::whereKey($portfolio->id)->update([
+                'platform_product_id'   => "wix-$index",
+                'platform_status'       => true,
+                'stock_last_updated_at' => $case === 'never sent' ? null : now()->subHour(),
+            ]);
+            Product::withTrashed()->whereKey($products[$index]->id)->update([
+                'available_quantity'            => 10 + $index,
+                'is_for_sale'                   => true,
+                'available_quantity_updated_at' => $case === 'unchanged' ? now()->subDay() : now()->subMinute(),
+                'deleted_at'                    => $case === 'deleted product' ? now() : null,
+            ]);
+        }
+
+        $due = Portfolio::where('customer_sales_channel_id', $channel->id)
+            ->whereNotNull('platform_product_id')
+            ->where('item_type', 'Product')
+            ->where('platform_status', true)
+            ->get()
+            ->filter(fn (Portfolio $portfolio) => !$portfolio->stock_last_updated_at
+                || !$portfolio->item->available_quantity_updated_at
+                || $portfolio->item->available_quantity_updated_at->gt($portfolio->stock_last_updated_at))
+            ->values();
+        $expectedJobs  = $due->slice(1)->map(fn (Portfolio $portfolio) => serialize(UpdateInventoryWix::makeJob($portfolio)))->values()->all();
+        $expectedFirst = [$due->first()->platform_product_id, 99];
+
+        $firstProductId = $due->first()->item_id;
+        $changed        = false;
+        DB::listen(function (QueryExecuted $query) use (&$changed, $firstProductId) {
+            if (!$changed && str_contains($query->sql, 'from "products"')) {
+                $changed = true;
+                Product::withTrashed()->whereKey($firstProductId)->update(['available_quantity' => 99]);
+            }
+        });
+
+        Queue::fake();
+        $requestsBefore = count(Http::recorded());
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        UpdateInventoryInWixPortfolio::run($channel);
+        $productQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "products"'))->count();
+        DB::disableQueryLog();
+
+        $jobs = Queue::pushed(JobDecorator::class, fn (JobDecorator $job) => $job->decorates(UpdateInventoryWix::class))->map(function (JobDecorator $job) {
+            $queued = clone $job;
+            $queued->delay(null);
+
+            return serialize($queued);
+        })->values()->all();
+        $requests = collect(Http::recorded())->slice($requestsBefore)->map(fn (array $pair) => $pair[0]);
+        $sent     = [
+            $requests->filter(fn ($request) => str_contains($request->url(), '/inventory-items/search'))->map(fn ($request) => $request['search']['filter']['productId']['$eq'])->sole(),
+            $requests->filter(fn ($request) => $request->method() === 'PATCH')->map(fn ($request) => $request['inventoryItem']['quantity'])->sole(),
+        ];
+
+        expect($jobs)->toBe($expectedJobs)
+            ->and($sent)->toBe($expectedFirst);
+
+        return ['jobs' => count($jobs), 'product queries' => $productQueries];
+    };
+
+    $small = $sweep(['changed', 'changed']);
+    $large = $sweep(['changed', 'unchanged', 'never sent', 'deleted product', 'never sent', 'changed', 'changed']);
+
+    expect($small['jobs'])->toBe(1)
+        ->and($large['jobs'])->toBe(5)
+        ->and($small['product queries'])->toBe(2)
+        ->and($large['product queries'])->toBe(2);
 });

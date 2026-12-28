@@ -65,10 +65,14 @@ class SyncShopifyDeliveryProfile
     private const string LINKS_CHANGED_SINCE_CHECKED = <<<'SQL'
         exists (
             select 1
-            from portfolios
-            join shopify_users on shopify_users.id = customer_sales_channels.platform_user_id
-            where portfolios.customer_sales_channel_id = customer_sales_channels.id
-              and portfolios.updated_at > coalesce((shopify_users.data->'delivery_profile'->>'checked_at')::timestamptz, '-infinity'::timestamptz)
+            from (
+                select coalesce((shopify_users.data->'delivery_profile'->>'checked_at')::timestamptz, '-infinity'::timestamptz) as checked_at
+                from shopify_users
+                where shopify_users.id = customer_sales_channels.platform_user_id
+                offset 0
+            ) as last_check
+            join portfolios on portfolios.customer_sales_channel_id = customer_sales_channels.id
+              and portfolios.updated_at > last_check.checked_at
         )
         SQL;
 

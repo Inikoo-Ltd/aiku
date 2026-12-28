@@ -26,6 +26,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Support\GenerateMediaSlug;
+use Spatie\Sluggable\Actions\GenerateSlugAction;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
 use App\Models\Dispatching\Trolley;
@@ -116,6 +118,11 @@ class PickingSession extends Model
             ->saveSlugsTo('slug')
             ->doNotGenerateSlugsOnUpdate()
             ->slugsShouldBeNoLongerThan(128);
+    }
+
+    protected function generateSlugAction(): GenerateSlugAction
+    {
+        return app(GenerateMediaSlug::class);
     }
 
     public function deliveryNotes(): BelongsToMany

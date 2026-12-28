@@ -80,11 +80,32 @@ class FillToOrder
     }
 
     /** The order a fill line is filled for, read through its To Produce line so carried and split lines find it too */
-    public function orderFor(JobOrderItem $item): ?Order
+    public function orderFor(JobOrderItem $item, ?Collection $fillLines = null): ?Order
     {
         $lineId = Arr::get($item->data, 'fill.to_produce_id');
+        if (!$lineId) {
+            return null;
+        }
 
-        return $lineId ? PartnerShoppingListItem::find($lineId)?->transaction?->order : null;
+        $line = $fillLines?->has($lineId) ? $fillLines->get($lineId) : PartnerShoppingListItem::find($lineId);
+
+        return $line?->transaction?->order;
+    }
+
+    /**
+     * @param Collection<int, JobOrderItem> $items
+     * @return Collection<int, PartnerShoppingListItem|null>
+     */
+    public function fillLinesOf(Collection $items): Collection
+    {
+        $lineIds = $items->map(fn (JobOrderItem $item) => Arr::get($item->data, 'fill.to_produce_id'))->filter()->unique();
+        if ($lineIds->isEmpty()) {
+            return collect();
+        }
+
+        $lines = PartnerShoppingListItem::with(['transaction.order.shop', 'transaction.order.customer'])->whereIn('id', $lineIds)->get()->keyBy('id');
+
+        return $lineIds->mapWithKeys(fn (int|string $lineId) => [$lineId => $lines->get($lineId)]);
     }
 
     /** "EZC-20219 Eazycolours · Michelle Ash": the label to print depends on the shop (HELP-4638) */

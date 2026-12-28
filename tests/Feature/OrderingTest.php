@@ -9183,3 +9183,58 @@ test('an organisation counts its purges, not its orders', function () {
     expect($this->organisation->orderingStats()->first()->number_purges)->toBe($purges)
         ->and(DB::table('orders')->where('organisation_id', $this->organisation->id)->count())->toBeGreaterThan($purges);
 });
+
+test('the dispatched today hydrators count from midnight to midnight, exactly as the date comparison does', function () {
+    rollBackDatabaseAfter($this);
+    $this->travelTo(now()->addYears(7)->setTime(12, 0));
+
+    $scopes = [
+        [$this->shop, ['amount' => 'net_amount', 'amount_org_currency' => 'org_net_amount', 'amount_grp_currency' => 'grp_net_amount'], \App\Actions\Catalogue\Shop\Hydrators\ShopHydrateOrdersDispatchedToday::class],
+        [$this->organisation, ['amount_org_currency' => 'org_net_amount', 'amount_grp_currency' => 'grp_net_amount'], \App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateOrdersDispatchedToday::class],
+        [$this->group, ['amount_grp_currency' => 'grp_net_amount'], \App\Actions\SysAdmin\Group\Hydrators\GroupHydrateOrdersDispatchedToday::class],
+    ];
+
+    $compare = function (int $ordersToday) use ($scopes): void {
+        foreach ($scopes as [$model, $sums, $hydrator]) {
+            $dispatchedToday = fn () => $model->orders()->whereDate('dispatched_at', Carbon::today());
+
+            $expected = ['number_orders_dispatched_today' => $dispatchedToday()->count()];
+            foreach ($sums as $suffix => $column) {
+                $expected["orders_dispatched_today_$suffix"] = $dispatchedToday()->sum($column);
+            }
+            expect($expected['number_orders_dispatched_today'])->toBe($ordersToday);
+
+            $stored = fn (): array => (array) $model->orderHandlingStats()->toBase()->first(array_keys($expected));
+            $model->orderHandlingStats()->update($expected);
+            $expectedStored = $stored();
+            $model->orderHandlingStats()->update(array_fill_keys(array_keys($expected), 9999));
+
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $hydrator::run($model->id);
+            $orderReads = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, 'from "orders"'))->values();
+            DB::disableQueryLog();
+
+            expect($stored())->toBe($expectedStored)
+                ->and($orderReads)->toHaveCount(1)
+                ->and($orderReads[0])->not->toContain('::date');
+        }
+    };
+
+    $compare(0);
+
+    $today = now()->toDateString();
+    foreach ([
+        [$today.' 00:00:00', 1.01, []],
+        [$today.' 23:59:59', 2.02, ['org_net_amount' => 20.25, 'grp_net_amount' => 30.35]],
+        [now()->subDay()->toDateString().' 23:59:59', 100, []],
+        [now()->addDay()->toDateString().' 00:00:00', 1000, []],
+        [$today.' 10:00:00', 10000, ['deleted_at' => now()]],
+        [null, 100000, []],
+    ] as [$dispatchedAt, $net, $extra]) {
+        createDispatchedOrderFor($this->customer, $this->shop, now()->toDateTimeString(), 'dispatched', $net);
+        DB::table('orders')->where('id', DB::table('orders')->max('id'))->update(array_merge(['dispatched_at' => $dispatchedAt], $extra));
+    }
+
+    $compare(2);
+});

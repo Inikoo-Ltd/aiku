@@ -26,14 +26,69 @@ class GetDispatchHubFulfilmentWidget
 
     public function handle(Warehouse $warehouse): array
     {
+        $shopType = ShopTypeEnum::FULFILMENT->value;
+
+        $fulfilmentParameter = $warehouse->fulfilments()->value('slug');
+        if ($fulfilmentParameter instanceof Fulfilment) {
+            $fulfilmentParameter = $fulfilmentParameter->slug;
+        }
+
+        $waitingItemsStillPickingCount = $warehouse->deliveryNotes()
+            ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
+            ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
+            ->where('shops.type', $shopType)
+            ->where('delivery_note_items.has_waiting_warehouse', true)
+            ->whereNull('delivery_note_items.waiting_production_at')
+            ->where('delivery_notes.state', DeliveryNoteStateEnum::HANDLING)
+            ->count();
+
+        $waitingItemsCounts = DeliveryNoteItem::waitingCounts(
+            $warehouse->deliveryNotes()
+                ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
+                ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
+                ->where('shops.type', $shopType)
+                ->where('delivery_note_items.has_waiting_warehouse', true)
+                ->where('delivery_notes.state', DeliveryNoteStateEnum::HANDLING_BLOCKED)
+        );
+
+        $waitingCrmItemsCount = $warehouse->deliveryNotes()
+            ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
+            ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
+            ->where('shops.type', $shopType)
+            ->where('delivery_note_items.has_waiting_crm', true)
+            ->where('delivery_notes.state', DeliveryNoteStateEnum::HANDLING_BLOCKED)
+            ->count();
+
+        $buildWidget = fn (PalletReturnTypeEnum $type, string $label, string $slug) => $this->buildWidget(
+            $warehouse,
+            $type,
+            $label,
+            $slug,
+            $fulfilmentParameter,
+            $waitingItemsStillPickingCount,
+            $waitingItemsCounts,
+            $waitingCrmItemsCount
+        );
+
         return [
-            $this->buildWidget($warehouse, PalletReturnTypeEnum::PALLET, __('Fulfilment Pallet'), 'fulfilment_pallet'),
-            $this->buildWidget($warehouse, PalletReturnTypeEnum::STORED_ITEM, __('Fulfilment DS'), 'fulfilment_ds'),
+            $buildWidget(PalletReturnTypeEnum::PALLET, __('Fulfilment Pallet'), 'fulfilment_pallet'),
+            $buildWidget(PalletReturnTypeEnum::STORED_ITEM, __('Fulfilment DS'), 'fulfilment_ds'),
         ];
     }
 
-    private function buildWidget(Warehouse $warehouse, PalletReturnTypeEnum $type, string $label, string $slug): array
-    {
+    /**
+     * @param  array{count: int, ready_notes: int, production: int}  $waitingItemsCounts
+     */
+    private function buildWidget(
+        Warehouse $warehouse,
+        PalletReturnTypeEnum $type,
+        string $label,
+        string $slug,
+        ?string $fulfilmentParameter,
+        int $waitingItemsStillPickingCount,
+        array $waitingItemsCounts,
+        int $waitingCrmItemsCount
+    ): array {
         $organisation = $warehouse->organisation;
 
         $routeParameters = request()->route()?->originalParameters() ?? [
@@ -80,10 +135,6 @@ class GetDispatchHubFulfilmentWidget
         if ($organisationParameter instanceof Organisation) {
             $organisationParameter = $organisationParameter->slug;
         }
-        $fulfilmentParameter = $warehouse->fulfilments()->value('slug');
-        if ($fulfilmentParameter instanceof Fulfilment) {
-            $fulfilmentParameter = $fulfilmentParameter->slug;
-        }
 
         $todoRouteParameters = $isFulfilmentContext
             ? array_merge($routeParameters, ['returns_elements[state]' => 'confirmed'], $typeFilter)
@@ -100,28 +151,14 @@ class GetDispatchHubFulfilmentWidget
                 'parameters' => array_merge($routeParameters, $typeFilter),
             ] : null,
             'waiting_items_still_picking' => [
-                'count' => $warehouse->deliveryNotes()
-                    ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
-                    ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
-                    ->where('shops.type', $shopType)
-                    ->where('delivery_note_items.has_waiting_warehouse', true)
-                    ->whereNull('delivery_note_items.waiting_production_at')
-                    ->where('delivery_notes.state', DeliveryNoteStateEnum::HANDLING)
-                    ->count(),
+                'count' => $waitingItemsStillPickingCount,
                 'route' => [
                     'name'       => 'grp.org.warehouses.show.dispatching.waiting_items_still_picking.shop',
                     'parameters' => [$organisation->slug, $warehouse->slug, $shopType],
                 ],
             ],
             'waiting_items' => [
-                ...DeliveryNoteItem::waitingCounts(
-                    $warehouse->deliveryNotes()
-                    ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
-                    ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
-                    ->where('shops.type', $shopType)
-                    ->where('delivery_note_items.has_waiting_warehouse', true)
-                    ->where('delivery_notes.state', DeliveryNoteStateEnum::HANDLING_BLOCKED)
-                ),
+                ...$waitingItemsCounts,
                 'route' => [
                     'name'       => 'grp.org.warehouses.show.dispatching.waiting_items.shop',
                     'parameters' => [$organisation->slug, $warehouse->slug, $shopType],
@@ -147,13 +184,7 @@ class GetDispatchHubFulfilmentWidget
                 ] : null,
             ],
             'waiting_crm_items' => [
-                'count' => $warehouse->deliveryNotes()
-                    ->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
-                    ->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id')
-                    ->where('shops.type', $shopType)
-                    ->where('delivery_note_items.has_waiting_crm', true)
-                    ->where('delivery_notes.state', DeliveryNoteStateEnum::HANDLING_BLOCKED)
-                    ->count(),
+                'count' => $waitingCrmItemsCount,
                 'route' => [
                     'name'       => 'grp.org.warehouses.show.dispatching.waiting_crm_items.shop',
                     'parameters' => [$organisation->slug, $warehouse->slug, $shopType],

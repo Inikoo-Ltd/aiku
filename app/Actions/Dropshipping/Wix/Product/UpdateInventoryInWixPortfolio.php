@@ -74,6 +74,8 @@ class UpdateInventoryInWixPortfolio
                 ->where('platform_status', true)
                 ->get();
 
+            $portfolios->whereNotNull('stock_last_updated_at')->load('item');
+
             $first = true;
             /** @var Portfolio $portfolio */
             foreach ($portfolios as $portfolio) {
@@ -82,6 +84,10 @@ class UpdateInventoryInWixPortfolio
                 }
 
                 if ($first) {
+                    if ($portfolio->relationLoaded('item')) {
+                        $portfolio->load('item');
+                    }
+
                     UpdateInventoryWix::run($portfolio);
                     $first = false;
                 } else {

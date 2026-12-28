@@ -76,6 +76,8 @@ class UpdateInventoryInAllegroPortfolio
                 ->where('exist_in_platform', true)
                 ->get();
 
+            $portfolios->whereNotNull('stock_last_updated_at')->load('item');
+
             $first = true;
             /** @var Portfolio $portfolio */
             foreach ($portfolios as $portfolio) {
@@ -84,6 +86,10 @@ class UpdateInventoryInAllegroPortfolio
                 }
 
                 if ($first) {
+                    if ($portfolio->relationLoaded('item')) {
+                        $portfolio->load('item');
+                    }
+
                     UpdateInventoryAllegro::run($portfolio);
                     $first = false;
                 } else {

@@ -1422,3 +1422,214 @@ test('group dispatching counts each warehouse and needs the group overview permi
     get(route('grp.dispatching.show'))->assertForbidden();
     actingAsUserWithRoles($user, $originalRoles);
 });
+
+test('dispatch hub counts partner notes and fulfilment waiting items once and shows them in every row that needs them', function () {
+    rollBackDatabaseAfter($this);
+
+    $organisationId = $this->organisation->id;
+    $warehouseId    = $this->warehouse->id;
+    $slugs          = [$this->organisation->slug, $this->warehouse->slug];
+    $namedSlugs     = ['organisation' => $slugs[0], 'warehouse' => $slugs[1]];
+    $states         = ['todo' => 'unassigned', 'queued' => 'queued', 'handling' => 'handling', 'handling_blocked' => 'handling_blocked', 'picked' => 'picked', 'packing' => 'packing', 'packed' => 'packed', 'finalised' => 'finalised'];
+
+    DB::table('delivery_notes')->where('state', 'dispatched')->update(['dispatched_at' => now()->subDays(3)]);
+
+    $partner = \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [
+        'code' => 'HUB'.random_int(1000, 9999),
+        'name' => 'Hub partner',
+        'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP,
+    ] + \App\Models\SysAdmin\Organisation::factory()->definition());
+    \App\Models\Procurement\OrgPartner::updateOrCreate(
+        ['group_id' => $this->group->id, 'organisation_id' => $partner->id, 'partner_id' => $organisationId],
+        ['status' => true, 'customer_id' => $this->customer->id],
+    );
+    $partnerCustomer = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());
+    DB::table('customers')->where('id', $partnerCustomer->id)->update(['as_organisation_id' => $partner->id]);
+    DB::table('shops')->where('id', $this->shop->id)->update(['is_aiku' => true]);
+
+    $partnerCustomerIds = DB::table('customers')->whereIn('as_organisation_id', DB::table('org_partners')->where('partner_id', $organisationId)->pluck('organisation_id'))->pluck('id');
+    $partnerCounts      = fn () => DB::table('delivery_notes')->join('shops', 'shops.id', '=', 'delivery_notes.shop_id')
+        ->where('delivery_notes.organisation_id', $organisationId)->where('shops.type', 'b2b')->where('shops.is_aiku', true)
+        ->where('delivery_notes.handled_in_aurora', false)->whereNull('delivery_notes.deleted_at')
+        ->whereIn('delivery_notes.customer_id', $partnerCustomerIds)->pluck('delivery_notes.state')->countBy()->all();
+    $before             = $partnerCounts();
+
+    $fulfilment         = createFulfilment($this->organisation);
+    $fulfilmentCustomer = \App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer::make()->action($fulfilment, [
+        'state'           => \App\Enums\CRM\Customer\CustomerStateEnum::ACTIVE,
+        'status'          => \App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED,
+        'contact_name'    => 'Hub '.Str::random(6),
+        'company_name'    => 'Hub '.Str::random(6),
+        'interest'        => ['pallets_storage', 'items_storage'],
+        'contact_address' => Address::factory()->definition(),
+    ]);
+
+    $transaction = $this->order->transactions()->orderBy('id')->first();
+    $note        = function (string $state, array $attributes, array $items = []) use ($transaction): void {
+        $deliveryNote = makeDeliveryNote($this);
+        foreach ($items as [$orgStock, $waiting]) {
+            $deliveryNote->deliveryNoteItems()->create([
+                'group_id'          => $deliveryNote->group_id,
+                'organisation_id'   => $deliveryNote->organisation_id,
+                'shop_id'           => $deliveryNote->shop_id,
+                'org_stock_id'      => $orgStock->id,
+                'stock_id'          => $orgStock->stock_id,
+                'transaction_id'    => $transaction->id,
+                'quantity_required' => 5,
+                ...$waiting,
+            ]);
+        }
+        DB::table('delivery_notes')->where('id', $deliveryNote->id)->update(['state' => $state, ...$attributes]);
+    };
+
+    foreach (['unassigned' => 3, 'handling' => 2, 'packed' => 1] as $state => $number) {
+        foreach (range(1, $number) as $ignored) {
+            $note($state, ['customer_id' => $partnerCustomer->id]);
+        }
+    }
+
+    $onShelf = makeOrgStock($this);
+    $missing = makeOrgStock($this);
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action(
+        orgStock: $onShelf,
+        location: \App\Actions\Inventory\Location\StoreLocation::make()->action($this->warehouse, \App\Models\Inventory\Location::factory()->definition()),
+        modelData: ['quantity' => 100, 'type' => \App\Enums\Inventory\LocationStock\LocationStockTypeEnum::PICKING, 'fetched_at' => now()],
+        strict: false
+    );
+    $forWarehouse  = ['quantity_waiting_warehouse' => 5];
+    $forProduction = ['quantity_waiting_warehouse' => 5, 'waiting_production_at' => now()];
+    $forCrm        = ['quantity_waiting_crm' => 5];
+    $inFulfilment  = ['shop_id' => $fulfilment->shop_id];
+    $note('handling', $inFulfilment, [[$missing, $forWarehouse], [$missing, $forWarehouse], [$missing, $forProduction]]);
+    $note('handling_blocked', $inFulfilment, [[$onShelf, $forWarehouse]]);
+    $note('handling_blocked', $inFulfilment, [[$missing, $forWarehouse], [$missing, $forWarehouse], [$missing, $forProduction], [$missing, $forProduction]]);
+    $note('handling_blocked', $inFulfilment, array_fill(0, 5, [$missing, $forCrm]));
+
+    $palletReturn = function (string $type, string $state, int $number, int $waitingCrm = 0) use ($fulfilment, $fulfilmentCustomer, $transaction, $warehouseId): void {
+        foreach (range(1, $number) as $ignored) {
+            DB::table('pallet_returns')->insert([
+                'group_id'                 => $fulfilment->group_id,
+                'organisation_id'          => $fulfilment->organisation_id,
+                'slug'                     => 'hub-'.Str::lower(Str::random(12)),
+                'ulid'                     => (string) Str::ulid(),
+                'reference'                => 'HUB-'.Str::random(12),
+                'fulfilment_customer_id'   => $fulfilmentCustomer->id,
+                'fulfilment_id'            => $fulfilment->id,
+                'warehouse_id'             => $warehouseId,
+                'currency_id'              => $fulfilment->shop->currency_id,
+                'tax_category_id'          => $transaction->tax_category_id,
+                'type'                     => $type,
+                'state'                    => $state,
+                'number_items_waiting_crm' => $waitingCrm,
+            ]);
+        }
+    };
+    $palletReturn('pallet', 'confirmed', 2);
+    $palletReturn('pallet', 'picking', 1, 3);
+    $palletReturn('stored_item', 'confirmed', 1);
+    $palletReturn('stored_item', 'picking', 2, 1);
+    $palletReturn('stored_item', 'picking', 1);
+    $palletReturn('stored_item', 'picked', 4);
+
+    DB::table('organisation_stats')->where('organisation_id', $organisationId)->update(['has_fulfilment' => true, 'has_marketplace' => true, 'has_dropshipping' => true]);
+    DB::table('organisation_ordering_stats')->where('organisation_id', $organisationId)->update(
+        collect($states)->values()->mapWithKeys(fn (string $state, int $index) => ["number_b2b_shop_delivery_notes_state_$state" => 50 + $index])->all()
+    );
+
+    $request = \Illuminate\Http\Request::create(route('grp.org.warehouses.show.dispatching.backlog', $slugs));
+    $route   = app('router')->getRoutes()->match($request);
+    $request->setRouteResolver(fn () => $route);
+    app()->instance('request', $request);
+
+    $loggedBuild = function () use ($warehouseId): array {
+        $warehouse = \App\Models\Inventory\Warehouse::find($warehouseId);
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        try {
+            $payload = \App\Actions\UI\Dispatch\GetDispatchHubShowcase::make()->handle($warehouse);
+            $log     = collect(DB::getQueryLog())->map(fn (array $query) => $query['query'].' '.json_encode($query['bindings']));
+        } finally {
+            DB::disableQueryLog();
+        }
+
+        return [$payload, $log];
+    };
+    [$payload, $log] = $loggedBuild();
+
+    $partnerStates = $partnerCounts();
+    foreach (['unassigned' => 3, 'handling' => 2, 'packed' => 1] as $state => $number) {
+        expect($partnerStates[$state])->toBe(($before[$state] ?? 0) + $number);
+    }
+    $partnerRow   = array_map(fn (string $state) => $partnerStates[$state] ?? 0, $states);
+    $wholesaleRow = collect($states)->map(fn (string $state, string $case) => max(0, 50 + array_search($case, array_keys($states)) - $partnerRow[$case]))->all();
+
+    $fulfilmentRow = fn (string $slug, string $label, string $type, string $backlog, int $waitingCrm, array $counts) => [
+        'slug'                            => $slug,
+        'label'                           => $label,
+        'tooltip'                         => $label,
+        'total_route'                     => ['name' => 'grp.org.warehouses.show.dispatching.pallet-returns.index', 'parameters' => [...$namedSlugs, 'filter[type]' => $type]],
+        'waiting_items_still_picking'     => ['count' => 2, 'route' => ['name' => 'grp.org.warehouses.show.dispatching.waiting_items_still_picking.shop', 'parameters' => [...$slugs, 'fulfilment']]],
+        'waiting_items'                   => ['count' => 3, 'ready_notes' => 1, 'production' => 2, 'route' => ['name' => 'grp.org.warehouses.show.dispatching.waiting_items.shop', 'parameters' => [...$slugs, 'fulfilment']]],
+        'waiting_crm_items_still_picking' => [
+            'count'   => $waitingCrm,
+            'tooltip' => 'Waiting for CRM action',
+            'route'   => ['name' => "grp.org.fulfilments.show.backlogs.pallet-returns-backlog.$backlog.index", 'parameters' => ['organisation' => $slugs[0], 'fulfilment' => $fulfilment->slug, 'tab' => 'waiting']],
+        ],
+        'waiting_crm_items'               => ['count' => 5, 'route' => ['name' => 'grp.org.warehouses.show.dispatching.waiting_crm_items.shop', 'parameters' => [...$slugs, 'fulfilment']]],
+        'cases'                           => collect(['todo' => 'confirmed', 'handling' => 'picking', 'picked' => 'picked'])->map(fn (string $state) => [
+            'route' => ['name' => "grp.org.warehouses.show.dispatching.pallet-returns.$state.index", 'parameters' => [...$namedSlugs, 'filter[type]' => $type]],
+        ])->all(),
+        ...$counts,
+        'total'                           => array_sum($counts),
+        'dispatched_today'                => 0,
+    ];
+    $shopRow = function (array $widget, string $shopType): array {
+        $widget['dispatched_today']          = 0;
+        $widget['cases']['dispatched_today'] = ['route' => [
+            'name'       => 'grp.org.warehouses.show.dispatching.dispatched_today.delivery-notes.shop',
+            'parameters' => [$this->organisation->slug, $this->warehouse->slug, $shopType],
+        ]];
+
+        return $widget;
+    };
+    $waitingItems = fn (string $column, string $state) => DeliveryNote::query()->join('delivery_note_items', 'delivery_notes.id', '=', 'delivery_note_items.delivery_note_id')
+        ->where('delivery_notes.warehouse_id', $warehouseId)->where('delivery_notes.state', $state)->where($column, true);
+    $total        = fn (string $key, array $counts) => [...$counts, 'route' => ['name' => "grp.org.warehouses.show.dispatching.$key", 'parameters' => $namedSlugs]];
+
+    $warehouse = \App\Models\Inventory\Warehouse::find($warehouseId);
+    $partners  = \App\Actions\UI\Dispatch\GetDispatchHubPartnersWidget::run($warehouse);
+    $wholesale = \App\Actions\UI\Dispatch\GetDispatchHubB2BWidget::run($warehouse);
+    $hasB2C    = DB::table('shops')->where('organisation_id', $organisationId)->whereNull('deleted_at')->where('type', 'b2c')->exists();
+
+    expect($payload)->toBe([
+        $fulfilmentRow('fulfilment_pallet', 'Fulfilment Pallet', 'pallet', 'wholesale', 1, ['todo' => 2, 'handling' => 1, 'picked' => 0]),
+        $fulfilmentRow('fulfilment_ds', 'Fulfilment DS', 'stored_item', 'dropship', 2, ['todo' => 1, 'handling' => 3, 'picked' => 4]),
+        $shopRow([...$wholesale, ...$wholesaleRow, 'total' => array_sum($wholesaleRow)], 'b2b'),
+        $shopRow(\App\Actions\UI\Dispatch\GetDispatchHubExternalWidget::run($warehouse), 'external'),
+        $shopRow([...$partners, ...$partnerRow, 'total' => array_sum($partnerRow)], 'partners'),
+        ...($hasB2C ? [$shopRow(\App\Actions\UI\Dispatch\GetDispatchHubB2CWidget::run($warehouse), 'b2c')] : []),
+        $shopRow(\App\Actions\UI\Dispatch\GetDispatchHubDropshippingWidget::run($warehouse), 'dropshipping'),
+        'waiting_items_still_picking'     => $total('waiting_items_still_picking', ['count' => $waitingItems('has_waiting_warehouse', 'handling')->whereNull('waiting_production_at')->count()]),
+        'waiting_items'                   => $total('waiting_items', \App\Models\Dispatching\DeliveryNoteItem::waitingCounts($waitingItems('has_waiting_warehouse', 'handling_blocked'))),
+        'waiting_crm_items_still_picking' => $total('waiting_crm_items_still_picking', ['count' => $waitingItems('has_waiting_crm', 'handling')->count()]),
+        'waiting_crm_items'               => $total('waiting_crm_items', ['count' => $waitingItems('has_waiting_crm', 'handling_blocked')->count()]),
+    ]);
+
+    $timesRun = fn (\Illuminate\Support\Collection $log, string ...$parts) => $log->filter(fn (string $query) => Str::containsAll($query, $parts))->count();
+    expect($log->duplicates()->all())->toBe([])
+        ->and($timesRun($log, 'number_delivery_notes'))->toBe(1)
+        ->and($timesRun($log, 'select "slug" from "fulfilments"'))->toBe(1)
+        ->and($timesRun($log, 'has_waiting_warehouse', '"fulfilment"', '"handling"]'))->toBe(1)
+        ->and($timesRun($log, 'has_waiting_warehouse', '"fulfilment"', '"handling_blocked"]'))->toBe(1)
+        ->and($timesRun($log, 'has_waiting_crm', '"fulfilment"', '"handling_blocked"]'))->toBe(1);
+
+    DB::table('organisation_stats')->where('organisation_id', $organisationId)->update(['has_fulfilment' => false]);
+    DB::table('org_partners')->where('partner_id', $organisationId)->update(['customer_id' => null]);
+    [$withoutThem, $log] = $loggedBuild();
+
+    expect(collect($withoutThem)->pluck('slug')->filter()->intersect(['fulfilment_pallet', 'fulfilment_ds', 'partners'])->all())->toBe([])
+        ->and($withoutThem[0])->toBe($payload[2])
+        ->and($timesRun($log, 'number_delivery_notes'))->toBe(1)
+        ->and($timesRun($log, 'from "fulfilments"'))->toBe(0)
+        ->and($timesRun($log, '"fulfilment"'))->toBe(0);
+});

@@ -1378,3 +1378,144 @@ test('a delivery note refuses a picker that is not a user of the group, INI-291'
     $deliveryNote = \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNote::make()->action($deliveryNote->refresh(), ['picker_user_id' => $this->user->id]);
     expect($deliveryNote->picker_user_id)->toBe($this->user->id);
 });
+
+test('a new picking session gets the same slug as trying every number, in a few lookups', function () {
+    [$deliveryNote] = handlingDeliveryNoteWithPicking($this);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::UNASSIGNED]);
+
+    $slugTryingEveryNumber = function (string $reference): string {
+        $pickingSession = new PickingSession(['reference' => $reference]);
+        (new \App\Support\GenerateSlugWithIndexLookups())->onCreate($pickingSession, $pickingSession->getSlugOptions());
+
+        return $pickingSession->slug;
+    };
+    $storeSession = fn (string $reference): PickingSession => $this->warehouse->pickingSessions()->create([
+        'group_id'        => $this->warehouse->group_id,
+        'organisation_id' => $this->warehouse->organisation_id,
+        'user_id'         => $this->user->id,
+        'reference'       => $reference,
+        'state'           => PickingSessionStateEnum::IN_PROCESS,
+        'type'            => \App\Enums\Dispatching\PickingSession\PickingSessionTypeEnum::DROPSHIPPING,
+    ]);
+    $slugLookups = function (\Closure $work): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        $lookups = collect(DB::getQueryLog())->pluck('query')->filter(fn (string $query) => str_contains($query, 'from "picking_sessions" where "slug" = ?'))->count();
+        DB::disableQueryLog();
+
+        return $lookups;
+    };
+
+    DB::beginTransaction();
+    try {
+        PickingSession::query()->update(['slug' => DB::raw("'earlier-' || id")]);
+
+        foreach (range(0, 39) as $existing) {
+            $expected = $slugTryingEveryNumber("PSacme-$existing");
+
+            expect($expected)->toBe($existing === 0 ? 'ps' : "ps-$existing")
+                ->and($storeSession("PSacme-$existing")->slug)->toBe($expected);
+        }
+
+        $expected         = null;
+        $lookupsOneByOne  = $slugLookups(function () use ($slugTryingEveryNumber, &$expected) {
+            $expected = $slugTryingEveryNumber('PSacme-40');
+        });
+        $pickingSession   = null;
+        $lookupsOnStoring = $slugLookups(function () use ($deliveryNote, &$pickingSession) {
+            $pickingSession = StorePickingSession::make()->handle($this->warehouse, [
+                'delivery_notes' => [$deliveryNote->id],
+                'user_id'        => $this->user->id,
+            ]);
+        });
+
+        expect($pickingSession->reference)->toStartWith('PS')
+            ->and($expected)->toBe('ps-40')
+            ->and($pickingSession->slug)->toBe($expected)
+            ->and($lookupsOneByOne)->toBe(41)
+            ->and($lookupsOnStoring)->toBeGreaterThan(0)->toBeLessThan(15);
+
+        foreach (['zulu', 'zulu-1', 'zulu-2', 'zulu-3'] as $slug) {
+            expect($slugTryingEveryNumber('Zulu'))->toBe($slug)
+                ->and($storeSession('Zulu')->slug)->toBe($slug);
+        }
+
+        PickingSession::where('slug', 'ps-5')->update(['slug' => 'moved-away']);
+        $slugAfterGap = $storeSession('PSacme-41')->slug;
+
+        expect(PickingSession::where('slug', $slugAfterGap)->count())->toBe(1)
+            ->and($slugAfterGap)->toStartWith('ps-');
+    } finally {
+        DB::rollBack();
+    }
+});
+
+test('the grouped picking session reads the pickings of all its delivery notes at once, with the same rows', function () {
+    [$twoLocationsNote, $twoLocationsItem] = handlingDeliveryNoteWithPicking($this, 4);
+    [$batchNote, $batchItem]               = handlingDeliveryNoteWithPicking($this, 6);
+    [$unpickedNote, $unpickedItem]         = handlingDeliveryNoteWithPicking($this, 6);
+    $notes = collect([$twoLocationsNote, $batchNote, $unpickedNote]);
+
+    $secondLocation = StoreLocationOrgStock::make()->action(
+        orgStock: $twoLocationsItem->orgStock,
+        location: StoreLocation::make()->action($this->warehouse, Location::factory()->definition()),
+        modelData: ['quantity' => 100, 'type' => LocationStockTypeEnum::PICKING, 'fetched_at' => now()],
+        strict: false
+    );
+    StorePicking::make()->action($twoLocationsItem->refresh(), $this->user, [
+        'picker_user_id'        => $this->user->id,
+        'location_org_stock_id' => $secondLocation->id,
+        'quantity'              => 3,
+    ]);
+
+    $batchCode = \App\Actions\Dispatching\BatchCode\StoreBatchCode::make()->inOrganisation($this->organisation, [
+        'code'         => 'B'.Str::random(8),
+        'org_stock_id' => $batchItem->org_stock_id,
+    ]);
+    $batchItem->pickings()->first()->update(['batch_code_id' => $batchCode->id]);
+
+    $itemWithoutPickings = StoreDeliveryNoteItem::make()->action($unpickedNote, [
+        'delivery_note_id'  => $unpickedNote->id,
+        'org_stock_id'      => makeOrgStock($this)->id,
+        'transaction_id'    => $unpickedItem->transaction_id,
+        'quantity_required' => 5,
+    ]);
+
+    $notes->each(fn (DeliveryNote $deliveryNote) => $deliveryNote->update(['state' => DeliveryNoteStateEnum::UNASSIGNED]));
+    $pickingSession = StorePickingSession::make()->handle($this->warehouse, [
+        'delivery_notes' => $notes->pluck('id')->all(),
+        'user_id'        => $this->user->id,
+    ]);
+    $pickingSession = StartPickPickingSession::run($pickingSession, []);
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $response = get(route('grp.org.warehouses.show.dispatching.picking_sessions.show', [
+        $this->organisation->slug,
+        $this->warehouse->slug,
+        $pickingSession->slug,
+        'tab' => 'grouped',
+    ]))->assertOk();
+    $queries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+
+    $rows  = collect($response->inertiaProps('grouped.data'))->keyBy('id');
+    $items = $rows->flatMap(fn (array $row) => $row['items'])->keyBy('id');
+
+    expect($rows->keys()->sort()->values()->all())->toBe($notes->pluck('id')->sort()->values()->all())
+        ->and(collect($items[$twoLocationsItem->id]['pickings'])->pluck('location_id')->sort()->values()->all())->toBe($twoLocationsItem->pickings()->pluck('location_id')->sort()->values()->all())
+        ->and($items[$twoLocationsItem->id]['pickings'])->toHaveCount(2)
+        ->and($items[$batchItem->id]['pickings'][0]['batch_code'])->toBe($batchCode->code)
+        ->and($items[$itemWithoutPickings->id]['pickings'])->toBe([])
+        ->and($queries->filter(fn (string $query) => str_starts_with($query, 'select * from "pickings" where "pickings"."delivery_note_item_id" in'))->count())->toBe(1)
+        ->and($queries->filter(fn (string $query) => str_starts_with($query, 'select * from "locations" where "locations"."id" in'))->count())->toBe(1)
+        ->and($queries->filter(fn (string $query) => str_starts_with($query, 'select * from "batch_codes" where "batch_codes"."id" in'))->count())->toBe(1);
+
+    foreach ($notes as $deliveryNote) {
+        $itemsReadForThisNoteAlone = IndexDeliveryNoteItemsStateHandling::run($deliveryNote->refresh(), ignoreParentPagination: true);
+
+        expect($itemsReadForThisNoteAlone->getCollection()->contains(fn (DeliveryNoteItem $item) => $item->relationLoaded('pickings')))->toBeFalse()
+            ->and(json_encode($rows[$deliveryNote->id]['items']))->toBe(json_encode(DeliveryNoteItemsStateHandlingResource::collection($itemsReadForThisNoteAlone)->resolve()));
+    }
+});
