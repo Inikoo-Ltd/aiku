@@ -11,11 +11,11 @@ namespace App\Actions\Retina\Fulfilment\PalletDelivery\Pdf;
 
 use App\Actions\Traits\WithRetinaRouteModelOwnershipCheck;
 use App\Actions\Traits\WithExportData;
+use App\Helpers\RightToLeft;
 use App\Models\Fulfilment\PalletDelivery;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
-use Mccarlosen\LaravelMpdf\Facades\LaravelMpdf as PDF;
 use Symfony\Component\HttpFoundation\Response;
 
 class PdfRetinaPalletDelivery
@@ -41,12 +41,12 @@ class PdfRetinaPalletDelivery
             'auto_page_break_margin' => 10
         ];
 
-        return PDF::chunkLoadView('<html-separator/>', 'pickings.templates.pdf.delivery', [
+        return RightToLeft::chunkLoadPdfView('<html-separator/>', 'pickings.templates.pdf.delivery', [
             'filename' => $palletDelivery->reference,
             'delivery' => $palletDelivery,
             'customer' => $palletDelivery->fulfilmentCustomer->customer,
             'shop'     => $palletDelivery->fulfilment->shop
-        ], [], $config);
+        ], $config);
     }
 
     /**

@@ -44,14 +44,37 @@ final class RightToLeft
             return PDF::loadView($view, $data, [], $config);
         }
 
+        return PDF::loadHTML(self::pdfPage($view, $data), $config);
+    }
+
+    /**
+     * The same for a view written into the PDF piece by piece.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $config
+     */
+    public static function chunkLoadPdfView(string $separator, string $view, array $data, array $config): LaravelMpdf
+    {
+        if (!WebsiteLanguage::isRightToLeft()) {
+            return PDF::chunkLoadView($separator, $view, $data, [], $config);
+        }
+
+        return PDF::chunkLoadHTML($separator, self::pdfPage($view, $data), $config);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function pdfPage(string $view, array $data): string
+    {
         $html = self::document(view($view, $data)->render());
         $font = self::PDF_FONTS[app()->getLocale()] ?? null;
 
-        if ($font) {
-            $html = str_replace(['font-family: sans-serif', '</head>'], ['font-family: '.$font, '<style>body, td, th { font-family: '.$font.'; }</style></head>'], $html);
+        if (!$font) {
+            return $html;
         }
 
-        return PDF::loadHTML($html, $config);
+        return str_replace(['font-family: sans-serif', '</head>'], ['font-family: '.$font, '<style>body, td, th { font-family: '.$font.'; }</style></head>'], $html);
     }
 
     /**

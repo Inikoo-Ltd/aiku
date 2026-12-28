@@ -18,6 +18,7 @@ use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\Comms\Outbox\OutboxStateEnum;
 use App\Enums\CRM\CustomerClaim\CustomerClaimSourceEnum;
 use App\Enums\CRM\CustomerClaim\CustomerClaimStateEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\Outbox;
 use App\Models\CRM\CustomerClaim\CustomerClaim;
@@ -69,7 +70,7 @@ class SendCustomerClaimEmail
                 $dispatchedEmail->refresh(),
                 $outbox->emailOngoingRun->sender(),
                 $this->subject($claim),
-                $emailHtmlBody,
+                RightToLeft::markEmail($claim->shop->language->code, $emailHtmlBody),
                 '',
                 additionalData: [
                     'customer_name' => $customer->name,

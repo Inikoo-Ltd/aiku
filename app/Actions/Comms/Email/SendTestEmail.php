@@ -15,6 +15,7 @@ use App\Actions\Comms\TestEmailRecipient\StoreTestEmailRecipient;
 use App\Actions\Comms\Traits\WithSendBulkEmails;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCommsEditAuthorisation;
+use App\Helpers\RightToLeft;
 use App\Models\Catalogue\Shop;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\EmailTemplate;
@@ -85,9 +86,9 @@ class SendTestEmail extends OrgAction
             dispatchedEmail: $dispatchedEmail,
             sender: $sender,
             subject: $subject,
-            emailHtmlBody: $entity instanceof Mailshot
+            emailHtmlBody: RightToLeft::markEmail((string) $entity->shop?->language?->code, $entity instanceof Mailshot
                 ? InjectUtmToEmailLinks::run($entity, $modelData['compiled_layout'])
-                : $modelData['compiled_layout'],
+                : $modelData['compiled_layout']),
             additionalData: $entity instanceof Outbox ? GetOutboxTestEmailData::run($entity) : [],
             senderName: $senderName,
             isTest: true,

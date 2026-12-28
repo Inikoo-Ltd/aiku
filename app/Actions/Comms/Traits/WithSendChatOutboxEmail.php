@@ -10,6 +10,7 @@ namespace App\Actions\Comms\Traits;
 
 use App\Actions\Comms\DispatchedEmail\StoreDispatchedEmail;
 use App\Enums\Comms\Outbox\OutboxBuilderEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Comms\ChatEmailRecipient;
 use App\Models\Comms\Outbox;
@@ -41,7 +42,7 @@ trait WithSendChatOutboxEmail
             dispatchedEmail: $dispatchedEmail,
             sender: $outbox->emailOngoingRun->sender(),
             subject: $outbox->emailOngoingRun?->email?->subject,
-            emailHtmlBody: $emailHtmlBody,
+            emailHtmlBody: RightToLeft::markEmail((string) $outbox->shop?->language?->code, $emailHtmlBody),
             additionalData: $additionalData,
             senderName: $outbox->emailOngoingRun->senderName(),
         );

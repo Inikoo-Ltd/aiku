@@ -119,3 +119,17 @@ test('a right to left PDF is written from the mirrored page, and only Urdu chang
 
     RightToLeft::loadPdfView('rtl-test::right-to-left-pdf', ['code' => 'GB-01'], ['title' => 'GB1']);
 })->with([['ar', false], ['he', false], ['ur', true]]);
+
+test('a PDF written piece by piece takes the call it always took unless the language is right to left', function () {
+    view()->addNamespace('rtl-test', sys_get_temp_dir());
+    file_put_contents(sys_get_temp_dir().'/right-to-left-chunks.blade.php', '<html><head></head><body><p>{{ $code }}</p><html-separator/><p>31 Main Street</p></body></html>');
+    $data = ['code' => 'GB-01'];
+
+    app()->setLocale('en');
+    PDF::shouldReceive('chunkLoadView')->once()->with('<html-separator/>', 'rtl-test::right-to-left-chunks', $data, [], ['title' => 'GB1'])->andReturn(new LaravelMpdf());
+    RightToLeft::chunkLoadPdfView('<html-separator/>', 'rtl-test::right-to-left-chunks', $data, ['title' => 'GB1']);
+
+    app()->setLocale('he');
+    PDF::shouldReceive('chunkLoadHTML')->once()->with('<html-separator/>', '<html dir="rtl"><head></head><body><p>'.LRM.'GB-01'.LRM.'</p><html-separator/><p>'.LRM.'31 Main Street'.LRM.'</p></body></html>', ['title' => 'GB1'])->andReturn(new LaravelMpdf());
+    RightToLeft::chunkLoadPdfView('<html-separator/>', 'rtl-test::right-to-left-chunks', $data, ['title' => 'GB1']);
+});

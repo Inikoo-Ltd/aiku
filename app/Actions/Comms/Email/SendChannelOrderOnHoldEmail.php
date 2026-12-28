@@ -19,6 +19,7 @@ use App\Enums\Ordering\Order\OrderPayStatusEnum;
 use App\Enums\Comms\DispatchedEmail\DispatchedEmailStateEnum;
 use App\Enums\Comms\Outbox\OutboxBuilderEnum;
 use App\Enums\Comms\Outbox\OutboxCodeEnum;
+use App\Helpers\RightToLeft;
 use App\Models\Comms\DispatchedEmail;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
@@ -98,7 +99,7 @@ class SendChannelOrderOnHoldEmail extends OrgAction
             $dispatchedEmail,
             $outbox->emailOngoingRun->sender(),
             $subject,
-            $emailHtmlBody,
+            RightToLeft::markEmail($order->shop->language->code, $emailHtmlBody),
             '',
             additionalData: [
                 'customer_name' => $order->customer->name,
