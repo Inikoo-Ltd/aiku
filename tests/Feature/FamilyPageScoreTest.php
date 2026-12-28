@@ -826,6 +826,91 @@ test('a site audit keeps the last AI review of a page that reads the same, and p
         ->and($stale->refresh()->ai_review['summary'])->toBe('New review.');
 });
 
+test('the AI reviews of a site audit nobody waits for go out as one half price batch, and a page the batch does not answer is asked for directly', function () {
+    config(['services.openrouter.api_key' => 'test-key']);
+    DB::table('search_console_page_days')->where('website_id', $this->website->id)->delete();
+    $answer  = fn (string $summary) => ['choices' => [['message' => ['content' => json_encode(['score' => 70, 'summary' => $summary, 'findings' => []])]]], 'usage' => ['cost' => 0.05]];
+    $audited = function () {
+        $audit = AuditWebsite::startFor($this->website, CrawlTriggerEnum::COMMAND);
+        $audit->update(['state' => CrawlStateEnum::FINISH, 'end_at' => now()]);
+        $pages = collect(['a', 'b'])->map(fn (string $path) => CrawlPage::create(['crawl_id' => $audit->id, 'webpage_id' => $path === 'a' ? $this->webpage->id : null, 'url' => "https://ecom.test/$path", 'url_hash' => md5("https://ecom.test/$path"), 'status_code' => 200, 'is_indexable' => true, 'link_depth' => 0, 'title' => $path]));
+
+        return [$audit, ...$pages];
+    };
+    $batch = ['status' => 'in_progress'];
+    $sent  = 202;
+    Http::fake([
+        'https://ecom.test/*'                   => Http::response(siteAuditHtml('Page')),
+        'openrouter.ai/api/v1/batches/*'        => function () use (&$batch) {
+            return Http::response($batch);
+        },
+        'openrouter.ai/api/v1/batches'          => function () use (&$sent) {
+            return Http::response($sent === 202 ? ['id' => 'batch-1'] : ['error' => ['message' => 'No batch']], $sent);
+        },
+        'openrouter.ai/api/v1/chat/completions' => Http::response($answer('Asked directly.')),
+    ]);
+    $direct = fn () => Http::recorded(fn ($request) => str_ends_with($request->url(), 'chat/completions'))->count();
+
+    [$audit, $first, $second] = $audited();
+    expect(ReviewSiteAuditPagesWithAi::run($audit))->toBe(0)
+        ->and($audit->refresh()->ai_review_batch_id)->toBe('batch-1')
+        ->and($direct())->toBe(0);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/batches') && $request['model'] === ReviewSiteAuditPagesWithAi::MODEL && collect($request['requests'])->pluck('custom_id')->sort()->values()->all() === [(string) $first->id, (string) $second->id] && $request['requests'][0]['body']['max_tokens'] === 8000);
+
+    $this->artisan('crawl:collect-ai-reviews')->assertSuccessful();
+    expect($audit->refresh()->ai_review_batch_id)->toBe('batch-1')
+        ->and($first->refresh()->ai_review)->toBeNull();
+
+    $batch = ['status' => 'completed', 'results' => null];
+    expect(ReviewSiteAuditPagesWithAi::run($audit, 'batch-1'))->toBe(0)
+        ->and(ReviewSiteAuditPagesWithAi::run($audit->refresh()))->toBe(0)
+        ->and($audit->refresh()->ai_review_batch_id)->toBe('batch-1')
+        ->and($direct())->toBe(0)
+        ->and(Http::recorded(fn ($request) => str_ends_with($request->url(), '/batches'))->count())->toBe(1);
+
+    $logged = SeoApiRequest::where('endpoint', 'site_audit_ai_review')->max('id') ?? 0;
+    $batch  = ['status' => 'completed', 'usage' => ['cost' => 0, 'is_byok' => true, 'cost_details' => ['upstream_inference_cost' => 0.06]], 'results' => [
+        ['custom_id' => (string) $second->id, 'response' => null, 'error' => ['message' => 'Overloaded']],
+        ['custom_id' => (string) $first->id, 'response' => ['status_code' => 200, 'body' => $answer('From the batch.')], 'error' => null],
+    ]];
+    $this->artisan('crawl:collect-ai-reviews')->assertSuccessful();
+    expect($audit->refresh()->ai_review_batch_id)->toBeNull()
+        ->and($first->refresh()->ai_review['summary'])->toBe('From the batch.')
+        ->and($second->refresh()->ai_review['summary'])->toBe('Asked directly.')
+        ->and($direct())->toBe(1)
+        ->and((float) SeoApiRequest::where('endpoint', 'site_audit_ai_review')->where('id', '>', $logged)->sum('cost'))->toEqualWithDelta(0.11, 0.0001)
+        ->and(ReviewSiteAuditPagesWithAi::run($audit, 'batch-1'))->toBe(0)
+        ->and($direct())->toBe(1);
+
+    [$failedAudit, $third, $fourth] = $audited();
+    ReviewSiteAuditPagesWithAi::run($failedAudit);
+    $batch = ['status' => 'failed', 'error' => ['message' => 'Rejected'], 'results' => null];
+    expect(ReviewSiteAuditPagesWithAi::run($failedAudit->refresh(), 'batch-1'))->toBe(2)
+        ->and($third->refresh()->ai_review['summary'])->toBe('Asked directly.');
+
+    [$partAudit, $answered, $missing] = $audited();
+    ReviewSiteAuditPagesWithAi::run($partAudit);
+    $batch = ['status' => 'expired', 'request_counts' => ['total' => 2], 'usage' => ['cost' => 0.03], 'results' => [['custom_id' => (string) $answered->id, 'response' => ['body' => $answer('From the batch.')]]]];
+    expect(ReviewSiteAuditPagesWithAi::run($partAudit->refresh(), 'batch-1'))->toBe(2)
+        ->and($answered->refresh()->ai_review['summary'])->toBe('From the batch.')
+        ->and($missing->refresh()->ai_review['summary'])->toBe('Asked directly.');
+
+    [$stuckAudit, $stuck] = $audited();
+    ReviewSiteAuditPagesWithAi::run($stuckAudit);
+    $batch = ['status' => 'in_progress'];
+    $this->travel(49)->hours();
+    expect(ReviewSiteAuditPagesWithAi::run($stuckAudit->refresh(), 'batch-1'))->toBe(2)
+        ->and($stuckAudit->refresh()->ai_review_batch_id)->toBeNull()
+        ->and($stuck->refresh()->ai_review['summary'])->toBe('Asked directly.');
+    $this->travelBack();
+
+    $sent                    = 400;
+    [$refusedAudit, $fifth] = $audited();
+    expect(ReviewSiteAuditPagesWithAi::run($refusedAudit))->toBe(2)
+        ->and($refusedAudit->refresh()->ai_review_batch_id)->toBeNull()
+        ->and($fifth->refresh()->ai_review['summary'])->toBe('Asked directly.');
+});
+
 test('a site audit AI review cut off at the token limit is logged as cut off, not as a bad answer', function () {
     config(['services.openrouter.api_key' => 'test-key']);
     $audit = AuditWebsite::startFor($this->website, CrawlTriggerEnum::USER);

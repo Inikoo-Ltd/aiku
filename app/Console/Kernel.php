@@ -1721,6 +1721,17 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('crawl:collect-ai-reviews')
+                    ->everyTenMinutes()
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'CollectSiteAuditAiReviews',
+                    ),
+                name: 'CollectSiteAuditAiReviews',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('crawl:scheduled')
                     ->hourly()
                     ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(

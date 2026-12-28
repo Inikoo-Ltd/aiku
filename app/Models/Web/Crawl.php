@@ -42,6 +42,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $number_errors
  * @property int $number_warnings
  * @property int $number_notices
+ * @property string|null $ai_review_batch_id
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Web\CrawlIssue> $issues
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Web\CrawlPage> $pages
  * @property-read \App\Models\Web\Website|null $website
