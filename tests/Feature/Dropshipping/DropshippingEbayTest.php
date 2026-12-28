@@ -27,6 +27,7 @@ use App\Actions\Dropshipping\Ebay\Orders\FetchEbayOrders;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayOrdersOnCustomerActivity;
 use App\Actions\Dropshipping\Ebay\Orders\FetchEbayUserOrders;
 use App\Actions\Dropshipping\Ebay\Orders\FulfillOrderToEbay;
+use App\Actions\Dropshipping\Ebay\Product\MatchPortfolioToCurrentEbayProduct;
 use App\Actions\Dropshipping\Ebay\Product\MoveEbayOfferToChannelPostagePolicy;
 use App\Actions\Dropshipping\Ebay\Product\StoreBulkNewProductToCurrentEbay;
 use App\Actions\Dropshipping\Ebay\Product\StoreEbayProduct;
@@ -68,6 +69,7 @@ use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\EbayUser;
 use App\Models\Dropshipping\PlatformPortfolioLogs;
+use App\Helpers\PlatformResponseFormatter;
 use App\Http\Resources\Dropshipping\PlatformPortfolioLogsResource;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Helpers\Address;
@@ -3894,3 +3896,38 @@ test('an imported eBay order sends the stock of the sold listing again on a chan
     UpdateEbayPortfolio::assertNotPushed($queuedFor('stock at cap'));
     UpdateEbayPortfolio::assertNotPushed($queuedFor('order on hold'));
 });
+
+test('a match eBay refuses to publish shows eBay\'s reason with a plain explanation, not a hint to create the product again', function (int $errorId, string $ebayMessage, string $explanation) {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+
+    $unpublishedOffer = ['offerId' => 'offer-1', 'sku' => 'sku-on-ebay', 'status' => 'UNPUBLISHED', 'marketplaceId' => 'EBAY_GB', 'categoryId' => '31413'];
+
+    fakeEbay($this, [
+        '/publish'                 => fn () => Http::response(['errors' => [
+            ['errorId' => $errorId, 'domain' => 'API_INVENTORY', 'category' => 'REQUEST', 'message' => $ebayMessage],
+            ['errorId' => 25007, 'domain' => 'API_INVENTORY', 'category' => 'REQUEST', 'message' => 'A second reason eBay gave.'],
+        ]], 400),
+        '/sell/inventory/v1/offer' => ebayOfferRoutes([$unpublishedOffer], offerById: ['status' => 'UNPUBLISHED', 'listing' => []]),
+    ] + ebayCatalogueRoutes());
+
+    MatchPortfolioToCurrentEbayProduct::run($portfolio, ['platform_product_id' => 'sku-on-ebay']);
+
+    $portfolio = $portfolio->refresh();
+    $shown     = PlatformResponseFormatter::make()->format($portfolio->errors_response);
+    $log       = lastPortfolioLog($portfolio);
+
+    expect($portfolio->platform_status)->toBeFalse()
+        ->and($portfolio->upload_warning)->toContain($ebayMessage)
+        ->and($shown['message'])->toContain($ebayMessage)
+        ->and($shown['message'])->not->toContain('create new product')
+        ->and($shown['hint'])->toBe($explanation)
+        ->and($log->status)->toBe(PlatformPortfolioLogsStatusEnum::FAIL)
+        ->and($log->response)->toContain($ebayMessage)
+        ->and($log->response)->toContain('A second reason eBay gave.')
+        ->and($log->response)->not->toStartWith('[')
+        ->and(Arr::get($log->platform_errors, '0.errorId'))->toBe($errorId);
+})->with([
+    'selling limit' => [25002, 'A user error has occurred. This listing would cause you to exceed the amount you can list. You can list up to GBP 6.92 more in total sales this month.', 'Your eBay selling limit for this month is reached: upload fewer or cheaper products, ask eBay to raise your limits, or wait for next month.'],
+    'no stock'      => [25004, 'The eBay listing associated with the inventory item, or the unpublished offer, has an invalid quantity. The quantity must be a valid number greater than 0.', 'eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.'],
+]);

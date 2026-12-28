@@ -39687,5 +39687,6 @@
     "This product was not sent. Your store refused several products in a row, so we stopped the upload instead of sending the rest. Look at the products that failed for the reason, fix it in your store, then upload these products again.": "この商品は送信されませんでした。ストアが複数の商品を続けて拒否したため、残りを送信せずにアップロードを停止しました。失敗した商品で理由を確認し、ストア側で修正してから、これらの商品をもう一度アップロードしてください。",
     "Your store refused this request as not authorised. A security plugin or a rule in your store is turning our requests away. Ask whoever manages your store to let them through, then upload again.": "ストアはこのリクエストを未承認として拒否しました。ストアのセキュリティプラグインまたはルールが当社のリクエストを拒否しています。ストアの管理者に許可を依頼してから、もう一度アップロードしてください。",
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "この商品は在庫管理がオフになっているため、ストア側の数量がそのまま使われています。WooCommerce でこの商品の在庫管理をオンにすると、次回の同期で在庫が設定されます。",
-    "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "この商品はストアのゴミ箱に入っています。ゴミ箱から復元するか、このアイテムをストアの別の商品と紐づけてください。"
+    "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "この商品はストアのゴミ箱に入っています。ゴミ箱から復元するか、このアイテムをストアの別の商品と紐づけてください。",
+    "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBayはこの出品に数量0を受け付けません。通常は、この商品に現在販売できる在庫がないことを意味します。"
 }
