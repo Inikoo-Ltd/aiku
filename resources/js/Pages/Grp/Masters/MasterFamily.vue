@@ -166,18 +166,18 @@ const addMenuItems = computed(() => {
     const variantsAction = findAction("variants")
 
     return [
-        { label: ctrans("Master Product"), faIcon: faCube, command: () => (showDialog.value = true) },
+        { label: ctrans("Master Product"), icon: faCube, command: () => (showDialog.value = true) },
         ...(variantsAction
             ? [{
                 label: ctrans("Variants"),
-                faIcon: faProjectDiagram,
+                icon: faProjectDiagram,
                 disabled: !props.isPerfectFamily,
                 tooltip: props.isPerfectFamily ? null : ctrans("Unable to create new variant. Please fix data that are related to this Master Family"),
                 command: () => router.visit(route(variantsAction.route.name, variantsAction.route.parameters)),
             }]
             : []),
         ...(layout?.app?.environment === "local"
-            ? [{ label: ctrans("Upload Excel"), faIcon: faUpload, command: () => (isModalUploadOpen.value = true) }]
+            ? [{ label: ctrans("Upload Excel"), icon: faUpload, command: () => (isModalUploadOpen.value = true) }]
             : []),
     ]
 })
@@ -194,7 +194,7 @@ const addMenuItems = computed(() => {
             <FloatingMenu id="master-family-add-menu" ref="addMenu" :model="addMenuItems" class="text-sm">
                 <template #item="{ item, props: itemProps }">
                     <a v-bind="itemProps.action" v-tooltip="item.tooltip" class="flex items-center gap-2">
-                        <FontAwesomeIcon :icon="item.faIcon" class="text-gray-500" fixed-width aria-hidden="true" />
+                        <FontAwesomeIcon :icon="item.icon" class="text-gray-500" fixed-width aria-hidden="true" />
                         <span>{{ item.label }}</span>
                     </a>
                 </template>

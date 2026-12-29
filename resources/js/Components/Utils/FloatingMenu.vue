@@ -9,7 +9,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId } from "vue"
 import { autoUpdate, computePosition, flip, hide as hideWithTarget, offset, shift } from "@floating-ui/dom"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { anchorOf, type Anchor } from "@/Composables/floatingAnchor"
+import { anchorOf, toElement, type Anchor } from "../../Composables/floatingAnchor"
 import { openLayers, isPressOutside, popoverZIndex, POPOVER_BASE_Z_INDEX } from "@/Composables/popoverLayers"
 import { isUsable, menuRows, rowStartingWith, stepRow, type MenuItem, type MenuRow } from "@/Composables/menuRows"
 
@@ -21,6 +21,10 @@ const props = defineProps<{
     model: MenuItem[]
     atPointer?: boolean
     submenus?: boolean
+}>()
+
+const emit = defineEmits<{
+    choose: [item: MenuItem, originalEvent: Event]
 }>()
 
 const VIEWPORT_GUTTER = 8
@@ -41,14 +45,15 @@ const panels = computed(() => [rows.value, ...(submenuRows.value.length ? [subme
 const isInSubmenu = computed(() => activeSubmenuRow.value >= 0)
 
 let anchor: Anchor | null = null
-let trigger: HTMLElement | null = null
-let focusedBefore: HTMLElement | null = null
+let trigger: Anchor["element"] = null
+let focusedBefore: Anchor["element"] = null
 let layersBelow: Element[] = []
 let wasTargetInView = false
 let stopFollowing: (() => void) | null = null
 
 const rowId = (level: number, index: number) => `${id}-${level}-${index}`
 const panelOf = (level: number) => container.value?.querySelector<HTMLElement>(`[data-level="${level}"]`) ?? null
+const rowAt = (level: number, index: number) => index < 0 ? undefined : panels.value.at(level)?.at(index)
 const activeOf = (level: number) => level === 0 ? activeRow.value : activeSubmenuRow.value
 const activeDescendant = computed(() => {
     if (isInSubmenu.value) {
@@ -56,8 +61,6 @@ const activeDescendant = computed(() => {
     }
     return activeRow.value >= 0 ? rowId(0, activeRow.value) : undefined
 })
-
-const toElement = (target: unknown): HTMLElement | null => target instanceof HTMLElement ? target : null
 
 const anchorAtPointer = ({ clientX = 0, clientY = 0, target }: OpeningEvent): Anchor => ({
     element: null,
@@ -83,14 +86,10 @@ const placeSubmenu = async () => {
     Object.assign(panel.style, { left: `${x}px`, top: `${y}px` })
 }
 
-const place = async () => {
-    const panel = panelOf(0)
-    if (!panel || !anchor) {
-        return
-    }
-    panel.style.minWidth = `max(12.5rem, ${Math.min(anchor.getBoundingClientRect().width, window.innerWidth - 2 * VIEWPORT_GUTTER)}px)`
+const computeBeside = (target: Anchor, panel: HTMLElement) => {
+    panel.style.minWidth = `max(12.5rem, ${Math.min(target.getBoundingClientRect().width, window.innerWidth - 2 * VIEWPORT_GUTTER)}px)`
 
-    const { x, y, middlewareData } = await computePosition(anchor, panel, {
+    return computePosition(target, panel, {
         strategy: "fixed",
         placement: "bottom-start",
         middleware: [
@@ -100,16 +99,29 @@ const place = async () => {
             hideWithTarget(),
         ],
     })
+}
+
+const hasScrolledAway = (isTargetInView: boolean): boolean => {
+    const isTargetShown = (anchor?.contextElement?.getClientRects().length ?? 0) > 0
+    const hasLeft = !props.atPointer && wasTargetInView && !isTargetInView && isTargetShown
+    wasTargetInView ||= isTargetInView
+
+    return hasLeft
+}
+
+const place = async () => {
+    const panel = panelOf(0)
+    if (!panel || !anchor) {
+        return
+    }
+    const { x, y, middlewareData } = await computeBeside(anchor, panel)
     if (!visible.value || panelOf(0) !== panel) {
         return
     }
-
-    const isTargetInView = !middlewareData.hide?.referenceHidden
-    if (!props.atPointer && wasTargetInView && !isTargetInView && (anchor.contextElement?.getClientRects().length ?? 0) > 0) {
+    if (hasScrolledAway(!middlewareData.hide?.referenceHidden)) {
         hide()
         return
     }
-    wasTargetInView ||= isTargetInView
     Object.assign(panel.style, { left: `${x}px`, top: `${y}px` })
     await placeSubmenu()
 }
@@ -143,22 +155,23 @@ const activate = (level: number, index: number) => {
     } else {
         activeSubmenuRow.value = index
     }
-    nextTick(() => document.getElementById(rowId(level, index))?.scrollIntoView({ block: "nearest" }))
+    void nextTick(() => document.getElementById(rowId(level, index))?.scrollIntoView({ block: "nearest" }))
 }
 
 const choose = (level: number, index: number, originalEvent: Event, withKeyboard = false) => {
-    const row = panels.value[level]?.[index]
+    const row = rowAt(level, index)
     if (!visible.value || !isUsable(row)) {
         return
     }
     if (row.hasSubmenu) {
         activeRow.value = index
-        openSubmenu(index, withKeyboard)
+        void openSubmenu(index, withKeyboard)
         return
     }
     giveFocusBack()
     hide()
-    row.item.command?.({ originalEvent, item: row.item })
+    row.item.command?.()
+    emit("choose", row.item, originalEvent)
 }
 
 const onHover = (level: number, index: number, row: MenuRow) => {
@@ -175,11 +188,16 @@ const onHover = (level: number, index: number, row: MenuRow) => {
         return
     }
     if (row.hasSubmenu) {
-        openSubmenu(index)
+        void openSubmenu(index)
     } else {
         closeSubmenu()
     }
 }
+
+const rowListeners = (level: number, index: number, row: MenuRow) => ({
+    mousemove: () => { onHover(level, index, row) },
+    click: (event: MouseEvent) => { choose(level, index, event) },
+})
 
 const onPress = (event: PointerEvent) => {
     const pressed = event.target
@@ -191,41 +209,63 @@ const onPress = (event: PointerEvent) => {
     }
 }
 
+const leaveWithKeyboard = () => {
+    giveFocusBack()
+    hide()
+}
+
+const goToLetter = (level: number, letter: string) => {
+    const found = rowStartingWith(panels.value.at(level) ?? [], activeOf(level), letter)
+    if (found >= 0) {
+        activate(level, found)
+    }
+}
+
+const keyMoves = (level: number, event: KeyboardEvent) => {
+    const current = activeOf(level)
+    const levelRows = panels.value.at(level) ?? []
+    const step = (from: number, direction: 1 | -1) => () => { activate(level, stepRow(levelRows, from, direction)) }
+    const chooseCurrent = () => { choose(level, current, event, true) }
+
+    return new Map<string, () => void>([
+        ["ArrowDown", step(current, 1)],
+        ["ArrowUp", step(current, -1)],
+        ["Home", step(-1, 1)],
+        ["End", step(-1, -1)],
+        ["Enter", chooseCurrent],
+        [" ", chooseCurrent],
+        ["ArrowRight", () => {
+            if (level === 0 && rowAt(0, current)?.hasSubmenu) {
+                chooseCurrent()
+            }
+        }],
+        ["ArrowLeft", () => {
+            if (level === 1) {
+                closeSubmenu()
+            }
+        }],
+        ["Escape", leaveWithKeyboard],
+    ])
+}
+
+const moveFor = (event: KeyboardEvent): (() => void) | undefined => {
+    const level = isInSubmenu.value ? 1 : 0
+    const goToTypedLetter = () => { goToLetter(level, event.key) }
+
+    return keyMoves(level, event).get(event.key) ?? (event.key.length === 1 ? goToTypedLetter : undefined)
+}
+
+const isShortcut = (event: KeyboardEvent): boolean => event.isComposing || event.ctrlKey || event.metaKey || event.altKey
+
 const onKeydown = (event: KeyboardEvent) => {
-    if (!visible.value || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) {
+    if (!visible.value || isShortcut(event)) {
         return
     }
     if (event.key === "Tab") {
-        giveFocusBack()
-        hide()
+        leaveWithKeyboard()
         return
     }
-
-    const level = isInSubmenu.value ? 1 : 0
-    const current = activeOf(level)
-    const levelRows = panels.value[level]
-    const moves: Record<string, () => void> = {
-        ArrowDown: () => activate(level, stepRow(levelRows, current, 1)),
-        ArrowUp: () => activate(level, stepRow(levelRows, current, -1)),
-        Home: () => activate(level, stepRow(levelRows, -1, 1)),
-        End: () => activate(level, stepRow(levelRows, -1, -1)),
-        Enter: () => choose(level, current, event, true),
-        " ": () => choose(level, current, event, true),
-        ArrowRight: () => level === 0 && levelRows[current]?.hasSubmenu && choose(0, current, event, true),
-        ArrowLeft: () => level === 1 && closeSubmenu(),
-        Escape: () => {
-            giveFocusBack()
-            hide()
-        },
-    }
-    const move = moves[event.key] ?? (event.key.length === 1
-        ? () => {
-            const found = rowStartingWith(levelRows, current, event.key)
-            if (found >= 0) {
-                activate(level, found)
-            }
-        }
-        : null)
+    const move = moveFor(event)
     if (move) {
         event.preventDefault()
         event.stopPropagation()
@@ -288,7 +328,13 @@ const hide = () => {
     visible.value = false
 }
 
-const toggle = (event: OpeningEvent, target?: EventTarget | null) => visible.value ? hide() : show(event, target)
+const toggle = (event: OpeningEvent, target?: EventTarget | null) => {
+    if (visible.value) {
+        hide()
+        return
+    }
+    show(event, target)
+}
 
 onBeforeUnmount(stopListening)
 
@@ -308,7 +354,7 @@ defineExpose({ show, hide, toggle, visible })
                             :data-active="activeOf(level) === index || (level === 0 && openedRow === index) || undefined"
                             :aria-disabled="row.item.disabled || undefined" :aria-haspopup="row.hasSubmenu ? 'menu' : undefined"
                             :aria-expanded="row.hasSubmenu ? openedRow === index : undefined"
-                            @mousemove="onHover(level, index, row)" @click="choose(level, index, $event)">
+                            v-on="rowListeners(level, index, row)">
                             <slot name="item" :item="row.item" :props="{ action: { class: 'aiku-menu-action' } }" :hasSubmenu="row.hasSubmenu">
                                 <span class="aiku-menu-action">
                                     <FontAwesomeIcon v-if="row.item.icon" :icon="row.item.icon" class="text-gray-500" fixed-width aria-hidden="true" />

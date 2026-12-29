@@ -87,7 +87,7 @@ INI-774 (28 Dec 2026): `import FloatingMenu from "@/Components/Utils/FloatingMen
 - An item with `items` is a heading above them; with the `submenus` prop it opens them beside it, one level deep.
 - `atPointer` is the right-click menu: call `show(event)` from `@contextmenu`.
 - To draw items yourself use the `item` slot (`item`, `props`, `hasSubmenu`) with `v-bind="props.action"` on the one element in it.
-- A command runs after the menu closed and focus went back to the button.
+- A command runs after the menu closed and focus went back to the button, and takes nothing; `@choose` gives the chosen item and the event when they are needed.
 - Code that looks for an open menu uses `[data-overlay='menu']` or `[role='menu']`, never a class name.
 - Tests: `node --test tests/JavaScript/menu.test.ts`.
 

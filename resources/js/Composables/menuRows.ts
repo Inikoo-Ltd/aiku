@@ -5,17 +5,20 @@
     * Copyright: 2026
 */
 
-export type MenuItem = {
+import type { IconProp } from "@fortawesome/fontawesome-svg-core"
+
+export interface MenuItem {
     label?: string
-    icon?: any
+    description?: string
+    icon?: IconProp
     disabled?: boolean
     separator?: boolean
-    command?: (event: { originalEvent: Event, item: MenuItem }) => unknown
+    command?: () => unknown
     items?: MenuItem[]
-    [extra: string]: any
+    [extra: string]: unknown
 }
 
-export type MenuRow = {
+export interface MenuRow {
     kind: "item" | "heading" | "separator"
     item: MenuItem
     hasSubmenu: boolean
@@ -39,7 +42,7 @@ export const stepRow = (rows: MenuRow[], current: number, step: 1 | -1): number 
 
     for (let distance = 1; distance <= rows.length; distance++) {
         const index = (start + step * distance + rows.length * 2) % rows.length
-        if (isUsable(rows[index])) {
+        if (isUsable(rows.at(index))) {
             return index
         }
     }
