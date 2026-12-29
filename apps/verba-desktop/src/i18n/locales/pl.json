@@ -433,7 +433,6 @@
     "Later": "Później",
     "Layout": "Układ",
     "Leave": "Opuść",
-    "Leave this V·Desk?": "Opuścić ten V·Desk?",
     "Left": "Lewo",
     "Light": "Jasny",
     "Light mode": "Tryb jasny",
@@ -672,6 +671,7 @@
     "Priority": "Priorytet",
     "Private channels": "Kanały prywatne",
     "Public channels": "Kanały publiczne",
+    "Joined channels": "Kanały, do których należę",
     "Private V·Desk": "Prywatny V·Desk",
     "Product": "Produkt",
     "Profile": "Profil",
@@ -1484,5 +1484,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Ta notatka będzie się otwierać bez hasła-frazy, a aiku będzie mogło ją czytać.",
     "Unhide": "Pokaż",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Do tej pory aiku mogło czytać tę notatkę. Jeśli zawiera hasło, zmień je po ukryciu notatki.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Folder Ukryty został skonfigurowany na telefonie? Otwórz go tam i dotknij „Zapisz moje 7 słów”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Folder Ukryty został skonfigurowany na telefonie? Otwórz go tam i dotknij „Zapisz moje 7 słów”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Przestaniesz otrzymywać jego wiadomości w Verbie, ale pozostaniesz w nim w Slacku. Aby wrócić, napisz w nim ze Slacka.",
+    "Other notes": "Inne notatki",
+    "Its notes go back to the list. They are not deleted.": "Jej notatki wrócą na listę. Nie zostaną usunięte.",
+    "Drag notes here, or right-click a note to move it.": "Przeciągnij tu notatki lub kliknij notatkę prawym przyciskiem myszy, aby ją przenieść.",
+    "Your categories could not be saved. Try again.": "Nie udało się zapisać Twoich kategorii. Spróbuj ponownie."
 }

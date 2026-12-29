@@ -536,7 +536,6 @@
     "Leave": "나가기",
     "Leave :name?": ":name에서 나가시겠습니까?",
     "Leave this V·Desk": "이 V·Desk에서 나가기",
-    "Leave this V·Desk?": "이 V·Desk에서 나가시겠습니까?",
     "Left": "좌측",
     "Let everyone speak": "모두 발언 허용",
     "Let speak": "발언 허용",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": ":organisation 조직의 독립 제안",
     "proposed by :name": "제안자: :name",
     "Public channels": "공개 채널",
+    "Joined channels": "참여 중인 채널",
     "Quick filters": "빠른 필터",
     "Quiet hours end": "방해 금지 종료 시각",
     "Quiet hours every day": "매일 방해 금지 시간",
@@ -1424,5 +1424,10 @@
     "Up to :max files in one message, so :count files were left out.": {
         "other": "메시지 하나에는 파일을 최대 :max개까지 첨부할 수 있어 파일 :count개가 제외되었습니다."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "휴대전화에서 숨김 폴더를 설정하셨습니까? 휴대전화에서 열고 \"내 7개 단어 저장\"을 누르세요."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "휴대전화에서 숨김 폴더를 설정하셨습니까? 휴대전화에서 열고 \"내 7개 단어 저장\"을 누르세요.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Verba에서는 더 이상 메시지를 받지 않지만 Slack에서는 계속 참여 중입니다. 돌아오려면 Slack에서 메시지를 쓰세요.",
+    "Other notes": "다른 메모",
+    "Its notes go back to the list. They are not deleted.": "안에 있던 메모는 목록으로 돌아갑니다. 삭제되지 않습니다.",
+    "Drag notes here, or right-click a note to move it.": "메모를 여기로 끌어오거나, 메모를 마우스 오른쪽 버튼으로 클릭해 옮기세요.",
+    "Your categories could not be saved. Try again.": "카테고리를 저장하지 못했습니다. 다시 시도하세요."
 }

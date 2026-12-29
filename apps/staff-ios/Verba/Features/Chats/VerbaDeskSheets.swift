@@ -73,7 +73,7 @@ struct VerbaBrowseDesksSheet: View {
             ForEach(shownDesks) { desk in
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: "# \(desk.title)").font(.system(size: 14, weight: .bold)).foregroundStyle(VerbaColor.text)
+                        Text(verbatim: desk.isTeam ? desk.title : "# \(desk.title)").font(.system(size: 14, weight: .bold)).foregroundStyle(VerbaColor.text)
                         Text(verbatim: deskLine(desk)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
                     }
                     Spacer(minLength: 6)
@@ -281,6 +281,7 @@ struct VerbaBrowseDesksSheet: View {
 
     private func deskLine(_ desk: VerbaDeskListing) -> String {
         let members = L10n.format("%lld members", desk.memberCount)
+        if desk.isTeam { return "\(L10n.text("V·Team")) · \(members)" }
         guard let topic = desk.topic, !topic.isEmpty else { return members }
         return "\(topic) · \(members)"
     }

@@ -618,6 +618,14 @@ export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", 
 export const markSlackUnread = (channelId: number, ts: string | null = null) =>
     apiRequest<{ unread_count: number, unread_mentions: number, last_read_ts: string | null }>("POST", `verba/slack/${channelId}/unread`, { ts })
 
+export const leaveSlackGroup = (channelId: number) => apiRequest<{ ok: boolean }>("POST", `verba/slack/${channelId}/leave`, {})
+
+export type OpenDesk = { ulid: string, name: string, purpose: string | null, member_count: number, is_team?: boolean }
+
+export const loadOpenDesks = () => apiRequest<{ data: OpenDesk[] }>("GET", "verba/open-channels").then((response) => response.data)
+
+export const joinOpenDesk = (ulid: string) => apiRequest<{ data: Conversation }>("POST", `verba/conversations/${ulid}/join`, {}).then((response) => response.data)
+
 export const archiveSlackDirect = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/archive`, {})
 
 export const markAllSlackRead = () => apiRequest<unknown>("POST", "verba/slack-read-all", {})

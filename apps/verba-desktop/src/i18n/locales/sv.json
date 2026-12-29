@@ -425,7 +425,6 @@
     "Later": "Senare",
     "Layout": "Layout",
     "Leave": "Lämna",
-    "Leave this V·Desk?": "Lämna den här V·Desk?",
     "Left": "Vänster",
     "Light": "Ljust",
     "Light mode": "Ljust läge",
@@ -664,6 +663,7 @@
     "Priority": "Prioritet",
     "Private channels": "Privata kanaler",
     "Public channels": "Offentliga kanaler",
+    "Joined channels": "Kanaler jag är med i",
     "Private V·Desk": "Privat V·Desk",
     "Product": "Produkt",
     "Profile": "Profil",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Den här anteckningen öppnas utan din lösenfras, och aiku kommer att kunna läsa den.",
     "Unhide": "Visa igen",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Hittills har aiku kunnat läsa den här anteckningen. Om den innehåller ett lösenord, byt det när du har dolt anteckningen.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ställde du in Dold på telefonen? Öppna den där och tryck på ”Spara mina 7 ord”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ställde du in Dold på telefonen? Öppna den där och tryck på ”Spara mina 7 ord”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Du får inte längre dess meddelanden i Verba, men du är kvar i den i Slack. Skriv i den från Slack för att komma tillbaka.",
+    "Other notes": "Andra anteckningar",
+    "Its notes go back to the list. They are not deleted.": "Dess anteckningar går tillbaka till listan. De raderas inte.",
+    "Drag notes here, or right-click a note to move it.": "Dra anteckningar hit, eller högerklicka på en anteckning för att flytta den.",
+    "Your categories could not be saved. Try again.": "Dina kategorier kunde inte sparas. Försök igen."
 }

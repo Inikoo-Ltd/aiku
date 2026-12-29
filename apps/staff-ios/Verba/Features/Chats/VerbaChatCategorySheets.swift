@@ -16,8 +16,9 @@ struct VerbaCategoryNameField: View {
                 .frame(height: 42)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
                 .onChange(of: name) { _, newValue in
-                    if newValue.count > VerbaChatCategory.nameLength {
-                        name = String(newValue.prefix(VerbaChatCategory.nameLength))
+                    let short = VerbaChatCategory.shortened(newValue)
+                    if short != newValue {
+                        name = short
                     }
                 }
                 .onSubmit(onSubmit)
@@ -104,7 +105,9 @@ struct VerbaManageCategorySheet: View {
     let categoryID: String
     let onDone: () -> Void
     @State private var name = ""
+    @State private var isDeleting = false
     private let store = VerbaStore.shared
+    private var categoryName: String { store.chatCategories.first { $0.id == categoryID }?.name ?? "" }
 
     var body: some View {
         VerbaSheet(title: "Category") {
@@ -125,15 +128,23 @@ struct VerbaManageCategorySheet: View {
             }
             VerbaSheetDivider()
             VerbaSheetRow(systemImage: "trash", title: "Delete category", tint: VerbaColor.badge) {
-                store.deleteCategory(categoryID)
-                onDone()
+                isDeleting = true
             }
             Text("Its chats go back to the list. They are not deleted.")
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
         }
         .onAppear {
-            name = store.chatCategories.first { $0.id == categoryID }?.name ?? ""
+            name = categoryName
+        }
+        .alert(L10n.format("Delete %@?", categoryName), isPresented: $isDeleting) {
+            Button(L10n.text("Delete category"), role: .destructive) {
+                store.deleteCategory(categoryID)
+                onDone()
+            }
+            Button(L10n.text("Cancel"), role: .cancel) {}
+        } message: {
+            Text(L10n.text("Its chats go back to the list. They are not deleted."))
         }
     }
 }

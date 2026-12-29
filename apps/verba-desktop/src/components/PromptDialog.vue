@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from "vue"
+import { onMounted, reactive, ref, useTemplateRef } from "vue"
 import { t } from "../i18n"
 
 interface PromptField {
@@ -15,6 +15,9 @@ const emit = defineEmits<{ close: [], submit: [values: Record<string, string>] }
 
 const values = reactive<Record<string, string>>(Object.fromEntries(props.fields.map((field) => [field.key, field.value ?? ""])))
 const problem = ref<string | null>(null)
+const inputs = useTemplateRef<HTMLInputElement[]>("inputs")
+
+onMounted(() => inputs.value?.[0]?.focus())
 
 function submit() {
     const missing = props.fields.find((field) => field.required && !values[field.key].trim())
@@ -31,9 +34,9 @@ function submit() {
         <form class="dialog" role="dialog" :aria-label="title" @submit.prevent="submit">
             <h2>{{ title }}</h2>
             <p v-if="note" class="muted-text">{{ note }}</p>
-            <label v-for="(field, index) in fields" :key="field.key">
+            <label v-for="field in fields" :key="field.key">
                 <span>{{ field.label }} <span v-if="field.required" class="required">*</span></span>
-                <input v-model="values[field.key]" :placeholder="field.placeholder" :autofocus="index === 0">
+                <input v-model="values[field.key]" ref="inputs" :placeholder="field.placeholder">
             </label>
             <p v-if="problem" class="problem">{{ problem }}</p>
             <div class="dialog-actions">

@@ -17,6 +17,7 @@ enum ProductTabsEnum: string
     use HasTabs;
 
     case SHOWCASE = 'showcase';
+    case EDIT_PAGE = 'edit_page';
     case SALES_ANALYSIS = 'sales_analysis';
     case CONTENT = 'content';
     case IMAGES = 'images';
@@ -41,6 +42,10 @@ enum ProductTabsEnum: string
             ProductTabsEnum::SHOWCASE => [
                 'title' => __('Overview'),
                 'icon'  => 'fal fa-tachometer-alt-fast',
+            ],
+            ProductTabsEnum::EDIT_PAGE => [
+                'title' => __('Edit Page'),
+                'icon'  => 'fal fa-browser',
             ],
             ProductTabsEnum::SALES => [
                 'title' => __('Sales'),

@@ -536,7 +536,6 @@
     "Leave": "Выйти",
     "Leave :name?": "Покинуть «:name»?",
     "Leave this V·Desk": "Выйти из этого V·Desk",
-    "Leave this V·Desk?": "Покинуть этот V·Desk?",
     "Left": "Слева",
     "Let everyone speak": "Разрешить всем говорить",
     "Let speak": "Разрешить говорить",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Предложить независимость для организации :organisation",
     "proposed by :name": "предложено пользователем :name",
     "Public channels": "Публичные каналы",
+    "Joined channels": "Каналы, в которых я состою",
     "Quick filters": "Быстрые фильтры",
     "Quiet hours end": "Конец тихих часов",
     "Quiet hours every day": "Тихие часы каждый день",
@@ -1484,5 +1484,10 @@
         "many": "Файлов в одном сообщении — не более :max, поэтому не добавлено :count файлов.",
         "other": "Файлов в одном сообщении — не более :max, поэтому не добавлено :count файлов."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Вы настраивали «Скрыто» на телефоне? Откройте эту папку там и нажмите «Сохранить мои 7 слов»."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Вы настраивали «Скрыто» на телефоне? Откройте эту папку там и нажмите «Сохранить мои 7 слов».",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Вы перестанете получать его сообщения в Verba, но останетесь в нём в Slack. Чтобы вернуться, напишите в нём из Slack.",
+    "Other notes": "Другие заметки",
+    "Its notes go back to the list. They are not deleted.": "Её заметки вернутся в список. Они не удаляются.",
+    "Drag notes here, or right-click a note to move it.": "Перетащите заметки сюда или нажмите на заметку правой кнопкой мыши, чтобы переместить её.",
+    "Your categories could not be saved. Try again.": "Не удалось сохранить ваши категории. Попробуйте еще раз."
 }

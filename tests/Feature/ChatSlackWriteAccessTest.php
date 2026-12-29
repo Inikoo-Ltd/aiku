@@ -1417,12 +1417,20 @@ test('INI-724 agent-only staff are Verba guests: added chats work, public channe
     App\Models\Chat\SlackChannelMember::create(['slack_channel_id' => $inside->id, 'slack_user_id' => ($this->slackIdOf)($guest)]);
     ($this->connect)($guest, ['private_consented_at' => now()]);
 
+    $verbaDesk    = fn (array $fields) => App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'created_by_user_id' => $clerk->id, ...$fields]);
+    $teamTheyLeft = $verbaDesk(['name' => "guest-team-{$s}", 'team_job_position_codes' => []]);
+    $teamTheyLeft->addParticipants([$guest->id]);
+    App\Actions\Chat\Staff\LeaveStaffOpenChannel::run($teamTheyLeft, $guest);
+    $verbaDesk(['name' => "guest-other-team-{$s}", 'team_job_position_codes' => []]);
+    $verbaDesk(['name' => "guest-open-{$s}", 'is_open' => true]);
+
     expect($guest->isVerbaGuest())->toBeTrue()
         ->and(SlackChannel::userMayReadPublicChannels($guest))->toBeFalse()
         ->and(SlackChannel::visibleTo($guest)->pluck('id')->all())->toBe([$inside->id])
         ->and($outside->isVisibleTo($clerk))->toBeTrue()
         ->and(SlackChannel::visibleTo($noSlack)->exists())->toBeFalse()
         ->and(App\Models\Chat\StaffConversation::mayJoinOpenChannels($guest))->toBeFalse()
+        ->and(App\Models\Chat\StaffConversation::openChannelsJoinableBy($guest)->pluck('id')->all())->toBe([$teamTheyLeft->id])
         ->and(SlackWriteAccess::allows($guest))->toBeTrue()
         ->and(array_keys(App\Actions\UI\Grp\Layout\GetGroupNavigation::make()->handle($guest)))->toContain('verba');
 
@@ -1437,7 +1445,7 @@ test('INI-724 agent-only staff are Verba guests: added chats work, public channe
         ->and(SlackWriteAccess::joinPending($guest, ignoreJoinLater: true))->toBeNull();
 
     actingAs($guest)->getJson(route('grp.chat.staff.slack.directory'))->assertForbidden();
-    actingAs($guest)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->assertJsonCount(0, 'data');
+    actingAs($guest)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.ulid', $teamTheyLeft->ulid);
 
     $desk = App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "desk-{$s}"]);
     $desk->addParticipants([$clerk->id]);

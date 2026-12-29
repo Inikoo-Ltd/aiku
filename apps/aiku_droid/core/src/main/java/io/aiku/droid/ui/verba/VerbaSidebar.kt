@@ -32,7 +32,12 @@ class VerbaPhoneMemory(context: Context) {
         get() = preferences.getStringSet(MUTED_DESKS_KEY, null).orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
         set(value) = preferences.edit { putStringSet(MUTED_DESKS_KEY, value.map { it.toString() }.toSet()) }
 
+    var foldedNoteCategories: Set<String>
+        get() = preferences.getStringSet(FOLDED_NOTE_CATEGORIES_KEY, null).orEmpty().toSet()
+        set(value) = preferences.edit { putStringSet(FOLDED_NOTE_CATEGORIES_KEY, value) }
+
     fun forgetPerson() = preferences.edit {
+        remove(FOLDED_NOTE_CATEGORIES_KEY)
         remove(SIDEBAR_THEME_KEY)
         remove(MUTED_DESKS_KEY)
     }
@@ -43,6 +48,7 @@ class VerbaPhoneMemory(context: Context) {
         const val SEEN_RELEASE_KEY = "seen_release"
         const val MEETING_CODES_KEY = "my_meeting_codes"
         const val MUTED_DESKS_KEY = "muted_desks"
+        const val FOLDED_NOTE_CATEGORIES_KEY = "folded_note_categories"
     }
 }
 

@@ -153,6 +153,7 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                 useStaffMessaging().slackReadElsewhere(eventData.channel_ids)
                 window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData }))
             })
+            .listen('.slack-desk-counts', (eventData: { channel_id: number }) => useStaffMessaging().slackDeskCountsChanged(eventData.channel_id))
             .listen('.slack-notice', (eventData: SlackNotice) => useStaffMessaging().slackNoticed(eventData))
             .listen('.call-summaries-update', (eventData: { call_summaries_unread: number; activity_unread: number }) => applyCallSummariesUpdate(eventData))
             .listen('.order-alerts-changed', (eventData: { order_alerts: ReturnType<typeof useLayoutStore>['order_alerts'] }) => {

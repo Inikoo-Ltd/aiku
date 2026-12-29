@@ -80,6 +80,9 @@ class StoreSlackDirectMessage
             return null;
         }
         $this->addMembers($channel, [$bringer->slack_user_id, $author]);
+        if ($subtype !== 'message_changed') {
+            $this->bringBack($channel, $author, (string) Arr::get($message, 'ts'));
+        }
 
         $stored = $this->store($channel, $message, $bringer->user);
         if ($stored && !$stored->sent_from_aiku && $stored->data !== null && self::carriesFileSentFromAiku([...$message, 'channel' => $slackChannelId])) {
@@ -240,6 +243,21 @@ class StoreSlackDirectMessage
         ])->values()->all();
         if ($rows !== []) {
             SlackChannelMember::insertOrIgnore($rows);
+        }
+    }
+
+    /**
+     * Whoever left a group chat in Verba and writes in it from Slack afterwards is in it again, with what was written
+     * meanwhile read.
+     */
+    private function bringBack(SlackChannel $channel, string $author, string $ts): void
+    {
+        $isBack = $channel->members()->where('slack_user_id', $author)
+            ->where('left_in_verba_at', '<', Carbon::createFromTimestamp((float) $ts))
+            ->update(['left_in_verba_at' => null]);
+        $person = $isBack ? User::find(SlackUser::where('slack_id', $author)->value('user_id')) : null;
+        if ($person) {
+            MarkSlackChannelRead::make()->upToNow($person, [$channel->id]);
         }
     }
 

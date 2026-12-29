@@ -187,8 +187,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     LaunchedEffect(live, myId, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             live.events(LiveChannelNames.personal(myId))
-                .filter { it.event in LIVE_VERBA_CHAT_EVENTS || it.event == LIVE_STAFF_TYPING }
-                .collect { chat.onLiveEvent(it, myId) }
+                .filter { it.event in LIVE_VERBA_CHAT_EVENTS || it.event == LIVE_STAFF_TYPING || it.event == LIVE_SLACK_DESK_COUNTS }
+                .collect { if (it.event == LIVE_SLACK_DESK_COUNTS) chat.onSlackDeskCounts(VerbaLive.channelIdOf(it.data)) else chat.onLiveEvent(it, myId) }
         }
     }
     LaunchedEffect(myId) { chat.knowMe(myId) }

@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">Pindahkan ke atas</string>
     <string name="verba_chat_category_move_down">Pindahkan ke bawah</string>
     <string name="verba_chat_category_delete">Hapus kategori</string>
+    <string name="verba_chat_category_delete_title">Hapus “%1$s”?</string>
+    <string name="verba_desks_joined">Kanal yang diikuti</string>
+    <string name="verba_desks_public">Kanal publik</string>
     <string name="verba_chat_category_delete_note">Obrolannya kembali ke daftar. Tidak ada yang dihapus.</string>
     <string name="verba_chat_category_options">Kategori %1$s</string>
     <string name="verba_chat_category_empty">Pindahkan obrolan ke sini lewat menunya.</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">V·Desks publik yang tenang</string>
     <string name="verba_release_quiet_desks_body">V·Desk publik yang tidak Anda ikuti menampilkan titik kecil saat ada pesan baru, dan tidak lagi dicetak tebal.</string>
     <string name="verba_release_notes_body">Catatan dan daftar pribadi untuk Anda sendiri, dengan folder Tersembunyi yang terkunci.</string>
+    <string name="verba_desks_archived">Diarsipkan (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

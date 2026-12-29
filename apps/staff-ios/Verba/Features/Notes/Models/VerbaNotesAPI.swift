@@ -202,6 +202,20 @@ struct VerbaNotesAPI: Sendable {
         return answer.data
     }
 
+    private struct Categories: Codable {
+        let data: [VerbaNoteCategory]
+    }
+
+    func categories() async throws -> [VerbaNoteCategory] {
+        let answer: Categories = try await decode(Endpoint(path: "\(Self.base)/categories"))
+        return answer.data
+    }
+
+    func save(categories: [VerbaNoteCategory]) async throws -> [VerbaNoteCategory] {
+        let answer: Categories = try await decode(.jsonBody("\(Self.base)/categories", method: .put, ["categories": categories]))
+        return answer.data
+    }
+
     func note(_ id: String, isHidden: Bool) async throws -> VerbaStoredNote {
         let answer: VerbaNoteData = try await decode(Endpoint(path: Self.path(isHidden: isHidden, id)))
         guard let data = answer.data else { throw VerbaNotesFailure.gone }

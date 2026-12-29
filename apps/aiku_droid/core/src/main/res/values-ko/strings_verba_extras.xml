@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">위로 이동</string>
     <string name="verba_chat_category_move_down">아래로 이동</string>
     <string name="verba_chat_category_delete">카테고리 삭제</string>
+    <string name="verba_chat_category_delete_title">\"%1$s\"을(를) 삭제하시겠습니까?</string>
+    <string name="verba_desks_joined">참여 중인 채널</string>
+    <string name="verba_desks_public">공개 채널</string>
     <string name="verba_chat_category_delete_note">채팅은 목록으로 돌아갑니다. 삭제되지 않습니다.</string>
     <string name="verba_chat_category_options">카테고리 %1$s</string>
     <string name="verba_chat_category_empty">채팅의 메뉴에서 여기로 옮기세요.</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">조용해진 공개 V·Desk</string>
     <string name="verba_release_quiet_desks_body">팔로우하지 않는 공개 V·Desk에 새 메시지가 있으면 작은 점이 표시되며, 더 이상 굵게 표시되지 않습니다.</string>
     <string name="verba_release_notes_body">잠긴 숨김 폴더가 있는 나만의 비공개 메모와 체크리스트입니다.</string>
+    <string name="verba_desks_archived">보관됨 (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

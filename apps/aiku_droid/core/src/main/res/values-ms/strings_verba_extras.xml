@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">Alih ke atas</string>
     <string name="verba_chat_category_move_down">Alih ke bawah</string>
     <string name="verba_chat_category_delete">Padam kategori</string>
+    <string name="verba_chat_category_delete_title">Padam “%1$s”?</string>
+    <string name="verba_desks_joined">Saluran yang disertai</string>
+    <string name="verba_desks_public">Saluran awam</string>
     <string name="verba_chat_category_delete_note">Sembang di dalamnya kembali ke senarai. Sembang itu tidak dipadam.</string>
     <string name="verba_chat_category_options">Kategori %1$s</string>
     <string name="verba_chat_category_empty">Alihkan sembang ke sini dari menunya.</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">V·Desk awam senyap</string>
     <string name="verba_release_quiet_desks_body">V·Desk awam yang tidak anda ikuti memaparkan titik kecil apabila ada mesej baharu, dan tidak lagi ditebalkan.</string>
     <string name="verba_release_notes_body">Nota dan senarai semak peribadi untuk diri sendiri, dengan folder Tersembunyi yang dikunci.</string>
+    <string name="verba_desks_archived">Diarkibkan (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

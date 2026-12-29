@@ -20,6 +20,7 @@ use App\Enums\Goods\TradeUnit\TradeUnitLabelPresenceEnum;
 use App\Enums\Goods\TradeUnit\TradeUnitBestBeforeEnum;
 use App\Enums\Goods\TradeUnit\TradeUnitMarketEnum;
 use App\Enums\Goods\TradeUnit\TradeUnitPackagingMaterialEnum;
+use App\Enums\UI\Catalogue\ProductTabsEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Http\Resources\Catalogue\ProductResource;
 use App\Http\Resources\Catalogue\TagsResource;
@@ -197,20 +198,26 @@ class GetProductShowcase
         $audit   = $webpage ? GetProductWebpageAudit::run($webpage) : null;
         $user    = request()->user();
 
-        $settingRoute = [
-            'name'       => 'grp.org.shops.show.catalogue.products.all_products.setting',
+        $editPageRoute = fn (string $section) => [
+            'name'       => 'grp.org.shops.show.catalogue.products.all_products.show',
             'parameters' => [
                 'organisation' => $product->organisation->slug,
                 'shop'         => $product->shop->slug,
                 'product'      => $product->slug,
+                'tab'          => ProductTabsEnum::EDIT_PAGE->value,
+                'section'      => $section,
             ],
         ];
 
         return [
             'workflow'      => GetProductWorkflow::run($product),
             'page_score'    => GetProductPageScore::run($product, $audit),
-            'setting_route' => $settingRoute,
-            'issues_route'  => [...$settingRoute, 'parameters' => [...$settingRoute['parameters'], 'tab' => 'issues']],
+            'setting_route' => $editPageRoute('page_setting'),
+            'issues_route'  => $editPageRoute('issues'),
+            'workflow_routes' => [
+                'seo_review'              => $editPageRoute('seo_review'),
+                'suggestions_implemented' => $editPageRoute('webmaster_validation'),
+            ],
             'last_crawl_at' => $audit['last_crawl_at'] ?? null,
             'links_check'   => $audit['links_check'] ?? null,
             'crawl_route'   => $webpage?->website && $user && $this->canEditSeo($user, $product->shop) ? [

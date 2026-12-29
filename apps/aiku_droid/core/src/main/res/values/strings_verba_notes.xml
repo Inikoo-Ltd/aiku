@@ -26,6 +26,9 @@
     <string name="notes_lost_both">I lost both</string>
     <string name="notes_not_now">Not now</string>
     <string name="notes_search">Search notes</string>
+    <string name="notes_other">Other notes</string>
+    <string name="notes_category_delete_note">Its notes go back to the list. They are not deleted.</string>
+    <string name="notes_category_empty">Touch and hold a note to move it here.</string>
     <string name="notes_new_note">New note</string>
     <string name="notes_new_checklist">New checklist</string>
     <string name="notes_empty">Nothing here yet.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">I have saved them</string>
     <string name="notes_only_here">Only this phone can open these notes. If you lose it, erase it, remove its screen lock or delete Verba, nobody can get them back. They do not move to a new phone.</string>
     <string name="notes_words_on_phone">Did you set up Hidden on your phone? Open it there and tap Save my 7 words.</string>
+    <string name="notes_categories_not_saved">Your categories could not be saved. Try again.</string>
 </resources>

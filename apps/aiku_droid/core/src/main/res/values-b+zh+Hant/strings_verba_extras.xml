@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">上移</string>
     <string name="verba_chat_category_move_down">下移</string>
     <string name="verba_chat_category_delete">刪除類別</string>
+    <string name="verba_chat_category_delete_title">要刪除「%1$s」嗎？</string>
+    <string name="verba_desks_joined">已加入的頻道</string>
+    <string name="verba_desks_public">公開頻道</string>
     <string name="verba_chat_category_delete_note">其中的聊天會回到清單，不會刪除。</string>
     <string name="verba_chat_category_options">類別 %1$s</string>
     <string name="verba_chat_category_empty">從聊天的選單將聊天移到這裡。</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">安靜的公開 V·Desk</string>
     <string name="verba_release_quiet_desks_body">您未跟隨的公開 V·Desk 有新訊息時只會顯示小圓點，不再以粗體顯示。</string>
     <string name="verba_release_notes_body">您專屬的私人筆記和檢查清單，並附有上鎖的隱藏資料夾。</string>
+    <string name="verba_desks_archived">已封存（%1$d）</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

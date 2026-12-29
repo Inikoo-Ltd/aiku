@@ -185,6 +185,7 @@
     <string name="verba_browse_ask_label">V·Desk peribadi yang boleh anda minta untuk sertai</string>
     <string name="verba_browse_desks">Layari V·Desk</string>
     <string name="verba_browse_desks_label">V·Desk</string>
+    <string name="verba_browse_failed">V·Desks tidak dapat dimuatkan</string>
     <string name="verba_browse_groups">Kumpulan terbuka</string>
     <string name="verba_browse_none">Tiada V·Desk yang sepadan.</string>
     <string name="verba_browse_search">Nama atau topik</string>
@@ -209,12 +210,13 @@
     <string name="verba_join">Sertai</string>
     <string name="verba_join_failed">Tidak dapat menyertai, cuba lagi kemudian</string>
     <string name="verba_leave_failed">Tidak dapat keluar, cuba lagi kemudian</string>
-    <string name="verba_leave_chat">Keluar daripada sembang ini</string>
+    <string name="verba_leave_title">Keluar daripada %1$s?</string>
     <string name="verba_leave_note_record">Anda tidak lagi menerima mesejnya. Buka sembang dari rekod itu sendiri untuk kembali.</string>
     <string name="verba_leave_note">Anda tidak lagi menerima mesejnya.</string>
     <string name="verba_leave_note_group">Anda tidak lagi menerima mesejnya. Tiada sesiapa boleh menambah anda semula.</string>
     <string name="verba_leave_note_open">Anda mengekalkan mesej sehingga sekarang dan boleh menyertai semula pada bila-bila masa.</string>
     <string name="verba_leave_note_invite">Anda mengekalkan mesej sehingga sekarang dan hanya boleh masuk semula jika dijemput lagi.</string>
+    <string name="verba_leave_note_slack">Anda berhenti menerima mesejnya di Verba, tetapi kekal di dalamnya di Slack. Untuk kembali, tulis di dalamnya dari Slack.</string>
     <string name="verba_left_group">Anda telah keluar daripada kumpulan</string>
     <string name="verba_mute">Senyapkan</string>
     <string name="verba_muted_label">Disenyapkan</string>

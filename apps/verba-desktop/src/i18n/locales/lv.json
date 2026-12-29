@@ -429,7 +429,6 @@
     "Later": "Vēlāk",
     "Layout": "Izkārtojums",
     "Leave": "Pamest",
-    "Leave this V·Desk?": "Vai pamest šo V·Desk?",
     "Left": "Pa kreisi",
     "Light": "Gaiša",
     "Light mode": "Gaišais režīms",
@@ -668,6 +667,7 @@
     "Priority": "Prioritāte",
     "Private channels": "Privātie kanāli",
     "Public channels": "Publiskie kanāli",
+    "Joined channels": "Kanāli, kuros piedalos",
     "Private V·Desk": "Privāts V·Desk",
     "Product": "Produkts",
     "Profile": "Profils",
@@ -1464,5 +1464,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Šī piezīme atvērsies bez jūsu paroles frāzes, un aiku varēs to lasīt.",
     "Unhide": "Rādīt",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Līdz šim aiku varēja lasīt šo piezīmi. Ja tajā ir parole, nomainiet to pēc piezīmes paslēpšanas.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Jūs vairs nesaņemsiet tās ziņas Verba, bet paliksiet tajā Slack. Lai atgrieztos, rakstiet tajā no Slack.",
+    "Other notes": "Citas piezīmes",
+    "Its notes go back to the list. They are not deleted.": "Tās piezīmes atgriežas sarakstā. Tās netiek dzēstas.",
+    "Drag notes here, or right-click a note to move it.": "Velciet piezīmes šurp vai ar peles labo pogu noklikšķiniet uz piezīmes, lai to pārvietotu.",
+    "Your categories could not be saved. Try again.": "Jūsu kategorijas neizdevās saglabāt. Mēģiniet vēlreiz."
 }

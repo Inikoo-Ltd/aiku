@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Katılmak için isteyebileceğin özel V·Desks</string>
     <string name="verba_browse_desks">V·Desks\'e göz at</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks yüklenemedi</string>
     <string name="verba_browse_groups">Açık gruplar</string>
     <string name="verba_browse_none">Eşleşen V·Desk yok.</string>
     <string name="verba_browse_search">Ad veya konu</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Katıl</string>
     <string name="verba_join_failed">Katılınamadı, daha sonra tekrar dene</string>
     <string name="verba_leave_failed">Ayrılınamadı, daha sonra tekrar dene</string>
-    <string name="verba_leave_chat">Bu sohbetten ayrıl</string>
+    <string name="verba_leave_title">Ayrılınsın mı: %1$s?</string>
     <string name="verba_leave_note_record">Mesajlarını artık almazsınız. Geri dönmek için sohbeti kaydın kendisinden açın.</string>
     <string name="verba_leave_note">Mesajlarını artık almazsınız.</string>
     <string name="verba_leave_note_group">Mesajlarını artık almazsınız. Kimse sizi yeniden ekleyemez.</string>
     <string name="verba_leave_note_open">Şimdiye kadarki mesajları saklarsınız ve istediğiniz zaman yeniden katılabilirsiniz.</string>
     <string name="verba_leave_note_invite">Şimdiye kadarki mesajları saklarsınız ve yalnızca yeniden davet edilirseniz geri dönebilirsiniz.</string>
+    <string name="verba_leave_note_slack">Verba\'da artık mesajlarını almazsınız, ancak Slack\'te içinde kalırsınız. Geri dönmek için Slack\'ten buraya yazın.</string>
     <string name="verba_left_group">Gruptan ayrıldın</string>
     <string name="verba_mute">Sessize al</string>
     <string name="verba_muted_label">Sessizde</string>

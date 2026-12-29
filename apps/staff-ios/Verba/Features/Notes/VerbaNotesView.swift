@@ -3,6 +3,7 @@ import SwiftUI
 struct VerbaNotesView: View {
     @Environment(AppRouter.self) private var router
     @Environment(AuthStore.self) private var authStore
+    @Environment(ToastCenter.self) private var toasts
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isSceneCaptured) private var isSceneCaptured
     private var store: VerbaNotesStore { VerbaNotesStore.shared }
@@ -34,6 +35,11 @@ struct VerbaNotesView: View {
         .task(id: scenePhase == .active ? authStore.userID : nil) {
             guard scenePhase == .active, let userID = authStore.userID else { return }
             Task { await store.start(userID: userID) }
+        }
+        .onChange(of: store.categories.problem) { _, problem in
+            if let problem {
+                toasts.show(problem.text, tone: .danger)
+            }
         }
         .onDisappear { store.leave() }
     }

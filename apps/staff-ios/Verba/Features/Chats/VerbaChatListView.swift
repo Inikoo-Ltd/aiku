@@ -343,7 +343,7 @@ struct VerbaChatListView: View {
     }
 
     private func row(_ chat: VerbaChat) -> some View {
-        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted && !chat.hasFaintNew
+        let isUnread = (chat.unread > 0 || chat.hasMention) && !chat.isMuted && !chat.isQuiet && !chat.hasFaintNew
         return HStack(spacing: 10) {
             leading(chat)
                 .frame(width: 22)
@@ -524,19 +524,21 @@ struct VerbaChatListView: View {
                 actionsChat = nil
                 router.open(VerbaRoute.chat(id: chat.id))
             }
-            if chat.unread > 0 || chat.hasMention || (chat.ulid == nil && chat.slackChannelID == nil) {
-                VerbaSheetRow(systemImage: "envelope.open", title: "Mark as read") {
-                    actionsChat = nil
-                    Task {
-                        if let problem = await store.markAsRead(chat.id) {
-                            toasts.show(problem, tone: .danger)
+            if !chat.isQuiet {
+                if chat.unread > 0 || chat.hasMention || (chat.ulid == nil && chat.slackChannelID == nil) {
+                    VerbaSheetRow(systemImage: "envelope.open", title: "Mark as read") {
+                        actionsChat = nil
+                        Task {
+                            if let problem = await store.markAsRead(chat.id) {
+                                toasts.show(problem, tone: .danger)
+                            }
                         }
                     }
-                }
-            } else {
-                VerbaSheetRow(systemImage: "envelope.badge", title: "Mark as unread") {
-                    actionsChat = nil
-                    markUnread(chat)
+                } else {
+                    VerbaSheetRow(systemImage: "envelope.badge", title: "Mark as unread") {
+                        actionsChat = nil
+                        markUnread(chat)
+                    }
                 }
             }
             VerbaSheetRow(systemImage: chat.isStarred ? "star.slash" : "star", title: chat.isStarred ? "Remove from Starred" : "Add to Starred") {
@@ -622,6 +624,7 @@ extension VerbaListGroup {
         case .work: "Chats about work"
         case .verbs: "Verbs"
         case .groups: "Group chats"
+        case .joined: "Joined channels"
         case .general: "Public channels"
         case .privateDesks: "Private channels"
         case .archived: "Archived"

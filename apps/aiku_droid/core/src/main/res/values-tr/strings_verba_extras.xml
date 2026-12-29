@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Yukarı taşı</string>
     <string name="verba_chat_category_move_down">Aşağı taşı</string>
     <string name="verba_chat_category_delete">Kategoriyi sil</string>
+    <string name="verba_chat_category_delete_title">“%1$s” silinsin mi?</string>
+    <string name="verba_desks_joined">Katıldığım kanallar</string>
+    <string name="verba_desks_public">Herkese açık kanallar</string>
     <string name="verba_chat_category_delete_note">İçindeki sohbetler listeye geri döner. Silinmezler.</string>
     <string name="verba_chat_category_options">%1$s kategorisi</string>
     <string name="verba_chat_category_empty">Bir sohbeti menüsünden buraya taşı.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Sessiz herkese açık V·Desks</string>
     <string name="verba_release_quiet_desks_body">Takip etmediğiniz herkese açık bir V·Desk, yeni mesaj geldiğinde küçük bir nokta gösterir ve artık kalın yazılmaz.</string>
     <string name="verba_release_notes_body">Yalnızca size özel notlar ve listeler, kilitli bir Gizli klasörüyle.</string>
+    <string name="verba_desks_archived">Arşivlenenler (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

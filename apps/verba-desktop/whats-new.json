@@ -1,5 +1,55 @@
 [
     {
+        "version": "0.2.46",
+        "date": "2026-12-29",
+        "title": "Chats that stay up to date, and a tidier list",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "New messages are already there.",
+                        "text": "After your connection drops and comes back, Verba downloads the new messages of your recent chats again. You no longer have to open each chat to get them."
+                    },
+                    {
+                        "lead": "Mentions and replies in public V·Desks.",
+                        "text": "When someone mentions you or replies in your thread in a public V·Desk you have not joined, you get a notification and a dot."
+                    }
+                ]
+            },
+            {
+                "heading": "Your chat list",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "Joined channels.",
+                        "text": "The public V·Desks you joined have their own place, apart from the ones you only can read. Those stay quiet: no dots and no notifications until someone needs you."
+                    },
+                    {
+                        "lead": "Leave more chats.",
+                        "text": "You can now leave group chats, V·Teams and V·Ops chats, from the list or from inside the chat. Verba tells you first how to get back in."
+                    },
+                    {
+                        "lead": "Categories keep their chats.",
+                        "text": "A V·Desk you starred or put in a category stays there after you read it."
+                    }
+                ]
+            },
+            {
+                "heading": "My notes",
+                "tone": "amber",
+                "items": [
+                    {
+                        "lead": "Categories for notes.",
+                        "text": "Make your own categories and drag notes into them, or right-click a note to move it. They are the same in Verba on the web."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.45",
         "date": "2026-12-29",
         "title": "Verba now updates itself while you are away",

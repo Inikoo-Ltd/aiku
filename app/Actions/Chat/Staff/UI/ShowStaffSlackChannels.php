@@ -124,7 +124,7 @@ class ShowStaffSlackChannels extends OrgAction
      */
     public static function directMemberUserIds(SlackChannel $slackChannel, User $viewer): array
     {
-        return User::whereIn('id', SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotNull('user_id')->select('user_id'))
+        return User::whereIn('id', SlackUser::whereIn('slack_id', $slackChannel->membersInVerba()->select('slack_user_id'))->whereNotNull('user_id')->select('user_id'))
             ->whereKeyNot($viewer->id)
             ->where('group_id', $viewer->group_id)
             ->where('status', true)
@@ -275,7 +275,7 @@ class ShowStaffSlackChannels extends OrgAction
     {
         $public   = !$direct && !$private;
         $channels = ($direct ? SlackChannel::directVisibleTo($user) : ($private ? SlackChannel::privateVisibleTo($user) : SlackChannel::visibleTo($user)))
-            ->select(['id', 'slack_id', 'name', 'is_archived', 'data', 'slack_team_id'])
+            ->select(['id', 'slack_id', 'name', 'is_archived', 'data', 'slack_team_id', 'direct_type'])
             ->when($public, function (Builder $query) use ($user) {
                 $inList = $this->inListQuery($user);
                 $query->selectRaw('slack_channels.id in ('.$inList->toSql().') as in_list', $inList->getBindings());
@@ -310,7 +310,9 @@ class ShowStaffSlackChannels extends OrgAction
         $mutedIds     = array_flip($direct ? \App\Actions\Chat\Staff\StaffUnreadNumber::mutedChannelIds($user) : \App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($user));
         $hiddenIds    = $direct ? $channels->filter(fn (SlackChannel $channel) => ArchiveSlackDirect::isHidden($user, $channel->id, $channel->last_message_at))->keyBy('id')->all() : [];
         $countedIds   = $public ? array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::countedPublicDeskIds($user)) : [];
-        $countsHere   = fn (SlackChannel $channel): bool => $direct || (!$channel->is_archived && !isset($mutedIds[$channel->id]) && (!$public || isset($countedIds[$channel->id])));
+        $countsMine   = fn (SlackChannel $channel): bool => $direct || (!$channel->is_archived && !isset($mutedIds[$channel->id]));
+        $countsHere   = fn (SlackChannel $channel): bool => $direct || ($countsMine($channel) && (!$public || isset($countedIds[$channel->id])));
+        $myDeskIds    = $public ? array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::joinedPublicDeskIds($user)) : [];
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
         $workspace    = $public ? \App\Actions\Chat\Staff\Slack\SlackWorkspace::main() : null;
         $writesOwn    = $workspace && SlackWriteAccess::allows($user) && !SlackWriteAccess::reasonUnavailable($user, $workspace);
@@ -333,12 +335,14 @@ class ShowStaffSlackChannels extends OrgAction
                 'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id]) || isset($buriedIds[$channel->id]) || isset($hiddenIds[$channel->id])),
                 'is_hidden'       => isset($hiddenIds[$channel->id]),
                 'in_list'         => !$public || (bool) $channel->in_list,
+                'is_joined'       => !$public || isset($myDeskIds[$channel->id]),
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
-                'unread_mentions' => $countsHere($channel) ? $reads[$channel->id]['mentions'] ?? 0 : 0,
+                'unread_mentions' => $countsMine($channel) ? $reads[$channel->id]['mentions'] ?? 0 : 0,
                 'counts_mentions' => $countsHere($channel),
                 'is_muted'        => isset($mutedIds[$channel->id]),
                 'can_leave'       => isset($joinedIds[$channel->id]) && !$channel->is_archived,
+                'can_leave_group' => $channel->direct_type === 'mpim',
                 'last_read_ts'    => $reads[$channel->id]['last_read_ts'] ?? null,
             ])
             ->values()

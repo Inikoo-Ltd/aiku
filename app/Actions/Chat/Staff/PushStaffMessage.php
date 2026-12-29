@@ -11,7 +11,6 @@ namespace App\Actions\Chat\Staff;
 
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Actions\Tasks\GetAikuAssistant;
-use App\Models\Chat\StaffCall;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use App\Notifications\VerbaPushNotification;
@@ -32,6 +31,11 @@ class PushStaffMessage
     public const string GROUP = 'group';
 
     public const string MENTION = 'mention';
+
+    /**
+     * Only words: a reply in someone's thread follows their mention choice.
+     */
+    public const string REPLY = 'reply';
 
     public const array KINDS = [self::DIRECT, self::GROUP, self::MENTION];
 
@@ -127,6 +131,7 @@ class PushStaffMessage
         return [
             'title' => match ($kind) {
                 self::MENTION => __(':name mentioned you', ['name' => $name], $locale),
+                self::REPLY   => __(':name replied in a thread you are in', ['name' => $name], $locale),
                 self::GROUP   => __('New group message from :name', ['name' => $name], $locale),
                 default       => __('New message from :name', ['name' => $name], $locale),
             },

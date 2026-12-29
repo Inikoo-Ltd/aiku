@@ -8,6 +8,9 @@ namespace App\Actions\Catalogue\ProductCategory\UI;
 
 use App\Actions\Catalogue\ProductCategory\CheckFamilyWebpage;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
+use App\Actions\Web\Seo\StoreFamilySeoReview;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
+use App\Enums\UI\Catalogue\DepartmentTabsEnum;
 use App\Enums\UI\Catalogue\FamilyTabsEnum;
 use App\Enums\Web\Crawl\CrawlIssueSeverityEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
@@ -31,7 +34,8 @@ class GetFamilyPageScore
     private const array CRAWL_CHECKS = ['robots_txt', 'crawlable_content', 'h1', 'canonical_url', 'structured_data', 'sitemap', 'internal_links', 'broken_links', 'page_speed', 'alt_image'];
 
     /**
-     * How far the family webpage is through its SEO workflow and which of its checks pass. Each
+     * How far the webpage of a family, department or sub-department is through its SEO workflow and
+     * which of its checks pass. A sub-department has no FAQ, so it is not checked for one. Each
      * check sits in one area for display and counts toward one of four scores out of 10 (AI
      * discoverability, SEO, product data, content quality). Checks read from the site audit are null
      * until an audit or a page check (CheckFamilyWebpage) has crawled the page; robots.txt, internal
@@ -68,15 +72,15 @@ class GetFamilyPageScore
         $descriptionIssues  = CheckFamilyWebpage::META_DESCRIPTION_ISSUES;
 
         $areas = collect([
-            'content'     => [__('Content'), [
+            'content'     => [__('Content'), array_filter([
                 'meta_title'        => [__('Meta title'), 'seo', $this->hasText($webpage->title), CheckFamilyWebpage::issueNote($crawlPage, $titleIssues, $webpage)],
                 'meta_description'  => [__('Meta description'), 'seo', $this->hasText($webpage->description), CheckFamilyWebpage::issueNote($crawlPage, $descriptionIssues, $webpage)],
                 'top_description'   => [__('Top description'), 'content_quality', $this->hasText($family->description)],
                 'extra_description' => [__('Extra description'), 'content_quality', $this->hasText($family->description_extra)],
-                'faq'               => [__('FAQ'), 'ai_discoverability', collect($family->faq)->contains(fn ($faq) => is_array($faq) && $this->hasText($faq['question'] ?? null))],
-                'price'             => [__('Price'), 'product_data', Product::where('family_id', $family->id)->where('is_for_sale', true)->where('price', '>', 0)->exists()],
+                'faq'               => StoreFamilySeoReview::hasFaq($family) ? [__('FAQ'), 'ai_discoverability', collect($family->faq)->contains(fn ($faq) => is_array($faq) && $this->hasText($faq['question'] ?? null))] : null,
+                'price'             => [__('Price'), 'product_data', Product::where($this->productForeignKey($family), $family->id)->where('is_for_sale', true)->where('price', '>', 0)->exists()],
                 'crawlable_content' => [__('Crawlable content'), 'ai_discoverability', $check['is_content_in_html'] ?? null],
-            ]],
+            ])],
             'structure'   => [__('Structure'), [
                 'h1'               => [__('H1'), 'seo', $isH1Read ? $isClearOf([CrawlIssueTypeEnum::MISSING_H1, CrawlIssueTypeEnum::MULTIPLE_H1]) : null],
                 'url'              => [__('URL'), 'seo', (bool)preg_match('/^[a-z0-9]+(?:[-\/][a-z0-9]+)*$/', $webpage->url)],
@@ -152,8 +156,8 @@ class GetFamilyPageScore
                 isImplemented: $isReviewed && !$suggestionStates->contains(fn (SeoContentSuggestionStateEnum $state) => in_array($state, [SeoContentSuggestionStateEnum::PENDING, SeoContentSuggestionStateEnum::IMPLEMENTED], true))
             ))->map(fn (array $step) => $step + [
                 'route' => match ($step['key']) {
-                    'seo_review'  => $this->editPageRoute($family, 'seo_review'),
-                    'implemented' => $this->editPageRoute($family, 'webmaster_validation'),
+                    'seo_review'  => self::editPageRoute($family, 'seo_review'),
+                    'implemented' => self::editPageRoute($family, 'webmaster_validation'),
                     default       => null,
                 },
             ])->all(),
@@ -182,8 +186,8 @@ class GetFamilyPageScore
                 'parameters' => ['webpage' => $webpage->id],
                 'method'     => 'post',
             ] : null,
-            'setting_route' => $this->editPageRoute($family, 'page_setting'),
-            'issues_route'  => $this->editPageRoute($family, 'issues'),
+            'setting_route' => self::editPageRoute($family, 'page_setting'),
+            'issues_route'  => self::editPageRoute($family, 'issues'),
         ];
     }
 
@@ -207,18 +211,36 @@ class GetFamilyPageScore
         ];
     }
 
-    private function editPageRoute(ProductCategory $family, string $section): array
+    /**
+     * @return array{name: string, parameters: array<string, string>}
+     */
+    public static function editPageRoute(ProductCategory $productCategory, ?string $section = null): array
     {
+        [$routeName, $routeParameter, $tab] = match ($productCategory->type) {
+            ProductCategoryTypeEnum::DEPARTMENT     => ['grp.org.shops.show.catalogue.departments.show', 'department', DepartmentTabsEnum::EDIT_PAGE->value],
+            ProductCategoryTypeEnum::SUB_DEPARTMENT => ['grp.org.shops.show.catalogue.sub_departments.show', 'subDepartment', DepartmentTabsEnum::EDIT_PAGE->value],
+            default                                 => ['grp.org.shops.show.catalogue.families.show', 'family', FamilyTabsEnum::EDIT_PAGE->value],
+        };
+
         return [
-            'name'       => 'grp.org.shops.show.catalogue.families.show',
+            'name'       => $routeName,
             'parameters' => [
-                'organisation' => $family->organisation->slug,
-                'shop'         => $family->shop->slug,
-                'family'       => $family->slug,
-                'tab'          => FamilyTabsEnum::EDIT_PAGE->value,
-                'section'      => $section,
+                'organisation'  => $productCategory->organisation->slug,
+                'shop'          => $productCategory->shop->slug,
+                $routeParameter => $productCategory->slug,
+                'tab'           => $tab,
+                ...($section ? ['section' => $section] : []),
             ],
         ];
+    }
+
+    private function productForeignKey(ProductCategory $productCategory): string
+    {
+        return match ($productCategory->type) {
+            ProductCategoryTypeEnum::DEPARTMENT     => 'department_id',
+            ProductCategoryTypeEnum::SUB_DEPARTMENT => 'sub_department_id',
+            default                                 => 'family_id',
+        };
     }
 
     /**

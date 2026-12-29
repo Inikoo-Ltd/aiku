@@ -189,6 +189,7 @@
     <string name="verba_browse_ask_label">Privatni V·Desks kojima možeš zatražiti pridruživanje</string>
     <string name="verba_browse_desks">Pregledaj V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks nije moguće učitati</string>
     <string name="verba_browse_groups">Otvorene grupe</string>
     <string name="verba_browse_none">Nema odgovarajućih V·Desks.</string>
     <string name="verba_browse_search">Naziv ili tema</string>
@@ -213,12 +214,13 @@
     <string name="verba_join">Pridruži se</string>
     <string name="verba_join_failed">Pridruživanje nije uspjelo, pokušaj kasnije</string>
     <string name="verba_leave_failed">Izlazak nije uspio, pokušaj kasnije</string>
-    <string name="verba_leave_chat">Napusti ovaj chat</string>
+    <string name="verba_leave_title">Napustiti %1$s?</string>
     <string name="verba_leave_note_record">Više nećete primati njegove poruke. Za povratak otvorite chat iz samog zapisa.</string>
     <string name="verba_leave_note">Više nećete primati njegove poruke.</string>
     <string name="verba_leave_note_group">Više ne primate njegove poruke. Nitko vas ne može ponovno dodati.</string>
     <string name="verba_leave_note_open">Zadržavate dosadašnje poruke i možete se ponovno pridružiti u bilo kojem trenutku.</string>
     <string name="verba_leave_note_invite">Zadržavate dosadašnje poruke i vraćate se samo ako vas netko ponovno pozove.</string>
+    <string name="verba_leave_note_slack">Prestajete primati njegove poruke u Verbi, ali ostajete u njemu u Slacku. Za povratak pišite u njega iz Slacka.</string>
     <string name="verba_left_group">Napustio si grupu</string>
     <string name="verba_mute">Utišaj</string>
     <string name="verba_muted_label">Utišano</string>

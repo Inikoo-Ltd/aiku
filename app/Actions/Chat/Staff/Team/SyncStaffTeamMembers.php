@@ -22,7 +22,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * A V·Team's members are exactly the active users it takes in (holderIds): holders of its job positions, people of its
  * HR departments, everyone when it is for everyone, and people a Verba admin put in by hand, in its organisations when
  * it is regional. Run every few minutes and whenever a team changes, so a new job position or department, or leaving
- * the company, moves people in and out without anyone acting.
+ * the company, moves people in and out without anyone acting. Someone who left by hand stays out (stayed_out_at) until
+ * they join again, an admin picks them by hand, or the team stops and starts taking them in.
  * A regional team takes organisation job positions of its organisations, and group job positions of people
  * employed in, or authorised for, one of them. First-time members start with the history read, so joining is not a wall of
  * unread messages.
@@ -40,7 +41,14 @@ class SyncStaffTeamMembers
      */
     public function handle(StaffConversation $team): array
     {
-        return self::applyMembers($team, $team->team_archived_at ? [] : self::holderIds($team));
+        if ($team->team_archived_at) {
+            return self::applyMembers($team, []);
+        }
+        $holderIds = self::holderIds($team);
+        $stayedOut = $team->participants()->newPivotStatement()->where('staff_conversation_id', $team->id)->whereNotNull('stayed_out_at');
+        (clone $stayedOut)->whereNotIn('user_id', $holderIds)->update(['stayed_out_at' => null]);
+
+        return self::applyMembers($team, array_values(array_diff($holderIds, $stayedOut->pluck('user_id')->all())));
     }
 
     /**

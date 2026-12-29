@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Я втратив обидва</string>
     <string name="notes_not_now">Не зараз</string>
     <string name="notes_search">Пошук нотаток</string>
+    <string name="notes_other">Інші нотатки</string>
+    <string name="notes_category_delete_note">Її нотатки повернуться до списку. Їх не буде видалено.</string>
+    <string name="notes_category_empty">Натисніть і утримуйте нотатку, щоб перемістити її сюди.</string>
     <string name="notes_new_note">Нова нотатка</string>
     <string name="notes_new_checklist">Новий список</string>
     <string name="notes_empty">Тут поки порожньо.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Слова збережено</string>
     <string name="notes_only_here">Ці нотатки може відкрити лише цей телефон. Якщо ви його загубите, зітрете, приберете його блокування екрана або видалите Verba, їх ніхто не поверне. На новий телефон вони не переносяться.</string>
     <string name="notes_words_on_phone">Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів».</string>
+    <string name="notes_categories_not_saved">Не вдалося зберегти ваші категорії. Спробуйте ще раз.</string>
 </resources>

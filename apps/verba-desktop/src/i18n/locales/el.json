@@ -536,7 +536,6 @@
     "Leave": "Αποχώρηση",
     "Leave :name?": "Αποχώρηση από: :name;",
     "Leave this V·Desk": "Αποχώρηση από αυτό το V·Desk",
-    "Leave this V·Desk?": "Αποχώρηση από αυτό το V·Desk;",
     "Left": "Αριστερά",
     "Let everyone speak": "Να επιτρέπεται η ομιλία σε όλους",
     "Let speak": "Να επιτρέπεται η ομιλία",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Πρόταση ανεξαρτησίας: :organisation",
     "proposed by :name": "προτάθηκε από :name",
     "Public channels": "Δημόσια κανάλια",
+    "Joined channels": "Κανάλια όπου συμμετέχω",
     "Quick filters": "Γρήγορα φίλτρα",
     "Quiet hours end": "Λήξη ωρών ησυχίας",
     "Quiet hours every day": "Ώρες ησυχίας κάθε ημέρα",
@@ -1444,5 +1444,10 @@
         "one": "Έως :max αρχεία σε ένα μήνυμα, οπότε 1 αρχείο παραλείφθηκε.",
         "other": "Έως :max αρχεία σε ένα μήνυμα, οπότε παραλείφθηκαν :count αρχεία."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ρυθμίσατε τον φάκελο «Κρυφό» στο τηλέφωνό σας; Ανοίξτε τον εκεί και πατήστε «Αποθήκευση των 7 λέξεών μου»."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ρυθμίσατε τον φάκελο «Κρυφό» στο τηλέφωνό σας; Ανοίξτε τον εκεί και πατήστε «Αποθήκευση των 7 λέξεών μου».",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Δεν θα λαμβάνετε πλέον τα μηνύματά της στο Verba, αλλά παραμένετε σε αυτήν στο Slack. Για να επιστρέψετε, γράψτε σε αυτήν από το Slack.",
+    "Other notes": "Άλλες σημειώσεις",
+    "Its notes go back to the list. They are not deleted.": "Οι σημειώσεις της επιστρέφουν στη λίστα. Δεν διαγράφονται.",
+    "Drag notes here, or right-click a note to move it.": "Σύρετε σημειώσεις εδώ ή κάντε δεξί κλικ σε μια σημείωση για να τη μετακινήσετε.",
+    "Your categories could not be saved. Try again.": "Δεν ήταν δυνατή η αποθήκευση των κατηγοριών σας. Δοκιμάστε ξανά."
 }

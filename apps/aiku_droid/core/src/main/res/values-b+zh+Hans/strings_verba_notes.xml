@@ -26,6 +26,9 @@
     <string name="notes_lost_both">两个都丢了</string>
     <string name="notes_not_now">暂不</string>
     <string name="notes_search">搜索笔记</string>
+    <string name="notes_other">其他笔记</string>
+    <string name="notes_category_delete_note">其中的笔记会回到列表，不会被删除。</string>
+    <string name="notes_category_empty">按住一条笔记即可移到这里。</string>
     <string name="notes_new_note">新建笔记</string>
     <string name="notes_new_checklist">新建清单</string>
     <string name="notes_empty">这里还没有内容。</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">我已保存</string>
     <string name="notes_only_here">只有这部手机能打开这些笔记。如果手机丢失、被抹掉、取消了屏幕锁定或删除了 Verba，没有人能找回它们。它们不会转移到新手机。</string>
     <string name="notes_words_on_phone">您是在手机上设置“已隐藏”的吗？请在手机上打开它，然后点按“保存我的 7 个单词”。</string>
+    <string name="notes_categories_not_saved">无法保存你的类别。请重试。</string>
 </resources>

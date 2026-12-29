@@ -12,6 +12,7 @@ import SalesAnalyticsCompact from '@/Components/Product/SalesAnalyticsCompact.vu
 import SalesAnalysisTeaser from '@/Components/SalesAnalysis/SalesAnalysisTeaser.vue';
 import SalesAnalysisMovers from '@/Components/SalesAnalysis/SalesAnalysisMovers.vue';
 import ProductCategoryStats from '@/Components/Product/ProductCategoryStats.vue';
+import FamilyPageScore from '@/Components/Catalogue/FamilyPageScore.vue'
 import { faExternalLink } from '@far';
 import { routeType } from "@/types/route"
 
@@ -20,6 +21,7 @@ const props = defineProps<{
     data: {
         webpage_url?: string;
         has_webpage?: boolean;
+        page_score?: any;
         department: {
             name: string;
             description: string;
@@ -66,11 +68,11 @@ const navigateTo = () => {
 
 <template>    
     <div v-if="data.webpage_url"
-		class="w-full bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 px-4 py-3 mb-3 shadow-sm">
-		<div class="flex items-center gap-2 text-blue-700 text-sm">
-			<FontAwesomeIcon :icon="faExternalLink" class="text-blue-500" fixed-width />
+		class="w-full bg-[var(--app-accent-soft)] border border-[var(--app-accent-muted)] px-4 py-3 mb-3 shadow-sm">
+		<div class="flex items-center gap-2 text-[var(--app-accent-strong)] text-sm">
+			<FontAwesomeIcon :icon="faExternalLink" class="text-[var(--app-accent)]" fixed-width />
 			<a :href="data.webpage_url" target="_blank" rel="noopener noreferrer"
-				class="font-medium break-all hover:underline hover:text-blue-800 transition-colors duration-200">
+				class="font-medium break-all hover:underline hover:text-[var(--app-accent-deep)] transition-colors duration-200">
 				{{ data.webpage_url }}
 			</a>
 		</div>
@@ -99,6 +101,8 @@ const navigateTo = () => {
                 </div>
             </Message>
         </div>
+
+        <FamilyPageScore v-if="data.page_score" :data="data.page_score" class="mt-4" />
 
         <div class="grid grid-cols-1 gap-4 [@container(min-width:44rem)]:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] [@container(min-width:76rem)]:grid-cols-[minmax(17rem,5fr)_minmax(0,11fr)_minmax(18rem,4fr)] mt-4">
             <div class="min-w-0">

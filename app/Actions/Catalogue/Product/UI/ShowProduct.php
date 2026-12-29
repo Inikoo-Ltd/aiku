@@ -386,6 +386,10 @@ class ShowProduct extends OrgAction
 
         if (!$isExternalShop) {
             $componentData = array_merge($componentData, [
+                ProductTabsEnum::EDIT_PAGE->value => $this->tab == ProductTabsEnum::EDIT_PAGE->value ?
+                    fn () => GetProductEditPage::run($product, $request->user(), $this->canEdit)
+                    : Inertia::optional(fn () => GetProductEditPage::run($product, $request->user(), $this->canEdit)),
+
                 ProductTabsEnum::CONTENT->value => $this->tab == ProductTabsEnum::CONTENT->value ?
                     fn () => GetProductContent::run($product)
                     : Inertia::optional(fn () => GetProductContent::run($product)),

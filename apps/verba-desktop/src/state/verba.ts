@@ -10,6 +10,8 @@ import {
     forwardMessage,
     changeDesk,
     leaveDesk,
+    joinOpenDesk,
+    leaveSlackGroup,
     markActivitySeen,
     forwardSlackMessage,
     loadConversations,
@@ -247,7 +249,9 @@ const mutedDeskIds = computed(() => new Set(verba.settings?.muted_desks ?? []))
 
 export const isDeskMuted = (desk: SlackDesk) => conversationByDesk.value.get(desk.id)?.is_muted ?? (!!desk.is_muted || mutedDeskIds.value.has(desk.id))
 
-export const badgeOfDesk = (desk: SlackDesk) => (isDeskMuted(desk) ? 0 : directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions)
+export const isQuietDesk = (desk: SlackDesk) => desk.is_joined === false && desk.unread_mentions === 0 && !isStarred({ kind: "slack", id: desk.id })
+
+export const badgeOfDesk = (desk: SlackDesk) => (isDeskMuted(desk) || isQuietDesk(desk) ? 0 : directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions)
 
 function clearUnread(conversation: Conversation) {
     conversation.unread_count = 0
@@ -336,6 +340,11 @@ export function slackChannelOf(conversation: Conversation | null | undefined): n
         return undefined
     }
     return verba.directRoutes[conversation.ulid]?.channelId ?? directDeskOf(conversation)?.id
+}
+
+function slackHalfOf(conversation: Conversation | null | undefined): SlackDesk | undefined {
+    const channelId = slackChannelOf(conversation)
+    return channelId === undefined ? undefined : allDesks.value.find((desk) => desk.id === channelId)
 }
 
 export function goesToSlack(conversation: Conversation | null | undefined): boolean {
@@ -821,6 +830,7 @@ async function catchUpActiveChat() {
 }
 
 function forgetMessagesOutsideActiveChat() {
+    readyRun++
     readyChats.clear()
     const active = verba.active
     Object.keys(verba.messages).filter((ulid) => !(active?.kind === "verba" && active.ulid === ulid)).forEach((ulid) => {
@@ -843,8 +853,10 @@ watch(liveState, (state, previous) => {
     }
     if (hasBeenConnected && previous !== "connected") {
         forgetMessagesOutsideActiveChat()
-        reloadConversationsSoon()
-        reloadDesksSoon()
+        void Promise.all([
+            reloadConversations().catch(() => reloadConversationsSoon()),
+            reloadDesksOnce().then(markShownChatReadUnlessKept).catch(() => reloadDesksSoon()),
+        ]).then(() => fetchRecentChatsSoon(FETCH_RECENT_AFTER_MS + Math.random() * SPREAD_RECONNECTS_MS))
         void catchUpActiveChat().catch(() => undefined)
         void catchUpCalls()
         void markMessagesDelivered().catch(() => undefined)
@@ -870,8 +882,11 @@ const RECENT_CHATS = 20
 const FETCHED_AT_ONCE = 2
 const FETCH_RECENT_AFTER_MS = 3000
 const FETCH_AGAIN_AFTER_MS = 5000
+const SPREAD_RECONNECTS_MS = 5000
+const RETRY_RECENT_AFTER_MS = [30_000, 60_000, 120_000, 300_000]
 const readyChats = new Map<string, number>()
 const changedWhileFetching = new Set<string>()
+let readyRun = 0
 let recentChatsTimer: ReturnType<typeof setTimeout> | undefined
 
 function keepReady(chat: string, order: number, store: (options: { onlyIfStored: boolean }) => Promise<void>) {
@@ -883,39 +898,59 @@ function fetchReadyChatSoon(chat: string) {
     clearTimeout(storeTimers.get(chat))
     storeTimers.set(chat, setTimeout(() => {
         storeTimers.delete(chat)
-        void fetchReadyChat(chat).catch(() => readyChats.delete(chat))
+        void fetchReadyChat(chat).catch((error) => {
+            readyChats.delete(chat)
+            if (!isRefused(error) && recentChatsTimer === undefined) {
+                fetchRecentChatsSoon(RETRY_RECENT_AFTER_MS[0], 1)
+            }
+        })
     }, FETCH_AGAIN_AFTER_MS))
 }
 
-function fetchRecentChatsSoon() {
+function fetchRecentChatsSoon(afterMs = FETCH_RECENT_AFTER_MS, attempt = 0) {
     clearTimeout(recentChatsTimer)
-    recentChatsTimer = setTimeout(() => void fetchRecentChats(), FETCH_RECENT_AFTER_MS)
+    recentChatsTimer = setTimeout(() => {
+        recentChatsTimer = undefined
+        void fetchRecentChats(attempt)
+    }, afterMs)
 }
 
-async function fetchRecentChats() {
-    const run = sessionRun
+const isDeskKeptReady = (desk: Parameters<typeof isQuietDesk>[0]) => !desk.is_archived && !desk.is_closed && (desk.in_list !== false || ((desk.unread_count > 0 || desk.unread_mentions > 0) && !isQuietDesk(desk)))
+
+async function fetchRecentChats(attempt: number) {
+    const session = sessionRun
+    const run = readyRun
     if (!localStoreUser()) {
         return
     }
     const waiting = [
         ...verba.conversations.filter((conversation) => !conversation.my_left_at).map((conversation) => ({ chat: conversation.ulid, at: Date.parse(conversation.last_message_at ?? "") || 0 })),
-        ...allDesks.value.filter((desk) => !desk.is_archived && !desk.is_closed && (desk.in_list !== false || desk.unread_count > 0)).map((desk) => ({ chat: deskKeyOf(desk.id), at: Date.parse(desk.last_message_at ?? "") || 0 })),
-    ].filter(({ at }) => at > 0).sort((first, second) => second.at - first.at).slice(0, RECENT_CHATS)
+        ...allDesks.value.filter(isDeskKeptReady).map((desk) => ({ chat: deskKeyOf(desk.id), at: Date.parse(desk.last_message_at ?? "") || 0 })),
+    ].filter(({ at }) => at > 0).sort((first, second) => second.at - first.at).slice(0, RECENT_CHATS).filter(({ chat }) => !readyChats.has(chat))
+    let hasFailed = false
+    const isCurrentRun = () => session === sessionRun && run === readyRun
     const fetchNext = async (): Promise<void> => {
         const next = waiting.shift()
-        if (!next || run !== sessionRun) {
+        if (!next || !isCurrentRun()) {
             return
         }
         try {
             await fetchReadyChat(next.chat)
         } catch (error) {
-            if (!(error instanceof ApiError) || ![403, 404].includes(error.status)) {
+            if (!isRefused(error)) {
+                hasFailed = true
+            }
+            if (!(error instanceof ApiError)) {
                 waiting.length = 0
             }
         }
         return fetchNext()
     }
     await Promise.all(Array.from({ length: FETCHED_AT_ONCE }, fetchNext))
+    const retryAfterMs = RETRY_RECENT_AFTER_MS[attempt]
+    if (hasFailed && isCurrentRun() && retryAfterMs) {
+        fetchRecentChatsSoon(retryAfterMs, attempt + 1)
+    }
 }
 
 const isChatLoaded = (chat: string) => {
@@ -927,10 +962,20 @@ async function fetchReadyChat(chat: string) {
     if (isChatLoaded(chat)) {
         return
     }
-    const run = sessionRun
+    const session = sessionRun
+    const run = readyRun
     const channelId = channelIdOf(chat)
     changedWhileFetching.delete(chat)
-    const isStillWanted = () => run === sessionRun && !isChatLoaded(chat) && !changedWhileFetching.has(chat)
+    const isStillWanted = () => {
+        if (session !== sessionRun || run !== readyRun || isChatLoaded(chat)) {
+            return false
+        }
+        if (changedWhileFetching.has(chat)) {
+            fetchReadyChatSoon(chat)
+            return false
+        }
+        return true
+    }
     if (channelId === null) {
         const page = await unlessRefused({ kind: "verba", ulid: chat }, loadMessages(chat, { marksRead: false }))
         if (isStillWanted() && mayKeepChat(chat)) {
@@ -955,8 +1000,8 @@ function markVisibleChatRead() {
     }
     if (target.kind === "verba") {
         const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
-        const desk = directDeskOf(conversation)
-        if (conversation && (conversation.unread_count > 0 || conversation.has_mention || (desk?.unread_count ?? 0) > 0)) {
+        const desk = slackHalfOf(conversation)
+        if (conversation && (conversation.unread_count > 0 || conversation.has_mention || (desk?.unread_count ?? 0) > 0 || (desk?.unread_mentions ?? 0) > 0)) {
             markTargetRead(target)
         }
     } else {
@@ -964,6 +1009,12 @@ function markVisibleChatRead() {
         if (desk && (desk.unread_count > 0 || desk.unread_mentions > 0)) {
             markTargetRead(target)
         }
+    }
+}
+
+function markShownChatReadUnlessKept() {
+    if (verba.active && isReading(verba.active)) {
+        markVisibleChatRead()
     }
 }
 
@@ -1061,6 +1112,9 @@ function mergeMessage(incoming: Message) {
             (earlyMessages[message.conversation_ulid] ??= []).push(message)
         }
         keepReady(message.conversation_ulid, message.id, (options) => storeMessages(message.conversation_ulid, [message], options))
+        if (message.id > 0 && !readyChats.has(message.conversation_ulid)) {
+            fetchReadyChatSoon(message.conversation_ulid)
+        }
         return
     }
     const position = loaded.findIndex((existing) => existing.id === message.id)
@@ -1129,7 +1183,7 @@ const isKeptUnread = (target: ChatTarget) => {
     if (keptUnread.has(keptUnreadKey(target))) {
         return true
     }
-    const pairedDesk = target.kind === "verba" ? directDeskOf(findConversation(target.ulid)) : undefined
+    const pairedDesk = target.kind === "verba" ? slackHalfOf(findConversation(target.ulid)) : undefined
     return !!pairedDesk && keptUnread.has(`s:${pairedDesk.id}`)
 }
 const isReading = (target: ChatTarget) => isChatVisible() && isSameTarget(verba.active, target) && !isKeptUnread(target)
@@ -1333,7 +1387,14 @@ function keepSlackDeskReady(channelId: number, payload: Record<string, unknown>)
     const key = deskKeyOf(channelId)
     changedWhileFetching.add(key)
     const isReady = readyChats.has(key)
-    if (payload.kind === "deleted" || (payload.kind === "new" && !isReady)) {
+    if (payload.kind === "deleted") {
+        return
+    }
+    if (payload.kind === "new" && !isReady) {
+        const desk = allDesks.value.find((candidate) => candidate.id === channelId)
+        if (!payload.in_thread && (!desk || isDeskKeptReady(desk))) {
+            fetchReadyChatSoon(key)
+        }
         return
     }
     const message = payload.message as SlackMessage | null
@@ -1426,8 +1487,8 @@ export const openSlackThread = ref<{ channelId: number, ts: string } | null>(nul
 
 const isSlackThreadOpen = (channelId: number, threadTs: string | null | undefined) => isChatVisible() && openSlackThread.value?.channelId === channelId && openSlackThread.value.ts === threadTs
 
-function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, kind?: "direct" | "group" | "mention", is_direct: boolean, is_private: boolean, thread_ts?: string | null, title: string, body: string }) {
-    const isShownElsewhere = notice.is_direct ? !notice.thread_ts : !notice.is_private
+function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, kind?: "direct" | "group" | "mention", is_direct: boolean, is_private: boolean, thread_ts?: string | null, is_reply?: boolean, title: string, body: string }) {
+    const isShownElsewhere = notice.is_direct ? !notice.thread_ts : !notice.is_private && !notice.is_reply
     if (isShownElsewhere || !wantsPopup(notice.kind ?? "mention")) {
         return
     }
@@ -1436,6 +1497,15 @@ function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: st
     if (!isOnScreen) {
         void showPopup(notice.title, notice.body, target)
     }
+}
+
+function receiveDeskCounts(channelId: number) {
+    if (!verba.savedOnly[deskKeyOf(channelId)] && isReadingSlack(channelId, { kind: "slack", id: channelId })) {
+        markDeskRead(channelId)
+        return
+    }
+    reloadDesksSoon()
+    refreshActivityUnreadSoon()
 }
 
 function onLiveEvent(event: string, payload: Record<string, unknown>) {
@@ -1453,7 +1523,7 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             removeMessage(payload)
             break
         case "staff-notes-changed":
-            forwardToNotes({ note_id: payload.note_id, version: payload.version, key_changed: payload.key_changed, plain: payload.plain })
+            forwardToNotes({ note_id: payload.note_id, version: payload.version, key_changed: payload.key_changed, plain: payload.plain, categories: payload.categories })
             break
         case "staff-typing":
             receiveTyping(payload)
@@ -1475,6 +1545,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             break
         case "slack-notice":
             receiveSlackNotice(payload as unknown as Parameters<typeof receiveSlackNotice>[0])
+            break
+        case "slack-desk-counts":
+            receiveDeskCounts(Number(payload.channel_id))
             break
         case "slack-channel-read":
             reloadDesksSoon()
@@ -1607,6 +1680,7 @@ export function stopVerba() {
     storeTimers.forEach((timer) => clearTimeout(timer))
     storeTimers.clear()
     clearTimeout(recentChatsTimer)
+    recentChatsTimer = undefined
     readyChats.clear()
     savedCopyIds.clear()
     changedWhileFetching.clear()
@@ -2202,6 +2276,12 @@ export async function startChatWith(userIds: number[], name?: string): Promise<s
     return conversation.ulid
 }
 
+export async function joinOpenChat(ulid: string) {
+    const conversation = await joinOpenDesk(ulid)
+    verba.conversations = [conversation, ...verba.conversations.filter((candidate) => candidate.ulid !== ulid)]
+    await openTarget({ kind: "verba", ulid })
+}
+
 export async function toggleStar(target: ChatTarget) {
     if (!verba.settings) {
         return
@@ -2237,7 +2317,9 @@ export async function toggleDeskMute(desk: SlackDesk) {
 const CATEGORIES_PREFERENCE = "chat-categories.v1"
 export const CATEGORY_SECTIONS: ChatCategorySection[] = ["verbs", "desks", "ops"]
 export const CATEGORIES_PER_SECTION = 30
-export const CATEGORY_NAME_LENGTH = 40
+const CATEGORY_NAME_LENGTH = 40
+
+export const withinCategoryLimit = (name: string) => [...name].slice(0, CATEGORY_NAME_LENGTH).join("")
 
 function cleanCategories(value: unknown): ChatCategory[] {
     if (!Array.isArray(value)) {
@@ -2337,7 +2419,7 @@ function newCategoryId() {
 }
 
 export function createCategory(section: ChatCategorySection, name: string, target?: ChatTarget) {
-    const trimmed = name.trim().slice(0, CATEGORY_NAME_LENGTH)
+    const trimmed = [...name.trim()].slice(0, CATEGORY_NAME_LENGTH).join("").trim()
     if (!trimmed || !canAddCategory(section)) {
         return Promise.resolve()
     }
@@ -2347,7 +2429,7 @@ export function createCategory(section: ChatCategorySection, name: string, targe
 }
 
 export function renameCategory(id: string, name: string) {
-    const trimmed = name.trim().slice(0, CATEGORY_NAME_LENGTH)
+    const trimmed = [...name.trim()].slice(0, CATEGORY_NAME_LENGTH).join("").trim()
     if (!trimmed) {
         return Promise.resolve()
     }
@@ -2405,8 +2487,17 @@ export async function leaveChat(conversation: Conversation) {
 }
 
 export async function leaveSlackDesk(desk: SlackDesk) {
-    await changeDesk(desk.id, "leave")
-    await reloadDesks()
+    if (desk.can_leave_group) {
+        await leaveSlackGroup(desk.id)
+        hideDesk(desk)
+        void forgetStoredChatsExcept((chat) => chat !== deskKeyOf(desk.id))
+        if (isSameTarget(verba.active, { kind: "slack", id: desk.id })) {
+            verba.active = null
+        }
+    } else {
+        await changeDesk(desk.id, "leave")
+    }
+    await reloadDesks().catch(() => reloadDesksSoon())
 }
 
 export async function archive(conversation: Conversation) {
@@ -2450,7 +2541,7 @@ export function markTargetRead(target: ChatTarget | null) {
             clearUnread(conversation)
         }
         void markConversationRead(target.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
-        const pairedDesk = directDeskOf(conversation)
+        const pairedDesk = slackHalfOf(conversation)
         if (pairedDesk && (pairedDesk.unread_count > 0 || pairedDesk.unread_mentions > 0)) {
             pairedDesk.unread_count = 0
             pairedDesk.unread_mentions = 0
@@ -2474,7 +2565,7 @@ export const markActiveRead = () => {
 
 export function hasSomethingUnreadIn(section: "ops" | "verbs" | "desks"): boolean {
     return verba.conversations.some((conversation) => sectionOfConversation(conversation) === section && (conversation.unread_count > 0 || conversation.has_mention))
-        || (section !== "ops" && allDesks.value.some((desk) => directDeskIds.value.has(desk.id) === (section === "verbs") && (desk.unread_count > 0 || desk.unread_mentions > 0)))
+        || (section !== "ops" && allDesks.value.some((desk) => directDeskIds.value.has(desk.id) === (section === "verbs") && !isQuietDesk(desk) && (desk.unread_count > 0 || desk.unread_mentions > 0)))
 }
 
 export type ReadableSection = "ops" | "verbs" | "desks" | "activity" | "calls"

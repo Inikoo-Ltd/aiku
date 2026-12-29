@@ -88,7 +88,7 @@ struct VerbaSearchView: View {
                 }
             }
             heading("Unread")
-            ForEach(store.chats.filter { $0.unread > 0 && !$0.isMuted }.prefix(3)) { chat in
+            ForEach(store.chats.filter { $0.unread > 0 && !$0.isMuted && !$0.isQuiet }.prefix(3)) { chat in
                 chatRow(chat)
             }
             heading("Recent places")

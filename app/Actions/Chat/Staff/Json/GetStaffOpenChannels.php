@@ -19,15 +19,11 @@ class GetStaffOpenChannels
     /**
      * Name, purpose and member count only: the messages stay members-only until the person joins.
      *
-     * @return array{data: list<array{ulid: string, name: string, purpose: ?string, member_count: int}>}
+     * @return array{data: list<array{ulid: string, name: string, purpose: ?string, member_count: int, is_team: bool}>}
      */
     public function asController(ActionRequest $request): array
     {
         $user = $request->user();
-        if (!StaffConversation::mayJoinOpenChannels($user)) {
-            return ['data' => []];
-        }
-
         return ['data' => StaffConversation::openChannelsJoinableBy($user)
             ->withCount('activeParticipants')
             ->orderBy('name')
@@ -38,6 +34,7 @@ class GetStaffOpenChannels
                 'name'         => $channel->name,
                 'purpose'      => $channel->purpose,
                 'member_count' => $channel->active_participants_count,
+                'is_team'      => $channel->isTeam(),
             ])
             ->all()];
     }

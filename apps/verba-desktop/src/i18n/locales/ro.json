@@ -429,7 +429,6 @@
     "Later": "Mai târziu",
     "Layout": "Aranjare",
     "Leave": "Părăsește",
-    "Leave this V·Desk?": "Părăsiți acest V·Desk?",
     "Left": "Stânga",
     "Light": "Luminos",
     "Light mode": "Mod luminos",
@@ -668,6 +667,7 @@
     "Priority": "Prioritate",
     "Private channels": "Canale private",
     "Public channels": "Canale publice",
+    "Joined channels": "Canale la care particip",
     "Private V·Desk": "V·Desk privat",
     "Product": "Produs",
     "Profile": "Profil",
@@ -1464,5 +1464,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Această notă se va deschide fără fraza de acces, iar aiku o va putea citi.",
     "Unhide": "Reafișați",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Până acum aiku putea citi această notă. Dacă ea conține o parolă, schimbați parola după ce ascundeți nota.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ați configurat Ascuns pe telefon? Deschideți-l acolo și atingeți „Salvează cele 7 cuvinte ale mele”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Nu mai primiți mesajele sale în Verba, dar rămâneți în el în Slack. Pentru a reveni, scrieți în el din Slack.",
+    "Other notes": "Alte notițe",
+    "Its notes go back to the list. They are not deleted.": "Notițele ei revin în listă. Nu sunt șterse.",
+    "Drag notes here, or right-click a note to move it.": "Trageți notițe aici sau faceți clic dreapta pe o notiță pentru a o muta.",
+    "Your categories could not be saved. Try again.": "Categoriile dumneavoastră nu au putut fi salvate. Încercați din nou."
 }

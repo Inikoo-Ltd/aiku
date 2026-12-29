@@ -26,6 +26,9 @@
     <string name="notes_lost_both">İkisini de kaybettim</string>
     <string name="notes_not_now">Şimdi değil</string>
     <string name="notes_search">Notlarda ara</string>
+    <string name="notes_other">Diğer notlar</string>
+    <string name="notes_category_delete_note">İçindeki notlar listeye geri döner. Silinmezler.</string>
+    <string name="notes_category_empty">Buraya taşımak için bir nota basılı tutun.</string>
     <string name="notes_new_note">Yeni not</string>
     <string name="notes_new_checklist">Yeni liste</string>
     <string name="notes_empty">Henüz bir şey yok.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Kaydettim</string>
     <string name="notes_only_here">Bu notları yalnızca bu telefon açabilir. Telefonu kaybeder, sıfırlar, ekran kilidini kaldırır veya Verba’yı silerseniz notları kimse geri getiremez. Notlar yeni bir telefona aktarılmaz.</string>
     <string name="notes_words_on_phone">Gizli klasörünü telefonunuzda mı kurdunuz? Orada açın ve “7 kelimemi kaydet” seçeneğine dokunun.</string>
+    <string name="notes_categories_not_saved">Kategorileriniz kaydedilemedi. Tekrar deneyin.</string>
 </resources>

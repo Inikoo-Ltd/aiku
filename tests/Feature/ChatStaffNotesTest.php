@@ -195,8 +195,8 @@ test('an app confirms the password for its own sign-in only', function () {
 });
 
 test('no read only database login reads the notes or their keys, and telemetry never keeps the write proof', function () {
-    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes')
-        ->and(config('mcp_sql_tiers.unrestricted_hidden_tables'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes')
+    expect(config('mcp_sql_tiers.never'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes', 'staff_note_categories')
+        ->and(config('mcp_sql_tiers.unrestricted_hidden_tables'))->toContain('staff_notes', 'staff_note_keys', 'staff_plain_notes', 'staff_note_categories')
         ->and(config('nightwatch.redact_headers'))->toContain('X-Notes-Proof', 'Authorization', 'Cookie');
 });
 
@@ -269,4 +269,51 @@ test('hiding and unhiding move a note in one step, or change nothing', function 
 
     ($this->call)('DELETE', 'key.delete', ['key_id' => $keyId, 'delete_all_notes' => true])->assertOk();
     expect($places())->toBe([1, 0]);
+});
+
+test('note categories are kept per person, encrypted at rest, with each of their own notes in one category at most', function () {
+    $newNote = function (): string {
+        $id = strtolower((string) Str::ulid());
+        ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => json_encode(['title' => 'a', 'text' => 'b'])], $id)->assertOk();
+
+        return $id;
+    };
+    actingAs($this->other);
+    $notMine = $newNote();
+    actingAs($this->me);
+    [$first, $second] = [$newNote(), $newNote()];
+    $save = fn (array $categories) => ($this->call)('PUT', 'categories.save', ['categories' => $categories]);
+
+    ($this->call)('GET', 'categories.show')->assertOk()->assertExactJson(['data' => []]);
+    $kept = [['id' => 'c1', 'name' => 'Private plans', 'items' => [$first]], ['id' => 'c2', 'name' => 'Ideas', 'items' => [$second]]];
+    $save([
+        ['id' => 'c1', 'name' => 'Private plans', 'items' => [strtoupper($first), $notMine]],
+        ['id' => 'c2', 'name' => 'Ideas', 'items' => [$first, $second, strtolower((string) Str::ulid())]],
+    ])->assertOk()->assertExactJson(['data' => $kept]);
+    ($this->call)('GET', 'categories.show')->assertOk()->assertExactJson(['data' => $kept])->assertHeader('Cache-Control', 'no-store, private');
+    expect(DB::table('staff_note_categories')->where('user_id', $this->me->id)->value('categories'))->not->toContain('Private plans');
+    Event::assertDispatched(fn (StaffNotesChanged $event) => $event->userId === $this->me->id && $event->broadcastWith() === ['note_id' => null, 'version' => null, 'key_changed' => false, 'plain' => true, 'categories' => true]);
+
+    $save([['id' => 'not allowed!', 'name' => 'x']])->assertUnprocessable();
+    $save([['id' => 'c1', 'name' => 'x'], ['id' => 'c1', 'name' => 'y']])->assertUnprocessable();
+    $save([['id' => 'c1', 'name' => str_repeat('x', 41)]])->assertUnprocessable();
+    $save(array_map(fn (int $number) => ['id' => 'c'.$number, 'name' => 'x'], range(1, 31)))->assertUnprocessable();
+
+    actingAs($this->other);
+    ($this->call)('GET', 'categories.show')->assertOk()->assertExactJson(['data' => []]);
+
+    actingAs($this->me);
+    ($this->call)('DELETE', 'plain.delete', ['base_version' => 1], $first)->assertOk();
+    $save($kept)->assertOk()->assertJsonPath('data.0.items', [])->assertJsonPath('data.1.items', [$second]);
+    $save([])->assertOk()->assertExactJson(['data' => []]);
+});
+
+test('a hidden note keeps its place, so it is back in its category when it is unhidden', function () {
+    $keyId = ($this->setUpNotes)($this->me);
+    $id    = strtolower((string) Str::ulid());
+    $kept  = [['id' => 'c1', 'name' => 'Work', 'items' => [$id]]];
+    ($this->call)('PUT', 'plain.save', ['base_version' => 0, 'content' => json_encode(['title' => 'a', 'text' => 'b'])], $id)->assertOk();
+    ($this->call)('PUT', 'save', ($this->sealed)(['key_id' => $keyId, 'base_version' => 0, 'plain_base_version' => 1]), $id)->assertOk();
+
+    ($this->call)('PUT', 'categories.save', ['categories' => $kept])->assertOk()->assertExactJson(['data' => $kept]);
 });
