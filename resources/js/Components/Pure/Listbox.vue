@@ -3,7 +3,6 @@ import { computed, nextTick, ref, useId, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faSearch } from "@far"
 import { ctrans } from "@/Composables/useTrans"
-import type { FunctionArgs } from "@vueuse/core"
 import { useVisibleOptions } from "@/Composables/useSelectList"
 import {
     firstSelectableIndex,
@@ -21,6 +20,7 @@ import {
     selectedIndexOf,
     toggleOptionValue,
     typedTextOf,
+    type Callback,
     type FilterMatchMode,
     type OptionField,
     type OptionFieldSetting,
@@ -223,7 +223,7 @@ const jumpTo = (index: () => number) => (event: KeyboardEvent) => {
     moveFocus(index())
 }
 
-const onlyOnList = (handler: FunctionArgs<[event: KeyboardEvent], void>) => (event: KeyboardEvent) => {
+const onlyOnList = (handler: Callback<[event: KeyboardEvent], void>) => (event: KeyboardEvent) => {
     if (event.target === list.value) {
         handler(event)
     }

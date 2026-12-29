@@ -1,5 +1,4 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type ComputedRef, type EmitFn, type Ref } from "vue"
-import type { FunctionArgs } from "@vueuse/core"
 import { useFloatingList } from "@/Composables/useFloatingList"
 import {
     firstSelectableIndex,
@@ -17,6 +16,7 @@ import {
     typedTextOf,
     virtualWindow,
     visibleOptionsOf,
+    type Callback,
     type FilterMatchMode,
     type OptionField,
     type OptionFieldSetting,
@@ -93,18 +93,18 @@ export interface SelectListEventMap<Value> {
     hide: []
 }
 
-type KeyHandler = FunctionArgs<[event: KeyboardEvent], void>
+type KeyHandler = Callback<[event: KeyboardEvent], void>
 
 export interface SelectListBehaviour<Value> {
     emptyValue: () => Value
     focusIndexOnShow: () => number
     firstFocusIndex: () => number
     lastFocusIndex: () => number
-    pickFocused: FunctionArgs<[event: KeyboardEvent, row: unknown], void>
-    onAltArrowUp?: FunctionArgs<[event: KeyboardEvent, focusedIndex: number], void>
+    pickFocused: Callback<[event: KeyboardEvent, row: unknown], void>
+    onAltArrowUp?: Callback<[event: KeyboardEvent, focusedIndex: number], void>
     hideOnEnterWithoutFocus?: boolean
     onTab: KeyHandler
-    onShortcut?: FunctionArgs<[event: KeyboardEvent], boolean>
+    onShortcut?: Callback<[event: KeyboardEvent], boolean>
     preventTypedKeyDefault?: boolean
     placeOnValueChange?: boolean
 }
@@ -159,7 +159,7 @@ const useListDisplay = <Value>({ props, state, fields, visibleOptions }: SelectL
     const sectionAttributes = (section: keyof SelectPassThrough, context?: Record<string, unknown>) => passThroughAttributes(Reflect.get(props.pt ?? {}, section), context)
 
     const listContainerAttributes = computed(() => {
-        const { onScroll, ...rest } = sectionAttributes("listContainer") as { onScroll?: FunctionArgs<[event: Event], void> }
+        const { onScroll, ...rest } = sectionAttributes("listContainer") as { onScroll?: Callback<[event: Event], void> }
 
         return { rest, onScroll }
     })
@@ -415,7 +415,7 @@ const useListTyping = <Value>({ props, emit, behaviour, state, fields, visibleOp
 
 const useListKeyboard = <Value>(list: SelectList<Value>, opening: ReturnType<typeof useListOpening>, onTypedKey: KeyHandler) => {
     const { props, behaviour, state, fields, visibleOptions } = list
-    const focusedOr = (whenNone: () => number, whenFocused: FunctionArgs<[from: number], number>) =>
+    const focusedOr = (whenNone: () => number, whenFocused: Callback<[from: number], number>) =>
         state.focusedIndex.value === -1 ? whenNone() : whenFocused(state.focusedIndex.value)
 
     const onArrowDown = (event: KeyboardEvent) => {

@@ -5,9 +5,9 @@
  * Copyright: 2026
  */
 
-import type { FunctionArgs } from "@vueuse/core"
+export type Callback<Arguments extends unknown[], Result = void> = (...[]: Arguments) => Result
 
-export type OptionField<Option = never> = string | FunctionArgs<[option: Option], unknown>
+export type OptionField<Option = never> = string | Callback<[option: Option], unknown>
 
 export type OptionFieldSetting<Option = never> = OptionField<Option> | null
 
@@ -41,7 +41,7 @@ const readKey = (value: unknown, key: string): unknown => (value === null || val
 
 const readField = (data: unknown, field: OptionField): unknown => {
     if (typeof field === "function") {
-        return (field as FunctionArgs<[option: unknown], unknown>)(data)
+        return (field as Callback<[option: unknown], unknown>)(data)
     }
     if (!isRecord(data)) {
         return null
@@ -308,7 +308,7 @@ export interface SelectFilterEvent {
     value: string
 }
 
-type SelectSectionPassThrough = string | Record<string, unknown> | FunctionArgs<[options: { context?: Record<string, unknown> }], Record<string, unknown>>
+type SelectSectionPassThrough = string | Record<string, unknown> | Callback<[options: { context?: Record<string, unknown> }], Record<string, unknown>>
 
 export type SelectPassThrough = Partial<
     Record<"root" | "label" | "labelContainer" | "clearIcon" | "dropdown" | "overlay" | "header" | "listContainer" | "list" | "option" | "optionGroup" | "emptyMessage" | "chipItem", SelectSectionPassThrough>
