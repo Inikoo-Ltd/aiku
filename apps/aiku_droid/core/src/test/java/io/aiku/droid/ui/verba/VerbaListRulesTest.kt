@@ -573,9 +573,9 @@ class VerbaListRulesTest {
         assertEquals(4, VerbaDeskPhotos.sampleSizeFor(3000, 4096))
         assertEquals(1f, VerbaDeskPhotos.shrinkScale(800, 600), 0f)
         assertEquals(0.5f, VerbaDeskPhotos.shrinkScale(2048, 100), 0f)
-        assertEquals(VerbaPhotoTurn(90f, isMirrored = false), VerbaDeskPhotos.turnOf(6))
-        assertEquals(VerbaPhotoTurn(270f, isMirrored = false), VerbaDeskPhotos.turnOf(8))
-        assertEquals(VerbaPhotoTurn(180f, isMirrored = true), VerbaDeskPhotos.turnOf(4))
-        assertEquals(VerbaPhotoTurn(0f, isMirrored = false), VerbaDeskPhotos.turnOf(1))
+        assertEquals(VerbaPhotoTurn(90f, isMirrored = false), VerbaPhotoTurn.of(6))
+        assertEquals(VerbaPhotoTurn(270f, isMirrored = false), VerbaPhotoTurn.of(8))
+        assertEquals(VerbaPhotoTurn(180f, isMirrored = true), VerbaPhotoTurn.of(4))
+        assertEquals(VerbaPhotoTurn(0f, isMirrored = false), VerbaPhotoTurn.of(1))
     }
 }

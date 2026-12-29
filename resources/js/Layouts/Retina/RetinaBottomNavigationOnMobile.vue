@@ -16,7 +16,7 @@ import RetinaNavigationHorizontalNew from "./RetinaNavigationHorizontalNew.vue"
 import RetinaMobileNavigationSimple from "./RetinaMobileNavigationSimple.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { isNavigationActive } from "@/Composables/useUrl"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 library.add(faBoxUsd, faParking, faUsersCog, faLightbulb, faUserHardHat, faUser, faUsersCog, faInventory, faConveyorBeltAlt, faChevronDown, faPalletAlt, faUserFriends, faKey, faFolderTree, faBooks, faCalendarCheck)
 
 const layout = inject('layout', {})

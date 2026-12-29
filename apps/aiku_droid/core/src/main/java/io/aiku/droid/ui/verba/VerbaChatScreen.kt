@@ -176,6 +176,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val controller = LocalVerbaHub.current
     LaunchedEffect(state.slack?.channelId) { state.slack?.channelId?.let(controller::onSlackShown) }
     LiveReconnectEffect { chat.catchUp() }
+    VerbaBackOnlineEffect { chat.catchUp() }
     LifecycleStartEffect(chat, controller) {
         if (controller.state.value.settings?.join?.isPending == true) {
             controller.refresh()
@@ -191,6 +192,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         }
     }
     LaunchedEffect(myId) { chat.knowMe(myId) }
+    val pairedDeskId = conversation?.let(hub::slackDirectOf)?.id
+    LaunchedEffect(pairedDeskId) { pairedDeskId?.let(chat::knowSlackDesk) }
     val slackLive = state.slack?.liveChannel?.let { "private-$it" }
     LaunchedEffect(slackLive, lifecycleOwner) {
         slackLive ?: return@LaunchedEffect
@@ -205,7 +208,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             listState.animateScrollToItem(0)
         }
     }
-    LaunchedEffect(focusMessageId, rows.size, state.hasOlder) {
+    VerbaFollowNewestEffect(listState = listState, isSavedCopy = state.isSavedCopy || state.isSlackSavedCopy, isFocused = focusMessageId != null)
+    LaunchedEffect(focusMessageId, rows.size, state.hasOlder, state.isSavedCopy) {
         val index = rows.indexOfFirst { it.id == focusMessageId }
         when {
             focusMessageId == null -> Unit
@@ -214,7 +218,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         }
     }
     val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= state.messages.size - 3 } == true } }
-    LaunchedEffect(isNearTop) {
+    LaunchedEffect(isNearTop, state.isSavedCopy) {
         if (isNearTop) {
             chat.loadOlder()
         }
@@ -241,6 +245,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             },
         )
         OfflineIndicator()
+        VerbaSavedCopyNote(isShown = state.isShowingSavedOnly)
         conversation?.takeIf { it.isOps }?.let { RecordHeader(conversation = it) }
         Box(
             modifier = Modifier

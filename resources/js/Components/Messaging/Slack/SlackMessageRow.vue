@@ -10,7 +10,7 @@ import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
 import { computed, nextTick, ref, watch } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -37,7 +37,6 @@ import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import ForwardMessageDialog from "@/Components/Messaging/ForwardMessageDialog.vue"
 import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
-import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
 import { markSlackMessageUnread } from "@/Components/Messaging/Slack/slackUnread"
 
 library.add(faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faShare, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
@@ -556,7 +555,7 @@ const confirmDelete = async () => {
 
         <MessageRecordDialogs ref="recordDialogs" source="slack" />
 
-        <Popover v-if="canReact" ref="picker" @show="keepPopoverInPanel(picker)">
+        <Popover v-if="canReact" ref="picker" boundary="[data-chat-drop]">
             <EmojiPicker with-custom slack-only @pick="onPick" />
         </Popover>
 

@@ -622,6 +622,29 @@ test('register dashboard 2 block keeps its default text, style and hero image th
         ->and(public_path(ltrim(Arr::get($structure, 'hero.image_url'), '/')))->toBeFile();
 });
 
+test('changing a department drops the cache of its product pages without a query per product', function () {
+    [, $product] = createProduct($this->shop);
+    $department        = $product->department;
+    $departmentWebpage = $department->webpage ?? StoreProductCategoryWebpage::make()->action($department);
+    $productWebpage    = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $cacheKey          = config('iris.cache.webpage.prefix').'_'.$productWebpage->website_id.'_in_'.$productWebpage->id;
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+    $webpages = BreakWebpageCache::make()->getProductWebpages($department);
+    $queries  = count(DB::getQueryLog());
+    DB::disableQueryLog();
+
+    expect($webpages->pluck('id'))->toContain($productWebpage->id)
+        ->and(BreakWebpageCache::make()->getProductWebpages($product->family)->pluck('id'))->toContain($productWebpage->id)
+        ->and($queries)->toBe(1);
+
+    Cache::put($cacheKey, 'product as it was');
+    BreakWebpageCache::run($departmentWebpage->fresh(), true);
+
+    expect(Cache::has($cacheKey))->toBeFalse();
+});
+
 test('changing a family drops the cache of the department and sub-department pages that list it', function () {
     [, $product] = createProduct($this->shop);
     $family      = $product->family;

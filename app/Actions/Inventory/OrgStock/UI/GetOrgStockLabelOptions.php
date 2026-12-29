@@ -41,8 +41,8 @@ class GetOrgStockLabelOptions
         $buyingOrganisationIds = GetOrgStockLabelData::make()->getOrganisationIdsBuyingStock($orgStock);
 
         $labels = [
-            'sko'    => GetOrgStockLabelData::run($orgStock, 'sko', $supplierProduct),
             'unit'   => GetOrgStockLabelData::run($orgStock, 'unit', $supplierProduct),
+            'sko'    => GetOrgStockLabelData::run($orgStock, 'sko', $supplierProduct),
             'carton' => GetOrgStockLabelData::run($orgStock, 'carton', $supplierProduct, $commercialisingOrganisation),
         ];
 
@@ -169,7 +169,7 @@ class GetOrgStockLabelOptions
     {
         $levels = [];
 
-        foreach (['sko' => __('SKO'), 'unit' => __('Unit'), 'carton' => __('Carton')] as $level => $label) {
+        foreach (['unit' => __('Unit'), 'sko' => __('SKO'), 'carton' => __('Carton')] as $level => $label) {
             $levels[] = [
                 'key'       => $level,
                 'label'     => $label,

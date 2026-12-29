@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Tautan</string>
+    <string name="verba_link_title">Tambahkan tautan</string>
+    <string name="verba_link_text">Teks yang ditampilkan</string>
+    <string name="verba_link_address">Alamat web</string>
+    <string name="verba_link_invalid">Masukkan alamat web, misalnya https://www.example.com</string>
+    <string name="verba_link_add">Tambahkan tautan</string>
+</resources>

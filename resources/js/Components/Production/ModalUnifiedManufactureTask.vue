@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3'
 import { computed, nextTick, ref, watch } from 'vue'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import ToggleSwitch from 'primevue/toggleswitch'
 import InputText from 'primevue/inputtext'
 import Select from 'primevue/select'

@@ -5,7 +5,7 @@ import { faMoneyBill, faWeight, faQuestionCircle } from '@fal'
 import { faCheckCircle } from '@fas'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Button from '../Elements/Buttons/Button.vue'
 import { ctrans } from '@/Composables/useTrans'
 

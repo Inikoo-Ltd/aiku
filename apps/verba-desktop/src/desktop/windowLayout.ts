@@ -9,6 +9,7 @@ export type WindowLayout = "sign-in" | "workspace"
 const SIGN_IN_SIZE = new LogicalSize(400, 720)
 const WORKSPACE_SIZE = new LogicalSize(1240, 800)
 const WORKSPACE_MINIMUM = new LogicalSize(900, 600)
+const STAYS_HIDDEN_FOR_MS = 10 * 60_000
 
 let currentLayout: WindowLayout | null = null
 let hasBeenShown = false
@@ -40,9 +41,10 @@ export async function useWindowLayout(layout: WindowLayout) {
 
     if (!hasBeenShown) {
         hasBeenShown = true
-        const justUpdated = localStorage.getItem(SHOW_AFTER_UPDATE_KEY) === "1"
+        const afterUpdate = localStorage.getItem(SHOW_AFTER_UPDATE_KEY)
         localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)
-        if (justUpdated || !(await invoke<boolean>("was_started_hidden"))) {
+        const staysHidden = Date.now() - Number(afterUpdate) < STAYS_HIDDEN_FOR_MS
+        if (afterUpdate === "1" || (!staysHidden && !(await invoke<boolean>("was_started_hidden")))) {
             await appWindow.show()
             await appWindow.setFocus()
         }

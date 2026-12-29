@@ -83,6 +83,7 @@ use App\Models\Helpers\Audit;
 use App\Models\Web\SeoContentSuggestion;
 use App\Enums\Web\Seo\SeoContentSuggestionStateEnum;
 use App\Actions\Catalogue\ProductCategory\UI\GetFamilyPageScore;
+use App\Actions\Catalogue\ProductCategory\UI\GetProductCategoryShowcase;
 use App\Actions\Web\Seo\AskWebmastersToImplementSeoReview;
 use App\Actions\Web\Seo\StoreProductSeoReview;
 use App\Actions\Web\Seo\ValidateProductSeoReview;
@@ -95,6 +96,7 @@ use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Events\BroadcastStaffTaskBadgeUpdate;
 use App\Events\BroadcastStaffTaskChanged;
 use App\Models\Tasks\StaffTask;
+use App\Models\Web\FamilyPageScore;
 use Illuminate\Support\Facades\Event;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
@@ -713,6 +715,99 @@ test('webmaster edits SEO suggestions in the validation tab and the edited value
 
     expect($productWebpage->refresh()->breadcrumb_label)->toBe('Aroma diffusers');
 });
+
+test('departments and sub-departments have the family SEO workflow, with a FAQ only on departments', function (string $type, string $routeName, bool $hasFaq) {
+    createWebsite($this->shop);
+    $productCategory = $this->{$type}->refresh();
+    $webpage         = $productCategory->webpage ?? StoreProductCategoryWebpage::make()->action($productCategory);
+    $webpage->updateQuietly(['title' => 'Old title', 'state' => WebpageStateEnum::LIVE, 'canonical_url' => "https://ecom.test/$type"]);
+    $productCategory->updateQuietly(['description_title' => 'Old description title', 'faq' => [['question' => 'Do they need water?', 'answer' => 'Most do.']]]);
+    SeoContentSuggestion::where('webpage_id', $webpage->id)->where('reason', SeoContentSuggestion::REASON_SEO_REVIEW)->delete();
+
+    $show        = fn (array $parameters = []) => get(route($routeName, [$this->organisation->slug, $this->shop->slug, $productCategory->slug, ...$parameters]));
+    $suggestions = fn () => SeoContentSuggestion::where('webpage_id', $webpage->id)->where('reason', SeoContentSuggestion::REASON_SEO_REVIEW)->get()->keyBy('field');
+    $action      = fn (string $name, string $field) => patch(route("grp.models.product_category.seo_review.$name", ['productCategory' => $productCategory->id, 'seoContentSuggestion' => $suggestions()[$field]->id]));
+    $isStepDone  = fn (string $key) => collect(GetFamilyPageScore::run($productCategory->refresh())['steps'])->firstWhere('key', $key)['is_done'];
+    $storeRoute  = route('grp.models.product_category.seo_review.store', ['productCategory' => $productCategory->id]);
+
+    $show()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('tabs.navigation', fn ($navigation) => collect($navigation)->keys()->take(2)->all() === [DepartmentTabsEnum::SHOWCASE->value, DepartmentTabsEnum::EDIT_PAGE->value])
+        ->where('showcase.webpage_url', $webpage->refresh()->getCanonicalUrl())
+        ->has('showcase.page_score.steps', 4)
+        ->where('showcase.page_score.steps.2.route.name', $routeName)
+        ->where('showcase.page_score.steps.2.route.parameters.section', 'seo_review')
+        ->where('showcase.page_score.areas', fn ($areas) => collect($areas)->flatMap(fn ($area) => $area['checks'])->contains('key', 'faq') === $hasFaq)
+        ->etc());
+
+    $step = GetFamilyPageScore::run($productCategory->refresh())['steps'][3]['route'];
+    get(route($step['name'], $step['parameters']))->assertOk();
+
+    $show(['tab' => DepartmentTabsEnum::EDIT_PAGE->value])->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('tabs.current', DepartmentTabsEnum::EDIT_PAGE->value)
+        ->where('edit_page.notice', null)
+        ->where('edit_page.sections', function ($sections) use ($hasFaq) {
+            $cards = collect($sections)->flatMap(fn ($section) => $section['cards']);
+
+            return $cards->contains('key', 'faq') === $hasFaq
+                && $cards->contains('key', 'desc_title')
+                && $cards->pluck('fields')->doesntContain(fn ($fields) => isset($fields['not_follow_master_prices']));
+        })
+        ->where('edit_page.seo_review.has_faq', $hasFaq)
+        ->where('edit_page.seo_review.fields', fn ($fields) => collect($fields)->pluck('key')->all() === ['title', 'description', 'url', 'breadcrumb_label', 'desc_title', 'top_desc', 'extra_desc'])
+        ->has('edit_page.webmaster_validation')
+        ->has('edit_page.seo_issues.groups')
+        ->etc());
+
+    $review = ['keywords' => 'aroma diffuser', 'suggestions' => ['title' => 'New title', 'desc_title' => 'New description title']];
+    $faq    = ['items' => [['question' => '', 'answer' => 'All of them.', 'remove' => false]], 'new' => []];
+
+    if ($hasFaq) {
+        $review['faq'] = $faq;
+    } else {
+        post($storeRoute, [...$review, 'faq' => $faq])->assertSessionHasErrors('faq');
+        expect($suggestions())->toBeEmpty();
+    }
+
+    post($storeRoute, $review)->assertSessionHasNoErrors();
+
+    $task = StaffTask::open()->where('data->kind', 'seo_review')->where('data->webpage_id', $webpage->id)->sole();
+
+    expect($suggestions()->keys()->sort()->values()->all())->toBe($hasFaq ? ['desc_title', 'faq', 'title'] : ['desc_title', 'title'])
+        ->and($task->description)->toContain(route($routeName, [$this->organisation->slug, $this->shop->slug, $productCategory->slug, 'tab' => DepartmentTabsEnum::EDIT_PAGE->value]))
+        ->and($isStepDone('seo_review'))->toBeTrue()
+        ->and($isStepDone('implemented'))->toBeFalse();
+
+    $action('implement', 'title')->assertSessionHasNoErrors();
+    $action('implement', 'desc_title')->assertSessionHasNoErrors();
+    expect($webpage->refresh()->title)->toBe('New title')
+        ->and($productCategory->refresh()->description_title)->toBe('New description title');
+
+    $this->travel(4)->seconds();
+    $action('undo', 'desc_title')->assertSessionHasNoErrors();
+    expect($productCategory->refresh()->description_title)->toBe('Old description title');
+
+    $this->travel(4)->seconds();
+    $action('implement', 'desc_title')->assertSessionHasNoErrors();
+
+    if ($hasFaq) {
+        patch(route('grp.models.product_category.seo_review.implement', ['productCategory' => $productCategory->id, 'seoContentSuggestion' => $suggestions()['faq']->id]), ['item' => 0])->assertSessionHasNoErrors();
+        expect($productCategory->refresh()->faq[0]['answer'])->toBe('All of them.');
+    }
+
+    $this->travel(4)->seconds();
+    post(route('grp.models.product_category.seo_review.validate', ['productCategory' => $productCategory->id]))->assertSessionHasNoErrors();
+
+    expect($isStepDone('implemented'))->toBeTrue()
+        ->and($task->refresh()->status)->toBe(StaffTaskStatusEnum::DONE)
+        ->and(FamilyPageScore::where('product_category_id', $productCategory->id)->exists())->toBeFalse();
+
+    request()->setRouteResolver(fn () => (new \Illuminate\Routing\Route('GET', 'catalogue', []))->name('retina.catalogue.departments.show'));
+    expect(GetProductCategoryShowcase::run($productCategory))->not->toHaveKey('page_score')
+        ->and(GetProductCategoryShowcase::run($productCategory))->not->toHaveKey('webpage_url');
+})->with([
+    'department'     => ['department', 'grp.org.shops.show.catalogue.departments.show', true],
+    'sub-department' => ['subDepartment', 'grp.org.shops.show.catalogue.sub_departments.show', false],
+]);
 
 test('a FAQ suggestion is applied and undone on its own question when the FAQ repeats the same question', function () {
     createWebsite($this->shop);

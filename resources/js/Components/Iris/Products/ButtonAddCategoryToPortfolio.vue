@@ -6,7 +6,7 @@ import { notify } from '@kyvg/vue3-notification'
 import { ctrans } from '@/Composables/useTrans'
 import { inject, ref, toRaw, watch, computed, onMounted } from 'vue'
 import { Image as ImageTS } from '@/types/Image'
-import { Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import axios from 'axios'

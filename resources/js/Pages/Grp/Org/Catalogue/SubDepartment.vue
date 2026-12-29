@@ -44,6 +44,7 @@ import Breadcrumb from 'primevue/breadcrumb'
 import ModalCreateCategoryOffers from '@/Components/Offers/ModalCreateCategoryOffers.vue'
 import TableOffers from "@/Components/Shop/Offers/TableOffers.vue"
 import RelatedProductCategory from "@/Components/Master/RelatedProductCategory.vue"
+import FamilyEditPage from "@/Components/Showcases/Grp/FamilyEditPage.vue"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 
 library.add(
@@ -103,6 +104,7 @@ const props = defineProps<{
     }
     offers?: {}
     related_product_category?: object,
+    edit_page?: object,
 }>()
 
 let currentTab = ref(props.tabs.current)
@@ -131,7 +133,7 @@ const component: Component = computed(() => {
         sales_analysis: SalesAnalysis,
         offers: TableOffers,
         related_product_category: RelatedProductCategory,
-
+        edit_page: FamilyEditPage,
     }
     return components[currentTab.value]
 

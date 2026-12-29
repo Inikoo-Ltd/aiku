@@ -265,6 +265,29 @@ class WarehousesViewModelTest {
         assertEquals(WarehousesUiState.Ready(listOf(second), second), viewModel.state.value)
     }
 
+    @Test
+    fun `an app that opens from the cache shows it while aiku has not answered, then takes the answer`() {
+        cache.save(42, listOf(second))
+        val api = FakeWarehouseApi(WarehousesResult.Loaded(listOf(main))).apply { gate = CompletableDeferred() }
+
+        val viewModel = WarehousesViewModel(api, FakeAuthApi(), sessions, selection, cache, push, recentSearches, opensFromCache = true)
+        assertEquals(WarehousesUiState.Ready(listOf(second), second), viewModel.state.value)
+
+        api.gate?.complete(Unit)
+        assertEquals(WarehousesUiState.Ready(listOf(main), main), viewModel.state.value)
+        assertEquals(1, api.calls)
+    }
+
+    @Test
+    fun `other apps wait for aiku's answer before using the cache`() {
+        cache.save(42, listOf(second))
+        val api = FakeWarehouseApi(WarehousesResult.Loaded(listOf(main))).apply { gate = CompletableDeferred() }
+
+        val viewModel = WarehousesViewModel(api, FakeAuthApi(), sessions, selection, cache, push, recentSearches)
+
+        assertEquals(WarehousesUiState.Loading, viewModel.state.value)
+    }
+
     private fun viewModelReturning(result: WarehousesResult) =
         WarehousesViewModel(FakeWarehouseApi(result), FakeAuthApi(), sessions, selection, cache, push, recentSearches)
 

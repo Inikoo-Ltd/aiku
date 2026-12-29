@@ -8,7 +8,7 @@ const sharedSalesQuarters = moduleRef<number | null>(null)
 import { computed, nextTick, ref } from "vue"
 import { Link, usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -323,23 +323,6 @@ const showQuarterChart = async (event: MouseEvent) => {
 }
 const hideQuarterChart = () => quarterChartPopover.value?.hide()
 
-const keepQuarterChartOnScreen = () => {
-	const container: HTMLElement | undefined = quarterChartPopover.value?.container
-	if (!container) {
-		return
-	}
-	const margin = 8
-	const rect = container.getBoundingClientRect()
-	const height = container.offsetHeight
-	const top = container.classList.contains("p-popover-flipped") ? rect.bottom - height : rect.top
-	const shift = top < margin ? margin - top : Math.min(0, window.innerHeight - margin - (top + height))
-	container.classList.toggle("before:!hidden", shift !== 0)
-	container.classList.toggle("after:!hidden", shift !== 0)
-	if (shift !== 0) {
-		container.style.top = parseFloat(container.style.top) + shift + "px"
-	}
-}
-
 const stockTooltip = computed(() => {
 	const lines: string[] = []
 	if (cover.value?.out_of_stock_at && dailyUsage.value > 0) {
@@ -437,7 +420,7 @@ function purchaseOrderRoute(slug: string) {
 					</div>
 				</div>
 			</div>
-			<Popover v-if="isQuarterChartMounted" ref="quarterChartPopover" class="pointer-events-none" @show="keepQuarterChartOnScreen">
+			<Popover v-if="isQuarterChartMounted" ref="quarterChartPopover" class="pointer-events-none">
 				<div class="w-[30rem] p-1 text-xs text-gray-600">
 					<div class="mb-3 flex items-baseline justify-between">
 						<span class="text-sm font-semibold text-gray-800">{{ inCartons ? ctrans("Sales per quarter, in cartons") : ctrans("Sales per quarter") }}</span>

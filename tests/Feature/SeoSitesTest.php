@@ -815,7 +815,7 @@ test('an audit exports as a PDF with the figures and sources of its snapshot, th
     $free = $html(SeoSitePlanEnum::FREE);
 
     expect($free)->toContain('1,234')->toContain('5,678.9')->toContain('lavender soap')->toContain('rival-soaps.co.uk')->toContain('4,321')
-        ->toContain('Source: DataForSEO. Keywords from 2026-12-01')
+        ->toContain('Source: DataForSEO. Keywords from 1 Dec 2026, backlinks from -')
         ->not->toContain('watermark')
         ->and(str_replace(' · Paid</div>', ' · Free</div>', $html(SeoSitePlanEnum::PAID)))->toBe($free);
 
@@ -828,6 +828,20 @@ test('an audit exports as a PDF with the figures and sources of its snapshot, th
         ->and($score['components'][1])->not->toHaveKey('label')
         ->and(view('seo.audit-pdf', ['site' => $site, 'audit' => $audit(SeoSitePlanEnum::FREE), 'figures' => $figures, 'scores' => collect(['site_health' => $score]), 'comparison' => null, 'topKeywords' => 25])->render())
         ->toContain('>Fair</span>')->toContain('Broken internal links');
+
+    $dated = [...$figures, 'performance' => ['mobile' => ['date' => '2026-12-15', 'lcp_ms' => null, 'inp_ms' => null, 'cls' => null, 'field_scope' => null]], 'profile' => ['registered_at' => null, 'expires_at' => null, 'whois_date' => '2026-12-16', 'technologies_date' => null]];
+    app()->setLocale('es');
+    $spanish = view('seo.audit-pdf', ['site' => $site, 'audit' => $audit(SeoSitePlanEnum::FREE), 'figures' => $dated, 'scores' => collect(), 'comparison' => null, 'chromeAnswered' => true, 'topKeywords' => 25])->render();
+    app()->setLocale('en');
+
+    expect($spanish)->toContain('15 de dic. de 2026')->toContain('16 de dic. de 2026')->toContain('1 de dic. de 2026')
+        ->toContain(e(__('Source: DataForSEO Domain Analytics, :date.', ['date' => '-'], 'es')))
+        ->not->toContain('2026-12-');
+
+    Pest\Laravel\actingAs($this->user);
+    $overview = Pest\Laravel\get(route('grp.seo.sites.show', $site->id))->assertOk()->viewData('page')['props'];
+
+    expect(json_encode($overview))->toContain('"label":"'.now()->locale('en_GB')->isoFormat('ll').'"');
 });
 
 test('the summary of an audit names the weakest score, the change and the next competitor, and orders what to do first by points lost with at most two per score', function () {

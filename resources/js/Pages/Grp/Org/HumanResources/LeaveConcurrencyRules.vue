@@ -8,7 +8,7 @@ import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
-import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Checkbox from "primevue/checkbox"
 import { checkboxAccentClass, fieldFocusClass, inputFocusClass } from "@/Composables/useHrFormControls"
 import { capitalize } from "@/Composables/capitalize"
@@ -334,8 +334,7 @@ const modalTitle = computed(() =>
 						:useGrouping="false"
 						fluid
 						:invalid="!!form.errors.limit"
-						:class="fieldFocusClass"
-						@input="(event: InputNumberInputEvent) => (form.limit = typeof event.value === 'number' ? event.value : null)" />
+						:class="fieldFocusClass" />
 					<div v-if="form.errors.limit" class="mt-1 text-sm text-red-600">
 						{{ form.errors.limit }}
 					</div>
@@ -352,8 +351,7 @@ const modalTitle = computed(() =>
 						:useGrouping="false"
 						fluid
 						:invalid="!!form.errors.max_overlap_days"
-						:class="fieldFocusClass"
-						@input="(event: InputNumberInputEvent) => (form.max_overlap_days = typeof event.value === 'number' ? event.value : null)" />
+						:class="fieldFocusClass" />
 					<div v-if="form.errors.max_overlap_days" class="mt-1 text-sm text-red-600">
 						{{ form.errors.max_overlap_days }}
 					</div>

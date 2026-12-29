@@ -2,6 +2,7 @@ import { t } from "../i18n"
 import { closeNotes } from "./notesView"
 import { invoke } from "@tauri-apps/api/core"
 import { resourceDir } from "@tauri-apps/api/path"
+import { getCurrentWindow } from "@tauri-apps/api/window"
 import { relaunch } from "@tauri-apps/plugin-process"
 import { check, type Update } from "@tauri-apps/plugin-updater"
 import { reactive } from "vue"
@@ -31,6 +32,7 @@ export const updates = reactive({
 })
 
 let pending: Update | null = null
+let downloadedUpdate: Update | null = null
 let timer: ReturnType<typeof setInterval> | undefined
 let lastCheckStartedAt = 0
 let isListeningForFocus = false
@@ -110,8 +112,19 @@ function checkIfDue() {
     }
 }
 
-export async function installUpdate() {
-    if (!pending || updates.isInstalling) {
+interface Unattended {
+    mayGoOn: () => Promise<boolean>
+    beforeInstall: () => void
+}
+
+export const installUpdate = () => install()
+
+/** Installs while nobody is there: asks again after the download, and Verba comes back shown or hidden as it was. */
+export const installUpdateUnattended = (mayGoOn: Unattended["mayGoOn"], beforeInstall: Unattended["beforeInstall"]) => install({ mayGoOn, beforeInstall })
+
+async function install(unattended?: Unattended) {
+    const update = pending
+    if (!update || updates.isInstalling) {
         return
     }
     updates.isInstalling = true
@@ -119,18 +132,29 @@ export async function installUpdate() {
     updates.downloaded = 0
     updates.total = 0
     try {
-        localStorage.setItem(SHOW_AFTER_UPDATE_KEY, "1")
-        await pending.download((event) => {
-            if (event.event === "Started") {
-                updates.total = event.data.contentLength ?? 0
-            } else if (event.event === "Progress") {
-                updates.downloaded += event.data.chunkLength
-            }
-        }, { timeout: DOWNLOAD_TIMEOUT_MS })
+        if (downloadedUpdate !== update) {
+            await update.download((event) => {
+                if (event.event === "Started") {
+                    updates.total = event.data.contentLength ?? 0
+                } else if (event.event === "Progress") {
+                    updates.downloaded += event.data.chunkLength
+                }
+            }, { timeout: DOWNLOAD_TIMEOUT_MS })
+            downloadedUpdate = update
+        }
+        const isShownAfter = !unattended || (await getCurrentWindow().isVisible())
+        if (unattended && !(await unattended.mayGoOn())) {
+            updates.isInstalling = false
+            return
+        }
+        unattended?.beforeInstall()
+        localStorage.setItem(SHOW_AFTER_UPDATE_KEY, isShownAfter ? "1" : String(Date.now()))
         await closeNotes()
-        await pending.install()
+        await update.install()
         await relaunch()
     } catch (error) {
+        downloadedUpdate = null
+        unattended?.beforeInstall()
         localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)
         const where = await appLocation()
         rememberUpdateProblem(error, where)

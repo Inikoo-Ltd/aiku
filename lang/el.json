@@ -39467,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Το κατάστημά σας κρατά τη δική του ποσότητα για αυτό το προϊόν, επειδή η διαχείριση αποθέματος είναι απενεργοποιημένη για αυτό. Ενεργοποιήστε τη διαχείριση αποθέματος για το προϊόν στο WooCommerce και ο επόμενος συγχρονισμός θα ορίσει το απόθεμά του.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Αυτό το προϊόν βρίσκεται στον κάδο του καταστήματός σας. Επαναφέρετέ το από εκεί ή αντιστοιχίστε αυτό το είδος με άλλο προϊόν του καταστήματός σας.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "Το eBay δεν δέχεται ποσότητα 0 για αυτή την αγγελία. Συνήθως αυτό σημαίνει ότι το προϊόν δεν έχει απόθεμα προς πώληση αυτή τη στιγμή.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Προϊόντα που υπάρχουν ήδη στο κατάστημά σας στο Shopify: :count. Η μεταφόρτωση δεν τα δημιουργεί ξανά, αντιστοιχίστε τα για να τα συνδέσετε."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Προϊόντα που υπάρχουν ήδη στο κατάστημά σας στο Shopify: :count. Η μεταφόρτωση δεν τα δημιουργεί ξανά, αντιστοιχίστε τα για να τα συνδέσετε.",
+    ":value visits a month": ":value επισκέψεις τον μήνα",
+    ":value AI searches a month": ":value αναζητήσεις AI τον μήνα",
+    ":value answers": ":value απαντήσεις"
 }

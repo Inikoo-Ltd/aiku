@@ -15,7 +15,7 @@ import { layoutStructure } from '@/Composables/useLayoutStructure'
 import { ref } from 'vue'
 import Button from '@/Components/Elements/Buttons/Button.vue'
 import { routeType } from '@/types/route'
-import InputNumber from 'primevue/inputnumber'
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { set } from 'lodash-es'
 import { ctrans } from '@/Composables/useTrans'
 library.add(faTag,faTrashAlt)
