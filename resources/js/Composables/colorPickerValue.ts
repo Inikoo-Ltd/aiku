@@ -95,21 +95,30 @@ export const rgbToHex = (rgb: Rgb): string => [rgb.r, rgb.g, rgb.b].map((channel
 
 export const hsbToHex = (hsb: Hsb): string => rgbToHex(hsbToRgb(hsb))
 
-export const toHsb = (value: unknown, format: ColorFormat, defaultColor = "ff0000"): Hsb => {
-    if (value && format === "hex" && typeof value === "string") {
-        const rgb = hexToRgb(value)
-        if (rgb) {
-            return rgbToHsb(rgb)
-        }
+const hsbFromHex = (value: unknown): Hsb | null => {
+    if (!value || typeof value !== "string") {
+        return null
     }
-    if (value && format === "rgb" && typeof value === "object") {
+    const rgb = hexToRgb(value)
+
+    return rgb ? rgbToHsb(rgb) : null
+}
+
+const hsbFromObject = (value: unknown, format: ColorFormat): Hsb | null => {
+    if (!value || typeof value !== "object") {
+        return null
+    }
+    if (format === "rgb") {
         return rgbToHsb(value as Rgb)
     }
-    if (value && format === "hsb" && typeof value === "object") {
-        return { ...(value as Hsb) }
-    }
 
-    return rgbToHsb(hexToRgb(defaultColor) ?? { r: 255, g: 0, b: 0 })
+    return format === "hsb" ? { ...(value as Hsb) } : null
+}
+
+export const toHsb = (value: unknown, format: ColorFormat, defaultColor = "ff0000"): Hsb => {
+    const parsed = format === "hex" ? hsbFromHex(value) : hsbFromObject(value, format)
+
+    return parsed ?? rgbToHsb(hexToRgb(defaultColor) ?? { r: 255, g: 0, b: 0 })
 }
 
 export const fromHsb = (hsb: Hsb, format: ColorFormat): string | Rgb | Hsb => {

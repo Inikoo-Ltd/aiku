@@ -374,7 +374,7 @@ const fetchCustomers = async (reset: boolean): Promise<void> => {
 }
 
 const onCustomerDropdownScroll = (event: Event): void => {
-    const element = event.target as HTMLElement
+    const element = event.target as Element
     if (isLoadingCustomers.value || !customerHasMore.value) {
         return
     }

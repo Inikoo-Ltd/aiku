@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends NonNullable<unknown>, Option extends NonNullable<unknown>">
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch, type StyleValue } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faTimes, faTimesCircle } from "@far"
@@ -10,6 +10,7 @@ import {
     deepEquals,
     firstSelectableIndex,
     flattenGroups,
+    iconSizeClassOf,
     isCompletableQuery,
     isOptionDisabled,
     isOptionGroupRow,
@@ -18,28 +19,33 @@ import {
     nestedPassThroughAttributes,
     nextSelectableIndex,
     optionLabelOf,
+    optionRowAt,
     passThroughAttributes,
     previousSelectableIndex,
     resolveField,
     selectedValuesOf,
+    sizeClassOf,
+    typedTextOf,
     type AutoCompleteCompleteEvent,
     type AutoCompleteOptionEvent,
-    type OptionField,
+    type OptionFieldSetting,
     type SelectChangeEvent,
+    type SelectFieldOptions,
     type SelectPassThrough,
+    type SelectPassThroughSetting,
 } from "@/Composables/selectOptions"
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: any
-        suggestions?: any[] | null
-        optionLabel?: OptionField | null
-        optionDisabled?: OptionField | null
-        optionGroupLabel?: OptionField | null
-        optionGroupChildren?: OptionField | null
-        dataKey?: OptionField | null
+        modelValue?: Value | null
+        suggestions?: Option[] | null
+        optionLabel?: OptionFieldSetting<Option>
+        optionDisabled?: OptionFieldSetting<Option>
+        optionGroupLabel?: OptionFieldSetting<Option>
+        optionGroupChildren?: OptionFieldSetting<Option>
+        dataKey?: OptionFieldSetting<Option>
         multiple?: boolean
         dropdown?: boolean
         dropdownMode?: "blank" | "current"
@@ -74,11 +80,14 @@ const props = withDefaults(
         appendTo?: string | HTMLElement
         scrollHeight?: string
         searchLocale?: string
-        pt?: SelectPassThrough | null
+        pt?: SelectPassThroughSetting
     }>(),
     {
         modelValue: null,
         suggestions: () => [],
+        dropdown: false,
+        disabled: false,
+        fluid: false,
         dropdownMode: "blank",
         minLength: 1,
         delay: 300,
@@ -91,21 +100,21 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-    (e: "update:modelValue", value: any): void
-    (e: "change", event: SelectChangeEvent): void
-    (e: "complete", event: AutoCompleteCompleteEvent): void
-    (e: "option-select", event: AutoCompleteOptionEvent): void
-    (e: "option-unselect", event: AutoCompleteOptionEvent): void
-    (e: "item-select", event: AutoCompleteOptionEvent): void
-    (e: "item-unselect", event: AutoCompleteOptionEvent): void
-    (e: "dropdown-click", event: { originalEvent: Event, query: string | undefined }): void
-    (e: "clear"): void
-    (e: "focus", event: FocusEvent): void
-    (e: "blur", event: FocusEvent): void
-    (e: "before-show"): void
-    (e: "before-hide"): void
-    (e: "show"): void
-    (e: "hide"): void
+    "update:modelValue": [value: Value | null]
+    change: [event: SelectChangeEvent<Value | null>]
+    complete: [event: AutoCompleteCompleteEvent]
+    "option-select": [event: AutoCompleteOptionEvent]
+    "option-unselect": [event: AutoCompleteOptionEvent]
+    "item-select": [event: AutoCompleteOptionEvent]
+    "item-unselect": [event: AutoCompleteOptionEvent]
+    "dropdown-click": [event: { originalEvent: Event, query: string | undefined }]
+    clear: []
+    focus: [event: FocusEvent]
+    blur: [event: FocusEvent]
+    "before-show": []
+    "before-hide": []
+    show: []
+    hide: []
 }>()
 
 const attrs = useAttrs()
@@ -117,7 +126,7 @@ const input = ref<HTMLInputElement | null>(null)
 const overlay = ref<HTMLElement | null>(null)
 const listContainer = ref<HTMLElement | null>(null)
 
-const currentValue = ref<any>(props.modelValue)
+const currentValue = ref<unknown>(props.modelValue)
 const overlayVisible = ref(false)
 const focused = ref(false)
 const searching = ref(false)
@@ -132,14 +141,16 @@ const floating = useFloatingList({
     anchor: root,
     overlay,
     appendTo: () => props.appendTo,
-    onOutsidePress: () => hide(false),
+    onOutsidePress: () => {
+        hide(false)
+    },
 })
 
 watch(() => props.modelValue, (value) => {
     currentValue.value = value
 })
 
-const fields = computed(() => ({
+const fields = computed<SelectFieldOptions>(() => ({
     optionLabel: props.optionLabel,
     optionValue: null,
     optionDisabled: props.optionDisabled,
@@ -149,6 +160,12 @@ const fields = computed(() => ({
 }))
 
 const visibleOptions = computed(() => (props.optionGroupLabel ? flattenGroups(props.suggestions, fields.value) : props.suggestions ?? []))
+
+const shownValue = computed(() => currentValue.value as Value | null)
+
+const shownOptions = computed(() => visibleOptions.value as Option[])
+
+const asOption = (row: unknown) => row as Option
 
 const chips = computed(() => selectedValuesOf(currentValue.value))
 
@@ -161,20 +178,11 @@ const clearVisible = computed(() => props.showClear && isFilled.value && !props.
 const isSame = (first: unknown, second: unknown) =>
     props.dataKey ? resolveField(first, props.dataKey) === resolveField(second, props.dataKey) : deepEquals(first, second)
 
-const isSelected = (option: any) => (props.multiple ? chips.value.some((value) => isSame(value, option)) : isSame(currentValue.value, option))
+const isSelected = (option: unknown) => (props.multiple ? chips.value.some((value) => isSame(value, option)) : isSame(currentValue.value, option))
 
-const sectionAttributes = (section: keyof SelectPassThrough, context?: Record<string, unknown>) => passThroughAttributes(props.pt?.[section], context)
+const sectionAttributes = (section: keyof SelectPassThrough, context?: Record<string, unknown>) => passThroughAttributes(Reflect.get(props.pt ?? {}, section), context)
 
-const sizeClass = computed(() => {
-    if (props.size === "small") {
-        return "px-2.5 py-1.5 text-sm"
-    }
-    if (props.size === "large") {
-        return "px-3.5 py-2.5 text-lg"
-    }
-
-    return "px-3 py-2 text-base"
-})
+const sizeClass = computed(() => sizeClassOf(props.size))
 
 const fieldStateClasses = computed(() => [
     props.disabled ? "bg-slate-200 text-slate-500" : props.variant === "filled" ? "bg-slate-50 text-slate-700" : "bg-white text-slate-700",
@@ -205,7 +213,7 @@ const inputClasses = computed(() => [
 const multipleClasses = computed(() => [
     "app-autocomplete-input-multiple m-0 flex w-full cursor-text list-none flex-wrap items-center gap-1 overflow-hidden rounded-md border shadow-sm transition-colors duration-200",
     chips.value.length ? "px-1 py-1" : "px-3 py-1",
-    props.size === "small" ? "text-sm" : props.size === "large" ? "text-lg" : "text-base",
+    iconSizeClassOf(props.size),
     fieldStateClasses.value,
     props.dropdown && "rounded-r-none",
 ])
@@ -217,7 +225,7 @@ const overlayClasses = computed(() => [
     props.overlayClass,
 ])
 
-const optionClasses = (row: any, index: number) => {
+const optionClasses = (row: unknown, index: number) => {
     const selected = isSelected(row)
     const disabled = isOptionDisabled(row, fields.value)
     const isFocused = focusedIndex.value === index
@@ -239,17 +247,27 @@ const optionId = (index: number) => `${id}_${index}`
 
 const focusedOptionId = computed(() => (focusedIndex.value === -1 ? undefined : optionId(focusedIndex.value)))
 
-const groupLabelOf = (group: any) => resolveField(group, props.optionGroupLabel)
+const groupLabelOf = (group: unknown) => resolveField(group, props.optionGroupLabel)
 
-const labelOf = (option: any) => {
+const labelOf = (option: unknown) => {
     const label = optionLabelOf(option, fields.value)
 
     return label === null || label === undefined ? "" : String(label)
 }
 
-const optionKeyOf = (row: any, index: number) => `${props.dataKey ? resolveField(row, props.dataKey) : isOptionGroupRow(row) ? groupLabelOf(row.optionGroup) : labelOf(row)}_${index}`
+const rowKeyOf = (row: unknown) => {
+    if (props.dataKey) {
+        return resolveField(row, props.dataKey)
+    }
 
-const focusInput = () => input.value?.focus({ preventScroll: true })
+    return isOptionGroupRow(row) ? groupLabelOf(row.optionGroup) : labelOf(row)
+}
+
+const optionKeyOf = (row: unknown, index: number) => `${String(rowKeyOf(row))}_${index}`
+
+const focusInput = () => {
+    input.value?.focus({ preventScroll: true })
+}
 
 const setInputText = (text: string) => {
     if (props.multiple) {
@@ -260,14 +278,14 @@ const setInputText = (text: string) => {
     }
 }
 
-const updateModel = (event: Event | null, value: any) => {
+const updateModel = (event: Event | null, value: unknown) => {
     currentValue.value = value
-    emit("update:modelValue", value)
-    emit("change", { originalEvent: event, value })
+    emit("update:modelValue", value as Value | null)
+    emit("change", { originalEvent: event, value: value as Value | null })
 }
 
 const scrollToIndex = (index: number) => {
-    nextTick(() => {
+    void nextTick(() => {
         if (index >= 0) {
             listContainer.value?.querySelector(`[id="${optionId(index)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" })
         }
@@ -291,7 +309,7 @@ const show = () => {
     floating.raise()
     overlayVisible.value = true
     focusedIndex.value = props.autoOptionFocus ? firstSelectableIndex(visibleOptions.value, fields.value) : -1
-    nextTick(() => {
+    void nextTick(() => {
         floating.follow()
         emit("show")
     })
@@ -344,12 +362,12 @@ watch(() => props.suggestions, () => {
     }
     show()
     focusedIndex.value = props.autoOptionFocus ? firstSelectableIndex(visibleOptions.value, fields.value) : -1
-    nextTick(floating.place)
+    void nextTick(floating.place)
 })
 
 const onInput = (event: Event) => {
     cancelSearch()
-    const query = (event.target as HTMLInputElement).value
+    const query = typedTextOf(event)
     if (props.multiple) {
         multipleText.value = query
     } else {
@@ -369,10 +387,12 @@ const onInput = (event: Event) => {
         return
     }
     focusedIndex.value = -1
-    searchTimer = setTimeout(() => search(event, query, "input"), props.delay)
+    searchTimer = setTimeout(() => {
+        search(event, query, "input")
+    }, props.delay)
 }
 
-const selectOption = (event: Event | null, option: any, hideAfter = true) => {
+const selectOption = (event: Event | null, option: unknown, hideAfter = true) => {
     if (props.multiple) {
         setInputText("")
         if (!isSelected(option)) {
@@ -393,7 +413,7 @@ const onChange = (event: Event) => {
     if (!props.forceSelection || props.multiple) {
         return
     }
-    const text = (event.target as HTMLInputElement).value ?? ""
+    const text = typedTextOf(event)
     const matched = matchingSuggestion(visibleOptions.value, text, fields.value, props.searchLocale)
     if (matched !== undefined) {
         if (!isSelected(matched)) {
@@ -409,7 +429,7 @@ const onChange = (event: Event) => {
 
 const removeChip = (event: Event, index: number) => {
     event.stopPropagation()
-    const removed = chips.value[index]
+    const removed = chips.value.at(index)
     updateModel(event, chips.value.filter((_, position) => position !== index))
     emit("item-unselect", { originalEvent: event, value: removed })
     emit("option-unselect", { originalEvent: event, value: removed })
@@ -427,7 +447,7 @@ const onFocus = (event: FocusEvent) => {
         return
     }
     if (!dirty && props.completeOnFocus) {
-        search(event, (event.target as HTMLInputElement).value, "focus")
+        search(event, typedTextOf(event), "focus")
     }
     dirty = true
     focused.value = true
@@ -453,15 +473,19 @@ const onDropdownClick = (event: MouseEvent) => {
     emit("dropdown-click", { originalEvent: event, query })
 }
 
+const isInsideDropdownOrList = (target: Element | null) =>
+    target !== null && (target.closest("[data-autocomplete-dropdown]") !== null || overlay.value?.contains(target) === true)
+
 const onContainerClick = (event: MouseEvent) => {
-    if (props.disabled || props.loading) {
+    if (props.disabled) {
         return
     }
-    const target = event.target as Element | null
-    if (target?.closest("[data-autocomplete-dropdown]") || (overlay.value && overlay.value.contains(target))) {
+    if (props.loading) {
         return
     }
-    focusInput()
+    if (!isInsideDropdownOrList(event.target as Element | null)) {
+        focusInput()
+    }
 }
 
 const onEscape = (event: KeyboardEvent) => {
@@ -473,92 +497,120 @@ const onEscape = (event: KeyboardEvent) => {
     hide(true)
 }
 
+const selectFocused = (event: KeyboardEvent, hideAfter = true) => {
+    if (focusedIndex.value !== -1) {
+        selectOption(event, visibleOptions.value.at(focusedIndex.value), hideAfter)
+    }
+}
+
+const onArrowDownKey = (event: KeyboardEvent) => {
+    if (!overlayVisible.value) {
+        return
+    }
+    event.preventDefault()
+    moveFocus(focusedIndex.value === -1 ? firstSelectableIndex(visibleOptions.value, fields.value) : nextSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
+}
+
+const onArrowUpKey = (event: KeyboardEvent) => {
+    if (!overlayVisible.value) {
+        return
+    }
+    event.preventDefault()
+    if (event.altKey) {
+        selectFocused(event)
+        hide(false)
+
+        return
+    }
+    moveFocus(focusedIndex.value === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : previousSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
+}
+
+const onEnterKey = (event: KeyboardEvent) => {
+    if (!overlayVisible.value) {
+        return
+    }
+    event.preventDefault()
+    if (focusedIndex.value !== -1) {
+        selectFocused(event)
+
+        return
+    }
+    hide(false)
+}
+
+const onTabKey = (event: KeyboardEvent) => {
+    selectFocused(event, false)
+    hide(false)
+}
+
+const onBackspaceKey = (event: KeyboardEvent) => {
+    if (!props.multiple || chips.value.length === 0 || multipleText.value) {
+        return
+    }
+    const removed = chips.value.at(-1)
+    updateModel(event, chips.value.slice(0, -1))
+    emit("item-unselect", { originalEvent: event, value: removed })
+    emit("option-unselect", { originalEvent: event, value: removed })
+}
+
+const clearOptionFocus = () => {
+    focusedIndex.value = -1
+}
+
+const inputKeys = new Map([
+    ["ArrowDown", onArrowDownKey],
+    ["ArrowUp", onArrowUpKey],
+    ["ArrowLeft", clearOptionFocus],
+    ["ArrowRight", clearOptionFocus],
+    ["Enter", onEnterKey],
+    ["Escape", onEscape],
+    ["Tab", onTabKey],
+    ["Backspace", onBackspaceKey],
+])
+
 const onKeydown = (event: KeyboardEvent) => {
     if (props.disabled) {
         event.preventDefault()
 
         return
     }
-    if (event.isComposing) {
-        return
-    }
-    switch (event.key) {
-        case "ArrowDown":
-            if (!overlayVisible.value) {
-                return
-            }
-            event.preventDefault()
-            moveFocus(focusedIndex.value === -1 ? firstSelectableIndex(visibleOptions.value, fields.value) : nextSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
-            break
-        case "ArrowUp":
-            if (!overlayVisible.value) {
-                return
-            }
-            event.preventDefault()
-            if (event.altKey) {
-                if (focusedIndex.value !== -1) {
-                    selectOption(event, visibleOptions.value[focusedIndex.value])
-                }
-                hide(false)
-
-                return
-            }
-            moveFocus(focusedIndex.value === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : previousSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
-            break
-        case "ArrowLeft":
-        case "ArrowRight":
-            focusedIndex.value = -1
-            break
-        case "Enter":
-            if (!overlayVisible.value) {
-                return
-            }
-            event.preventDefault()
-            if (focusedIndex.value !== -1) {
-                selectOption(event, visibleOptions.value[focusedIndex.value])
-
-                return
-            }
-            hide(false)
-            break
-        case "Escape":
-            onEscape(event)
-            break
-        case "Tab":
-            if (focusedIndex.value !== -1) {
-                selectOption(event, visibleOptions.value[focusedIndex.value], false)
-            }
-            hide(false)
-            break
-        case "Backspace":
-            if (props.multiple && chips.value.length && !multipleText.value) {
-                const removed = chips.value[chips.value.length - 1]
-                updateModel(event, chips.value.slice(0, -1))
-                emit("item-unselect", { originalEvent: event, value: removed })
-                emit("option-unselect", { originalEvent: event, value: removed })
-            }
-            break
+    if (!event.isComposing) {
+        inputKeys.get(event.key)?.(event)
     }
 }
+
+const focusPreviousChip = () => {
+    focusedChipIndex.value = focusedChipIndex.value < 1 ? 0 : focusedChipIndex.value - 1
+}
+
+const focusNextChip = () => {
+    focusedChipIndex.value++
+    if (focusedChipIndex.value > chips.value.length - 1) {
+        focusedChipIndex.value = -1
+        focusInput()
+    }
+}
+
+const removeFocusedChip = (event: KeyboardEvent) => {
+    if (focusedChipIndex.value !== -1) {
+        removeChip(event, focusedChipIndex.value)
+    }
+}
+
+const chipKeys = new Map([
+    ["ArrowLeft", focusPreviousChip],
+    ["ArrowRight", focusNextChip],
+    ["Backspace", removeFocusedChip],
+])
 
 const onChipsKeydown = (event: KeyboardEvent) => {
     if (props.disabled || event.target === input.value) {
         return
     }
-    if (event.key === "ArrowLeft") {
-        focusedChipIndex.value = focusedChipIndex.value < 1 ? 0 : focusedChipIndex.value - 1
-    } else if (event.key === "ArrowRight") {
-        focusedChipIndex.value++
-        if (focusedChipIndex.value > chips.value.length - 1) {
-            focusedChipIndex.value = -1
-            focusInput()
-        }
-    } else if (event.key === "Backspace" && focusedChipIndex.value !== -1) {
-        removeChip(event, focusedChipIndex.value)
-    }
+    chipKeys.get(event.key)?.(event)
 }
 
-const onOptionClick = (event: MouseEvent, row: any) => {
+const onOptionClick = (event: MouseEvent, row: unknown) => {
     if (isOptionDisabled(row, fields.value)) {
         return
     }
@@ -566,10 +618,9 @@ const onOptionClick = (event: MouseEvent, row: any) => {
 }
 
 const onOverlayClick = (event: MouseEvent) => {
-    const index = Number((event.target as Element | null)?.closest?.("[data-option-index]")?.getAttribute("data-option-index") ?? -1)
-    const row = visibleOptions.value[index]
-    if (index !== -1 && row !== undefined && !isOptionGroupRow(row)) {
-        onOptionClick(event, row)
+    const picked = optionRowAt(event, visibleOptions.value)
+    if (picked) {
+        onOptionClick(event, picked.row)
     }
 }
 
@@ -632,7 +683,7 @@ onBeforeUnmount(cancelSearch)
                 :aria-selected="true"
                 v-bind="sectionAttributes('chipItem')"
             >
-                <slot name="chip" :value="option" :index="index" :removeCallback="(event: Event) => removeChip(event, index)">
+                <slot name="chip" :value="asOption(option)" :index="index" :removeCallback="(event: Event) => removeChip(event, index)">
                     <span :class="['app-autocomplete-chip inline-flex items-center gap-2 rounded py-1 pl-3 pr-2', focusedChipIndex === index ? 'bg-slate-200 text-slate-800' : 'bg-slate-100 text-slate-800']">
                         <span class="app-autocomplete-chip-label">{{ labelOf(option) }}</span>
                         <button type="button" tabindex="-1" class="app-autocomplete-chip-remove flex cursor-pointer items-center" :aria-label="ctrans('Remove')" @click="removeChip($event, index)">
@@ -704,7 +755,7 @@ onBeforeUnmount(cancelSearch)
                 @click.stop="onOverlayClick"
                 @keydown.esc="onEscape"
             >
-                <slot name="header" :value="currentValue" :suggestions="visibleOptions" />
+                <slot name="header" :value="shownValue" :suggestions="shownOptions" />
                 <div ref="listContainer" class="app-autocomplete-list-container min-h-0 overflow-auto" :style="{ maxHeight: scrollHeight }" v-bind="sectionAttributes('listContainer')">
                     <ul :id="listId" role="listbox" class="app-autocomplete-list m-0 flex list-none flex-col gap-0.5 p-1" v-bind="sectionAttributes('list')">
                         <template v-for="(row, index) in visibleOptions" :key="optionKeyOf(row, index)">
@@ -733,7 +784,7 @@ onBeforeUnmount(cancelSearch)
                                 @mousedown.prevent
                                 @mousemove="onOptionHover(index)"
                             >
-                                <slot name="option" :option="row" :index="index">{{ labelOf(row) }}</slot>
+                                <slot name="option" :option="asOption(row)" :index="index">{{ labelOf(row) }}</slot>
                             </li>
                         </template>
                         <li v-if="showEmptyMessage && visibleOptions.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-autocomplete-empty-message px-3 py-2" v-bind="sectionAttributes('emptyMessage')">
@@ -741,7 +792,7 @@ onBeforeUnmount(cancelSearch)
                         </li>
                     </ul>
                 </div>
-                <slot name="footer" :value="currentValue" :suggestions="visibleOptions" />
+                <slot name="footer" :value="shownValue" :suggestions="shownOptions" />
             </div>
         </Teleport>
     </div>

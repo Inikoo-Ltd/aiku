@@ -4,7 +4,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faTimesCircle } from "@far"
 import { ctrans } from "@/Composables/useTrans"
 import { isChipLimitReached, withChip, withoutChipAt, withPastedChips } from "@/Composables/chipValues"
-import { passThroughAttributes } from "@/Composables/selectOptions"
+import { passThroughAttributes, typedTextOf } from "@/Composables/selectOptions"
 
 type ChipsSection = "root" | "input" | "chipItem" | "chip" | "chipIcon" | "inputItem" | "inputItemField"
 
@@ -38,11 +38,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-    (e: "update:modelValue", value: string[]): void
-    (e: "add", event: { originalEvent: Event, value: string[] }): void
-    (e: "remove", event: { originalEvent: Event, value: string[] }): void
-    (e: "focus", event: FocusEvent): void
-    (e: "blur", event: FocusEvent): void
+    "update:modelValue": [value: string[]]
+    add: [event: { originalEvent: Event, value: string[] }]
+    remove: [event: { originalEvent: Event, value: string[] }]
+    focus: [event: FocusEvent]
+    blur: [event: FocusEvent]
 }>()
 
 const attrs = useAttrs()
@@ -59,7 +59,7 @@ const maxedOut = computed(() => isChipLimitReached(values.value, props.max))
 
 const rules = computed(() => ({ allowDuplicate: props.allowDuplicate, max: props.max }))
 
-const section = (name: ChipsSection, context?: Record<string, unknown>) => passThroughAttributes(props.pt?.[name], context)
+const section = (name: ChipsSection, context?: Record<string, unknown>) => passThroughAttributes(Reflect.get(props.pt ?? {}, name), context)
 
 const clearTyped = () => {
     typed.value = ""
@@ -96,7 +96,7 @@ const removeChip = (event: Event, index: number) => {
 }
 
 const onInput = (event: Event) => {
-    typed.value = (event.target as HTMLInputElement).value
+    typed.value = typedTextOf(event)
     focusedIndex.value = null
 }
 
@@ -110,36 +110,59 @@ const onBlur = (event: FocusEvent) => {
     focused.value = false
     focusedIndex.value = null
     if (props.addOnBlur) {
-        addChip(event, (event.target as HTMLInputElement).value, false)
+        addChip(event, typedTextOf(event), false)
     }
     emit("blur", event)
 }
 
+const removeLastChip = (event: KeyboardEvent, text: string) => {
+    if (text.length === 0 && values.value.length > 0) {
+        removeChip(event, focusedIndex.value ?? values.value.length - 1)
+    }
+}
+
+const addTypedChip = (event: KeyboardEvent, text: string) => {
+    if (text.trim().length > 0 && !maxedOut.value) {
+        addChip(event, text, true)
+    }
+}
+
+const focusChipsFromInput = (event: KeyboardEvent, text: string) => {
+    if (text.length === 0 && values.value.length > 0) {
+        container.value?.focus()
+    }
+}
+
+const keepArrowRightInInput = (event: KeyboardEvent) => {
+    event.stopPropagation()
+}
+
+const typingKeys = new Map([
+    ["Backspace", removeLastChip],
+    ["Enter", addTypedChip],
+    ["ArrowLeft", focusChipsFromInput],
+    ["ArrowRight", keepArrowRightInInput],
+])
+
+const isSeparatorKey = (key: string) => {
+    const separator = props.separator
+    if (!separator) {
+        return false
+    }
+
+    return separator === key || key.match(separator) !== null
+}
+
 const onKeydown = (event: KeyboardEvent) => {
-    const text = (event.target as HTMLInputElement).value
-    switch (event.key) {
-        case "Backspace":
-            if (text.length === 0 && values.value.length > 0) {
-                removeChip(event, focusedIndex.value ?? values.value.length - 1)
-            }
-            break
-        case "Enter":
-            if (text && text.trim().length && !maxedOut.value) {
-                addChip(event, text, true)
-            }
-            break
-        case "ArrowLeft":
-            if (text.length === 0 && values.value.length > 0) {
-                container.value?.focus()
-            }
-            break
-        case "ArrowRight":
-            event.stopPropagation()
-            break
-        default:
-            if (props.separator && (props.separator === event.key || event.key.match(props.separator))) {
-                addChip(event, text, true)
-            }
+    const text = typedTextOf(event)
+    const handler = typingKeys.get(event.key)
+    if (handler) {
+        handler(event, text)
+
+        return
+    }
+    if (isSeparatorKey(event.key)) {
+        addChip(event, text, true)
     }
 }
 
@@ -153,22 +176,36 @@ const onPaste = (event: ClipboardEvent) => {
     }
 }
 
-const onContainerKeydown = (event: KeyboardEvent) => {
-    if (event.target === input.value || typed.value.length || !values.value.length) {
-        return
+const focusPreviousChip = () => {
+    focusedIndex.value = focusedIndex.value === null ? values.value.length - 1 : Math.max(0, focusedIndex.value - 1)
+}
+
+const focusNextChip = () => {
+    if (focusedIndex.value === values.value.length - 1) {
+        focusedIndex.value = null
+        input.value?.focus()
+    } else if (focusedIndex.value !== null) {
+        focusedIndex.value++
     }
-    if (event.key === "ArrowLeft") {
-        focusedIndex.value = focusedIndex.value === null ? values.value.length - 1 : Math.max(0, focusedIndex.value - 1)
-    } else if (event.key === "ArrowRight") {
-        if (focusedIndex.value === values.value.length - 1) {
-            focusedIndex.value = null
-            input.value?.focus()
-        } else if (focusedIndex.value !== null) {
-            focusedIndex.value++
-        }
-    } else if (event.key === "Backspace" && focusedIndex.value !== null) {
+}
+
+const removeFocusedChip = (event: KeyboardEvent) => {
+    if (focusedIndex.value !== null) {
         removeChip(event, focusedIndex.value)
     }
+}
+
+const chipKeys = new Map([
+    ["ArrowLeft", focusPreviousChip],
+    ["ArrowRight", focusNextChip],
+    ["Backspace", removeFocusedChip],
+])
+
+const onContainerKeydown = (event: KeyboardEvent) => {
+    if (event.target === input.value || typed.value.length > 0 || values.value.length === 0) {
+        return
+    }
+    chipKeys.get(event.key)?.(event)
 }
 
 const rootClasses = computed(() => [

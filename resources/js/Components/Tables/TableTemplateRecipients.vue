@@ -38,7 +38,7 @@ import { Button as ButtonPrime, InputText, RadioButton } from 'primevue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
-import Select from '@/Components/Pure/Select.vue'
+import Dropdown from '@/Components/Pure/Select.vue'
 import MultiSelect from '@/Components/Pure/MultiSelect.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from 'primevue/checkbox'

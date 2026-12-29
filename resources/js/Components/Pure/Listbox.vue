@@ -1,8 +1,9 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends NonNullable<unknown>, Option extends NonNullable<unknown>">
 import { computed, nextTick, ref, useId, watch } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faSearch } from "@far"
 import { ctrans } from "@/Composables/useTrans"
+import type { FunctionArgs } from "@vueuse/core"
 import { useVisibleOptions } from "@/Composables/useSelectList"
 import {
     firstSelectableIndex,
@@ -13,30 +14,33 @@ import {
     lastSelectableIndex,
     nextSelectableIndex,
     optionLabelOf,
+    optionRowAt,
     optionValueOf,
     previousSelectableIndex,
     resolveField,
     selectedIndexOf,
     toggleOptionValue,
+    typedTextOf,
     type FilterMatchMode,
     type OptionField,
+    type OptionFieldSetting,
     type SelectChangeEvent,
     type SelectFilterEvent,
 } from "@/Composables/selectOptions"
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: any
-        options?: any[] | null
-        optionLabel?: OptionField | null
-        optionValue?: OptionField | null
-        optionDisabled?: OptionField | null
-        optionGroupLabel?: OptionField | null
-        optionGroupChildren?: OptionField | null
-        dataKey?: OptionField | null
+        modelValue?: Value | null
+        options?: Option[] | null
+        optionLabel?: OptionFieldSetting<Option>
+        optionValue?: OptionFieldSetting<Option>
+        optionDisabled?: OptionFieldSetting<Option>
+        optionGroupLabel?: OptionFieldSetting<Option>
+        optionGroupChildren?: OptionFieldSetting<Option>
+        dataKey?: OptionFieldSetting<Option>
         multiple?: boolean
         filter?: boolean
-        filterFields?: OptionField[] | null
+        filterFields?: OptionField<Option>[] | null
         filterMatchMode?: FilterMatchMode
         filterLocale?: string
         filterPlaceholder?: string | null
@@ -56,6 +60,7 @@ const props = withDefaults(
     {
         modelValue: null,
         options: () => [],
+        disabled: false,
         filterMatchMode: "contains",
         scrollHeight: "14rem",
         highlightOnSelect: true,
@@ -65,11 +70,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-    (e: "update:modelValue", value: any): void
-    (e: "change", event: SelectChangeEvent): void
-    (e: "filter", event: SelectFilterEvent): void
-    (e: "focus", event: FocusEvent): void
-    (e: "blur", event: FocusEvent): void
+    "update:modelValue": [value: Value | null]
+    change: [event: SelectChangeEvent<Value | null>]
+    filter: [event: SelectFilterEvent]
+    focus: [event: FocusEvent]
+    blur: [event: FocusEvent]
 }>()
 
 const id = useId()
@@ -78,7 +83,7 @@ const listId = `${id}_list`
 const list = ref<HTMLElement | null>(null)
 const listContainer = ref<HTMLElement | null>(null)
 
-const currentValue = ref<any>(props.modelValue)
+const currentValue = ref<unknown>(props.modelValue)
 const filterValue = ref<string | null>(null)
 const focusedIndex = ref(-1)
 const focused = ref(false)
@@ -89,43 +94,63 @@ watch(() => props.modelValue, (value) => {
 
 const { fields, visibleOptions } = useVisibleOptions(props, filterValue)
 
-const isSelected = (row: any) => (props.multiple ? isOptionInSelection(row, currentValue.value, fields.value) : isOptionSelected(row, currentValue.value, fields.value))
+const shownValue = computed(() => currentValue.value as Value | null)
 
-const isDisabled = (row: any) => props.disabled || isOptionDisabled(row, fields.value)
+const shownOptions = computed(() => visibleOptions.value as Option[])
+
+const asOption = (row: unknown) => row as Option
+
+const isSelected = (row: unknown) => (props.multiple ? isOptionInSelection(row, currentValue.value, fields.value) : isOptionSelected(row, currentValue.value, fields.value))
+
+const isDisabled = (row: unknown) => props.disabled || isOptionDisabled(row, fields.value)
 
 const optionId = (index: number) => `${id}_${index}`
 
 const focusedOptionId = computed(() => (focusedIndex.value === -1 ? undefined : optionId(focusedIndex.value)))
 
-const groupLabelOf = (group: any) => resolveField(group, props.optionGroupLabel)
+const groupLabelOf = (group: unknown) => resolveField(group, props.optionGroupLabel)
 
-const optionKeyOf = (row: any, index: number) => `${props.dataKey ? resolveField(row, props.dataKey) : isOptionGroupRow(row) ? groupLabelOf(row.optionGroup) : optionLabelOf(row, fields.value)}_${index}`
+const rowKeyOf = (row: unknown) => {
+    if (props.dataKey) {
+        return resolveField(row, props.dataKey)
+    }
 
-const optionClasses = (row: any, index: number) => {
+    return isOptionGroupRow(row) ? groupLabelOf(row.optionGroup) : optionLabelOf(row, fields.value)
+}
+
+const optionKeyOf = (row: unknown, index: number) => `${String(rowKeyOf(row))}_${index}`
+
+const optionStateClass = (selected: boolean, isFocused: boolean, disabled: boolean) => {
+    if (selected) {
+        return isFocused
+            ? "app-listbox-option-selected bg-[var(--app-accent-muted,#f3f4f6)] text-[var(--app-accent-deep,#1f2937)]"
+            : "app-listbox-option-selected bg-[var(--app-accent-soft,#f9fafb)] text-[var(--app-accent-deep,#374151)]"
+    }
+    if (isFocused && !disabled) {
+        return "app-listbox-option-focus bg-slate-100 text-slate-800"
+    }
+
+    return disabled ? "text-slate-700" : "text-slate-700 hover:bg-slate-100 hover:text-slate-800"
+}
+
+const optionClasses = (row: unknown, index: number) => {
     const selected = props.highlightOnSelect && !props.checkmark && isSelected(row)
     const disabled = isDisabled(row)
-    const isFocused = focused.value && focusedIndex.value === index
 
     return [
         "app-listbox-option relative flex items-center overflow-hidden whitespace-nowrap rounded px-3 py-2 transition-colors duration-200",
         disabled ? "app-listbox-option-disabled cursor-default opacity-60" : "cursor-pointer",
-        selected
-            ? isFocused
-                ? "app-listbox-option-selected bg-[var(--app-accent-muted,#f3f4f6)] text-[var(--app-accent-deep,#1f2937)]"
-                : "app-listbox-option-selected bg-[var(--app-accent-soft,#f9fafb)] text-[var(--app-accent-deep,#374151)]"
-            : isFocused && !disabled
-                ? "app-listbox-option-focus bg-slate-100 text-slate-800"
-                : disabled ? "text-slate-700" : "text-slate-700 hover:bg-slate-100 hover:text-slate-800",
+        optionStateClass(selected, focused.value && focusedIndex.value === index, disabled),
     ]
 }
 
-const updateModel = (event: Event | null, value: any) => {
+const updateModel = (event: Event | null, value: unknown) => {
     currentValue.value = value
-    emit("update:modelValue", value)
-    emit("change", { originalEvent: event, value })
+    emit("update:modelValue", value as Value | null)
+    emit("change", { originalEvent: event, value: value as Value | null })
 }
 
-const selectOption = (event: Event | null, row: any) => {
+const selectOption = (event: Event | null, row: unknown) => {
     if (isDisabled(row)) {
         return
     }
@@ -138,7 +163,7 @@ const selectOption = (event: Event | null, row: any) => {
 }
 
 const scrollToIndex = (index: number) => {
-    nextTick(() => {
+    void nextTick(() => {
         if (index >= 0) {
             listContainer.value?.querySelector(`[id="${optionId(index)}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" })
         }
@@ -176,50 +201,52 @@ const onListBlur = (event: FocusEvent) => {
     emit("blur", event)
 }
 
+const selectFocused = (event: KeyboardEvent) => {
+    event.preventDefault()
+    if (focusedIndex.value !== -1) {
+        selectOption(event, visibleOptions.value.at(focusedIndex.value))
+    }
+}
+
+const onArrowDownKey = (event: KeyboardEvent) => {
+    event.preventDefault()
+    moveFocus(focusedIndex.value === -1 ? firstFocusIndex() : nextSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
+}
+
+const onArrowUpKey = (event: KeyboardEvent) => {
+    event.preventDefault()
+    moveFocus(focusedIndex.value === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : previousSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
+}
+
+const jumpTo = (index: () => number) => (event: KeyboardEvent) => {
+    event.preventDefault()
+    moveFocus(index())
+}
+
+const onlyOnList = (handler: FunctionArgs<[event: KeyboardEvent], void>) => (event: KeyboardEvent) => {
+    if (event.target === list.value) {
+        handler(event)
+    }
+}
+
+const listKeys = new Map([
+    ["ArrowDown", onArrowDownKey],
+    ["ArrowUp", onArrowUpKey],
+    ["Home", onlyOnList(jumpTo(() => firstSelectableIndex(visibleOptions.value, fields.value)))],
+    ["End", onlyOnList(jumpTo(() => lastSelectableIndex(visibleOptions.value, fields.value)))],
+    ["Enter", selectFocused],
+    [" ", onlyOnList(selectFocused)],
+])
+
 const onKeydown = (event: KeyboardEvent) => {
     if (props.disabled || event.isComposing) {
         return
     }
-    switch (event.key) {
-        case "ArrowDown":
-            event.preventDefault()
-            moveFocus(focusedIndex.value === -1 ? firstFocusIndex() : nextSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
-            break
-        case "ArrowUp":
-            event.preventDefault()
-            moveFocus(focusedIndex.value === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : previousSelectableIndex(visibleOptions.value, focusedIndex.value, fields.value))
-            break
-        case "Home":
-            if (event.target === list.value) {
-                event.preventDefault()
-                moveFocus(firstSelectableIndex(visibleOptions.value, fields.value))
-            }
-            break
-        case "End":
-            if (event.target === list.value) {
-                event.preventDefault()
-                moveFocus(lastSelectableIndex(visibleOptions.value, fields.value))
-            }
-            break
-        case "Enter":
-            event.preventDefault()
-            if (focusedIndex.value !== -1) {
-                selectOption(event, visibleOptions.value[focusedIndex.value])
-            }
-            break
-        case " ":
-            if (event.target === list.value) {
-                event.preventDefault()
-                if (focusedIndex.value !== -1) {
-                    selectOption(event, visibleOptions.value[focusedIndex.value])
-                }
-            }
-            break
-    }
+    listKeys.get(event.key)?.(event)
 }
 
 const onFilterInput = (event: Event) => {
-    const value = (event.target as HTMLInputElement).value
+    const value = typedTextOf(event)
     filterValue.value = value
     focusedIndex.value = -1
     emit("filter", { originalEvent: event, value })
@@ -235,11 +262,10 @@ const onFilterBlur = () => {
 }
 
 const onListClick = (event: MouseEvent) => {
-    const index = Number((event.target as Element | null)?.closest?.("[data-option-index]")?.getAttribute("data-option-index") ?? -1)
-    const row = visibleOptions.value[index]
-    if (index !== -1 && row !== undefined && !isOptionGroupRow(row)) {
-        selectOption(event, row)
-        focusedIndex.value = index
+    const picked = optionRowAt(event, visibleOptions.value)
+    if (picked) {
+        selectOption(event, picked.row)
+        focusedIndex.value = picked.index
     }
 }
 
@@ -316,7 +342,7 @@ const onOptionHover = (index: number) => {
                             <FontAwesomeIcon v-if="isSelected(row)" :icon="faCheck" class="relative -ml-1.5 mr-1.5 shrink-0 text-sm" fixed-width aria-hidden="true" />
                             <span v-else class="relative -ml-1.5 mr-1.5 inline-block w-[1.25em] shrink-0" aria-hidden="true" />
                         </template>
-                        <slot name="option" :option="row" :selected="isSelected(row)" :index="index">{{ optionLabelOf(row, fields) }}</slot>
+                        <slot name="option" :option="asOption(row)" :selected="isSelected(row)" :index="index">{{ optionLabelOf(row, fields) }}</slot>
                     </li>
                 </template>
                 <li v-if="filterValue && visibleOptions.length === 0" role="option" aria-selected="false" aria-disabled="true" class="app-listbox-empty-message px-3 py-2">
@@ -327,7 +353,7 @@ const onOptionHover = (index: number) => {
                 </li>
             </ul>
         </div>
-        <slot name="footer" :value="currentValue" :options="visibleOptions" />
+        <slot name="footer" :value="shownValue" :options="shownOptions" />
     </div>
 </template>
 

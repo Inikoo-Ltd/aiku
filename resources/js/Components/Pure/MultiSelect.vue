@@ -1,10 +1,10 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends NonNullable<unknown>, Option extends NonNullable<unknown>">
 import { computed, useAttrs, type StyleValue } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faChevronDown, faSearch, faTimes, faTimesCircle } from "@far"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { useSelectList } from "@/Composables/useSelectList"
+import { useSelectList, type SelectListBehaviour } from "@/Composables/useSelectList"
 import {
     allOptionsOf,
     areAllSelected,
@@ -25,23 +25,24 @@ import {
     withoutValue,
     type FilterMatchMode,
     type OptionField,
+    type OptionFieldSetting,
     type SelectChangeEvent,
     type SelectFilterEvent,
-    type SelectPassThrough,
+    type SelectPassThroughSetting,
 } from "@/Composables/selectOptions"
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: any[] | null
-        options?: any[] | null
-        optionLabel?: OptionField | null
-        optionValue?: OptionField | null
-        optionDisabled?: OptionField | null
-        optionGroupLabel?: OptionField | null
-        optionGroupChildren?: OptionField | null
-        dataKey?: OptionField | null
+        modelValue?: Value[] | null
+        options?: Option[] | null
+        optionLabel?: OptionFieldSetting<Option>
+        optionValue?: OptionFieldSetting<Option>
+        optionDisabled?: OptionFieldSetting<Option>
+        optionGroupLabel?: OptionFieldSetting<Option>
+        optionGroupChildren?: OptionFieldSetting<Option>
+        dataKey?: OptionFieldSetting<Option>
         placeholder?: string | null
         display?: "comma" | "chip"
         maxSelectedLabels?: number | null
@@ -49,7 +50,7 @@ const props = withDefaults(
         selectionLimit?: number | null
         showToggleAll?: boolean
         filter?: boolean
-        filterFields?: OptionField[] | null
+        filterFields?: OptionField<Option>[] | null
         filterMatchMode?: FilterMatchMode
         filterLocale?: string
         filterPlaceholder?: string | null
@@ -81,7 +82,7 @@ const props = withDefaults(
         autoOptionFocus?: boolean
         focusOnHover?: boolean
         dropdownIcon?: string | null
-        pt?: SelectPassThrough | null
+        pt?: SelectPassThroughSetting
     }>(),
     {
         modelValue: null,
@@ -99,36 +100,40 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-    (e: "update:modelValue", value: any[]): void
-    (e: "change", event: SelectChangeEvent): void
-    (e: "filter", event: SelectFilterEvent): void
-    (e: "focus", event: FocusEvent): void
-    (e: "blur", event: FocusEvent): void
-    (e: "before-show"): void
-    (e: "before-hide"): void
-    (e: "show"): void
-    (e: "hide"): void
+    "update:modelValue": [value: Value[]]
+    change: [event: SelectChangeEvent<Value[]>]
+    filter: [event: SelectFilterEvent]
+    focus: [event: FocusEvent]
+    blur: [event: FocusEvent]
+    "before-show": []
+    "before-hide": []
+    show: []
+    hide: []
 }>()
 
 const attrs = useAttrs()
 
-const isSelected = (row: any) => isOptionInSelection(row, selectedValues.value, fields.value)
+const isSelected = (row: unknown) => isOptionInSelection(row, selectedValues.value, fields.value)
 
-const isDisabled = (row: any) => isMultipleOptionDisabled(row, selectedValues.value, fields.value, props.selectionLimit)
+const isDisabled = (row: unknown) => isMultipleOptionDisabled(row, selectedValues.value, fields.value, props.selectionLimit)
 
-const firstSelectedIndex = () => visibleOptions.value.findIndex((row) => !isOptionGroupRow(row) && isSelected(row))
+const firstSelectedIndex = (): number => visibleOptions.value.findIndex((row) => !isOptionGroupRow(row) && isSelected(row))
 
-const toggleOption = (event: Event | null, row: any) => {
-    if (props.disabled || isDisabled(row)) {
+const toggleOption = (event: Event | null, row: unknown) => {
+    if (props.disabled) {
         return
     }
-    updateModel(event, toggleOptionValue(selectedValues.value, row, fields.value))
+    if (isDisabled(row)) {
+        return
+    }
+    updateModel(event, toggleOptionValue(selectedValues.value, row, fields.value) as Value[])
 }
 
-const selectVisible = (event: Event) =>
-    updateModel(event, selectableOptionsOf(visibleOptions.value, selectedValues.value, fields.value).map((row) => optionValueOf(row, fields.value)))
+const selectVisible = (event: Event) => {
+    updateModel(event, selectableOptionsOf(visibleOptions.value, selectedValues.value, fields.value).map((row) => optionValueOf(row, fields.value)) as Value[])
+}
 
-const list = useSelectList(props, emit, () => ({
+const list = useSelectList<Value[]>(props, emit, (): SelectListBehaviour<Value[]> => ({
     emptyValue: () => [],
     focusIndexOnShow: firstSelectedIndex,
     firstFocusIndex: () => {
@@ -137,8 +142,12 @@ const list = useSelectList(props, emit, () => ({
         return selected === -1 ? firstSelectableIndex(visibleOptions.value, fields.value) : selected
     },
     lastFocusIndex: () => lastSelectableIndex(visibleOptions.value, fields.value),
-    pickFocused: (event, row) => toggleOption(event, row),
-    onTab: () => hide(false),
+    pickFocused: (event, row) => {
+        toggleOption(event, row)
+    },
+    onTab: () => {
+        hide(false)
+    },
     onShortcut: (event) => {
         if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "a") {
             return false
@@ -168,6 +177,14 @@ const onOverlayClick = (event: MouseEvent) => {
 
 defineExpose({ show, hide })
 
+const shownValue = computed(() => currentValue.value as Value[] | null)
+
+const shownOptions = computed(() => visibleOptions.value as Option[])
+
+const asOption = (row: unknown) => row as Option
+
+const asValue = (value: unknown) => value as Value
+
 const allOptions = computed(() => allOptionsOf(props.options, fields.value))
 
 const selectedValues = computed(() => selectedValuesOf(currentValue.value))
@@ -184,28 +201,55 @@ const allSelected = computed(() => areAllSelected(visibleOptions.value, selected
 
 const clearVisible = computed(() => props.showClear && hasValues.value && (props.options?.length ?? 0) > 0 && !props.disabled && !props.loading)
 
+const backgroundClass = () => {
+    if (props.disabled) {
+        return "app-multiselect-disabled cursor-default bg-slate-200"
+    }
+
+    return props.variant === "filled" ? "cursor-pointer bg-slate-50" : "cursor-pointer bg-white"
+}
+
+const borderClass = () => {
+    if (props.invalid) {
+        return "app-multiselect-invalid border-red-400"
+    }
+    if (focused.value || overlayVisible.value) {
+        return "border-[var(--app-accent,var(--theme-color-0,#6b7280))]"
+    }
+
+    return props.disabled ? "border-slate-300" : "border-slate-300 hover:border-slate-400"
+}
+
 const rootClasses = computed(() => [
     "app-multiselect relative select-none rounded-md border shadow-sm transition-colors duration-200",
     props.fluid ? "flex w-full" : "inline-flex",
     props.display === "chip" && "app-multiselect-display-chip",
-    props.disabled ? "app-multiselect-disabled cursor-default bg-slate-200" : props.variant === "filled" ? "cursor-pointer bg-slate-50" : "cursor-pointer bg-white",
-    props.invalid
-        ? "app-multiselect-invalid border-red-400"
-        : focused.value || overlayVisible.value
-            ? "border-[var(--app-accent,var(--theme-color-0,#6b7280))]"
-            : props.disabled ? "border-slate-300" : "border-slate-300 hover:border-slate-400",
+    backgroundClass(),
+    borderClass(),
     { "app-multiselect-open": overlayVisible.value, "app-multiselect-focus": focused.value },
 ])
+
+const labelSizeClass = () => {
+    if (!showsChips.value) {
+        return sizeClass.value
+    }
+
+    return ["flex items-center gap-1 px-1.5 py-1", { "text-sm": props.size === "small", "text-lg": props.size === "large" }]
+}
+
+const labelTextClass = () => {
+    if (!hasValues.value) {
+        return props.invalid ? "app-multiselect-placeholder text-red-600" : "app-multiselect-placeholder text-slate-500"
+    }
+
+    return props.disabled ? "text-slate-500" : "text-slate-700"
+}
 
 const labelClasses = computed(() => [
     "app-multiselect-label overflow-hidden text-ellipsis whitespace-nowrap",
     props.disabled ? "cursor-default" : "cursor-pointer",
-    showsChips.value ? "flex items-center gap-1 px-1.5 py-1" : sizeClass.value,
-    showsChips.value && props.size === "small" && "text-sm",
-    showsChips.value && props.size === "large" && "text-lg",
-    !hasValues.value
-        ? props.invalid ? "app-multiselect-placeholder text-red-600" : "app-multiselect-placeholder text-slate-500"
-        : props.disabled ? "text-slate-500" : "text-slate-700",
+    labelSizeClass(),
+    labelTextClass(),
     props.labelClass,
 ])
 
@@ -224,7 +268,7 @@ const checkboxClasses = (checked: boolean, disabled = false) => [
     disabled && "opacity-60",
 ]
 
-const optionClasses = (row: any, index: number) => {
+const optionClasses = (row: unknown, index: number) => {
     const isSelected = isOptionInSelection(row, selectedValues.value, fields.value)
     const isDisabled = isMultipleOptionDisabled(row, selectedValues.value, fields.value, props.selectionLimit)
     const isFocused = focusedIndex.value === index
@@ -242,7 +286,7 @@ const optionClasses = (row: any, index: number) => {
     ]
 }
 
-const optionContext = (row: any, index: number) => ({
+const optionContext = (row: unknown, index: number) => ({
     option: row,
     index,
     selected: isSelected(row),
@@ -250,7 +294,7 @@ const optionContext = (row: any, index: number) => ({
     disabled: isDisabled(row),
 })
 
-const chipKeyOf = (value: any, index: number) => `chip-${props.optionValue ? value : labelOfValue(value, allOptions.value, fields.value)}_${index}`
+const chipKeyOf = (value: unknown, index: number) => `chip-${props.optionValue ? String(value) : labelOfValue(value, allOptions.value, fields.value)}_${index}`
 
 const onToggleAll = (event: Event) => {
     if (props.disabled) {
@@ -264,9 +308,9 @@ const onToggleAll = (event: Event) => {
     selectVisible(event)
 }
 
-const removeValue = (event: Event, value: any) => {
+const removeValue = (event: Event, value: unknown) => {
     event.stopPropagation()
-    updateModel(event, withoutValue(selectedValues.value, value, fields.value))
+    updateModel(event, withoutValue(selectedValues.value, value, fields.value) as Value[])
 }
 </script>
 
@@ -291,10 +335,10 @@ const removeValue = (event: Event, value: any) => {
             @blur="onBlur"
         >
             <div :class="labelClasses" :style="labelStyle" v-bind="sectionAttributes('label')">
-                <slot name="value" :value="currentValue" :placeholder="placeholder">
+                <slot name="value" :value="shownValue" :placeholder="placeholder">
                     <template v-if="showsChips">
                         <span v-for="(value, index) in selectedValues" :key="chipKeyOf(value, index)" class="app-multiselect-chip-item" v-bind="sectionAttributes('chipItem')">
-                            <slot name="chip" :value="value" :removeCallback="(event: Event) => removeValue(event, value)">
+                            <slot name="chip" :value="asValue(value)" :removeCallback="(event: Event) => removeValue(event, value)">
                                 <span class="app-multiselect-chip inline-flex items-center gap-2 rounded bg-slate-100 py-1 pl-3 pr-2 text-slate-800">
                                     <span class="app-multiselect-chip-label">{{ labelOfValue(value, allOptions, fields) }}</span>
                                     <button type="button" tabindex="-1" data-chip-remove class="app-multiselect-chip-remove flex cursor-pointer items-center text-slate-800" :aria-label="ctrans('Remove')" @click="removeValue($event, value)">
@@ -332,7 +376,7 @@ const removeValue = (event: Event, value: any) => {
                 @click.stop="onOverlayClick"
                 @keydown.esc="onEscape"
             >
-                <slot name="header" :value="currentValue" :options="visibleOptions" />
+                <slot name="header" :value="shownValue" :options="shownOptions" />
                 <div v-if="showsToggleAll || filter" class="app-multiselect-header flex items-center gap-2 px-4 pb-1 pt-2" v-bind="sectionAttributes('header')">
                     <span
                         v-if="showsToggleAll"
@@ -422,7 +466,7 @@ const removeValue = (event: Event, value: any) => {
                                     <span :class="checkboxClasses(isSelected(row), isDisabled(row))" aria-hidden="true">
                                         <FontAwesomeIcon v-if="isSelected(row)" :icon="faCheck" class="text-xs" fixed-width />
                                     </span>
-                                    <slot name="option" :option="row" :selected="isSelected(row)" :index="index">
+                                    <slot name="option" :option="asOption(row)" :selected="isSelected(row)" :index="index">
                                         <span class="app-multiselect-option-label">{{ optionLabelOf(row, fields) }}</span>
                                     </slot>
                                 </li>
@@ -436,7 +480,7 @@ const removeValue = (event: Event, value: any) => {
                         </ul>
                     </div>
                 </div>
-                <slot name="footer" :value="currentValue" :options="visibleOptions" />
+                <slot name="footer" :value="shownValue" :options="shownOptions" />
             </div>
         </Teleport>
     </div>

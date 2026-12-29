@@ -30,7 +30,7 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import InputNumber from "@/Components/Pure/InputNumber.vue"
 import Menu from 'primevue/menu'
 import Badge from 'primevue/badge'
-import Select from '@/Components/Pure/Select.vue'
+import Dropdown from '@/Components/Pure/Select.vue'
 import Calendar from "@/Components/Pure/PureDatePicker.vue"
 import ToggleButton from 'primevue/togglebutton'
 import { routeType } from '@/types/route'

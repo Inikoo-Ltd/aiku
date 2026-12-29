@@ -81,12 +81,13 @@ const fakeDocument = {
 Object.assign(globalThis, { document: fakeDocument })
 
 const element = (tag: string): Node => ({
-    __v_skip: true, tag, props: {}, children: [], parent: null, style: {}, offsetWidth: 200, clientHeight: 224, scrollTop: 0,
+    __v_skip: true, tag, props: {}, children: [], parent: null, style: {}, offsetWidth: 200, clientHeight: 224, scrollTop: 0, isConnected: true,
     focus() { if (fakeDocument.activeElement !== this) { fakeDocument.activeElement?.props.onBlur?.({ type: "blur" }); fakeDocument.activeElement = this; this.props.onFocus?.({ type: "focus" }) } },
     contains(other: Node | null): boolean { return other === this || this.children.some((child: Node) => child.contains?.(other)) },
     closest(selector: string) { const name = /^\[([\w-]+)\]$/.exec(selector)?.[1]; let node: Node | null = this; while (node && name) { if (node.props?.[name] !== undefined) { return node } node = node.parent } return null },
     getAttribute(name: string) { return this.props?.[name] === undefined ? null : String(this.props[name]) },
     querySelector: () => null,
+    setPointerCapture: () => undefined,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 150, height: 150 }),
 })
 

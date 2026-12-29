@@ -1,10 +1,10 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends NonNullable<unknown>, Option extends NonNullable<unknown>">
 import { computed, useAttrs, type StyleValue } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheck, faChevronDown, faSearch, faTimes } from "@far"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { useSelectList } from "@/Composables/useSelectList"
+import { useSelectList, type SelectListBehaviour } from "@/Composables/useSelectList"
 import {
     allOptionsOf,
     firstSelectableIndex,
@@ -19,26 +19,27 @@ import {
     selectedOptionOf,
     type FilterMatchMode,
     type OptionField,
+    type OptionFieldSetting,
     type SelectChangeEvent,
     type SelectFilterEvent,
-    type SelectPassThrough,
+    type SelectPassThroughSetting,
 } from "@/Composables/selectOptions"
 
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: any
-        options?: any[] | null
-        optionLabel?: OptionField | null
-        optionValue?: OptionField | null
-        optionDisabled?: OptionField | null
-        optionGroupLabel?: OptionField | null
-        optionGroupChildren?: OptionField | null
-        dataKey?: OptionField | null
+        modelValue?: Value | null
+        options?: Option[] | null
+        optionLabel?: OptionFieldSetting<Option>
+        optionValue?: OptionFieldSetting<Option>
+        optionDisabled?: OptionFieldSetting<Option>
+        optionGroupLabel?: OptionFieldSetting<Option>
+        optionGroupChildren?: OptionFieldSetting<Option>
+        dataKey?: OptionFieldSetting<Option>
         placeholder?: string | null
         filter?: boolean
-        filterFields?: OptionField[] | null
+        filterFields?: OptionField<Option>[] | null
         filterMatchMode?: FilterMatchMode
         filterLocale?: string
         filterPlaceholder?: string | null
@@ -75,7 +76,7 @@ const props = withDefaults(
         autoOptionFocus?: boolean
         focusOnHover?: boolean
         dropdownIcon?: string | null
-        pt?: SelectPassThrough | null
+        pt?: SelectPassThroughSetting
     }>(),
     {
         modelValue: null,
@@ -90,29 +91,29 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-    (e: "update:modelValue", value: any): void
-    (e: "change", event: SelectChangeEvent): void
-    (e: "filter", event: SelectFilterEvent): void
-    (e: "focus", event: FocusEvent): void
-    (e: "blur", event: FocusEvent): void
-    (e: "before-show"): void
-    (e: "before-hide"): void
-    (e: "show"): void
-    (e: "hide"): void
+    "update:modelValue": [value: Value | null]
+    change: [event: SelectChangeEvent<Value | null>]
+    filter: [event: SelectFilterEvent]
+    focus: [event: FocusEvent]
+    blur: [event: FocusEvent]
+    "before-show": []
+    "before-hide": []
+    show: []
+    hide: []
 }>()
 
 const attrs = useAttrs()
 
-const selectedIndex = () => selectedIndexOf(visibleOptions.value, currentValue.value, fields.value)
+const selectedIndex = (): number => selectedIndexOf(visibleOptions.value, currentValue.value, fields.value)
 
-const selectOption = (event: Event | null, option: any, hideAfter = true) => {
-    updateModel(event, optionValueOf(option, fields.value))
+const selectOption = (event: Event | null, option: unknown, hideAfter = true) => {
+    updateModel(event, optionValueOf(option, fields.value) as Value)
     if (hideAfter) {
         hide(true)
     }
 }
 
-const list = useSelectList(props, emit, () => ({
+const list = useSelectList<Value | null>(props, emit, (): SelectListBehaviour<Value | null> => ({
     emptyValue: () => null,
     focusIndexOnShow: selectedIndex,
     firstFocusIndex: () => {
@@ -125,10 +126,12 @@ const list = useSelectList(props, emit, () => ({
 
         return selected === -1 ? lastSelectableIndex(visibleOptions.value, fields.value) : selected
     },
-    pickFocused: (event, row) => selectOption(event, row),
+    pickFocused: (event, row) => {
+        selectOption(event, row)
+    },
     onAltArrowUp: (event, index) => {
         if (index !== -1) {
-            selectOption(event, visibleOptions.value[index])
+            selectOption(event, visibleOptions.value.at(index))
         }
     },
     hideOnEnterWithoutFocus: true,
@@ -137,7 +140,7 @@ const list = useSelectList(props, emit, () => ({
             return
         }
         if (focusedIndex.value !== -1) {
-            selectOption(event, visibleOptions.value[focusedIndex.value], false)
+            selectOption(event, visibleOptions.value.at(focusedIndex.value), false)
         }
         hide(false)
     },
@@ -155,6 +158,12 @@ const onOverlayClick = (event: MouseEvent) => {
         onOptionClick(event, picked.row)
     }
 }
+
+const shownValue = computed(() => currentValue.value as Value | null)
+
+const shownOptions = computed(() => visibleOptions.value as Option[])
+
+const asOption = (row: unknown) => row as Option
 
 const selectedOption = computed(() => selectedOptionOf(allOptionsOf(props.options, fields.value), currentValue.value, fields.value))
 
@@ -196,7 +205,7 @@ const overlayClasses = computed(() => [
     props.overlayClass,
 ])
 
-const optionClasses = (row: any, index: number) => {
+const optionClasses = (row: unknown, index: number) => {
     const isSelected = props.highlightOnSelect && !props.checkmark && isOptionSelected(row, currentValue.value, fields.value)
     const isDisabled = isOptionDisabled(row, fields.value)
     const isFocused = focusedIndex.value === index
@@ -214,7 +223,7 @@ const optionClasses = (row: any, index: number) => {
     ]
 }
 
-const optionContext = (row: any, index: number) => ({
+const optionContext = (row: unknown, index: number) => ({
     option: row,
     index,
     selected: isOptionSelected(row, currentValue.value, fields.value),
@@ -224,7 +233,7 @@ const optionContext = (row: any, index: number) => ({
 
 const ariaSetSize = computed(() => visibleOptions.value.filter((row) => !isOptionGroupRow(row)).length)
 
-const onOptionClick = (event: MouseEvent, row: any) => {
+const onOptionClick = (event: MouseEvent, row: unknown) => {
     if (isOptionDisabled(row, fields.value)) {
         return
     }
@@ -253,7 +262,7 @@ const onOptionClick = (event: MouseEvent, row: any) => {
             @focus="onFocus"
             @blur="onBlur"
         >
-            <slot name="value" :value="currentValue" :placeholder="placeholder">{{ showsPlaceholder ? placeholder || "\u00A0" : selectedLabel ?? "\u00A0" }}</slot>
+            <slot name="value" :value="shownValue" :placeholder="placeholder">{{ showsPlaceholder ? placeholder || "\u00A0" : selectedLabel ?? "\u00A0" }}</slot>
         </span>
         <slot v-if="clearVisible" name="clearicon" class="app-select-clear-icon" :clearCallback="onClear">
             <button type="button" tabindex="-1" data-select-clear class="app-select-clear-icon flex items-center self-center text-slate-400 hover:text-slate-500" :aria-label="ctrans('Clear')" v-bind="sectionAttributes('clearIcon')" @click="onClear">
@@ -280,7 +289,7 @@ const onOptionClick = (event: MouseEvent, row: any) => {
                 @click.stop="onOverlayClick"
                 @keydown.esc="onEscape"
             >
-                <slot name="header" :value="currentValue" :options="visibleOptions" />
+                <slot name="header" :value="shownValue" :options="shownOptions" />
                 <div v-if="filter" class="app-select-header px-4 pb-1 pt-2" v-bind="sectionAttributes('header')">
                     <div class="relative">
                         <input
@@ -356,7 +365,7 @@ const onOptionClick = (event: MouseEvent, row: any) => {
                                         <FontAwesomeIcon v-if="isOptionSelected(row, currentValue, fields)" :icon="faCheck" class="relative -ml-1.5 mr-1.5 shrink-0 text-sm" fixed-width aria-hidden="true" />
                                         <span v-else class="relative -ml-1.5 mr-1.5 inline-block w-[1.25em] shrink-0" aria-hidden="true" />
                                     </template>
-                                    <slot name="option" :option="row" :selected="isOptionSelected(row, currentValue, fields)" :index="index">
+                                    <slot name="option" :option="asOption(row)" :selected="isOptionSelected(row, currentValue, fields)" :index="index">
                                         <span class="app-select-option-label">{{ optionLabelOf(row, fields) }}</span>
                                     </slot>
                                 </li>
@@ -370,7 +379,7 @@ const onOptionClick = (event: MouseEvent, row: any) => {
                         </ul>
                     </div>
                 </div>
-                <slot name="footer" :value="currentValue" :options="visibleOptions" />
+                <slot name="footer" :value="shownValue" :options="shownOptions" />
             </div>
         </Teleport>
     </div>

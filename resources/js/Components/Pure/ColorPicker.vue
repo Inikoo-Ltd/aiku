@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="Value extends NonNullable<unknown>">
 import { computed, nextTick, ref, watch } from "vue"
 import { useFloatingList } from "@/Composables/useFloatingList"
 import {
@@ -16,7 +16,7 @@ import {
 
 const props = withDefaults(
     defineProps<{
-        modelValue?: any
+        modelValue?: Value | null
         format?: ColorFormat
         inline?: boolean
         defaultColor?: string
@@ -32,6 +32,8 @@ const props = withDefaults(
     {
         modelValue: null,
         format: "hex",
+        inline: false,
+        disabled: false,
         defaultColor: "ff0000",
         tabindex: 0,
         appendTo: "body",
@@ -39,10 +41,10 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-    (e: "update:modelValue", value: any): void
-    (e: "change", event: { originalEvent: Event, value: any }): void
-    (e: "show"): void
-    (e: "hide"): void
+    "update:modelValue": [value: Value]
+    change: [event: { originalEvent: Event, value: Value }]
+    show: []
+    hide: []
 }>()
 
 const preview = ref<HTMLElement | null>(null)
@@ -61,7 +63,9 @@ const floating = useFloatingList({
     anchor: preview,
     overlay: panel,
     appendTo: () => props.appendTo,
-    onOutsidePress: () => hide(),
+    onOutsidePress: () => {
+        hide()
+    },
 })
 
 watch(
@@ -92,7 +96,7 @@ const colorHandle = computed(() => colorHandleOffset(hsb.value))
 const hueHandle = computed(() => hueHandleOffset(hsb.value))
 
 const updateModel = (event: Event) => {
-    const value = fromHsb(hsb.value, props.format)
+    const value = fromHsb(hsb.value, props.format) as Value
     ownUpdate = true
     emit("update:modelValue", value)
     emit("change", { originalEvent: event, value })
@@ -104,7 +108,7 @@ const show = () => {
     }
     floating.raise()
     overlayVisible.value = true
-    nextTick(() => {
+    void nextTick(() => {
         floating.follow()
         emit("show")
     })
@@ -147,7 +151,7 @@ const startDrag = (event: PointerEvent, target: "color" | "hue") => {
     }
     event.preventDefault()
     dragging.value = target
-    ;(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId)
+    ;(event.currentTarget as Element).setPointerCapture(event.pointerId)
     if (target === "color") {
         pickColor(event)
     } else {

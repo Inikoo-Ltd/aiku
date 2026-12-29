@@ -15,7 +15,7 @@ export const isChipLimitReached = (values: string[] | null | undefined, max: num
 
 export const withChip = (values: string[] | null | undefined, text: string | null | undefined, rules: ChipRules = {}): string[] | null => {
     const current = values ? [...values] : []
-    if (!text || !text.trim().length || isChipLimitReached(current, rules.max)) {
+    if (!text?.trim().length || isChipLimitReached(current, rules.max)) {
         return null
     }
     if (rules.allowDuplicate === false && current.includes(text)) {

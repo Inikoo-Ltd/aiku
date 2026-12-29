@@ -24,10 +24,11 @@ export const useFloatingList = ({ anchor, overlay, appendTo, onOutsidePress }: F
     const isInline = () => appendTo() === "self"
 
     const place = async () => {
-        if (!anchor.value || !overlay.value) {
+        const anchorElement = anchor.value
+        if (!anchorElement || !overlay.value) {
             return
         }
-        const { x, y, middlewareData } = await computePosition(anchor.value, overlay.value, {
+        const { x, y, middlewareData } = await computePosition(anchorElement, overlay.value, {
             placement: "bottom-start",
             strategy: isInline() ? "absolute" : "fixed",
             middleware: [
@@ -45,13 +46,13 @@ export const useFloatingList = ({ anchor, overlay, appendTo, onOutsidePress }: F
                 hideWhenDetached(),
             ],
         })
-        if (!anchor.value) {
+        if (!anchorElement.isConnected) {
             return
         }
         position.value = {
             left: `${x}px`,
             top: `${y}px`,
-            minWidth: `${anchor.value.offsetWidth}px`,
+            minWidth: `${anchorElement.offsetWidth}px`,
             visibility: middlewareData.hide?.referenceHidden ? "hidden" : undefined,
         }
     }
