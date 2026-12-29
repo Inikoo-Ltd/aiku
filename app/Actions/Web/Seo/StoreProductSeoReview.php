@@ -9,6 +9,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
+use App\Enums\UI\Catalogue\ProductTabsEnum;
 use App\Enums\Web\Seo\SeoContentSuggestionStateEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
 use App\Models\Catalogue\Product;
@@ -96,11 +97,12 @@ class StoreProductSeoReview extends OrgAction
         });
 
         if ($user) {
-            AskWebmastersToImplementSeoReview::run($webpage, $user, $suggestionsCount, route('grp.org.shops.show.catalogue.products.all_products.setting', [
+            AskWebmastersToImplementSeoReview::run($webpage, $user, $suggestionsCount, route('grp.org.shops.show.catalogue.products.all_products.show', [
                 'organisation' => $product->organisation->slug,
                 'shop'         => $product->shop->slug,
                 'product'      => $product->slug,
-                'tab'          => 'validation',
+                'tab'          => ProductTabsEnum::EDIT_PAGE->value,
+                'section'      => 'webmaster_validation',
             ]), ['model_type' => 'Product', 'model_id' => $product->id], Arr::get($modelData, 'webmaster_id'));
         }
 

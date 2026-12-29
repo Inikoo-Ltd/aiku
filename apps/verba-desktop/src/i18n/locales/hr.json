@@ -429,7 +429,6 @@
     "Later": "Kasnije",
     "Layout": "Raspored",
     "Leave": "Napusti",
-    "Leave this V·Desk?": "Napustiti ovaj V·Desk?",
     "Left": "Lijevo",
     "Light": "Svijetla",
     "Light mode": "Svijetli način",
@@ -668,6 +667,7 @@
     "Priority": "Prioritet",
     "Private channels": "Privatni kanali",
     "Public channels": "Javni kanali",
+    "Joined channels": "Kanali u kojima sam",
     "Private V·Desk": "Privatni V·Desk",
     "Product": "Proizvod",
     "Profile": "Profil",
@@ -1464,5 +1464,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Ova će se bilješka otvarati bez vaše zaporke i aiku će je moći čitati.",
     "Unhide": "Prikaži",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Dosad je aiku mogao čitati ovu bilješku. Ako sadrži lozinku, promijenite je nakon što sakrijete bilješku.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Prestajete primati njegove poruke u Verbi, ali ostajete u njemu u Slacku. Za povratak pišite u njega iz Slacka.",
+    "Other notes": "Ostale bilješke",
+    "Its notes go back to the list. They are not deleted.": "Njezine se bilješke vraćaju na popis. Ne brišu se.",
+    "Drag notes here, or right-click a note to move it.": "Povucite bilješke ovamo ili desnom tipkom kliknite bilješku da biste je premjestili.",
+    "Your categories could not be saved. Try again.": "Vaše kategorije nisu spremljene. Pokušajte ponovno."
 }

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import axios from "axios"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import InputText from "primevue/inputtext"
 import { router, usePage } from "@inertiajs/vue3"
 import { useIsCallPhone } from "@/Composables/useCallPhone"

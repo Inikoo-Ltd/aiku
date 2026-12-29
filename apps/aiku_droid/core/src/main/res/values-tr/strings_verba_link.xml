@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Bağlantı</string>
+    <string name="verba_link_title">Bağlantı ekle</string>
+    <string name="verba_link_text">Gösterilecek metin</string>
+    <string name="verba_link_address">Web adresi</string>
+    <string name="verba_link_invalid">Bir web adresi girin, örneğin https://www.example.com</string>
+    <string name="verba_link_add">Bağlantı ekle</string>
+</resources>

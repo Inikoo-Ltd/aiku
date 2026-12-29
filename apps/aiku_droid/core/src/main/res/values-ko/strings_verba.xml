@@ -185,6 +185,7 @@
     <string name="verba_browse_ask_label">참여를 요청할 수 있는 비공개 V·Desk</string>
     <string name="verba_browse_desks">V·Desk 둘러보기</string>
     <string name="verba_browse_desks_label">V·Desk</string>
+    <string name="verba_browse_failed">V·Desks를 불러오지 못했습니다</string>
     <string name="verba_browse_groups">공개 그룹</string>
     <string name="verba_browse_none">일치하는 V·Desk가 없습니다.</string>
     <string name="verba_browse_search">이름 또는 주제</string>
@@ -209,12 +210,13 @@
     <string name="verba_join">참여</string>
     <string name="verba_join_failed">참여하지 못했습니다. 나중에 다시 시도하세요</string>
     <string name="verba_leave_failed">나가지 못했습니다. 나중에 다시 시도하세요</string>
-    <string name="verba_leave_chat">이 채팅 나가기</string>
+    <string name="verba_leave_title">%1$s에서 나가시겠습니까?</string>
     <string name="verba_leave_note_record">더 이상 이 채팅의 메시지를 받지 않습니다. 다시 참여하려면 해당 기록에서 채팅을 여세요.</string>
     <string name="verba_leave_note">더 이상 이 채팅의 메시지를 받지 않습니다.</string>
     <string name="verba_leave_note_group">더 이상 이 채팅의 메시지를 받지 않습니다. 아무도 다시 추가할 수 없습니다.</string>
     <string name="verba_leave_note_open">지금까지의 메시지는 남으며 언제든지 다시 참여할 수 있습니다.</string>
     <string name="verba_leave_note_invite">지금까지의 메시지는 남으며 다시 초대받아야만 돌아올 수 있습니다.</string>
+    <string name="verba_leave_note_slack">Verba에서는 더 이상 메시지를 받지 않지만 Slack에서는 계속 참여 중입니다. 돌아오려면 Slack에서 메시지를 쓰세요.</string>
     <string name="verba_left_group">그룹에서 나갔습니다</string>
     <string name="verba_mute">알림 끄기</string>
     <string name="verba_muted_label">알림 꺼짐</string>

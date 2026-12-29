@@ -13,6 +13,18 @@ test("a chat muted when the page was opened counts again once unmuted, without a
 	assert.equal(badgeOf(desk), 1)
 })
 
+test("HELP-5368 an unmuted V·Desk with two unread mentions counts both again, not one", () => {
+	const desk = { ...deskMadeInAiku(), mention_count: 2 }
+	assert.equal(badgeOf(desk), 0)
+
+	applyMute(desk, false)
+	assert.equal(badgeOf(desk), 2)
+
+	applyMute(desk, true)
+	applyMute(desk, false)
+	assert.equal(badgeOf(desk), 2)
+})
+
 test("an unmuted direct chat counts every unread message again", () => {
 	const direct = { type: "dm", is_muted: true, unread_count: 4, has_mention: false, badge_count: 0 as number | null }
 

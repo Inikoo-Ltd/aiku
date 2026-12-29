@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faHeartbeat, faQuestionCircle, faChevronRight } from "@fal"

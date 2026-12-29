@@ -2,7 +2,7 @@
 import { computed, watch } from "vue"
 import { useForm } from "@inertiajs/vue3"
 import { cloneDeep } from "lodash-es"
-import InputNumber from "primevue/inputnumber"
+import InputNumber from "@/Components/Pure/InputNumber.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faLink, faExclamationTriangle, faSave as falSave } from "@fal"
@@ -245,9 +245,7 @@ const partnerCodes = computed(() => props.meta.partners.map(partner => partner.c
                                 :inputId="`partner-price-${partner.org_partner_id}`"
                                 :aria-label="ctrans(':partner pays :seller', { partner: partner.code, seller: meta.seller_code })"
                                 size="small"
-                                fluid
-                                :pt="{ pcInputText: { root: { class: 'focus:!border-[var(--app-accent)] pr-7' } } }"
-                            />
+                                fluid inputClass="focus:!border-[var(--app-accent)] pr-7" />
                             <FontAwesomeIcon
                                 v-if="customPriceFor(partner) === null"
                                 icon="fal fa-link"

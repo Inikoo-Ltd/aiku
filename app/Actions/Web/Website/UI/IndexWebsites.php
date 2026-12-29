@@ -216,7 +216,7 @@ class IndexWebsites extends OrgAction
                 ->column(key: 'code', label: __('Code'), sortable: true)
                 ->column(key: 'name', label: __('Name'), sortable: true);
             if (!($parent instanceof Group)) {
-                $table->column(key: 'unique_visitors', label: __('unique visitor'));
+                $table->column(key: 'unique_visitors', label: __('Visitors, last :days days', ['days' => self::VISITORS_DAYS]));
             }
             $table->column(key: 'domain', label: __('domain'), sortable: true)
                 ->column(key: 'homepage_banners', label: __('Homepage banners'))

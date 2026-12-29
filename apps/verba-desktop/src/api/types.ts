@@ -261,10 +261,12 @@ export interface SlackDesk {
     other_user_id?: number | null
     is_notes?: boolean
     in_list?: boolean
+    is_joined?: boolean
     is_closed?: boolean
     is_hidden?: boolean
     is_muted?: boolean
     can_leave?: boolean
+    can_leave_group?: boolean
     counts_mentions?: boolean
     member_count?: number | null
     requested?: boolean

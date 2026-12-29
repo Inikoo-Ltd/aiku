@@ -138,6 +138,7 @@ final class VerbaStore {
     private(set) var slackLiveChannels: [String] = []
     private var latestSlackTS: [String: String] = [:]
     private var slackDirectChannelIDs: [Int: Int] = [:]
+    private var threadsReadIn: String?
     private(set) var draftPlaceKeys: Set<String> = []
     private var unreadByHand: Set<String> = []
     private(set) var openChatID: String?
@@ -457,7 +458,12 @@ final class VerbaStore {
 
     func openedChat(_ chatID: String) {
         openChatID = chatID
+        threadsReadIn = nil
         VerbaPush.shared.clearDelivered(for: chatID)
+    }
+
+    func returnedToChat() {
+        threadsReadIn = nil
     }
 
     func closedChat(_ chatID: String) {
@@ -1623,13 +1629,23 @@ final class VerbaStore {
         }
     }
 
+    private func isPlacedByHand(_ chat: VerbaChat) -> Bool {
+        if chat.isStarred { return true }
+        guard let key = categoryKey(of: chat) else { return false }
+        return chatCategories.contains { $0.items.contains(key) }
+    }
+
+    private func isShownWhenArchived(_ chat: VerbaChat) -> Bool {
+        chat.isSlack && chat.isDesk && isPlacedByHand(chat)
+    }
+
     private func isListed(_ chat: VerbaChat) -> Bool {
-        (!chat.isHidden && (chat.isInList || chat.isStarred)) || chat.unread > 0 || chat.hasMention || chat.id == openChatID
+        (!chat.isHidden && (chat.isInList || isPlacedByHand(chat))) || (!chat.isQuiet && (chat.unread > 0 || chat.hasMention)) || chat.id == openChatID
     }
 
     func chats(in section: VerbaSection) -> [VerbaChat] {
         chats.filter { chat in
-            guard chat.isMember, !chat.isArchived, isListed(chat) else { return false }
+            guard chat.isMember, !chat.isArchived || isShownWhenArchived(chat), isListed(chat) else { return false }
             return self.section(of: chat) == section || (section == .verbs && chat.kind == .alerts)
         }
     }
@@ -1649,34 +1665,45 @@ final class VerbaStore {
         let starred = shown.filter { $0.isStarred && categoryID($0) == nil }
         let rest = shown.filter { !$0.isStarred && categoryID($0) == nil }
         let categorised: [(VerbaListGroup, [VerbaChat])] = sectionCategories.map { category in
-            (.category(category), shown.filter { categoryID($0) == category.id })
+            let inside: [VerbaChat] = shown.filter { categoryID($0) == category.id }
+            return (VerbaListGroup.category(category), inside)
         }
         var result: [(VerbaListGroup, [VerbaChat])] = []
         switch section {
         case .ops:
-            result = [(.starred, starred)] + categorised + [(.work, rest)]
+            result.append((.starred, starred))
+            result.append(contentsOf: categorised)
+            result.append((.work, rest))
         case .verbs:
-            result = [
-                (.alerts, rest.filter { $0.kind == .alerts }),
-                (.notes, shown.filter(\.isNotes)),
-                (.starred, starred.filter { !$0.isNotes }),
-            ] + categorised + [
-                (.verbs, rest.filter { ($0.directPersonID != nil || $0.kind == .slackDirect) && !$0.isNotes }),
-                (.groups, rest.filter { $0.kind == .group }),
-            ]
+            let alerts: [VerbaChat] = rest.filter { $0.kind == .alerts }
+            let notes: [VerbaChat] = shown.filter(\.isNotes)
+            let starredChats: [VerbaChat] = starred.filter { !$0.isNotes }
+            let directs: [VerbaChat] = rest.filter { ($0.directPersonID != nil || $0.kind == .slackDirect) && !$0.isNotes }
+            let groupChats: [VerbaChat] = rest.filter { $0.kind == .group }
+            result.append((.alerts, alerts))
+            result.append((.notes, notes))
+            result.append((.starred, starredChats))
+            result.append(contentsOf: categorised)
+            result.append((.verbs, directs))
+            result.append((.groups, groupChats))
         case .desks:
-            let archived = chats.filter { chat in
-                chat.isArchived && chat.isSlack && chat.isDesk && !chat.isPrivateDesk && chat.isMember && !chat.isStarred && isListed(chat)
-                    && deskFilter.keeps(chat) && categoryID(chat) == nil && (query.isEmpty || title(of: chat).localizedCaseInsensitiveContains(query))
+            let archived: [VerbaChat] = chats.filter { chat in
+                guard chat.isArchived, chat.isSlack, chat.isDesk, !chat.isPrivateDesk, chat.isMember, !chat.isStarred else { return false }
+                guard isListed(chat), categoryID(chat) == nil, deskFilter.keeps(chat) else { return false }
+                return query.isEmpty || title(of: chat).localizedCaseInsensitiveContains(query)
             }
-            result = [
-                (.teams, rest.filter { $0.kind == .team }),
-                (.starred, starred),
-            ] + categorised + [
-                (.general, rest.filter { $0.isDesk && !$0.isPrivateDesk }),
-                (.privateDesks, rest.filter { $0.isPrivateDesk || $0.isNamedGroup }),
-                (.archived, archived),
-            ]
+            let teams: [VerbaChat] = rest.filter { $0.kind == .team }
+            let publicDesks: [VerbaChat] = rest.filter { $0.isDesk && !$0.isPrivateDesk }
+            let joined: [VerbaChat] = publicDesks.filter { $0.isJoined == true || !$0.isSlack }
+            let general: [VerbaChat] = publicDesks.filter { $0.isJoined != true && $0.isSlack }
+            let privateDesks: [VerbaChat] = rest.filter { $0.isPrivateDesk || $0.isNamedGroup }
+            result.append((.teams, teams))
+            result.append((.starred, starred))
+            result.append(contentsOf: categorised)
+            result.append((.joined, joined))
+            result.append((.general, general))
+            result.append((.privateDesks, privateDesks))
+            result.append((.archived, archived))
         default:
             break
         }
@@ -1719,10 +1746,7 @@ final class VerbaStore {
     }
 
     func hasUnread(in section: VerbaSection) -> Bool {
-        let listed = Set(chats(in: section).map(\.id))
-        return chats.contains { chat in
-            (chat.unread > 0 || chat.hasMention) && (listed.contains(chat.id) || self.section(of: chat) == section)
-        }
+        unreadChats(in: section).contains { !$0.isQuiet }
     }
 
     func categoryKey(of chat: VerbaChat) -> String? {
@@ -1745,7 +1769,7 @@ final class VerbaStore {
 
     @discardableResult
     func createCategory(in section: VerbaSection, name: String, chatID: String? = nil) -> Bool {
-        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(VerbaChatCategory.nameLength))
+        let trimmed = VerbaChatCategory.cleanName(name)
         guard !trimmed.isEmpty, canAddCategory(in: section) else { return false }
         let key = chatID.flatMap { chat($0) }.flatMap(categoryKey(of:))
         let identifier = String(("c" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36) + String(Int.random(in: 0..<1_679_616), radix: 36)).prefix(24))
@@ -1754,7 +1778,7 @@ final class VerbaStore {
     }
 
     func renameCategory(_ id: String, to name: String) {
-        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(VerbaChatCategory.nameLength))
+        let trimmed = VerbaChatCategory.cleanName(name)
         guard !trimmed.isEmpty, let index = chatCategories.firstIndex(where: { $0.id == id }), chatCategories[index].name != trimmed else { return }
         var next = chatCategories
         next[index].name = trimmed
@@ -1959,12 +1983,17 @@ final class VerbaStore {
         return nil
     }
 
-    func markAllRead(in section: VerbaSection) async -> String? {
+    private func unreadChats(in section: VerbaSection) -> [VerbaChat] {
         let listed = Set(chats(in: section).map(\.id))
-        let waiting = chats.filter { chat in
+        return chats.filter { chat in
             (chat.unread > 0 || chat.hasMention) && (listed.contains(chat.id) || self.section(of: chat) == section)
         }
+    }
+
+    func markAllRead(in section: VerbaSection) async -> String? {
+        let waiting = unreadChats(in: section)
         let publicDesks = waiting.filter { $0.isSlack && $0.isDesk && !$0.isPrivateDesk }
+        var firstProblem: String?
         if !publicDesks.isEmpty {
             for desk in publicDesks {
                 forgetKeptUnread(desk.id)
@@ -1974,15 +2003,15 @@ final class VerbaStore {
                 try await api.markAllSlackRead()
             } catch {
                 publicDesks.forEach(showUnreadAgain)
-                return error.localizedDescription
+                firstProblem = error.localizedDescription
             }
         }
         for chat in waiting where !(chat.isSlack && chat.isDesk && !chat.isPrivateDesk) {
             if let problem = await markAsRead(chat.id) {
-                return problem
+                firstProblem = firstProblem ?? problem
             }
         }
-        return nil
+        return firstProblem
     }
 
     private func forgetKeptUnread(_ chatID: String) {
@@ -2008,6 +2037,18 @@ final class VerbaStore {
             $0.badge = max($0.badge, earlier.badge)
             $0.hasMention = $0.hasMention || earlier.hasMention
         }
+    }
+
+    /// A mention or a reply in the V-Desk on screen counts as read: its notification told about it.
+    func noteDeskCounts(_ event: LiveEvent) {
+        guard let channelID = VerbaLiveEvent.payload(event)["channel_id"] as? Int else { return }
+        if let threadsReadIn, directSlack[threadsReadIn]?.channelID == channelID {
+            self.threadsReadIn = nil
+        }
+        guard let chat = chats.first(where: { ($0.isDesk && $0.slackChannelID == channelID) || directSlack[$0.id]?.channelID == channelID }),
+              isLookedAt(chat.id), keptUnreadChatID != chat.id
+        else { return }
+        Task { _ = await markAsRead(chat.id) }
     }
 
     func noteReadElsewhere(_ event: LiveEvent) {
@@ -2123,10 +2164,14 @@ final class VerbaStore {
         if let ulid = chat.ulid {
             showRead(chatID, leaving: includingSlack ? 0 : chat.slackUnread)
             run({ try await $0.markRead(ulid: ulid) }, failure: { [weak self] in self?.showUnreadAgain(chat) })
-            guard includingSlack, let slack = directSlack[chatID], let channelID = slack.channelID, let newest = slack.newestTS, newest > (slack.lastReadTS ?? "") else { return }
+            guard includingSlack, let slack = directSlack[chatID], let channelID = slack.channelID, let newest = slack.newestTS else { return }
+            let isForThreads = chat.isSlackAttached && threadsReadIn != chatID
+            guard isForThreads || newest > (slack.lastReadTS ?? "") else { return }
+            if isForThreads { threadsReadIn = chatID }
             directSlack[chatID]?.lastReadTS = newest
             run({ try await $0.markSlackRead(channelID: channelID, ts: newest) }, failure: { [weak self] in
                 self?.directSlack[chatID]?.lastReadTS = slack.lastReadTS
+                if self?.threadsReadIn == chatID { self?.threadsReadIn = nil }
                 self?.showUnreadAgain(chat)
             })
         } else if let channelID = chat.slackChannelID, let ts = latestSlackTS[chatID] {
@@ -2174,20 +2219,29 @@ final class VerbaStore {
     }
 
     func loadDeskDirectory() async {
+        var openListings: [VerbaDeskListing] = deskDirectory.filter { $0.slackChannelID == nil }
+        var openProblem: String?
         do {
-            let api = api
-            async let verbaChannels = api.openChannels()
-            let openListings = ((try? await verbaChannels) ?? []).map { channel in
+            openListings = try await api.openChannels().map { channel in
                 VerbaDeskListing(
                     chatID: channel.ulid,
                     ulid: channel.ulid,
                     title: channel.name ?? "",
                     topic: channel.purpose,
                     memberCount: channel.memberCount ?? 0,
-                    isMember: false
+                    isMember: false,
+                    isTeam: channel.isTeam ?? false
                 )
             }
-            deskDirectory = try await api.slackDirectory().map { desk in
+        } catch where error.isCancellation {
+            return
+        } catch APIError.rejected(_, statusCode: 403), APIError.http(statusCode: 403) {
+            openListings = []
+        } catch {
+            openProblem = error.localizedDescription
+        }
+        do {
+            let slackListings = try await api.slackDirectory().map { desk in
                 VerbaDeskListing(
                     chatID: "slack-\(desk.id)",
                     slackChannelID: desk.id,
@@ -2196,14 +2250,22 @@ final class VerbaStore {
                     memberCount: desk.memberCount ?? 0,
                     isMember: desk.isMine ?? false
                 )
-            } + openListings
-            deskDirectory.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-            deskDirectoryProblem = nil
+            }
+            show(directory: slackListings + openListings)
+            deskDirectoryProblem = openProblem
         } catch where error.isCancellation {
             return
+        } catch APIError.rejected(_, statusCode: 403), APIError.http(statusCode: 403) {
+            show(directory: openListings)
+            deskDirectoryProblem = openProblem
         } catch {
+            show(directory: deskDirectory.filter { $0.slackChannelID != nil } + openListings)
             deskDirectoryProblem = error.localizedDescription
         }
+    }
+
+    private func show(directory: [VerbaDeskListing]) {
+        deskDirectory = directory.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
     func setWallpaper(of chatID: String, pattern: String?, colour: String?) async -> String? {
@@ -2265,9 +2327,15 @@ final class VerbaStore {
     }
 
     func leaveConversation(_ chatID: String) async -> String? {
-        guard let ulid = chat(chatID)?.ulid else { return nil }
+        guard let leaving = chat(chatID) else { return nil }
         do {
-            try await api.leaveConversation(ulid: ulid)
+            if let ulid = leaving.ulid {
+                try await api.leaveConversation(ulid: ulid)
+            } else if leaving.kind == .slackDirect, let channelID = leaving.slackChannelID {
+                try await api.leaveSlackGroup(channelID: channelID)
+            } else {
+                return nil
+            }
             chats.removeAll { $0.id == chatID }
             messages[chatID] = nil
             histories[chatID] = nil
@@ -3387,6 +3455,7 @@ struct VerbaDeskListing: Identifiable, Hashable, Sendable {
     var topic: String?
     var memberCount: Int
     var isMember: Bool
+    var isTeam = false
 }
 
 struct VerbaDeskCreation: Sendable {

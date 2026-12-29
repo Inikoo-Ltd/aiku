@@ -41,6 +41,7 @@ import TableOffers from "@/Components/Shop/Offers/TableOffers.vue"
 import RelatedProductCategory from "@/Components/Master/RelatedProductCategory.vue"
 import FamiliesOrder from "@/Components/Catalogue/FamiliesOrder.vue"
 import ButtonExportWebsiteStructure from "@/Components/Catalogue/ButtonExportWebsiteStructure.vue"
+import FamilyEditPage from "@/Components/Showcases/Grp/FamilyEditPage.vue"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import { ctrans } from "@/Composables/useTrans"
 
@@ -97,6 +98,7 @@ const props = defineProps<{
     offers?: {}
     related_product_category?: object,
     families_order?: object,
+    edit_page?: object,
 }>();
 
 let currentTab = ref(props.tabs.current);
@@ -127,6 +129,7 @@ const component = computed(() => {
         offers: TableOffers,
         related_product_category: RelatedProductCategory,
         families_order: FamiliesOrder,
+        edit_page: FamilyEditPage,
     };
     return components[currentTab.value];
 

@@ -33,6 +33,7 @@ const props = defineProps<{
         keywords: string
         checks: Record<string, Check>
         fields: { key: string, label: string, current: string | null, suggestion: string, is_html: boolean, is_long: boolean }[]
+        has_faq: boolean
         faq: { question: string, answer: string, suggested_question: string, suggested_answer: string, remove: boolean }[]
         new_faq: { question: string, answer: string }[]
         structured_data: string
@@ -151,7 +152,7 @@ const send = () => confirmWebmaster(webmasterTaskCount.value > 0 && !form.webmas
 
 const post = () => {
     isSent.value = false
-    form.post(route(props.data.store_route.name, props.data.store_route.parameters), {
+    form.transform(({ faq, ...review }) => props.data.has_faq ? { ...review, faq } : review).post(route(props.data.store_route.name, props.data.store_route.parameters), {
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => {
@@ -239,7 +240,7 @@ const faqParts = [
                 </article>
             </section>
 
-            <section class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
+            <section v-if="data.has_faq" class="flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-4">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="flex flex-col gap-0.5">
                         <h2 class="font-semibold text-gray-900">{{ ctrans("FAQ") }}<HelpTip :text="seoFieldHelp('faq')!" /></h2>

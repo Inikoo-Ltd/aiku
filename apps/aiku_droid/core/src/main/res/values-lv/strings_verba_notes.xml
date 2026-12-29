@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Esmu pazaudējis abas</string>
     <string name="notes_not_now">Ne tagad</string>
     <string name="notes_search">Meklēt piezīmēs</string>
+    <string name="notes_other">Citas piezīmes</string>
+    <string name="notes_category_delete_note">Tās piezīmes atgriežas sarakstā. Tās netiek dzēstas.</string>
+    <string name="notes_category_empty">Pieskarieties piezīmei un turiet, lai to pārvietotu šurp.</string>
     <string name="notes_new_note">Jauna piezīme</string>
     <string name="notes_new_checklist">Jauns saraksts</string>
     <string name="notes_empty">Šeit vēl nekā nav.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Vārdi ir saglabāti</string>
     <string name="notes_only_here">Šīs piezīmes var atvērt tikai šis tālrunis. Ja to pazaudēsiet, izdzēsīsiet tā saturu, noņemsiet tā ekrāna bloķēšanu vai izdzēsīsiet Verba, neviens tās nevarēs atgūt. Uz jaunu tālruni tās netiek pārnestas.</string>
     <string name="notes_words_on_phone">Vai iestatījāt “Paslēpts” savā tālrunī? Atveriet to tur un pieskarieties “Saglabāt manus 7 vārdus”.</string>
+    <string name="notes_categories_not_saved">Jūsu kategorijas neizdevās saglabāt. Mēģiniet vēlreiz.</string>
 </resources>

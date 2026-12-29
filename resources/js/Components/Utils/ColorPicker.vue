@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import ColorPickerPanel from '@/Components/Utils/ColorPickerPanel.vue'
 import type { ColorValue } from '@/Components/Utils/colorValue'
 

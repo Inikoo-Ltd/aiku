@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">上へ移動</string>
     <string name="verba_chat_category_move_down">下へ移動</string>
     <string name="verba_chat_category_delete">カテゴリを削除</string>
+    <string name="verba_chat_category_delete_title">「%1$s」を削除しますか?</string>
+    <string name="verba_desks_joined">参加中のチャンネル</string>
+    <string name="verba_desks_public">公開チャンネル</string>
     <string name="verba_chat_category_delete_note">中のチャットはリストに戻ります。削除はされません。</string>
     <string name="verba_chat_category_options">カテゴリ %1$s</string>
     <string name="verba_chat_category_empty">チャットのメニューからここへ移動できます。</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">静かな公開 V·Desks</string>
     <string name="verba_release_quiet_desks_body">フォローしていない公開 V·Desk は、新着メッセージがあると小さな点が表示され、太字にはなりません。</string>
     <string name="verba_release_notes_body">自分だけのメモとチェックリスト。ロックされた非表示フォルダもあります。</string>
+    <string name="verba_desks_archived">アーカイブ済み(%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

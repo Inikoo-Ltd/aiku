@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">सिर्जनाकर्ता</string>
+    <string name="verba_desk_created_by">%1$s ले बनाउनुभएको</string>
+    <string name="verba_desk_photo_add">फोटो थप्नुहोस्</string>
+    <string name="verba_desk_photo_change">फोटो बदल्नुहोस्</string>
+    <string name="verba_desk_photo_remove">फोटो हटाउनुहोस्</string>
+    <string name="verba_desk_photo_failed">फोटो सुरक्षित गर्न सकिएन। 2 MB भन्दा सानो JPG वा PNG प्रयास गर्नुहोस्।</string>
+    <string name="verba_desk_members_invite">सदस्यहरूले मानिसहरूलाई निम्तो दिन सक्छन्</string>
+    <string name="verba_desk_members_invite_on">यसमा भएका जो कोहीले मानिसहरूलाई निम्तो दिन र यसलाई खुला गर्न सक्छन्।</string>
+    <string name="verba_desk_members_invite_off">तपाईं मात्र मानिसहरूलाई निम्तो दिन र यसलाई खुला गर्न सक्नुहुन्छ।</string>
+    <string name="verba_desk_remove_from">%1$s लाई यो V·Desk बाट हटाउनुहोस्</string>
+    <string name="verba_desk_remove_question">%1$s हटाउने?</string>
+    <string name="verba_desk_remove_note">अहिलेसम्मका सन्देशहरू उहाँसँग रहन्छन् र फेरि निम्तो दिइएमा मात्र उहाँ फर्कन सक्नुहुन्छ।</string>
+    <string name="verba_desk_remove">हटाउनुहोस्</string>
+    <string name="verba_desk_history">इतिहास</string>
+    <string name="verba_desk_history_open">अहिले खुला: aiku मा जो कोहीले यसलाई भेट्टाएर सामेल हुन सक्छ।</string>
+    <string name="verba_desk_history_private">अहिले निजी: निम्तो पाएका मानिसहरूले मात्र देख्न सक्छन्।</string>
+    <string name="verba_desk_history_empty">अहिलेसम्म केही रेकर्ड भएको छैन।</string>
+    <string name="verba_event_someone">कोही</string>
+    <string name="verba_event_created">%1$s ले यो V·Desk बनाउनुभयो</string>
+    <string name="verba_event_invited">%1$s ले %2$s लाई निम्तो दिनुभयो</string>
+    <string name="verba_event_joined">%1$s सामेल हुनुभयो</string>
+    <string name="verba_event_left">%1$s ले छोड्नुभयो</string>
+    <string name="verba_event_removed">%1$s ले %2$s लाई हटाउनुभयो, जो अब यहाँ काम गर्नुहुन्न</string>
+    <string name="verba_event_kicked">%1$s ले %2$s लाई हटाउनुभयो</string>
+    <string name="verba_event_opened">%1$s ले यो V·Desk खुला गर्नुभयो: aiku मा जो कोही पनि सामेल हुन सक्छ</string>
+    <string name="verba_event_made_private">%1$s ले यो V·Desk निजी बनाउनुभयो</string>
+    <string name="verba_event_members_invite">%1$s ले हरेक सदस्यलाई निम्तो दिने अनुमति दिनुभयो</string>
+    <string name="verba_event_creator_invites">%1$s ले सिर्जनाकर्तालाई मात्र निम्तो दिने अनुमति दिनुभयो</string>
+    <string name="verba_event_photo_changed">%1$s ले यो V·Desk को फोटो बदल्नुभयो</string>
+    <string name="verba_event_photo_removed">%1$s ले यो V·Desk को फोटो हटाउनुभयो</string>
+</resources>

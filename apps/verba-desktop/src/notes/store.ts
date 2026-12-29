@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core"
 import { reactive } from "vue"
 import { ApiError, apiRequest } from "../api/http"
 import { t } from "../i18n"
+import { forgetCategories, refreshCategories } from "./categories"
 
 /** The same behaviour as resources/js/VerbaNotes/notesStore.ts. Only the data key is elsewhere: in Rust, which seals and opens. */
 
@@ -392,7 +393,7 @@ export async function refreshList(isHidden: boolean): Promise<void> {
 }
 
 export async function refreshAll() {
-    await Promise.all([refreshList(false), refreshList(true)])
+    await Promise.all([refreshList(false), refreshList(true), refreshCategories().catch(() => undefined)])
 }
 
 export async function noteChanged(id: string, version: number | null, isHidden: boolean) {
@@ -644,6 +645,7 @@ export function dropReadable() {
 }
 
 export function forgetEverything() {
+    forgetCategories()
     dropReadable()
     ;[...savers.keys()].forEach(forgetSaver)
     state.items = []

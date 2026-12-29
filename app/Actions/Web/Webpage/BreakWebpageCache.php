@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\Web\Website\Cloudflare\PurgeCloudflareWebsitePages;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Web\Webpage;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -65,11 +66,30 @@ class BreakWebpageCache extends OrgAction implements ShouldBeUnique
             }
 
             if ($includeChildren) {
-                foreach ($productCategory->getProducts() as $product) {
-                    BreakWebpageCache::dispatch($product->webpage, false, $purgeEdge);
+                foreach ($this->getProductWebpages($productCategory) as $productWebpage) {
+                    BreakWebpageCache::dispatch($productWebpage, false, $purgeEdge);
                 }
             }
         }
+    }
+
+    /**
+     * A department can hold thousands of products, so their webpages are read in one query with only
+     * the columns the queued job needs.
+     *
+     * @return EloquentCollection<int, Webpage>
+     */
+    public function getProductWebpages(ProductCategory $productCategory): EloquentCollection
+    {
+        $productCategoryColumn = match ($productCategory->type) {
+            ProductCategoryTypeEnum::DEPARTMENT => 'department_id',
+            ProductCategoryTypeEnum::SUB_DEPARTMENT => 'sub_department_id',
+            ProductCategoryTypeEnum::FAMILY => 'family_id',
+        };
+
+        return Webpage::where('model_type', 'Product')
+            ->whereIn('model_id', Product::where($productCategoryColumn, $productCategory->id)->select('id'))
+            ->get(['id', 'slug']);
     }
 
     /**

@@ -2,7 +2,7 @@
 import { notify } from '@kyvg/vue3-notification'
 import axios from 'axios'
 import { ctrans } from '@/Composables/useTrans'
-import { Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { computed, inject, ref } from 'vue'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { routeType } from '@/types/route'

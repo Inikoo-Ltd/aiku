@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Ιδιωτικά V·Desks στα οποία μπορείτε να ζητήσετε συμμετοχή</string>
     <string name="verba_browse_desks">Περιήγηση στα V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">Δεν ήταν δυνατή η φόρτωση των V·Desks</string>
     <string name="verba_browse_groups">Ανοιχτές ομάδες</string>
     <string name="verba_browse_none">Δεν ταιριάζει κανένα V·Desk.</string>
     <string name="verba_browse_search">Όνομα ή θέμα</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Συμμετοχή</string>
     <string name="verba_join_failed">Δεν ήταν δυνατή η συμμετοχή, δοκιμάστε ξανά αργότερα</string>
     <string name="verba_leave_failed">Δεν ήταν δυνατή η αποχώρηση, δοκιμάστε ξανά αργότερα</string>
-    <string name="verba_leave_chat">Αποχώρηση από τη συνομιλία</string>
+    <string name="verba_leave_title">Αποχώρηση από: %1$s;</string>
     <string name="verba_leave_note_record">Δεν θα λαμβάνετε πλέον τα μηνύματά της. Για να επιστρέψετε, ανοίξτε τη συνομιλία από την ίδια την εγγραφή.</string>
     <string name="verba_leave_note">Δεν θα λαμβάνετε πλέον τα μηνύματά της.</string>
     <string name="verba_leave_note_group">Δεν θα λαμβάνετε πλέον τα μηνύματά της. Κανείς δεν μπορεί να σας προσθέσει ξανά.</string>
     <string name="verba_leave_note_open">Διατηρείτε τα μηνύματα έως τώρα και μπορείτε να συμμετάσχετε ξανά οποιαδήποτε στιγμή.</string>
     <string name="verba_leave_note_invite">Διατηρείτε τα μηνύματα έως τώρα και μπορείτε να επιστρέψετε μόνο αν σας προσκαλέσουν ξανά.</string>
+    <string name="verba_leave_note_slack">Δεν θα λαμβάνετε πλέον τα μηνύματά της στο Verba, αλλά παραμένετε σε αυτήν στο Slack. Για να επιστρέψετε, γράψτε σε αυτήν από το Slack.</string>
     <string name="verba_left_group">Αποχωρήσατε από την ομάδα</string>
     <string name="verba_mute">Σίγαση</string>
     <string name="verba_muted_label">Σε σίγαση</string>

@@ -191,6 +191,7 @@
     <string name="verba_browse_ask_label">Privatūs V·Desks, prie kurių galite prašyti prisijungti</string>
     <string name="verba_browse_desks">Naršyti V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">Nepavyko įkelti V·Desks</string>
     <string name="verba_browse_groups">Atviros grupės</string>
     <string name="verba_browse_none">Nėra atitinkančių V·Desks.</string>
     <string name="verba_browse_search">Pavadinimas ar tema</string>
@@ -215,12 +216,13 @@
     <string name="verba_join">Prisijungti</string>
     <string name="verba_join_failed">Prisijungti nepavyko, vėliau bandykite dar kartą</string>
     <string name="verba_leave_failed">Išeiti nepavyko, vėliau bandykite dar kartą</string>
-    <string name="verba_leave_chat">Išeiti iš šio pokalbio</string>
+    <string name="verba_leave_title">Išeiti: %1$s?</string>
     <string name="verba_leave_note_record">Nebegausite šio pokalbio žinučių. Kad grįžtumėte, atidarykite pokalbį iš paties įrašo.</string>
     <string name="verba_leave_note">Nebegausite šio pokalbio žinučių.</string>
     <string name="verba_leave_note_group">Nebegausite šio pokalbio žinučių. Niekas negalės jūsų vėl pridėti.</string>
     <string name="verba_leave_note_open">Iki šiol gautos žinutės liks jums, o prisijungti iš naujo galėsite bet kada.</string>
     <string name="verba_leave_note_invite">Iki šiol gautos žinutės liks jums, o grįžti galėsite tik gavę naują kvietimą.</string>
+    <string name="verba_leave_note_slack">Nebegausite jo žinučių „Verba“, bet liksite jame „Slack“. Norėdami grįžti, parašykite jame iš „Slack“.</string>
     <string name="verba_left_group">Išėjote iš grupės</string>
     <string name="verba_mute">Nutildyti</string>
     <string name="verba_muted_label">Nutildyta</string>

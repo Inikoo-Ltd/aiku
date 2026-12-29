@@ -198,6 +198,7 @@ enum VerbaRemote {
             badge: channel.unreadMentions ?? 0,
             lastMessageAt: date(channel.lastMessageAt),
             isInList: channel.inList != false,
+            isJoined: channel.isJoined,
             countsMentions: channel.countsMentions ?? true,
             lastMessage: channel.lastMessage
         )
@@ -214,6 +215,7 @@ enum VerbaRemote {
             isStarred: starred.contains("slack-\(channel.id)"),
             topic: channel.workspace,
             slackChannelID: channel.id,
+            canLeave: channel.canLeaveGroup ?? false,
             otherPersonID: channel.otherUserId.map(identity.local),
             badge: channel.unreadCount ?? 0,
             lastMessageAt: date(channel.lastMessageAt),

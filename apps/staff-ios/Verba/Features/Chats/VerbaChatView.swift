@@ -20,6 +20,7 @@ struct VerbaChatView: View {
     @State private var deskProblem: String?
     @State private var isSavingDesk = false
     @State private var confirmsArchive = false
+    @State private var leavingChat: VerbaChat?
     @State private var showsOriginal: Set<Int> = []
     @State private var preview: VerbaPreviewStart?
     @State private var sharedFile: VerbaSharedFile?
@@ -93,6 +94,14 @@ struct VerbaChatView: View {
             onConfirm: archiveDesk
         )
         .aikuConfirm(
+            L10n.format("Leave %@?", leavingChat.map(store.title(of:)) ?? ""),
+            isPresented: Binding(get: { leavingChat != nil }, set: { if !$0 { leavingChat = nil } }),
+            message: leavingChat?.leaveNote ?? "",
+            confirmTitle: "Leave (chat)",
+            isDestructive: true,
+            onConfirm: leaveChosen
+        )
+        .aikuConfirm(
             "Delete message",
             isPresented: Binding(get: { deletingMessage != nil }, set: { if !$0 { deletingMessage = nil } }),
             message: L10n.text("Delete this message for everyone?"),
@@ -127,12 +136,14 @@ struct VerbaChatView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
+            store.returnedToChat()
             Task {
                 await store.refresh()
                 await store.loadMessages(chatID)
             }
         }
         .verbaReconnect {
+            store.returnedToChat()
             await store.refresh()
             await store.loadMessages(chatID)
         }
@@ -802,7 +813,7 @@ struct VerbaChatView: View {
                     onRename: { sheet = .rename },
                     onBookmarks: { sheet = .bookmarks },
                     onDetach: { sheet = .detachSlack },
-                    onLeave: { leaveDesk(chat) },
+                    onLeave: { askToLeave(chat) },
                     onArchive: {
                         sheet = nil
                         confirmsArchive = true
@@ -812,7 +823,7 @@ struct VerbaChatView: View {
                 VerbaKeptDeskOptionsSheet(
                     chat: chat,
                     onAttach: { sheet = .attachSlack },
-                    onLeave: { leaveKeptDesk(chat) }
+                    onLeave: { askToLeave(chat) }
                 )
             }
         case .attachSlack:
@@ -1063,8 +1074,25 @@ struct VerbaChatView: View {
         deskProblem = nil
     }
 
-    private func leaveDesk(_ chat: VerbaChat) {
+    private func askToLeave(_ chat: VerbaChat) {
         sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(400))
+            leavingChat = chat
+        }
+    }
+
+    private func leaveChosen() {
+        guard let chat = leavingChat else { return }
+        leavingChat = nil
+        if chat.isSlackDesk {
+            leaveDesk(chat)
+        } else {
+            leaveKeptDesk(chat)
+        }
+    }
+
+    private func leaveDesk(_ chat: VerbaChat) {
         Task {
             if let problem = await store.leaveDesk(chat.id) {
                 toasts.show(problem, tone: .danger)
@@ -1083,7 +1111,6 @@ struct VerbaChatView: View {
     }
 
     private func leaveKeptDesk(_ chat: VerbaChat) {
-        sheet = nil
         Task {
             if let problem = await store.leaveConversation(chat.id) {
                 toasts.show(problem, tone: .danger)

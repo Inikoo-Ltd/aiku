@@ -110,6 +110,9 @@
     <string name="verba_chat_category_move_up">Premakni gor</string>
     <string name="verba_chat_category_move_down">Premakni dol</string>
     <string name="verba_chat_category_delete">Izbriši kategorijo</string>
+    <string name="verba_chat_category_delete_title">Izbrišem »%1$s«?</string>
+    <string name="verba_desks_joined">Kanali, v katerih sem</string>
+    <string name="verba_desks_public">Javni kanali</string>
     <string name="verba_chat_category_delete_note">Njeni klepeti se vrnejo na seznam. Ne izbrišejo se.</string>
     <string name="verba_chat_category_options">Kategorija %1$s</string>
     <string name="verba_chat_category_empty">Klepet premaknite sem prek njegovega menija.</string>
@@ -284,4 +287,6 @@
     <string name="verba_release_quiet_desks">Tihi javni V·Deski</string>
     <string name="verba_release_quiet_desks_body">Javni V·Desk, ki mu ne sledite, ob novih sporočilih pokaže majhno piko in ni več v krepkem tisku.</string>
     <string name="verba_release_notes_body">Zasebne beležke in kontrolni seznami samo za vas, z zaklenjeno mapo Skrito.</string>
+    <string name="verba_desks_archived">Arhivirano (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

@@ -86,6 +86,7 @@ async function clearSession() {
 
 async function forgetCallsOfThisPerson() {
     localStorage.removeItem("verba.made-meetings")
+    localStorage.removeItem("verba.notes.closed-categories")
     await forgetCallBackground().catch(() => undefined)
 }
 

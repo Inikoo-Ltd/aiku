@@ -4,13 +4,13 @@ export type OrderingLevel = "cartons" | "skos" | "units" | "supplier_units"
 
 export const getOrderingLevels = () => [
 	{
-		key: "cartons" as OrderingLevel,
-		icon: "fal fa-pallet",
-		tab: ctrans("Ordering Cartons"),
-		description: ctrans("Carton description"),
-		quantity: ctrans("Cartons"),
-		cost: ctrans("Carton cost"),
-		singular: ctrans("Carton"),
+		key: "units" as OrderingLevel,
+		icon: "fal fa-stop-circle",
+		tab: ctrans("Ordering Units"),
+		description: ctrans("Unit description"),
+		quantity: ctrans("Units"),
+		cost: ctrans("Unit cost"),
+		singular: ctrans("Unit"),
 	},
 	{
 		key: "skos" as OrderingLevel,
@@ -22,13 +22,13 @@ export const getOrderingLevels = () => [
 		singular: ctrans("SKO"),
 	},
 	{
-		key: "units" as OrderingLevel,
-		icon: "fal fa-stop-circle",
-		tab: ctrans("Ordering Units"),
-		description: ctrans("Unit description"),
-		quantity: ctrans("Units"),
-		cost: ctrans("Unit cost"),
-		singular: ctrans("Unit"),
+		key: "cartons" as OrderingLevel,
+		icon: "fal fa-pallet",
+		tab: ctrans("Ordering Cartons"),
+		description: ctrans("Carton description"),
+		quantity: ctrans("Cartons"),
+		cost: ctrans("Carton cost"),
+		singular: ctrans("Carton"),
 	},
 ]
 

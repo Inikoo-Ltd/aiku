@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Утеряно и то и другое</string>
     <string name="notes_not_now">Не сейчас</string>
     <string name="notes_search">Поиск заметок</string>
+    <string name="notes_other">Другие заметки</string>
+    <string name="notes_category_delete_note">Её заметки вернутся в список. Они не удаляются.</string>
+    <string name="notes_category_empty">Нажмите на заметку и удерживайте, чтобы переместить её сюда.</string>
     <string name="notes_new_note">Новая заметка</string>
     <string name="notes_new_checklist">Новый чек-лист</string>
     <string name="notes_empty">Здесь пока ничего нет.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Слова сохранены</string>
     <string name="notes_only_here">Эти заметки можно открыть только на этом телефоне. Если потерять его, стереть, отключить блокировку экрана или удалить Verba, вернуть их не сможет никто. На новый телефон они не переносятся.</string>
     <string name="notes_words_on_phone">Вы настраивали «Скрыто» на телефоне? Откройте эту папку там и нажмите «Сохранить мои 7 слов».</string>
+    <string name="notes_categories_not_saved">Не удалось сохранить ваши категории. Попробуйте еще раз.</string>
 </resources>

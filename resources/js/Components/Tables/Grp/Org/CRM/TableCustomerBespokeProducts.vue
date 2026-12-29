@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { ref } from "vue"
 import { Link } from "@inertiajs/vue3"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Table from "@/Components/Table/Table.vue"
 import { RouteParams } from "@/types/route-params"
 import { useLocaleStore } from "@/Stores/locale"

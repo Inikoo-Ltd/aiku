@@ -132,6 +132,7 @@ test('a message is posted with the person own token, stored at once as that pers
         ]);
     });
 
+    $this->general->members()->create(['slack_user_id' => "UBOB{$this->s}"]);
     $response = ($this->send)($this->general, 'Hi Bob, the *blue* pallets are in & ready')->assertOk();
 
     $posts = ($this->posts)();
@@ -331,6 +332,7 @@ test('a mention chosen in the box becomes Slack\'s own code for a live person, a
     SlackUser::create(['slack_id' => "ULEFT{$this->s}", 'real_name' => 'Left Person', 'is_deleted' => true]);
     SlackUser::create(['slack_id' => "UBOT{$this->s}", 'real_name' => 'A Bot', 'is_bot' => true]);
     $this->general->members()->create(['slack_user_id' => "UWRITE{$this->s}"]);
+    $this->general->members()->create(['slack_user_id' => "UBOB{$this->s}"]);
     $chosen = fn (string $token) => "\u{E000}{$token}\u{E000}";
 
     ($this->send)($this->general, $chosen("@UBOB{$this->s}")." look at ".$chosen("#CGENERAL{$this->s}")." and ".$chosen("#CPRIVATE{$this->s}").', '.$chosen("@ULEFT{$this->s}").' '.$chosen("@UBOT{$this->s}").' '.$chosen('@UNKNOWN1').' '.$chosen('!here').' <@UREAD'.$this->s.'> '.$chosen("@UBOB{$this->s}"))->assertOk();
@@ -1029,6 +1031,42 @@ test('a reply in a thread of a Slack chat is told and never counted: to the othe
 
     $reply = $write($dm, '1900000000.000800', "UWRITE{$this->s}", '1900000000.000100');
     expect((new \App\Events\SlackDirectMessageChanged($dm, $reply, 'new'))->broadcastWith())->toMatchArray(['in_thread' => true, 'kind' => 'new', 'message' => null]);
+});
+
+test('a Slack group chat is left in Verba on every device, stays gone when others write, and is back once the person writes in it from Slack; a chat with one person cannot be left (verba-platforms.md L20)', function () {
+    Notification::fake();
+    Event::fake([\App\Events\SlackDirectMessageChanged::class, \App\Events\BroadcastSlackNotice::class, \App\Events\BroadcastSlackChannelRead::class]);
+    Config::set('services.slack.team_id', 'T1');
+    $connection = optInPrivately($this);
+    $group    = slackDirectForSend($this, 'mpim', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    $dm       = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    $row      = fn (User $user, SlackChannel $channel) => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($user->fresh(), direct: true))->firstWhere('id', $channel->id);
+    $leave    = fn (User $user, SlackChannel $channel) => actingAs($user->fresh())->postJson(route('grp.chat.staff.slack.leave', $channel));
+    $fromSlack = fn (string $author, int $inSeconds) => \App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage::make()->handle([
+        'type' => 'message', 'channel' => $group->slack_id, 'channel_type' => 'mpim', 'user' => $author, 'text' => 'Hello', 'ts' => sprintf('%d.000100', now()->timestamp + $inSeconds),
+    ], ['is_bot' => false, 'user_id' => $connection->slack_user_id, 'team_id' => 'T1'], \App\Actions\Chat\Staff\Slack\SlackWorkspace::main());
+
+    expect($row($this->reader, $group)['can_leave_group'])->toBeTrue()->and($row($this->reader, $dm)['can_leave_group'])->toBeFalse();
+    $leave($this->reader, $dm)->assertForbidden();
+    $leave(User::whereKeyNot([$this->reader->id, $this->writer->id])->firstOrFail(), $group)->assertForbidden();
+
+    $nameBefore = $row($this->writer, $group)['name'];
+    $leave($this->reader, $group)->assertOk();
+    expect($row($this->reader, $group))->toBeNull()
+        ->and($group->isDirectVisibleTo($this->reader->fresh()))->toBeFalse()
+        ->and($row($this->writer, $group))->not->toBeNull()
+        ->and($row($this->writer, $group)['name'])->toBe($nameBefore)->toContain('Reader Person')
+        ->and(collect(\App\Actions\Chat\Staff\Json\GetSlackChannelMembers::run($group))->pluck('user_id')->all())->toContain($this->reader->id);
+    Event::assertDispatched(\App\Events\BroadcastSlackChannelRead::class, fn ($event) => $event->channelIds === [$group->id] && $event->broadcastWith()['is_archived'] === true);
+    $leave($this->reader, $group)->assertForbidden();
+
+    $fromSlack("UWRITE{$this->s}", 5);
+    $fromSlack("UREAD{$this->s}", -60);
+    expect($row($this->reader, $group))->toBeNull();
+    $fromSlack("UREAD{$this->s}", 10);
+    expect($row($this->reader, $group)['unread_count'])->toBe(0);
+    $fromSlack("UWRITE{$this->s}", 15);
+    expect($row($this->reader, $group)['unread_count'])->toBe(1);
 });
 
 test('an opted-in member replies, edits and deletes in a Slack DM from Verba with their own token, stored once and never broadcast; the echo adds nothing; pins work too (HELP-5214); non-members and other writes are refused, INI-593', function () {

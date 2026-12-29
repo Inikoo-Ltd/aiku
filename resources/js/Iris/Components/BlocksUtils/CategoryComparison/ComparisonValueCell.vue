@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import type { ComparisonValue } from "@/Iris/Components/BlocksUtils/CategoryComparison/formatComparisonValue"
 
 const props = defineProps<{

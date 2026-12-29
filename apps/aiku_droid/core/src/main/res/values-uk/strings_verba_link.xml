@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Посилання</string>
+    <string name="verba_link_title">Додати посилання</string>
+    <string name="verba_link_text">Текст для показу</string>
+    <string name="verba_link_address">Вебадреса</string>
+    <string name="verba_link_invalid">Введіть вебадресу, наприклад https://www.example.com</string>
+    <string name="verba_link_add">Додати посилання</string>
+</resources>

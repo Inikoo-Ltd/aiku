@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">निर्माता</string>
+    <string name="verba_desk_created_by">%1$s ने बनाया</string>
+    <string name="verba_desk_photo_add">फोटो जोड़ें</string>
+    <string name="verba_desk_photo_change">फोटो बदलें</string>
+    <string name="verba_desk_photo_remove">फोटो हटाएं</string>
+    <string name="verba_desk_photo_failed">फोटो सेव नहीं हो सकी। 2 MB से छोटी JPG या PNG आज़माएं।</string>
+    <string name="verba_desk_members_invite">सदस्य लोगों को आमंत्रित कर सकते हैं</string>
+    <string name="verba_desk_members_invite_on">इसमें कोई भी लोगों को आमंत्रित कर सकता है और इसे खुला कर सकता है।</string>
+    <string name="verba_desk_members_invite_off">सिर्फ़ आप लोगों को आमंत्रित कर सकते हैं और इसे खुला कर सकते हैं।</string>
+    <string name="verba_desk_remove_from">%1$s को इस V·Desk से हटाएं</string>
+    <string name="verba_desk_remove_question">%1$s हटाएँ?</string>
+    <string name="verba_desk_remove_note">अब तक के संदेश उनके पास रहेंगे और वे फिर से आमंत्रित होने पर ही वापस आ सकेंगे।</string>
+    <string name="verba_desk_remove">हटाएँ</string>
+    <string name="verba_desk_history">इतिहास</string>
+    <string name="verba_desk_history_open">अब खुला: aiku में कोई भी इसे ढूँढकर शामिल हो सकता है।</string>
+    <string name="verba_desk_history_private">अब निजी: केवल आमंत्रित लोग इसे देख सकते हैं।</string>
+    <string name="verba_desk_history_empty">अभी तक कुछ दर्ज नहीं हुआ।</string>
+    <string name="verba_event_someone">कोई</string>
+    <string name="verba_event_created">%1$s ने यह V·Desk बनाया</string>
+    <string name="verba_event_invited">%1$s ने %2$s को आमंत्रित किया</string>
+    <string name="verba_event_joined">%1$s जुड़े</string>
+    <string name="verba_event_left">%1$s चले गए</string>
+    <string name="verba_event_removed">%1$s ने %2$s को हटाया, जो अब यहाँ काम नहीं करते</string>
+    <string name="verba_event_kicked">%1$s ने %2$s को हटाया</string>
+    <string name="verba_event_opened">%1$s ने यह V·Desk खुला किया: aiku में कोई भी शामिल हो सकता है</string>
+    <string name="verba_event_made_private">%1$s ने यह V·Desk निजी किया</string>
+    <string name="verba_event_members_invite">%1$s ने हर सदस्य को लोगों को आमंत्रित करने दिया</string>
+    <string name="verba_event_creator_invites">%1$s ने सिर्फ़ निर्माता को लोगों को आमंत्रित करने दिया</string>
+    <string name="verba_event_photo_changed">%1$s ने इस V·Desk की फोटो बदली</string>
+    <string name="verba_event_photo_removed">%1$s ने इस V·Desk की फोटो हटाई</string>
+</resources>

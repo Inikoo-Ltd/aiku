@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">Hors ligne. Messages enregistrés affichés ; les nouveaux arriveront quand Verba sera reconnecté.</string>
+</resources>

@@ -609,7 +609,7 @@ pub async fn open_notes(webview: Webview, app: AppHandle, area: Area) -> Result<
     }
     let view = webview
         .window()
-        .add_child(WebviewBuilder::new(VIEW, WebviewUrl::App("notes.html".into())), LogicalPosition::new(area.x, area.y), LogicalSize::new(area.width, area.height))
+        .add_child(WebviewBuilder::new(VIEW, WebviewUrl::App("notes.html".into())).disable_drag_drop_handler(), LogicalPosition::new(area.x, area.y), LogicalSize::new(area.width, area.height))
         .map_err(|_| FAILED)?;
     put(&view, area);
     let _ = view.set_focus();

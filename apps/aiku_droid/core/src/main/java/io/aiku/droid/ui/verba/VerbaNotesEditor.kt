@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.notes.NoteBlock
 import io.aiku.droid.data.notes.NoteText
@@ -64,6 +65,9 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
     val isHidden = open.isHidden
     var isMoving by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+    var isChoosingCategory by remember { mutableStateOf(false) }
+    val state by notes.state.collectAsStateWithLifecycle()
+    val categories = state.categories.takeIf { !isHidden && open.isStored }
     var problem by remember { mutableStateOf<String?>(null) }
     val offline = stringResource(R.string.notes_no_connection)
     val stillSaving = stringResource(R.string.notes_not_saved)
@@ -111,6 +115,14 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
                 )
             }
         }
+        if (categories != null) {
+            AikuButton(
+                text = stringResource(R.string.verba_chat_category_move),
+                onClick = { isChoosingCategory = true },
+                style = ButtonStyle.Outline,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         PrivateInput(isPrivate = isHidden) { NoteBody(notes = notes, text = note.noteText) }
         problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
         AikuButton(text = stringResource(R.string.notes_delete), onClick = { isDeleting = true }, style = ButtonStyle.Danger, modifier = Modifier.fillMaxWidth())
@@ -126,6 +138,14 @@ internal fun NoteEditorScreen(notes: NotesController, open: OpenNote, clipboard:
                 notes.askMove(open.id, toHidden = !isHidden)
             },
             onDismiss = { isMoving = false },
+        )
+    }
+    if (isChoosingCategory && categories != null) {
+        VerbaMoveToCategorySheet(
+            choice = VerbaCategoryChoice(VerbaChatCategoryRules.NOTES, open.id),
+            all = categories,
+            editor = rememberNoteCategoryEditor(notes),
+            onDismiss = { isChoosingCategory = false },
         )
     }
     if (isDeleting) {

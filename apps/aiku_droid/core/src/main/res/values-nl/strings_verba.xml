@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Privé-V·Desks waarvoor je kunt vragen</string>
     <string name="verba_browse_desks">V·Desks bekijken</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks konden niet worden geladen</string>
     <string name="verba_browse_groups">Open groepen</string>
     <string name="verba_browse_none">Geen V·Desks gevonden.</string>
     <string name="verba_browse_search">Naam of onderwerp</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Lid worden</string>
     <string name="verba_join_failed">Lid worden mislukt, probeer het later opnieuw</string>
     <string name="verba_leave_failed">Verlaten mislukt, probeer het later opnieuw</string>
-    <string name="verba_leave_chat">Deze chat verlaten</string>
+    <string name="verba_leave_title">Wilt u %1$s verlaten?</string>
     <string name="verba_leave_note_record">Je krijgt de berichten ervan niet meer. Open de chat vanuit het record zelf om terug te komen.</string>
     <string name="verba_leave_note">Je krijgt de berichten ervan niet meer.</string>
     <string name="verba_leave_note_group">Je krijgt de berichten niet meer. Niemand kan je weer toevoegen.</string>
     <string name="verba_leave_note_open">U houdt de berichten tot nu toe en kunt op elk moment weer lid worden.</string>
     <string name="verba_leave_note_invite">U houdt de berichten tot nu toe en komt alleen terug als u opnieuw wordt uitgenodigd.</string>
+    <string name="verba_leave_note_slack">U krijgt de berichten niet meer in Verba, maar u blijft erin in Slack. Schrijf er vanuit Slack in om terug te komen.</string>
     <string name="verba_left_group">Je hebt de groep verlaten</string>
     <string name="verba_mute">Dempen</string>
     <string name="verba_muted_label">Gedempt</string>

@@ -159,6 +159,15 @@ class SlackChannel extends Model implements Auditable
     }
 
     /**
+     * The members without whoever left this Slack group chat in Verba (LeaveSlackGroupChat): who gets its live events and
+     * is rung by a call. They still read it in Slack, so its name, its count and its member list use members().
+     */
+    public function membersInVerba(): HasMany
+    {
+        return $this->members()->whereNull('left_in_verba_at');
+    }
+
+    /**
      * The organisations whose staff get this public channel in their V·Desks list (INI-595), set by a Verba admin. None
      * means everyone. It only shapes the list: the channel stays open by link and search to all who may read it.
      */
@@ -207,7 +216,7 @@ class SlackChannel extends Model implements Auditable
 
     /**
      * The only answer to "may this aiku user read this direct message": the same rule as privateVisibleTo, current membership,
-     * no role bypass.
+     * no role bypass. Someone who left a group chat in Verba no longer reads it here.
      */
     public function scopeDirectVisibleTo(Builder $query, User $user): Builder
     {
@@ -217,7 +226,7 @@ class SlackChannel extends Model implements Auditable
             return $query->whereRaw('false');
         }
 
-        return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', $slackIds)->select('slack_channel_id'));
+        return $query->whereIn('id', SlackChannelMember::whereIn('slack_user_id', $slackIds)->whereNull('left_in_verba_at')->select('slack_channel_id'));
     }
 
     public function isDirectVisibleTo(User $user): bool

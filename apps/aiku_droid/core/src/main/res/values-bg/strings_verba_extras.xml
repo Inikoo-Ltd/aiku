@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Нагоре</string>
     <string name="verba_chat_category_move_down">Надолу</string>
     <string name="verba_chat_category_delete">Изтриване на категорията</string>
+    <string name="verba_chat_category_delete_title">Да се изтрие ли „%1$s“?</string>
+    <string name="verba_desks_joined">Канали, в които участвам</string>
+    <string name="verba_desks_public">Публични канали</string>
     <string name="verba_chat_category_delete_note">Чатовете ѝ се връщат в списъка. Не се изтриват.</string>
     <string name="verba_chat_category_options">Категория %1$s</string>
     <string name="verba_chat_category_empty">Премести чат тук от менюто му.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Тихи публични V·Desks</string>
     <string name="verba_release_quiet_desks_body">Публичен V·Desk, който не следите, показва малка точка, когато има нови съобщения, и вече не е с удебелен шрифт.</string>
     <string name="verba_release_notes_body">Лични бележки и списъци за вас, със заключена папка Скрити.</string>
+    <string name="verba_desks_archived">Архивирани (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

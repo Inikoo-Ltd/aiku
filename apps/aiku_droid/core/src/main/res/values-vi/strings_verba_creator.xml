@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Người tạo</string>
+    <string name="verba_desk_created_by">Người tạo: %1$s</string>
+    <string name="verba_desk_photo_add">Thêm ảnh</string>
+    <string name="verba_desk_photo_change">Đổi ảnh</string>
+    <string name="verba_desk_photo_remove">Gỡ bỏ ảnh</string>
+    <string name="verba_desk_photo_failed">Không thể lưu ảnh. Thử ảnh JPG hoặc PNG dưới 2 MB.</string>
+    <string name="verba_desk_members_invite">Thành viên có thể mời người khác</string>
+    <string name="verba_desk_members_invite_on">Bất kỳ ai ở trong đều có thể mời người khác và mở.</string>
+    <string name="verba_desk_members_invite_off">Chỉ bạn mời người khác và mở được.</string>
+    <string name="verba_desk_remove_from">Gỡ bỏ %1$s khỏi V·Desk này</string>
+    <string name="verba_desk_remove_question">Gỡ bỏ %1$s?</string>
+    <string name="verba_desk_remove_note">Họ giữ tin nhắn đến thời điểm này và chỉ vào lại được nếu được mời lại.</string>
+    <string name="verba_desk_remove">Gỡ bỏ</string>
+    <string name="verba_desk_history">Lịch sử</string>
+    <string name="verba_desk_history_open">Hiện đang mở: ai trong aiku cũng có thể tìm thấy và tham gia.</string>
+    <string name="verba_desk_history_private">Hiện đang riêng tư: chỉ người được mời mới thấy.</string>
+    <string name="verba_desk_history_empty">Chưa có gì được ghi lại.</string>
+    <string name="verba_event_someone">Một người nào đó</string>
+    <string name="verba_event_created">%1$s đã tạo V·Desk này</string>
+    <string name="verba_event_invited">%1$s đã mời %2$s</string>
+    <string name="verba_event_joined">%1$s đã tham gia</string>
+    <string name="verba_event_left">%1$s đã rời đi</string>
+    <string name="verba_event_removed">%1$s đã gỡ %2$s, người không còn làm việc ở đây</string>
+    <string name="verba_event_kicked">%1$s đã gỡ %2$s</string>
+    <string name="verba_event_opened">%1$s đã mở V·Desk này: ai trong aiku cũng có thể tham gia</string>
+    <string name="verba_event_made_private">%1$s đã đặt V·Desk này thành riêng tư</string>
+    <string name="verba_event_members_invite">%1$s đã cho phép mọi thành viên mời người khác</string>
+    <string name="verba_event_creator_invites">%1$s đã chỉ cho phép người tạo mời người khác</string>
+    <string name="verba_event_photo_changed">%1$s đã đổi ảnh của V·Desk này</string>
+    <string name="verba_event_photo_removed">%1$s đã gỡ ảnh của V·Desk này</string>
+</resources>

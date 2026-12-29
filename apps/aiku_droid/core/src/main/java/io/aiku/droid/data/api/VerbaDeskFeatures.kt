@@ -19,11 +19,15 @@ data class VerbaMuteAnswer(@SerialName("is_muted") val isMuted: Boolean = false)
 data class VerbaWatchAnswer(@SerialName("is_watching") val isWatching: Boolean = false)
 
 @Serializable
+data class VerbaDeskRoom(@SerialName("creator_id") val creatorId: Long? = null)
+
+@Serializable
 data class VerbaOpenChannel(
     val ulid: String,
     val name: String? = null,
     val purpose: String? = null,
     @SerialName("member_count") val memberCount: Int = 0,
+    @SerialName("is_team") val isTeam: Boolean = false,
 )
 
 @Serializable
@@ -133,6 +137,8 @@ suspend fun VerbaClient.setWatching(ulid: String, isWatching: Boolean): GoodsOut
 
 suspend fun VerbaClient.archiveSlackDirect(channelId: Long): GoodsOutResult<Unit> = send("slack/$channelId/archive")
 
+suspend fun VerbaClient.leaveSlackGroup(channelId: Long): GoodsOutResult<Unit> = send("slack/$channelId/leave")
+
 suspend fun VerbaClient.archive(ulid: String): GoodsOutResult<Unit> = send("conversations/$ulid/archive")
 
 suspend fun VerbaClient.openChannels(): GoodsOutResult<List<VerbaOpenChannel>> = getAs<VerbaOpenChannels>("open-channels").map { it.data }
@@ -147,6 +153,20 @@ suspend fun VerbaClient.addMembers(ulid: String, userIds: List<Long>): GoodsOutR
 
 suspend fun VerbaClient.setOpenToEveryone(ulid: String, isOpen: Boolean): GoodsOutResult<VerbaConversation> =
     patchAs<VerbaConversationEnvelope>("conversations/$ulid/access", buildJsonObject { put("is_open", isOpen) }).map { it.data }
+
+suspend fun VerbaClient.removeMember(ulid: String, userId: Long): GoodsOutResult<VerbaConversation> =
+    removeAs<VerbaConversationEnvelope>("conversations/$ulid/members/$userId").map { it.data }
+
+suspend fun VerbaClient.setMembersCanInvite(ulid: String, isAllowed: Boolean): GoodsOutResult<VerbaConversation> =
+    patchAs<VerbaConversationEnvelope>("conversations/$ulid/settings", buildJsonObject { put("members_can_invite", isAllowed) }).map { it.data }
+
+suspend fun VerbaClient.setDeskPhoto(ulid: String, photo: VerbaUpload): GoodsOutResult<VerbaConversation> =
+    postPartsAs<VerbaConversationEnvelope>("conversations/$ulid/image", fields = emptyList(), files = listOf("image" to photo)).map { it.data }
+
+suspend fun VerbaClient.removeDeskPhoto(ulid: String): GoodsOutResult<VerbaConversation> =
+    removeAs<VerbaConversationEnvelope>("conversations/$ulid/image").map { it.data }
+
+suspend fun VerbaClient.deskCreatorId(ulid: String): GoodsOutResult<Long?> = getAs<VerbaDeskRoom>("conversations/$ulid/desk-room").map { it.creatorId }
 
 suspend fun VerbaClient.slackDirectory(): GoodsOutResult<List<VerbaSlackDirectoryDesk>> = getAs<VerbaSlackDirectory>("slack-channels").map { it.data }
 

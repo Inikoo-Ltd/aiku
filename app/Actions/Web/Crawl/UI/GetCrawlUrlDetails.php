@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Crawl\UI;
 
+use App\Actions\Catalogue\ProductCategory\UI\GetFamilyPageScore;
 use App\Actions\OrgAction;
 use App\Actions\Web\Crawl\EnrichCrawlPages;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
@@ -19,8 +20,7 @@ use App\Models\Web\CrawlPage;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
 use App\Models\Web\Webpage;
-use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
-use App\Enums\UI\Catalogue\FamilyTabsEnum;
+use App\Enums\UI\Catalogue\ProductTabsEnum;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -133,8 +133,8 @@ class GetCrawlUrlDetails extends OrgAction
     }
 
     /**
-     * Where the SEO team reviews this page and writes its suggestions: the SEO review tab of the
-     * product, or the edit page tab of the family. Other pages have no such review.
+     * Where the SEO team reviews this page and writes its suggestions: the edit page tab of the
+     * product, family, department or sub-department. Other pages have no such review.
      *
      * @return array{label: string, value: string, link: string}|null
      */
@@ -147,18 +147,14 @@ class GetCrawlUrlDetails extends OrgAction
         }
 
         $link = match (true) {
-            $model instanceof Product => route('grp.org.shops.show.catalogue.products.all_products.setting', [
+            $model instanceof Product => route('grp.org.shops.show.catalogue.products.all_products.show', [
                 'organisation' => $webpage->organisation->slug,
                 'shop'         => $webpage->shop->slug,
                 'product'      => $model->slug,
-                'tab'          => 'seo_review',
+                'tab'          => ProductTabsEnum::EDIT_PAGE->value,
+                'section'      => 'seo_review',
             ]),
-            $model instanceof ProductCategory && $model->type === ProductCategoryTypeEnum::FAMILY => route('grp.org.shops.show.catalogue.families.show', [
-                'organisation' => $webpage->organisation->slug,
-                'shop'         => $webpage->shop->slug,
-                'family'       => $model->slug,
-                'tab'          => FamilyTabsEnum::EDIT_PAGE->value,
-            ]),
+            $model instanceof ProductCategory => route(...array_values(GetFamilyPageScore::editPageRoute($model))),
             default => null,
         };
 

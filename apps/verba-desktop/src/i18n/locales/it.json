@@ -429,7 +429,6 @@
     "Later": "Più tardi",
     "Layout": "Layout",
     "Leave": "Esci",
-    "Leave this V·Desk?": "Uscire da questo V·Desk?",
     "Left": "Sinistra",
     "Light": "Chiaro",
     "Light mode": "Modalità chiara",
@@ -668,6 +667,7 @@
     "Priority": "Priorità",
     "Private channels": "Canali privati",
     "Public channels": "Canali pubblici",
+    "Joined channels": "Canali a cui partecipo",
     "Private V·Desk": "V·Desk privato",
     "Product": "Prodotto",
     "Profile": "Profilo",
@@ -1464,5 +1464,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Questa nota si aprirà senza la tua passphrase e aiku potrà leggerla.",
     "Unhide": "Mostra",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Finora aiku poteva leggere questa nota. Se contiene una password, cambiala dopo aver nascosto la nota.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hai configurato Nascosto sul telefono? Aprilo lì e tocca “Salva le mie 7 parole”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hai configurato Nascosto sul telefono? Aprilo lì e tocca “Salva le mie 7 parole”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Non ricevi più i suoi messaggi in Verba, ma ci resti in Slack. Per tornare, scrivici da Slack.",
+    "Other notes": "Altre note",
+    "Its notes go back to the list. They are not deleted.": "Le sue note tornano nell’elenco. Non vengono eliminate.",
+    "Drag notes here, or right-click a note to move it.": "Trascina qui le note, o fai clic destro su una nota per spostarla.",
+    "Your categories could not be saved. Try again.": "Impossibile salvare le tue categorie. Riprova."
 }

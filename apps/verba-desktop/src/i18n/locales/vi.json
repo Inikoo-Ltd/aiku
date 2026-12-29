@@ -536,7 +536,6 @@
     "Leave": "Rời khỏi",
     "Leave :name?": "Rời khỏi :name?",
     "Leave this V·Desk": "Rời khỏi V·Desk này",
-    "Leave this V·Desk?": "Rời khỏi V·Desk này?",
     "Left": "Bên trái",
     "Let everyone speak": "Cho mọi người nói",
     "Let speak": "Cho nói",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Đề xuất độc lập cho :organisation",
     "proposed by :name": "do :name đề xuất",
     "Public channels": "Kênh công khai",
+    "Joined channels": "Kênh đã tham gia",
     "Quick filters": "Bộ lọc nhanh",
     "Quiet hours end": "Kết thúc giờ yên tĩnh",
     "Quiet hours every day": "Giờ yên tĩnh mỗi ngày",
@@ -1444,5 +1444,10 @@
         "one": "Tối đa :max tệp trong một tin nhắn, nên :count tệp không được thêm vào.",
         "other": "Tối đa :max tệp trong một tin nhắn, nên :count tệp không được thêm vào."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Bạn đã thiết lập mục Đã ẩn trên điện thoại chưa? Mở mục đó trên điện thoại và nhấn Lưu 7 từ của tôi."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Bạn đã thiết lập mục Đã ẩn trên điện thoại chưa? Mở mục đó trên điện thoại và nhấn Lưu 7 từ của tôi.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Bạn sẽ không còn nhận tin nhắn của nhóm này trong Verba, nhưng vẫn ở trong nhóm trên Slack. Để quay lại, hãy viết vào nhóm từ Slack.",
+    "Other notes": "Ghi chú khác",
+    "Its notes go back to the list. They are not deleted.": "Các ghi chú trong đó trở lại danh sách. Chúng không bị xóa.",
+    "Drag notes here, or right-click a note to move it.": "Kéo ghi chú vào đây, hoặc nhấp chuột phải vào ghi chú để di chuyển.",
+    "Your categories could not be saved. Try again.": "Không thể lưu danh mục của bạn. Vui lòng thử lại."
 }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Creator</string>
+    <string name="verba_desk_created_by">Created by %1$s</string>
+    <string name="verba_desk_photo_add">Add a photo</string>
+    <string name="verba_desk_photo_change">Change the photo</string>
+    <string name="verba_desk_photo_remove">Remove the photo</string>
+    <string name="verba_desk_photo_failed">Could not save the photo. Try a JPG or PNG under 2 MB.</string>
+    <string name="verba_desk_members_invite">Members can invite people</string>
+    <string name="verba_desk_members_invite_on">Anyone in it can invite people and open it.</string>
+    <string name="verba_desk_members_invite_off">Only you invite people and open it.</string>
+    <string name="verba_desk_remove_from">Remove %1$s from this V·Desk</string>
+    <string name="verba_desk_remove_question">Remove %1$s?</string>
+    <string name="verba_desk_remove_note">They keep the messages up to now and get back in only if invited again.</string>
+    <string name="verba_desk_remove">Remove</string>
+    <string name="verba_desk_history">History</string>
+    <string name="verba_desk_history_open">Open now: anyone in aiku can find it and join.</string>
+    <string name="verba_desk_history_private">Private now: only invited people can see it.</string>
+    <string name="verba_desk_history_empty">Nothing recorded yet.</string>
+    <string name="verba_event_someone">Someone</string>
+    <string name="verba_event_created">%1$s created this V·Desk</string>
+    <string name="verba_event_invited">%1$s invited %2$s</string>
+    <string name="verba_event_joined">%1$s joined</string>
+    <string name="verba_event_left">%1$s left</string>
+    <string name="verba_event_removed">%1$s removed %2$s, who no longer works here</string>
+    <string name="verba_event_kicked">%1$s removed %2$s</string>
+    <string name="verba_event_opened">%1$s made this V·Desk open: anyone in aiku can join</string>
+    <string name="verba_event_made_private">%1$s made this V·Desk private</string>
+    <string name="verba_event_members_invite">%1$s let every member invite people</string>
+    <string name="verba_event_creator_invites">%1$s let only the creator invite people</string>
+    <string name="verba_event_photo_changed">%1$s changed the photo of this V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s removed the photo of this V·Desk</string>
+</resources>

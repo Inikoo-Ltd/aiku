@@ -150,6 +150,8 @@ struct VerbaMainView: View {
                     store.applyCallSummaries(event)
                 case VerbaLiveEvent.message:
                     store.noteArrival(event)
+                case VerbaLiveEvent.slackDeskCounts:
+                    store.noteDeskCounts(event)
                 case VerbaLiveEvent.read:
                     store.noteReadElsewhere(event)
                 default:

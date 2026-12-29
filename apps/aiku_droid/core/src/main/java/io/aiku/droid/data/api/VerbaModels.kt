@@ -42,6 +42,16 @@ data class VerbaTeam(
 }
 
 @Serializable
+data class VerbaMemberEvent(
+    @SerialName("user_id") val userId: Long? = null,
+    val name: String? = null,
+    val kind: String = "",
+    val at: String? = null,
+    @SerialName("subject_id") val subjectId: Long? = null,
+    @SerialName("subject_name") val subjectName: String? = null,
+)
+
+@Serializable
 data class VerbaConversation(
     val ulid: String,
     val type: String = "dm",
@@ -74,12 +84,19 @@ data class VerbaConversation(
     val team: VerbaTeam? = null,
     @SerialName("slack_attached") val isSlackAttached: Boolean = false,
     @SerialName("can_attach_slack") val canAttachSlack: Boolean = false,
+    @SerialName("can_manage") val canManage: Boolean = false,
+    @SerialName("creator_id") val creatorId: Long? = null,
+    @SerialName("members_can_invite") val membersCanInvite: Boolean? = null,
+    val image: VerbaAvatar? = null,
+    @SerialName("member_events") val memberEvents: List<VerbaMemberEvent> = emptyList(),
 ) {
     val isOps: Boolean get() = contextType != null
     val isDirect: Boolean get() = type == "dm"
     val starKey: String get() = "dm-$ulid"
 
     val isUnnamedGroup: Boolean get() = !isDirect && !isOps && team == null && !isAlertsFeed && name.isNullOrBlank()
+
+    val isNamedDesk: Boolean get() = type == "group" && !isOps && team == null && !isAlertsFeed && !name.isNullOrBlank()
 
     val isUnread: Boolean get() = unreadCount > 0 || hasMention
 
@@ -354,6 +371,7 @@ data class VerbaSlackChannel(
     @SerialName("is_archived") val isArchived: Boolean = false,
     @SerialName("is_member") val isMember: Boolean = false,
     @SerialName("in_list") val isInList: Boolean = true,
+    @SerialName("is_joined") val isJoined: Boolean? = null,
     val workspace: String? = null,
     @SerialName("unread_count") val unread: Int = 0,
     @SerialName("unread_mentions") val mentions: Int = 0,
@@ -366,12 +384,15 @@ data class VerbaSlackChannel(
     @SerialName("is_hidden") val isHidden: Boolean = false,
     @SerialName("is_muted") val isMuted: Boolean = false,
     @SerialName("counts_mentions") val countsMentions: Boolean = true,
+    @SerialName("can_leave_group") val canLeaveGroup: Boolean = false,
 ) {
     val starKey: String get() = "slack-$id"
 
     val isUnread: Boolean get() = unread > 0 || mentions > 0
 
     val badge: Int get() = if (directType != null) unread else mentions
+
+    fun isQuiet(starred: Set<String>): Boolean = isJoined == false && mentions == 0 && !isPrivate && directType == null && starKey !in starred
 
     fun asRead(): VerbaSlackChannel = copy(unread = 0, mentions = 0)
 }

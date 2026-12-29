@@ -16,6 +16,7 @@ import { routeType } from "@/types/route"
 const props = defineProps<{
     data: {
         notice: string | null
+        page_setting_help: string
         workshop_route: routeType | null
         internal_link_route: routeType | null
         sections: { title: string, subtitle: string, cards: FamilyEditCardData[] }[]
@@ -61,7 +62,7 @@ const navClass = (section: string) => currentSection.value === section
                     class="flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]" :class="navClass('page_setting')">
                     {{ ctrans("Page setting") }}
                 </button>
-                <HelpTip :text="ctrans('Edit the family\'s webpage content and the fields search engines read, such as the meta title and description. The preview beside it shows how search engines and social media show the page.')" />
+                <HelpTip :text="data.page_setting_help" />
             </span>
             <span v-if="data.workshop_route" class="inline-flex items-center">
                 <a :href="route(data.workshop_route.name, data.workshop_route.parameters)" target="_blank" rel="noopener noreferrer"

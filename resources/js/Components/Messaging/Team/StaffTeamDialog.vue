@@ -28,6 +28,7 @@ export type StaffTeamRow = {
     departments: string[]
     everyone: boolean
     user_ids: number[]
+    left_user_ids?: number[]
     is_project: boolean
     organisation_ids: number[] | null
     region: string | null
@@ -57,6 +58,7 @@ const form = useForm({
     departments: [] as string[],
     everyone: false,
     user_ids: [] as number[],
+    remove_left_ids: [] as number[],
     is_project: false,
     organisation_ids: [] as number[],
     crest: { colour: "#7c5cff", icon: null as string | null, initials: "" },
@@ -75,6 +77,7 @@ watch(visible, (isVisible) => {
     form.departments = [...(props.team?.departments ?? [])]
     form.everyone = props.team?.everyone ?? false
     form.user_ids = [...(props.team?.user_ids ?? [])]
+    form.remove_left_ids = []
     form.is_project = props.team?.is_project ?? false
     form.organisation_ids = [...(props.team?.organisation_ids ?? [])]
     form.crest = { colour: props.team?.crest?.colour ?? "#7c5cff", icon: props.team?.crest?.icon ?? null, initials: props.team?.crest?.initials ?? "" }
@@ -91,22 +94,30 @@ const iconOptions = computed(() => props.crestIcons.map((icon) => ({ value: icon
 
 const otherError = computed(() => Object.entries(form.errors).find(([field]) => !["name", "organisation_ids", "logo"].includes(field))?.[1])
 
-const hasMembers = computed(() => form.everyone || form.departments.length > 0 || form.job_position_codes.length > 0 || form.user_ids.length > 0)
+const leftPeople = computed(() => (props.team?.left_user_ids ?? []).filter((id) => !form.user_ids.includes(id) && !form.remove_left_ids.includes(id)))
+const nameOf = (id: number) => props.staff.find((person) => person.id === id)?.name ?? "#" + id
+const bringBack = (id: number) => (form.user_ids = [...form.user_ids, id])
+const removeForGood = (id: number) => (form.remove_left_ids = [...form.remove_left_ids, id])
+
+const hasMembers = computed(() => leftPeople.value.length > 0 || form.everyone || form.departments.length > 0 || form.job_position_codes.length > 0 || form.user_ids.length > 0)
 
 const canSave = computed(() => (props.team || form.name.trim() !== "") && hasMembers.value && !form.processing)
 
 const submit = () => {
     const url = props.team ? route("grp.chat.staff.settings.teams.update", props.team.ulid) : route("grp.chat.staff.settings.teams.store")
-    form.transform(({ name, crest, logo, is_archived, job_position_codes, departments, everyone, user_ids, is_project, organisation_ids }) => ({
+    form.transform(({ name, crest, logo, is_archived, job_position_codes, departments, everyone, user_ids, remove_left_ids, is_project, organisation_ids }) => ({
         job_position_codes: job_position_codes.length ? job_position_codes : "",
         departments: departments.length ? departments : "",
-        user_ids: user_ids.length ? user_ids : "",
         everyone: everyone ? 1 : 0,
         is_project: is_project ? 1 : 0,
         organisation_ids: organisation_ids.length ? organisation_ids : "",
         ...(props.team
-            ? { is_archived }
-            : { name, crest: { ...crest, initials: crest.initials.trim() }, ...(logo ? { logo } : {}) }),
+            ? {
+                  is_archived,
+                  add_user_ids: user_ids.filter((id) => !props.team?.user_ids.includes(id)),
+                  remove_user_ids: [...(props.team.user_ids ?? []).filter((id) => !user_ids.includes(id)), ...remove_left_ids.filter((id) => !user_ids.includes(id))],
+              }
+            : { user_ids: user_ids.length ? user_ids : "", name, crest: { ...crest, initials: crest.initials.trim() }, ...(logo ? { logo } : {}) }),
     })).post(url, {
         forceFormData: true,
         preserveScroll: true,
@@ -153,6 +164,15 @@ const submit = () => {
                     <MultiSelect v-model="form.user_ids" :options="staff" option-label="name" option-value="id" filter display="chip" :placeholder="ctrans('None')" class="w-full" />
                     <span class="text-xs text-gray-500">{{ ctrans("Put in by hand, for management, accounts and project channels.") }}</span>
                 </label>
+
+                <div v-if="leftPeople.length" class="flex flex-col gap-1">
+                    <span class="font-medium text-gray-700">{{ ctrans("Left by themselves") }}</span>
+                    <div v-for="id in leftPeople" :key="id" class="flex items-center gap-2">
+                        <span class="min-w-0 flex-1 truncate text-gray-600">{{ nameOf(id) }}</span>
+                        <Button type="tertiary" size="xs" :label="ctrans('Bring back')" @click="bringBack(id)" />
+                        <Button type="tertiary" size="xs" :label="ctrans('Remove for good')" @click="removeForGood(id)" />
+                    </div>
+                </div>
             </template>
 
             <p v-if="form.errors.job_position_codes" class="text-xs text-red-600">{{ form.errors.job_position_codes }}</p>

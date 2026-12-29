@@ -6,6 +6,7 @@ import io.aiku.droid.ui.components.ConfirmDialog
 import androidx.compose.ui.semantics.Role
 import io.aiku.droid.data.notes.NotesResult
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,7 +57,9 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.GroupLabel
 import io.aiku.droid.ui.components.HeaderIconButton
+import io.aiku.droid.ui.components.LabelCase
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.live.LiveEventEffect
@@ -198,6 +201,8 @@ private fun NotesMenu(notes: NotesController, state: NotesState, onFlow: (NotesF
     }
 }
 
+private const val OTHER_NOTES = "other"
+
 @Composable
 private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (() -> Unit)? = null, onFlow: (NotesFlow) -> Unit = {}) {
     val colors = LocalAikuColors.current
@@ -205,6 +210,16 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (
     val scope = rememberCoroutineScope()
     var deleting by remember { mutableStateOf<String?>(null) }
     var result by remember { mutableStateOf<NotesResult?>(null) }
+    var moving by remember { mutableStateOf<String?>(null) }
+    var managed by remember { mutableStateOf<String?>(null) }
+    val memory = rememberVerbaPhoneMemory()
+    var folded by remember(memory, state.generation) { mutableStateOf(memory.foldedNoteCategories) }
+    val fold = { id: String ->
+        folded = if (id in folded) folded - id else folded + id
+        memory.foldedNoteCategories = folded
+    }
+    val categories = state.categories.takeIf { !state.isInHidden }
+    val categoryEditor = rememberNoteCategoryEditor(notes)
     val items = state.shownItems
     val isLoadFailed = if (state.isInHidden) state.isLoadFailed else state.isListFailed
     val shown = items?.filter { matches(it, query) }.orEmpty()
@@ -236,14 +251,49 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (
                 AikuButton(text = stringResource(R.string.notes_try_again), onClick = { scope.launch { notes.comeBack() } }, style = ButtonStyle.Outline)
             }
             items == null -> Text(text = stringResource(R.string.notes_loading), color = colors.textTertiary, fontSize = 14.sp)
-            items.isEmpty() -> Text(text = stringResource(R.string.notes_empty), color = colors.textTertiary, fontSize = 14.sp)
-            shown.isEmpty() -> Text(text = stringResource(R.string.notes_none_found), color = colors.textTertiary, fontSize = 14.sp)
+            items.isEmpty() && categories.isNullOrEmpty() -> Text(text = stringResource(R.string.notes_empty), color = colors.textTertiary, fontSize = 14.sp)
+            shown.isEmpty() && query.isNotBlank() -> Text(text = stringResource(R.string.notes_none_found), color = colors.textTertiary, fontSize = 14.sp)
             else -> Column {
-                shown.forEach { item ->
-                    key(item.id) {
-                        NoteRow(item = item, onClick = { notes.openNote(item.id) }, onDelete = { deleting = item.id })
-                        RowDivider()
+                val split = VerbaChatCategoryRules.split(shown, categories.orEmpty()) { it.id }
+                val rows: @Composable (List<NoteItem>) -> Unit = { listed ->
+                    listed.forEach { item ->
+                        key(item.id) {
+                            NoteRow(
+                                item = item,
+                                onClick = { notes.openNote(item.id) },
+                                onDelete = { deleting = item.id },
+                                onHold = { moving = item.id }.takeIf { categories != null && item.updatedAt != null },
+                            )
+                            RowDivider()
+                        }
                     }
+                }
+                val shownCategories = VerbaChatCategoryRules.shown(categories.orEmpty(), query.isNotBlank()) { split.byCategory[it.id] != null }
+                shownCategories.forEach { category ->
+                    key(category.id) {
+                        val inside = split.byCategory[category.id].orEmpty()
+                        val isFolded = query.isBlank() && category.id in folded
+                        VerbaCategoryHeader(category = category, isFolded = isFolded, onFold = { fold(category.id) }, onOptions = { managed = category.id })
+                        if (!isFolded) {
+                            if (inside.isEmpty()) {
+                                VerbaCategoryEmpty(stringResource(R.string.notes_category_empty))
+                            }
+                            rows(inside)
+                        }
+                    }
+                }
+                val hasOtherHeading = !categories.isNullOrEmpty() && (query.isBlank() || (split.rest.isNotEmpty() && shownCategories.isNotEmpty()))
+                val isOtherFolded = hasOtherHeading && query.isBlank() && OTHER_NOTES in folded
+                if (hasOtherHeading) {
+                    VerbaFoldLabel(
+                        text = stringResource(R.string.notes_other),
+                        isFolded = isOtherFolded,
+                        onFold = { fold(OTHER_NOTES) },
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                    )
+                }
+                if (!isOtherFolded) {
+                    rows(split.rest)
                 }
             }
         }
@@ -258,6 +308,23 @@ private fun NotesListScreen(notes: NotesController, state: NotesState, onBack: (
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+    moving?.let { id ->
+        VerbaMoveToCategorySheet(
+            choice = VerbaCategoryChoice(VerbaChatCategoryRules.NOTES, id),
+            all = categories.orEmpty(),
+            editor = categoryEditor,
+            onDismiss = { moving = null },
+        )
+    }
+    managed?.let { id ->
+        VerbaManageCategorySheet(
+            categoryId = id,
+            all = categories.orEmpty(),
+            editor = categoryEditor,
+            deleteNote = stringResource(R.string.notes_category_delete_note),
+            onDismiss = { managed = null },
+        )
     }
     deleting?.let { id ->
         ConfirmDialog(
@@ -282,7 +349,7 @@ private fun matches(item: NoteItem, query: String): Boolean {
 }
 
 @Composable
-private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit) {
+private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit, onHold: (() -> Unit)?) {
     val colors = LocalAikuColors.current
     val locale = LocalConfiguration.current.locales[0]
     val date = item.updatedAt?.let { updated ->
@@ -293,7 +360,7 @@ private fun NoteRow(item: NoteItem, onClick: () -> Unit, onDelete: () -> Unit) {
     val note = item.note
     Column(
         verticalArrangement = Arrangement.spacedBy(2.dp),
-        modifier = Modifier.fillMaxWidth().then(if (note == null) Modifier else Modifier.clickable(onClick = onClick)).padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().then(if (note == null) Modifier else Modifier.combinedClickable(onLongClickLabel = stringResource(R.string.verba_chat_category_move), onLongClick = onHold, onClick = onClick)).padding(vertical = 10.dp),
     ) {
         val title = note?.let { it.noteTitle.ifBlank { if (item.isHidden) "" else NoteText.preview(it.noteText) } }
         Text(

@@ -12,6 +12,7 @@ enum VerbaLiveEvent {
     static let members = "staff-conversation-members"
     static let slackMessage = "slack-message"
     static let slackRead = "slack-channel-read"
+    static let slackDeskCounts = "slack-desk-counts"
     static let call = "staff-call"
     static let callSummaries = "call-summaries-update"
     static let typing = "staff-typing"
@@ -19,7 +20,7 @@ enum VerbaLiveEvent {
     static let myPresence = "my-presence"
     static let notesChanged = "staff-notes-changed"
 
-    static let list: Set<String> = [message, messageDeleted, read, archived, members, slackMessage, slackRead, chatLists, myPresence]
+    static let list: Set<String> = [message, messageDeleted, read, archived, members, slackMessage, slackRead, slackDeskCounts, chatLists, myPresence]
     static let conversation: Set<String> = [message, messageUpdated, messageDeleted, reaction, translated, read, delivered, members]
     static let desk: Set<String> = [slackMessage]
     static let activity: Set<String> = [message, slackMessage]

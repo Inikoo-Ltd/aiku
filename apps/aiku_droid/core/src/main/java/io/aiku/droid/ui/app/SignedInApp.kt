@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.app
 
+import io.aiku.droid.ui.verba.LocalVerbaSavedChats
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -37,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -242,6 +245,8 @@ import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
 import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
+import io.aiku.droid.ui.verba.VerbaBackOnlineEffect
+import io.aiku.droid.ui.navigation.VerbaSearchRoute
 import io.aiku.droid.ui.verba.VerbaHubLiveEffects
 import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
@@ -353,7 +358,16 @@ import kotlinx.coroutines.launch
 
 fun warehousesViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
     initializer {
-        WarehousesViewModel(container.warehouseApi, container.authApi, container.sessions, container.settings, container.warehouseCache, container.pushRegistration, container.recentSearches)
+        WarehousesViewModel(
+            container.warehouseApi,
+            container.authApi,
+            container.sessions,
+            container.settings,
+            container.warehouseCache,
+            container.pushRegistration,
+            container.recentSearches,
+            opensFromCache = container.app.hasVerba,
+        )
     }
 }
 
@@ -450,7 +464,7 @@ private fun WarehouseApp(
     LaunchedEffect(badgesViewModel) { container.pushInbox.arrivals.collect { badgesViewModel.refresh() } }
     LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_BADGE_EVENTS, live = container.liveUpdates) { badgesViewModel.refresh() }
     val verbaHub: VerbaHubViewModel? = if (app.hasVerba) {
-        viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient, session.userId, container.verbaFront) } })
+        viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient, session.userId, container.verbaFront, container.verbaSavedChats) } })
     } else {
         null
     }
@@ -458,6 +472,7 @@ private fun WarehouseApp(
         LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
         LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
         VerbaHubLiveEffects(hub = verbaHub, userId = session.userId, live = container.liveUpdates)
+        VerbaBackOnlineEffect(isOnline = container.offlineWork.isOnline, onBackOnline = verbaHub::onReconnected)
     }
     val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()
     val isHrSessionExpired = listOfNotNull(
@@ -625,6 +640,7 @@ private fun WarehouseApp(
         LocalWorkBadges provides badgesViewModel,
         LocalVerbaClient provides container.verbaClient,
         LocalVerbaDrafts provides container.verbaDrafts,
+        LocalVerbaSavedChats provides container.verbaSavedChats,
         LocalVerbaPhonePush provides remember(container) {
             object : VerbaPhonePush {
                 override val isOn = container.settings.isVerbaPushOn
@@ -665,6 +681,7 @@ private fun WarehouseApp(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
+                    .imePadding()
                     .padding(start = 16.dp, end = 16.dp, bottom = 96.dp),
             )
         }
@@ -1230,6 +1247,9 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
+        if (route is VerbaSearchRoute && route == openVerbaSearch()) {
+            return
+        }
         navController.navigate(route) {
             launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute)
             if (route is VerbaCallRoute) {
@@ -1237,6 +1257,10 @@ private class NavControllerNavigator(
             }
         }
     }
+
+    private fun openVerbaSearch(): VerbaSearchRoute? = navController.currentBackStackEntry
+        ?.takeIf { it.destination.hasRoute<VerbaSearchRoute>() }
+        ?.toRoute<VerbaSearchRoute>()
 
     override fun switchSection(route: Any) {
         val owner = RouteOwners.ownerOf(route)

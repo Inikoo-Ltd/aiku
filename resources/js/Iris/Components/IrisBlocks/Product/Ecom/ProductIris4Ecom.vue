@@ -67,7 +67,7 @@ import VariantSizeOrderingTable from "@/Iris/Components/IrisBlocks/Product/Ecom/
 import { getBestOffer } from "@/Composables/useOffers"
 import { activeSpecialOfferPercentageOff } from "@/Composables/stepDiscountAgainstOffer"
 import { getOfferTextColorClass } from "@/Composables/offerColors"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import ProductDescriptionUseTab from "@/Iris/Components/BlocksUtils/ProductDescription/ProductDescriptionUseTab.vue"
 
 library.add(

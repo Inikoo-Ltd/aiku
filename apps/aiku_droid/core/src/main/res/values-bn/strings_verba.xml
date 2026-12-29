@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">যেসব ব্যক্তিগত V·Desk-এ যোগ দেওয়ার অনুরোধ করতে পারেন</string>
     <string name="verba_browse_desks">V·Desk ঘুরে দেখুন</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks লোড করা যায়নি</string>
     <string name="verba_browse_groups">উন্মুক্ত গ্রুপ</string>
     <string name="verba_browse_none">কোনো V·Desk মেলেনি।</string>
     <string name="verba_browse_search">নাম বা বিষয়বস্তু</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">যোগ দিন</string>
     <string name="verba_join_failed">যোগ দেওয়া যায়নি, পরে আবার চেষ্টা করুন</string>
     <string name="verba_leave_failed">ছেড়ে যাওয়া যায়নি, পরে আবার চেষ্টা করুন</string>
-    <string name="verba_leave_chat">এই চ্যাট ছেড়ে যান</string>
+    <string name="verba_leave_title">আপনি কি %1$s ছেড়ে যেতে চান?</string>
     <string name="verba_leave_note_record">আপনি এর মেসেজ পাওয়া বন্ধ করবেন। ফিরে আসতে রেকর্ড থেকেই চ্যাটটি খুলুন।</string>
     <string name="verba_leave_note">আপনি এর মেসেজ পাওয়া বন্ধ করবেন।</string>
     <string name="verba_leave_note_group">আপনি এর মেসেজ পাওয়া বন্ধ করবেন। কেউ আপনাকে আবার যোগ করতে পারবেন না।</string>
     <string name="verba_leave_note_open">এখন পর্যন্ত মেসেজগুলো আপনার কাছে থাকবে, আর যেকোনো সময় আবার যোগ দিতে পারবেন।</string>
     <string name="verba_leave_note_invite">এখন পর্যন্ত মেসেজগুলো আপনার কাছে থাকবে, আর আবার আমন্ত্রণ পেলেই কেবল ফিরতে পারবেন।</string>
+    <string name="verba_leave_note_slack">আপনি Verba-তে এর মেসেজ পাওয়া বন্ধ করবেন, কিন্তু Slack-এ এতে থাকবেন। ফিরে আসতে Slack থেকে এতে লিখুন।</string>
     <string name="verba_left_group">আপনি গ্রুপ ছেড়ে গেছেন</string>
     <string name="verba_mute">মিউট করুন</string>
     <string name="verba_muted_label">মিউট করা হয়েছে</string>

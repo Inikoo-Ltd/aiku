@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Izveidotājs</string>
+    <string name="verba_desk_created_by">Izveidoja %1$s</string>
+    <string name="verba_desk_photo_add">Pievienot fotoattēlu</string>
+    <string name="verba_desk_photo_change">Mainīt fotoattēlu</string>
+    <string name="verba_desk_photo_remove">Noņemt fotoattēlu</string>
+    <string name="verba_desk_photo_failed">Neizdevās saglabāt fotoattēlu. Mēģiniet JPG vai PNG failu līdz 2 MB.</string>
+    <string name="verba_desk_members_invite">Dalībnieki var uzaicināt cilvēkus</string>
+    <string name="verba_desk_members_invite_on">Ikviens tajā var uzaicināt cilvēkus un to atvērt.</string>
+    <string name="verba_desk_members_invite_off">Tikai jūs varat uzaicināt cilvēkus un to atvērt.</string>
+    <string name="verba_desk_remove_from">Noņemt %1$s no šī V·Desk</string>
+    <string name="verba_desk_remove_question">Noņemt %1$s?</string>
+    <string name="verba_desk_remove_note">Viņiem paliek ziņojumi līdz šim brīdim, un viņi var atgriezties tikai tad, ja tiek uzaicināti vēlreiz.</string>
+    <string name="verba_desk_remove">Noņemt</string>
+    <string name="verba_desk_history">Vēsture</string>
+    <string name="verba_desk_history_open">Tagad atvērts: ikviens aiku var to atrast un pievienoties.</string>
+    <string name="verba_desk_history_private">Tagad privāts: to redz tikai uzaicinātie.</string>
+    <string name="verba_desk_history_empty">Vēl nekas nav reģistrēts.</string>
+    <string name="verba_event_someone">Kāds</string>
+    <string name="verba_event_created">%1$s izveidoja šo V·Desk</string>
+    <string name="verba_event_invited">%1$s uzaicināja %2$s</string>
+    <string name="verba_event_joined">%1$s pievienojās</string>
+    <string name="verba_event_left">%1$s aizgāja</string>
+    <string name="verba_event_removed">%1$s noņēma %2$s, kas šeit vairs nestrādā</string>
+    <string name="verba_event_kicked">%1$s noņēma %2$s</string>
+    <string name="verba_event_opened">%1$s atvēra šo V·Desk: pievienoties var ikviens aiku</string>
+    <string name="verba_event_made_private">%1$s padarīja šo V·Desk privātu</string>
+    <string name="verba_event_members_invite">%1$s atļāva visiem dalībniekiem uzaicināt cilvēkus</string>
+    <string name="verba_event_creator_invites">%1$s atļāva uzaicināt cilvēkus tikai izveidotājam</string>
+    <string name="verba_event_photo_changed">%1$s nomainīja šī V·Desk fotoattēlu</string>
+    <string name="verba_event_photo_removed">%1$s noņēma šī V·Desk fotoattēlu</string>
+</resources>

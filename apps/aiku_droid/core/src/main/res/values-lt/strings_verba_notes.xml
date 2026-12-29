@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Praradau abu</string>
     <string name="notes_not_now">Ne dabar</string>
     <string name="notes_search">Ieškoti užrašų</string>
+    <string name="notes_other">Kiti užrašai</string>
+    <string name="notes_category_delete_note">Jos užrašai grįžta į sąrašą. Jie neištrinami.</string>
+    <string name="notes_category_empty">Palieskite ir palaikykite užrašą, kad perkeltumėte jį čia.</string>
     <string name="notes_new_note">Naujas užrašas</string>
     <string name="notes_new_checklist">Naujas kontrolinis sąrašas</string>
     <string name="notes_empty">Čia dar nieko nėra.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Išsisaugojau juos</string>
     <string name="notes_only_here">Šiuos užrašus atidaryti gali tik šis telefonas. Jei jį prarasite, ištrinsite jo duomenis, pašalinsite ekrano užraktą ar ištrinsite Verba, niekas nebegalės jų atgauti. Į naują telefoną jie neperkeliami.</string>
     <string name="notes_words_on_phone">Ar aplanką „Paslėpta“ nustatėte telefone? Atidarykite jį ten ir palieskite „Išsaugoti mano 7 žodžius“.</string>
+    <string name="notes_categories_not_saved">Nepavyko išsaugoti jūsų skilčių. Bandykite dar kartą.</string>
 </resources>

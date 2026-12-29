@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Hivatkozás</string>
+    <string name="verba_link_title">Hivatkozás hozzáadása</string>
+    <string name="verba_link_text">Megjelenő szöveg</string>
+    <string name="verba_link_address">Webcím</string>
+    <string name="verba_link_invalid">Adjon meg egy webcímet, például https://www.example.com</string>
+    <string name="verba_link_add">Hivatkozás hozzáadása</string>
+</resources>

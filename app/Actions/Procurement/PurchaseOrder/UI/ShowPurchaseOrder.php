@@ -296,9 +296,9 @@ class ShowPurchaseOrder extends OrgAction
                                 'parameters' => ['organisation' => $this->organisation->slug, 'purchaseOrder' => $purchaseOrder->slug],
                             ],
                             'options'      => [
-                                ['value' => 'carton', 'label' => __('Carton labels'), 'is_checked' => true],
-                                ['value' => 'sko', 'label' => __('SKO labels'), 'is_checked' => false],
                                 ['value' => 'unit', 'label' => __('Unit labels'), 'is_checked' => false],
+                                ['value' => 'sko', 'label' => __('SKO labels'), 'is_checked' => false],
+                                ['value' => 'carton', 'label' => __('Carton labels'), 'is_checked' => true],
                                 ['value' => 'unique', 'label' => __('Unique only (one per product)'), 'is_checked' => false, 'separated' => true],
                             ],
                         ] : false,

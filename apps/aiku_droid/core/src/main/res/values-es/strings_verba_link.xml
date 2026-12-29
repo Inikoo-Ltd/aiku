@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Enlace</string>
+    <string name="verba_link_title">Añadir un enlace</string>
+    <string name="verba_link_text">Texto que se muestra</string>
+    <string name="verba_link_address">Dirección web</string>
+    <string name="verba_link_invalid">Escribe una dirección web, por ejemplo https://www.example.com</string>
+    <string name="verba_link_add">Añadir enlace</string>
+</resources>

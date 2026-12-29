@@ -433,7 +433,6 @@
     "Later": "Пізніше",
     "Layout": "Розташування",
     "Leave": "Вийти",
-    "Leave this V·Desk?": "Вийти з цього V·Desk?",
     "Left": "Ліворуч",
     "Light": "Світла",
     "Light mode": "Світлий режим",
@@ -672,6 +671,7 @@
     "Priority": "Пріоритет",
     "Private channels": "Приватні канали",
     "Public channels": "Публічні канали",
+    "Joined channels": "Канали, у яких я є",
     "Private V·Desk": "Приватний V·Desk",
     "Product": "Продукт",
     "Profile": "Профіль",
@@ -1484,5 +1484,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Ця нотатка відкриватиметься без парольної фрази, і aiku зможе її читати.",
     "Unhide": "Показати",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Досі aiku міг читати цю нотатку. Якщо в ній є пароль, змініть його після приховування нотатки.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів»."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Ви налаштували «Приховано» на телефоні? Відкрийте його там і торкніться «Зберегти мої 7 слів».",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Ви більше не отримуватимете його повідомлення у Verba, але залишитеся в ньому у Slack. Щоб повернутися, напишіть у ньому зі Slack.",
+    "Other notes": "Інші нотатки",
+    "Its notes go back to the list. They are not deleted.": "Її нотатки повернуться до списку. Їх не буде видалено.",
+    "Drag notes here, or right-click a note to move it.": "Перетягніть нотатки сюди або клацніть нотатку правою кнопкою миші, щоб перемістити її.",
+    "Your categories could not be saved. Try again.": "Не вдалося зберегти ваші категорії. Спробуйте ще раз."
 }

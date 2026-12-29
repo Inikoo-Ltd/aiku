@@ -65,6 +65,9 @@ private class FakeServer : NotesApi {
     var keyGate: CompletableDeferred<Unit>? = null
     var listGate: CompletableDeferred<Unit>? = null
     val proofs = mutableListOf<String?>()
+    var categories = "[]"
+    var refusesCategories = false
+    var categoryGate: CompletableDeferred<Unit>? = null
     val hidden = mutableMapOf<String, JsonObject>()
     val plain = mutableMapOf<String, JsonObject>()
 
@@ -97,6 +100,14 @@ private class FakeServer : NotesApi {
                 if (method != "GET" && losesKeyAnswers-- > 0) null else NotesAnswer(200, """{"user_id":${fixture.userId},"exists":${key != null},"key_id":${key?.get("key_id")},"is_open":$isPasswordConfirmed,"key":${key.takeIf { isProven }}}""")
             }
             path == "key" -> NotesAnswer(200, """{"user_id":${fixture.userId},"exists":true,"key_id":"${fixture.key.keyId}","is_open":true,"key":${fixture.all.getValue("key")}}""")
+            path == "categories" -> {
+                if (method == "PUT") {
+                    categoryGate?.await()
+                    if (refusesCategories) return NotesAnswer(500, "{}")
+                    categories = sent!!.getValue("categories").toString()
+                }
+                NotesAnswer(200, """{"data":$categories}""")
+            }
             path == "key/passphrase" -> call(token, "GET", "key", null, null)!!
             method == "PUT" -> {
                 saves += sent!!
@@ -131,6 +142,62 @@ class NotesControllerTest {
         assertEquals(NotesResult.Done, notes.unlock(NoteSecret.Passphrase(NotesFixture.passphrase)))
         runCurrent()
         return notes
+    }
+
+    @Test
+    fun categoriesFollowAnotherDeviceButNeverOverASaveStillOnItsWay() = runTest {
+        val server = FakeServer()
+        server.categories = """[{"id":"a","name":"Work","items":["n1"]}]"""
+        val notes = NotesController(server, FakeVault(), { "token" }, {}, backgroundScope, { testScheduler.currentTime }, StandardTestDispatcher(testScheduler))
+        val names = { notes.state.value.categories?.map { it.name } }
+
+        notes.saveCategories(emptyList()) {}
+        runCurrent()
+        assertEquals("""[{"id":"a","name":"Work","items":["n1"]}]""", server.categories)
+
+        notes.comeBack()
+        assertEquals(listOf("Work"), names())
+
+        server.categories = """[{"id":"a","name":"Office"}]"""
+        notes.onLive("""{"note_id":null,"version":null,"key_changed":false,"plain":true,"categories":true}""")
+        assertEquals(listOf("Office"), names())
+
+        server.categoryGate = CompletableDeferred()
+        notes.saveCategories(notes.state.value.categories!!.map { it.copy(name = "Mine", items = listOf("n1")) }) {}
+        runCurrent()
+        notes.onLive("""{"plain":true,"categories":true}""")
+        assertEquals(listOf("Mine"), names())
+        server.categoryGate!!.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("Mine"), names())
+        assertEquals("""[{"id":"a","name":"Mine","items":["n1"]}]""", server.categories)
+
+        var refusals = 0
+        server.refusesCategories = true
+        notes.saveCategories(emptyList()) { refusals++ }
+        runCurrent()
+        assertEquals(listOf("Mine"), names())
+        assertEquals(1, refusals)
+    }
+
+    @Test
+    fun aWaitingCategorySaveNeverGoesOutForTheNextPerson() = runTest {
+        val server = FakeServer()
+        server.categories = """[{"id":"a","name":"Mine"}]"""
+        var signIn = "token"
+        val notes = NotesController(server, FakeVault(), { signIn }, {}, backgroundScope, { testScheduler.currentTime }, StandardTestDispatcher(testScheduler))
+        notes.belongTo(1)
+        notes.comeBack()
+        server.categoryGate = CompletableDeferred()
+        listOf("First", "Second").forEach { name -> notes.saveCategories(notes.state.value.categories!!.map { it.copy(name = name) }) {} }
+        runCurrent()
+        signIn = "next"
+        server.categoryGate!!.complete(Unit)
+        runCurrent()
+        notes.belongTo(2)
+        runCurrent()
+        assertEquals("""[{"id":"a","name":"First"}]""", server.categories)
+        assertEquals(null, notes.state.value.categories)
     }
 
     @Test

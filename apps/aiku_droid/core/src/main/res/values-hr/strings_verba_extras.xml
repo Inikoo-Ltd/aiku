@@ -106,6 +106,9 @@
     <string name="verba_chat_category_move_up">Pomakni gore</string>
     <string name="verba_chat_category_move_down">Pomakni dolje</string>
     <string name="verba_chat_category_delete">Izbriši kategoriju</string>
+    <string name="verba_chat_category_delete_title">Izbrisati „%1$s”?</string>
+    <string name="verba_desks_joined">Kanali u kojima sam</string>
+    <string name="verba_desks_public">Javni kanali</string>
     <string name="verba_chat_category_delete_note">Njezini se razgovori vraćaju na popis. Ne brišu se.</string>
     <string name="verba_chat_category_options">Kategorija %1$s</string>
     <string name="verba_chat_category_empty">Premjesti razgovor ovamo iz njegova izbornika.</string>
@@ -278,4 +281,6 @@
     <string name="verba_release_quiet_desks">Tihi javni V·Desks</string>
     <string name="verba_release_quiet_desks_body">Javni V·Desk koji ne pratite pokazuje malu točku kad ima nove poruke i više nije podebljan.</string>
     <string name="verba_release_notes_body">Privatne bilješke i popisi samo za vas, sa zaključanom mapom Skriveno.</string>
+    <string name="verba_desks_archived">Arhivirano (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

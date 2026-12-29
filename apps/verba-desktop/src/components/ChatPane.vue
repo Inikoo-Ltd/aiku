@@ -18,7 +18,8 @@ import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, typ
 import PersonAvatar from "./PersonAvatar.vue"
 import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, directDeskOf, goesToSlack, slackChannelOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
+import { allDesks, directDeskIds, directDeskOf, goesToSlack, leaveChat, leaveSlackDesk, slackChannelOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
+import { canLeave, leaveNoteOf } from "../state/leaving"
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -132,9 +133,13 @@ async function callSlackDirect() {
 const wallpaperStyle = chatWallpaperStyle
 const deskMenuButton = ref<HTMLElement | null>(null)
 const isAddingPeople = ref(false)
-const prompt = ref<"bookmark" | "topic" | "purpose" | "rename" | "leave" | "archive" | null>(null)
+const prompt = ref<"bookmark" | "topic" | "purpose" | "rename" | "leave" | "leave-chat" | "archive" | null>(null)
 
+const slackGroup = computed(() => (verba.active?.kind === "slack" ? allDesks.value.find((desk) => desk.id === slackChannelId.value && desk.can_leave_group) ?? null : null))
 const deskMenu = computed(() => {
+    if (slackGroup.value) {
+        return { addPeople: false, changeTopic: false, rename: false, leave: true, archive: false }
+    }
     const header = slackHeader.value
     const options = header?.options
     if (options) {
@@ -159,6 +164,32 @@ async function deskPeopleAdded() {
     showToast(t("Added."))
 }
 
+async function leaveSlackGroupHere() {
+    const group = slackGroup.value
+    prompt.value = null
+    if (!group) {
+        return
+    }
+    try {
+        await leaveSlackDesk(group)
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
+async function leaveChatHere() {
+    const conversation = activeConversation.value
+    prompt.value = null
+    if (!conversation) {
+        return
+    }
+    try {
+        await leaveChat(conversation)
+    } catch (error) {
+        showToast(firstProblemOf(error))
+    }
+}
+
 async function deskAction(operation: "topic" | "purpose" | "rename" | "leave" | "archive", value?: string) {
     const target = verba.active
     prompt.value = null
@@ -168,7 +199,7 @@ async function deskAction(operation: "topic" | "purpose" | "rename" | "leave" | 
     try {
         await changeDesk(target.id, operation, value)
         await refreshSlackChannel(target.id)
-        await refreshDesks()
+        await refreshDesks().catch(() => undefined)
         showToast({ topic: t("Topic changed."), purpose: t("Description changed."), rename: t("Renamed."), leave: t("You left the V·Desk."), archive: t("Archived.") }[operation])
     } catch (error) {
         showToast(firstProblemOf(error))
@@ -690,7 +721,7 @@ defineExpose({ focusComposer })
                 <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" @open-messages="chatView = 'messages'" />
                 <ChatStatsView v-else-if="chatPlace && chatView === 'stats'" :place="chatPlace" />
                 <AikuDeskPeopleView v-else-if="chatView === 'people' && activeConversation && isAikuDesk(activeConversation)" :conversation="activeConversation" @person="(userId) => (personId = userId)" />
-                <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
+                <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" :can-leave="canLeave(activeConversation)" @person="(userId) => (personId = userId)" @leave="prompt = 'leave-chat'" />
                 <DeskPeopleView v-else-if="chatView === 'people' && verba.active?.kind === 'slack'" :channel-id="verba.active.id" @person="(userId) => (personId = userId)" />
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" :name="title" :team="activeConversation.team" /></div>
             </Transition>
@@ -824,7 +855,9 @@ defineExpose({ focusComposer })
         <PromptDialog v-if="prompt === 'purpose'" :title="t('Change description')" :action-label="t('Save')" :fields="[{ key: 'value', label: t('Description'), value: slackHeader?.purpose ?? '' }]" @close="prompt = null" @submit="(values) => deskAction('purpose', values.value)" />
         <AddDeskPeopleDialog v-if="isAddingPeople && slackChannelId" :channel-id="slackChannelId" :channel-name="slackHeader?.name ?? ''" :people="slackHeader?.write?.people ?? []" @close="isAddingPeople = false" @done="deskPeopleAdded" />
         <PromptDialog v-if="prompt === 'rename'" :title="t('Rename this V·Desk')" :action-label="t('Rename')" :fields="[{ key: 'value', label: t('Name'), value: slackHeader?.name ?? '', required: true }]" @close="prompt = null" @submit="(values) => deskAction('rename', values.value)" />
-        <PromptDialog v-if="prompt === 'leave'" :title="t('Leave this V·Desk?')" :action-label="t('Leave')" :fields="[]" :note="t('You leave it in Slack too.')" @close="prompt = null" @submit="deskAction('leave')" />
+        <PromptDialog v-if="prompt === 'leave' && slackGroup" danger :title="t('Leave :name?', { name: title })" :action-label="t('Leave')" :fields="[]" :note="t('You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.')" @close="prompt = null" @submit="leaveSlackGroupHere" />
+        <PromptDialog v-else-if="prompt === 'leave'" danger :title="t('Leave :name?', { name: title })" :action-label="t('Leave')" :fields="[]" :note="t('You leave it in Slack too.')" @close="prompt = null" @submit="deskAction('leave')" />
+        <PromptDialog v-if="prompt === 'leave-chat' && activeConversation" danger :title="t('Leave :name?', { name: title })" :action-label="t('Leave')" :fields="[]" :note="leaveNoteOf(activeConversation)" @close="prompt = null" @submit="leaveChatHere" />
         <PromptDialog v-if="prompt === 'archive'" :title="t('Archive this V·Desk?')" :action-label="t('Archive')" danger :fields="[]" :note="t('It is archived in Slack for everyone. Its messages stay readable.')" @close="prompt = null" @submit="deskAction('archive')" />
 
         <PersonCardDialog v-if="personId" :user-id="personId" @close="personId = null" />

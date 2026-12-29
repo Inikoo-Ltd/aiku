@@ -1,5 +1,14 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.live.LiveEvent
+import io.aiku.droid.data.cache.VerbaSavedPlaces
+import io.aiku.droid.data.cache.VerbaSavedLists
+import io.aiku.droid.data.cache.VerbaSavedChats
+import io.aiku.droid.data.cache.NoVerbaSavedChats
+import kotlinx.coroutines.delay
+import io.aiku.droid.data.live.LiveEventNames
+import kotlin.random.Random
+import java.time.Instant
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -37,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -74,7 +84,9 @@ data class VerbaHubState(
 
     fun isDeskMuted(channel: VerbaSlackChannel): Boolean = VerbaDeskMutes.isMuted(channel, mutedDeskIds)
 
-    fun deskBadgeOf(channel: VerbaSlackChannel): Int = VerbaDeskMutes.badgeOf(channel, mutedDeskIds)
+    fun isQuiet(channel: VerbaSlackChannel): Boolean = channel.isQuiet(starred)
+
+    fun deskBadgeOf(channel: VerbaSlackChannel): Int = if (isQuiet(channel)) 0 else VerbaDeskMutes.badgeOf(channel, mutedDeskIds)
 
     fun categoriesIn(section: String): List<VerbaChatCategory> = VerbaChatCategoryRules.inSection(categories, section)
 
@@ -133,7 +145,7 @@ data class VerbaHubState(
     fun isFollowed(channel: VerbaSlackChannel): Boolean = channel.isPrivate || channel.starKey in starred
 
     fun hasFaintNew(channel: VerbaSlackChannel): Boolean =
-        channel.directType == null && !isFollowed(channel) && !isDeskMuted(channel) && channel.unread > 0 && channel.mentions == 0
+        channel.directType == null && !isFollowed(channel) && !isQuiet(channel) && !isDeskMuted(channel) && channel.unread > 0 && channel.mentions == 0
 
     val desksWithNew: Int
         get() = deskConversations.count { !it.isMuted && it.unreadCount > 0 } +
@@ -175,8 +187,12 @@ interface VerbaHubController {
     fun markAllRead(section: String, onFailed: () -> Unit = {}) = Unit
     fun refreshDesks() = Unit
     fun onSlackMessage(data: String) = Unit
+    fun onChatEvent(event: LiveEvent) = Unit
+    fun onSlackChange(data: String) = Unit
+    fun onReconnected() = refresh()
 
     fun onSlackRead(data: String) = Unit
+    fun onSlackDeskCounts(data: String) = Unit
     fun onSlackShown(channelId: Long) = Unit
     fun onMyChatLists(data: String) = Unit
     fun openThread(channelId: Long, threadTs: String) = Unit
@@ -218,11 +234,13 @@ val LocalVerbaClient =staticCompositionLocalOf<VerbaClient> { error("Verba is on
 val LocalVerbaDrafts = staticCompositionLocalOf<VerbaDrafts> { error("Verba is only available when signed in") }
 
 private const val COUNTED_KEPT = 200
+private const val KEEP_LISTS_AFTER_MILLIS = 1_000L
 
 class VerbaHubViewModel(
     private val client: VerbaClient,
     signedInUserId: Long,
     private val front: VerbaFront,
+    private val saved: VerbaSavedChats = NoVerbaSavedChats,
 ) : ViewModel(), VerbaHubController {
 
     private val mutableState = MutableStateFlow(VerbaHubState(signedInUserId = signedInUserId))
@@ -244,6 +262,136 @@ class VerbaHubViewModel(
                 .map { it.mutedDeskIds }
                 .distinctUntilChanged()
                 .collect(front::muteDesks)
+        }
+        viewModelScope.launch {
+            showSavedLists()
+            keepLists()
+        }
+    }
+
+    private val recentChats = VerbaRecentChats(client, saved) { key -> VerbaRecentChats.isListed(mutableState.value, key) }
+    private val chatsToFetchAgain = mutableMapOf<String, Job>()
+    private val keptUpTo = mutableMapOf<String, Instant>()
+    private var recentChatsJob: Job? = null
+    private var hasFetchedRecentChats = false
+    private var hasReconnected = false
+
+    private suspend fun showSavedLists() {
+        val lists = saved.readLists() ?: return
+        mutableState.update { VerbaSavedRules.restored(it, lists) }
+    }
+
+    private suspend fun keepLists() {
+        mutableState
+            .filter { it.hasLoaded && it.problem == null }
+            .map { VerbaSavedLists(it.settings, it.conversations, it.listAvatars, it.desks, it.coworkers) }
+            .distinctUntilChanged()
+            .collectLatest { lists ->
+                delay(KEEP_LISTS_AFTER_MILLIS)
+                saved.keepLists(lists)
+            }
+    }
+
+    private fun fetchRecentChatsOnce() {
+        if (hasFetchedRecentChats) {
+            return
+        }
+        hasFetchedRecentChats = true
+        val spread = if (hasReconnected) Random.nextLong(VerbaRecentChats.SPREAD_RECONNECTS_MILLIS) else 0L
+        fetchRecentChatsAfter(VerbaRecentChats.FETCH_AFTER_MILLIS + spread)
+    }
+
+    private fun fetchRecentChatsAfter(delayMillis: Long, attempt: Int = 0) {
+        recentChatsJob?.cancel()
+        recentChatsJob = viewModelScope.launch {
+            delay(delayMillis)
+            val wanted = VerbaRecentChats.newestOf(mutableState.value)
+                .filter { (key, newest) -> !saved.isFollowing(key) && keptUpTo[key] != newest }
+                .toMap()
+            val outcomes = recentChats.fetchAll(wanted.keys.toList())
+            outcomes.filterValues { it == VerbaChatFetch.DONE }.keys.forEach { keptUpTo[it] = wanted.getValue(it) }
+            outcomes.filterValues { it == VerbaChatFetch.OVERTAKEN }.keys.forEach(::fetchAgainSoon)
+            val retryAfter = VerbaRecentChats.RETRY_AFTER_MILLIS.getOrNull(attempt)
+            if (retryAfter != null && outcomes.values.any { it == VerbaChatFetch.FAILED || it == VerbaChatFetch.UNREACHABLE }) {
+                recentChatsJob = null
+                fetchRecentChatsAfter(retryAfter, attempt + 1)
+            }
+        }
+    }
+
+    private fun fetchAgainSoon(key: String) {
+        chatsToFetchAgain.remove(key)?.cancel()
+        chatsToFetchAgain[key] = viewModelScope.launch {
+            delay(VerbaRecentChats.FETCH_AGAIN_AFTER_MILLIS)
+            when (recentChats.fetch(key)) {
+                VerbaChatFetch.DONE -> Unit
+                VerbaChatFetch.OVERTAKEN -> fetchAgainSoon(key)
+                VerbaChatFetch.FAILED, VerbaChatFetch.UNREACHABLE -> {
+                    saved.stopFollowing(key)
+                    keptUpTo.remove(key)
+                    if (recentChatsJob?.isActive != true) {
+                        fetchRecentChatsAfter(VerbaRecentChats.RETRY_AFTER_MILLIS.first(), attempt = 1)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onReconnected() {
+        recentChatsJob?.cancel()
+        chatsToFetchAgain.values.forEach(Job::cancel)
+        chatsToFetchAgain.clear()
+        saved.stopFollowingAll()
+        hasReconnected = true
+        hasFetchedRecentChats = false
+        refresh()
+    }
+
+    override fun onChatEvent(event: LiveEvent) {
+        val payload = VerbaLive.payloadOf(event.data) ?: return
+        val ulid = VerbaLive.textOf(payload, "conversation_ulid") ?: return
+        if (event.event == LIVE_STAFF_DELETED) {
+            VerbaLive.numberOf(payload, "id")?.let { saved.removeMessage(ulid, it) }
+            return
+        }
+        val message = VerbaLive.messageOf(payload)
+        if (message == null) {
+            fetchAgainIfFollowed(ulid)
+        } else {
+            saved.arrived(VerbaSavedPlaces.conversation(ulid), message)
+            if (event.event == LiveEventNames.STAFF_MESSAGE) {
+                fetchAgainUnlessFollowed(ulid)
+            }
+        }
+    }
+
+    override fun onSlackChange(data: String) {
+        val payload = VerbaLive.payloadOf(data) ?: return
+        val channelId = VerbaLive.numberOf(payload, "channel_id") ?: return
+        if (VerbaLive.isDeletion(payload)) {
+            VerbaLive.textOf(payload, "ts")?.let { saved.removeSlackMessage(channelId, it) }
+            return
+        }
+        val place = VerbaSavedPlaces.desk(channelId)
+        if (VerbaLive.isNewInStream(payload) && VerbaRecentChats.isKeptReady(mutableState.value, channelId)) {
+            fetchAgainUnlessFollowed(place.key)
+        }
+        if (!VerbaLive.carriesSlackMessage(payload)) {
+            fetchAgainIfFollowed(place.key)
+            return
+        }
+        VerbaLive.slackMessagesOf(payload, mutableState.value.myId).forEach { saved.arrived(place, it) }
+    }
+
+    private fun fetchAgainUnlessFollowed(key: String) {
+        if (saved !== NoVerbaSavedChats && !saved.isFollowing(key)) {
+            fetchAgainSoon(key)
+        }
+    }
+
+    private fun fetchAgainIfFollowed(key: String) {
+        if (saved.isFollowing(key)) {
+            fetchAgainSoon(key)
         }
     }
 
@@ -295,6 +443,17 @@ class VerbaHubViewModel(
 
     override fun onSlackRead(data: String) =
         front.dismiss(VerbaPushTags.of(VerbaLive.slackChannelsRead(data, mutableState.value.desks).map(VerbaChatKeys::slack)))
+
+    override fun onSlackDeskCounts(data: String) {
+        val channelId = VerbaLive.channelIdOf(data)
+        viewModelScope.launch {
+            if (channelId != null && readingKey == VerbaChatKeys.slack(channelId)) {
+                client.markSlackChannelRead(channelId)
+            }
+            refreshDesks()
+            refreshCounts()
+        }
+    }
 
     override fun onSlackShown(channelId: Long) = front.dismiss(VerbaPushTags.of(listOf(VerbaChatKeys.slack(channelId))))
 
@@ -349,6 +508,7 @@ class VerbaHubViewModel(
                 areDesksWanted = false
                 val changesAtStart = localChanges
                 val desks = (client.slackDesks() as? GoodsOutResult.Loaded)?.value
+                desks?.let(saved::forgetUnlisted)
                 if (desks != null && localChanges == changesAtStart) {
                     mutableState.update { VerbaReading.readWhole(it.copy(desks = desks), readingKey) }
                 } else if (desks != null) {
@@ -392,6 +552,11 @@ class VerbaHubViewModel(
             }
             if (failure == null && !isOvertaken) {
                 front.dismissRead(mutableState.value, startedAt)
+            }
+            (conversations.await() as? GoodsOutResult.Loaded)?.let { saved.forgetUnlisted(it.value.data) }
+            (desks.await() as? GoodsOutResult.Loaded)?.let { saved.forgetUnlisted(it.value) }
+            if (failure == null) {
+                fetchRecentChatsOnce()
             }
             if (conversations.await() is GoodsOutResult.Loaded) {
                 client.markDelivered()
@@ -505,6 +670,7 @@ class VerbaHubViewModel(
 
     override fun dropConversation(ulid: String) {
         localChanges++
+        saved.forget(ulid)
         mutableState.update { state -> state.copy(conversations = state.conversations.filterNot { it.ulid == ulid }) }
     }
 

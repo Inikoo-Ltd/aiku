@@ -16,7 +16,7 @@ import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront, showVerbaPopup } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { isChatStarred } from "@/Composables/useChatCategories"
-import { applyMute, badgeOf, countsEveryMessage, isWorkThread } from "@/Components/Messaging/chatBadge"
+import { applyMute, badgeOf, countsEveryMessage, isWorkThread, mentionsOf } from "@/Components/Messaging/chatBadge"
 import { slackCatchUps, slackPlace } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
 
@@ -187,6 +187,7 @@ export interface StaffConversation {
     image?: object | null
     is_muted?: boolean
     badge_count?: number | null
+    mention_count?: number | null
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
 
@@ -280,6 +281,10 @@ let firstConversationsLoad: Promise<void> | null = null
 const slackDirectsLookedUp = new Set<number>()
 const SLACK_COUNTS_WAIT_MS = 1000
 let slackCountsTimer: ReturnType<typeof setTimeout> | null = null
+const MEMBERS_WAIT_MS = 1000
+let membersTimer: ReturnType<typeof setTimeout> | null = null
+let deskCountsTimer: ReturnType<typeof setTimeout> | null = null
+const desksToCount = new Set<number>()
 
 const currentUserId = (): number | undefined => usePage().props?.auth?.user?.id
 
@@ -614,6 +619,22 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }, SLACK_COUNTS_WAIT_MS)
         },
 
+        slackDeskCountsChanged(channelId: number) {
+            desksToCount.add(channelId)
+            if (deskCountsTimer) clearTimeout(deskCountsTimer)
+            deskCountsTimer = setTimeout(() => {
+                window.dispatchEvent(new CustomEvent("verba:slack-desk-counts", { detail: { channel_ids: [...desksToCount] } }))
+                desksToCount.clear()
+                if (this.slackDesksFetched) this.loadSlackDesks()
+                refreshVerbaCountsSoon()
+            }, SLACK_COUNTS_WAIT_MS)
+        },
+
+        fetchConversationsSoon() {
+            if (membersTimer) clearTimeout(membersTimer)
+            membersTimer = setTimeout(() => this.fetchConversations().catch(() => undefined), MEMBERS_WAIT_MS)
+        },
+
         knowMutedDesks(mutedDesks: number[]) {
             this.slackMutedDesks = mutedDesks
             this.slackMutedDesksKnown = true
@@ -731,8 +752,11 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         handleMembers(e: { conversation_ulid: string; is_open: boolean; participants: StaffParticipant[]; member_events: StaffMemberEvent[]; creator_id?: number | null; members_can_invite?: boolean | null; image?: object | null }) {
             const conversation = this.conversations.find((candidate) => candidate.ulid === e.conversation_ulid)
-            if (!conversation) return
             const myId = usePage().props?.auth?.user?.id
+            if (!conversation) {
+                if (e.participants.some((participant) => participant.id === myId)) this.fetchConversationsSoon()
+                return
+            }
             const wasIn = conversation.participants.some((participant) => participant.id === myId)
             const isIn = e.participants.some((participant) => participant.id === myId)
             conversation.is_open = e.is_open
@@ -1179,6 +1203,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             conversation.unread_count = 0
             conversation.has_mention = false
             conversation.badge_count = 0
+            conversation.mention_count = 0
         },
 
         openUlids(): string[] {
@@ -1276,6 +1301,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     conversation.unread_count = data.unread_count
                     conversation.has_mention = data.has_mention
                     conversation.badge_count = null
+                    conversation.mention_count = null
                 }
                 if (data.unread_count > 0) this.keepUnread("dm-" + ulid)
                 refreshVerbaCountsSoon()
@@ -1417,6 +1443,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
                 if (!(isOpen && document.hasFocus()) && !isQuietCallEntry) {
                     if (countsEveryMessage(conversation) || isMentioned) conversation.badge_count = badgeOf(conversation) + 1
+                    if (isMentioned) conversation.mention_count = mentionsOf(conversation) + 1
                     conversation.unread_count = (conversation.unread_count || 0) + 1
                 }
                 if (!isOpen && !isQuietCallEntry) {

@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Straciłem oba</string>
     <string name="notes_not_now">Nie teraz</string>
     <string name="notes_search">Szukaj notatek</string>
+    <string name="notes_other">Inne notatki</string>
+    <string name="notes_category_delete_note">Jej notatki wrócą na listę. Nie zostaną usunięte.</string>
+    <string name="notes_category_empty">Przytrzymaj notatkę, aby ją tu przenieść.</string>
     <string name="notes_new_note">Nowa notatka</string>
     <string name="notes_new_checklist">Nowa lista</string>
     <string name="notes_empty">Nic tu jeszcze nie ma.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Mam je zapisane</string>
     <string name="notes_only_here">Tylko ten telefon może otworzyć te notatki. Jeśli go zgubisz, wymażesz, usuniesz jego blokadę ekranu lub usuniesz Verbę, nikt ich nie odzyska. Nie przenoszą się na nowy telefon.</string>
     <string name="notes_words_on_phone">Folder Ukryty został skonfigurowany na telefonie? Otwórz go tam i dotknij „Zapisz moje 7 słów”.</string>
+    <string name="notes_categories_not_saved">Nie udało się zapisać Twoich kategorii. Spróbuj ponownie.</string>
 </resources>

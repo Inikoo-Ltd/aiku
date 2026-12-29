@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import axios from "axios"
-import Popover from "primevue/popover"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Table from "@/Components/Table/Table.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { ctrans } from "@/Composables/useTrans"

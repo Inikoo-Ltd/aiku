@@ -85,6 +85,7 @@ const val LIVE_STAFF_TRANSLATED = "staff-message-translated"
 const val LIVE_STAFF_ARCHIVED = "staff-conversation-archived"
 const val LIVE_SLACK_MESSAGE = "slack-message"
 const val LIVE_SLACK_READ = "slack-channel-read"
+const val LIVE_SLACK_DESK_COUNTS = "slack-desk-counts"
 const val LIVE_STAFF_CALL = "staff-call"
 const val LIVE_CHAT_LISTS = "my-chat-lists"
 const val LIVE_CHAT_MEMBERS = "staff-conversation-members"
@@ -93,6 +94,7 @@ const val LIVE_CALL_SUMMARIES = "call-summaries-update"
 const val LIVE_STAFF_NOTES = "staff-notes-changed"
 
 val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ, LIVE_CHAT_MEMBERS, LIVE_MY_PRESENCE)
+val LIVE_VERBA_MESSAGE_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_DELETED)
 val LIVE_VERBA_SLACK_EVENTS = setOf(LIVE_SLACK_MESSAGE)
 val LIVE_VERBA_COUNT_EVENTS = setOf(LIVE_STAFF_CALL, LIVE_CALL_SUMMARIES)
 val LIVE_VERBA_CHAT_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_DELETED, LIVE_STAFF_READ, LIVE_STAFF_DELIVERED)
@@ -103,7 +105,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaChatRoute>()
         val chat: VerbaChatViewModel = viewModel(
             key = "verba-chat-${route.ulid}",
-            factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, route.ulid) } },
+            factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, route.ulid, saved = container.verbaSavedChats) } },
         )
         WithVerbaLinks { VerbaChatScreen(chat = chat, fallbackTitle = route.title, focusMessageId = route.messageId) }
     }
@@ -111,7 +113,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaSlackChatRoute>()
         val chat: VerbaSlackChatViewModel = viewModel(
             key = "verba-slack-${route.channelId}",
-            factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, container.verbaDrafts, route.channelId) } },
+            factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, container.verbaDrafts, route.channelId, container.verbaSavedChats) } },
         )
         WithVerbaLinks { VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title, focusTs = route.focusTs) }
     }
@@ -345,7 +347,7 @@ fun VerbaContextChatScreen(container: AppContainer, contextType: String, context
     }
     val chat: VerbaChatViewModel = viewModel(
         key = "verba-chat-$opened",
-        factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, opened) } },
+        factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, opened, saved = container.verbaSavedChats) } },
     )
     VerbaChatScreen(chat = chat, fallbackTitle = reference)
 }

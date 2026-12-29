@@ -421,7 +421,6 @@
     "Later": "あとで",
     "Layout": "レイアウト",
     "Leave": "退出",
-    "Leave this V·Desk?": "このV·Deskから退出しますか?",
     "Left": "左",
     "Light": "ライト",
     "Light mode": "ライトモード",
@@ -660,6 +659,7 @@
     "Priority": "優先度",
     "Private channels": "プライベートチャンネル",
     "Public channels": "公開チャンネル",
+    "Joined channels": "参加中のチャンネル",
     "Private V·Desk": "プライベートV·Desk",
     "Product": "商品",
     "Profile": "プロフィール",
@@ -1424,5 +1424,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "このメモはパスフレーズなしで開くようになり、aiku が読めるようになります。",
     "Unhide": "再表示",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "これまで aiku はこのメモを読むことができました。パスワードが含まれている場合は、メモを非表示にしたあとで変更してください。",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "スマートフォンで「非表示」を設定しましたか？そちらで開いて「7つの単語を保存」をタップしてください。"
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "スマートフォンで「非表示」を設定しましたか？そちらで開いて「7つの単語を保存」をタップしてください。",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Verbaではメッセージが届かなくなりますが、Slackでは参加したままです。戻るには、Slackから書き込んでください。",
+    "Other notes": "その他のメモ",
+    "Its notes go back to the list. They are not deleted.": "中のメモは一覧に戻ります。削除はされません。",
+    "Drag notes here, or right-click a note to move it.": "メモをここにドラッグするか、メモを右クリックして移動します。",
+    "Your categories could not be saved. Try again.": "カテゴリを保存できませんでした。もう一度お試しください。"
 }

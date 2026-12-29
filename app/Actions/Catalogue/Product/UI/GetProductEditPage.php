@@ -8,62 +8,52 @@
 
 namespace App\Actions\Catalogue\Product\UI;
 
-use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithCatalogueAuthorisation;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Webpage\GetWebpageStructuredDataSource;
 use App\Actions\Web\Webpage\UI\WithWebpageSeoImageField;
 use App\Actions\Web\Webpage\WithWebpageSeoData;
 use App\Enums\Web\Webpage\WebpageTypeEnum;
 use App\Models\Catalogue\Product;
-use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Country;
 use App\Models\Masters\MasterAsset;
-use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use App\Models\Web\Webpage;
 use Illuminate\Support\Arr;
-use Inertia\Inertia;
-use Inertia\Response;
-use Lorisleiva\Actions\ActionRequest;
+use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * The webmaster's view of a product in its shop: what the shop follows from the master, how its
+ * The Edit Page tab of a product in its shop: what the shop follows from the master, how its
  * webpage appears in search, the SEO team's review and its implementation, and the issues the
- * site audit found. ?tab= opens one of those.
+ * site audit found. ?section= opens one of those.
  */
-class ShowProductSetting extends OrgAction
+class GetProductEditPage
 {
-    use WithCatalogueAuthorisation;
+    use AsObject;
     use WithShopPpcPermissions;
     use WithWebpageSeoImageField;
     use WithWebpageSeoData;
 
-    public const array TABS = ['setting', 'seo_review', 'validation', 'issues'];
-
-    public function handle(Product $product): Product
-    {
-        return $product;
-    }
-
-    /** @noinspection PhpUnusedParameterInspection */
-    public function asController(Organisation $organisation, Shop $shop, Product $product, ActionRequest $request): Product
-    {
-        $this->initialisationFromShop($shop, $request);
-
-        return $this->handle($product);
-    }
-
-    public function htmlResponse(Product $product, ActionRequest $request): Response
+    /**
+     * @return array{can_edit: bool, overview_route: array, master: array, shop: array}
+     */
+    public function handle(Product $product, User $user, bool $canEdit): array
     {
         $product->loadMissing(['shop.currency', 'shop.website', 'organisation', 'webpage.website', 'currency', 'masterProduct.masterFamily']);
 
-        $tab = $request->query('tab');
-        if (!in_array($tab, self::TABS, true)) {
-            $tab = self::TABS[0];
-        }
+        return [
+            'can_edit'       => $canEdit,
+            'overview_route' => $this->getProductRoute($product),
+            'master'         => $this->getMasterData($product),
+            'shop'           => $this->getShopData($product, $user),
+        ];
+    }
 
-        $productRoute = [
+    /**
+     * @return array{name: string, parameters: array<string, string>}
+     */
+    private function getProductRoute(Product $product): array
+    {
+        return [
             'name'       => 'grp.org.shops.show.catalogue.products.all_products.show',
             'parameters' => [
                 'organisation' => $product->organisation->slug,
@@ -71,43 +61,6 @@ class ShowProductSetting extends OrgAction
                 'product'      => $product->slug,
             ],
         ];
-
-        return Inertia::render(
-            'Org/Catalogue/ProductSetting',
-            [
-                'title'          => __('Product setting').': '.$product->code,
-                'breadcrumbs'    => ShowProduct::make()->getBreadcrumbs(
-                    $product->shop,
-                    $product,
-                    'grp.org.shops.show.catalogue.products.all_products.show',
-                    $request->route()->originalParameters(),
-                    '('.__('Product setting').')'
-                ),
-                'pageHead'       => [
-                    'model'      => __('Product setting'),
-                    'title'      => $product->code,
-                    'afterTitle' => [
-                        'label' => $product->name,
-                    ],
-                    'icon'       => [
-                        'icon'  => ['fal', 'fa-sliders-h'],
-                        'title' => __('Product setting'),
-                    ],
-                    'actions'    => [
-                        [
-                            'type'  => 'button',
-                            'style' => 'exitEdit',
-                            'route' => $productRoute,
-                        ]
-                    ],
-                ],
-                'tab'            => $tab,
-                'canEdit'        => $this->canEdit,
-                'overview_route' => $productRoute,
-                'master'         => $this->getMasterData($product),
-                'shop'           => $this->getShopData($product, $request->user()),
-            ]
-        );
     }
 
     /**
@@ -174,14 +127,7 @@ class ShowProductSetting extends OrgAction
                     'description_extra' => $masterAsset && $product->description_extra === $masterAsset->description_extra,
                     'price'             => $masterAsset && !$product->not_follow_master_prices,
                 ],
-                'route'             => [
-                    'name'       => 'grp.org.shops.show.catalogue.products.all_products.show',
-                    'parameters' => [
-                        'organisation' => $product->organisation->slug,
-                        'shop'         => $shop->slug,
-                        'product'      => $product->slug,
-                    ],
-                ],
+                'route'             => $this->getProductRoute($product),
                 'update_route'      => [
                     'name'       => 'grp.models.product.update',
                     'parameters' => ['product' => $product->id],

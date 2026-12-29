@@ -11,7 +11,7 @@ import { TableDatePicker as VueDatePicker, prefetchTableDatePicker } from '@/Com
 import Select from 'primevue/select'
 import { useFormatTime } from '@/Composables/useFormatTime'
 import { useDateIntervals } from '@/Composables/useDateIntervals'
-import { Popover } from 'primevue'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 library.add(faChevronDown, faCheckSquare, faSquare, faCalendarAlt)
 

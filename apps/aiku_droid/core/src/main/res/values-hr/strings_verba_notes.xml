@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Izgubio sam oboje</string>
     <string name="notes_not_now">Ne sada</string>
     <string name="notes_search">Pretraži bilješke</string>
+    <string name="notes_other">Ostale bilješke</string>
+    <string name="notes_category_delete_note">Njezine se bilješke vraćaju na popis. Ne brišu se.</string>
+    <string name="notes_category_empty">Dodirnite i zadržite bilješku da biste je premjestili ovamo.</string>
     <string name="notes_new_note">Nova bilješka</string>
     <string name="notes_new_checklist">Novi popis</string>
     <string name="notes_empty">Ovdje još nema ničega.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Spremljene su</string>
     <string name="notes_only_here">Samo ovaj telefon može otvoriti ove bilješke. Ako ga izgubite, izbrišete, uklonite njegovo zaključavanje zaslona ili izbrišete Verbu, nitko ih ne može vratiti. Ne prenose se na novi telefon.</string>
     <string name="notes_words_on_phone">Jeste li Skriveno postavili na telefonu? Otvorite ga ondje i dodirnite „Spremi mojih 7 riječi”.</string>
+    <string name="notes_categories_not_saved">Vaše kategorije nisu spremljene. Pokušajte ponovno.</string>
 </resources>
