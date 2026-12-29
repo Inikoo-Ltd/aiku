@@ -14,6 +14,7 @@ use App\Actions\OrgAction;
 use App\Actions\Overview\ShowGroupOverviewHub;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
+use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Http\Resources\Web\WebsitesResource;
 use App\InertiaTable\InertiaTable;
@@ -35,6 +36,8 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexWebsites extends OrgAction
 {
     use WithWebAuthorisation;
+
+    private const int VISITORS_DAYS = 30;
 
     private Group|Organisation|Fulfilment|Shop $parent;
 
@@ -150,6 +153,22 @@ class IndexWebsites extends OrgAction
                 'organisations.slug as organisation_slug'
             ])
             ->selectRaw("least(websites.settings #>> '{homepage_banners,out,automatic_since}', websites.settings #>> '{homepage_banners,in,automatic_since}') as homepage_banners_automatic_since")
+            ->selectRaw(
+                "(select json_agg(json_build_object('day', records.period, 'visitors', records.visitors) order by records.period)
+                    from website_time_series_records records
+                    join website_time_series on website_time_series.id = records.website_time_series_id
+                    where website_time_series.website_id = websites.id
+                        and website_time_series.frequency = ?
+                        and records.frequency = ?
+                        and records.period >= ?
+                        and records.period < ?) as daily_visitors",
+                [
+                    TimeSeriesFrequencyEnum::DAILY->value,
+                    TimeSeriesFrequencyEnum::DAILY->singleLetter(),
+                    now()->subDays(self::VISITORS_DAYS)->toDateString(),
+                    now()->toDateString(),
+                ]
+            )
             ->leftJoin('shops', 'websites.shop_id', 'shops.id')
             ->leftJoin('organisations', 'websites.organisation_id', 'organisations.id')
             ->allowedSorts(['code', 'name', 'domain', 'state'])
@@ -197,7 +216,7 @@ class IndexWebsites extends OrgAction
                 ->column(key: 'code', label: __('Code'), sortable: true)
                 ->column(key: 'name', label: __('Name'), sortable: true);
             if (!($parent instanceof Group)) {
-                $table->column(key: 'routeUniqueVisitor', label: __('unique visitor'));
+                $table->column(key: 'unique_visitors', label: __('unique visitor'));
             }
             $table->column(key: 'domain', label: __('domain'), sortable: true)
                 ->column(key: 'homepage_banners', label: __('Homepage banners'))
@@ -288,6 +307,7 @@ class IndexWebsites extends OrgAction
                     ]
                 ],
                 'data'     => WebsitesResource::collection($websites),
+                'noVisitorsLabel' => __('No data'),
 
             ]
         )->table($this->tableStructure($this->parent));

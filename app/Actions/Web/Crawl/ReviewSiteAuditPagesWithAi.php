@@ -8,6 +8,7 @@
 namespace App\Actions\Web\Crawl;
 
 use App\Actions\Helpers\AI\Traits\WithAIGateway;
+use App\Enums\Web\Crawl\CrawlTriggerEnum;
 use App\Models\Web\Crawl;
 use App\Models\Web\CrawlPage;
 use App\Models\Web\SeoApiRequest;
@@ -16,6 +17,7 @@ use App\Services\SiteAudit\PublicHost;
 use App\Services\SeoApi\SeoApiBudget;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -30,6 +32,14 @@ use Throwable;
  * what to change first. Each review is kept on the audit's page row; paid from the SEO API budget.
  * A page that reads the same as when it was last reviewed keeps that review, for up to
  * `REVIEW_KEPT_DAYS` days, because the searches it gets change even when its text does not.
+ *
+ * Nobody waits for an audit started by a command or a schedule, so its reviews go out as one batch
+ * at half the price (same model, same question) and `crawl:collect-ai-reviews` picks up the answers,
+ * within 24 hours. An audit a person started, and any page a batch gave no usable answer for, is
+ * asked for directly at the full price.
+ *
+ * ponytail: the budget counts a batch when it is collected, so audits sent meanwhile can pass the
+ * monthly limit by the price of the batches still running, about 0.7 dollars each.
  */
 class ReviewSiteAuditPagesWithAi
 {
@@ -49,36 +59,177 @@ class ReviewSiteAuditPagesWithAi
     /** Room for 8 findings quoting the page; at 3000 about half the answers of 15 Nov 2026 were cut off before the JSON closed. */
     private const int MAX_TOKENS = 8000;
 
+    /** A batch has 24 hours to answer; after this many hours its pages are asked for directly. */
+    private const int BATCH_GIVEN_UP_HOURS = 48;
+
+    private const array FINAL_BATCH_STATUSES = ['completed', 'failed', 'expired', 'cancelled'];
+
+    public string $commandSignature = 'crawl:collect-ai-reviews';
+
+    public string $commandDescription = 'Pick up the AI page reviews of site audits that were sent as a half price batch';
+
     public string $jobQueue = 'long-low-priority';
 
     public int $jobTimeout = 1800;
 
-    public function handle(Crawl $crawl): int
+    public function handle(Crawl $crawl, ?string $batchId = null): int
     {
         if (!$this->usesOpenRouter()) {
             return 0;
         }
 
+        if ($batchId) {
+            return (int) Cache::lock("site-audit-ai-reviews.$crawl->id", $this->jobTimeout)->get(fn () => $this->collectBatch($crawl->refresh(), $batchId));
+        }
+
+        if ($crawl->ai_review_batch_id) {
+            return 0;
+        }
+
+        $pages = $this->pagesToReview($crawl)->reject(function (CrawlPage $page) use ($crawl) {
+            $lastReview = $this->lastReviewOfSameContent($crawl, $page);
+
+            return $lastReview && $page->update(['ai_review' => $lastReview]);
+        });
+
+        $canWait = in_array($crawl->trigger, [CrawlTriggerEnum::COMMAND, CrawlTriggerEnum::SCHEDULE], true);
+
+        if ($canWait && $this->sendBatch($crawl, $pages)) {
+            return 0;
+        }
+
+        return $this->reviewNow($crawl, $pages);
+    }
+
+    public function asCommand(): int
+    {
+        Crawl::whereNotNull('ai_review_batch_id')->each(fn (Crawl $crawl) => self::dispatch($crawl, $crawl->ai_review_batch_id));
+
+        return 0;
+    }
+
+    /**
+     * @param Collection<int, CrawlPage> $pages
+     */
+    private function reviewNow(Crawl $crawl, Collection $pages): int
+    {
         $reviewed = 0;
 
-        foreach ($this->pagesToReview($crawl) as $page) {
-            if ($lastReview = $this->lastReviewOfSameContent($crawl, $page)) {
-                $page->update(['ai_review' => $lastReview]);
-
-                continue;
-            }
-
+        foreach ($pages as $page) {
             if (SeoApiBudget::isReached()) {
+                break;
+            }
+
+            $startedAt = hrtime(true);
+
+            try {
+                $answer = $this->aiRequest()
+                    ->timeout(180)
+                    ->post('chat/completions', ['model' => self::MODEL, ...$this->question($crawl, $page)])
+                    ->throw()
+                    ->json();
+            } catch (Throwable $e) {
+                $this->log($crawl, false, null, $startedAt, $e->getMessage());
+
                 continue;
             }
 
-            $review = $this->review($crawl, $page);
+            $reviewed += (int) $this->saveReview($crawl, $page, $answer, $this->aiUsageCost($answer['usage'] ?? []), $startedAt);
+        }
 
-            if ($review) {
-                $page->update(['ai_review' => $review]);
-                $reviewed++;
+        return $reviewed;
+    }
+
+    /**
+     * @param Collection<int, CrawlPage> $pages
+     */
+    private function sendBatch(Crawl $crawl, Collection $pages): bool
+    {
+        if ($pages->isEmpty() || SeoApiBudget::isReached()) {
+            return false;
+        }
+
+        $startedAt = hrtime(true);
+        $requests  = [];
+
+        foreach ($pages as $page) {
+            try {
+                $requests[] = ['custom_id' => (string) $page->id, 'body' => $this->question($crawl, $page)];
+            } catch (Throwable $e) {
+                $this->log($crawl, false, null, $startedAt, $e->getMessage());
             }
         }
+
+        if (!$requests) {
+            return true;
+        }
+
+        try {
+            $batchId = $this->aiRequest()
+                ->timeout(120)
+                ->post('batches', [
+                    'endpoint'          => '/v1/chat/completions',
+                    'model'             => self::MODEL,
+                    'completion_window' => '24h',
+                    'requests'          => $requests,
+                ])
+                ->throw()
+                ->json('id') ?? throw new RuntimeException('The batch came back without an id.');
+        } catch (Throwable $e) {
+            $this->log($crawl, false, null, $startedAt, 'Batch not accepted, asked directly instead: '.$e->getMessage());
+
+            return false;
+        }
+
+        $crawl->update(['ai_review_batch_id' => $batchId]);
+
+        return true;
+    }
+
+    /**
+     * The batch id is cleared last: a job that dies half way is picked up again, and pages already saved are skipped.
+     */
+    private function collectBatch(Crawl $crawl, string $batchId): int
+    {
+        if ($crawl->ai_review_batch_id !== $batchId) {
+            return 0;
+        }
+
+        $startedAt = hrtime(true);
+        $response  = $this->aiRequest()->timeout(120)->get("batches/$batchId");
+        $isGone    = in_array($response->status(), [404, 410], true);
+        $batch     = $isGone ? [] : $response->throw()->json();
+        $status    = $batch['status'] ?? null;
+        $isReady   = $isGone || (in_array($status, self::FINAL_BATCH_STATUSES, true) && ($status !== 'completed' || isset($batch['results'])));
+
+        if (!$isReady && $crawl->updated_at->isAfter(now()->subHours(self::BATCH_GIVEN_UP_HOURS))) {
+            return 0;
+        }
+
+        $rows  = collect($batch['results'] ?? [])->keyBy('custom_id');
+        $cost  = $this->aiUsageCost($batch['usage'] ?? []);
+        $pages = CrawlPage::where('crawl_id', $crawl->id)->whereNull('ai_review')->findMany($rows->keys());
+
+        if ($rows->count() < ($batch['request_counts']['total'] ?? 1)) {
+            $pages = $pages->merge($this->pagesToReview($crawl)->whereNull('ai_review'));
+        }
+
+        if ($rows->isEmpty()) {
+            $this->log($crawl, false, $cost, $startedAt, "Batch $batchId gave no answers, asked directly instead: ".($batch['error']['message'] ?? $status ?? $response->status()));
+        }
+
+        $unanswered = $pages->reject(fn (CrawlPage $page) => $rows->has($page->id) && $this->saveReview(
+            $crawl,
+            $page,
+            data_get($rows->get($page->id), 'response.body') ?? [],
+            $cost === null ? null : $cost / $rows->count(),
+            $startedAt,
+            data_get($rows->get($page->id), 'error.message')
+        ));
+
+        $reviewed = $pages->count() - $unanswered->count() + $this->reviewNow($crawl, $unanswered);
+
+        $crawl->update(['ai_review_batch_id' => null]);
 
         return $reviewed;
     }
@@ -176,55 +327,51 @@ class ReviewSiteAuditPagesWithAi
     }
 
     /**
-     * @return array{score: int, summary: string, findings: array<int, array{priority: string, area: string, finding: string, fix: string}>, model: string, reviewed_at: string}|null
+     * @return array<string, mixed>
      */
-    private function review(Crawl $crawl, CrawlPage $page): ?array
+    private function question(Crawl $crawl, CrawlPage $page): array
     {
-        $startedAt = hrtime(true);
-
-        try {
-            if ($crawl->website_id === null && !PublicHost::allows($page->url)) {
-                throw new RuntimeException(__(':url is not a public internet address.', ['url' => $page->url]));
-            }
-
-            $html     = Http::withHeaders(['User-Agent' => $crawl->website_id ? AuditWebsite::USER_AGENT : AuditWebsite::EXTERNAL_USER_AGENT, AuditWebsite::AUDIT_HEADER => (string) $crawl->id])
-                ->withOptions($crawl->website_id ? [] : ['allow_redirects' => PublicHost::redirects()])
-                ->when($crawl->website_id === null, fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))
-                ->connectTimeout(10)->timeout(30)->get($page->url)->throw()->body();
-            $response = $this->aiRequest()
-                ->timeout(180)
-                ->post('chat/completions', [
-                    'model'           => self::MODEL,
-                    'messages'        => [
-                        ['role' => 'system', 'content' => $this->instructions($crawl->website_id === null)],
-                        ['role' => 'user', 'content' => $this->pageContext($crawl, $page, $html)],
-                    ],
-                    'response_format' => ['type' => 'json_object'],
-                    'max_tokens'      => self::MAX_TOKENS,
-                ])
-                ->throw();
-        } catch (Throwable $e) {
-            $this->log($crawl, false, null, $startedAt, $e->getMessage());
-
-            return null;
+        if ($crawl->website_id === null && !PublicHost::allows($page->url)) {
+            throw new RuntimeException(__(':url is not a public internet address.', ['url' => $page->url]));
         }
 
-        $content = (string) $response->json('choices.0.message.content');
+        $html = Http::withHeaders(['User-Agent' => $crawl->website_id ? AuditWebsite::USER_AGENT : AuditWebsite::EXTERNAL_USER_AGENT, AuditWebsite::AUDIT_HEADER => (string) $crawl->id])
+            ->withOptions($crawl->website_id ? [] : ['allow_redirects' => PublicHost::redirects()])
+            ->when($crawl->website_id === null, fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))
+            ->connectTimeout(10)->timeout(30)->get($page->url)->throw()->body();
+
+        return [
+            'messages'        => [
+                ['role' => 'system', 'content' => $this->instructions($crawl->website_id === null)],
+                ['role' => 'user', 'content' => $this->pageContext($crawl, $page, $html)],
+            ],
+            'response_format' => ['type' => 'json_object'],
+            'max_tokens'      => self::MAX_TOKENS,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     */
+    private function saveReview(Crawl $crawl, CrawlPage $page, array $answer, ?float $cost, int $startedAt, ?string $batchError = null): bool
+    {
+        $content = (string) data_get($answer, 'choices.0.message.content');
         $review  = preg_match('/\{.*\}/s', $content, $match) ? json_decode($match[0], true) : null;
         $isValid = is_array($review) && is_numeric($review['score'] ?? null) && is_string($review['summary'] ?? null) && is_array($review['findings'] ?? null);
         $error   = match (true) {
             $isValid                                                    => null,
-            $response->json('choices.0.finish_reason') === 'length' => 'The answer was cut off at '.self::MAX_TOKENS.' tokens before its JSON closed: '.Str::limit($content, 300),
+            $batchError !== null => $batchError,
+            data_get($answer, 'choices.0.finish_reason') === 'length' => 'The answer was cut off at '.self::MAX_TOKENS.' tokens before its JSON closed: '.Str::limit($content, 300),
             default                                                     => 'No usable JSON in the answer: '.Str::limit($content, 300),
         };
 
-        $this->log($crawl, $isValid, $this->aiUsageCost($response->json('usage') ?? []), $startedAt, $error);
+        $this->log($crawl, $isValid, $cost, $startedAt, $error);
 
         if (!$isValid) {
-            return null;
+            return false;
         }
 
-        return [
+        return $page->update(['ai_review' => [
             'score'       => max(0, min(100, (int) $review['score'])),
             'summary'     => Str::limit(trim($review['summary']), 1000),
             'findings'    => collect($review['findings'])
@@ -240,7 +387,7 @@ class ReviewSiteAuditPagesWithAi
                 ->all(),
             'model'       => self::MODEL,
             'reviewed_at' => now()->toIso8601String(),
-        ];
+        ]]);
     }
 
     private function instructions(bool $isExternal = false): string

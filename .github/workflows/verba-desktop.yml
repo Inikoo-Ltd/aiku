@@ -37,12 +37,12 @@ jobs:
             platform: windows-x86_64
             bundles: nsis
           - label: Mac with Apple silicon
-            runner: macos-15-intel
+            runner: macos-15
             target: aarch64-apple-darwin
             platform: darwin-aarch64
             bundles: app,dmg
           - label: Mac with Intel
-            runner: macos-15-intel
+            runner: macos-15
             target: x86_64-apple-darwin
             platform: darwin-x86_64
             bundles: app,dmg

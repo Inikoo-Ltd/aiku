@@ -15,5 +15,10 @@ export interface Website {
     name: string
     created_at: string
     updated_at: string
+    unique_visitors?: {
+        days: string[]
+        visitors: number[]
+        total: number
+    } | null
 
 }

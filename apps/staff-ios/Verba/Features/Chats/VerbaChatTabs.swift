@@ -785,9 +785,12 @@ struct VerbaChatPeopleView: View {
         HStack(spacing: 12) {
             VerbaAvatar(person, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: person.id == VerbaStore.meID ? "\(person.name) (\(L10n.text("you")))" : person.name)
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(VerbaColor.text)
+                HStack(spacing: 4) {
+                    Text(verbatim: person.id == VerbaStore.meID ? "\(person.name) (\(L10n.text("you")))" : person.name)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                    VerbaStatusEmoji(person: person)
+                }
                 Text(verbatim: "@\(person.handle)")
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)

@@ -1096,9 +1096,54 @@ test('matching to a single-variant listing on any channel replaces it with our o
 
     expect(ShopifyFake::calls('ProductVariantAdopt'))->toBeEmpty()
         ->and(ShopifyFake::calls('ProductVariantsCreate'))->toHaveCount(1)
+        ->and(ShopifyFake::calls('ProductVariantsCreate')[0]['variables']['variants'][0])->not->toHaveKey('optionValues')
         ->and($portfolio->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/8602')
         ->and($portfolio->isShopifyVariantAdopted())->toBeFalse();
 });
+
+test('matching to a listing whose only variant has the merchant\'s own options replaces it and keeps those options, and says what to do when shopify still refuses (PRE-232)', function (bool $accepted) {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-single-variant-options-'.($accepted ? 'ok' : 'refused'));
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'our-sku', 'customer_price' => 12]);
+
+    ShopifyFake::fake([
+        'getProductVariantsToAdopt'     => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8621', 'sku' => '']]]]]]),
+        'ProductVariantsList'           => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => [
+            'id'              => 'gid://shopify/ProductVariant/8621',
+            'title'           => 'Red / Large',
+            'price'           => '9.00',
+            'selectedOptions' => [['name' => 'Barva', 'value' => 'Red'], ['name' => 'Size', 'value' => 'Large']],
+            'product'         => ['id' => 'gid://shopify/Product/7620', 'title' => 'Merchant Listing', 'hasOnlyDefaultVariant' => false],
+        ]]]]]),
+        'ProductVariantsCreate'         => ShopifyFake::graphql(['productVariantsBulkCreate' => $accepted
+            ? ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8622', 'title' => 'Red / Large']], 'userErrors' => []]
+            : ['productVariants' => [], 'userErrors' => [['field' => ['variants', '0'], 'message' => 'You need to add option values for Barva']]]]),
+        'getProduct'                    => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7620', 'gid://shopify/ProductVariant/8622', 'our-sku', '9.00')]),
+        'getProductsByVariant'          => ShopifyFake::graphql(['products' => ['edges' => []]]),
+        'GET shop.json'                 => ['shop' => ['id' => 1]],
+        'getProductExistence'           => ShopifyFake::graphql(['product' => ['id' => 'gid://shopify/Product/7620', 'title' => 'Merchant Listing', 'status' => 'ACTIVE']]),
+        'getProductInventoryAtLocation' => ShopifyFake::graphql(['product' => ['variants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8622', 'inventoryItem' => ['inventoryLevel' => ['id' => 'gid://shopify/InventoryLevel/6']]]]]]]]),
+    ]);
+
+    [$matched, $message] = MatchPortfolioToCurrentShopifyProduct::run($portfolio->refresh(), ['shopify_product_id' => 'gid://shopify/Product/7620']);
+    $portfolio->refresh();
+
+    expect($matched)->toBe($accepted)
+        ->and(ShopifyFake::calls('ProductVariantsCreate')[0]['variables']['variants'][0]['optionValues'])->toBe([
+            ['optionName' => 'Barva', 'name' => 'Red'],
+            ['optionName' => 'Size', 'name' => 'Large'],
+        ]);
+
+    if ($accepted) {
+        expect($portfolio->platform_product_variant_id)->toBe('gid://shopify/ProductVariant/8622')
+            ->and($portfolio->errors_response)->toBeNull();
+    } else {
+        expect($message)->toContain('remove the options of the product')->toContain($portfolio->item_code)
+            ->and($portfolio->errors_response['message'])->toBe($message)
+            ->and($portfolio->platform_product_id)->toBeNull();
+    }
+})->with(['accepted' => true, 'refused' => false]);
 
 test('a linked variant whose stock could not be activated is not shown as connected because a sibling variant is', function () {
     Queue::fake();
@@ -2252,6 +2297,33 @@ test('retina basket charge toggles refuse an order that has left the basket', fu
     $this->patchJson(route('retina.models.order.update_premium_dispatch', $order->id), ['is_premium_dispatch' => true])->assertSessionHasNoErrors();
     expect($order->fresh()->is_premium_dispatch)->toBeTrue();
 });
+
+test('a basket toggle that started before the order was submitted changes nothing once it is', function (string $action, array $modelData) {
+    Queue::fake();
+    $channel = shopifyProductChannel($this, 'retina-toggle-race-'.Str::random(6))->customerSalesChannel;
+    $order   = StoreOrder::make()->action($channel->customer, [
+        'reference'                 => 'toggle-race-'.$channel->id,
+        'date'                      => date('Y-m-d'),
+        'customer_id'               => $channel->customer_id,
+        'customer_sales_channel_id' => $channel->id,
+        'platform_id'               => $channel->platform_id,
+        'delivery_address'          => new Address(Address::factory()->definition()),
+        'billing_address'           => new Address(Address::factory()->definition()),
+    ])->refresh();
+
+    Order::whereKey($order->id)->update(['state' => OrderStateEnum::IN_WAREHOUSE]);
+    $before = $order->fresh()->getAttributes();
+    expect($order->state)->toBe(OrderStateEnum::CREATING)
+        ->and(fn () => $action::make()->handle($order, $modelData))->toThrow(ValidationException::class)
+        ->and($order->fresh()->getAttributes())->toBe($before)
+        ->and($order->transactions()->count())->toBe(0);
+})->with([
+    'same day dispatch' => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderPremiumDispatch::class, ['is_premium_dispatch' => true]],
+    'insurance'         => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderInsurance::class, ['has_insurance' => true]],
+    'extra packing'     => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderExtraPacking::class, ['has_extra_packing' => true]],
+    'gift message'      => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderGiftMessage::class, ['has_gift_message' => true]],
+    'packaging'         => [\App\Actions\Retina\Dropshipping\Orders\UpdateRetinaOrderPackaging::class, ['personalised_message' => 'Hi']],
+]);
 
 dataset('retina platform write routes', [
     ['patch', 'retina.dropshipping.platform.shopify_user.order.sync-cancellation'],

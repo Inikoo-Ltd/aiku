@@ -11,7 +11,6 @@ import { join } from "node:path"
 import test, { beforeEach } from "node:test"
 import { offsetInsideViewport, sectionAttributes, widthAtViewport } from "../../resources/js/Composables/dialogLayout.ts"
 import {
-	elementsOutsideThePage,
 	isLayerOpenAbove,
 	isTopDialog,
 	pushDialog,
@@ -62,7 +61,6 @@ const dialog = (id: string, options: Partial<FakeElement> = {}, isModal = true) 
 beforeEach(() => {
 	["a", "b", "c"].forEach(removeDialog)
 	floatingLayers = []
-	body.children = []
 })
 
 test("the dialog opened last is the one on top, and closing it gives the place back", () => {
@@ -81,16 +79,6 @@ test("a floating dialog over a modal one leaves the focus trap with the modal on
 	assert.equal(isTopModal.value, true)
 	dialog("c")
 	assert.equal(isTopModal.value, false)
-})
-
-test("focus may go to dropdowns and to dialogs above, never to the page or a dialog below", () => {
-	const page = new FakeElement({ id: "app" })
-	const dropdown = new FakeElement()
-	const lower = dialog("a")
-	const upper = dialog("b")
-	body.children = [page, lower, dropdown, upper]
-	assert.deepEqual(elementsOutsideThePage("b"), [dropdown, upper])
-	assert.deepEqual(elementsOutsideThePage("a"), [lower, dropdown, upper])
 })
 
 test("a dialog starts at 1000 and goes over what it was opened from", () => {
@@ -167,4 +155,19 @@ test("nothing takes Dialog from PrimeVue", () => {
 			return /["']primevue\/dialog["']/.test(source) || /import\s*\{[^}]*\bDialog\b[^}]*\}\s*from\s*["']primevue["']/.test(source)
 		})
 	assert.deepEqual(offenders, [])
+})
+
+const dialogSource = () => readFileSync(join(import.meta.dirname, "../../resources/js/Components/Utils/Dialog.vue"), "utf8")
+
+test("the dialog keeps Tab inside but never takes the focus back from a click outside", () => {
+	assert.doesNotMatch(dialogSource(), /FocusLock/)
+	assert.match(dialogSource(), /focusMayGoAnywhereByClick = \(\) => \[document\.body\]/)
+})
+
+test("a dialog can be dragged by its header unless the caller says it cannot, as in PrimeVue", () => {
+	assert.match(dialogSource(), /draggable: true,/)
+})
+
+test("Escape still closes the dialog when a closed dropdown inside it marked the key as handled", () => {
+	assert.doesNotMatch(dialogSource(), /defaultPrevented/)
 })

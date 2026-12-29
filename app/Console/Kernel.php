@@ -139,6 +139,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('staff-calls:close-stale')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('staff-calls:sweep-recordings')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('webpages:break_new_in_pages_cache')->dailyAt('03:10')->timezone('Europe/London')->onOneServer()->withoutOverlapping();
+        $schedule->command('intrastat-import:redo_time_series --from='.now()->subMonths(6)->toDateString().' --to='.now()->toDateString().' --async')->dailyAt('02:40')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
         $schedule->command('accounting:refresh-payment-methods-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('accounting:refresh-invoice-countries-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('sysadmin:refresh-request-shares')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
@@ -1717,6 +1718,17 @@ class Kernel extends ConsoleKernel
                     ),
                 name: 'SaveShopFamilyPageScores',
                 type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('crawl:collect-ai-reviews')
+                    ->everyTenMinutes()
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'CollectSiteAuditAiReviews',
+                    ),
+                name: 'CollectSiteAuditAiReviews',
+                type: 'command',
                 scheduledAt: now()->format('H:i')
             );
 

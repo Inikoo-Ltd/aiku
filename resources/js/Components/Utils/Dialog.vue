@@ -15,7 +15,6 @@ import { lockPageScroll, unlockPageScroll } from "@/Composables/pageScrollLock"
 import { offsetInsideViewport, sectionAttributes, widthAtViewport, type DialogPassThrough, type DialogPosition } from "@/Composables/dialogLayout"
 import {
     DIALOG_BASE_Z_INDEX,
-    elementsOutsideThePage,
     isInsideHeadlessModal,
     isLayerOpenAbove,
     isTopDialog,
@@ -50,7 +49,7 @@ const props = withDefaults(defineProps<{
     closeOnEscape: true,
     dismissableMask: false,
     showHeader: true,
-    draggable: false,
+    draggable: true,
     maximizable: false,
     position: "center",
 })
@@ -82,13 +81,12 @@ const offset = ref({ x: 0, y: 0 })
 let openedFrom: HTMLElement | null = null
 let layersBelow: Element[] = []
 let isScrollLocked = false
-let isReturningFocus = false
 let isPressStartedOnMask = false
 let wasLayerAboveAtKeydown = false
 
 const isTopModal = useIsTopModalDialog(dialogId)
 
-const { InitialFocus, TabLock, FocusLock, None } = FocusTrap.features
+const { InitialFocus, TabLock, None } = FocusTrap.features
 const focusTrapFeatures = computed(() => {
     if (!props.modal) {
         return hasTakenFocus.value ? None : InitialFocus
@@ -96,7 +94,7 @@ const focusTrapFeatures = computed(() => {
     if (!isTopModal.value) {
         return None
     }
-    return TabLock | FocusLock | (hasTakenFocus.value ? None : InitialFocus)
+    return TabLock | (hasTakenFocus.value ? None : InitialFocus)
 })
 
 const initialFocus = {
@@ -111,7 +109,7 @@ const initialFocus = {
     },
 }
 
-const allowedFocusContainers = () => isReturningFocus ? [document.body] : elementsOutsideThePage(dialogId)
+const focusMayGoAnywhereByClick = () => [document.body]
 
 const panelStyle = computed(() => {
     const width = isMaximized.value ? null : widthAtViewport(props.breakpoints, viewportWidth.value)
@@ -129,11 +127,15 @@ const labelAttributes = computed(() => {
     return props.showHeader && !slots.header && !slots.container ? { "aria-labelledby": titleId } : { "aria-label": props.header }
 })
 
-const close = () => emit("update:visible", false)
+const close = () => {
+    emit("update:visible", false)
+}
 
 const onKeydownCapture = (event: KeyboardEvent) => {
     wasLayerAboveAtKeydown = event.key === "Escape" && mask.value !== null && isLayerOpenAbove(mask.value, event.target)
 }
+
+const mayCloseOnEscape = (event: KeyboardEvent) => props.closeOnEscape && !wasLayerAboveAtKeydown && !event.isComposing
 
 const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== "Escape" || !isTopDialog(dialogId) || isInsideHeadlessModal(event.target)) {
@@ -142,7 +144,7 @@ const onKeydown = (event: KeyboardEvent) => {
     if (props.modal) {
         event.stopPropagation()
     }
-    if (props.closeOnEscape && !wasLayerAboveAtKeydown && !event.defaultPrevented && !event.isComposing) {
+    if (mayCloseOnEscape(event)) {
         event.preventDefault()
         close()
     }
@@ -173,8 +175,7 @@ const releaseScroll = () => {
 
 const returnFocus = () => {
     const focused = document.activeElement
-    const isFocusOurs = !focused || focused === document.body || panel.value?.contains(focused) || mask.value?.contains(focused)
-    isReturningFocus = true
+    const isFocusOurs = !focused || focused === document.body || mask.value?.contains(focused) === true
     if (isFocusOurs && openedFrom?.isConnected) {
         openedFrom.focus({ preventScroll: true })
     }
@@ -260,7 +261,6 @@ const startDrag = (event: PointerEvent) => {
 
 const open = () => {
     openedFrom = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    isReturningFocus = false
     hasTakenFocus.value = false
     updateViewportWidth()
     isRendered.value = true
@@ -270,7 +270,11 @@ onMounted(() => {
     if (props.visible) {
         open()
     }
-    watch(() => props.visible, (isVisible) => isVisible && open())
+    watch(() => props.visible, (isVisible) => {
+        if (isVisible) {
+            open()
+        }
+    })
 })
 
 onBeforeUnmount(() => {
@@ -294,7 +298,7 @@ onBeforeUnmount(() => {
                     v-bind="{ ...labelAttributes, ...$attrs }"
                     :class="['aiku-dialog', sectionAttributes(pt?.root).class, { 'aiku-dialog-maximized': isMaximized }]"
                     :style="[sectionAttributes(pt?.root).style as any, panelStyle]">
-                    <FocusTrap as="div" style="display: contents" :features="focusTrapFeatures" :initial-focus="(initialFocus as any)" :containers="allowedFocusContainers">
+                    <FocusTrap as="div" style="display: contents" :features="focusTrapFeatures" :initial-focus="(initialFocus as any)" :containers="focusMayGoAnywhereByClick">
                         <slot v-if="$slots.container" name="container" :closeCallback="close" />
                         <template v-else>
                             <div v-if="showHeader" ref="headerElement" :class="['aiku-dialog-header', { 'aiku-dialog-header-draggable': draggable }, sectionAttributes(pt?.header).class]"

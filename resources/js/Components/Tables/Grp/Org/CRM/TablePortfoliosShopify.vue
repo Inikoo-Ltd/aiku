@@ -93,6 +93,7 @@ const onDeletePortfolio = async (routeDelete: routeType, portfolioReference: str
 const isOpenModalVariant = ref(false)
 const selectedPortfolio = ref<Portfolio | null>(null)
 const isLoadingSubmit = ref(false)
+const matchError = ref<string | null>(null)
 const querySearchPortfolios = ref("")
 const selectedVariant = ref<number | null>(null)
 const onSubmitVariant = () => {
@@ -118,15 +119,10 @@ const onSubmitVariant = () => {
             preserveScroll: true,
             preserveState: true,
             onStart: () => { 
+                matchError.value = null
                 isLoadingSubmit.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully match the product"),
-                    type: "success"
-                })
-
                 isOpenModalVariant.value = false
                 setTimeout(() => {
                     selectedVariant.value = null
@@ -135,11 +131,7 @@ const onSubmitVariant = () => {
 
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errors.message ?? ctrans("Failed to match the product to platform"),
-                    type: "error"
-                })
+                matchError.value = errors.message ?? ctrans("Failed to match the product to platform")
             },
             onFinish: () => {
                 isLoadingSubmit.value = false
@@ -232,7 +224,7 @@ const selectShopifyEvent = (portfolio: { id: number }) => {
   }
 }
 
-const errorBluk = ref([])
+const errorBluk = ref<{ id: number, code: string, reason?: string }[]>([])
 const _table = ref(null)
 
 
@@ -250,7 +242,7 @@ onMounted(() => {
         }
 
         const pf = eventData.portfolio
-        errorBluk.value = [] // Kosongkan error sebelumnya
+        errorBluk.value = errorBluk.value.filter((failed) => failed.id !== pf.id)
 
         const isSuccess =
           pf.has_valid_platform_product_id &&
@@ -261,7 +253,7 @@ onMounted(() => {
           progress.number_success += 1
         } else {
           progress.number_fails += 1
-          errorBluk.value.push(pf.item_code)
+          errorBluk.value.push({ id: pf.id, code: pf.item_code, reason: pf.errors_response?.message })
         }
 
         const totalFinished = progress.number_success + progress.number_fails
@@ -301,8 +293,8 @@ onMounted(() => {
         <!-- Message Content -->
         <h3 class="font-semibold mb-2 text-red-700">{{ ctrans("Upload Error(s)") }}:</h3>
         <ul class="list-disc list-inside text-sm text-red-800">
-            <li v-for="(item, index) in errorBluk" :key="index">
-                {{ `Error when uploading item with code: ${item}` }}
+            <li v-for="item in errorBluk" :key="item.id">
+                {{ ctrans("Error when uploading item with code: :code", { code: item.reason ? `${item.code} - ${item.reason}` : item.code }) }}
             </li>
         </ul>
     </Message>
@@ -528,7 +520,7 @@ onMounted(() => {
         </template>
     </Table>
 
-    <Modal :isOpen="isOpenModalVariant" width="w-full max-w-2xl h-full min-h-fit" @close="() => {isOpenModalVariant  = false; selectedVariant = null; resultOfFetchShopifyProduct = []}">
+    <Modal :isOpen="isOpenModalVariant" width="w-full max-w-2xl h-full min-h-fit" @close="() => {isOpenModalVariant = false; matchError = null; selectedVariant = null; resultOfFetchShopifyProduct = []}">
         <div class="relative isolate">
 
             <div v-if="isLoadingSubmit"
@@ -569,7 +561,7 @@ onMounted(() => {
                         <div v-else-if="querySearchPortfolios || resultOfFetchShopifyProduct?.length" class="min-h-24 relative mb-4 pb-4  p-2 xborder-b xborder-indigo-300 grid grid-cols-2 gap-3 pr-2">
                             <template v-if="resultOfFetchShopifyProduct?.length">
                                 <div v-for="(item, index) in resultOfFetchShopifyProduct":key="index"
-                                    @click="() => {selectedVariant = item}"
+                                    @click="() => {selectedVariant = item; matchError = null}"
                                     class="relative h-fit rounded cursor-pointer p-2 flex flex-col md:flex-row gap-x-2 border"
                                     :class="[
                                         selectedVariant?.id === item.id ? 'bg-green-100 border-green-400' : ''
@@ -639,6 +631,7 @@ onMounted(() => {
                             v-tooltip="!selectedVariant?.id ? ctrans('Select at least one product on your platform') : ''"
                             :label="selectedPortfolio ? ctrans('Link :_productcode to selected item on your platform', {_productcode: selectedPortfolio?.item_code ?? 'it'}) : ctrans('Link to selected item on your platform')" type="primary" full icon="fas fa-plus"
                             :loading="isLoadingSubmit"/>
+                        <p v-if="matchError" role="alert" class="mt-2 text-xs text-red-600">{{ matchError }}</p>
                     </div>
                 </div>
             </div>

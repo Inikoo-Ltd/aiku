@@ -67,12 +67,15 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
 use function Pest\Laravel\actingAs;
 
 require_once __DIR__.'/../Support/ProcurementHelpers.php';
+require_once __DIR__.'/../Support/HeldStatisticsQueue.php';
 
 beforeAll(function () {
     loadDBWithShop();
 });
 
 beforeEach(function () {
+    holdStatisticsUntilTheTestEnds($this);
+
     list(
         $this->organisation,
         $this->user,
@@ -95,6 +98,10 @@ beforeEach(function () {
         SyncProductOrgStocksFromTradeUnits::run($this->product);
         $this->product->refresh();
     }
+
+    $this->otherWarehouseStock = readyOtherWarehouseStock($this);
+    runHeldStatistics();
+    rollBackDatabaseAfter($this);
 
     actingAs($this->user);
 });
@@ -2237,6 +2244,40 @@ function otherWarehouseStockFixture($test, string $setup): array
     $test->shop->updateQuietly(['settings' => $settings]);
     \App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateProductsInOtherShops::forgetShopsListing();
 
+    [$products, $skos, $channels] = $test->otherWarehouseStock
+        ? array_map(fn (array $models) => array_map(fn ($model) => $model->fresh(), $models), $test->otherWarehouseStock)
+        : newOtherWarehouseStock($test, $dispatcher);
+    $test->otherWarehouseStock = null;
+
+    return [$products, $skos, $dispatcher, $channels];
+}
+
+/**
+ * The records of otherWarehouseStockFixture(), built once per database and before the test's transaction. The first
+ * fixture of a test takes these; another one in the same test builds its own.
+ *
+ * @return array{0: array<string, Product>, 1: array<string, OrgStock>, 2: array<string, CustomerSalesChannel>}
+ */
+function readyOtherWarehouseStock($test): array
+{
+    static $ready = [];
+
+    $dispatcher = crossDispatchDirection($test->organisation)->partner;
+    if (!isset($ready[testDatabaseCopies()])) {
+        $test->shop->updateQuietly(['type' => ShopTypeEnum::DROPSHIPPING]);
+        $test->shop->dropshippingStats()->exists() || $test->shop->dropshippingStats()->create([]);
+        $ready = [testDatabaseCopies() => newOtherWarehouseStock($test, $dispatcher)];
+        $test->shop->updateQuietly(['type' => ShopTypeEnum::B2B]);
+    }
+
+    return $ready[testDatabaseCopies()];
+}
+
+/**
+ * @return array{0: array<string, Product>, 1: array<string, OrgStock>, 2: array<string, CustomerSalesChannel>}
+ */
+function newOtherWarehouseStock($test, \App\Models\SysAdmin\Organisation $dispatcher): array
+{
     $tradeUnit = $test->product->tradeUnits->first();
     $newSko    = function (array $attributes) use ($test, $dispatcher, $tradeUnit): OrgStock {
         $stock   = \App\Actions\Goods\Stock\StoreStock::make()->action($test->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
@@ -2296,7 +2337,7 @@ function otherWarehouseStockFixture($test, string $setup): array
         'six_per_sko'  => $newProduct([$skos['pack']->id => ['quantity' => 0.16666667]]),
     ];
 
-    return [$products, $skos, $dispatcher, $channels];
+    return [$products, $skos, $channels];
 }
 
 /**

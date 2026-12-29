@@ -1136,6 +1136,36 @@ test('UI index websites in organisation', function () {
     });
 })->depends('create b2b website');
 
+test('UI index websites shows the visitors of the last 30 whole days, and says so when a website has none', function (Website $website, Website $fulfilmentWebsite) {
+    $this->travelTo(now()->startOfDay()->addHours(12));
+
+    $timeSeries = $website->timeSeries()->firstOrCreate(['frequency' => TimeSeriesFrequencyEnum::DAILY]);
+    $timeSeries->records()->delete();
+    foreach ([31 => 900, 30 => 7, 1 => 5, 0 => 800] as $daysAgo => $visitors) {
+        $timeSeries->records()->create([
+            'frequency' => TimeSeriesFrequencyEnum::DAILY->singleLetter(),
+            'period'    => now()->subDays($daysAgo)->toDateString(),
+            'visitors'  => $visitors,
+        ]);
+    }
+
+    $response = get(route('grp.org.websites.index', [$this->organisation->slug]));
+
+    $response->assertInertia(function (AssertableInertia $page) use ($website, $fulfilmentWebsite) {
+        $page->where('noVisitorsLabel', 'No data');
+
+        $rows = collect($page->toArray()['props']['data']['data'])->keyBy('slug');
+
+        expect($rows[$website->slug]['unique_visitors'])->toBe([
+            'days'     => [now()->subDays(30)->toDateString(), now()->subDay()->toDateString()],
+            'visitors' => [7, 5],
+            'total'    => 12,
+        ])
+            ->and($rows[$fulfilmentWebsite->slug]['unique_visitors'])->toBeNull()
+            ->and($rows[$website->slug])->not->toHaveKey('routeUniqueVisitor');
+    });
+})->depends('create b2b website', 'create fulfilment website');
+
 test('UI show fulfilment website', function (Website $website) {
     $this->withoutExceptionHandling();
 
@@ -4324,7 +4354,13 @@ describe('live visitor tracking', function () {
     });
 
     it('keeps the pages a customer went through, across their sessions', function () {
-        Redis::del("website:{$this->website->id}:customer:{$this->customer->id}:trail", "website:{$this->website->id}:visitor:session-guest-trail:trail");
+        Redis::del(
+            "website:{$this->website->id}:customer:{$this->customer->id}:trail",
+            "website:{$this->website->id}:visitor:session-guest-trail:trail",
+            "website:{$this->website->id}:visitor:session-guest-trail:data",
+            "website:{$this->website->id}:visitor:session-a:data",
+            "website:{$this->website->id}:visitor:session-b:data",
+        );
 
         $hit = fn (string $session, string $page) => $this->tracker->handle($this->website, $session, [
             'web_user_id' => $this->webUser->id,
@@ -4509,6 +4545,8 @@ describe('checkout abandonment', function () {
 
 describe('deployment crawling', function () {
     test('deployment crawls are delayed and staggered without delaying other crawls', function () {
+        rollBackDatabaseAfter($this);
+
         Website::query()->update(['migrated' => false]);
 
         foreach (range(1, 3) as $index) {
@@ -4552,6 +4590,8 @@ describe('deployment crawling', function () {
     });
 
     test('surge protection only lowers the assigned concurrency', function () {
+        rollBackDatabaseAfter($this);
+
         $website = Website::factory()->create([
             'shop_id'         => $this->shop->id,
             'organisation_id' => $this->organisation->id,

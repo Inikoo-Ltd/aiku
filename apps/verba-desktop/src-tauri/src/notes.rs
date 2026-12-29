@@ -729,6 +729,7 @@ pub fn watch_for_idle_and_sleep(app: AppHandle) {
         let mut ticked_at = SystemTime::now();
         loop {
             std::thread::sleep(TICK);
+            crate::computer_sleep::look();
             let has_slept = ticked_at.elapsed().map_or(true, |gap| gap > SLEPT_AFTER);
             ticked_at = SystemTime::now();
             let has_locked = {

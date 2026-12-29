@@ -18,6 +18,7 @@ struct VerbaComposer: View {
     var onQuickReply: ((String) -> Void)?
     var onSendVoice: ((VerbaRecordedVoice) -> Void)?
     var slackPeople: [VerbaMentionable]?
+    var slackChannels: [VerbaMentionable] = []
     var chosenMentions: Binding<[VerbaMentionable]>?
     var textLimit = VerbaTextLimit.verba
     var fileLimit = VerbaUploadFile.verbaFileCount
@@ -52,6 +53,19 @@ struct VerbaComposer: View {
         return VerbaSlackMentions.matching(query, in: slackPeople)
     }
 
+    private var channelQuery: String? {
+        let token = draft.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
+        guard token.hasPrefix(VerbaSlackMentions.channelPrefix) else { return nil }
+        let query = token.dropFirst()
+        guard query.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "." || $0 == "_" || $0 == "-" }) else { return nil }
+        return String(query)
+    }
+
+    private var channelMatches: [VerbaMentionable] {
+        guard let query = channelQuery else { return [] }
+        return VerbaSlackMentions.matchingChannels(query, in: slackChannels)
+    }
+
     private var emojiQuery: String? {
         let token = draft.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
         guard token.hasPrefix(":"), token.count > 2 else { return nil }
@@ -59,13 +73,31 @@ struct VerbaComposer: View {
     }
 
     private var emojiList: some View {
-        let matches = VerbaEmojiNames.matching(emojiQuery ?? "")
+        let customMatches = VerbaCustomEmoji.matching(emojiQuery ?? "")
+        let matches = Array(VerbaEmojiNames.matching(emojiQuery ?? "").prefix(max(0, 8 - customMatches.count)))
         return VStack(alignment: .leading, spacing: 0) {
             Text(L10n.format("Emoji matching %@", ":" + (emojiQuery ?? "")))
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
+            ForEach(customMatches, id: \.self) { name in
+                Button {
+                    insertEmoji(VerbaCustomEmoji.code(of: name))
+                } label: {
+                    HStack(spacing: 8) {
+                        VerbaEmojiGlyph(emoji: VerbaCustomEmoji.code(of: name), side: 20)
+                        Text(verbatim: VerbaCustomEmoji.code(of: name))
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.text)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             ForEach(matches, id: \.name) { match in
                 Button {
                     insertEmoji(match.emoji)
@@ -97,13 +129,15 @@ struct VerbaComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if !VerbaEmojiNames.matching(emojiQuery ?? "").isEmpty {
+            if !VerbaEmojiNames.matching(emojiQuery ?? "").isEmpty || !VerbaCustomEmoji.matching(emojiQuery ?? "").isEmpty {
                 emojiList
             }
             if !mentionMatches.isEmpty {
                 mentionList
             } else if !slackMatches.isEmpty {
                 VerbaSlackMentionList(people: slackMatches, onPick: insertMention)
+            } else if !channelMatches.isEmpty {
+                VerbaSlackMentionList(people: channelMatches, onPick: insertChannel)
             } else if draft.isEmpty, files.isEmpty, replyingTo == nil, !quickReplies.isEmpty, !isRecording {
                 quickReplyRow
             }
@@ -130,6 +164,14 @@ struct VerbaComposer: View {
         draft = String(draft[..<atIndex]) + "@\(person.label) "
         if let chosenMentions, !chosenMentions.wrappedValue.contains(person) {
             chosenMentions.wrappedValue.append(person)
+        }
+    }
+
+    private func insertChannel(_ channel: VerbaMentionable) {
+        guard channelQuery != nil, let hashIndex = draft.lastIndex(of: "#") else { return }
+        draft = String(draft[..<hashIndex]) + VerbaSlackMentions.typed(channel) + " "
+        if let chosenMentions, !chosenMentions.wrappedValue.contains(channel) {
+            chosenMentions.wrappedValue.append(channel)
         }
     }
 
@@ -505,7 +547,7 @@ struct VerbaSlackMentionList: View {
                 Button {
                     onPick(person)
                 } label: {
-                    Text(verbatim: "@\(person.label)")
+                    Text(verbatim: VerbaSlackMentions.typed(person))
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(VerbaColor.text)
                         .padding(.horizontal, 10)
@@ -548,13 +590,22 @@ struct VerbaMessageActions: View {
     var onDelete: (() -> Void)?
     var onReceipts: (() -> Void)?
     var onMarkUnread: (() -> Void)?
+    var onCopyImage: (() -> Void)?
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
+
+    @ViewBuilder
+    private var copyRows: some View {
+        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if let onCopyImage {
+            VerbaSheetRow(systemImage: "photo.on.rectangle", title: "Copy image", action: onCopyImage)
+        }
+    }
 
     var body: some View {
         if isCopyOnly {
             VerbaSheet {
-                VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+                copyRows
                 forwardRow
             }
         } else {
@@ -600,7 +651,7 @@ struct VerbaMessageActions: View {
     @ViewBuilder
     private var threadRows: some View {
         VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
-        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        copyRows
         if let onForward {
             VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward)
         }
@@ -617,7 +668,7 @@ struct VerbaMessageActions: View {
     @ViewBuilder
     private var deskRows: some View {
         VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
-        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        copyRows
         forwardRow
         if !message.isSlack, hasTranslation {
             VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
@@ -674,7 +725,7 @@ struct VerbaMessageActions: View {
             if let onReplyInThread {
                 VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
             }
-            VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+            copyRows
             forwardRow
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)

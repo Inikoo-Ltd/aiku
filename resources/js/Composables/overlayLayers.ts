@@ -35,9 +35,12 @@ const INLINE_DROPDOWN_SELECTOR = ".multiselect.is-open"
 const FOCUS_OWNER_SELECTOR = `[role='dialog'], [role='alertdialog'], [role='menu'], [role='listbox'], ${FLOATING_SELECTOR}`
 const CLOSING_SELECTOR = "[class*='-leave-active']"
 const HEADLESS_PORTAL_SELECTOR = "#headlessui-portal-root"
-const APP_ROOT_ID = "app"
 
-export type OpenDialog = { id: string, isModal: boolean, mask: HTMLElement }
+export interface OpenDialog {
+    id: string
+    isModal: boolean
+    mask: HTMLElement
+}
 
 const openDialogs = shallowRef<OpenDialog[]>([])
 
@@ -53,14 +56,6 @@ export const isTopDialog = (id: string): boolean => openDialogs.value.at(-1)?.id
 
 export const useIsTopModalDialog = (id: string) =>
     computed(() => openDialogs.value.filter(({ isModal }) => isModal).at(-1)?.id === id)
-
-export const elementsOutsideThePage = (dialogId: string): HTMLElement[] => {
-    const level = openDialogs.value.findIndex(({ id }) => id === dialogId)
-    const lowerMasks = openDialogs.value.slice(0, level === -1 ? undefined : level).map(({ mask }) => mask)
-
-    return Array.from(document.body.children).filter((element): element is HTMLElement =>
-        element instanceof HTMLElement && element.id !== APP_ROOT_ID && !lowerMasks.includes(element))
-}
 
 export const isInsideHeadlessModal = (target: EventTarget | null): boolean =>
     target instanceof Element && target.closest(HEADLESS_PORTAL_SELECTOR) !== null

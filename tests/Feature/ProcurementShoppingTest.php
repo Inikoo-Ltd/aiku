@@ -3419,7 +3419,7 @@ test('procurement dashboard charts stock outs and their estimated lost revenue',
     expect($outOfStockOrgStockIds)->not->toBeEmpty();
 
     $stockOutIds = $hydrator->stockOutOrgStockIds($outOfStockOrgStockIds, today());
-    $onSaleOrgStock = orgStockOnSaleAndReceived(App\Models\Inventory\OrgStock::whereIn('id', array_diff($outOfStockOrgStockIds, $stockOutIds))->firstOrFail());
+    $onSaleOrgStock = orgStockOnSaleAndReceived(App\Models\Inventory\OrgStock::whereIn('id', array_diff($outOfStockOrgStockIds, $stockOutIds))->where('state', App\Enums\Inventory\OrgStock\OrgStockStateEnum::ACTIVE)->orderBy('id')->firstOrFail());
     $stockOutIds[] = $onSaleOrgStock->id;
     $hydrator->handle($organisationStockHistoryId);
     $organisationStockHistory = DB::table('organisation_stock_histories')->where('id', $organisationStockHistoryId)->first();
