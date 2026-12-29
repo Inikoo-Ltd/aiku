@@ -22,6 +22,7 @@ import FormulationPercentages, { type Percentages } from "@/Components/Goods/Pro
 import SampleThread from "@/Components/Goods/ProductDevelopment/Formulation/SampleThread.vue"
 import ProductDevelopmentPhotoStrip, { type ProductDevelopmentPhoto } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentPhotoStrip.vue"
 import ProductDevelopmentSkuList from "@/Components/Goods/ProductDevelopment/ProductDevelopmentSkuList.vue"
+import ProductDevelopmentReviewNote from "@/Components/Goods/ProductDevelopment/ProductDevelopmentReviewNote.vue"
 import ProductDevelopmentRemoteSelect from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRemoteSelect.vue"
 import { productDevelopmentColor } from "@/Components/Goods/ProductDevelopment/productDevelopmentColors"
 import { ctrans } from "@/Composables/useTrans"
@@ -187,6 +188,7 @@ const props = defineProps<{
         component_search: routeType
         routes: { sample_job: routeType, comments: routeType }
     }
+    linkedSampleId?: number | null
 }>()
 
 const only = ["formulation", "recentActivity"]
@@ -408,6 +410,27 @@ const openRun = ref<Record<number, boolean>>({})
 const isRunOpen = (sample: Sample) => openRun.value[sample.id] ?? (sample.can_edit || sample.can_review)
 const toggleRun = (sample: Sample) => openRun.value[sample.id] = !isRunOpen(sample)
 const openThread = ref<Record<number, boolean>>({})
+
+/* A notification about a comment names its trial run: its SKU, stage, run and discussion open */
+
+function openDiscussion(sampleId: number) {
+    const sku = props.data?.skus.find((candidate) => candidate.samples.some((sample) => sample.id === sampleId))
+    const sample = sku?.samples.find((candidate) => candidate.id === sampleId)
+    if (!sku || !sample) {
+        return
+    }
+    selectedId.value = sku.id
+    const stage = stageOf(sku, sample) ?? sku.formulations[0]
+    if (stage) {
+        expanded.value[stage.id] = true
+    }
+    openRun.value[sample.id] = true
+    openThread.value[sample.id] = true
+}
+
+if (props.linkedSampleId) {
+    openDiscussion(props.linkedSampleId)
+}
 
 /* Trial runs */
 
@@ -850,7 +873,7 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                                                 </div>
 
                                                 <div v-if="sample.can_review" class="space-y-2 rounded-md bg-gray-50 p-2.5">
-                                                    <Textarea v-model="reviewComments[sample.id]" rows="2" autoResize class="w-full text-sm" :placeholder="ctrans('Comment (required to ask for changes)')" />
+                                                    <ProductDevelopmentReviewNote v-model="reviewComments[sample.id]" />
                                                     <div class="flex justify-end gap-2">
                                                         <Button type="tertiary" size="xs" :label="ctrans('Changes required')" :loading="working === `request_changes-${sample.id}`" @click="review(sample, 'request_changes')">
                                                             <template #icon><FontAwesomeIcon icon="fal fa-undo" class="text-orange-500" fixed-width aria-hidden="true" /></template>

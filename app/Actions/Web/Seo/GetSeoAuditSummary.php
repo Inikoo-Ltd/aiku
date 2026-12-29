@@ -91,7 +91,7 @@ class GetSeoAuditSummary
         $differences = $differences->put(__('Estimated traffic'), $traffic === null ? null : round($traffic));
 
         $changes = $differences->filter()->map(fn (float $change, string $label) => $label.' '.($change > 0 ? '+' : '−').$this->number(abs($change), 2));
-        $date    = ['date' => $this->date($comparison['previous_date'])];
+        $date    = ['date' => self::date($comparison['previous_date'])];
 
         if ($changes->isNotEmpty()) {
             return __('Since the audit of :date: :changes.', [...$date, 'changes' => $changes->implode(', ')]);
@@ -230,7 +230,7 @@ class GetSeoAuditSummary
         return $value === null ? '-' : Number::format((float) $value, maxPrecision: $precision, locale: app()->getLocale());
     }
 
-    private function date(?string $date): string
+    public static function date(?string $date): string
     {
         $locale = app()->getLocale();
 

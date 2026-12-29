@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Ссылка</string>
+    <string name="verba_link_title">Добавить ссылку</string>
+    <string name="verba_link_text">Отображаемый текст</string>
+    <string name="verba_link_address">Веб-адрес</string>
+    <string name="verba_link_invalid">Введите веб-адрес, например https://www.example.com</string>
+    <string name="verba_link_add">Добавить ссылку</string>
+</resources>

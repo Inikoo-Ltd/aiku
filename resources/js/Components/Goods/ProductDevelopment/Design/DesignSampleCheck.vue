@@ -9,10 +9,10 @@
 import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DesignArtworkViewer from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkViewer.vue"
 import ProductDevelopmentPhotoStrip, { type ProductDevelopmentPhoto } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentPhotoStrip.vue"
+import ProductDevelopmentReviewNote from "@/Components/Goods/ProductDevelopment/ProductDevelopmentReviewNote.vue"
 import { type Artwork } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkPanel.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -197,7 +197,7 @@ watch(() => photos.value.length, (count, previous) => {
                 </div>
 
                 <div v-if="sample.can_check" class="shrink-0 space-y-2 border-t border-gray-100 bg-gray-50 p-3">
-                    <Textarea v-model="comment" rows="3" class="max-h-32 w-full resize-none !overflow-y-auto break-words text-sm" :invalid="!!error" :placeholder="ctrans('Comment (required to ask for changes)')" />
+                    <ProductDevelopmentReviewNote v-model="comment" :rows="3" :autoResize="false" class="max-h-32 resize-none !overflow-y-auto break-words" :invalid="!!error" />
                     <p v-if="error" class="text-xs text-red-600">{{ error }}</p>
                     <div class="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
                         <Button key="approve" type="green" :label="ctrans('Approve sample')" :loading="checking === 'approved'" full @click="check('approved')">

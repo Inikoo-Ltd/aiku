@@ -8,7 +8,9 @@
 import { computed, nextTick, ref, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import TicketAttachmentPreview, { isArchiveAttachment, type TicketAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"
+import MentionSuggestions from "@/Components/Tickets/MentionSuggestions.vue"
 import TicketBody from "@/Components/Tickets/TicketBody.vue"
+import { useMentionPicker, type MentionablePerson } from "@/Composables/useMentionPicker"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPaperclip, faTimes, faFilePdf, faFileWord, faFileExcel, faFileCsv, faFileVideo, faFileZipper } from "@fortawesome/free-solid-svg-icons"
 
@@ -17,7 +19,7 @@ const props = defineProps<{
     images: File[]
     placeholder?: string
     rows?: number
-    mentionable?: { username: string; name: string | null; suggested?: boolean; is_customer?: boolean }[]
+    mentionable?: MentionablePerson[]
     // Lets a caller that already has some files attached elsewhere (editing a comment that
     // already carries a few) leave only the remaining room, rather than offering 5 more on
     // top of what is already there.
@@ -122,56 +124,15 @@ const onDrop = (event: DragEvent) => {
 }
 
 const textarea = ref<HTMLTextAreaElement | null>(null)
-const mentionQuery = ref<string | null>(null)
-const mentionIndex = ref(0)
-
-const mentionSuggestions = computed(() => {
-    if (mentionQuery.value === null || !props.mentionable?.length) return []
-    const query = mentionQuery.value.toLowerCase()
-    const matchesQuery = (user: { username: string; name: string | null }) => user.username.toLowerCase().startsWith(query) || (user.name ?? "").toLowerCase().split(" ").some((part) => part.startsWith(query))
-    const candidates = query === "" ? props.mentionable.filter((user) => user.suggested ?? true) : props.mentionable.filter(matchesQuery)
-    return [...candidates].sort((first, second) => Number(second.suggested ?? false) - Number(first.suggested ?? false)).slice(0, 8)
+const { suggestions: mentionSuggestions, activeIndex: mentionIndex, close: closeMentions, detect: detectMention, insert: insertMention, onKeydown } = useMentionPicker({
+    element: () => textarea.value,
+    mentionable: () => props.mentionable,
+    update: (value) => emit("update:body", value),
 })
-
-const detectMention = () => {
-    const element = textarea.value
-    if (!element) return
-    const match = element.value.slice(0, element.selectionStart).match(/(?:^|[^\p{L}\p{N}._-])@([\p{L}\p{N}._-]*)$/u)
-    mentionQuery.value = match ? match[1] : null
-    mentionIndex.value = 0
-}
 
 const onInput = (event: Event) => {
     emit("update:body", (event.target as HTMLTextAreaElement).value)
     detectMention()
-}
-
-const insertMention = (username: string) => {
-    const element = textarea.value
-    if (!element || mentionQuery.value === null) return
-    const caret = element.selectionStart
-    const start = caret - mentionQuery.value.length
-    const value = element.value.slice(0, start) + username + " " + element.value.slice(caret)
-    emit("update:body", value)
-    mentionQuery.value = null
-    nextTick(() => {
-        element.focus()
-        element.selectionStart = element.selectionEnd = start + username.length + 1
-    })
-}
-
-const onKeydown = (event: KeyboardEvent) => {
-    if (!mentionSuggestions.value.length) return
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-        event.preventDefault()
-        const count = mentionSuggestions.value.length
-        mentionIndex.value = (mentionIndex.value + (event.key === "ArrowDown" ? 1 : count - 1)) % count
-    } else if (event.key === "Enter" || event.key === "Tab") {
-        event.preventDefault()
-        insertMention(mentionSuggestions.value[mentionIndex.value].username)
-    } else if (event.key === "Escape") {
-        mentionQuery.value = null
-    }
 }
 
 const appendMention = (username: string) => {
@@ -180,7 +141,7 @@ const appendMention = (username: string) => {
     const separator = !props.body || /\s$/.test(props.body) ? "" : " "
     const value = props.body + separator + mention
     emit("update:body", value)
-    mentionQuery.value = null
+    closeMentions()
     nextTick(() => {
         const element = textarea.value
         if (!element) return
@@ -225,23 +186,10 @@ const onPick = (event: Event) => {
                     @input="onInput"
                     @keydown="onKeydown"
                     @click="detectMention"
-                    @blur="mentionQuery = null"
+                    @blur="closeMentions"
                     @paste="onPaste"
                 />
-                <ul v-if="mentionSuggestions.length" class="absolute left-2 top-full z-20 -mt-2 w-64 rounded-md border border-gray-200 bg-white py-1 text-sm shadow-lg">
-                    <li
-                        v-for="(user, index) in mentionSuggestions"
-                        :key="user.username"
-                        class="flex cursor-pointer gap-2 px-3 py-1.5"
-                        :class="index === mentionIndex ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-700'"
-                        @mousedown.prevent="insertMention(user.username)"
-                        @mouseenter="mentionIndex = index"
-                    >
-                        <span class="font-medium">@{{ user.username }}</span>
-                        <span v-if="user.name" class="truncate text-gray-500">{{ user.name }}</span>
-                        <span v-if="user.is_customer" class="ml-auto shrink-0 rounded bg-blue-50 px-1.5 text-[10px] font-medium text-blue-700">{{ ctrans("Customer") }}</span>
-                    </li>
-                </ul>
+                <MentionSuggestions v-if="mentionSuggestions.length" :people="mentionSuggestions" :activeIndex="mentionIndex" @pick="insertMention" @hover="(index) => mentionIndex = index" />
             </div>
             <div class="flex items-center gap-2 px-2 py-1.5 border-t border-gray-200">
                 <button type="button" class="text-gray-500 hover:text-gray-800 text-sm flex items-center gap-1.5 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-gray-500" :disabled="images.length >= maxImages" :title="images.length >= maxImages ? ctrans('Attachment limit reached') : ctrans('Attach images, videos, PDF, Word, Excel or CSV')" @click="fileInput?.click()">

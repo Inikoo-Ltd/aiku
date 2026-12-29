@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { router } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
 import { ctrans } from "@/Composables/useTrans"
@@ -37,12 +37,13 @@ const emits = defineEmits<{
     (e: "posted"): void
 }>()
 
+const myId = (usePage().props.auth as { user?: { id: number } } | undefined)?.user?.id
 const body = ref("")
 const images = ref<File[]>([])
 const posting = ref(false)
 const error = ref<string | null>(null)
 
-const mentionable = computed(() => props.mentionables.map((person) => ({ username: person.username, name: person.name })))
+const mentionable = computed(() => props.mentionables.filter((person) => person.id !== myId).map((person) => ({ username: person.username, name: person.name })))
 const canPost = computed(() => (body.value.trim() !== "" || images.value.length > 0) && !posting.value)
 
 function post() {

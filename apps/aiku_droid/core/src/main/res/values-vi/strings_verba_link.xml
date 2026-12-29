@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">Link</string>
+    <string name="verba_link_title">Thêm link</string>
+    <string name="verba_link_text">Văn bản hiển thị</string>
+    <string name="verba_link_address">Địa chỉ web</string>
+    <string name="verba_link_invalid">Nhập địa chỉ web, ví dụ https://www.example.com</string>
+    <string name="verba_link_add">Thêm link</string>
+</resources>

@@ -18,7 +18,7 @@ import { onMounted } from "vue"
 import { watch } from "vue"
 import { buildBreadcrumbListNode } from "@/Iris/Composables/useBreadcrumbStructuredData"
 import { toJsonLd } from "@/Iris/Composables/useStructuredData"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 
 library.add(faSparkles, faArrowFromLeft, faArrowLeft, faArrowRight, faChevronRight, faBars,faBallot)
 

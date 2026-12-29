@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">लिंक</string>
+    <string name="verba_link_title">लिंक जोड़ें</string>
+    <string name="verba_link_text">दिखाया जाने वाला टेक्स्ट</string>
+    <string name="verba_link_address">वेब पता</string>
+    <string name="verba_link_invalid">वेब पता लिखें, जैसे https://www.example.com</string>
+    <string name="verba_link_add">लिंक जोड़ें</string>
+</resources>

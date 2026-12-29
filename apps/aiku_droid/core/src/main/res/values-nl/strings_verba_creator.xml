@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Maker</string>
+    <string name="verba_desk_created_by">Gemaakt door %1$s</string>
+    <string name="verba_desk_photo_add">Foto toevoegen</string>
+    <string name="verba_desk_photo_change">Foto wijzigen</string>
+    <string name="verba_desk_photo_remove">Foto verwijderen</string>
+    <string name="verba_desk_photo_failed">Kon de foto niet opslaan. Probeer een JPG of PNG kleiner dan 2 MB.</string>
+    <string name="verba_desk_members_invite">Leden kunnen mensen uitnodigen</string>
+    <string name="verba_desk_members_invite_on">Iedereen in de V·Desk kan mensen uitnodigen en hem openen.</string>
+    <string name="verba_desk_members_invite_off">Alleen u kunt mensen uitnodigen en hem openen.</string>
+    <string name="verba_desk_remove_from">%1$s verwijderen uit deze V·Desk</string>
+    <string name="verba_desk_remove_question">%1$s verwijderen?</string>
+    <string name="verba_desk_remove_note">Ze houden de berichten tot nu toe en komen alleen terug als ze opnieuw worden uitgenodigd.</string>
+    <string name="verba_desk_remove">Verwijderen</string>
+    <string name="verba_desk_history">Geschiedenis</string>
+    <string name="verba_desk_history_open">Nu open: iedereen in aiku kan hem vinden en toetreden.</string>
+    <string name="verba_desk_history_private">Nu privé: alleen uitgenodigde mensen kunnen hem zien.</string>
+    <string name="verba_desk_history_empty">Nog niets vastgelegd.</string>
+    <string name="verba_event_someone">Iemand</string>
+    <string name="verba_event_created">%1$s heeft deze V·Desk gemaakt</string>
+    <string name="verba_event_invited">%1$s heeft %2$s uitgenodigd</string>
+    <string name="verba_event_joined">%1$s is toegevoegd</string>
+    <string name="verba_event_left">%1$s is vertrokken</string>
+    <string name="verba_event_removed">%1$s heeft %2$s verwijderd, die hier niet meer werkt</string>
+    <string name="verba_event_kicked">%1$s heeft %2$s verwijderd</string>
+    <string name="verba_event_opened">%1$s heeft deze V·Desk geopend: iedereen in aiku kan toetreden</string>
+    <string name="verba_event_made_private">%1$s heeft deze V·Desk privé gemaakt</string>
+    <string name="verba_event_members_invite">%1$s heeft alle leden toegestaan mensen uit te nodigen</string>
+    <string name="verba_event_creator_invites">%1$s heeft alleen de maker toegestaan mensen uit te nodigen</string>
+    <string name="verba_event_photo_changed">%1$s heeft de foto van deze V·Desk gewijzigd</string>
+    <string name="verba_event_photo_removed">%1$s heeft de foto van deze V·Desk verwijderd</string>
+</resources>

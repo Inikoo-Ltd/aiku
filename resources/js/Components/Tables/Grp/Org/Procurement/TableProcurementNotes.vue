@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import Select from 'primevue/select'
 import InputText from 'primevue/inputtext'
 import ToggleSwitch from 'primevue/toggleswitch'

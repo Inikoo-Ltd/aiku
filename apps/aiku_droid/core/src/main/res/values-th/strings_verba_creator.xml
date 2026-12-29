@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">ผู้สร้าง</string>
+    <string name="verba_desk_created_by">สร้างโดย %1$s</string>
+    <string name="verba_desk_photo_add">เพิ่มรูปภาพ</string>
+    <string name="verba_desk_photo_change">เปลี่ยนรูปภาพ</string>
+    <string name="verba_desk_photo_remove">นำรูปภาพออก</string>
+    <string name="verba_desk_photo_failed">บันทึกรูปภาพไม่สำเร็จ กรุณาลองใช้ไฟล์ JPG หรือ PNG ที่เล็กกว่า 2 MB</string>
+    <string name="verba_desk_members_invite">สมาชิกเชิญคนอื่นได้</string>
+    <string name="verba_desk_members_invite_on">ทุกคนในนั้นเชิญคนและเปลี่ยนเป็นแบบเปิดได้</string>
+    <string name="verba_desk_members_invite_off">เฉพาะคุณเท่านั้นที่เชิญคนและเปลี่ยนเป็นแบบเปิดได้</string>
+    <string name="verba_desk_remove_from">นำ %1$s ออกจาก V·Desk นี้</string>
+    <string name="verba_desk_remove_question">ต้องการนำ %1$s ออกหรือไม่?</string>
+    <string name="verba_desk_remove_note">บุคคลนี้ยังเก็บข้อความจนถึงตอนนี้ไว้ และจะกลับเข้ามาได้เมื่อได้รับเชิญอีกครั้งเท่านั้น</string>
+    <string name="verba_desk_remove">นำออก</string>
+    <string name="verba_desk_history">ประวัติ</string>
+    <string name="verba_desk_history_open">ตอนนี้เป็นแบบเปิด: ทุกคนใน aiku ค้นหาและเข้าร่วมได้</string>
+    <string name="verba_desk_history_private">ตอนนี้เป็นแบบส่วนตัว: เฉพาะคนที่ได้รับเชิญเท่านั้นที่เห็นได้</string>
+    <string name="verba_desk_history_empty">ยังไม่มีการบันทึก</string>
+    <string name="verba_event_someone">ใครบางคน</string>
+    <string name="verba_event_created">%1$s สร้าง V·Desk นี้</string>
+    <string name="verba_event_invited">%1$s เชิญ %2$s</string>
+    <string name="verba_event_joined">%1$s เข้าร่วมแล้ว</string>
+    <string name="verba_event_left">%1$s ออกไปแล้ว</string>
+    <string name="verba_event_removed">%1$s นำ %2$s ซึ่งไม่ได้ทำงานที่นี่แล้วออก</string>
+    <string name="verba_event_kicked">%1$s นำ %2$s ออก</string>
+    <string name="verba_event_opened">%1$s เปิด V·Desk นี้ให้ทุกคนใน aiku เข้าร่วมได้</string>
+    <string name="verba_event_made_private">%1$s ตั้ง V·Desk นี้เป็นแบบส่วนตัว</string>
+    <string name="verba_event_members_invite">%1$s อนุญาตให้สมาชิกทุกคนเชิญผู้อื่นได้</string>
+    <string name="verba_event_creator_invites">%1$s กำหนดให้เฉพาะผู้สร้างเชิญผู้อื่นได้</string>
+    <string name="verba_event_photo_changed">%1$s เปลี่ยนรูปของ V·Desk นี้</string>
+    <string name="verba_event_photo_removed">%1$s นำรูปของ V·Desk นี้ออก</string>
+</resources>

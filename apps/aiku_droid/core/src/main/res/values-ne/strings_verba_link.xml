@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_format_link">लिङ्क</string>
+    <string name="verba_link_title">लिङ्क थप्नुहोस्</string>
+    <string name="verba_link_text">देखाइने पाठ</string>
+    <string name="verba_link_address">वेब ठेगाना</string>
+    <string name="verba_link_invalid">वेब ठेगाना लेख्नुहोस्, जस्तै https://www.example.com</string>
+    <string name="verba_link_add">लिङ्क थप्नुहोस्</string>
+</resources>

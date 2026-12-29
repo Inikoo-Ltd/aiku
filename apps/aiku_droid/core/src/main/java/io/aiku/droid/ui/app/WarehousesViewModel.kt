@@ -40,6 +40,7 @@ class WarehousesViewModel(
     private val cache: WarehouseCache,
     private val push: PushSignOut,
     private val recentSearches: RecentSearches,
+    private val opensFromCache: Boolean = false,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow<WarehousesUiState>(WarehousesUiState.Loading)
@@ -68,6 +69,12 @@ class WarehousesViewModel(
     fun load() {
         val session = sessions.session.value ?: return
         fetch?.cancel()
+        val cached = if (opensFromCache) cache.read(session.userId) else null
+        if (cached != null) {
+            mutableState.value = readyState(cached)
+            refreshQuietly(session)
+            return
+        }
         mutableState.value = WarehousesUiState.Loading
 
         fetch = viewModelScope.launch {

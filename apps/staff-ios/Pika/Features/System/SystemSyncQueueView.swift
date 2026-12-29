@@ -29,12 +29,13 @@ struct SystemSyncQueueView: View {
                     SectionHeading(group.title)
                     CardList(group.entries) { entry in
                         let needsYou = entry.state == .needsYou
-                        let openEntry: (() -> Void)? = needsYou ? { open(entry) } : nil
+                        let target = SystemQueueRowTarget.route(for: entry)
+                        let openEntry: (() -> Void)? = target.map { route in { router.open(route) } }
                         ListRow(
                             row(entry),
                             subtitle: subtitle(entry),
                             chips: [OfflineTexts.queueState(entry)],
-                            showsChevron: needsYou,
+                            showsChevron: target != nil,
                             action: openEntry
                         ) {
                             IconTile(entry.operation?.icon ?? .sync, tone: needsYou ? .warn : .neutral)
@@ -100,13 +101,16 @@ struct SystemSyncQueueView: View {
         (entry.syncedAt ?? .distantPast) > Date().addingTimeInterval(-Self.showSyncedFor)
     }
 
-    private func open(_ entry: QueueEntry) {
-        if let operationID = entry.result?.operationID {
-            router.open(SystemRoute.conflict(reference: String(operationID)))
-        } else {
-            router.open(SystemRoute.conflicts)
+    private static let showSyncedFor: TimeInterval = 60 * 60
+}
+
+enum SystemQueueRowTarget {
+    static func route(for entry: QueueEntry) -> SystemRoute? {
+        let operation = entry.result?.operationID.map { SystemRoute.conflict(reference: String($0)) }
+        switch entry.state {
+        case .needsYou: return operation ?? .conflicts
+        case .applied: return operation
+        case .waiting, .sending, .void: return nil
         }
     }
-
-    private static let showSyncedFor: TimeInterval = 60 * 60
 }

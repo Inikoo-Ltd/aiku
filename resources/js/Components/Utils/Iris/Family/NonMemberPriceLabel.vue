@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ctrans } from "@/Composables/useTrans"
-import { Popover } from "primevue"
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { ref } from "vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faQuestionCircle } from "@fal"

@@ -348,3 +348,63 @@ test('an Allegro channel that cannot be reached is skipped, marked after three d
 
     expect($channel->refresh()->platform_status)->toBeTrue();
 });
+
+test('an Allegro offer that is always refused while its stock is below the last accepted quantity is sent once a day, and a live one is sent at once after a passing fault (INI-793)', function () {
+    config(['services.allegro.base_url' => 'https://allegro.test']);
+
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake(['*' => Http::response(['errors' => [['userMessage' => 'Offer cannot be changed']]], 422)]);
+
+    $portfolio = listedAllegroPortfolio(allegroChannel($this->customer), $this->product, '19178950999');
+    Portfolio::whereKey($portfolio->id)->update(['exist_in_platform' => true, 'last_stock_value' => 902, 'stock_last_updated_at' => now()->subDays(50)]);
+    Product::whereKey($this->product->id)->update(['available_quantity' => 18, 'is_for_sale' => true, 'available_quantity_updated_at' => now()->subDay()]);
+
+    $pushes = pushesPerDayOfRefusedListing(
+        $portfolio,
+        2,
+        fn (Portfolio $portfolio) => UpdateInventoryInAllegroPortfolio::make()->checkIfApplicable($portfolio),
+        fn (Portfolio $portfolio) => UpdateInventoryAllegro::run($portfolio)
+    );
+
+    expect($pushes[0])->toBeGreaterThan(3)->toBeLessThan(12)
+        ->and(max(array_slice($pushes, 1)))->toBeLessThanOrEqual(2)
+        ->and(array_sum(array_slice($pushes, 1)))->toBeLessThanOrEqual(5);
+});
+
+test('an expired Allegro connection is stored and shown as a request to reconnect, never with the access token (INI-793)', function () {
+    config(['services.allegro.base_url' => 'https://allegro.test']);
+    Queue::fake();
+    $token = 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.'.Str::random(700).'.***';
+
+    Http::swap(new \Illuminate\Http\Client\Factory());
+    Http::fake([
+        '*/me' => fn ($request) => $request->header('Authorization')[0] === 'Bearer dead-token'
+            ? Http::response(['error' => 'invalid_token', 'error_description' => 'Access token expired: '.$token], 401)
+            : Http::response(['id' => '4711']),
+        '*'    => Http::response([]),
+    ]);
+
+    $allegroUser = allegroChannel($this->customer);
+    $allegroUser->update(['access_token' => 'dead-token']);
+    $channel = $allegroUser->customerSalesChannel;
+    $channel->update(['platform_status' => true, 'stock_update' => true]);
+    allegroChannel(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()))->customerSalesChannel->update(['platform_status' => true, 'stock_update' => true]);
+
+    UpdateInventoryInAllegroPortfolio::run();
+    $channel->refresh();
+
+    expect(Arr::get($channel->settings, 'stock_update.connection_failing.reason'))->toBe(AllegroUser::RECONNECT_MESSAGE)
+        ->and(json_encode($channel->settings))->not->toContain('eyJ');
+
+    $settings = $channel->settings;
+    data_set($settings, 'stock_update.connection_failing', ['since' => now()->subDays(4)->toIso8601String(), 'last' => now()->subHours(2)->toIso8601String(), 'reason' => 'Access token expired: '.$token]);
+    $channel->update(['settings' => $settings, 'ban_stock_update_util' => null]);
+    \App\Models\Dropshipping\CustomerSalesChannel::query()->update(['ban_stock_update_util' => null]);
+
+    UpdateInventoryInAllegroPortfolio::run();
+    $channel->refresh();
+
+    expect($channel->platform_status)->toBeFalse()
+        ->and(Arr::get($channel->settings, 'allegro.not_ready_reason'))->toBe(AllegroUser::RECONNECT_MESSAGE)
+        ->and(json_encode($channel->settings))->not->toContain('eyJ');
+});

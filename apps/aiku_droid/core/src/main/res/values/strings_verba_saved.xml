@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_saved_offline">Offline. Showing saved messages; new ones appear when Verba reconnects.</string>
+</resources>

@@ -10,7 +10,7 @@ import Dialog from '@/Components/Utils/Dialog.vue'
 import RadioButton from 'primevue/radiobutton'
 import PureMultiselect from '@/Components/Pure/PureMultiselect.vue'
 import ColorGradientPicker from '@/Components/Utils/ColorGradientPicker.vue'
-import Popover from 'primevue/popover'
+import Popover from "@/Components/Utils/AnchoredPopover.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faImage, faMinus, faPalette } from '@fal'
 import { faImage as fasImage } from '@fas'

@@ -53,6 +53,7 @@ fun NavGraphBuilder.verbaChatExtrasDestinations(container: AppContainer) {
         VerbaDeskDetailsScreen(title = route.title, conversationUlid = route.conversationUlid, slackChannelId = route.slackChannelId)
     }
     composable<VerbaStatsRoute> { entry -> VerbaStatsScreen(route = entry.toRoute<VerbaStatsRoute>()) }
+    composable<VerbaDeskHistoryRoute> { entry -> VerbaDeskHistoryScreen(route = entry.toRoute<VerbaDeskHistoryRoute>()) }
     composable<VerbaTeamVotesRoute> { entry -> VerbaTeamVotesScreen(route = entry.toRoute<VerbaTeamVotesRoute>()) }
 }
 
@@ -69,6 +70,7 @@ fun VerbaChatMenuSheet(
     onToggleMute: (() -> Unit)? = null,
     onStats: (() -> Unit)? = null,
     onTeamVotes: (() -> Unit)? = null,
+    onHistory: (() -> Unit)? = null,
     pinnedCount: Int? = null,
     onConnectSlack: (() -> Unit)? = null,
 ) {
@@ -100,6 +102,7 @@ fun VerbaChatMenuSheet(
             VerbaSheetAction(icon = R.drawable.ic_ui_search, label = stringResource(R.string.verba_search_in_chat), onClick = onSearch)
             onStats?.let { open -> VerbaSheetAction(icon = R.drawable.ic_fa_chart_network, label = stringResource(R.string.verba_stats_title), onClick = open) }
             onTeamVotes?.let { open -> VerbaSheetAction(icon = R.drawable.ic_verba_group_line, label = stringResource(R.string.verba_team_votes_title), onClick = open) }
+            onHistory?.let { open -> VerbaSheetAction(icon = R.drawable.ic_fa_history, label = stringResource(R.string.verba_desk_history), onClick = open) }
             onConnectSlack?.let { open -> VerbaSheetAction(icon = R.drawable.ic_verba_link, label = stringResource(R.string.verba_connect_slack), onClick = open) }
         }
         MenuPage.Nickname -> VerbaNicknameSheet(userId = otherUserId ?: 0, onDismiss = onDismiss)

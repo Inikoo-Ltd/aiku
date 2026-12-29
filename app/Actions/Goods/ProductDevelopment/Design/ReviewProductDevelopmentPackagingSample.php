@@ -10,6 +10,7 @@
 namespace App\Actions\Goods\ProductDevelopment\Design;
 
 use App\Actions\Goods\ProductDevelopment\CreateProductDevelopmentTask;
+use App\Actions\Goods\ProductDevelopment\NotifyProductDevelopmentComment;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentPurchaseOrders;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
 use App\Actions\OrgAction;
@@ -52,8 +53,9 @@ class ReviewProductDevelopmentPackagingSample extends OrgAction
         $approved           = $modelData['status'] === ProductDevelopmentArtwork::PACKAGING_SAMPLE_APPROVED;
         $note               = trim((string) ($modelData['comment'] ?? '')) ?: null;
         $productDevelopment = $artwork->productDevelopment;
+        $commentNotifier    = NotifyProductDevelopmentComment::make();
 
-        DB::transaction(function () use ($artwork, $user, $modelData, $approved, $note, $productDevelopment) {
+        $comment = DB::transaction(function () use ($artwork, $user, $modelData, $approved, $note, $productDevelopment, $commentNotifier) {
             $artwork->versions()->where('version', $artwork->version)->update([
                 'sample_status'         => $modelData['status'],
                 'sample_note'           => $note,
@@ -72,16 +74,14 @@ class ReviewProductDevelopmentPackagingSample extends OrgAction
                 $this->sendBackForChanges($artwork, $user, $note);
             }
 
-            if ($note) {
-                $productDevelopment->comments()->create([
-                    'user_id'    => $user->id,
-                    'body'       => $note,
-                    'mentions'   => [],
-                    'model_type' => $artwork->getMorphClass(),
-                    'model_id'   => $artwork->id,
-                    'data'       => ['packaging_sample' => $modelData['status'], 'version' => $artwork->version],
-                ]);
-            }
+            return $note ? $productDevelopment->comments()->create([
+                'user_id'    => $user->id,
+                'body'       => $note,
+                'mentions'   => $commentNotifier->mentionedUsers($productDevelopment, $note, $user)->pluck('id')->all(),
+                'model_type' => $artwork->getMorphClass(),
+                'model_id'   => $artwork->id,
+                'data'       => ['packaging_sample' => $modelData['status'], 'version' => $artwork->version],
+            ]) : null;
         });
 
         $released = $approved ? ProductDevelopmentPurchaseOrders::releaseSamples($artwork->refresh(), $user) : [];
@@ -93,8 +93,12 @@ class ReviewProductDevelopmentPackagingSample extends OrgAction
             ['artwork' => ProductDevelopmentArtworks::label($artwork), 'version' => $artwork->version, 'comment' => $note, 'purchase_orders' => $released]
         );
 
+        $told = $approved ? [] : ProductDevelopmentArtworks::notifyDesigners($artwork, $user);
+        if ($comment) {
+            $commentNotifier->handle($comment, $user, $told);
+        }
+
         if (!$approved) {
-            ProductDevelopmentArtworks::notifyDesigners($artwork, $user);
             CreateProductDevelopmentTask::make()->ensureForDevelopment($productDevelopment->refresh(), $user);
         }
 

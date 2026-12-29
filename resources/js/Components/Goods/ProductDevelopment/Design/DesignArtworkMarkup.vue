@@ -10,12 +10,13 @@ import { computed, ref, watch } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Textarea from "primevue/textarea"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DesignLabelContent from "@/Components/Goods/ProductDevelopment/Design/DesignLabelContent.vue"
 import DesignArtworkComplianceOk from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkComplianceOk.vue"
 import DesignArtworkAiCheck from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkAiCheck.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import ProductDevelopmentReviewNote from "@/Components/Goods/ProductDevelopment/ProductDevelopmentReviewNote.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import DesignArtworkViewer, { type ArtworkPin, type ArtworkStroke } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkViewer.vue"
 import DesignComments, { type DesignComment } from "@/Components/Goods/ProductDevelopment/Design/DesignComments.vue"
 import { type Mentionable } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentCommentComposer.vue"
@@ -24,8 +25,8 @@ import { ctrans } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faMapPin, faPencil, faDownload, faSpinner, faComments, faTag, faUndo, faCheck, faExclamationCircle } from "@fal"
-library.add(faMapPin, faPencil, faDownload, faSpinner, faComments, faTag, faUndo, faCheck, faExclamationCircle)
+import { faMapPin, faPencil, faDownload, faComments, faTag, faUndo, faCheck, faExclamationCircle } from "@fal"
+library.add(faMapPin, faPencil, faDownload, faComments, faTag, faUndo, faCheck, faExclamationCircle)
 
 const props = defineProps<{
     title: string
@@ -184,7 +185,7 @@ watch(() => [visible.value, props.artwork?.id, props.artwork?.version], ([isVisi
                         <FontAwesomeIcon icon="fal fa-exclamation-circle" class="mt-0.5 shrink-0" fixed-width aria-hidden="true" />
                         {{ ctrans(":reason. You can still ask for changes.", { reason: artwork.approval_blocked }) }}
                     </p>
-                    <Textarea v-model="reviewComment" rows="2" autoResize class="w-full text-sm" :invalid="!!reviewError" :placeholder="ctrans('Comment (required to ask for changes)')" />
+                    <ProductDevelopmentReviewNote v-model="reviewComment" :invalid="!!reviewError" />
                     <p v-if="reviewError" class="text-xs text-red-600">{{ reviewError }}</p>
                     <div class="flex flex-wrap items-center justify-end gap-2">
                         <Button type="tertiary" size="xs" :label="ctrans('Changes required')" :loading="reviewing === 'request_changes'" @click="review('request_changes')">
@@ -202,13 +203,13 @@ watch(() => [visible.value, props.artwork?.id, props.artwork?.version], ([isVisi
 
                 <div v-if="tab === 'label'" class="rounded-lg border border-gray-200 bg-white p-3">
                     <DesignLabelContent v-if="labelContent" :data="labelContent" />
-                    <p v-else class="flex items-center gap-2 text-sm text-gray-400"><FontAwesomeIcon icon="fal fa-spinner" spin fixed-width aria-hidden="true" /> {{ ctrans("Loading the label and pack information…") }}</p>
+                    <p v-else class="flex items-center gap-2 text-sm text-gray-400"><LoadingIcon /> {{ ctrans("Loading the label and pack information…") }}</p>
                 </div>
 
                 <div v-else class="rounded-lg border border-gray-200 bg-white">
                 <h3 class="border-b border-gray-100 px-4 py-2.5 text-sm font-semibold text-gray-800">{{ ctrans("Comments on V:version", { version: String(artwork.version) }) }}</h3>
                 <p v-if="!thread && loading" class="flex items-center gap-2 px-4 py-3 text-xs text-gray-400">
-                    <FontAwesomeIcon icon="fal fa-spinner" spin fixed-width aria-hidden="true" /> {{ ctrans("Loading…") }}
+                    <LoadingIcon /> {{ ctrans("Loading…") }}
                 </p>
                 <DesignComments
                     v-else-if="thread"

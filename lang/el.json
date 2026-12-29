@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Περιμένει εσάς",
+    "Waiting on others": "Περιμένει άλλους",
+    "Comment (required to ask for changes), type @ to tag someone": "Σχόλιο (υποχρεωτικό για αίτημα αλλαγών), πληκτρολογήστε @ για να επισημάνετε κάποιον",
+    ":name mentioned you on :subject": "Ο χρήστης :name σας ανέφερε στο :subject",
+    ":name replied on :subject": "Ο χρήστης :name απάντησε στο :subject",
+    ":name commented on :subject": "Ο χρήστης :name σχολίασε στο :subject",
+    ":item of :code": ":item του :code",
+    "Sent an attachment": "Στάλθηκε συνημμένο",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Κάποιος μου απαντά σε έργο ανάπτυξης προϊόντος ή σχολιάζει εργασία που υπέβαλα ή ανάπτυξη που μου ανήκει",
     "Download without these lines": "Λήψη χωρίς αυτές τις γραμμές",
     "That text is too long to search. Type a product code or a few words.": "Το κείμενο είναι πολύ μεγάλο για αναζήτηση. Πληκτρολογήστε έναν κωδικό προϊόντος ή λίγες λέξεις.",
     "Same colour for all organisations": "Ίδιο χρώμα για όλους τους οργανισμούς",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Το κατάστημά σας κρατά τη δική του ποσότητα για αυτό το προϊόν, επειδή η διαχείριση αποθέματος είναι απενεργοποιημένη για αυτό. Ενεργοποιήστε τη διαχείριση αποθέματος για το προϊόν στο WooCommerce και ο επόμενος συγχρονισμός θα ορίσει το απόθεμά του.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Αυτό το προϊόν βρίσκεται στον κάδο του καταστήματός σας. Επαναφέρετέ το από εκεί ή αντιστοιχίστε αυτό το είδος με άλλο προϊόν του καταστήματός σας.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "Το eBay δεν δέχεται ποσότητα 0 για αυτή την αγγελία. Συνήθως αυτό σημαίνει ότι το προϊόν δεν έχει απόθεμα προς πώληση αυτή τη στιγμή.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Προϊόντα που υπάρχουν ήδη στο κατάστημά σας στο Shopify: :count. Η μεταφόρτωση δεν τα δημιουργεί ξανά, αντιστοιχίστε τα για να τα συνδέσετε."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Προϊόντα που υπάρχουν ήδη στο κατάστημά σας στο Shopify: :count. Η μεταφόρτωση δεν τα δημιουργεί ξανά, αντιστοιχίστε τα για να τα συνδέσετε.",
+    ":value visits a month": ":value επισκέψεις τον μήνα",
+    ":value AI searches a month": ":value αναζητήσεις AI τον μήνα",
+    ":value answers": ":value απαντήσεις"
 }

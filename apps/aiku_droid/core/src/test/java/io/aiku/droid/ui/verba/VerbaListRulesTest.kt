@@ -1,11 +1,13 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.api.VerbaAvatar
 import io.aiku.droid.data.api.VerbaCategoryJson
 import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaMarkedUnread
+import io.aiku.droid.data.api.VerbaMemberEvent
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaMessageQuery
 import io.aiku.droid.data.api.VerbaParticipant
@@ -461,5 +463,119 @@ class VerbaListRulesTest {
         assertTrue(VerbaUnreadRules.canMarkUnread(VerbaSlackMessage(id = 1, ts = "1733212800.000100", author = VerbaSlackAuthor(userId = 2)), myId = 1))
         assertFalse(VerbaUnreadRules.canMarkUnread(VerbaSlackMessage(id = 1, ts = "1733212800.000100", author = VerbaSlackAuthor(userId = 1)), myId = 1))
         assertFalse(VerbaUnreadRules.canMarkUnread(VerbaSlackMessage(id = 1, ts = "1733212800.000100", isSystem = true), myId = 1))
+    }
+
+    private val desk = VerbaConversation(
+        ulid = "01HX",
+        type = "group",
+        name = "Garden plans",
+        participants = listOf(VerbaParticipant(id = 1, name = "Priya"), VerbaParticipant(id = 2, name = "Tom"), VerbaParticipant(id = 3, name = "Ana")),
+        canManage = true,
+        creatorId = 1,
+        membersCanInvite = true,
+    )
+
+    @Test
+    fun aDeskReadsItsCreatorPhotoAndEvents() {
+        val read = VerbaJson.json.decodeFromString<VerbaConversation>(
+            """{"ulid":"01HX","type":"group","name":"Garden plans","can_manage":true,"creator_id":1,"members_can_invite":false,"image":{"original":"https://media.test/a.jpg","original_2x":"https://media.test/a2.jpg","avif":"x"},"member_events":[{"user_id":1,"name":"Priya","kind":"kicked","at":"2026-12-20T10:00:00.000000Z","subject_id":2,"subject_name":"Tom"},{"user_id":3,"name":"Ana","kind":"joined","at":"2026-12-19T10:00:00.000000Z"}]}""",
+        )
+        val older = VerbaJson.json.decodeFromString<VerbaConversation>("""{"ulid":"01HY","creator_id":null,"members_can_invite":null,"image":null,"member_events":[]}""")
+
+        assertTrue(read.canManage)
+        assertTrue(read.isNamedDesk)
+        assertEquals(1L, read.creatorId)
+        assertFalse(VerbaDeskCreatorRules.mayMembersInvite(read))
+        assertEquals("https://media.test/a2.jpg", read.image?.url)
+        assertEquals("Tom", read.memberEvents.first().subjectName)
+        assertNull(read.memberEvents.last().subjectId)
+        assertFalse(older.canManage)
+        assertFalse(older.isNamedDesk)
+        assertNull(older.image)
+    }
+
+    @Test
+    fun onlyTheCreatorRemovesPeopleAndNeverThemselves() {
+        assertTrue(VerbaDeskCreatorRules.canRemove(desk, userId = 2, myId = 1))
+        assertFalse(VerbaDeskCreatorRules.canRemove(desk, userId = 1, myId = 1))
+        assertFalse(VerbaDeskCreatorRules.canRemove(desk.copy(canManage = false), userId = 3, myId = 2))
+    }
+
+    @Test
+    fun aChangedDeskKeepsItsUnreadNumberAndLastMessage() {
+        val shown = desk.copy(unreadCount = 4, hasMention = true, lastMessage = "See you there", pinnedCount = 2)
+        val answer = desk.copy(participants = desk.participants.take(2), membersCanInvite = false, image = VerbaAvatar(original = "https://media.test/a.jpg"))
+
+        val merged = VerbaDeskCreatorRules.withDeskOf(shown, answer)
+
+        assertEquals(listOf(1L, 2L), merged.participants.map { it.id })
+        assertEquals(false, merged.membersCanInvite)
+        assertEquals("https://media.test/a.jpg", merged.image?.url)
+        assertEquals(4, merged.unreadCount)
+        assertTrue(merged.hasMention)
+        assertEquals("See you there", merged.lastMessage)
+        assertEquals(2, merged.pinnedCount)
+    }
+
+    @Test
+    fun anOpenChatFollowsTheListedDeskAndKeepsItsOwnReceipts() {
+        val chat = desk.copy(participants = desk.participants.map { it.copy(lastReadAt = "2026-12-20T10:00:00Z") })
+        val withPhoto = desk.copy(image = VerbaAvatar(original = "https://media.test/a.jpg"), memberEvents = listOf(VerbaMemberEvent(userId = 1, kind = "photo_changed")))
+        val withoutTom = desk.copy(participants = desk.participants.filterNot { it.id == 2L })
+
+        assertEquals("https://media.test/a.jpg", VerbaDeskCreatorRules.inOpenChat(chat, withPhoto).image?.url)
+        assertEquals(1, VerbaDeskCreatorRules.inOpenChat(chat, withPhoto).memberEvents.size)
+        assertEquals("2026-12-20T10:00:00Z", VerbaDeskCreatorRules.inOpenChat(chat, withPhoto).participants.first().lastReadAt)
+        assertEquals(listOf(1L, 3L), VerbaDeskCreatorRules.inOpenChat(chat, withoutTom).participants.map { it.id })
+        assertEquals(chat, VerbaDeskCreatorRules.inOpenChat(chat, null))
+    }
+
+    @Test
+    fun memberEventsStandAfterTheMessageTheyFollowed() {
+        val messages = listOf(
+            VerbaMessage(id = 10, createdAt = "2026-12-20T10:00:00.000000Z"),
+            VerbaMessage(id = 11, createdAt = "2026-12-20T12:00:00.000000Z"),
+        )
+        val events = listOf(
+            VerbaMemberEvent(userId = 3, kind = "joined", at = "2026-12-20T13:00:00.000000Z"),
+            VerbaMemberEvent(userId = 1, kind = "created", at = "2026-12-20T09:00:00.000000Z"),
+            VerbaMemberEvent(userId = 1, kind = "invited", at = "2026-12-20T11:00:00.000000Z", subjectId = 3),
+            VerbaMemberEvent(userId = 1, kind = "something_new", at = "2026-12-20T11:30:00.000000Z"),
+        )
+
+        val placed = VerbaMemberEvents.afterMessages(events, messages, hasOlder = false)
+        val withOlderLeft = VerbaMemberEvents.afterMessages(events, messages, hasOlder = true)
+        val withoutMessages = VerbaMemberEvents.afterMessages(events, emptyList(), hasOlder = false)
+
+        assertEquals(listOf("created"), placed[null]?.map { it.kind })
+        assertEquals(listOf("invited"), placed[10L]?.map { it.kind })
+        assertEquals(listOf("joined"), placed[11L]?.map { it.kind })
+        assertNull(withOlderLeft[null])
+        assertEquals(listOf("created", "invited", "joined"), withoutMessages[null]?.map { it.kind })
+        assertEquals(listOf("joined", "invited", "created"), VerbaMemberEvents.newestFirst(events).map { it.kind })
+    }
+
+    @Test
+    fun memberEventsUseTheNicknameAndTheNameOfSomeoneWhoLeft() {
+        val hub = VerbaHubState(coworkers = listOf(VerbaCoworker(id = 2, name = "Tom Reed")))
+
+        assertEquals("Tom Reed", VerbaMemberEvents.nameOf(2, "Tom", hub))
+        assertEquals("Ana", VerbaMemberEvents.nameOf(9, "Ana", hub))
+        assertNull(VerbaMemberEvents.nameOf(null, null, hub))
+        assertEquals("Priya", VerbaDeskCreatorRules.creatorNameOf(desk, desk.creatorId, hub))
+        assertNull(VerbaDeskCreatorRules.creatorNameOf(desk, null, hub))
+    }
+
+    @Test
+    fun aDeskPhotoIsMadeSmallAndUpright() {
+        assertEquals(1, VerbaDeskPhotos.sampleSizeFor(900, 600))
+        assertEquals(2, VerbaDeskPhotos.sampleSizeFor(3000, 2000))
+        assertEquals(4, VerbaDeskPhotos.sampleSizeFor(3000, 4096))
+        assertEquals(1f, VerbaDeskPhotos.shrinkScale(800, 600), 0f)
+        assertEquals(0.5f, VerbaDeskPhotos.shrinkScale(2048, 100), 0f)
+        assertEquals(VerbaPhotoTurn(90f, isMirrored = false), VerbaPhotoTurn.of(6))
+        assertEquals(VerbaPhotoTurn(270f, isMirrored = false), VerbaPhotoTurn.of(8))
+        assertEquals(VerbaPhotoTurn(180f, isMirrored = true), VerbaPhotoTurn.of(4))
+        assertEquals(VerbaPhotoTurn(0f, isMirrored = false), VerbaPhotoTurn.of(1))
     }
 }

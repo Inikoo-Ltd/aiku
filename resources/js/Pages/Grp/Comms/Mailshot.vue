@@ -26,8 +26,9 @@ import Button from "@/Components/Elements/Buttons/Button.vue";
 import axios from "axios"
 import { notify } from '@kyvg/vue3-notification'
 import { routeType } from "@/types/route";
-import { Popover, ToggleSwitch, InputText } from 'primevue';
+import { ToggleSwitch, InputText } from "primevue";
 import InputNumber from "@/Components/Pure/InputNumber.vue";
+import Popover from "@/Components/Utils/AnchoredPopover.vue";
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import ModalConfirmation from '@/Components/Utils/ModalConfirmation.vue'
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
@@ -702,7 +703,7 @@ watch(
     </PageHeading>
 
     <!-- Schedule DateTime Picker Popover -->
-    <Popover ref="schedulePicker" :visible="showSchedulePicker" @hide="cancelSchedule" appendTo="body">
+    <Popover ref="schedulePicker" @hide="cancelSchedule">
         <div class="p-2 min-w-80 bg-white flex flex-col items-center">
             <h3 class="text-lg font-semibold mb-4 text-gray-900"> {{ ctrans('Timezone') }}: <span
                     class="text-red-600">{{ selectedTimezone }}</span>

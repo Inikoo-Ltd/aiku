@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Čaka na vas",
+    "Waiting on others": "Čaka na druge",
+    "Comment (required to ask for changes), type @ to tag someone": "Komentar (obvezen pri zahtevi za spremembe), vnesite @, da nekoga označite",
+    ":name mentioned you on :subject": ":name vas je omenil(a) pri :subject",
+    ":name replied on :subject": ":name je odgovoril(a) pri :subject",
+    ":name commented on :subject": ":name je komentiral(a) pri :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Poslana priloga",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Nekdo mi odgovori pri razvoju izdelka ali komentira delo, ki sem ga oddal(a), ali razvoj, katerega lastnik sem",
     "Download without these lines": "Prenesi brez teh vrstic",
     "That text is too long to search. Type a product code or a few words.": "To besedilo je predolgo za iskanje. Vnesite kodo izdelka ali nekaj besed.",
     "Same colour for all organisations": "Enaka barva za vse organizacije",
@@ -39458,5 +39467,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Vaša trgovina za ta izdelek ohranja svojo količino, ker je upravljanje zaloge zanj izklopljeno. V WooCommerce vklopite upravljanje zaloge za izdelek in naslednja sinhronizacija bo nastavila njegovo zalogo.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Ta izdelek je v košu vaše trgovine. Obnovite ga tam ali pa ta artikel povežite z drugim izdelkom svoje trgovine.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay za ta oglas ne sprejme količine 0. Običajno to pomeni, da izdelek trenutno nima zaloge za prodajo.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Izdelki, ki so že v vaši trgovini Shopify: :count. Nalaganje jih ne ustvari znova, uskladite jih, da jih povežete."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Izdelki, ki so že v vaši trgovini Shopify: :count. Nalaganje jih ne ustvari znova, uskladite jih, da jih povežete.",
+    ":value visits a month": ":value obiskov na mesec",
+    ":value AI searches a month": ":value iskanj z AI na mesec",
+    ":value answers": ":value odgovorov"
 }

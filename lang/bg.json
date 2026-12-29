@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Чака вас",
+    "Waiting on others": "Чака други",
+    "Comment (required to ask for changes), type @ to tag someone": "Коментар (задължителен при искане на промени), въведете @, за да отбележите някого",
+    ":name mentioned you on :subject": ":name ви спомена в :subject",
+    ":name replied on :subject": ":name отговори в :subject",
+    ":name commented on :subject": ":name коментира :subject",
+    ":item of :code": ":item от :code",
+    "Sent an attachment": "Изпратен прикачен файл",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Някой ми отговаря в продуктова разработка или коментира работа, която съм изпратил, или разработка, на която съм собственик",
     "Download without these lines": "Изтегляне без тези редове",
     "That text is too long to search. Type a product code or a few words.": "Този текст е твърде дълъг за търсене. Въведете код на продукт или няколко думи.",
     "Same colour for all organisations": "Един цвят за всички организации",
@@ -1561,7 +1570,7 @@
     ":products products · :cartons cartons": "Продукти: :products · кашони: :cartons",
     ":units already ordered": "Вече поръчани единици: :units",
     "A compliance document expires soon, has expired or was sent back to you": "Документ за съответствие изтича скоро, изтекъл е или ви е върнат",
-    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "Купувачите на AW Group отговарят в колоната „Планиране на материали“. Само поръчката за покупка е ангажимент за закупуване.",
+    "AW Group buyers reply in the Material planning column. Only a purchase order is a commitment to buy.": "Купувачите на AW Group отговарят в колоната „Планиране на материалите“. Само поръчката за покупка е ангажимент за закупуване.",
     "Busiest month": "Най-натоварен месец",
     "Buyer: :feedback": "Купувач: :feedback",
     "Calculated :date.": "Изчислено на :date.",
@@ -39980,5 +39989,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Вашият магазин пази собствено количество за този продукт, защото управлението на наличностите е изключено за него. Включете управлението на наличностите за продукта в WooCommerce и следващото синхронизиране ще зададе наличността му.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Този продукт е в кошчето на вашия магазин. Възстановете го оттам или свържете този артикул с друг продукт от вашия магазин.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay не приема количество 0 за тази обява. Обикновено това означава, че продуктът няма наличност за продажба в момента.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Продукти, които вече са във вашия магазин в Shopify: :count. Качването не ги създава отново, съпоставете ги, за да ги свържете."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Продукти, които вече са във вашия магазин в Shopify: :count. Качването не ги създава отново, съпоставете ги, за да ги свържете.",
+    ":value visits a month": ":value посещения на месец",
+    ":value AI searches a month": ":value ИИ търсения на месец",
+    ":value answers": ":value отговора"
 }

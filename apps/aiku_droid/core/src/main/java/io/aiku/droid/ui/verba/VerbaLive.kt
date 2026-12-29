@@ -1,5 +1,7 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.VerbaMessage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -25,8 +27,30 @@ import kotlinx.serialization.json.longOrNull
 object VerbaLive {
     private const val KIND_CHANGED = "changed"
     private const val KIND_NEW = "new"
+    private const val KIND_DELETED = "deleted"
 
     fun payloadOf(data: String): JsonObject? = runCatching { VerbaJson.json.parseToJsonElement(data) as? JsonObject }.getOrNull()
+
+    fun textOf(payload: JsonObject, key: String): String? = (payload[key] as? JsonPrimitive)?.contentOrNull
+
+    fun numberOf(payload: JsonObject, key: String): Long? = (payload[key] as? JsonPrimitive)?.longOrNull
+
+    fun messageOf(payload: JsonObject): VerbaMessage? = runCatching { VerbaJson.json.decodeFromJsonElement(VerbaMessage.serializer(), payload) }.getOrNull()
+
+    fun isDeletion(payload: JsonObject): Boolean = textOf(payload, "kind") == KIND_DELETED
+
+    fun carriesSlackMessage(payload: JsonObject): Boolean = payload["message"] is JsonObject
+
+    fun slackMessagesOf(payload: JsonObject, myId: Long): List<VerbaSlackMessage> {
+        val mine = (payload["reactors"] as? JsonObject).orEmpty()
+            .filterValues { people -> (people as? JsonArray)?.any { (it as? JsonPrimitive)?.longOrNull == myId } == true }
+            .keys.toList()
+        val message = slackMessageOf(payload["message"])?.copy(myReactions = mine)
+        return listOfNotNull(message, slackMessageOf(payload["parent"])).filter { it.threadTs == null || it.threadTs == it.ts || it.isBroadcast }
+    }
+
+    private fun slackMessageOf(element: JsonElement?): VerbaSlackMessage? =
+        (element as? JsonObject)?.let { runCatching { VerbaJson.json.decodeFromJsonElement(VerbaSlackMessage.serializer(), it) }.getOrNull() }
 
     fun isAboutSlackChannel(data: String, channelId: Long): Boolean =
         (payloadOf(data)?.get("channel_id") as? JsonPrimitive)?.longOrNull?.let { it == channelId } ?: true
@@ -108,6 +132,7 @@ fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannel
         key(channel) {
             LIVE_VERBA_SLACK_EVENTS.forEach { name ->
                 LiveEventEffect(channel = channel, event = name, live = live) { event ->
+                    hub.onSlackChange(event.data)
                     if (VerbaLive.movesUnreadCounts(event.data)) {
                         hub.onSlackMessage(event.data)
                     }
@@ -115,7 +140,10 @@ fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannel
             }
         }
     }
-    LiveReconnectEffect(live = live) { hub.refresh() }
+    LIVE_VERBA_MESSAGE_EVENTS.forEach { name ->
+        key(name) { LiveEventEffect(channel = personal, event = name, live = live, onEvent = hub::onChatEvent) }
+    }
+    LiveReconnectEffect(live = live) { hub.onReconnected() }
 }
 
 @Composable
