@@ -43,7 +43,7 @@ class MarkSlackChannelRead
 
     public function handle(User $user, SlackChannel $slackChannel, ?string $ts = null): void
     {
-        if ($ts === null) {
+        if ($ts === null || $this->isNewestInStream($slackChannel, $ts)) {
             $this->upToNow($user, [$slackChannel->id]);
 
             return;
@@ -56,6 +56,17 @@ class MarkSlackChannelRead
             [$user->id, $slackChannel->id, $ts, $slackChannel->id]
         );
         StaffUnreadNumber::forgetSlack($user->id);
+    }
+
+    /**
+     * An app that read up to the newest message on screen has also seen the replies the channel shows under its threads,
+     * which are newer than that message: without them their number would stay (verba-platforms.md L28).
+     */
+    private function isNewestInStream(SlackChannel $slackChannel, string $ts): bool
+    {
+        return !DB::table('slack_messages')->where('slack_channel_id', $slackChannel->id)->where('ts', '>', $ts)->whereNull('deleted_at')
+            ->where(fn ($query) => $query->whereNull('thread_ts')->orWhereColumn('thread_ts', 'ts')->orWhere('subtype', 'thread_broadcast'))
+            ->exists();
     }
 
     /**

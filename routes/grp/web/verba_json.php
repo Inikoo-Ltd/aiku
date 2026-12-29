@@ -21,6 +21,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::patch('/key/passphrase', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'updatePassphrase'])->name('key.passphrase');
         Route::post('/key/reset', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'reset'])->name('key.reset');
         Route::delete('/key', [\App\Actions\Chat\Staff\Notes\ManageStaffNoteKey::class, 'destroy'])->name('key.delete');
+        Route::get('/categories', [\App\Actions\Chat\Staff\Notes\SaveStaffNoteCategories::class, 'show'])->name('categories.show');
+        Route::put('/categories', [\App\Actions\Chat\Staff\Notes\SaveStaffNoteCategories::class, 'save'])->name('categories.save');
         Route::get('/plain', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'index'])->name('plain.index');
         Route::get('/plain/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'show'])->whereUlid('noteId')->name('plain.show');
         Route::put('/plain/{noteId}', [\App\Actions\Chat\Staff\Notes\StoreStaffPlainNote::class, 'save'])->whereUlid('noteId')->name('plain.save');
@@ -137,6 +139,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/slack/{slackChannel}/read', \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::class)->name('slack.read');
     Route::post('/slack/{slackChannel}/unread', \App\Actions\Chat\Staff\Slack\MarkSlackChannelUnread::class)->middleware('throttle:60,1,verba-unread')->name('slack.unread');
     Route::post('/slack/{slackChannel}/archive', \App\Actions\Chat\Staff\Slack\ArchiveSlackDirect::class)->name('slack.archive');
+    Route::post('/slack/{slackChannel}/leave', \App\Actions\Chat\Staff\Slack\LeaveSlackGroupChat::class)->name('slack.leave');
     Route::post('/slack-read-all', [\App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::class, 'inAllChannels'])->name('slack.read-all');
     Route::post('/slack/{slackChannel}/messages', \App\Actions\Chat\Staff\Slack\Write\SendSlackMessage::class)->middleware('throttle:20,1,slack-send')->name('slack.messages.store');
     Route::post('/slack/{slackChannel}/files', \App\Actions\Chat\Staff\Slack\Write\UploadSlackFile::class)->middleware('throttle:60,1,slack-upload')->name('slack.files.upload');

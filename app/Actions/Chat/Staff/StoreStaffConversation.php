@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff;
 
 use App\Http\Resources\Chat\StaffConversationResource;
+use App\Actions\Chat\Staff\Slack\MarkSlackChannelRead;
 use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Actions\Chat\Staff\Slack\StoreSlackDirectMessage;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteClient;
@@ -161,6 +162,9 @@ class StoreStaffConversation
             return null;
         }
         StoreSlackDirectMessage::make()->addMembers($channel, [$mine, ...$theirs]);
+        if ($channel->members()->where('slack_user_id', $mine)->whereNotNull('left_in_verba_at')->update(['left_in_verba_at' => null])) {
+            MarkSlackChannelRead::make()->upToNow($creator, [$channel->id]);
+        }
 
         return $channel;
     }

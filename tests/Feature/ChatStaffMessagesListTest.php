@@ -307,7 +307,7 @@ test('people join and leave an open V·Desk, everyone in it gets the new members
     actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $this->conversation->ulid))->assertForbidden();
 });
 
-test('a group without a name and a V·Ops chat can be left for good, a V·Team and a task that is yours cannot, and every app is told so (verba-platforms.md L20)', function () {
+test('a group without a name and a V·Ops chat can be left for good, the Alerts feed and a task that is yours cannot, and every app is told so (verba-platforms.md L20)', function () {
     $listed  = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->keyBy('ulid');
     $leave   = fn (\App\Models\Chat\StaffConversation $chat) => actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $chat->ulid));
     $chatOf  = function (array $attributes) {
@@ -322,8 +322,7 @@ test('a group without a name and a V·Ops chat can be left for good, a V·Team a
 
     expect($listed($this->plain)[$group->ulid]['can_leave'])->toBeTrue()
         ->and($listed($this->plain)[$ops->ulid]['can_leave'])->toBeTrue()
-        ->and($listed($this->plain)[$team->ulid]['can_leave'])->toBeFalse();
-    $leave($team)->assertForbidden();
+        ->and($listed($this->plain)[$team->ulid]['can_leave'])->toBeTrue();
 
     foreach ([$group, $ops] as $chat) {
         $leave($chat)->assertOk();
@@ -344,6 +343,11 @@ test('a group without a name and a V·Ops chat can be left for good, a V·Team a
     $mine = new \App\Models\Chat\StaffConversation(['type' => 'group', 'context_type' => 'StaffTask']);
     $mine->setRelation('context', $task);
     expect($mine->mayBeLeftBy($this->plain))->toBeFalse()->and($mine->mayBeLeftBy($this->viewer))->toBeFalse();
+
+    $feed = new \App\Models\Chat\StaffConversation(['type' => 'group', 'name' => 'Alerts', 'team_job_position_codes' => []]);
+    expect($feed->mayBeLeftBy($this->plain))->toBeTrue();
+    $feed->is_alerts_feed = true;
+    expect($feed->mayBeLeftBy($this->plain))->toBeFalse();
 });
 
 test('Verba text v1 becomes the same nodes as Slack text: markers, code, quotes, nested lists, links and no HTML, per .ai/rules/verba-text.md', function () {

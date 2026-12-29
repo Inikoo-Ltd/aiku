@@ -28,8 +28,9 @@ class BroadcastSlackNotice implements ShouldBroadcastNow, ShouldRescue
      * @param array{title: string, body: string, url: string, tag: string} $words
      * @param string|null $conversationUlid the person's Verba chat of a V·Desk connected to Slack
      * @param string|null $threadTs the thread of a reply, which is on screen only while that thread is open
+     * @param bool $isReply an answer in the person's thread that does not mention them
      */
-    public function __construct(public int $userId, public int $channelId, public string $ts, public string $kind, public bool $isDirect, public bool $isPrivate, public array $words, public ?string $conversationUlid = null, public ?string $threadTs = null)
+    public function __construct(public int $userId, public int $channelId, public string $ts, public string $kind, public bool $isDirect, public bool $isPrivate, public array $words, public ?string $conversationUlid = null, public ?string $threadTs = null, public bool $isReply = false)
     {
     }
 
@@ -44,7 +45,7 @@ class BroadcastSlackNotice implements ShouldBroadcastNow, ShouldRescue
     }
 
     /**
-     * @return array{channel_id: int, conversation_ulid: string|null, ts: string, kind: string, is_direct: bool, is_private: bool, in_thread: bool, thread_ts: string|null, title: string, body: string, url: string, tag: string}
+     * @return array{channel_id: int, conversation_ulid: string|null, ts: string, kind: string, is_direct: bool, is_private: bool, in_thread: bool, thread_ts: string|null, is_reply: bool, title: string, body: string, url: string, tag: string}
      */
     public function broadcastWith(): array
     {
@@ -57,6 +58,7 @@ class BroadcastSlackNotice implements ShouldBroadcastNow, ShouldRescue
             'is_private' => $this->isPrivate,
             'in_thread'  => $this->threadTs !== null,
             'thread_ts'  => $this->threadTs,
+            'is_reply'   => $this->isReply,
             'title'      => $this->words['title'],
             'body'       => $this->words['body'],
             'url'        => $this->words['url'],

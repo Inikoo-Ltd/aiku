@@ -37,7 +37,7 @@ class JoinStaffOpenChannel
     {
         $user = $request->user();
 
-        return StaffConversation::mayJoinOpenChannels($user)
+        return $user->status
             && StaffConversation::openChannelsJoinableBy($user)->whereKey($request->route('staffConversation')->id)->exists();
     }
 

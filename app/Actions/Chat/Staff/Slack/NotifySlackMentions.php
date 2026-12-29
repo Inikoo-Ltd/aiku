@@ -8,12 +8,12 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
-use App\Events\SlackDirectMessageChanged;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
+use App\Events\SlackDeskCountsChanged;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
@@ -42,16 +42,23 @@ class NotifySlackMentions
             return;
         }
 
-        $mentioned = $this->newlyMentioned($message);
+        $mentioned    = $this->newlyMentioned($message);
+        $replyUserIds = $message->wasRecentlyCreated ? self::answeredUserIds($message) : [];
+        if ($mentioned === [] && $replyUserIds === []) {
+            return;
+        }
+        $channel      = $message->channel;
+        $mentionedIds = self::linkedUsers($mentioned)->pluck('id')->all();
+        if ($message->wasRecentlyCreated) {
+            rescue(fn () => MarkSlackChannelRead::startBefore($message, [...$mentionedIds, ...$replyUserIds]), report: false);
+        }
+        array_map(StaffUnreadNumber::forgetSlack(...), $replyUserIds);
+        SlackDeskCountsChanged::tell($message, array_values(array_diff([...$mentionedIds, ...$replyUserIds], [$message->user_id])));
+        PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])), $replyUserIds)->delay(PushStaffMessage::WAIT_SECONDS);
+
         if ($mentioned === []) {
             return;
         }
-        if ($message->wasRecentlyCreated && !SlackDirectMessageChanged::isThreadReply($message)) {
-            rescue(fn () => MarkSlackChannelRead::startBefore($message, self::linkedUsers($mentioned)->pluck('id')->all()), report: false);
-        }
-        PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])))->delay(PushStaffMessage::WAIT_SECONDS);
-
-        $channel = $message->channel;
         $users   = self::linkedUsers(array_diff($mentioned, [(string) $message->slack_user_id]))
             ->reject(fn (User $user) => $user->id === $message->user_id)
             ->filter(fn (User $user) => UserNotificationEnum::SLACK_MENTION->channelsFor($user) !== [] && $channel->isVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true));
@@ -89,6 +96,26 @@ class NotifySlackMentions
         }
     }
 
+    /**
+     * Whose thread a new message answers: everyone else who wrote in that thread, as in a Slack group chat (verba-platforms.md L1).
+     *
+     * @return list<int>
+     */
+    public static function answeredUserIds(SlackMessage $message): array
+    {
+        if ($message->thread_ts === null || $message->thread_ts === $message->ts) {
+            return [];
+        }
+        $writers = SlackMessage::where('slack_channel_id', $message->slack_channel_id)
+            ->where(fn ($query) => $query->where('ts', $message->thread_ts)->orWhere('thread_ts', $message->thread_ts))
+            ->whereKeyNot($message->id)
+            ->toBase()->distinct()->get(['user_id', 'slack_user_id']);
+        $slackIds = $writers->pluck('slack_user_id')->filter()->reject(fn (string $slackId) => $slackId === $message->slack_user_id)->unique()->values()->all();
+
+        return self::linkedUsers($slackIds)->pluck('id')->merge($writers->pluck('user_id')->filter())
+            ->map(fn ($id) => (int) $id)->unique()->reject(fn (int $id) => $id === $message->user_id)->values()->all();
+    }
+
     public static function escapeForSlack(string $text): string
     {
         return strtr($text, ['&' => '&amp;', '<' => '&lt;', '>' => '&gt;']);
@@ -106,7 +133,27 @@ class NotifySlackMentions
             return [];
         }
 
-        return array_values(array_diff(self::mentionsIn($message->text), self::mentionsIn($message->versions()->reorder('id', 'desc')->value('text'))));
+        return array_values(array_diff(self::mentionsIn($message->text), self::mentionsBefore($message)));
+    }
+
+    /**
+     * Whom a message mentioned before its last edit.
+     *
+     * @return list<string>
+     */
+    public static function mentionsBefore(SlackMessage $message): array
+    {
+        return self::mentionsIn(self::textBefore($message));
+    }
+
+    public static function textBefore(SlackMessage $message): ?string
+    {
+        return $message->versions()->reorder('id', 'desc')->value('text');
+    }
+
+    public static function callsEveryone(?string $text): bool
+    {
+        return str_contains((string) $text, '<!channel>') || str_contains((string) $text, '<!here>');
     }
 
     /**

@@ -38,7 +38,7 @@ watch(visible, (isVisible) => {
 
 const points = computed(() => [
     { icon: faIdBadge, text: ctrans("You are in because of your job position. Nobody adds or removes anyone: change job and you change team.") },
-    { icon: faBellSlash, text: ctrans("You cannot leave while you hold the job, but you can mute it with the bell.") },
+    { icon: faBellSlash, text: ctrans("You can mute it with the bell, or leave it and join again later.") },
     { icon: faVoteYea, text: ctrans("The team chooses its own name and crest by vote, in the panel on the right.") },
     { icon: faFlag, text: ctrans("The people of one shop can vote to go independent and get their own team, like :name UK.", { name: props.name ?? "" }) },
 ])

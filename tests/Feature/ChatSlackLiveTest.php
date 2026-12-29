@@ -1506,6 +1506,7 @@ test('A mention in a Slack V·Desk reaches the phone, public and private: who, n
     expect($told()->last())->toMatchArray(['type' => 'verba', 'kind' => 'mention', 'slack_channel' => (string) $this->privateChannel->id])
         ->and(json_encode($told()->all()))->not->toContain('secret')->not->toContain("masters-$s");
 
+    $this->channel->members()->firstOrCreate(['slack_user_id' => "UVIEW$s"]);
     $public = ($this->post)(2, ['text' => "the open plan <@UVIEW$s>"]);
     $push   = fn (SlackMessage $message) => \App\Actions\Chat\Staff\Slack\PushSlackPublicMentions::make()->handle($message->id, ["UVIEW$s"]);
     $push($public);
@@ -1549,7 +1550,7 @@ test('The first message of a new Slack chat is unread and told, older ones broug
     expect($row()['unread_count'])->toBe(1);
 });
 
-test('Mentions count only in V·Desks you are in or starred, never in archived ones, and @channel forgets the kept number (verba-platforms.md L17)', function () {
+test('A mention of you counts in every public V·Desk, @channel only in those you are in or starred, neither in archived ones, and @channel forgets the kept number (verba-platforms.md L17, L28)', function () {
     slackPrivateMentionSetup($this);
     $viewer = $this->viewer;
     $open   = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'COPEN'.$this->s, 'name' => 'open-'.$this->s, 'is_member' => true]);
@@ -1563,7 +1564,7 @@ test('Mentions count only in V·Desks you are in or starred, never in archived o
     $row    = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($viewer->refresh()))->firstWhere('id', $open->id);
     $before = $fresh();
     SlackMessage::create(['slack_channel_id' => $open->id, 'ts' => ($this->ts)(1), 'text' => "see <@UVIEW{$this->s}>", 'sent_at' => now()]);
-    expect($fresh())->toBe($before)->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 0, 'counts_mentions' => false]);
+    expect($fresh())->toBe($before + 1)->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 1, 'counts_mentions' => false]);
 
     $settings = $viewer->settings;
     $viewer->update(['settings' => [...(array) $settings, 'desk_starred' => ['slack-'.$open->id]]]);
@@ -1572,6 +1573,10 @@ test('Mentions count only in V·Desks you are in or starred, never in archived o
     $everyone = SlackMessage::create(['slack_channel_id' => $open->id, 'ts' => ($this->ts)(2), 'text' => 'all <!channel>', 'sent_at' => now()]);
     \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlackFor($everyone);
     expect($number())->toBe($before + 2);
+
+    $viewer->update(['settings' => $settings]);
+    expect($fresh())->toBe($before + 1)->and($row())->toMatchArray(['unread_mentions' => 1, 'counts_mentions' => false]);
+    $viewer->update(['settings' => [...(array) $settings, 'desk_starred' => ['slack-'.$open->id]]]);
 
     $open->update(['is_archived' => true]);
     expect($fresh())->toBe($before)->and($row())->toMatchArray(['unread_mentions' => 0]);

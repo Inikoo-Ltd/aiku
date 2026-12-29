@@ -200,10 +200,10 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
     }
 
     const newestTs = computed(() => messages.value.filter((message) => !message.client_status).at(-1)?.ts ?? null)
-    const markRead = async () => {
+    const markRead = async (isForThreadsToo = false) => {
         const current = channel.value
         const ts = newestTs.value
-        if (!current || !ts || (current.last_read_ts ?? "") >= ts) return
+        if (!current || !ts || (!isForThreadsToo && (current.last_read_ts ?? "") >= ts)) return
         try {
             await axios.post(route("grp.chat.staff.slack.read", { slackChannel: current.id }), { ts })
             if (channel.value?.id === current.id) channel.value.last_read_ts = ts
