@@ -23,20 +23,15 @@ class SentryScrubber
     }
 
     /**
-     * What people write in Verba, or have polished, never leaves in an error report: the request body and the values of
-     * the functions that were running are taken out.
+     * What people write in Verba, or have polished, never leaves in an error report or a performance trace: the request
+     * body and the values of the functions that were running are taken out.
      */
     public static function beforeSend(Event $event): Event
     {
-        $request = $event->getRequest();
-        if (!preg_match('#/(vx|json/writing-quality|api/mobile/verba|api/mobile/chat)(/|\?|$)#', (string) ($request['url'] ?? ''))) {
+        if (!self::isPrivate($event)) {
             return $event;
         }
-        unset($request['data']);
-        if (isset($request['headers'])) {
-            $request['headers'] = array_filter($request['headers'], fn ($name) => strtolower((string) $name) !== 'x-notes-proof', ARRAY_FILTER_USE_KEY);
-        }
-        $event->setRequest($request);
+        self::removeWhatWasSent($event);
 
         $stacktraces = [$event->getStacktrace(), ...array_map(fn ($exception) => $exception->getStacktrace(), $event->getExceptions())];
         foreach (array_filter($stacktraces) as $stacktrace) {
@@ -55,8 +50,14 @@ class SentryScrubber
         return is_string($url) ? $breadcrumb->withMetadata('url', self::redact($url)) : $breadcrumb;
     }
 
+    /**
+     * Sentry adds the request, with its body, to a performance trace too.
+     */
     public static function beforeSendTransaction(Event $event): Event
     {
+        if (self::isPrivate($event)) {
+            self::removeWhatWasSent($event);
+        }
         foreach ($event->getSpans() as $span) {
             if ($span->getDescription() !== null) {
                 $span->setDescription(self::redact($span->getDescription()));
@@ -68,5 +69,20 @@ class SentryScrubber
         }
 
         return $event;
+    }
+
+    private static function isPrivate(Event $event): bool
+    {
+        return (bool) preg_match('#/(vx|json/writing-quality|api/mobile/verba|api/mobile/chat)(/|\?|$)#', (string) ($event->getRequest()['url'] ?? ''));
+    }
+
+    private static function removeWhatWasSent(Event $event): void
+    {
+        $request = $event->getRequest();
+        unset($request['data']);
+        if (isset($request['headers'])) {
+            $request['headers'] = array_filter($request['headers'], fn ($name) => strtolower((string) $name) !== 'x-notes-proof', ARRAY_FILTER_USE_KEY);
+        }
+        $event->setRequest($request);
     }
 }
