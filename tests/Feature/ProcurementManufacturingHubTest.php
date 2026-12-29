@@ -1717,6 +1717,38 @@ describe('partner shopping list', function () {
         $sellerOrgStock->update(['packed_in' => $packedIn]);
     });
 
+    test('a short partner dispatch brings the billed amount to the buyer delivery, not the ordered one (HELP-5401)', function () {
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+
+        $item             = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 40]);
+        $order            = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $item->id]])['orders'][0];
+        $stockDelivery    = SendPartnerOrderToWarehouse::make()->action($order);
+        $deliveryNote     = $order->deliveryNotes()->first();
+        $deliveryNoteItem = $deliveryNote->deliveryNoteItems()->first();
+        $line             = $stockDelivery->items()->first();
+
+        $line->update(['net_amount' => 115.20, 'org_net_amount' => 115.20, 'org_exchange' => 1]);
+        $deliveryNoteItem->update(['quantity_dispatched' => 10]);
+        $deliveryNoteItem->transaction->update(['net_amount' => 28.80]);
+        SyncPartnerStockDeliveryOnDispatch::run($deliveryNote->refresh());
+
+        $line->refresh();
+        expect((float) $line->net_amount)->toBe(28.80)
+            ->and((float) $line->org_net_amount)->toBe(28.80)
+            ->and((float) $stockDelivery->refresh()->cost_items)->toBe(28.80)
+            ->and($line->orgStockMovementCost()['cost_per_sku'])->toBe(round(28.80 / ((float) $line->unit_quantity / $line->unitsPerSko()), 6));
+
+        $deliveryNoteItem->update(['quantity_dispatched' => 0]);
+        $deliveryNoteItem->transaction->update(['net_amount' => 0]);
+        SyncPartnerStockDeliveryOnDispatch::run($deliveryNote->refresh());
+
+        expect((float) $line->refresh()->unit_quantity)->toBe(0.0)
+            ->and((float) $line->net_amount)->toBe(0.0);
+    });
+
     test('a partner delivery takes a SKO that arrived without being ordered, counted and priced as a partner purchase order line (HELP-4828)', function () {
         $seller = $this->orgPartner->partner;
         if (!$seller->warehouses()->exists()) {
