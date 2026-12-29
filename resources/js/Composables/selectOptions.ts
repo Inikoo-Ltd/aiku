@@ -5,7 +5,9 @@
  * Copyright: 2026
  */
 
-export type Callback<Arguments extends unknown[], Result = void> = (...[]: Arguments) => Result
+const callbackShape = <Arguments extends unknown[], Result = void>(...values: Arguments) => values as unknown as Result
+
+export type Callback<Arguments extends unknown[], Result = void> = typeof callbackShape<Arguments, Result>
 
 export type OptionField<Option = never> = string | Callback<[option: Option], unknown>
 
