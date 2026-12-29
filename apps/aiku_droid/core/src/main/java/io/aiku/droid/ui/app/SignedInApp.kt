@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -245,6 +246,7 @@ import io.aiku.droid.ui.navigation.InboxRoute
 import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
 import io.aiku.droid.ui.verba.VerbaBackOnlineEffect
+import io.aiku.droid.ui.navigation.VerbaSearchRoute
 import io.aiku.droid.ui.verba.VerbaHubLiveEffects
 import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
@@ -1245,6 +1247,9 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
+        if (route is VerbaSearchRoute && route == openVerbaSearch()) {
+            return
+        }
         navController.navigate(route) {
             launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute)
             if (route is VerbaCallRoute) {
@@ -1252,6 +1257,10 @@ private class NavControllerNavigator(
             }
         }
     }
+
+    private fun openVerbaSearch(): VerbaSearchRoute? = navController.currentBackStackEntry
+        ?.takeIf { it.destination.hasRoute<VerbaSearchRoute>() }
+        ?.toRoute<VerbaSearchRoute>()
 
     override fun switchSection(route: Any) {
         val owner = RouteOwners.ownerOf(route)
