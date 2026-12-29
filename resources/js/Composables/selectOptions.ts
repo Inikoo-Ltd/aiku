@@ -52,7 +52,7 @@ const readField = (data: unknown, field: OptionField): unknown => {
         return Reflect.get(data, field)
     }
 
-    return field.split(".").reduce<unknown>(readKey, data)
+    return field.split(".").reduce<unknown>((value, key) => readKey(value, key), data)
 }
 
 export const resolveField = (data: unknown, field: OptionField | null | undefined): unknown => (data && field ? readField(data, field) : null)
