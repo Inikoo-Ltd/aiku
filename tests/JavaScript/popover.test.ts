@@ -10,6 +10,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import test, { beforeEach } from "node:test"
 import rtlcss from "rtlcss"
+import { focusEdge } from "../../resources/js/Composables/focusEdge.ts"
 import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf } from "../../resources/js/Composables/popoverLayers.ts"
 
 class FakeElement {
@@ -91,6 +92,27 @@ test("the script overrides the side that the right-to-left stylesheet pins", () 
 	const mirrored = rtlcss.process(source.split("<style>")[1].split("</style>")[0])
 	assert.match(mirrored, /\.aiku-popover \{[^}]*\bright: 0;/)
 	assert.match(source, /Object\.assign\(panel\.style, .*\bright: "auto"/)
+})
+
+test("Tab goes round to the first or last element that takes the focus, past the hidden ones", () => {
+	const page = globalThis.document as any
+	const focusable = (isHidden = false) => {
+		const element = { focus: () => { page.activeElement = isHidden ? page.activeElement : element } }
+		return element
+	}
+	const first = focusable()
+	const last = focusable()
+	const panel = { querySelectorAll: () => [focusable(true), first, focusable(), last, focusable(true)] } as any
+	focusEdge(panel, "first")
+	assert.equal(page.activeElement, first)
+	focusEdge(panel, "last")
+	assert.equal(page.activeElement, last)
+})
+
+test("opening a popover leaves the focus alone: Headless UI's FocusTrap gives it to the last clicked element", () => {
+	const source = readFileSync(join(import.meta.dirname, "../../resources/js/Components/Utils/AnchoredPopover.vue"), "utf8")
+	assert.doesNotMatch(source, /@headlessui\/vue/)
+	assert.equal(source.match(/<span data-focus-guard /g)?.length, 2)
 })
 
 test("nothing takes Popover from PrimeVue", () => {

@@ -8,8 +8,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
 import { arrow, autoUpdate, computePosition, flip, hide as hideWithTarget, offset, shift, type ComputePositionReturn, type Placement } from "@floating-ui/dom"
-import { FocusTrap } from "@headlessui/vue"
 import { anchorOf, type Anchor } from "../../Composables/floatingAnchor"
+import { focusEdge } from "@/Composables/focusEdge"
 import { isLayerOpenedFrom, isPressOutside, openLayers, popoverZIndex, triggerOf, POPOVER_BASE_Z_INDEX } from "@/Composables/popoverLayers"
 
 interface SectionPassThrough { class?: unknown, style?: unknown, [listener: string]: unknown }
@@ -50,9 +50,6 @@ let trigger: Element | null = null
 let layersBelow: Element[] = []
 let wasTargetInView = false
 let stopFollowing: (() => void) | null = null
-
-const { TabLock } = FocusTrap.features
-const focusableArea = () => [document.body]
 
 const isShown = (element?: Element): boolean => (element?.getClientRects().length ?? 0) > 0
 
@@ -158,6 +155,16 @@ const onKeydown = (event: KeyboardEvent) => {
     hide()
 }
 
+const onGuardFocus = (event: FocusEvent, edgeFromOutside: "first" | "last") => {
+    const panel = container.value
+    if (!panel) {
+        return
+    }
+    const isLeaving = event.relatedTarget instanceof Element && panel.contains(event.relatedTarget)
+    const oppositeEdge = edgeFromOutside === "first" ? "last" : "first"
+    focusEdge(panel, isLeaving ? oppositeEdge : edgeFromOutside)
+}
+
 const stopListening = () => {
     stopFollowing?.()
     stopFollowing = null
@@ -231,12 +238,14 @@ defineExpose({ show, hide, toggle, visible, container })
             <div v-if="visible" ref="container" role="dialog" data-overlay="popover" class="aiku-popover" v-bind="{ ...pt?.root, ...$attrs }"
                 :class="pt?.root?.class" :style="[pt?.root?.style as any, { zIndex }]">
                 <div ref="arrowElement" class="aiku-popover-arrow" />
-                <FocusTrap as="div" style="display: contents" :features="TabLock" :containers="focusableArea">
+                <span data-focus-guard tabindex="0" aria-hidden="true" class="aiku-popover-focus-guard" @focus="onGuardFocus($event, 'first')" />
+                <div style="display: contents">
                     <slot v-if="$slots.container" name="container" :closeCallback="hide" />
                     <div v-else ref="content" class="aiku-popover-content" v-bind="pt?.content">
                         <slot />
                     </div>
-                </FocusTrap>
+                </div>
+                <span data-focus-guard tabindex="0" aria-hidden="true" class="aiku-popover-focus-guard" @focus="onGuardFocus($event, 'last')" />
             </div>
         </Transition>
     </Teleport>
@@ -286,6 +295,15 @@ defineExpose({ show, hide, toggle, visible, container })
     top: auto;
     bottom: -6px;
     transform: rotate(225deg);
+}
+
+.aiku-popover-focus-guard {
+    position: fixed;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    outline: none;
 }
 
 .aiku-popover-enter-active,
