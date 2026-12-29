@@ -325,10 +325,32 @@ export const labelOfValue = (value: unknown, options: any[], fields: SelectField
     return label === null || label === undefined ? "" : String(label)
 }
 
+const lineBreaks = new Set(["\n", "\r", "\u2028", "\u2029"])
+
+const placeholderSpanOf = (text: string): [number, number] | null => {
+    let start = -1
+    for (let index = 0; index < text.length; index++) {
+        const character = text[index]
+        if (lineBreaks.has(character)) {
+            start = -1
+        } else if (character === "{" && start === -1) {
+            start = index
+        } else if (character === "}" && start !== -1) {
+            return [start, index]
+        }
+    }
+
+    return null
+}
+
 export const selectedItemsLabelOf = (pattern: string | null | undefined, count: number): string => {
     const text = pattern || "{0} items selected"
+    const span = placeholderSpanOf(text)
+    if (!span) {
+        return text
+    }
 
-    return text.replace(/\{[^}]*\}/, String(count))
+    return text.slice(0, span[0]) + String(count) + text.slice(span[1] + 1)
 }
 
 export const isOverSelectedLabels = (values: unknown, maxSelectedLabels: number | null | undefined): boolean =>
