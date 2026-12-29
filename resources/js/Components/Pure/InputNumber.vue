@@ -88,12 +88,12 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-	(e: "update:modelValue", value: number | null): void
-	(e: "value-change", value: number | null): void
-	(e: "input", event: InputNumberInputEvent): void
-	(e: "focus", event: FocusEvent): void
-	(e: "blur", event: InputNumberBlurEvent): void
-	(e: "change", value: number | null): void
+	"update:modelValue": [value: number | null]
+	"value-change": [value: number | null]
+	input: [event: InputNumberInputEvent]
+	focus: [event: FocusEvent]
+	blur: [event: InputNumberBlurEvent]
+	change: [value: number | null]
 }>()
 
 const attrs = useAttrs()
@@ -271,7 +271,9 @@ const settleParentValueWhenEmptied = (event: Event) => {
 	if (parentValue === 0) {
 		current.value = 0
 		if (focused.value) {
-			nextTick(() => input.value?.select())
+			void nextTick(() => {
+				input.value?.select()
+			})
 		}
 	}
 }
@@ -282,7 +284,9 @@ const commit = (event: Event) => {
 	emitChange(value)
 	editedSinceFocus.value = false
 	if (value === null) {
-		nextTick(() => settleParentValueWhenEmptied(event))
+		void nextTick(() => {
+			settleParentValueWhenEmptied(event)
+		})
 	}
 
 	return value
@@ -297,7 +301,9 @@ const onFocus = (event: FocusEvent) => {
 		input.value.value = text.value
 	}
 	if (props.highlightOnFocus && isEditable.value) {
-		nextTick(() => input.value?.select())
+		void nextTick(() => {
+			input.value?.select()
+		})
 	}
 	emit("focus", event)
 }
@@ -351,7 +357,9 @@ const stopRepeat = () => {
 
 const repeat = (event: Event, direction: 1 | -1, delay: number) => {
 	stopRepeat()
-	repeatTimer = setTimeout(() => repeat(event, direction, 40), delay)
+	repeatTimer = setTimeout(() => {
+		repeat(event, direction, 40)
+	}, delay)
 	spin(event, direction)
 }
 
@@ -402,15 +410,39 @@ const rootClass = computed(() => [
 	vertical.value ? "flex-col" : "",
 ])
 
+const inputStateClass = computed(() => {
+	if (props.disabled) {
+		return "cursor-not-allowed bg-slate-200 text-slate-500"
+	}
+
+	return props.variant === "filled" ? "bg-slate-50 text-slate-700" : "bg-white text-slate-700"
+})
+
+const inputShapeClass = computed(() => {
+	if (horizontal.value) {
+		return "order-2 rounded-none"
+	}
+
+	return vertical.value ? "order-2 rounded-none text-center" : "rounded-md"
+})
+
+const stackedButtonsSpaceClass = computed(() => {
+	if (!stacked.value) {
+		return ""
+	}
+
+	return props.size === "small" ? "pr-[50px]" : "pr-[52px]"
+})
+
 const inputClasses = computed(() => [
 	"app-input-number-input flex-auto border shadow-sm transition-colors duration-200 appearance-none",
 	"focus:outline-none focus:ring-0 focus:border-[var(--app-accent,var(--theme-color-0,#6b7280))]",
 	sizeClass.value,
 	props.fluid && !vertical.value ? "w-[1%]" : "",
 	props.invalid ? "border-red-400 placeholder:text-red-600" : "border-slate-300 placeholder:text-slate-500 enabled:hover:border-slate-400",
-	props.disabled ? "cursor-not-allowed bg-slate-200 text-slate-500" : props.variant === "filled" ? "bg-slate-50 text-slate-700" : "bg-white text-slate-700",
-	horizontal.value ? "order-2 rounded-none" : vertical.value ? "order-2 rounded-none text-center" : "rounded-md",
-	stacked.value ? (props.size === "small" ? "pr-[50px]" : "pr-[52px]") : "",
+	inputStateClass.value,
+	inputShapeClass.value,
+	stackedButtonsSpaceClass.value,
 	props.inputClass,
 ])
 

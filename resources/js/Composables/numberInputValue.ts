@@ -1,6 +1,6 @@
 export type NumberInputRoundingMode = "ceil" | "floor" | "expand" | "trunc" | "halfCeil" | "halfFloor" | "halfExpand" | "halfTrunc" | "halfEven"
 
-export type NumberInputOptions = {
+export interface NumberInputOptions {
 	locale?: string
 	localeMatcher?: "lookup" | "best fit"
 	mode?: "decimal" | "currency"
@@ -16,29 +16,29 @@ export type NumberInputOptions = {
 	anyDecimalSign?: boolean
 }
 
-export type NumberAffixes = {
+export interface NumberAffixes {
 	prefix: string
 	suffix: string
 }
 
-export type NumberInputBounds = {
+export interface NumberInputBounds {
 	min?: number | null
 	max?: number | null
 	allowEmpty?: boolean
 }
 
-export type InputNumberInputEvent = {
+export interface InputNumberInputEvent {
 	originalEvent: Event
 	value: number | null
 	formattedValue: string
 }
 
-export type InputNumberBlurEvent = {
+export interface InputNumberBlurEvent {
 	originalEvent: Event
 	value: string
 }
 
-type LocaleSymbols = {
+interface LocaleSymbols {
 	decimal: string
 	group: string
 }
@@ -59,15 +59,21 @@ const cachedFormatter = (locale: string | undefined, options: Intl.NumberFormatO
 
 const isCurrencyMode = (options: NumberInputOptions): boolean => options.mode === "currency" && !!options.currency
 
+const styleOptions = (options: NumberInputOptions): Intl.NumberFormatOptions => {
+	if (isCurrencyMode(options)) {
+		return { style: "currency", currency: options.currency, currencyDisplay: options.currencyDisplay }
+	}
+
+	return { style: "decimal", currency: undefined, currencyDisplay: undefined }
+}
+
 export const numberFormatter = (options: NumberInputOptions): Intl.NumberFormat => {
 	const intlOptions: Intl.NumberFormatOptions = {
 		localeMatcher: options.localeMatcher,
-		style: isCurrencyMode(options) ? "currency" : "decimal",
-		currency: isCurrencyMode(options) ? options.currency : undefined,
-		currencyDisplay: isCurrencyMode(options) ? options.currencyDisplay : undefined,
+		...styleOptions(options),
 		useGrouping: options.useGrouping ?? true,
-		minimumFractionDigits: options.minFractionDigits ?? undefined,
-		maximumFractionDigits: options.maxFractionDigits ?? undefined,
+		minimumFractionDigits: options.minFractionDigits,
+		maximumFractionDigits: options.maxFractionDigits,
 		roundingMode: options.roundingMode ?? "halfExpand",
 	} as Intl.NumberFormatOptions
 
@@ -209,7 +215,7 @@ export const editInsideAffixes = (previous: string, next: string, caret: number,
 	const limit = Math.min(caret, removedEnd)
 	let start = 0
 
-	while (start < limit && previous[start] === next[start]) {
+	while (start < limit && previous.charAt(start) === next.charAt(start)) {
 		start++
 	}
 
@@ -228,70 +234,116 @@ const DIGITS_AFTER_A_THOUSANDS_SIGN = 3
 
 const isOtherDecimalSign = (char: string, symbols: LocaleSymbols): boolean => (char === "." || char === ",") && char !== symbols.decimal && char !== symbols.group
 
+interface TypedNumberRules {
+	symbols: LocaleSymbols
+	maxDigits: number
+	allowMinus: boolean
+	keepsOtherSign: boolean
+	digitsAfterOtherSign: number
+}
+
+interface TypedNumberState {
+	output: string
+	hasDecimal: boolean
+	fractionLength: number
+	fractionLimit: number
+}
+
+const keptDigit = (char: string, state: TypedNumberState): string => {
+	if (!state.hasDecimal) {
+		return char
+	}
+	if (state.fractionLength >= state.fractionLimit) {
+		return ""
+	}
+	state.fractionLength++
+
+	return char
+}
+
+const startDecimal = (sign: string, state: TypedNumberState): string => {
+	state.hasDecimal = true
+
+	return sign
+}
+
+const isGroupSignAfterZero = (char: string, state: TypedNumberState, rules: TypedNumberRules): boolean =>
+	char === rules.symbols.group && /[.,]/.test(char) && rules.maxDigits > 0 && !state.hasDecimal && /^-?0+$/.test(state.output)
+
+const keptSeparator = (char: string, state: TypedNumberState, rules: TypedNumberRules): string => {
+	if (char === rules.symbols.decimal) {
+		return rules.maxDigits > 0 && !state.hasDecimal ? startDecimal(rules.symbols.decimal, state) : ""
+	}
+	if (isGroupSignAfterZero(char, state, rules)) {
+		return startDecimal(rules.symbols.decimal, state)
+	}
+	if (isOtherDecimalSign(char, rules.symbols) && rules.keepsOtherSign) {
+		state.fractionLimit = /^-?0*$/.test(state.output) ? rules.maxDigits : rules.digitsAfterOtherSign
+
+		return startDecimal(char, state)
+	}
+
+	return ""
+}
+
+const keptCharacter = (char: string, state: TypedNumberState, rules: TypedNumberRules): string => {
+	if (/\d/.test(char)) {
+		return keptDigit(char, state)
+	}
+	if (MINUS_SIGNS.test(char)) {
+		return rules.allowMinus && state.output === "" ? "-" : ""
+	}
+
+	return keptSeparator(char, state, rules)
+}
+
 export const normaliseTypedNumber = (text: string, caret: number, options: NumberInputOptions, allowMinus: boolean): { text: string; caret: number } => {
 	const symbols = localeSymbols(options.locale)
 	const maxDigits = typeableFractionDigits(options)
-	if (options.anyDecimalSign) {
-		text = text.replace(/[.,]/g, symbols.decimal)
+	const typed = options.anyDecimalSign ? text.replace(/[.,]/g, symbols.decimal) : text
+	const otherSigns = [...typed].filter((char) => isOtherDecimalSign(char, symbols)).length
+	const rules: TypedNumberRules = {
+		symbols,
+		maxDigits,
+		allowMinus,
+		keepsOtherSign: maxDigits > 0 && otherSigns === 1 && !typed.includes(symbols.decimal),
+		digitsAfterOtherSign: Math.max(maxDigits, DIGITS_AFTER_A_THOUSANDS_SIGN),
 	}
-	const otherSigns = [...text].filter((char) => isOtherDecimalSign(char, symbols)).length
-	const keepsOtherSign = maxDigits > 0 && otherSigns === 1 && !text.includes(symbols.decimal)
-	const digitsAfterOtherSign = Math.max(maxDigits, DIGITS_AFTER_A_THOUSANDS_SIGN)
-	let output = ""
+	const state: TypedNumberState = { output: "", hasDecimal: false, fractionLength: 0, fractionLimit: maxDigits }
 	let outputCaret = 0
-	let hasDecimal = false
-	let fractionLength = 0
-	let fractionLimit = maxDigits
 
-	for (let index = 0; index < text.length; index++) {
-		const char = text[index]
-		let kept = ""
+	for (let index = 0; index < typed.length; index++) {
+		const kept = keptCharacter(typed.charAt(index), state, rules)
 
-		if (/\d/.test(char)) {
-			if (!hasDecimal || fractionLength < fractionLimit) {
-				kept = char
-				fractionLength += hasDecimal ? 1 : 0
-			}
-		} else if (MINUS_SIGNS.test(char)) {
-			if (allowMinus && output === "") {
-				kept = "-"
-			}
-		} else if (char === symbols.decimal) {
-			if (maxDigits > 0 && !hasDecimal) {
-				kept = symbols.decimal
-				hasDecimal = true
-			}
-		} else if (char === symbols.group && /[.,]/.test(char) && maxDigits > 0 && !hasDecimal && /^-?0+$/.test(output)) {
-			kept = symbols.decimal
-			hasDecimal = true
-		} else if (isOtherDecimalSign(char, symbols) && keepsOtherSign) {
-			kept = char
-			hasDecimal = true
-			fractionLimit = /^-?0*$/.test(output) ? maxDigits : digitsAfterOtherSign
-		}
-
-		output += kept
+		state.output += kept
 		if (index < caret) {
 			outputCaret += kept.length
 		}
 	}
 
-	return { text: output, caret: outputCaret }
+	return { text: state.output, caret: outputCaret }
+}
+
+const EMPTY_NUMBER_TEXTS = new Set(["", "-", ".", "-."])
+
+const plainTypedNumber = (text: string, otherSign: string | undefined, symbols: LocaleSymbols, maxDigits: number): string => {
+	if (!otherSign) {
+		return text.replace(symbols.decimal, ".")
+	}
+
+	const digitsAfter = text.length - text.indexOf(otherSign) - 1
+	const isThousandsSign = maxDigits < DIGITS_AFTER_A_THOUSANDS_SIGN && digitsAfter === DIGITS_AFTER_A_THOUSANDS_SIGN
+
+	return text.replace(otherSign, isThousandsSign ? "" : ".")
 }
 
 export const parseTypedNumber = (text: string, options: NumberInputOptions): number | null => {
 	const symbols = localeSymbols(options.locale)
 	const maxDigits = typeableFractionDigits(options)
 	const otherSign = [...text].find((char) => isOtherDecimalSign(char, symbols))
-	let plain = text.replace(symbols.decimal, ".")
+	const plain = plainTypedNumber(text, otherSign, symbols, maxDigits)
 
-	if (otherSign) {
-		const digitsAfter = text.length - text.indexOf(otherSign) - 1
-		const isThousandsSign = maxDigits < DIGITS_AFTER_A_THOUSANDS_SIGN && digitsAfter === DIGITS_AFTER_A_THOUSANDS_SIGN
-		plain = text.replace(otherSign, isThousandsSign ? "" : ".")
-	}
-
-	if (plain === "" || plain === "-" || plain === "." || plain === "-.") {
+	if (EMPTY_NUMBER_TEXTS.has(plain)) {
 		return null
 	}
 
@@ -315,7 +367,7 @@ const toLatinNumber = (text: string): string =>
 		.replace(BIDI_MARKS, "")
 		.replace(/\u066c/g, "")
 		.replace(/\u066b/g, ".")
-		.replace(/[^\u0000-\u007f]/g, (char) => {
+		.replace(/[^ -~]/g, (char) => {
 			const code = char.charCodeAt(0)
 			const zero = NATIVE_DIGIT_ZEROES.find((start) => code >= start && code <= start + 9)
 
@@ -326,14 +378,77 @@ const OPENING_BRACKET = /\(\s*\p{L}{0,3}\s*[.,]?$/u
 
 const CLOSING_BRACKET = /^[\d.,'\u2019\s]*\p{L}{0,3}\s*\)/u
 
+const MINUS_NOT_INSIDE_A_WORD = /(^|[^\p{L}\p{N}])([-\u2212\u2012\u2013\uFE63\uFF0D]|\p{L}{1,3}[-\u2212\u2012\u2013\uFE63\uFF0D]\s*[.,]?$)/u
+
 const isPastedNegative = (text: string, firstDigit: number): boolean => {
 	const withoutCurrency = (part: string) => part.replace(/\p{Sc}|\b[A-Z]{3}\b/gu, " ")
 	const before = withoutCurrency(text.slice(0, firstDigit))
-	const minus = MINUS_SIGNS.source
-	const minusNotInsideAWord = new RegExp(`(^|[^\\p{L}\\p{N}])(${minus}|\\p{L}{1,3}${minus}\\s*[.,]?$)`, "u")
 
-	return minusNotInsideAWord.test(before)
+	return MINUS_NOT_INSIDE_A_WORD.test(before)
 		|| (OPENING_BRACKET.test(before) && CLOSING_BRACKET.test(withoutCurrency(text.slice(firstDigit))))
+}
+
+const numberRunStep = (text: string, index: number): number => {
+	const char = text.charAt(index)
+
+	if (/\d/.test(char)) {
+		return 1
+	}
+	if (/[.,'’]/.test(char) && /\d/.test(text.charAt(index + 1))) {
+		return 2
+	}
+
+	return /[ \u00a0\u202f]/.test(char) && /^\d{3}(?!\d)/.test(text.slice(index + 1, index + 5)) ? 1 : 0
+}
+
+const leadingNumberRun = (text: string): string => {
+	let end = 1
+	let step = numberRunStep(text, end)
+
+	while (end < text.length && step > 0) {
+		end += step
+		step = numberRunStep(text, end)
+	}
+
+	return text.slice(0, end)
+}
+
+const startsWithBareSeparator = (text: string, firstDigit: number): boolean =>
+	/[.,]/.test(text.charAt(firstDigit - 1)) && !/\d/.test(text.charAt(firstDigit - 2))
+
+interface SplitNumber {
+	integerPart: string
+	fractionPart: string
+}
+
+const isDecimalSeparator = (separators: string[], separator: string, before: string, after: string, decimalSign: string): boolean => {
+	if (new Set(separators).size > 1) {
+		return true
+	}
+	if (separators.filter((item) => item === separator).length > 1) {
+		return false
+	}
+	const looksLikeThousands = after.length === 3 && !/^0*$/.test(before)
+
+	return separator === decimalSign || !looksLikeThousands
+}
+
+const splitAtDecimalSign = (digits: string, decimalSign: string): SplitNumber => {
+	const separators = digits.match(/[.,]/g) ?? []
+
+	if (separators.length === 0) {
+		return { integerPart: digits, fractionPart: "" }
+	}
+
+	const last = Math.max(digits.lastIndexOf("."), digits.lastIndexOf(","))
+	const before = digits.slice(0, last)
+	const after = digits.slice(last + 1)
+
+	if (isDecimalSeparator(separators, digits.charAt(last), before, after, decimalSign)) {
+		return { integerPart: before, fractionPart: after }
+	}
+
+	return { integerPart: digits, fractionPart: "" }
 }
 
 export const parsePastedNumber = (pasted: string, locale: string | undefined): number | null => {
@@ -346,33 +461,9 @@ export const parsePastedNumber = (pasted: string, locale: string | undefined): n
 	}
 
 	const isNegative = isPastedNegative(text, firstDigit)
-	const run = text.slice(firstDigit).match(/^\d(?:\d|[.,'’]\d|[ \u00a0\u202f](?=\d{3}(?!\d)))*/)
-
-	if (!run) {
-		return null
-	}
-
-	const startsWithSeparator = /[.,]/.test(text[firstDigit - 1] ?? "") && !/\d/.test(text[firstDigit - 2] ?? "")
-	const digits = (startsWithSeparator ? "0." : "") + run[0].replace(/[ \u00a0\u202f'’]/g, "")
-	const separators = digits.match(/[.,]/g) ?? []
-	let integerPart = digits
-	let fractionPart = ""
-
-	if (separators.length > 0) {
-		const last = Math.max(digits.lastIndexOf("."), digits.lastIndexOf(","))
-		const separator = digits[last]
-		const before = digits.slice(0, last)
-		const after = digits.slice(last + 1)
-		const mixed = new Set(separators).size > 1
-		const repeated = separators.filter((item) => item === separator).length > 1
-		const looksLikeThousands = after.length === 3 && !/^0*$/.test(before)
-		const isDecimal = mixed || (!repeated && (separator === decimalSign || !looksLikeThousands))
-
-		if (isDecimal) {
-			integerPart = before
-			fractionPart = after
-		}
-	}
+	const run = leadingNumberRun(text.slice(firstDigit))
+	const digits = (startsWithBareSeparator(text, firstDigit) ? "0." : "") + run.replace(/[ \u00a0\u202f'’]/g, "")
+	const { integerPart, fractionPart } = splitAtDecimalSign(digits, decimalSign)
 
 	const number = Number(`${integerPart.replace(/[.,]/g, "") || "0"}.${fractionPart || "0"}`)
 
