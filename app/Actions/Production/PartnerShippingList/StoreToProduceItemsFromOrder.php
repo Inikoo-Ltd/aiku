@@ -91,7 +91,7 @@ class StoreToProduceItemsFromOrder
             }
 
             /** @var OrgStock $orgStock */
-            foreach ($product->orgStocks as $orgStock) {
+            foreach ($transaction->orgStocksToShip() as $orgStock) {
                 $items[] = $this->shortfallLine($order, $orgStock, (float) $transaction->quantity_ordered * (float) ($orgStock->pivot->quantity ?: 1), $transaction);
             }
         }

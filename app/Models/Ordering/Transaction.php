@@ -18,6 +18,7 @@ use App\Models\Discounts\OfferAllowance;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Catalogue\Shop;
 use App\Models\GoodsIn\ReturnDeliveryNoteItem;
+use App\Models\Inventory\OrgStock;
 use App\Models\Traits\InCustomer;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 
 /**
  * App\Models\Ordering\Transaction
@@ -151,6 +153,19 @@ class Transaction extends Model
     public function model(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * The SKOs this line ships: those of its product, or the one a partner bought out of it (HELP-5398).
+     *
+     * @return Collection<int, OrgStock>
+     */
+    public function orgStocksToShip(): Collection
+    {
+        $orgStocks      = $this->model->orgStocks;
+        $onlyOrgStockId = Arr::get($this->data ?? [], 'only_org_stock_id');
+
+        return $onlyOrgStockId ? $orgStocks->where('id', $onlyOrgStockId)->values() : $orgStocks;
     }
 
     public function partnerShoppingListItems(): HasMany

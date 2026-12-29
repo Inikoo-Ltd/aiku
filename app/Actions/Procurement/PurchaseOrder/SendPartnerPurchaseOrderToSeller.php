@@ -242,10 +242,14 @@ class SendPartnerPurchaseOrderToSeller
             $fromHub         = $orgPartner->partner->is_manufacturing_hub;
             foreach ($this->transactions($purchaseOrder) as $transaction) {
                 $product        = $this->sellingProduct($orgPartner, $transaction->stock_id, $shop->id);
-                $sellerOrgStock = $product->orgStocks()->first();
+                $sellerOrgStock = GetPartnerSellingProduct::make()->soldOrgStock($product);
+                $isOutOfBundle  = GetPartnerSellingProduct::make()->isOutOfBundle($product);
                 $unitsPerItem   = (float) $product->pivot->quantity * (float) ($sellerOrgStock?->packed_in ?: 1);
                 $quantity       = round((float) $transaction->quantity_ordered / $unitsPerItem, 6);
                 $agreedPrice    = $fromHub ? GetPartnerAgreedUnitPrice::run($product, $orgPartner) : null;
+                if ($isOutOfBundle) {
+                    $agreedPrice = $this->outOfBundlePrice($orgPartner, $product, $agreedPrice);
+                }
                 $amount         = round($quantity * ($agreedPrice ?? (float) $product->price), 2);
 
                 $orderTransaction = StoreTransaction::make()->action($order, $product->historicAsset, [
@@ -253,13 +257,14 @@ class SendPartnerPurchaseOrderToSeller
                     'gross_amount'      => $amount,
                     'net_amount'        => $amount,
                     'agreed_unit_price' => $agreedPrice,
+                    'data'              => $isOutOfBundle ? ['only_org_stock_id' => $sellerOrgStock->id] : [],
                 ], strict: false);
                 $orderLines[$transaction->id] = $orderTransaction->id;
                 if ($fromHub && $agreedPrice === null) {
                     $hubDiscounted[] = $orderTransaction->id;
                 }
 
-                if ($sellerOrgStock && (float) $product->price > 0) {
+                if ($sellerOrgStock && !$isOutOfBundle && (float) $product->price > 0) {
                     $landedCostLines[$orderTransaction->id] = [$sellerOrgStock->id, (float) $product->pivot->quantity / (float) $product->price];
                 }
             }
@@ -279,6 +284,23 @@ class SendPartnerPurchaseOrderToSeller
 
             $order->update(['at_gate_at' => now()]);
         });
+    }
+
+    /**
+     * What the partner pays per product when it buys one SKO out of it: the SKO's landed cost, or from a hub its
+     * share of the price the partner pays for the whole product.
+     */
+    private function outOfBundlePrice(OrgPartner $orgPartner, Product $product, ?float $agreedPrice): float
+    {
+        $sellerOrgStockId = (int) $product->pivot->org_stock_id;
+        $landedCost       = GetPartnerLandedCost::appliesTo($orgPartner) ? (GetPartnerLandedCost::run([$sellerOrgStockId])[$sellerOrgStockId] ?? null) : null;
+        if ($landedCost !== null) {
+            return round($landedCost * (float) $product->pivot->quantity, 2);
+        }
+
+        $productPrice = $agreedPrice ?? (float) $product->price * GetPartnerBuyingPriceFactor::run($orgPartner);
+
+        return round($productPrice * GetPartnerSellingProduct::make()->priceShare($product), 2);
     }
 
     /**
