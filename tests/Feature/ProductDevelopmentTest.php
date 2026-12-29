@@ -274,6 +274,14 @@ test('the development page shows the header, stage bar and a blocked move with i
                 && collect($rows)->contains(fn ($row) => $row['tab'] === 'design' && $row['target'] === 'pd-design')
                 && collect($rows)->reject(fn ($row) => $row['tab'] === 'design')->every(fn ($row) => in_array($row['tab'], ['brief', 'products', 'compliance'], true)
                     && \App\Models\Goods\ProductDevelopmentChecklistItem::whereKey((int) str_replace('pd-check-', '', $row['target']))->where('product_development_id', $productDevelopment->id)->exists()))
+            ->where('overview.waiting_on', function ($rows) {
+                $mine = collect($rows)->where('is_mine', true);
+
+                return $mine->isNotEmpty()
+                    && $mine->pluck('role')->diff([__('Buyer'), __('Approver')])->isEmpty()
+                    && collect($rows)->where('is_mine', false)->whereIn('role', [__('Buyer'), __('Approver')])->isEmpty()
+                    && collect($rows)->take($mine->count())->every(fn ($row) => $row['is_mine']);
+            })
             ->where('header.type.color', 'teal')
             ->where('recentActivity', fn ($entries) => count($entries) > 0 && count($entries) <= 5)
             ->where('stageMove.can_move', false)
@@ -986,6 +994,13 @@ test('a new SKU code is checked before saving, with a readable message', functio
     ])->assertSessionHasErrors(['items.0.code' => __('This code is already used by another trade unit')]);
 });
 
+function commentNotices(\App\Models\SysAdmin\User $user, ProductDevelopment $productDevelopment, string $kind): \Illuminate\Support\Collection
+{
+    return $user->notifications()->get()->pluck('data')
+        ->filter(fn (array $notice) => str_contains($notice['title'], $kind) && str_contains($notice['title'], $productDevelopment->code))
+        ->values();
+}
+
 function approveDesign(ProductDevelopment $productDevelopment, string $round, array $people): \App\Models\Goods\ProductDevelopmentDesignRound
 {
     $version = StoreProductDevelopmentDesignVersion::make()->action($productDevelopment, $people['designer'], ['round' => $round]);
@@ -1416,6 +1431,9 @@ test('concept is uploaded and marked up with pins and freehand lines, and a deve
 
     $pin    = StoreProductDevelopmentComment::make()->action($productDevelopment, $people['buyer'], ['body' => 'Logo bigger', 'design_round_id' => $concept->id, 'pin' => ['x' => 0.3, 'y' => 0.2, 'page' => 2]]);
     $stroke = StoreProductDevelopmentComment::make()->action($productDevelopment, $people['buyer'], ['body' => 'This whole area', 'design_round_id' => $concept->id, 'stroke' => ['page' => 1, 'points' => [[0.1, 0.1], [0.2, 0.15], [0.3, 0.1]]]]);
+    expect(commentNotices($people['designer'], $productDevelopment, 'commented on'))->toHaveCount(2)
+        ->and(commentNotices($people['designer'], $productDevelopment, 'commented on')->pluck('route')->contains(fn ($route) => str_contains($route, 'version='.$concept->version.'&comment='.$pin->id)))->toBeTrue()
+        ->and(commentNotices($people['approver'], $productDevelopment, 'commented on'))->toBeEmpty();
     expect($pin->data['pin']['page'])->toBe(2)
         ->and($stroke->data['stroke']['number'])->toBe(2)
         ->and($stroke->data['stroke']['points'])->toHaveCount(3);
@@ -1882,6 +1900,28 @@ test('each SKU artwork has its own discussion with roles, the review comment joi
 
     actingAs(newGuestUser($this));
     get(route('grp.product_developments.json.artwork_comments', ['productDevelopment' => $productDevelopment->slug, 'artwork' => $artwork->id]))->assertForbidden();
+
+    expect(commentNotices($people['designer'], $productDevelopment, 'commented on'))->toBeEmpty()
+        ->and(commentNotices($this->user, $productDevelopment, 'commented on')->pluck('body')->all())->toBe(['General note on the range']);
+
+    $question = StoreProductDevelopmentComment::make()->action($productDevelopment, $people['buyer'], ['body' => 'Is the warning right, @'.mb_strtoupper($people['compliance']->username).'? Not x@'.$people['agent']->username, 'artwork_id' => $artwork->id]);
+    expect($question->mentions)->toBe([$people['compliance']->id])
+        ->and(commentNotices($people['designer'], $productDevelopment, 'commented on'))->toHaveCount(1)
+        ->and(commentNotices($people['designer'], $productDevelopment, 'commented on')[0]['route'])->toContain('tab=design&artwork='.$artwork->id.'&comment='.$question->id)
+        ->and(commentNotices($people['compliance'], $productDevelopment, 'mentioned you on'))->toHaveCount(1)
+        ->and(commentNotices($people['compliance'], $productDevelopment, 'commented on'))->toBeEmpty()
+        ->and(commentNotices($people['agent'], $productDevelopment, 'on Box'))->toBeEmpty();
+
+    StoreProductDevelopmentComment::make()->action($productDevelopment, $people['designer'], ['body' => 'Fixed', 'parent_id' => $question->id]);
+    expect(commentNotices($people['buyer'], $productDevelopment, 'replied on'))->toHaveCount(1)
+        ->and(commentNotices($people['compliance'], $productDevelopment, 'replied on'))->toHaveCount(1)
+        ->and(commentNotices($people['designer'], $productDevelopment, 'replied on'))->toBeEmpty()
+        ->and(commentNotices($this->user, $productDevelopment, 'on Box'))->toBeEmpty();
+
+    $second = uploadArtwork($box, $people['designer'], $item->id, 'Second draft');
+    \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make()->action($second->fresh(), $people['buyer'], ['operation' => 'request_changes', 'comment' => 'Agree with me @'.$people['approver']->username.' and @'.$people['designer']->username]);
+    expect(commentNotices($people['approver'], $productDevelopment, 'mentioned you on'))->toHaveCount(1)
+        ->and(commentNotices($people['designer'], $productDevelopment, 'mentioned you on'))->toBeEmpty();
 });
 
 test('every artwork version sent for review is kept with its file, note and review, and an earlier PDF still downloads, HELP-4254', function () {

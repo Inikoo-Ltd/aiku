@@ -9,15 +9,12 @@
 import { computed, ref, watch } from "vue"
 import axios from "axios"
 import TicketUserHoverCard from "@/Components/Tickets/TicketUserHoverCard.vue"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import TicketBody from "@/Components/Tickets/TicketBody.vue"
 import ProductDevelopmentCommentComposer, { type Mentionable } from "@/Components/Goods/ProductDevelopment/ProductDevelopmentCommentComposer.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { library } from "@fortawesome/fontawesome-svg-core"
-import { faSpinner } from "@fal"
-library.add(faSpinner)
 
 interface ThreadComment {
     id: number
@@ -30,6 +27,7 @@ interface ThreadComment {
     created_at: string | null
     images?: Record<string, string>[]
     attachments?: any[]
+    mentions?: { name: string | null, handles: string[] }[]
     review: "approve" | "request_changes" | null
     replies?: ThreadComment[]
 }
@@ -63,12 +61,12 @@ watch(() => [props.sampleId, props.count], load, { immediate: true })
 <template>
     <div class="space-y-3">
         <p v-if="!thread && loading" class="flex items-center gap-2 text-xs text-gray-400">
-            <FontAwesomeIcon icon="fal fa-spinner" spin fixed-width aria-hidden="true" /> {{ ctrans("Loading…") }}
+            <LoadingIcon /> {{ ctrans("Loading…") }}
         </p>
         <template v-else-if="thread">
             <ol class="space-y-3">
                 <li v-for="item in comments" :key="item.id" class="space-y-2">
-                    <div v-for="entry in [item, ...(item.replies ?? [])]" :key="entry.id" class="flex items-start gap-2" :class="entry.id !== item.id ? 'ml-8' : ''">
+                    <div v-for="entry in [item, ...(item.replies ?? [])]" :id="`pd-comment-${entry.id}`" :key="entry.id" tabindex="-1" class="flex items-start gap-2" :class="entry.id !== item.id ? 'ml-8' : ''">
                         <TicketUserHoverCard class="mt-0.5 shrink-0" :name="entry.user" :avatar="entry.avatar" :username="entry.username" :messageUserId="entry.user_id" :canMention="false" size="sm" avatarOnly />
                         <div class="min-w-0 flex-1">
                             <div class="flex flex-wrap items-center gap-x-1.5 text-xs">
@@ -79,7 +77,7 @@ watch(() => [props.sampleId, props.count], load, { immediate: true })
                                     {{ entry.review === "approve" ? ctrans("Approved") : ctrans("Changes required") }}
                                 </span>
                             </div>
-                            <TicketBody :text="entry.body" :images="entry.images" :attachments="entry.attachments" class="text-sm" />
+                            <TicketBody :text="entry.body" :images="entry.images" :attachments="entry.attachments" :mentions="entry.mentions" class="text-sm" />
                         </div>
                     </div>
                     <div v-if="thread.route" class="ml-8">

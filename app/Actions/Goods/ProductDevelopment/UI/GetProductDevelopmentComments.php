@@ -17,6 +17,7 @@ use App\Models\Goods\ProductDevelopmentComment;
 use App\Models\Goods\ProductDevelopmentSample;
 use App\Models\Goods\ProductDevelopmentDesignRound;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -34,6 +35,10 @@ class GetProductDevelopmentComments
      */
     private array $roles = [];
 
+    /**
+     * @var Collection<int, User> everyone tagged in these comments, by id
+     */
+    private Collection $tagged;
 
     /**
      * @return array<string, mixed>
@@ -51,6 +56,7 @@ class GetProductDevelopmentComments
             ->orderBy('id')
             ->get();
         $this->roles = $this->roles($productDevelopment);
+        $this->tagged = User::whereIn('id', $comments->pluck('mentions')->flatten()->unique())->get()->keyBy('id');
         $this->versions = $designRound
             ? $productDevelopment->designRounds()->where('round', $designRound->round->value)->where('product_development_item_id', $designRound->product_development_item_id)->pluck('version', 'id')->all()
             : [];
@@ -58,12 +64,12 @@ class GetProductDevelopmentComments
 
         $mentionables = $productDevelopment->members()->with('user')->get()->pluck('user')
             ->push($productDevelopment->owner)
-            ->filter()
+            ->filter(fn (?User $user) => $user?->status)
             ->unique('id')
-            ->sortBy(fn (User $user) => $user->contact_name ?: $user->username)
+            ->sortBy(fn (User $user) => $user->chatName())
             ->map(fn (User $user) => [
                 'id'       => $user->id,
-                'name'     => $user->contact_name ?: $user->username,
+                'name'     => $user->chatName(),
                 'username' => $user->username,
                 'avatar'   => $user->image_id ? $user->imageSources(48, 48) : null,
             ])
@@ -108,10 +114,11 @@ class GetProductDevelopmentComments
             'id'         => $comment->id,
             'body'       => $comment->body,
             'user_id'    => $comment->user_id,
-            'user'       => $comment->user?->contact_name ?: $comment->user?->username,
+            'user'       => $comment->user?->chatName(),
             'username'   => $comment->user?->username,
             'role'       => $this->roles[$comment->user_id] ?? null,
             'avatar'     => $comment->user?->image_id ? $comment->user->imageSources(48, 48) : null,
+            'mentions'   => $this->tagged->only($comment->mentions)->map(fn (User $user) => ['name' => $user->chatName(), 'handles' => array_values(array_filter([mb_strtolower($user->username), mb_strtolower((string) $user->nickname)]))])->values()->all(),
             'created_at' => $comment->created_at?->toIso8601String(),
             'images'      => $comment->ticketImageSources(),
             'attachments' => $comment->ticketAttachments('grp.media.download'),

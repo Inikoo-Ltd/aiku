@@ -47,6 +47,7 @@ enum UserNotificationEnum: string
     case PARTNER_LINE_CANNOT_BE_MADE = 'partner_line_cannot_be_made';
     case PRODUCT_DEVELOPMENT_TASK = 'product_development_task';
     case PRODUCT_DEVELOPMENT_MENTION = 'product_development_mention';
+    case PRODUCT_DEVELOPMENT_COMMENT = 'product_development_comment';
     case PRODUCT_DEVELOPMENT_FILES = 'product_development_files';
     case PRODUCT_DEVELOPMENT_DIGEST = 'product_development_digest';
     case PRODUCT_DEVELOPMENT_BUYERS_LIST = 'product_development_buyers_list';
@@ -68,6 +69,7 @@ enum UserNotificationEnum: string
     public const array PRODUCT_DEVELOPMENT_EVENTS = [
         self::PRODUCT_DEVELOPMENT_TASK,
         self::PRODUCT_DEVELOPMENT_MENTION,
+        self::PRODUCT_DEVELOPMENT_COMMENT,
         self::PRODUCT_DEVELOPMENT_FILES,
         self::PRODUCT_DEVELOPMENT_DIGEST,
         self::PRODUCT_DEVELOPMENT_BUYERS_LIST,
@@ -143,6 +145,7 @@ enum UserNotificationEnum: string
             self::PARTNER_LINE_CANNOT_BE_MADE   => __('A partner\'s production cannot make a line I sent to it, so it leaves my Orders list'),
             self::PRODUCT_DEVELOPMENT_TASK      => __('A product development gives me a task or reminds me of one'),
             self::PRODUCT_DEVELOPMENT_MENTION   => __('Someone @mentions me on a product development'),
+            self::PRODUCT_DEVELOPMENT_COMMENT   => __('Someone replies to me on a product development, or comments on work I submitted or on a development I own'),
             self::PRODUCT_DEVELOPMENT_FILES     => __('A file I need is uploaded to one of my product developments'),
             self::PRODUCT_DEVELOPMENT_DIGEST    => __('The daily summary of the product developments I own'),
             self::PRODUCT_DEVELOPMENT_BUYERS_LIST => __('Every component of a product development I buy for is approved, so its buyer\'s list is ready to review'),
@@ -252,6 +255,7 @@ enum UserNotificationEnum: string
             self::PURCHASE_ORDER_MINIMUM_POKE   => 'fal fa-hand-point-right',
             self::PRODUCT_DEVELOPMENT_TASK      => 'fal fa-lightbulb-on',
             self::PRODUCT_DEVELOPMENT_MENTION   => 'fal fa-at',
+            self::PRODUCT_DEVELOPMENT_COMMENT   => 'fal fa-comment-lines',
             self::PRODUCT_DEVELOPMENT_FILES     => 'fal fa-paperclip',
             self::PRODUCT_DEVELOPMENT_DIGEST    => 'fal fa-list',
             self::PRODUCT_DEVELOPMENT_BUYERS_LIST => 'fal fa-shopping-cart',

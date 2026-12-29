@@ -201,12 +201,14 @@ test('mentions notify only people who can see the development, and outsiders can
         'body'      => 'On it',
         'parent_id' => $comment->id,
     ])->assertRedirect();
+    expect($this->staff->notifications()->get()->pluck('data')->contains(fn ($notice) => $notice['body'] === 'On it' && str_contains($notice['route'], 'comment=')))->toBeTrue();
 
     get(route('grp.product_developments.show', ['productDevelopment' => $development->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('comments.threads', 1)
             ->has('comments.threads.0.replies', 1)
             ->has('comments.threads.0.attachments', 1)
+            ->where('comments.threads.0.mentions', [['name' => $freelancer->chatName(), 'handles' => [mb_strtolower($freelancer->username)]]])
             ->where('comments.mentionables', fn ($people) => collect($people)->pluck('id')->contains($freelancer->id)));
 
     $attachmentUlid = $comment->getMedia('ticket_attachments')->first()?->ulid;

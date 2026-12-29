@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Önre vár",
+    "Waiting on others": "Másokra vár",
+    "Comment (required to ask for changes), type @ to tag someone": "Megjegyzés (módosítás kéréséhez kötelező), valaki megjelöléséhez írjon @ jelet",
+    ":name mentioned you on :subject": ":name megemlítette Önt itt: :subject",
+    ":name replied on :subject": ":name válaszolt itt: :subject",
+    ":name commented on :subject": ":name hozzászólt itt: :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Mellékletet küldött",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Valaki válaszol nekem egy termékfejlesztésnél, vagy hozzászól egy általam beküldött munkához vagy egy saját fejlesztésemhez",
     "Download without these lines": "Letöltés ezen sorok nélkül",
     "That text is too long to search. Type a product code or a few words.": "Ez a szöveg túl hosszú a kereséshez. Írjon be egy termékkódot vagy néhány szót.",
     "Same colour for all organisations": "Azonos szín minden szervezetnél",

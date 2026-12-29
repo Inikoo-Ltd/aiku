@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Ootab teid",
+    "Waiting on others": "Ootab teisi",
+    "Comment (required to ask for changes), type @ to tag someone": "Kommentaar (muudatuste küsimisel kohustuslik), kellegi märkimiseks tippige @",
+    ":name mentioned you on :subject": ":name mainis teid: :subject",
+    ":name replied on :subject": ":name vastas: :subject",
+    ":name commented on :subject": ":name kommenteeris: :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Saatis manuse",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Keegi vastab mulle tootearenduses või kommenteerib minu esitatud tööd või minu omanduses olevat arendust",
     "Download without these lines": "Laadi alla ilma nende ridadeta",
     "That text is too long to search. Type a product code or a few words.": "See tekst on otsimiseks liiga pikk. Sisestage tootekood või paar sõna.",
     "Same colour for all organisations": "Sama värv kõigile organisatsioonidele",

@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Menunggu anda",
+    "Waiting on others": "Menunggu orang lain",
+    "Comment (required to ask for changes), type @ to tag someone": "Komen (diperlukan untuk meminta perubahan), taip @ untuk menandai seseorang",
+    ":name mentioned you on :subject": ":name menyebut anda pada :subject",
+    ":name replied on :subject": ":name membalas pada :subject",
+    ":name commented on :subject": ":name mengulas pada :subject",
+    ":item of :code": ":item bagi :code",
+    "Sent an attachment": "Menghantar lampiran",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Seseorang membalas saya pada pembangunan produk, atau mengulas kerja yang saya hantar atau pembangunan milik saya",
     "Download without these lines": "Muat turun tanpa baris ini",
     "That text is too long to search. Type a product code or a few words.": "Teks itu terlalu panjang untuk dicari. Taip kod produk atau beberapa perkataan.",
     "Same colour for all organisations": "Warna yang sama untuk semua organisasi",

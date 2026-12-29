@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Чака вас",
+    "Waiting on others": "Чака други",
+    "Comment (required to ask for changes), type @ to tag someone": "Коментар (задължителен при искане на промени), въведете @, за да отбележите някого",
+    ":name mentioned you on :subject": ":name ви спомена в :subject",
+    ":name replied on :subject": ":name отговори в :subject",
+    ":name commented on :subject": ":name коментира :subject",
+    ":item of :code": ":item от :code",
+    "Sent an attachment": "Изпратен прикачен файл",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Някой ми отговаря в продуктова разработка или коментира работа, която съм изпратил, или разработка, на която съм собственик",
     "Download without these lines": "Изтегляне без тези редове",
     "That text is too long to search. Type a product code or a few words.": "Този текст е твърде дълъг за търсене. Въведете код на продукт или няколко думи.",
     "Same colour for all organisations": "Един цвят за всички организации",

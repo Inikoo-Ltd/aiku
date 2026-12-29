@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Čeká na vás",
+    "Waiting on others": "Čeká na ostatní",
+    "Comment (required to ask for changes), type @ to tag someone": "Komentář (vyžadován pro vyžádání změn), napište @ pro označení někoho",
+    ":name mentioned you on :subject": ":name vás zmínil(a) u :subject",
+    ":name replied on :subject": ":name odpověděl(a) u :subject",
+    ":name commented on :subject": ":name přidal(a) komentář u :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Odeslána příloha",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Někdo mi odpoví u vývoje produktu nebo okomentuje práci, kterou jsem odeslal(a), či vývoj, který vlastním",
     "Download without these lines": "Stáhnout bez těchto řádků",
     "That text is too long to search. Type a product code or a few words.": "Tento text je pro vyhledávání příliš dlouhý. Zadejte kód produktu nebo pár slov.",
     "Same colour for all organisations": "Stejná barva pro všechny organizace",

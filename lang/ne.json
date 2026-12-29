@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "तपाईंको प्रतीक्षामा",
+    "Waiting on others": "अरूको प्रतीक्षामा",
+    "Comment (required to ask for changes), type @ to tag someone": "टिप्पणी (परिवर्तन माग्न आवश्यक), कसैलाई ट्याग गर्न @ टाइप गर्नुहोस्",
+    ":name mentioned you on :subject": ":name ले :subject मा तपाईंलाई उल्लेख गर्नुभयो",
+    ":name replied on :subject": ":name ले :subject मा जवाफ दिनुभयो",
+    ":name commented on :subject": ":name ले :subject मा टिप्पणी गर्नुभयो",
+    ":item of :code": ":code को :item",
+    "Sent an attachment": "एउटा संलग्न फाइल पठाइयो",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "कसैले उत्पादन विकासमा मलाई जवाफ दिनुहुन्छ, वा मैले पेस गरेको काममा वा मेरो स्वामित्वको विकासमा टिप्पणी गर्नुहुन्छ",
     "Download without these lines": "यी लाइनहरू बिना डाउनलोड गर्नुहोस्",
     "That text is too long to search. Type a product code or a few words.": "यो पाठ खोज्नका लागि धेरै लामो छ। उत्पादनको कोड वा केही शब्द टाइप गर्नुहोस्।",
     "Same colour for all organisations": "सबै संस्थाहरूका लागि एउटै रङ",

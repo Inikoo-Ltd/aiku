@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Čaka na vas",
+    "Waiting on others": "Čaka na druge",
+    "Comment (required to ask for changes), type @ to tag someone": "Komentar (obvezen pri zahtevi za spremembe), vnesite @, da nekoga označite",
+    ":name mentioned you on :subject": ":name vas je omenil(a) pri :subject",
+    ":name replied on :subject": ":name je odgovoril(a) pri :subject",
+    ":name commented on :subject": ":name je komentiral(a) pri :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Poslana priloga",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Nekdo mi odgovori pri razvoju izdelka ali komentira delo, ki sem ga oddal(a), ali razvoj, katerega lastnik sem",
     "Download without these lines": "Prenesi brez teh vrstic",
     "That text is too long to search. Type a product code or a few words.": "To besedilo je predolgo za iskanje. Vnesite kodo izdelka ali nekaj besed.",
     "Same colour for all organisations": "Enaka barva za vse organizacije",

@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Väntar på dig",
+    "Waiting on others": "Väntar på andra",
+    "Comment (required to ask for changes), type @ to tag someone": "Kommentar (krävs för att begära ändringar), skriv @ för att tagga någon",
+    ":name mentioned you on :subject": ":name nämnde dig på :subject",
+    ":name replied on :subject": ":name svarade på :subject",
+    ":name commented on :subject": ":name kommenterade på :subject",
+    ":item of :code": ":item av :code",
+    "Sent an attachment": "Skickade en bilaga",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Någon svarar mig på en produktutveckling, eller kommenterar arbete jag har skickat in eller en utveckling jag äger",
     "Download without these lines": "Ladda ner utan dessa rader",
     "That text is too long to search. Type a product code or a few words.": "Texten är för lång att söka på. Skriv en produktkod eller några ord.",
     "Same colour for all organisations": "Samma färg för alla organisationer",

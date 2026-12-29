@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "আপনার অপেক্ষায়",
+    "Waiting on others": "অন্যদের অপেক্ষায়",
+    "Comment (required to ask for changes), type @ to tag someone": "মন্তব্য (পরিবর্তন চাইতে আবশ্যক), কাউকে ট্যাগ করতে @ লিখুন",
+    ":name mentioned you on :subject": ":subject-এ :name আপনাকে উল্লেখ করেছেন",
+    ":name replied on :subject": ":subject-এ :name উত্তর দিয়েছেন",
+    ":name commented on :subject": ":subject-এ :name মন্তব্য করেছেন",
+    ":item of :code": ":code-এর :item",
+    "Sent an attachment": "একটি সংযুক্তি পাঠিয়েছেন",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "কেউ কোনো পণ্য উন্নয়নে আমাকে উত্তর দেন, অথবা আমার জমা দেওয়া কাজে বা আমার মালিকানাধীন উন্নয়নে মন্তব্য করেন",
     "Download without these lines": "এই লাইনগুলো ছাড়া ডাউনলোড করুন",
     "That text is too long to search. Type a product code or a few words.": "লেখাটি অনুসন্ধানের জন্য খুব দীর্ঘ। একটি পণ্যের কোড বা কয়েকটি শব্দ লিখুন।",
     "Same colour for all organisations": "সব প্রতিষ্ঠানের জন্য একই রঙ",

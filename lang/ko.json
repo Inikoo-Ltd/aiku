@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "내 처리 대기",
+    "Waiting on others": "다른 사람 처리 대기",
+    "Comment (required to ask for changes), type @ to tag someone": "댓글(변경 요청 시 필수), @를 입력해 태그하세요",
+    ":name mentioned you on :subject": ":name 님이 :subject에서 멘션했습니다",
+    ":name replied on :subject": ":name 님이 :subject에 답글을 남겼습니다",
+    ":name commented on :subject": ":name 님이 :subject에 댓글을 남겼습니다",
+    ":item of :code": ":code의 :item",
+    "Sent an attachment": "첨부 파일을 보냈습니다",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "상품 개발에서 누군가 나에게 답글을 남기거나, 내가 제출한 작업 또는 내가 담당하는 개발에 댓글을 남길 때",
     "Download without these lines": "이 줄을 제외하고 다운로드",
     "That text is too long to search. Type a product code or a few words.": "검색하기에는 글이 너무 깁니다. 상품 코드나 단어 몇 개를 입력해 주세요.",
     "Same colour for all organisations": "모든 조직에 같은 색상 사용",

@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "Чекає на вас",
+    "Waiting on others": "Чекає на інших",
+    "Comment (required to ask for changes), type @ to tag someone": "Коментар (обов'язковий, щоб попросити зміни), введіть @, щоб позначити когось",
+    ":name mentioned you on :subject": ":name згадує вас у :subject",
+    ":name replied on :subject": ":name відповідає у :subject",
+    ":name commented on :subject": ":name коментує :subject",
+    ":item of :code": ":item (:code)",
+    "Sent an attachment": "Надіслано вкладення",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "Хтось відповідає мені в розробці товару або коментує подану мною роботу чи розробку, за яку я відповідаю",
     "Download without these lines": "Завантажити без цих рядків",
     "That text is too long to search. Type a product code or a few words.": "Цей текст задовгий для пошуку. Введіть код товару або кілька слів.",
     "Same colour for all organisations": "Однаковий колір для всіх організацій",

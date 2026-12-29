@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "รอคุณอยู่",
+    "Waiting on others": "รอคนอื่นอยู่",
+    "Comment (required to ask for changes), type @ to tag someone": "ความคิดเห็น (จำเป็นเมื่อขอให้แก้ไข) พิมพ์ @ เพื่อแท็กใครสักคน",
+    ":name mentioned you on :subject": ":name กล่าวถึงคุณใน :subject",
+    ":name replied on :subject": ":name ตอบกลับใน :subject",
+    ":name commented on :subject": ":name แสดงความคิดเห็นใน :subject",
+    ":item of :code": ":item ของ :code",
+    "Sent an attachment": "ส่งไฟล์แนบ",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "มีคนตอบกลับฉันในการพัฒนาสินค้า หรือแสดงความคิดเห็นในงานที่ฉันส่งหรือการพัฒนาที่ฉันเป็นเจ้าของ",
     "Download without these lines": "ดาวน์โหลดโดยไม่รวมรายการเหล่านี้",
     "That text is too long to search. Type a product code or a few words.": "ข้อความนี้ยาวเกินไปสำหรับการค้นหา พิมพ์รหัสสินค้าหรือคำสั้น ๆ สองสามคำ",
     "Same colour for all organisations": "ใช้สีเดียวกันทุกองค์กร",

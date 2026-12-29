@@ -1,4 +1,13 @@
 {
+    "Waiting on you": "ממתין לכם",
+    "Waiting on others": "ממתין לאחרים",
+    "Comment (required to ask for changes), type @ to tag someone": "תגובה (חובה כשמבקשים שינויים), הקלידו @ כדי לתייג מישהו",
+    ":name mentioned you on :subject": "אזכור שלכם ב-:subject מאת :name",
+    ":name replied on :subject": "תשובה ב-:subject מאת :name",
+    ":name commented on :subject": "תגובה ב-:subject מאת :name",
+    ":item of :code": ":item של :code",
+    "Sent an attachment": "נשלח קובץ מצורף",
+    "Someone replies to me on a product development, or comments on work I submitted or on a development I own": "תשובה אליי בפיתוח מוצר, או תגובה על עבודה שהגשתי או על פיתוח שבבעלותי",
     "Download without these lines": "הורדה ללא השורות האלה",
     "That text is too long to search. Type a product code or a few words.": "הטקסט ארוך מדי לחיפוש. הקלידו קוד מוצר או כמה מילים.",
     "Same colour for all organisations": "אותו צבע לכל הארגונים",
