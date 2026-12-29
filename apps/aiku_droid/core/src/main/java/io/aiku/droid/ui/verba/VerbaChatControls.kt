@@ -35,6 +35,7 @@ import io.aiku.droid.data.api.VerbaOpenChannel
 import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackDirectoryDesk
+import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.addMembers
 import io.aiku.droid.data.api.archive
 import io.aiku.droid.data.api.archiveSlackDirect
@@ -47,6 +48,10 @@ import io.aiku.droid.data.api.markSlackChannelRead
 import io.aiku.droid.data.api.markSlackUnread
 import io.aiku.droid.data.api.markUnread
 import io.aiku.droid.data.api.openChannels
+import io.aiku.droid.data.api.removeDeskPhoto
+import io.aiku.droid.data.api.removeMember
+import io.aiku.droid.data.api.setDeskPhoto
+import io.aiku.droid.data.api.setMembersCanInvite
 import io.aiku.droid.data.api.setMuted
 import io.aiku.droid.data.api.setOpenToEveryone
 import io.aiku.droid.data.api.setWatching
@@ -200,6 +205,35 @@ class VerbaConversationControls(
                     refuse(result, R.string.verba_change_failed)
                 }
             }
+        }
+    }
+
+    fun removeMember(conversation: VerbaConversation, userId: Long, onDone: () -> Unit) = changeDesk(conversation, onDone) { client.removeMember(conversation.ulid, userId) }
+
+    fun setMembersCanInvite(conversation: VerbaConversation, isAllowed: Boolean, onDone: () -> Unit) =
+        changeDesk(conversation, onDone) { client.setMembersCanInvite(conversation.ulid, isAllowed) }
+
+    fun setDeskPhoto(conversation: VerbaConversation, prepare: suspend () -> VerbaUpload?, onDone: () -> Unit) = changeDesk(conversation, onDone) {
+        val photo = prepare()
+        if (photo == null) {
+            toasts.show(resources.getString(R.string.verba_desk_photo_failed), ToastKind.Error)
+        }
+        photo?.let { client.setDeskPhoto(conversation.ulid, it) }
+    }
+
+    fun removeDeskPhoto(conversation: VerbaConversation, onDone: () -> Unit) = changeDesk(conversation, onDone) { client.removeDeskPhoto(conversation.ulid) }
+
+    private fun changeDesk(conversation: VerbaConversation, onDone: () -> Unit, change: suspend () -> GoodsOutResult<VerbaConversation>?) {
+        scope.launch {
+            when (val result = change()) {
+                null -> Unit
+                is GoodsOutResult.Loaded -> {
+                    val shown = hub.state.value.conversations.firstOrNull { it.ulid == conversation.ulid } ?: conversation
+                    hub.replaceConversation(VerbaDeskCreatorRules.withDeskOf(shown, result.value))
+                }
+                else -> refuse(result, R.string.verba_change_failed)
+            }
+            onDone()
         }
     }
 

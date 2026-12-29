@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Looja</string>
+    <string name="verba_desk_created_by">Looja: %1$s</string>
+    <string name="verba_desk_photo_add">Lisa foto</string>
+    <string name="verba_desk_photo_change">Muuda fotot</string>
+    <string name="verba_desk_photo_remove">Eemalda foto</string>
+    <string name="verba_desk_photo_failed">Fotot ei õnnestunud salvestada. Proovige JPG- või PNG-faili, mis on alla 2 MB.</string>
+    <string name="verba_desk_members_invite">Liikmed saavad inimesi kutsuda</string>
+    <string name="verba_desk_members_invite_on">Igaüks selles saab inimesi kutsuda ja selle kõigile avatuks muuta.</string>
+    <string name="verba_desk_members_invite_off">Ainult teie saate inimesi kutsuda ja selle kõigile avatuks muuta.</string>
+    <string name="verba_desk_remove_from">Eemalda %1$s sellest V·Deskist</string>
+    <string name="verba_desk_remove_question">Eemaldada %1$s?</string>
+    <string name="verba_desk_remove_note">Senised sõnumid jäävad neile alles ja tagasi saavad nad ainult uue kutsega.</string>
+    <string name="verba_desk_remove">Eemalda</string>
+    <string name="verba_desk_history">Ajalugu</string>
+    <string name="verba_desk_history_open">Nüüd avatud: igaüks aikus saab selle leida ja liituda.</string>
+    <string name="verba_desk_history_private">Nüüd privaatne: seda näevad ainult kutsutud inimesed.</string>
+    <string name="verba_desk_history_empty">Midagi pole veel salvestatud.</string>
+    <string name="verba_event_someone">Keegi</string>
+    <string name="verba_event_created">%1$s lõi selle V·Deski</string>
+    <string name="verba_event_invited">%1$s saatis kutse: %2$s</string>
+    <string name="verba_event_joined">%1$s liitus</string>
+    <string name="verba_event_left">%1$s lahkus</string>
+    <string name="verba_event_removed">%1$s eemaldas inimese, kes siin enam ei tööta: %2$s</string>
+    <string name="verba_event_kicked">%1$s eemaldas: %2$s</string>
+    <string name="verba_event_opened">%1$s muutis selle V·Deski avatuks: liituda saab igaüks aikus</string>
+    <string name="verba_event_made_private">%1$s muutis selle V·Deski privaatseks</string>
+    <string name="verba_event_members_invite">%1$s lubas kõigil liikmetel inimesi kutsuda</string>
+    <string name="verba_event_creator_invites">%1$s lubas inimesi kutsuda ainult loojal</string>
+    <string name="verba_event_photo_changed">%1$s muutis selle V·Deski fotot</string>
+    <string name="verba_event_photo_removed">%1$s eemaldas selle V·Deski foto</string>
+</resources>

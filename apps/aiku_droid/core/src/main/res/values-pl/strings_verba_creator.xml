@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Twórca</string>
+    <string name="verba_desk_created_by">Utworzony przez %1$s</string>
+    <string name="verba_desk_photo_add">Dodaj zdjęcie</string>
+    <string name="verba_desk_photo_change">Zmień zdjęcie</string>
+    <string name="verba_desk_photo_remove">Usuń zdjęcie</string>
+    <string name="verba_desk_photo_failed">Nie udało się zapisać zdjęcia. Użyj pliku JPG lub PNG poniżej 2 MB.</string>
+    <string name="verba_desk_members_invite">Członkowie mogą zapraszać osoby</string>
+    <string name="verba_desk_members_invite_on">Każdy, kto w nim jest, może zapraszać osoby i go otworzyć.</string>
+    <string name="verba_desk_members_invite_off">Tylko ty możesz zapraszać osoby i go otworzyć.</string>
+    <string name="verba_desk_remove_from">Usuń %1$s z tego V·Desk</string>
+    <string name="verba_desk_remove_question">Usunąć %1$s?</string>
+    <string name="verba_desk_remove_note">Ta osoba zachowuje dotychczasowe wiadomości i wróci tylko po ponownym zaproszeniu.</string>
+    <string name="verba_desk_remove">Usuń</string>
+    <string name="verba_desk_history">Historia</string>
+    <string name="verba_desk_history_open">Teraz otwarty: każdy w aiku może go znaleźć i dołączyć.</string>
+    <string name="verba_desk_history_private">Teraz prywatny: widzą go tylko zaproszone osoby.</string>
+    <string name="verba_desk_history_empty">Nic jeszcze nie zapisano.</string>
+    <string name="verba_event_someone">Ktoś</string>
+    <string name="verba_event_created">%1$s utworzył(a) ten V·Desk</string>
+    <string name="verba_event_invited">%1$s zaprosił(a) %2$s</string>
+    <string name="verba_event_joined">%1$s dołączył(a)</string>
+    <string name="verba_event_left">%1$s opuścił(a) ten V·Desk</string>
+    <string name="verba_event_removed">%1$s usunął(-ęła) %2$s, który(-a) już tu nie pracuje</string>
+    <string name="verba_event_kicked">%1$s usunął(-ęła) %2$s</string>
+    <string name="verba_event_opened">%1$s otworzył(a) ten V·Desk: każdy w aiku może dołączyć</string>
+    <string name="verba_event_made_private">%1$s ustawił(a) ten V·Desk jako prywatny</string>
+    <string name="verba_event_members_invite">%1$s pozwolił(a) wszystkim członkom zapraszać osoby</string>
+    <string name="verba_event_creator_invites">%1$s pozwolił(a) zapraszać osoby tylko twórcy</string>
+    <string name="verba_event_photo_changed">%1$s zmienił(a) zdjęcie tego V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s usunął(-ęła) zdjęcie tego V·Desk</string>
+</resources>

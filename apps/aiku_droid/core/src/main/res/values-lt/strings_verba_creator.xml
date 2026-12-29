@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Kūrėjas</string>
+    <string name="verba_desk_created_by">Sukūrė %1$s</string>
+    <string name="verba_desk_photo_add">Pridėti nuotrauką</string>
+    <string name="verba_desk_photo_change">Pakeisti nuotrauką</string>
+    <string name="verba_desk_photo_remove">Pašalinti nuotrauką</string>
+    <string name="verba_desk_photo_failed">Nuotraukos išsaugoti nepavyko. Bandykite JPG arba PNG, mažesnį nei 2 MB.</string>
+    <string name="verba_desk_members_invite">Nariai gali kviesti žmones</string>
+    <string name="verba_desk_members_invite_on">Kviesti žmones ir atidaryti jį visiems gali bet kuris jo narys.</string>
+    <string name="verba_desk_members_invite_off">Kviesti žmones ir atidaryti jį visiems galite tik jūs.</string>
+    <string name="verba_desk_remove_from">Pašalinti iš šio V·Desk: %1$s</string>
+    <string name="verba_desk_remove_question">Pašalinti: %1$s?</string>
+    <string name="verba_desk_remove_note">Šiam asmeniui liks iki šiol gautos žinutės, o sugrįžti bus galima tik gavus naują kvietimą.</string>
+    <string name="verba_desk_remove">Pašalinti</string>
+    <string name="verba_desk_history">Istorija</string>
+    <string name="verba_desk_history_open">Dabar atviras: bet kas iš aiku gali jį rasti ir prisijungti.</string>
+    <string name="verba_desk_history_private">Dabar privatus: jį mato tik pakviesti žmonės.</string>
+    <string name="verba_desk_history_empty">Dar nieko neužregistruota.</string>
+    <string name="verba_event_someone">Kažkas</string>
+    <string name="verba_event_created">%1$s sukūrė šį V·Desk</string>
+    <string name="verba_event_invited">%1$s pakvietė: %2$s</string>
+    <string name="verba_event_joined">%1$s prisijungė</string>
+    <string name="verba_event_left">%1$s išėjo</string>
+    <string name="verba_event_removed">%1$s pašalino: %2$s (čia nebedirba)</string>
+    <string name="verba_event_kicked">%1$s pašalino: %2$s</string>
+    <string name="verba_event_opened">%1$s padarė šį V·Desk atvirą: prisijungti gali bet kas aiku sistemoje</string>
+    <string name="verba_event_made_private">%1$s padarė šį V·Desk privatų</string>
+    <string name="verba_event_members_invite">%1$s leido kviesti žmones visiems nariams</string>
+    <string name="verba_event_creator_invites">%1$s leido kviesti žmones tik kūrėjui</string>
+    <string name="verba_event_photo_changed">%1$s pakeitė šio V·Desk nuotrauką</string>
+    <string name="verba_event_photo_removed">%1$s pašalino šio V·Desk nuotrauką</string>
+</resources>

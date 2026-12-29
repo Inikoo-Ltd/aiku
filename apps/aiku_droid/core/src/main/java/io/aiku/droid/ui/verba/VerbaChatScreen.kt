@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -121,8 +122,9 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val navigator = LocalAppNavigator.current
     val staff = LocalStaff.current
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
-    val conversation = state.conversation ?: hub.conversations.firstOrNull { it.ulid == chat.ulid }
-    val muteTarget = hub.conversations.firstOrNull { it.ulid == chat.ulid } ?: conversation
+    val listed = hub.conversations.firstOrNull { it.ulid == chat.ulid }
+    val conversation = state.conversation?.let { VerbaDeskCreatorRules.inOpenChat(it, listed) } ?: listed
+    val muteTarget = listed ?: conversation
     val conversationControls = rememberConversationControls()
     val title = conversation?.let { conversationTitle(it, myId, hub) } ?: fallbackTitle
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
@@ -158,6 +160,9 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val live = LocalLiveChannels.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val rows = remember(state.messages) { state.messages.asReversed() }
+    val memberLines = remember(conversation?.memberEvents, state.messages, state.hasOlder) {
+        VerbaMemberEvents.afterMessages(conversation?.memberEvents.orEmpty(), state.messages, state.hasOlder)
+    }
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
     DisposableEffect(chat) { onDispose { chat.releaseKeptUnread() } }
@@ -249,11 +254,10 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                 state.problem != null && rows.isEmpty() -> Column(modifier = Modifier.padding(16.dp)) {
                     GoodsOutLoadProblem(problem = state.problem!!, title = stringResource(R.string.verba_chat_failed), onRetry = chat::load)
                 }
-                rows.isEmpty() -> Text(
-                    text = stringResource(R.string.verba_chat_empty),
-                    color = colors.textSecondary,
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                )
+                rows.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.Center).verticalScroll(rememberScrollState())) {
+                    VerbaMemberLines(events = memberLines[null], hub = hub)
+                    Text(text = stringResource(R.string.verba_chat_empty), color = colors.textSecondary, modifier = Modifier.padding(24.dp))
+                }
                 else -> LazyColumn(
                     state = listState,
                     reverseLayout = true,
@@ -263,9 +267,12 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                     items(rows.size, key = { rows[it].id }) { index ->
                         val message = rows[index]
                         val previous = rows.getOrNull(index + 1)
-                        val isRunStart = previous == null || previous.userId != message.userId || previous.isCallEntry || previous.isGap || dayChanged(previous, message)
+                        val isRunStart = previous == null || previous.userId != message.userId || previous.isCallEntry || previous.isGap || previous.id in memberLines || dayChanged(previous, message)
                         val isSlackHalf = VerbaDirectSlackRules.isSlackHalf(message.id)
                         Column {
+                            if (previous == null) {
+                                VerbaMemberLines(events = memberLines[null], hub = hub)
+                            }
                             if (previous == null || dayChanged(previous, message)) {
                                 DayDivider(message = message)
                             }
@@ -328,6 +335,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                                 },
                                 records = records,
                             )
+                            VerbaMemberLines(events = memberLines[message.id], hub = hub)
                         }
                     }
                 }
@@ -550,6 +558,12 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                 {
                     isMenuOpen = false
                     navigator.open(VerbaTeamVotesRoute(conversationUlid = team.ulid, title = title))
+                }
+            },
+            onHistory = conversation?.takeIf { it.isNamedDesk }?.let { desk ->
+                {
+                    isMenuOpen = false
+                    navigator.open(VerbaDeskHistoryRoute(conversationUlid = desk.ulid, title = title))
                 }
             },
             onConnectSlack = conversation?.takeIf { it.canAttachSlack && !it.isSlackAttached }?.let {

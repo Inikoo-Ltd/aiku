@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">Creator</string>
+    <string name="verba_desk_created_by">Creat de %1$s</string>
+    <string name="verba_desk_photo_add">Adăugați o fotografie</string>
+    <string name="verba_desk_photo_change">Schimbați fotografia</string>
+    <string name="verba_desk_photo_remove">Eliminați fotografia</string>
+    <string name="verba_desk_photo_failed">Fotografia nu a putut fi salvată. Încercați un JPG sau PNG sub 2 MB.</string>
+    <string name="verba_desk_members_invite">Membrii pot invita persoane</string>
+    <string name="verba_desk_members_invite_on">Oricine din el poate invita persoane și îl poate deschide.</string>
+    <string name="verba_desk_members_invite_off">Doar dvs. invitați persoane și îl deschideți.</string>
+    <string name="verba_desk_remove_from">Elimină %1$s din acest V·Desk</string>
+    <string name="verba_desk_remove_question">Elimini %1$s?</string>
+    <string name="verba_desk_remove_note">Își păstrează mesajele de până acum și pot reveni doar dacă sunt invitați din nou.</string>
+    <string name="verba_desk_remove">Elimină</string>
+    <string name="verba_desk_history">Istoric</string>
+    <string name="verba_desk_history_open">Deschis acum: oricine din aiku îl poate găsi și se poate alătura.</string>
+    <string name="verba_desk_history_private">Privat acum: doar persoanele invitate îl pot vedea.</string>
+    <string name="verba_desk_history_empty">Nimic înregistrat încă.</string>
+    <string name="verba_event_someone">Cineva</string>
+    <string name="verba_event_created">%1$s a creat acest V·Desk</string>
+    <string name="verba_event_invited">%1$s a invitat pe %2$s</string>
+    <string name="verba_event_joined">%1$s s-a alăturat</string>
+    <string name="verba_event_left">%1$s a plecat</string>
+    <string name="verba_event_removed">%1$s l-a scos pe %2$s, care nu mai lucrează aici</string>
+    <string name="verba_event_kicked">%1$s l-a scos pe %2$s</string>
+    <string name="verba_event_opened">%1$s a deschis acest V·Desk: oricine din aiku se poate alătura</string>
+    <string name="verba_event_made_private">%1$s a făcut acest V·Desk privat</string>
+    <string name="verba_event_members_invite">%1$s a permis tuturor membrilor să invite persoane</string>
+    <string name="verba_event_creator_invites">%1$s a permis doar creatorului să invite persoane</string>
+    <string name="verba_event_photo_changed">%1$s a schimbat fotografia acestui V·Desk</string>
+    <string name="verba_event_photo_removed">%1$s a eliminat fotografia acestui V·Desk</string>
+</resources>

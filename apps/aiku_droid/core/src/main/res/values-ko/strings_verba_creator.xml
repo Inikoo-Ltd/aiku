@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">만든 사람</string>
+    <string name="verba_desk_created_by">생성자: %1$s</string>
+    <string name="verba_desk_photo_add">사진 추가</string>
+    <string name="verba_desk_photo_change">사진 변경</string>
+    <string name="verba_desk_photo_remove">사진 제거</string>
+    <string name="verba_desk_photo_failed">사진을 저장하지 못했습니다. 2 MB 미만의 JPG 또는 PNG 파일로 시도하세요.</string>
+    <string name="verba_desk_members_invite">멤버가 다른 사람을 초대할 수 있음</string>
+    <string name="verba_desk_members_invite_on">참여자는 누구나 사람을 초대하고 열 수 있습니다.</string>
+    <string name="verba_desk_members_invite_off">본인만 사람을 초대하고 열 수 있습니다.</string>
+    <string name="verba_desk_remove_from">%1$s 님을 이 V·Desk에서 제거</string>
+    <string name="verba_desk_remove_question">%1$s을(를) 제거하시겠습니까?</string>
+    <string name="verba_desk_remove_note">지금까지의 메시지는 계속 볼 수 있으며, 다시 초대받아야만 돌아올 수 있습니다.</string>
+    <string name="verba_desk_remove">제거</string>
+    <string name="verba_desk_history">이력</string>
+    <string name="verba_desk_history_open">현재 공개: aiku 사용자는 누구나 찾아서 참여할 수 있습니다.</string>
+    <string name="verba_desk_history_private">현재 비공개: 초대받은 사람만 볼 수 있습니다.</string>
+    <string name="verba_desk_history_empty">아직 기록이 없습니다.</string>
+    <string name="verba_event_someone">누군가</string>
+    <string name="verba_event_created">%1$s 님이 이 V·Desk를 만들었습니다</string>
+    <string name="verba_event_invited">%1$s 님이 %2$s 님을 초대했습니다</string>
+    <string name="verba_event_joined">%1$s 님이 참여했습니다</string>
+    <string name="verba_event_left">%1$s 님이 나갔습니다</string>
+    <string name="verba_event_removed">%1$s 님이 더 이상 여기에서 근무하지 않는 %2$s 님을 제거했습니다</string>
+    <string name="verba_event_kicked">%1$s 님이 %2$s 님을 제거했습니다</string>
+    <string name="verba_event_opened">%1$s 님이 이 V·Desk를 공개로 전환했습니다: aiku의 누구나 참여할 수 있습니다</string>
+    <string name="verba_event_made_private">%1$s 님이 이 V·Desk를 비공개로 전환했습니다</string>
+    <string name="verba_event_members_invite">%1$s 님이 모든 멤버가 초대할 수 있도록 설정했습니다</string>
+    <string name="verba_event_creator_invites">%1$s 님이 만든 사람만 초대할 수 있도록 설정했습니다</string>
+    <string name="verba_event_photo_changed">%1$s 님이 이 V·Desk의 사진을 변경했습니다</string>
+    <string name="verba_event_photo_removed">%1$s 님이 이 V·Desk의 사진을 제거했습니다</string>
+</resources>

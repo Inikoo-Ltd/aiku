@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">建立者</string>
+    <string name="verba_desk_created_by">建立者：%1$s</string>
+    <string name="verba_desk_photo_add">新增照片</string>
+    <string name="verba_desk_photo_change">更換照片</string>
+    <string name="verba_desk_photo_remove">移除照片</string>
+    <string name="verba_desk_photo_failed">照片儲存失敗。請改用 2 MB 以下的 JPG 或 PNG。</string>
+    <string name="verba_desk_members_invite">成員可以邀請他人</string>
+    <string name="verba_desk_members_invite_on">其中任何人都可以邀請他人及開啟。</string>
+    <string name="verba_desk_members_invite_off">只有您可以邀請他人及開啟。</string>
+    <string name="verba_desk_remove_from">將 %1$s 從此 V·Desk 移除</string>
+    <string name="verba_desk_remove_question">要移除 %1$s 嗎？</string>
+    <string name="verba_desk_remove_note">對方保留目前為止的訊息，只有再次受邀才能返回。</string>
+    <string name="verba_desk_remove">移除</string>
+    <string name="verba_desk_history">歷史記錄</string>
+    <string name="verba_desk_history_open">目前為公開：aiku 中的任何人都能找到並加入。</string>
+    <string name="verba_desk_history_private">目前為私人：只有受邀者看得到。</string>
+    <string name="verba_desk_history_empty">尚無記錄。</string>
+    <string name="verba_event_someone">某人</string>
+    <string name="verba_event_created">%1$s 建立了此 V·Desk</string>
+    <string name="verba_event_invited">%1$s 邀請了 %2$s</string>
+    <string name="verba_event_joined">%1$s 已加入</string>
+    <string name="verba_event_left">%1$s 已離開</string>
+    <string name="verba_event_removed">%1$s 移除了已離職的 %2$s</string>
+    <string name="verba_event_kicked">%1$s 移除了 %2$s</string>
+    <string name="verba_event_opened">%1$s 已將此 V·Desk 設為公開：aiku 中的任何人都可以加入</string>
+    <string name="verba_event_made_private">%1$s 已將此 V·Desk 設為私人</string>
+    <string name="verba_event_members_invite">%1$s 已允許所有成員邀請他人</string>
+    <string name="verba_event_creator_invites">%1$s 已設定只有建立者可以邀請他人</string>
+    <string name="verba_event_photo_changed">%1$s 更換了此 V·Desk 的照片</string>
+    <string name="verba_event_photo_removed">%1$s 移除了此 V·Desk 的照片</string>
+</resources>

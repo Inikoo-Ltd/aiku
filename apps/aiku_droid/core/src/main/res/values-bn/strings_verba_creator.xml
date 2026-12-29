@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="verba_desk_creator">তৈরিকারী</string>
+    <string name="verba_desk_created_by">তৈরি করেছেন %1$s</string>
+    <string name="verba_desk_photo_add">ছবি যোগ করুন</string>
+    <string name="verba_desk_photo_change">ছবি পরিবর্তন করুন</string>
+    <string name="verba_desk_photo_remove">ছবি সরান</string>
+    <string name="verba_desk_photo_failed">ছবি সংরক্ষণ করা যায়নি। 2 MB-এর কম একটি JPG বা PNG দিয়ে চেষ্টা করুন।</string>
+    <string name="verba_desk_members_invite">সদস্যরা লোক আমন্ত্রণ করতে পারেন</string>
+    <string name="verba_desk_members_invite_on">এতে থাকা যে কেউ লোক আমন্ত্রণ করতে ও এটি খুলতে পারেন।</string>
+    <string name="verba_desk_members_invite_off">শুধু আপনি লোক আমন্ত্রণ করেন ও এটি খোলেন।</string>
+    <string name="verba_desk_remove_from">এই V·Desk থেকে %1$s নামের সদস্যকে সরান</string>
+    <string name="verba_desk_remove_question">আপনি কি %1$s সরাতে চান?</string>
+    <string name="verba_desk_remove_note">এখন পর্যন্ত আসা মেসেজ তাঁদের কাছে থাকবে, আর আবার আমন্ত্রণ পেলেই শুধু ফিরতে পারবেন।</string>
+    <string name="verba_desk_remove">সরান</string>
+    <string name="verba_desk_history">ইতিহাস</string>
+    <string name="verba_desk_history_open">এখন উন্মুক্ত: aiku-র যে কেউ এটি খুঁজে যোগ দিতে পারেন।</string>
+    <string name="verba_desk_history_private">এখন ব্যক্তিগত: শুধু আমন্ত্রিতরা এটি দেখতে পারেন।</string>
+    <string name="verba_desk_history_empty">এখনো কিছু রেকর্ড করা হয়নি।</string>
+    <string name="verba_event_someone">কেউ একজন</string>
+    <string name="verba_event_created">%1$s এই V·Desk তৈরি করেছেন</string>
+    <string name="verba_event_invited">%1$s আমন্ত্রণ জানিয়েছেন: %2$s</string>
+    <string name="verba_event_joined">%1$s যোগ দিয়েছেন</string>
+    <string name="verba_event_left">%1$s চলে গেছেন</string>
+    <string name="verba_event_removed">%1$s সরিয়ে দিয়েছেন: %2$s, যিনি আর এখানে কাজ করেন না</string>
+    <string name="verba_event_kicked">%1$s সরিয়ে দিয়েছেন: %2$s</string>
+    <string name="verba_event_opened">%1$s এই V·Desk খুলে দিয়েছেন: aiku-তে যে কেউ যোগ দিতে পারেন</string>
+    <string name="verba_event_made_private">%1$s এই V·Desk ব্যক্তিগত করেছেন</string>
+    <string name="verba_event_members_invite">%1$s সব সদস্যকে অন্যদের আমন্ত্রণ জানানোর অনুমতি দিয়েছেন</string>
+    <string name="verba_event_creator_invites">%1$s শুধু নির্মাতাকে অন্যদের আমন্ত্রণ জানানোর অনুমতি দিয়েছেন</string>
+    <string name="verba_event_photo_changed">%1$s এই V·Desk-এর ছবি পরিবর্তন করেছেন</string>
+    <string name="verba_event_photo_removed">%1$s এই V·Desk-এর ছবি সরিয়েছেন</string>
+</resources>
