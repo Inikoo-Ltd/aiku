@@ -19,6 +19,7 @@ const FORMAT: u32 = 1;
 const FEWEST_ITERATIONS: u32 = 600_000;
 const MOST_ITERATIONS: u32 = 10_000_000;
 const IDLE_LIMIT: Duration = Duration::from_secs(300);
+const LOCK_GRACE: Duration = Duration::from_secs(10);
 const TICK: Duration = Duration::from_secs(2);
 const SLEPT_AFTER: Duration = Duration::from_secs(30);
 const CLIPBOARD_KEPT: Duration = Duration::from_secs(30);
@@ -62,16 +63,30 @@ struct Vault {
 }
 
 impl Vault {
-    fn wipe(&mut self) -> bool {
-        let had_key = self.active.is_some() || self.pending.is_some();
+    fn wipe(&mut self) {
         self.active = None;
         self.pending = None;
         self.wipes += 1;
-        had_key
     }
 
-    fn expire(&mut self) -> bool {
-        self.used_at.elapsed().map_or(true, |idle| idle >= IDLE_LIMIT) && self.wipe()
+    fn is_unused_for(&self, limit: Duration) -> bool {
+        self.used_at.elapsed().map_or(true, |idle| idle >= limit)
+    }
+
+    /// The page is asked to lock at the limit. When it does not answer, the key goes anyway a moment later.
+    fn expire(&mut self) {
+        if self.is_unused_for(IDLE_LIMIT + LOCK_GRACE) {
+            self.wipe();
+        }
+    }
+
+    /// The key is kept for a moment, also after a long sleep, so the page can seal what was typed.
+    fn must_lock(&mut self, has_slept: bool) -> bool {
+        let must_lock = (self.active.is_some() || self.pending.is_some()) && (has_slept || self.is_unused_for(IDLE_LIMIT));
+        if must_lock && has_slept {
+            self.used_at = SystemTime::now();
+        }
+        must_lock
     }
 }
 
@@ -663,13 +678,18 @@ pub fn notes_shortcut(webview: Webview, app: AppHandle, key: String) -> Result<(
     app.emit_to(MAIN_WINDOW, "notes:shortcut", key).map_err(|_| FAILED)
 }
 
-/// The page seals what was typed and then locks. When it does not answer, the key goes anyway.
 pub fn lock_soon(app: &AppHandle) {
+    ask_to_lock(app, "notes:left");
+}
+
+/// The page seals what was typed and then locks. When it does not answer, the key goes anyway.
+fn ask_to_lock(app: &AppHandle, request: &str) {
     if app.get_webview(VIEW).is_none() {
+        forget_keys(app);
         return;
     }
     let wipes = app.state::<Notes>().vault().wipes;
-    let _ = app.emit_to(VIEW, "notes:left", ());
+    let _ = app.emit_to(VIEW, request, ());
     let app = app.clone();
     std::thread::spawn(move || {
         std::thread::sleep(CLOSE_WAIT);
@@ -677,6 +697,8 @@ pub fn lock_soon(app: &AppHandle) {
         let mut vault = state.vault();
         if vault.wipes == wipes {
             vault.wipe();
+            drop(vault);
+            let _ = app.emit_to(VIEW, "notes:locked", ());
         }
     });
 }
@@ -732,16 +754,14 @@ pub fn watch_for_idle_and_sleep(app: AppHandle) {
             crate::computer_sleep::look();
             let has_slept = ticked_at.elapsed().map_or(true, |gap| gap > SLEPT_AFTER);
             ticked_at = SystemTime::now();
-            let has_locked = {
+            let must_lock = {
                 let state = app.state::<Notes>();
                 let mut vault = state.0.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-                if has_slept {
-                    vault.wipe()
-                } else {
-                    vault.expire()
-                }
+                vault.must_lock(has_slept)
             };
-            if has_locked || has_slept {
+            if must_lock {
+                ask_to_lock(&app, "notes:lock");
+            } else if has_slept {
                 let _ = app.emit_to(VIEW, "notes:locked", ());
             }
             let has_key = {
@@ -997,8 +1017,24 @@ mod tests {
         notes.touch().active = Some(Held::new(Zeroizing::new([1; 32]), "key", 7));
         assert!(notes.vault().active.is_some());
 
+        assert!(!notes.vault().must_lock(false));
+
         notes.0.lock().unwrap().used_at = SystemTime::now() - IDLE_LIMIT;
+        assert!(notes.vault().must_lock(false));
+        assert!(notes.vault().active.is_some());
+
+        notes.0.lock().unwrap().used_at = SystemTime::now() - IDLE_LIMIT - LOCK_GRACE;
         assert!(notes.vault().active.is_none());
+    }
+
+    #[test]
+    fn after_a_long_sleep_the_page_can_still_seal_what_was_typed() {
+        let notes = Notes::default();
+        notes.touch().active = Some(Held::new(Zeroizing::new([1; 32]), "key", 7));
+        notes.0.lock().unwrap().used_at = SystemTime::now() - IDLE_LIMIT * 10;
+
+        assert!(notes.0.lock().unwrap().must_lock(true));
+        assert!(notes.vault().active.is_some());
     }
 
     #[test]

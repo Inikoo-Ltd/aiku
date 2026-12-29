@@ -641,6 +641,7 @@ onMounted(async () => {
     whenSessionEnds(sessionEnded)
     whenStoreNeeds({ onLocked: locked, onKeyChanged: () => void keyChanged().catch(() => undefined) })
     await view.listen("notes:locked", locked)
+    await view.listen("notes:lock", () => void lock())
     await view.listen("notes:left", () => void leave())
     await view.listen("notes:close", () => void close())
     await view.listen<Parameters<typeof onLiveChange>[0]>("staff-notes-changed", (event) => void onLiveChange(event.payload).catch(() => undefined))
