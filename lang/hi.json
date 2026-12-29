@@ -41065,5 +41065,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "आपका स्टोर इस उत्पाद के लिए अपनी ही मात्रा रखता है, क्योंकि इसका स्टॉक प्रबंधन बंद है। WooCommerce में उत्पाद का स्टॉक प्रबंधन चालू करें, अगला सिंक इसका स्टॉक सेट कर देगा।",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "यह उत्पाद आपके स्टोर के ट्रैश में है। इसे वहाँ से बहाल करें, या इस आइटम को अपने स्टोर के किसी दूसरे उत्पाद से मिलाएँ।",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay इस लिस्टिंग के लिए 0 मात्रा स्वीकार नहीं करता। आमतौर पर इसका मतलब है कि उत्पाद का अभी बेचने के लिए कोई स्टॉक नहीं है।",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "आपके Shopify स्टोर में पहले से मौजूद उत्पाद: :count। अपलोड करने से वे दोबारा नहीं बनते, उन्हें लिंक करने के लिए उनका मिलान करें।"
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "आपके Shopify स्टोर में पहले से मौजूद उत्पाद: :count। अपलोड करने से वे दोबारा नहीं बनते, उन्हें लिंक करने के लिए उनका मिलान करें।",
+    ":value visits a month": "महीने में :value विज़िट",
+    ":value AI searches a month": "महीने में :value AI खोजें",
+    ":value answers": ":value उत्तर"
 }

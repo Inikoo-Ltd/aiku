@@ -39968,5 +39968,8 @@
     "Your store keeps its own quantity for this product because stock management is switched off for it. Switch on Manage stock for the product in WooCommerce and the next sync will set its stock.": "Vaša trgovina za ovaj proizvod zadržava vlastitu količinu jer je upravljanje zalihama za njega isključeno. Uključite upravljanje zalihama za proizvod u WooCommerceu i sljedeća sinkronizacija postavit će njegovu zalihu.",
     "This product is in the bin of your store. Restore it there, or match this item with another product of your store.": "Ovaj je proizvod u smeću vaše trgovine. Vratite ga ondje ili povežite ovu stavku s drugim proizvodom svoje trgovine.",
     "eBay does not accept a quantity of 0 for this listing. This usually means the product has no stock to sell right now.": "eBay za ovaj oglas ne prihvaća količinu 0. To obično znači da proizvod trenutačno nema zalihe za prodaju.",
-    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Proizvodi koji su već u vašoj Shopify trgovini: :count. Prijenos ih ne stvara ponovno, uparite ih kako biste ih povezali."
+    "Products already in your Shopify store: :count. Uploading does not create them again, match them to link them.": "Proizvodi koji su već u vašoj Shopify trgovini: :count. Prijenos ih ne stvara ponovno, uparite ih kako biste ih povezali.",
+    ":value visits a month": ":value posjeta mjesečno",
+    ":value AI searches a month": ":value AI pretraga mjesečno",
+    ":value answers": ":value odgovora"
 }
