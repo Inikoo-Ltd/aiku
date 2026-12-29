@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $slack_channel_id
  * @property string $slack_user_id
  * @property \Illuminate\Support\Carbon|null $joined_at
+ * @property \Illuminate\Support\Carbon|null $left_in_verba_at
  */
 class SlackChannelMember extends Model
 {
@@ -27,6 +28,7 @@ class SlackChannelMember extends Model
     {
         return [
             'joined_at' => 'datetime',
+            'left_in_verba_at' => 'datetime',
         ];
     }
 

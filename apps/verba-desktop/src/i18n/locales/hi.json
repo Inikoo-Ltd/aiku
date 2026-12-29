@@ -425,7 +425,6 @@
     "Later": "बाद में",
     "Layout": "लेआउट",
     "Leave": "छोड़ें",
-    "Leave this V·Desk?": "यह V·Desk छोड़ें?",
     "Left": "बायां",
     "Light": "हल्का",
     "Light mode": "लाइट मोड",
@@ -664,6 +663,7 @@
     "Priority": "प्राथमिकता",
     "Private channels": "निजी चैनल",
     "Public channels": "सार्वजनिक चैनल",
+    "Joined channels": "शामिल हुए चैनल",
     "Private V·Desk": "निजी V·Desk",
     "Product": "उत्पाद",
     "Profile": "प्रोफ़ाइल",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "यह नोट आपके पासफ़्रेज़ के बिना खुलेगा और aiku इसे पढ़ सकेगा।",
     "Unhide": "दिखाएं",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "अब तक aiku यह नोट पढ़ सकता था। अगर इसमें कोई पासवर्ड है, तो नोट छिपाने के बाद उसे बदल दें।",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "क्या आपने \"छिपा हुआ\" अपने फ़ोन पर सेट किया था? उसे वहाँ खोलें और \"मेरे 7 शब्द सहेजें\" पर टैप करें।"
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "क्या आपने \"छिपा हुआ\" अपने फ़ोन पर सेट किया था? उसे वहाँ खोलें और \"मेरे 7 शब्द सहेजें\" पर टैप करें।",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "आपको Verba में इसके संदेश मिलना बंद हो जाएंगे, लेकिन आप Slack में इसमें बने रहेंगे। वापस आने के लिए Slack से इसमें लिखें।",
+    "Other notes": "अन्य नोट",
+    "Its notes go back to the list. They are not deleted.": "इसके नोट सूची में वापस चले जाते हैं। वे मिटाए नहीं जाते।",
+    "Drag notes here, or right-click a note to move it.": "नोट यहाँ खींचें, या किसी नोट को ले जाने के लिए उस पर राइट-क्लिक करें।",
+    "Your categories could not be saved. Try again.": "आपकी श्रेणियाँ सहेजी नहीं जा सकीं। फिर से कोशिश करें।"
 }

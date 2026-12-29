@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Tôi mất cả hai</string>
     <string name="notes_not_now">Để sau</string>
     <string name="notes_search">Tìm ghi chú</string>
+    <string name="notes_other">Ghi chú khác</string>
+    <string name="notes_category_delete_note">Các ghi chú trong đó trở lại danh sách. Chúng không bị xóa.</string>
+    <string name="notes_category_empty">Chạm và giữ một ghi chú để chuyển vào đây.</string>
     <string name="notes_new_note">Ghi chú mới</string>
     <string name="notes_new_checklist">Danh sách kiểm tra mới</string>
     <string name="notes_empty">Chưa có gì ở đây.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Tôi đã lưu</string>
     <string name="notes_only_here">Chỉ điện thoại này mở được các ghi chú này. Nếu bạn làm mất, xóa dữ liệu điện thoại, gỡ khóa màn hình hoặc xóa Verba, sẽ không ai lấy lại được. Chúng không chuyển sang điện thoại mới.</string>
     <string name="notes_words_on_phone">Bạn đã thiết lập mục Đã ẩn trên điện thoại chưa? Mở mục đó trên điện thoại và nhấn Lưu 7 từ của tôi.</string>
+    <string name="notes_categories_not_saved">Không thể lưu danh mục của bạn. Vui lòng thử lại.</string>
 </resources>

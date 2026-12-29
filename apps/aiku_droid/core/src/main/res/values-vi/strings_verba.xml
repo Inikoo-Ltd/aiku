@@ -185,6 +185,7 @@
     <string name="verba_browse_ask_label">V·Desk riêng tư bạn có thể xin tham gia</string>
     <string name="verba_browse_desks">Xem các V·Desk</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">Không thể tải V·Desks</string>
     <string name="verba_browse_groups">Nhóm mở</string>
     <string name="verba_browse_none">Không có V·Desk nào khớp.</string>
     <string name="verba_browse_search">Tên hoặc chủ đề</string>
@@ -209,12 +210,13 @@
     <string name="verba_join">Tham gia</string>
     <string name="verba_join_failed">Không thể tham gia, vui lòng thử lại sau</string>
     <string name="verba_leave_failed">Không thể rời khỏi, vui lòng thử lại sau</string>
-    <string name="verba_leave_chat">Rời cuộc trò chuyện này</string>
+    <string name="verba_leave_title">Rời khỏi %1$s?</string>
     <string name="verba_leave_note_record">Bạn sẽ không còn nhận tin nhắn trong đó. Mở cuộc trò chuyện từ chính bản ghi để quay lại.</string>
     <string name="verba_leave_note">Bạn sẽ không còn nhận tin nhắn trong đó.</string>
     <string name="verba_leave_note_group">Bạn sẽ không còn nhận tin nhắn trong đó. Không ai có thể thêm bạn lại.</string>
     <string name="verba_leave_note_open">Bạn vẫn giữ các tin nhắn đến lúc này và có thể tham gia lại bất cứ lúc nào.</string>
     <string name="verba_leave_note_invite">Bạn vẫn giữ các tin nhắn đến lúc này và chỉ vào lại được khi được mời lại.</string>
+    <string name="verba_leave_note_slack">Bạn sẽ không còn nhận tin nhắn của nhóm này trong Verba, nhưng vẫn ở trong nhóm trên Slack. Để quay lại, hãy viết vào nhóm từ Slack.</string>
     <string name="verba_left_group">Bạn đã rời khỏi nhóm</string>
     <string name="verba_mute">Tắt thông báo</string>
     <string name="verba_muted_label">Đã tắt thông báo</string>

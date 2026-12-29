@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Privata V·Desks du kan be om att gå med i</string>
     <string name="verba_browse_desks">Bläddra bland V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks kunde inte laddas</string>
     <string name="verba_browse_groups">Öppna grupper</string>
     <string name="verba_browse_none">Inga V·Desks matchar.</string>
     <string name="verba_browse_search">Namn eller ämne</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Gå med</string>
     <string name="verba_join_failed">Kunde inte gå med, försök igen senare</string>
     <string name="verba_leave_failed">Kunde inte lämna, försök igen senare</string>
-    <string name="verba_leave_chat">Lämna den här chatten</string>
+    <string name="verba_leave_title">Lämna %1$s?</string>
     <string name="verba_leave_note_record">Du får inte längre dess meddelanden. Öppna chatten från själva posten för att komma tillbaka.</string>
     <string name="verba_leave_note">Du får inte längre dess meddelanden.</string>
     <string name="verba_leave_note_group">Du får inte längre dess meddelanden. Ingen kan lägga till dig igen.</string>
     <string name="verba_leave_note_open">Du behåller meddelandena fram till nu och kan gå med igen när som helst.</string>
     <string name="verba_leave_note_invite">Du behåller meddelandena fram till nu och kommer bara tillbaka om du bjuds in igen.</string>
+    <string name="verba_leave_note_slack">Du får inte längre dess meddelanden i Verba, men du är kvar i den i Slack. Skriv i den från Slack för att komma tillbaka.</string>
     <string name="verba_left_group">Du lämnade gruppen</string>
     <string name="verba_mute">Tysta</string>
     <string name="verba_muted_label">Tystad</string>

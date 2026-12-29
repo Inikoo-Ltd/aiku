@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Omhoog</string>
     <string name="verba_chat_category_move_down">Omlaag</string>
     <string name="verba_chat_category_delete">Categorie verwijderen</string>
+    <string name="verba_chat_category_delete_title">„%1$s” verwijderen?</string>
+    <string name="verba_desks_joined">Kanalen waar ik in zit</string>
+    <string name="verba_desks_public">Openbare kanalen</string>
     <string name="verba_chat_category_delete_note">De chats gaan terug naar de lijst. Ze worden niet verwijderd.</string>
     <string name="verba_chat_category_options">Categorie %1$s</string>
     <string name="verba_chat_category_empty">Verplaats een chat hierheen via het menu van de chat.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Rustige openbare V·Desks</string>
     <string name="verba_release_quiet_desks_body">Een openbare V·Desk die u niet volgt, toont een kleine stip bij nieuwe berichten en is niet meer vet.</string>
     <string name="verba_release_notes_body">Privénotities en lijstjes voor uzelf, met een vergrendelde map Verborgen.</string>
+    <string name="verba_desks_archived">Gearchiveerd (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

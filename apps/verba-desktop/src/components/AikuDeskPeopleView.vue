@@ -154,7 +154,7 @@ const sendInvites = () => run(async () => {
         <div v-if="isLeaving" class="dialog-backdrop" @click.self="isLeaving = false" @keydown.esc="isLeaving = false">
             <section class="dialog" role="dialog" :aria-label="t('Leave this V·Desk')">
                 <h2>{{ t("Leave :name?", { name: conversation.name ?? "" }) }}</h2>
-                <p>{{ conversation.is_open ? t("You keep the messages up to now and can join again at any time.") : t("You keep the messages up to now and get back in only if invited again.") }}</p>
+                <p>{{ conversation.is_open || conversation.team ? t("You keep the messages up to now and can join again at any time.") : t("You keep the messages up to now and get back in only if invited again.") }}</p>
                 <p v-if="problem" class="problem">{{ problem }}</p>
                 <div class="dialog-actions">
                     <button type="button" class="button" @click="isLeaving = false">{{ t("Cancel") }}</button>

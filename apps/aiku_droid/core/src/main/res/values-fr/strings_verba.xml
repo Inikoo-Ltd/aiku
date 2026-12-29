@@ -189,6 +189,7 @@
     <string name="verba_browse_ask_label">V·Desks privés que vous pouvez demander à rejoindre</string>
     <string name="verba_browse_desks">Parcourir les V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">Impossible de charger les V·Desks</string>
     <string name="verba_browse_groups">Groupes ouverts</string>
     <string name="verba_browse_none">Aucun V·Desk ne correspond.</string>
     <string name="verba_browse_search">Nom ou sujet</string>
@@ -213,12 +214,13 @@
     <string name="verba_join">Rejoindre</string>
     <string name="verba_join_failed">Impossible de rejoindre, réessayez plus tard</string>
     <string name="verba_leave_failed">Impossible de quitter, réessayez plus tard</string>
-    <string name="verba_leave_chat">Quitter ce chat</string>
+    <string name="verba_leave_title">Quitter %1$s ?</string>
     <string name="verba_leave_note_record">Vous ne recevez plus ses messages. Pour revenir, ouvrez le chat depuis la fiche elle-même.</string>
     <string name="verba_leave_note">Vous ne recevez plus ses messages.</string>
     <string name="verba_leave_note_group">Vous ne recevez plus ses messages. Personne ne peut vous y ajouter à nouveau.</string>
     <string name="verba_leave_note_open">Vous gardez les messages jusqu\'à présent et pouvez revenir à tout moment.</string>
     <string name="verba_leave_note_invite">Vous gardez les messages jusqu\'à présent et ne revenez que si vous êtes invité à nouveau.</string>
+    <string name="verba_leave_note_slack">Vous ne recevez plus ses messages dans Verba, mais vous y restez dans Slack. Pour revenir, écrivez-y depuis Slack.</string>
     <string name="verba_left_group">Vous avez quitté le groupe</string>
     <string name="verba_mute">Mettre en sourdine</string>
     <string name="verba_muted_label">En sourdine</string>

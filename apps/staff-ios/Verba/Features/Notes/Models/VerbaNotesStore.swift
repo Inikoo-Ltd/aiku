@@ -97,6 +97,7 @@ final class VerbaNotesStore {
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var lockCount = 0
     private let api: VerbaNotesAPI
+    let categories: VerbaNoteCategories
 
     var recoveryKey: String { pending?.recoveryKey ?? "" }
     var isUnlocked: Bool { key != nil }
@@ -113,6 +114,7 @@ final class VerbaNotesStore {
 
     init(api: VerbaNotesAPI = VerbaNotesAPI()) {
         self.api = api
+        categories = VerbaNoteCategories(api: api)
         let center = NotificationCenter.default
         observers = [
             center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
@@ -131,6 +133,7 @@ final class VerbaNotesStore {
         shared.unsent = [:]
         shared.dirty = []
         shared.liveTask?.cancel()
+        shared.categories.forget()
         shared.observers.forEach(NotificationCenter.default.removeObserver)
         shared = VerbaNotesStore()
     }
@@ -688,6 +691,7 @@ final class VerbaNotesStore {
 
     func refresh(isHidden: Bool) async {
         guard canRead(isHidden) else { return }
+        if !isHidden { Task { await categories.refresh() } }
         let locks = lockCount
         do {
             var stored: [VerbaStoredNote]
@@ -769,6 +773,10 @@ final class VerbaNotesStore {
     }
 
     private func receive(_ payload: [String: Any]) async {
+        if payload["categories"] as? Bool == true {
+            await categories.refresh()
+            return
+        }
         let isKeyChange = payload["key_changed"] as? Bool == true
         let isHidden = payload["plain"] as? Bool != true
         if isHidden {

@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Έχασα και τα δύο</string>
     <string name="notes_not_now">Όχι τώρα</string>
     <string name="notes_search">Αναζήτηση σημειώσεων</string>
+    <string name="notes_other">Άλλες σημειώσεις</string>
+    <string name="notes_category_delete_note">Οι σημειώσεις της επιστρέφουν στη λίστα. Δεν διαγράφονται.</string>
+    <string name="notes_category_empty">Πατήστε παρατεταμένα μια σημείωση για να τη μετακινήσετε εδώ.</string>
     <string name="notes_new_note">Νέα σημείωση</string>
     <string name="notes_new_checklist">Νέα λίστα ελέγχου</string>
     <string name="notes_empty">Δεν υπάρχει τίποτα εδώ ακόμη.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Τις αποθήκευσα</string>
     <string name="notes_only_here">Μόνο αυτό το τηλέφωνο μπορεί να ανοίξει αυτές τις σημειώσεις. Αν το χάσετε, διαγράψετε τα δεδομένα του, καταργήσετε το κλείδωμα οθόνης του ή διαγράψετε το Verba, κανείς δεν μπορεί να τις ανακτήσει. Δεν μεταφέρονται σε νέο τηλέφωνο.</string>
     <string name="notes_words_on_phone">Ρυθμίσατε τον φάκελο «Κρυφό» στο τηλέφωνό σας; Ανοίξτε τον εκεί και πατήστε «Αποθήκευση των 7 λέξεών μου».</string>
+    <string name="notes_categories_not_saved">Δεν ήταν δυνατή η αποθήκευση των κατηγοριών σας. Δοκιμάστε ξανά.</string>
 </resources>

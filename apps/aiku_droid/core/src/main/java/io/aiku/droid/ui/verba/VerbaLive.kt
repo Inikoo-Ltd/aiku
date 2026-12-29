@@ -39,6 +39,8 @@ object VerbaLive {
 
     fun isDeletion(payload: JsonObject): Boolean = textOf(payload, "kind") == KIND_DELETED
 
+    fun isNewInStream(payload: JsonObject): Boolean = textOf(payload, "kind") == KIND_NEW && textOf(payload, "in_thread") != "true"
+
     fun carriesSlackMessage(payload: JsonObject): Boolean = payload["message"] is JsonObject
 
     fun slackMessagesOf(payload: JsonObject, myId: Long): List<VerbaSlackMessage> {
@@ -51,6 +53,8 @@ object VerbaLive {
 
     private fun slackMessageOf(element: JsonElement?): VerbaSlackMessage? =
         (element as? JsonObject)?.let { runCatching { VerbaJson.json.decodeFromJsonElement(VerbaSlackMessage.serializer(), it) }.getOrNull() }
+
+    fun channelIdOf(data: String): Long? = (payloadOf(data)?.get("channel_id") as? JsonPrimitive)?.longOrNull
 
     fun isAboutSlackChannel(data: String, channelId: Long): Boolean =
         (payloadOf(data)?.get("channel_id") as? JsonPrimitive)?.longOrNull?.let { it == channelId } ?: true
@@ -120,6 +124,7 @@ fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannel
     LiveEffect(channel = personal, events = LIVE_VERBA_COUNT_EVENTS, live = live) { hub.refreshCounts() }
     LiveEventEffect(channel = personal, event = LIVE_CHAT_LISTS, live = live) { event -> hub.onMyChatLists(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_SLACK_READ, live = live) { event -> hub.onSlackRead(event.data) }
+    LiveEventEffect(channel = personal, event = LIVE_SLACK_DESK_COUNTS, live = live) { event -> hub.onSlackDeskCounts(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_STAFF_READ, live = live) { event ->
         val payload = VerbaLive.payloadOf(event.data) ?: return@LiveEventEffect
         hub.onConversationRead(

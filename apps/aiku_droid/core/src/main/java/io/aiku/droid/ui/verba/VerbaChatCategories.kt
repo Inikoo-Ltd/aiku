@@ -26,7 +26,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -34,9 +36,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.VerbaChatCategory
+import io.aiku.droid.data.notes.NotesController
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonLook
+import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.GroupLabel
+import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.components.LabelCase
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.RowDivider
@@ -47,11 +54,13 @@ import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlin.random.Random
 
 class VerbaCategoryEditor(
-    private val hub: VerbaHubController,
+    private val current: () -> List<VerbaChatCategory>,
+    private val send: (next: List<VerbaChatCategory>, onRefused: (reason: String?) -> Unit) -> Unit,
     private val toasts: ToastState,
     private val resources: Resources,
+    private val failure: Int = R.string.verba_change_failed,
 ) {
-    private val categories: List<VerbaChatCategory> get() = hub.state.value.categories
+    private val categories: List<VerbaChatCategory> get() = current()
 
     fun create(section: String, name: String, chatKey: String?): Boolean {
         val id = VerbaChatCategoryRules.newId(System.currentTimeMillis(), Random.nextInt(CATEGORY_ID_RANDOM_RANGE))
@@ -76,7 +85,7 @@ class VerbaCategoryEditor(
 
     private fun save(next: List<VerbaChatCategory>?): Boolean {
         next ?: return false
-        hub.saveCategories(next) { reason -> toasts.show(reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error) }
+        send(next) { reason -> toasts.show(reason ?: resources.getString(failure), ToastKind.Error) }
         return true
     }
 
@@ -90,17 +99,28 @@ fun rememberCategoryEditor(): VerbaCategoryEditor {
     val hub = LocalVerbaHub.current
     val toasts = LocalToasts.current
     val resources = LocalResources.current
-    return remember(hub, toasts, resources) { VerbaCategoryEditor(hub, toasts, resources) }
+    return remember(hub, toasts, resources) { VerbaCategoryEditor({ hub.state.value.categories }, hub::saveCategories, toasts, resources) }
+}
+
+@Composable
+fun rememberNoteCategoryEditor(notes: NotesController): VerbaCategoryEditor {
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    return remember(notes, toasts, resources) { VerbaCategoryEditor({ notes.state.value.categories.orEmpty() }, notes::saveCategories, toasts, resources, R.string.notes_categories_not_saved) }
 }
 
 data class VerbaCategoryChoice(val section: String, val chatKey: String)
 
 @Composable
-fun VerbaCategoryHeader(category: VerbaChatCategory, onOptions: () -> Unit) {
+fun VerbaCategoryHeader(category: VerbaChatCategory, isFolded: Boolean = false, onFold: (() -> Unit)? = null, onOptions: () -> Unit) {
     val colors = LocalAikuColors.current
     val description = stringResource(R.string.verba_chat_category_options, category.name)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp)) {
-        GroupLabel(text = category.name, case = LabelCase.AsWritten, icon = R.drawable.ic_verba_folder, modifier = Modifier.weight(1f))
+        if (onFold == null) {
+            GroupLabel(text = category.name, case = LabelCase.AsWritten, icon = R.drawable.ic_verba_folder, modifier = Modifier.weight(1f))
+        } else {
+            VerbaFoldLabel(text = category.name, isFolded = isFolded, onFold = onFold, modifier = Modifier.weight(1f))
+        }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -115,9 +135,27 @@ fun VerbaCategoryHeader(category: VerbaChatCategory, onOptions: () -> Unit) {
 }
 
 @Composable
-fun VerbaCategoryEmpty() {
+fun VerbaFoldLabel(text: String, isFolded: Boolean, onFold: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClick = onFold)
+            .semantics { if (isFolded) expand { onFold(); true } else collapse { onFold(); true } },
+    ) {
+        GroupLabel(
+            text = text,
+            case = LabelCase.AsWritten,
+            icon = if (isFolded) R.drawable.ic_ui_chevron_right else R.drawable.ic_ui_chevron_down,
+        )
+    }
+}
+
+@Composable
+fun VerbaCategoryEmpty(text: String = stringResource(R.string.verba_chat_category_empty)) {
     Text(
-        text = stringResource(R.string.verba_chat_category_empty),
+        text = text,
         fontSize = 13.sp,
         color = LocalAikuColors.current.textTertiary,
         modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
@@ -129,7 +167,7 @@ private fun VerbaCategoryNameField(name: String, onNameChange: (String) -> Unit,
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         PlainTextField(
             value = name,
-            onValueChange = { onNameChange(it.take(VerbaChatCategoryRules.NAME_LENGTH)) },
+            onValueChange = { onNameChange(VerbaChatCategoryRules.shortened(it)) },
             placeholder = stringResource(R.string.verba_chat_category_name),
             modifier = Modifier.weight(1f),
         )
@@ -140,10 +178,14 @@ private fun VerbaCategoryNameField(name: String, onNameChange: (String) -> Unit,
 @Composable
 fun VerbaMoveToCategorySheet(choice: VerbaCategoryChoice, onDismiss: () -> Unit) {
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
-    val editor = rememberCategoryEditor()
+    VerbaMoveToCategorySheet(choice = choice, all = hub.categories, editor = rememberCategoryEditor(), onDismiss = onDismiss)
+}
+
+@Composable
+fun VerbaMoveToCategorySheet(choice: VerbaCategoryChoice, all: List<VerbaChatCategory>, editor: VerbaCategoryEditor, onDismiss: () -> Unit) {
     val colors = LocalAikuColors.current
-    val categories = hub.categoriesIn(choice.section)
-    val current = VerbaChatCategoryRules.categoryOf(hub.categories, choice.section, choice.chatKey)
+    val categories = VerbaChatCategoryRules.inSection(all, choice.section)
+    val current = VerbaChatCategoryRules.categoryOf(all, choice.section, choice.chatKey)
     var isNaming by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
 
@@ -184,7 +226,7 @@ fun VerbaMoveToCategorySheet(choice: VerbaCategoryChoice, onDismiss: () -> Unit)
                         }
                     },
                 )
-                VerbaChatCategoryRules.canAdd(hub.categories, choice.section) -> VerbaSheetAction(
+                VerbaChatCategoryRules.canAdd(all, choice.section) -> VerbaSheetAction(
                     icon = R.drawable.ic_verba_folder_plus,
                     label = stringResource(R.string.verba_chat_category_new),
                     onClick = { isNaming = true },
@@ -208,10 +250,21 @@ fun VerbaMoveToCategorySheet(choice: VerbaCategoryChoice, onDismiss: () -> Unit)
 @Composable
 fun VerbaManageCategorySheet(categoryId: String, onDismiss: () -> Unit) {
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
-    val editor = rememberCategoryEditor()
+    VerbaManageCategorySheet(
+        categoryId = categoryId,
+        all = hub.categories,
+        editor = rememberCategoryEditor(),
+        deleteNote = stringResource(R.string.verba_chat_category_delete_note),
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+fun VerbaManageCategorySheet(categoryId: String, all: List<VerbaChatCategory>, editor: VerbaCategoryEditor, deleteNote: String, onDismiss: () -> Unit) {
     val colors = LocalAikuColors.current
-    val category = hub.categories.firstOrNull { it.id == categoryId }
+    val category = all.firstOrNull { it.id == categoryId }
     var name by remember(categoryId) { mutableStateOf(category?.name.orEmpty()) }
+    var isDeleting by remember(categoryId) { mutableStateOf(false) }
 
     AikuBottomSheet(title = stringResource(R.string.verba_chat_category_title), onDismiss = onDismiss) {
         Column {
@@ -224,10 +277,10 @@ fun VerbaManageCategorySheet(categoryId: String, onDismiss: () -> Unit) {
                     onDismiss()
                 },
             )
-            if (VerbaChatCategoryRules.canMove(hub.categories, categoryId, -1)) {
+            if (VerbaChatCategoryRules.canMove(all, categoryId, -1)) {
                 VerbaSheetAction(icon = R.drawable.ic_verba_arrow_up, label = stringResource(R.string.verba_chat_category_move_up), onClick = { editor.move(categoryId, -1) })
             }
-            if (VerbaChatCategoryRules.canMove(hub.categories, categoryId, 1)) {
+            if (VerbaChatCategoryRules.canMove(all, categoryId, 1)) {
                 VerbaSheetAction(icon = R.drawable.ic_verba_arrow_down, label = stringResource(R.string.verba_chat_category_move_down), onClick = { editor.move(categoryId, 1) })
             }
             RowDivider()
@@ -235,13 +288,24 @@ fun VerbaManageCategorySheet(categoryId: String, onDismiss: () -> Unit) {
                 icon = R.drawable.ic_ui_trash,
                 label = stringResource(R.string.verba_chat_category_delete),
                 tint = colors.danger,
-                onClick = {
-                    editor.delete(categoryId)
-                    onDismiss()
-                },
+                onClick = { isDeleting = true },
             )
-            Text(text = stringResource(R.string.verba_chat_category_delete_note), fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 8.dp))
+            Text(text = deleteNote, fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 8.dp))
             Spacer(modifier = Modifier.padding(bottom = 8.dp))
         }
+    }
+    if (isDeleting) {
+        ConfirmDialog(
+            title = stringResource(R.string.verba_chat_category_delete_title, category?.name.orEmpty()),
+            body = deleteNote,
+            confirmLabel = stringResource(R.string.verba_chat_category_delete),
+            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_ui_trash).forConfirm(),
+            onConfirm = {
+                isDeleting = false
+                editor.delete(categoryId)
+                onDismiss()
+            },
+            onDismiss = { isDeleting = false },
+        )
     }
 }

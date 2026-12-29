@@ -24,7 +24,7 @@ return [
         'mit_saved_cards', 'fcm_tokens', 'user_push_subscriptions', 'user_failed_log_ins', 'web_user_failed_logins',
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*',
-        'shipper_accounts', 'carrier_rate_cards', 'carrier_invoice_lines', 'staff_messages', 'staff_message_*', 'staff_notes', 'staff_note_keys', 'staff_plain_notes', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
+        'shipper_accounts', 'carrier_rate_cards', 'carrier_invoice_lines', 'staff_messages', 'staff_message_*', 'staff_notes', 'staff_note_keys', 'staff_plain_notes', 'staff_note_categories', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
         'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
@@ -115,7 +115,7 @@ return [
      * with the whole document) are read on screen only, by the people given the organisation's sensitive information
      * (Raul, 23 Dec 2026). My notes are read by their author only (INI-788).
      */
-    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices', 'staff_notes', 'staff_note_keys', 'staff_plain_notes'],
+    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids', 'received_e_invoices', 'staff_notes', 'staff_note_keys', 'staff_plain_notes', 'staff_note_categories'],
 
     /*
      * Other read only logins of the database that lose the tables above and credential_columns, besides the one of

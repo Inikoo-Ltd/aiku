@@ -9,6 +9,14 @@ import "@fontsource/lato/900.css"
 import "./styles.css"
 import NotesApp from "./NotesApp.vue"
 
+const refuseDroppedFiles = (event: DragEvent) => {
+    if (event.dataTransfer?.types.includes("Files")) {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = "none"
+    }
+}
+window.addEventListener("dragover", refuseDroppedFiles)
+window.addEventListener("drop", refuseDroppedFiles)
 hideBrowserMenuOutsideText()
 applyRememberedSidebarTheme()
 applyRememberedColourMode()

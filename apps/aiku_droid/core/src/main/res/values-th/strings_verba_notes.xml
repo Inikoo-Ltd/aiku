@@ -26,6 +26,9 @@
     <string name="notes_lost_both">ฉันทำหายทั้งสองอย่าง</string>
     <string name="notes_not_now">ไว้ภายหลัง</string>
     <string name="notes_search">ค้นหาโน้ต</string>
+    <string name="notes_other">โน้ตอื่น ๆ</string>
+    <string name="notes_category_delete_note">โน้ตในหมวดหมู่นี้จะกลับไปอยู่ในรายการ และจะไม่ถูกลบ</string>
+    <string name="notes_category_empty">แตะโน้ตค้างไว้เพื่อย้ายมาที่นี่</string>
     <string name="notes_new_note">โน้ตใหม่</string>
     <string name="notes_new_checklist">เช็กลิสต์ใหม่</string>
     <string name="notes_empty">ยังไม่มีข้อมูล</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">บันทึกไว้แล้ว</string>
     <string name="notes_only_here">มีเพียงโทรศัพท์เครื่องนี้ที่เปิดโน้ตเหล่านี้ได้ หากคุณทำหาย ล้างข้อมูล นำการล็อกหน้าจอออก หรือลบ Verba จะไม่มีใครกู้คืนได้ และโน้ตจะไม่ย้ายไปยังโทรศัพท์เครื่องใหม่</string>
     <string name="notes_words_on_phone">ตั้งค่า Hidden บนโทรศัพท์ไว้แล้วหรือไม่? เปิดบนโทรศัพท์แล้วแตะ Save my 7 words</string>
+    <string name="notes_categories_not_saved">บันทึกหมวดหมู่ของคุณไม่สำเร็จ กรุณาลองอีกครั้ง</string>
 </resources>

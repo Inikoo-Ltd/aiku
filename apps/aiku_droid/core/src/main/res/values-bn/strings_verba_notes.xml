@@ -26,6 +26,9 @@
     <string name="notes_lost_both">আমি দুটোই হারিয়েছি</string>
     <string name="notes_not_now">এখন নয়</string>
     <string name="notes_search">নোট খুঁজুন</string>
+    <string name="notes_other">অন্যান্য নোট</string>
+    <string name="notes_category_delete_note">এর নোটগুলো তালিকায় ফিরে যায়। সেগুলো মুছে ফেলা হয় না।</string>
+    <string name="notes_category_empty">এখানে সরাতে একটি নোট চেপে ধরে রাখুন।</string>
     <string name="notes_new_note">নতুন নোট</string>
     <string name="notes_new_checklist">নতুন চেকলিস্ট</string>
     <string name="notes_empty">এখানে এখনো কিছু নেই।</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">আমি এগুলো সংরক্ষণ করেছি</string>
     <string name="notes_only_here">শুধু এই ফোনেই এই নোটগুলো খোলা যায়। ফোনটি হারালে, মুছে ফেললে, এর স্ক্রিন লক সরালে বা Verba মুছে ফেললে কেউ আর এগুলো ফিরে পাবেন না। এগুলো নতুন ফোনে যায় না।</string>
     <string name="notes_words_on_phone">ফোনে কি লুকানো ফোল্ডার সেট আপ করেছেন? সেখানে এটি খুলে \"আমার 7টি শব্দ সংরক্ষণ করুন\" চাপুন।</string>
+    <string name="notes_categories_not_saved">আপনার ক্যাটাগরিগুলো সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
 </resources>

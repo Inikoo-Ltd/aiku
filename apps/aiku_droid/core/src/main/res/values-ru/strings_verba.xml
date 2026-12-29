@@ -191,6 +191,7 @@
     <string name="verba_browse_ask_label">Приватные V·Desks, куда можно попроситься</string>
     <string name="verba_browse_desks">Обзор V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">Не удалось загрузить V·Desks</string>
     <string name="verba_browse_groups">Открытые группы</string>
     <string name="verba_browse_none">Подходящих V·Desks нет.</string>
     <string name="verba_browse_search">Название или тема</string>
@@ -215,12 +216,13 @@
     <string name="verba_join">Присоединиться</string>
     <string name="verba_join_failed">Не удалось присоединиться, попробуйте позже</string>
     <string name="verba_leave_failed">Не удалось выйти, попробуйте позже</string>
-    <string name="verba_leave_chat">Покинуть этот чат</string>
+    <string name="verba_leave_title">Покинуть «%1$s»?</string>
     <string name="verba_leave_note_record">Новые сообщения отсюда перестанут приходить. Чтобы вернуться, откройте чат из самой записи.</string>
     <string name="verba_leave_note">Новые сообщения отсюда перестанут приходить.</string>
     <string name="verba_leave_note_group">Новые сообщения отсюда перестанут приходить. Добавить вас обратно никто не сможет.</string>
     <string name="verba_leave_note_open">У вас останутся прежние сообщения, и вы сможете вернуться в любой момент.</string>
     <string name="verba_leave_note_invite">У вас останутся прежние сообщения, а вернуться можно только по новому приглашению.</string>
+    <string name="verba_leave_note_slack">Вы перестанете получать его сообщения в Verba, но останетесь в нём в Slack. Чтобы вернуться, напишите в нём из Slack.</string>
     <string name="verba_left_group">Вы больше не в группе</string>
     <string name="verba_mute">Отключить звук</string>
     <string name="verba_muted_label">Звук отключен</string>

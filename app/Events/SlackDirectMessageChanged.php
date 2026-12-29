@@ -33,7 +33,7 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
-        $userIds = SlackUser::whereIn('slack_id', $this->channel->members()->select('slack_user_id'))->whereNotNull('user_id')->pluck('user_id')->unique();
+        $userIds = SlackUser::whereIn('slack_id', $this->channel->membersInVerba()->select('slack_user_id'))->whereNotNull('user_id')->pluck('user_id')->unique();
 
         return User::whereIn('id', $userIds)->get()
             ->filter(fn (User $user) => $this->channel->direct_type ? SlackChannel::privateReader($user) !== null : $this->channel->isPrivateVisibleTo($user))

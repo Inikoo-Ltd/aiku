@@ -536,7 +536,6 @@
     "Leave": "ออกจากแชนเนล",
     "Leave :name?": "ต้องการออกจาก :name หรือไม่?",
     "Leave this V·Desk": "ออกจาก V·Desk นี้",
-    "Leave this V·Desk?": "ต้องการออกจาก V·Desk นี้หรือไม่?",
     "Left": "ด้านซ้าย",
     "Let everyone speak": "ให้ทุกคนพูดได้",
     "Let speak": "ให้พูดได้",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "เสนอการแยกตัวเป็นอิสระของ :organisation",
     "proposed by :name": "เสนอโดย :name",
     "Public channels": "แชนเนลสาธารณะ",
+    "Joined channels": "แชนเนลที่เข้าร่วมแล้ว",
     "Quick filters": "ตัวกรองด่วน",
     "Quiet hours end": "สิ้นสุดช่วงเวลาเงียบ",
     "Quiet hours every day": "ช่วงเวลาเงียบทุกวัน",
@@ -1424,5 +1424,10 @@
     "Up to :max files in one message, so :count files were left out.": {
         "other": "ส่งได้สูงสุด :max ไฟล์ต่อหนึ่งข้อความ จึงมี :count ไฟล์ไม่ได้แนบ"
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "ตั้งค่า Hidden บนโทรศัพท์ไว้แล้วหรือไม่? เปิดบนโทรศัพท์แล้วแตะ Save my 7 words"
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "ตั้งค่า Hidden บนโทรศัพท์ไว้แล้วหรือไม่? เปิดบนโทรศัพท์แล้วแตะ Save my 7 words",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "คุณจะไม่ได้รับข้อความของแชทนี้ใน Verba อีก แต่ยังอยู่ในแชทนี้ใน Slack หากต้องการกลับมา ให้เขียนข้อความในแชทนี้จาก Slack",
+    "Other notes": "โน้ตอื่น ๆ",
+    "Its notes go back to the list. They are not deleted.": "โน้ตในหมวดหมู่นี้จะกลับไปอยู่ในรายการ และจะไม่ถูกลบ",
+    "Drag notes here, or right-click a note to move it.": "ลากโน้ตมาที่นี่ หรือคลิกขวาที่โน้ตเพื่อย้าย",
+    "Your categories could not be saved. Try again.": "บันทึกหมวดหมู่ของคุณไม่สำเร็จ กรุณาลองอีกครั้ง"
 }

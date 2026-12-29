@@ -187,6 +187,29 @@ class VerbaListRulesTest {
     }
 
     @Test
+    fun aPublicDeskNeitherJoinedNorStarredShowsOnlyWhatIsForThePersonAlone() {
+        val quiet = VerbaSlackChannel(id = 7, unread = 3, isJoined = false)
+        val hub = VerbaHubState(
+            settings = VerbaSettings(starred = listOf("slack-9")),
+            desks = VerbaSlackDesks(
+                channels = listOf(quiet, VerbaSlackChannel(id = 8, unread = 3, isJoined = true), quiet.copy(id = 9), quiet.copy(id = 10, isInList = false), VerbaSlackChannel(id = 11, unread = 3), quiet.copy(id = 12, mentions = 1, isInList = false)),
+            ),
+        )
+        val channels = hub.desks.channels.associateBy { it.id }
+
+        assertEquals(listOf(7L, 10L), hub.desks.channels.filter(hub::isQuiet).map { it.id })
+        assertEquals(0, hub.deskBadgeOf(channels.getValue(7)))
+        assertEquals(1, hub.deskBadgeOf(channels.getValue(12)))
+        assertFalse(hub.hasFaintNew(channels.getValue(12)))
+        assertFalse(hub.hasFaintNew(channels.getValue(7)))
+        assertTrue(hub.hasFaintNew(channels.getValue(8)))
+        assertTrue(hub.hasFaintNew(channels.getValue(11)))
+        assertEquals(setOf(7L, 8L, 9L, 11L, 12L), hub.deskChannels.map { it.id }.toSet())
+        assertEquals(42L, VerbaLive.channelIdOf("""{"channel_id":42,"ts":"1.2"}"""))
+        assertNull(VerbaLive.channelIdOf("{}"))
+    }
+
+    @Test
     fun markAllAsReadInVDesksSendsEveryDeskItShowsAsRead() {
         val hub = VerbaHubState(
             conversations = listOf(VerbaConversation(ulid = ulidA, type = "group", name = "Packing", unreadCount = 2), VerbaConversation(ulid = ulidB, type = "group", name = "Office")),
@@ -217,6 +240,20 @@ class VerbaListRulesTest {
         assertEquals(0, applied.conversations.first { it.ulid == ulidA }.unreadCount)
         assertEquals(0, applied.desks.channels.first { it.id == 7L }.unread)
         assertTrue(VerbaReadAll.planFor(VerbaSections.DESKS, applied).isEmpty)
+    }
+
+    @Test
+    fun markAllAsReadIsOfferedOnlyWhenSomethingShowsAsUnread() {
+        val quiet = VerbaHubState(desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 7, unread = 3, isJoined = false))))
+        assertFalse(VerbaReadAll.hasSomethingUnread(VerbaSections.DESKS, quiet))
+        assertTrue(VerbaReadAll.hasSomethingUnread(VerbaSections.DESKS, quiet.copy(desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 7, unread = 3, isJoined = true))))))
+        assertTrue(VerbaReadAll.hasSomethingUnread(VerbaSections.DESKS, quiet.copy(conversations = listOf(VerbaConversation(ulid = ulidA, type = "group", name = "Packing", unreadCount = 2)))))
+        assertFalse(VerbaReadAll.hasSomethingUnread(VerbaSections.VERBS, quiet))
+    }
+
+    @Test
+    fun aCategoryNameIsCutBetweenWholeCharacters() {
+        assertEquals("a".repeat(39) + "😀", VerbaChatCategoryRules.cleanName("a".repeat(39) + "😀" + "b"))
     }
 
     @Test

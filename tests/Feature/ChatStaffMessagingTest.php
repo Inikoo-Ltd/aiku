@@ -3238,7 +3238,7 @@ test('an open V·Desk made before INI-703 can still be found and joined, its mes
 
     $listed = actingAs($colleague)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->json('data');
     expect(collect($listed)->pluck('ulid')->all())->toContain($open->ulid)->not->toContain($closed->ulid)
-        ->and(collect($listed)->firstWhere('ulid', $open->ulid))->toBe(['ulid' => $open->ulid, 'name' => 'Warehouse news', 'purpose' => 'Updates for the floor', 'member_count' => 1]);
+        ->and(collect($listed)->firstWhere('ulid', $open->ulid))->toBe(['ulid' => $open->ulid, 'name' => 'Warehouse news', 'purpose' => 'Updates for the floor', 'member_count' => 1, 'is_team' => false]);
 
     actingAs($colleague)->getJson(route('grp.chat.staff.conversations.messages.index', $open->ulid))->assertForbidden();
     actingAs($colleague)->postJson(route('grp.chat.staff.conversations.join', $closed->ulid))->assertForbidden();
@@ -4054,6 +4054,79 @@ test('a V·Team holds exactly the people with its job positions: in on creation 
     expect(\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::mayRemind($member, $after))->toBeFalse()
         ->and(\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::mayRemind($member, $before))->toBeTrue()
         ->and($before->isReadableBy($member))->toBeTrue();
+});
+
+test('someone who leaves a V·Team stays out through the sync, finds it among the V·Desks to join, and is back by joining, by hand or once the team takes them in anew (verba-platforms.md L20)', function () {
+    $position = \App\Models\HumanResources\JobPosition::where('organisation_id', $this->organisation->id)->orderBy('id')->firstOrFail();
+    $newUser  = fn () => User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    [$member, $other, $outsider] = [$newUser(), $newUser(), $newUser()];
+    $hold = fn (User $user) => $user->pseudoJobPositions()->attach($position->id, ['group_id' => $user->group_id, 'organisation_id' => $position->organisation_id, 'scopes' => '{}']);
+    $hold($member);
+    $hold($other);
+    $team = \App\Actions\Chat\Staff\Team\StoreStaffTeam::run($this->user, ['name' => 'Leave team '.Str::random(4), 'job_position_codes' => [$position->code]]);
+    $sync     = fn () => $this->artisan('verba:sync-teams')->assertSuccessful();
+    $leave    = fn () => actingAs($member)->postJson(route('grp.chat.staff.conversations.leave', $team->ulid));
+    $join     = fn (User $user) => actingAs($user)->postJson(route('grp.chat.staff.conversations.join', $team->ulid));
+    $joinable = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.open_channels.index'))->assertOk()->json('data'))->firstWhere('ulid', $team->ulid);
+    $isIn     = fn () => $team->isActiveParticipant($member);
+
+    expect($isIn())->toBeTrue()->and($joinable($member))->toBeNull();
+    $leave()->assertOk();
+    $sync();
+    expect($isIn())->toBeFalse()
+        ->and($team->isActiveParticipant($other))->toBeTrue()
+        ->and($joinable($member)['is_team'])->toBeTrue()
+        ->and($joinable($outsider))->toBeNull();
+    $join($outsider)->assertForbidden();
+
+    $join($member)->assertSuccessful();
+    $sync();
+    expect($isIn())->toBeTrue()->and($joinable($member))->toBeNull();
+
+    $leave()->assertOk();
+    $pick   = fn (array $modelData) => \App\Actions\Chat\Staff\Team\UpdateStaffTeam::run($team->fresh(), $modelData);
+    $picked = fn () => collect(\App\Actions\Chat\Staff\UI\IndexVerbaChannelSettings::make()->teams($this->user->group)->items())->firstWhere('ulid', $team->ulid)['user_ids'];
+    $pick(['user_ids' => [$member->id]]);
+    expect($isIn())->toBeTrue()->and($picked())->toBe([$member->id]);
+
+    $leave()->assertOk();
+    expect($picked())->toBe([]);
+    $pick(['is_project' => false]);
+    $pick(['user_ids' => []]);
+    $sync();
+    expect($isIn())->toBeFalse()->and($joinable($member))->not->toBeNull();
+    $pick(['user_ids' => [$member->id]]);
+    expect($isIn())->toBeTrue();
+
+    $row = fn () => collect(\App\Actions\Chat\Staff\UI\IndexVerbaChannelSettings::make()->teams($this->user->group)->items())->firstWhere('ulid', $team->ulid);
+    $leave()->assertOk();
+    expect($row()['left_user_ids'])->toBe([$member->id]);
+    $pick(['add_user_ids' => [$outsider->id]]);
+    expect($isIn())->toBeFalse()->and($row())->toMatchArray(['user_ids' => [$outsider->id], 'left_user_ids' => [$member->id]]);
+    $join($member)->assertSuccessful();
+    $pick(['remove_user_ids' => [$outsider->id]]);
+    expect($isIn())->toBeTrue()->and($team->isActiveParticipant($outsider))->toBeFalse()->and($row()['user_ids'])->toBe([$member->id]);
+    $leave()->assertOk();
+    $pick(['add_user_ids' => [$member->id]]);
+    expect($isIn())->toBeTrue();
+    $leave()->assertOk();
+    $pick(['remove_user_ids' => [$member->id]]);
+    expect($isIn())->toBeFalse()->and($row())->toMatchArray(['user_ids' => [], 'left_user_ids' => []]);
+
+    $byHand = \App\Actions\Chat\Staff\Team\StoreStaffTeam::run($this->user, ['name' => 'By hand '.Str::random(4), 'user_ids' => [$member->id]]);
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.leave', $byHand->ulid))->assertOk();
+    \App\Actions\Chat\Staff\Team\UpdateStaffTeam::run($byHand->fresh(), ['is_archived' => true]);
+    expect($byHand->fresh()->team_archived_at)->not->toBeNull();
+
+    $join($member)->assertSuccessful();
+    $leave()->assertOk();
+    $member->pseudoJobPositions()->detach($position->id);
+    $sync();
+    expect($joinable($member))->toBeNull();
+    $join($member)->assertForbidden();
+    $hold($member);
+    $sync();
+    expect($isIn())->toBeTrue();
 });
 
 test('a regional V·Team takes the organisation positions of its organisations and group positions of people working there; the members of an organisation vote it independent and the group-wide team stays, INI-604', function () {

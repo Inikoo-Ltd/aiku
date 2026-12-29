@@ -106,6 +106,9 @@
     <string name="verba_chat_category_move_up">Mover para cima</string>
     <string name="verba_chat_category_move_down">Mover para baixo</string>
     <string name="verba_chat_category_delete">Eliminar categoria</string>
+    <string name="verba_chat_category_delete_title">Eliminar «%1$s»?</string>
+    <string name="verba_desks_joined">Canais em que estou</string>
+    <string name="verba_desks_public">Canais públicos</string>
     <string name="verba_chat_category_delete_note">As conversas voltam para a lista. Não são eliminadas.</string>
     <string name="verba_chat_category_options">Categoria %1$s</string>
     <string name="verba_chat_category_empty">Mova uma conversa para aqui a partir do menu dela.</string>
@@ -278,4 +281,6 @@
     <string name="verba_release_quiet_desks">V·Desks públicos discretos</string>
     <string name="verba_release_quiet_desks_body">Um V·Desk público que não segue mostra um ponto pequeno quando tem mensagens novas e já não aparece a negrito.</string>
     <string name="verba_release_notes_body">Notas e listas privadas só para si, com uma pasta Ocultas bloqueada.</string>
+    <string name="verba_desks_archived">Arquivados (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

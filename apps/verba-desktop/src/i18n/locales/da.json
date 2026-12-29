@@ -536,7 +536,6 @@
     "Leave": "Forlad",
     "Leave :name?": "Forlad :name?",
     "Leave this V·Desk": "Forlad denne V·Desk",
-    "Leave this V·Desk?": "Forlad denne V·Desk?",
     "Left": "Venstre",
     "Let everyone speak": "Lad alle tale",
     "Let speak": "Giv ordet",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Foreslå uafhængighed for :organisation",
     "proposed by :name": "foreslået af :name",
     "Public channels": "Offentlige kanaler",
+    "Joined channels": "Kanaler, jeg er med i",
     "Quick filters": "Hurtige filtre",
     "Quiet hours end": "Stilletid slutter",
     "Quiet hours every day": "Stilletid hver dag",
@@ -1444,5 +1444,10 @@
         "one": "Højst :max filer i én besked, så 1 fil blev udeladt.",
         "other": "Højst :max filer i én besked, så :count filer blev udeladt."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Har du sat Skjult op på din telefon? Åbn den der, og tryk på “Gem mine 7 ord”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Har du sat Skjult op på din telefon? Åbn den der, og tryk på “Gem mine 7 ord”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Du modtager ikke længere dens beskeder i Verba, men du er stadig med i den i Slack. Skriv i den fra Slack for at komme tilbage.",
+    "Other notes": "Andre noter",
+    "Its notes go back to the list. They are not deleted.": "Dens noter går tilbage til listen. De bliver ikke slettet.",
+    "Drag notes here, or right-click a note to move it.": "Træk noter hertil, eller højreklik på en note for at flytte den.",
+    "Your categories could not be saved. Try again.": "Dine kategorier kunne ikke gemmes. Prøv igen."
 }

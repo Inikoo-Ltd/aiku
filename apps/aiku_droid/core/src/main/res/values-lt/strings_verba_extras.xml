@@ -110,6 +110,9 @@
     <string name="verba_chat_category_move_up">Perkelti aukštyn</string>
     <string name="verba_chat_category_move_down">Perkelti žemyn</string>
     <string name="verba_chat_category_delete">Ištrinti kategoriją</string>
+    <string name="verba_chat_category_delete_title">Ištrinti: „%1$s“?</string>
+    <string name="verba_desks_joined">Kanalai, kuriuose dalyvauju</string>
+    <string name="verba_desks_public">Vieši kanalai</string>
     <string name="verba_chat_category_delete_note">Jos pokalbiai grįžta į sąrašą. Jie neištrinami.</string>
     <string name="verba_chat_category_options">Kategorija %1$s</string>
     <string name="verba_chat_category_empty">Perkelkite čia pokalbį iš jo meniu.</string>
@@ -284,4 +287,6 @@
     <string name="verba_release_quiet_desks">Ramūs vieši V·Desks</string>
     <string name="verba_release_quiet_desks_body">Viešas V·Desk, kurio nesekate, parodo mažą tašką, kai jame yra naujų žinučių, ir nebėra paryškintas.</string>
     <string name="verba_release_notes_body">Privatūs užrašai ir kontroliniai sąrašai sau, su užrakintu aplanku „Paslėpta“.</string>
+    <string name="verba_desks_archived">Archyvuota (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

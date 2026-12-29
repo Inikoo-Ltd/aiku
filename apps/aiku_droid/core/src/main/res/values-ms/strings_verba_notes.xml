@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Saya kehilangan kedua-duanya</string>
     <string name="notes_not_now">Bukan sekarang</string>
     <string name="notes_search">Cari nota</string>
+    <string name="notes_other">Nota lain</string>
+    <string name="notes_category_delete_note">Notanya kembali ke senarai. Nota tidak dipadamkan.</string>
+    <string name="notes_category_empty">Sentuh dan tahan nota untuk memindahkannya ke sini.</string>
     <string name="notes_new_note">Nota baharu</string>
     <string name="notes_new_checklist">Senarai semak baharu</string>
     <string name="notes_empty">Belum ada apa-apa di sini.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Saya sudah menyimpannya</string>
     <string name="notes_only_here">Hanya telefon ini boleh membuka nota ini. Jika anda kehilangannya, memadamnya, mengalih keluar kunci skrinnya atau memadam Verba, tiada sesiapa dapat memulihkannya. Nota ini tidak berpindah ke telefon baharu.</string>
     <string name="notes_words_on_phone">Adakah anda menyediakan Tersembunyi pada telefon anda? Buka di sana dan ketik Simpan 7 perkataan saya.</string>
+    <string name="notes_categories_not_saved">Gagal menyimpan kategori anda. Cuba lagi.</string>
 </resources>

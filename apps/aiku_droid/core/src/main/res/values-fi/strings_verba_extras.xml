@@ -102,6 +102,9 @@
     <string name="verba_chat_category_move_up">Siirrä ylös</string>
     <string name="verba_chat_category_move_down">Siirrä alas</string>
     <string name="verba_chat_category_delete">Poista luokka</string>
+    <string name="verba_chat_category_delete_title">Poistetaanko ”%1$s”?</string>
+    <string name="verba_desks_joined">Kanavat, joilla olen</string>
+    <string name="verba_desks_public">Julkiset kanavat</string>
     <string name="verba_chat_category_delete_note">Sen keskustelut palaavat luetteloon. Niitä ei poisteta.</string>
     <string name="verba_chat_category_options">Luokka %1$s</string>
     <string name="verba_chat_category_empty">Siirrä keskustelu tänne sen valikosta.</string>
@@ -272,4 +275,6 @@
     <string name="verba_release_quiet_desks">Hiljaiset julkiset V·Deskit</string>
     <string name="verba_release_quiet_desks_body">Julkinen V·Desk, jota et seuraa, näyttää pienen pisteen, kun siinä on uusia viestejä, eikä sitä enää lihavoida.</string>
     <string name="verba_release_notes_body">Omat yksityiset muistiinpanot ja tarkistuslistat sekä lukittu Piilotettu-kansio.</string>
+    <string name="verba_desks_archived">Arkistoidut (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

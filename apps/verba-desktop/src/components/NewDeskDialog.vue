@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue"
-import { changeDesk, createPublicDesk, firstProblemOf, loadDeskDirectory } from "../api/verba"
+import { changeDesk, createPublicDesk, firstProblemOf, loadDeskDirectory, loadOpenDesks, type OpenDesk } from "../api/verba"
+import { ApiError } from "../api/http"
 import { t, tp } from "../i18n"
-import { avatarUrlOf, refreshDesks, openTarget, startChatWith, verba, personName } from "../state/verba"
+import { avatarUrlOf, refreshDesks, openTarget, joinOpenChat, startChatWith, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 
 const emit = defineEmits<{ close: [] }>()
@@ -12,6 +13,7 @@ type Tab = "browse" | "public" | "private"
 const tab = ref<Tab>("browse")
 const canCreate = computed(() => !!verba.settings?.is_verba_admin)
 const directory = ref<{ id: number, name: string, topic?: string | null, member_count?: number | null, is_mine: boolean }[]>([])
+const openDesks = ref<OpenDesk[]>([])
 const query = ref("")
 const name = ref("")
 const description = ref("")
@@ -25,17 +27,28 @@ const visibleDirectory = computed(() => {
     const text = query.value.trim().toLowerCase()
     return directory.value.filter((desk) => !text || desk.name.toLowerCase().includes(text) || (desk.topic ?? "").toLowerCase().includes(text))
 })
+const visibleOpenDesks = computed(() => {
+    const text = query.value.trim().toLowerCase()
+    return openDesks.value.filter((desk) => !text || desk.name.toLowerCase().includes(text) || (desk.purpose ?? "").toLowerCase().includes(text))
+})
 const memberMatches = computed(() => {
     const text = memberQuery.value.trim().toLowerCase()
     return text ? verba.coworkers.filter((coworker) => coworker.name.toLowerCase().includes(text) && !memberIds.value.includes(coworker.id)).slice(0, 6) : []
 })
 const members = computed(() => verba.coworkers.filter((coworker) => memberIds.value.includes(coworker.id)))
 
+function showLoadProblem(error: unknown) {
+    if (!(error instanceof ApiError && error.status === 403)) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
 onMounted(async () => {
+    void loadOpenDesks().then((desks) => (openDesks.value = desks), showLoadProblem)
     try {
         directory.value = await loadDeskDirectory()
     } catch (error) {
-        problem.value = firstProblemOf(error)
+        showLoadProblem(error)
     }
 })
 
@@ -44,7 +57,7 @@ async function run(action: () => Promise<number | null>) {
     problem.value = null
     try {
         const channelId = await action()
-        await refreshDesks()
+        await refreshDesks().catch(() => undefined)
         if (channelId) {
             await openTarget({ kind: "slack", id: channelId })
         }
@@ -61,6 +74,11 @@ async function run(action: () => Promise<number | null>) {
 const join = (channelId: number) => run(async () => {
     await changeDesk(channelId, "join")
     return channelId
+})
+
+const joinOpen = (ulid: string) => run(async () => {
+    await joinOpenChat(ulid)
+    return null
 })
 
 const createPublic = () => run(async () => {
@@ -104,12 +122,16 @@ const removeMember = (id: number) => (memberIds.value = memberIds.value.filter((
             <template v-if="tab === 'browse'">
                 <input v-model="query" :placeholder="t('Find a V·Desk')" :aria-label="t('Find a V·Desk')" autofocus>
                 <div class="list">
+                    <div v-for="desk in visibleOpenDesks" :key="desk.ulid" class="desk">
+                        <span class="desk-text"><strong>{{ desk.is_team ? desk.name : `# ${desk.name}` }}</strong><span class="muted-text">{{ [desk.is_team ? t("V·Team") : desk.purpose, desk.member_count ? tp("1 member", ":count members", desk.member_count) : null].filter(Boolean).join(" · ") }}</span></span>
+                        <button type="button" class="button primary" :disabled="isBusy" @click="joinOpen(desk.ulid)">{{ t("Join") }}</button>
+                    </div>
                     <div v-for="desk in visibleDirectory" :key="desk.id" class="desk">
                         <span class="desk-text"><strong># {{ desk.name }}</strong><span class="muted-text">{{ desk.topic }}{{ desk.member_count ? ` · ${tp("1 member", ":count members", desk.member_count)}` : "" }}</span></span>
                         <button v-if="desk.is_mine" type="button" class="button" @click="openTarget({ kind: 'slack', id: desk.id }); emit('close')">{{ t("Open") }}</button>
                         <button v-else type="button" class="button primary" :disabled="isBusy" @click="join(desk.id)">{{ t("Join") }}</button>
                     </div>
-                    <p v-if="!visibleDirectory.length" class="muted-text">{{ t("No V·Desks match.") }}</p>
+                    <p v-if="!visibleDirectory.length && !visibleOpenDesks.length" class="muted-text">{{ t("No V·Desks match.") }}</p>
                 </div>
                 <p v-if="!canCreate" class="muted-text">{{ t("New V·Desks are set up by Verba admins. For a smaller group, start a group chat from Verbs.") }}</p>
             </template>

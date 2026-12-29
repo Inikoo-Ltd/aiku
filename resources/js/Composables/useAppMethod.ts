@@ -12,6 +12,7 @@ import { announcedUser, useLiveUsers } from '@/Stores/active-users'
 import { useChatAgentPresence } from '@/Composables/useChatAgentPresence'
 import { clearCachedChats } from '@/Composables/useStaffChatCache'
 import { clearAllDrafts } from '@/Components/Messaging/deskDrafts'
+import { CLOSED_NOTE_CATEGORIES } from '@/VerbaNotes/closedCategories'
 import { releasePushDevice } from '@/Composables/useWebPushDevice'
 import { useStaffCalls } from '@/Stores/staff-calls'
 import { ctrans } from '@/Composables/useTrans'
@@ -25,6 +26,7 @@ export const useLogoutAuth = async (dataUser, options) => {
     }
     clearCachedChats()
     clearAllDrafts()
+    localStorage.removeItem(CLOSED_NOTE_CATEGORIES)
     router.post(route('grp.logout'), { push_endpoint: releasePushDevice() }, options)
 
     const dataActiveUser = {

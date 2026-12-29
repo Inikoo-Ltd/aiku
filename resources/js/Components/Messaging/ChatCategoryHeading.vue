@@ -6,7 +6,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from "vue"
+import { computed, nextTick, ref, watch } from "vue"
 import FloatingMenu from "@/Components/Utils/FloatingMenu.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import InputText from "primevue/inputtext"
@@ -15,7 +15,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowDown, faArrowUp, faCaretDown, faEllipsisH, faPencil, faTimes, faTrashAlt } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
-import { CHAT_CATEGORY_NAME_LENGTH, CHAT_DRAG_TYPE } from "@/Composables/useChatCategories"
+import { withinCategoryLimit, CHAT_DRAG_TYPE } from "@/Composables/useChatCategories"
 
 library.add(faArrowDown, faArrowUp, faCaretDown, faEllipsisH, faPencil, faTimes, faTrashAlt)
 
@@ -39,6 +39,7 @@ const emit = defineEmits<{
 const menu = ref()
 const isRenaming = ref(false)
 const draftName = ref("")
+watch(draftName, (typed) => (draftName.value = withinCategoryLimit(typed ?? "")))
 const renameInput = ref<{ $el: HTMLInputElement } | null>(null)
 const isDeleteOpen = ref(false)
 const isDragOver = ref(false)
@@ -105,7 +106,6 @@ const onDrop = (event: DragEvent) => {
                 ref="renameInput"
                 v-model="draftName"
                 unstyled
-                :maxlength="CHAT_CATEGORY_NAME_LENGTH"
                 class="h-6 min-w-0 flex-1 rounded border border-[var(--desk-border)] bg-[var(--desk-chip)] px-1.5 text-[var(--desk-strong)] outline-none focus:ring-1 focus:ring-[var(--app-accent)]"
                 :aria-label="ctrans('Category name')"
                 @keydown.enter.prevent="saveRename"

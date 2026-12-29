@@ -27,6 +27,7 @@ data class VerbaOpenChannel(
     val name: String? = null,
     val purpose: String? = null,
     @SerialName("member_count") val memberCount: Int = 0,
+    @SerialName("is_team") val isTeam: Boolean = false,
 )
 
 @Serializable
@@ -135,6 +136,8 @@ suspend fun VerbaClient.setWatching(ulid: String, isWatching: Boolean): GoodsOut
     postAs<VerbaWatchAnswer>("conversations/$ulid/watch", buildJsonObject { put("is_watching", isWatching) }).map { it.isWatching }
 
 suspend fun VerbaClient.archiveSlackDirect(channelId: Long): GoodsOutResult<Unit> = send("slack/$channelId/archive")
+
+suspend fun VerbaClient.leaveSlackGroup(channelId: Long): GoodsOutResult<Unit> = send("slack/$channelId/leave")
 
 suspend fun VerbaClient.archive(ulid: String): GoodsOutResult<Unit> = send("conversations/$ulid/archive")
 

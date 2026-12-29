@@ -272,6 +272,52 @@ class VerbaOpenSavedChatTest {
         assertEquals(fresh, VerbaSavedRules.restored(fresh, lists))
     }
 
+    private fun listed(lastMessageAt: String) =
+        GoodsOutResult.Loaded("""{"data":[{"ulid":"$CHAT","last_message_at":"$lastMessageAt"}],"avatars":{}}""")
+
+    private fun answerLists() {
+        api.answers["settings"] = GoodsOutResult.Loaded("""{"data":{}}""")
+        api.answers["conversations"] = listed("2026-12-29T09:00:00Z")
+        api.answers["slack-desks"] = GoodsOutResult.Loaded("""{"data":{}}""")
+        api.answers["coworkers"] = GoodsOutResult.Loaded("""{"data":[]}""")
+    }
+
+    @Test
+    fun `after a reconnect a chat that is not open is fetched again, also when the first try fails`() = runChat { saved, _ ->
+        answerLists()
+        api.answers["conversations/$CHAT/messages"] = page(1L..3L)
+        val hub = VerbaHubViewModel(VerbaClient(api, sessions), 1, VerbaFront(), saved)
+        hub.refresh()
+        advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + 1)
+        assertEquals(listOf(1L, 2L, 3L), store.ordersOf(CHAT))
+
+        api.answers["conversations"] = listed("2026-12-29T10:00:00Z")
+        api.answers["conversations/$CHAT/messages"] = GoodsOutResult.ServerError(500)
+        hub.onReconnected()
+        advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + VerbaRecentChats.SPREAD_RECONNECTS_MILLIS + 1)
+        assertEquals(listOf(1L, 2L, 3L), store.ordersOf(CHAT))
+
+        api.answers["conversations/$CHAT/messages"] = page(1L..5L)
+        advanceTimeBy(VerbaRecentChats.RETRY_AFTER_MILLIS.first())
+        assertEquals(listOf(1L, 2L, 3L, 4L, 5L), store.ordersOf(CHAT))
+    }
+
+    @Test
+    fun `a new message in a chat that is not kept up to date fetches that chat`() = runChat { saved, _ ->
+        answerLists()
+        api.answers["conversations/$CHAT/messages"] = page(1L..3L)
+        val hub = VerbaHubViewModel(VerbaClient(api, sessions), 1, VerbaFront(), saved)
+        hub.refresh()
+        advanceTimeBy(VerbaRecentChats.FETCH_AFTER_MILLIS + 1)
+
+        saved.stopFollowingAll()
+        api.answers["conversations/$CHAT/messages"] = page(1L..9L)
+        hub.onChatEvent(liveMessage(9))
+        assertEquals(listOf(1L, 2L, 3L), store.ordersOf(CHAT))
+        advanceTimeBy(VerbaRecentChats.FETCH_AGAIN_AFTER_MILLIS + 1)
+        assertEquals((1L..9L).toList(), store.ordersOf(CHAT))
+    }
+
     private companion object {
         const val CHAT = "01CHAT"
     }

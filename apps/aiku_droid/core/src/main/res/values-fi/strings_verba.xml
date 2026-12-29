@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Yksityiset V·Deskit, joihin voit pyytää liittymistä</string>
     <string name="verba_browse_desks">Selaa V·Deskejä</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Deskejä ei voitu ladata</string>
     <string name="verba_browse_groups">Avoimet ryhmät</string>
     <string name="verba_browse_none">Yksikään V·Desk ei vastaa hakua.</string>
     <string name="verba_browse_search">Nimi tai aihe</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Liity</string>
     <string name="verba_join_failed">Liittyminen epäonnistui, yritä myöhemmin uudelleen</string>
     <string name="verba_leave_failed">Poistuminen epäonnistui, yritä myöhemmin uudelleen</string>
-    <string name="verba_leave_chat">Poistu tästä keskustelusta</string>
+    <string name="verba_leave_title">Poistutaanko keskustelusta %1$s?</string>
     <string name="verba_leave_note_record">Et enää saa sen viestejä. Palaa avaamalla keskustelu itse tietueesta.</string>
     <string name="verba_leave_note">Et enää saa sen viestejä.</string>
     <string name="verba_leave_note_group">Et enää saa sen viestejä. Kukaan ei voi lisätä sinua takaisin.</string>
     <string name="verba_leave_note_open">Tähänastiset viestit säilyvät sinulla, ja voit liittyä uudelleen milloin tahansa.</string>
     <string name="verba_leave_note_invite">Tähänastiset viestit säilyvät sinulla, ja pääset takaisin vain, jos sinut kutsutaan uudelleen.</string>
+    <string name="verba_leave_note_slack">Et enää saa sen viestejä Verbassa, mutta pysyt siinä Slackissa. Palaa kirjoittamalla siihen Slackista.</string>
     <string name="verba_left_group">Poistuit ryhmästä</string>
     <string name="verba_mute">Mykistä</string>
     <string name="verba_muted_label">Mykistetty</string>

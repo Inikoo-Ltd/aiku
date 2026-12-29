@@ -536,7 +536,6 @@
     "Leave": "ছেড়ে যান",
     "Leave :name?": "আপনি কি :name ছেড়ে যেতে চান?",
     "Leave this V·Desk": "এই V·Desk ছেড়ে যান",
-    "Leave this V·Desk?": "এই V·Desk ছেড়ে যাবেন?",
     "Left": "বাম",
     "Let everyone speak": "সবাইকে কথা বলতে দিন",
     "Let speak": "কথা বলতে দিন",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": ":organisation প্রতিষ্ঠানের স্বাধীনতা প্রস্তাব করুন",
     "proposed by :name": "প্রস্তাব করেছেন :name",
     "Public channels": "পাবলিক চ্যানেল",
+    "Joined channels": "যোগ দেওয়া চ্যানেল",
     "Quick filters": "দ্রুত ফিল্টার",
     "Quiet hours end": "নীরব সময় শেষ",
     "Quiet hours every day": "প্রতিদিনের নীরব সময়",
@@ -1444,5 +1444,10 @@
         "one": "এক মেসেজে সর্বোচ্চ :maxটি ফাইল, তাই :countটি ফাইল বাদ পড়েছে।",
         "other": "এক মেসেজে সর্বোচ্চ :maxটি ফাইল, তাই :countটি ফাইল বাদ পড়েছে।"
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "ফোনে কি লুকানো ফোল্ডার সেট আপ করেছেন? সেখানে এটি খুলে \"আমার 7টি শব্দ সংরক্ষণ করুন\" চাপুন।"
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "ফোনে কি লুকানো ফোল্ডার সেট আপ করেছেন? সেখানে এটি খুলে \"আমার 7টি শব্দ সংরক্ষণ করুন\" চাপুন।",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "আপনি Verba-তে এর মেসেজ পাওয়া বন্ধ করবেন, কিন্তু Slack-এ এতে থাকবেন। ফিরে আসতে Slack থেকে এতে লিখুন।",
+    "Other notes": "অন্যান্য নোট",
+    "Its notes go back to the list. They are not deleted.": "এর নোটগুলো তালিকায় ফিরে যায়। সেগুলো মুছে ফেলা হয় না।",
+    "Drag notes here, or right-click a note to move it.": "নোট এখানে টেনে আনুন, অথবা সরাতে কোনো নোটে ডান-ক্লিক করুন।",
+    "Your categories could not be saved. Try again.": "আপনার ক্যাটাগরিগুলো সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।"
 }

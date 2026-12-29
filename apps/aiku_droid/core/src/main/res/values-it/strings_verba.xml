@@ -189,6 +189,7 @@
     <string name="verba_browse_ask_label">V·Desk privati a cui puoi chiedere di unirti</string>
     <string name="verba_browse_desks">Sfoglia V·Desk</string>
     <string name="verba_browse_desks_label">V·Desk</string>
+    <string name="verba_browse_failed">Impossibile caricare i V·Desks</string>
     <string name="verba_browse_groups">Gruppi aperti</string>
     <string name="verba_browse_none">Nessun V·Desk corrisponde.</string>
     <string name="verba_browse_search">Nome o argomento</string>
@@ -213,12 +214,13 @@
     <string name="verba_join">Unisciti</string>
     <string name="verba_join_failed">Impossibile unirsi, riprova più tardi</string>
     <string name="verba_leave_failed">Impossibile uscire, riprova più tardi</string>
-    <string name="verba_leave_chat">Abbandona questa chat</string>
+    <string name="verba_leave_title">Uscire da %1$s?</string>
     <string name="verba_leave_note_record">Non ricevi più i suoi messaggi. Per tornare, apri la chat dalla scheda stessa.</string>
     <string name="verba_leave_note">Non ricevi più i suoi messaggi.</string>
     <string name="verba_leave_note_group">Non ricevi più i suoi messaggi. Nessuno può aggiungerti di nuovo.</string>
     <string name="verba_leave_note_open">Conserva i messaggi fino a ora e può unirsi di nuovo in qualsiasi momento.</string>
     <string name="verba_leave_note_invite">Conserva i messaggi fino a ora e rientra solo se viene invitato di nuovo.</string>
+    <string name="verba_leave_note_slack">Non ricevi più i suoi messaggi in Verba, ma ci resti in Slack. Per tornare, scrivici da Slack.</string>
     <string name="verba_left_group">Sei uscito dal gruppo</string>
     <string name="verba_mute">Silenzia</string>
     <string name="verba_muted_label">Silenziato</string>

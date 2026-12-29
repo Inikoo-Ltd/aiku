@@ -98,6 +98,9 @@
     <string name="verba_chat_category_move_up">เลื่อนขึ้น</string>
     <string name="verba_chat_category_move_down">เลื่อนลง</string>
     <string name="verba_chat_category_delete">ลบหมวดหมู่</string>
+    <string name="verba_chat_category_delete_title">ต้องการลบ “%1$s” หรือไม่?</string>
+    <string name="verba_desks_joined">แชนเนลที่เข้าร่วมแล้ว</string>
+    <string name="verba_desks_public">แชนเนลสาธารณะ</string>
     <string name="verba_chat_category_delete_note">แชตในหมวดนี้จะกลับไปอยู่ในรายการ และจะไม่ถูกลบ</string>
     <string name="verba_chat_category_options">หมวดหมู่ %1$s</string>
     <string name="verba_chat_category_empty">ย้ายแชตมาที่นี่จากเมนูของแชต</string>
@@ -266,4 +269,6 @@
     <string name="verba_release_quiet_desks">V·Desk สาธารณะแบบเงียบ</string>
     <string name="verba_release_quiet_desks_body">V·Desk สาธารณะที่คุณไม่ได้ติดตามจะแสดงจุดเล็กๆ เมื่อมีข้อความใหม่ และจะไม่เป็นตัวหนาอีกต่อไป</string>
     <string name="verba_release_notes_body">โน้ตและเช็กลิสต์ส่วนตัวของคุณ พร้อมโฟลเดอร์ซ่อนที่ล็อกไว้</string>
+    <string name="verba_desks_archived">เก็บถาวรแล้ว (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

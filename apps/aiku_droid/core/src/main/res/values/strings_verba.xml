@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Private V·Desks you can ask to join</string>
     <string name="verba_browse_desks">Browse V·Desks</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">V·Desks could not be loaded</string>
     <string name="verba_browse_groups">Open groups</string>
     <string name="verba_browse_none">No V·Desks match.</string>
     <string name="verba_browse_search">Name or topic</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Join</string>
     <string name="verba_join_failed">Could not join, try again later</string>
     <string name="verba_leave_failed">Could not leave, try again later</string>
-    <string name="verba_leave_chat">Leave this chat</string>
+    <string name="verba_leave_title">Leave %1$s?</string>
     <string name="verba_leave_note_record">You stop getting its messages. Open the chat from the record itself to come back.</string>
     <string name="verba_leave_note">You stop getting its messages.</string>
     <string name="verba_leave_note_group">You stop getting its messages. Nobody can add you back.</string>
     <string name="verba_leave_note_open">You keep the messages up to now and can join again at any time.</string>
     <string name="verba_leave_note_invite">You keep the messages up to now and get back in only if invited again.</string>
+    <string name="verba_leave_note_slack">You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.</string>
     <string name="verba_left_group">You left the group</string>
     <string name="verba_mute">Mute</string>
     <string name="verba_muted_label">Muted</string>

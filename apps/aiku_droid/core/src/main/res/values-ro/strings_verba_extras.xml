@@ -106,6 +106,9 @@
     <string name="verba_chat_category_move_up">Mută în sus</string>
     <string name="verba_chat_category_move_down">Mută în jos</string>
     <string name="verba_chat_category_delete">Ștergeți categoria</string>
+    <string name="verba_chat_category_delete_title">Ștergi „%1$s”?</string>
+    <string name="verba_desks_joined">Canale la care particip</string>
+    <string name="verba_desks_public">Canale publice</string>
     <string name="verba_chat_category_delete_note">Chaturile sale revin în listă. Nu sunt șterse.</string>
     <string name="verba_chat_category_options">Categoria %1$s</string>
     <string name="verba_chat_category_empty">Mutați aici un chat din meniul său.</string>
@@ -278,4 +281,6 @@
     <string name="verba_release_quiet_desks">V·Desks publice discrete</string>
     <string name="verba_release_quiet_desks_body">Un V·Desk public pe care nu îl urmăriți arată un punct mic când are mesaje noi și nu mai apare îngroșat.</string>
     <string name="verba_release_notes_body">Notițe și liste private doar pentru dumneavoastră, cu un dosar Ascunse blocat.</string>
+    <string name="verba_desks_archived">Arhivate (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

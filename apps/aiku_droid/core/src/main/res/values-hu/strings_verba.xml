@@ -187,6 +187,7 @@
     <string name="verba_browse_ask_label">Privát V·Desks, amelyekhez csatlakozást kérhetsz</string>
     <string name="verba_browse_desks">V·Desks böngészése</string>
     <string name="verba_browse_desks_label">V·Desks</string>
+    <string name="verba_browse_failed">A V·Desks betöltése nem sikerült</string>
     <string name="verba_browse_groups">Nyitott csoportok</string>
     <string name="verba_browse_none">Nincs egyező V·Desk.</string>
     <string name="verba_browse_search">Név vagy téma</string>
@@ -211,12 +212,13 @@
     <string name="verba_join">Csatlakozás</string>
     <string name="verba_join_failed">Nem sikerült csatlakozni, próbáld újra később</string>
     <string name="verba_leave_failed">Nem sikerült kilépni, próbáld újra később</string>
-    <string name="verba_leave_chat">Csevegés elhagyása</string>
+    <string name="verba_leave_title">Kilép innen: %1$s?</string>
     <string name="verba_leave_note_record">Nem kapod meg többé az üzeneteit. A visszatéréshez nyisd meg a csevegést magából a rekordból.</string>
     <string name="verba_leave_note">Nem kapod meg többé az üzeneteit.</string>
     <string name="verba_leave_note_group">Nem kapod meg többé az üzeneteit. Senki sem tud visszavenni.</string>
     <string name="verba_leave_note_open">Az eddigi üzeneteket megtartja, és bármikor újra csatlakozhat.</string>
     <string name="verba_leave_note_invite">Az eddigi üzeneteket megtartja, és csak újabb meghívással térhet vissza.</string>
+    <string name="verba_leave_note_slack">A Verbában nem kapja meg többé az üzeneteit, de a Slackben benne marad. A visszatéréshez írjon bele a Slackből.</string>
     <string name="verba_left_group">Kiléptél a csoportból</string>
     <string name="verba_mute">Némítás</string>
     <string name="verba_muted_label">Némítva</string>

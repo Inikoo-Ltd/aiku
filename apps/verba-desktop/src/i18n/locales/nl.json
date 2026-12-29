@@ -425,7 +425,6 @@
     "Later": "Later",
     "Layout": "Indeling",
     "Leave": "Verlaten",
-    "Leave this V·Desk?": "Deze V·Desk verlaten?",
     "Left": "Links",
     "Light": "Licht",
     "Light mode": "Lichte modus",
@@ -664,6 +663,7 @@
     "Priority": "Prioriteit",
     "Private channels": "Privékanalen",
     "Public channels": "Openbare kanalen",
+    "Joined channels": "Kanalen waar ik in zit",
     "Private V·Desk": "Privé-V·Desk",
     "Product": "Product",
     "Profile": "Profiel",
@@ -1444,5 +1444,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "Deze notitie gaat open zonder uw wachtwoordzin en aiku kan haar dan lezen.",
     "Unhide": "Weer tonen",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "Tot nu toe kon aiku deze notitie lezen. Staat er een wachtwoord in, wijzig het dan nadat u de notitie hebt verborgen.",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Hebt u Verborgen op uw telefoon ingesteld? Open het daar en tik op ‘Mijn 7 woorden bewaren’.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "U krijgt de berichten niet meer in Verba, maar u blijft erin in Slack. Schrijf er vanuit Slack in om terug te komen.",
+    "Other notes": "Andere notities",
+    "Its notes go back to the list. They are not deleted.": "De notities gaan terug naar de lijst. Ze worden niet verwijderd.",
+    "Drag notes here, or right-click a note to move it.": "Sleep notities hierheen, of klik met rechts op een notitie om die te verplaatsen.",
+    "Your categories could not be saved. Try again.": "Je categorieën konden niet worden opgeslagen. Probeer het opnieuw."
 }

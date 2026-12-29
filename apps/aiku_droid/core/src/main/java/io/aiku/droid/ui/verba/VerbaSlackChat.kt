@@ -75,6 +75,9 @@ import io.aiku.droid.data.cache.NoVerbaSavedChats
 import io.aiku.droid.data.cache.VerbaSavedChats
 import io.aiku.droid.data.cache.VerbaSavedPlaces
 import io.aiku.droid.ui.components.AppHeader
+import io.aiku.droid.ui.components.ButtonLook
+import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.live.LiveReconnectEffect
@@ -90,6 +93,8 @@ import io.aiku.droid.ui.live.LocalLiveChannels
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.VerbaDeskDetailsRoute
+import io.aiku.droid.ui.navigation.VerbaRoute
+import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.ui.navigation.VerbaProfileRoute
 import io.aiku.droid.ui.navigation.VerbaSearchRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
@@ -287,6 +292,8 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
     }
     val listState = rememberLazyListState()
     var isMenuOpen by remember { mutableStateOf(false) }
+    var isLeaving by remember { mutableStateOf(false) }
+    val group = hub.desks.directs.firstOrNull { it.id == chat.channelId && it.canLeaveGroup }
     val sheets = remember { VerbaSlackSheets() }
     var isScheduledOpen by remember { mutableStateOf(false) }
     var isPinnedOpen by remember { mutableStateOf(false) }
@@ -464,6 +471,27 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
             } else {
                 null
             },
+            onLeave = if (group != null) {
+                {
+                    isMenuOpen = false
+                    isLeaving = true
+                }
+            } else {
+                null
+            },
+        )
+    }
+    if (isLeaving && group != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.verba_leave_title, title),
+            body = stringResource(R.string.verba_leave_note_slack),
+            confirmLabel = stringResource(R.string.verba_desk_leave),
+            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
+            onConfirm = {
+                isLeaving = false
+                deskControls.leave(group) { navigator.switchSection(VerbaRoute(VerbaSections.VERBS)) }
+            },
+            onDismiss = { isLeaving = false },
         )
     }
     if (isPinnedOpen) {

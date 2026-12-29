@@ -26,6 +26,9 @@
     <string name="notes_lost_both">Mindkettőt elveszítettem</string>
     <string name="notes_not_now">Most nem</string>
     <string name="notes_search">Keresés a jegyzetekben</string>
+    <string name="notes_other">Egyéb jegyzetek</string>
+    <string name="notes_category_delete_note">A jegyzetei visszakerülnek a listába. Nem törlődnek.</string>
+    <string name="notes_category_empty">Tartson lenyomva egy jegyzetet, hogy ide helyezze át.</string>
     <string name="notes_new_note">Új jegyzet</string>
     <string name="notes_new_checklist">Új lista</string>
     <string name="notes_empty">Még nincs itt semmi.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">Elmentettem őket</string>
     <string name="notes_only_here">Ezeket a jegyzeteket csak ez a telefon tudja megnyitni. Ha elveszíti, törli a tartalmát, eltávolítja a képernyőzárát vagy törli a Verbát, senki nem tudja visszahozni őket. Új telefonra nem kerülnek át.</string>
     <string name="notes_words_on_phone">A telefonján állította be a Rejtett mappát? Nyissa meg ott, és koppintson erre: „A 7 szavam mentése”.</string>
+    <string name="notes_categories_not_saved">A kategóriáidat nem sikerült menteni. Próbáld újra.</string>
 </resources>

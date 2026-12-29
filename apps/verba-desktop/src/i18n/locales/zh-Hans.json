@@ -421,7 +421,6 @@
     "Later": "稍后",
     "Layout": "布局",
     "Leave": "退出",
-    "Leave this V·Desk?": "退出此 V·Desk？",
     "Left": "左",
     "Light": "浅色",
     "Light mode": "浅色模式",
@@ -660,6 +659,7 @@
     "Priority": "优先级",
     "Private channels": "私密频道",
     "Public channels": "公开频道",
+    "Joined channels": "已加入的频道",
     "Private V·Desk": "私密 V·Desk",
     "Product": "产品",
     "Profile": "资料",
@@ -1424,5 +1424,10 @@
     "This note will open without your passphrase, and aiku will be able to read it.": "这条笔记将无需密码短语即可打开，aiku 也能读取它。",
     "Unhide": "取消隐藏",
     "Until now aiku could read this note. If it holds a password, change that password after hiding the note.": "在此之前，aiku 可以读取这条笔记。如果其中有密码，请在隐藏笔记后更改该密码。",
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "您是在手机上设置“已隐藏”的吗？请在手机上打开它，然后点按“保存我的 7 个单词”。"
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "您是在手机上设置“已隐藏”的吗？请在手机上打开它，然后点按“保存我的 7 个单词”。",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "您将不再在 Verba 中收到其消息，但在 Slack 中仍是成员。要返回，请从 Slack 在其中发消息。",
+    "Other notes": "其他笔记",
+    "Its notes go back to the list. They are not deleted.": "其中的笔记会回到列表，不会被删除。",
+    "Drag notes here, or right-click a note to move it.": "将笔记拖到这里，或右键点击笔记来移动它。",
+    "Your categories could not be saved. Try again.": "无法保存你的类别。请重试。"
 }

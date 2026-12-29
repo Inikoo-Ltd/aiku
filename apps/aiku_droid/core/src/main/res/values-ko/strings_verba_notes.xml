@@ -26,6 +26,9 @@
     <string name="notes_lost_both">둘 다 분실했습니다</string>
     <string name="notes_not_now">나중에</string>
     <string name="notes_search">메모 검색</string>
+    <string name="notes_other">다른 메모</string>
+    <string name="notes_category_delete_note">안에 있던 메모는 목록으로 돌아갑니다. 삭제되지 않습니다.</string>
+    <string name="notes_category_empty">메모를 길게 눌러 여기로 옮기세요.</string>
     <string name="notes_new_note">새 메모</string>
     <string name="notes_new_checklist">새 체크리스트</string>
     <string name="notes_empty">아직 아무것도 없습니다.</string>
@@ -78,4 +81,5 @@
     <string name="notes_words_saved">저장했습니다</string>
     <string name="notes_only_here">이 메모는 이 휴대전화에서만 열 수 있습니다. 휴대전화를 분실하거나, 초기화하거나, 화면 잠금을 해제하거나, Verba를 삭제하면 누구도 메모를 복구할 수 없습니다. 새 휴대전화로 옮겨지지 않습니다.</string>
     <string name="notes_words_on_phone">휴대전화에서 숨김 폴더를 설정하셨습니까? 휴대전화에서 열고 \"내 7개 단어 저장\"을 누르세요.</string>
+    <string name="notes_categories_not_saved">카테고리를 저장하지 못했습니다. 다시 시도하세요.</string>
 </resources>

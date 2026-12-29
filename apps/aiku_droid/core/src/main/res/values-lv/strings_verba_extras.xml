@@ -106,6 +106,9 @@
     <string name="verba_chat_category_move_up">Pārvietot uz augšu</string>
     <string name="verba_chat_category_move_down">Pārvietot uz leju</string>
     <string name="verba_chat_category_delete">Dzēst kategoriju</string>
+    <string name="verba_chat_category_delete_title">Dzēst “%1$s”?</string>
+    <string name="verba_desks_joined">Kanāli, kuros piedalos</string>
+    <string name="verba_desks_public">Publiskie kanāli</string>
     <string name="verba_chat_category_delete_note">Tās čati atgriežas sarakstā. Tie netiek dzēsti.</string>
     <string name="verba_chat_category_options">Kategorija %1$s</string>
     <string name="verba_chat_category_empty">Pārvieto čatu šurp no tā izvēlnes.</string>
@@ -278,4 +281,6 @@
     <string name="verba_release_quiet_desks">Klusi publiskie V·Desks</string>
     <string name="verba_release_quiet_desks_body">Publisks V·Desk, kuram nesekojat, rāda mazu punktu, kad tajā ir jaunas ziņas, un vairs nav treknrakstā.</string>
     <string name="verba_release_notes_body">Privātas piezīmes un saraksti tikai jums, ar aizslēgtu mapi Slēptās.</string>
+    <string name="verba_desks_archived">Arhivēti (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

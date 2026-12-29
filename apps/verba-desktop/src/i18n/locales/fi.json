@@ -536,7 +536,6 @@
     "Leave": "Poistu",
     "Leave :name?": "Poistutaanko keskustelusta :name?",
     "Leave this V·Desk": "Poistu tästä V·Deskistä",
-    "Leave this V·Desk?": "Poistutaanko tästä V·Deskistä?",
     "Left": "Vasen",
     "Let everyone speak": "Anna kaikkien puhua",
     "Let speak": "Anna puhua",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Ehdota itsenäisyyttä organisaatiolle :organisation",
     "proposed by :name": "ehdottaja: :name",
     "Public channels": "Julkiset kanavat",
+    "Joined channels": "Kanavat, joilla olen",
     "Quick filters": "Pikasuodattimet",
     "Quiet hours end": "Hiljaiset tunnit päättyvät",
     "Quiet hours every day": "Hiljaiset tunnit joka päivä",
@@ -1444,5 +1444,10 @@
         "one": "Yhteen viestiin mahtuu enintään :max tiedostoa, joten 1 tiedosto jätettiin pois.",
         "other": "Yhteen viestiin mahtuu enintään :max tiedostoa, joten :count tiedostoa jätettiin pois."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Otitko Piilotettu-kansion käyttöön puhelimessasi? Avaa se siellä ja napauta ”Tallenna 7 sanaani”."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Otitko Piilotettu-kansion käyttöön puhelimessasi? Avaa se siellä ja napauta ”Tallenna 7 sanaani”.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Et enää saa sen viestejä Verbassa, mutta pysyt siinä Slackissa. Palaa kirjoittamalla siihen Slackista.",
+    "Other notes": "Muut muistiinpanot",
+    "Its notes go back to the list. They are not deleted.": "Sen muistiinpanot palaavat luetteloon. Niitä ei poisteta.",
+    "Drag notes here, or right-click a note to move it.": "Vedä muistiinpanoja tähän tai siirrä muistiinpano napsauttamalla sitä hiiren oikealla painikkeella.",
+    "Your categories could not be saved. Try again.": "Luokkiasi ei voitu tallentaa. Yritä uudelleen."
 }

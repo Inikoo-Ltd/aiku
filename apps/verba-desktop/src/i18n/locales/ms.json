@@ -536,7 +536,6 @@
     "Leave": "Keluar",
     "Leave :name?": "Keluar daripada :name?",
     "Leave this V·Desk": "Keluar dari V·Desk ini",
-    "Leave this V·Desk?": "Keluar daripada V·Desk ini?",
     "Left": "Kiri",
     "Let everyone speak": "Benarkan semua orang bercakap",
     "Let speak": "Benarkan bercakap",
@@ -859,6 +858,7 @@
     "Propose independence for :organisation": "Cadangkan kebebasan untuk :organisation",
     "proposed by :name": "dicadangkan oleh :name",
     "Public channels": "Saluran awam",
+    "Joined channels": "Saluran yang disertai",
     "Quick filters": "Penapis pantas",
     "Quiet hours end": "Waktu senyap tamat",
     "Quiet hours every day": "Waktu senyap setiap hari",
@@ -1424,5 +1424,10 @@
     "Up to :max files in one message, so :count files were left out.": {
         "other": "Sehingga :max fail dalam satu mesej, jadi :count fail ditinggalkan."
     },
-    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Adakah anda menyediakan Tersembunyi pada telefon anda? Buka di sana dan ketik Simpan 7 perkataan saya."
+    "Did you set up Hidden on your phone? Open it there and tap Save my 7 words.": "Adakah anda menyediakan Tersembunyi pada telefon anda? Buka di sana dan ketik Simpan 7 perkataan saya.",
+    "You stop getting its messages in Verba, but you stay in it in Slack. To come back, write in it from Slack.": "Anda berhenti menerima mesejnya di Verba, tetapi kekal di dalamnya di Slack. Untuk kembali, tulis di dalamnya dari Slack.",
+    "Other notes": "Nota lain",
+    "Its notes go back to the list. They are not deleted.": "Notanya kembali ke senarai. Nota tidak dipadamkan.",
+    "Drag notes here, or right-click a note to move it.": "Seret nota ke sini, atau klik kanan nota untuk memindahkannya.",
+    "Your categories could not be saved. Try again.": "Gagal menyimpan kategori anda. Cuba lagi."
 }

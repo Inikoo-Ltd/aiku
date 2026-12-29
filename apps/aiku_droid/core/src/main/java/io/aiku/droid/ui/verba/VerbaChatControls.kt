@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,6 +44,7 @@ import io.aiku.droid.data.api.askToJoinSlackDesk
 import io.aiku.droid.data.api.joinOpenChannel
 import io.aiku.droid.data.api.joinSlackDesk
 import io.aiku.droid.data.api.leaveGroup
+import io.aiku.droid.data.api.leaveSlackGroup
 import io.aiku.droid.data.api.markRead
 import io.aiku.droid.data.api.markSlackChannelRead
 import io.aiku.droid.data.api.markSlackUnread
@@ -68,6 +70,9 @@ import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.ToastState
 import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
+import io.aiku.droid.ui.goodsout.GoodsOutProblem
+import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
@@ -86,7 +91,7 @@ object VerbaGroupRules {
         conversation.contextType in RECORDS_THAT_OPEN_THEIR_CHAT -> R.string.verba_leave_note_record
         conversation.isOps -> R.string.verba_leave_note
         conversation.isUnnamedGroup -> R.string.verba_leave_note_group
-        conversation.isOpen -> R.string.verba_leave_note_open
+        conversation.isOpen || conversation.team != null -> R.string.verba_leave_note_open
         else -> R.string.verba_leave_note_invite
     }
 
@@ -187,6 +192,20 @@ class VerbaConversationControls(
             val result = client.leaveGroup(conversation.ulid)
             if (result is GoodsOutResult.Loaded) {
                 hub.dropConversation(conversation.ulid)
+                toasts.show(resources.getString(R.string.verba_left_group), ToastKind.Info)
+                onDone()
+            } else {
+                refuse(result, R.string.verba_leave_failed)
+            }
+        }
+    }
+
+    fun leave(channel: VerbaSlackChannel, onDone: () -> Unit = {}) {
+        scope.launch {
+            val result = client.leaveSlackGroup(channel.id)
+            if (result is GoodsOutResult.Loaded) {
+                hub.updateSlackChannel(channel.id) { it.asRead().copy(isHidden = true) }
+                hub.refreshDesks()
                 toasts.show(resources.getString(R.string.verba_left_group), ToastKind.Info)
                 onDone()
             } else {
@@ -360,9 +379,9 @@ fun VerbaConversationRowSheet(
     var isLeaving by remember { mutableStateOf(false) }
     if (isLeaving) {
         ConfirmDialog(
-            title = stringResource(R.string.verba_leave_chat),
+            title = stringResource(R.string.verba_leave_title, title),
             body = stringResource(VerbaGroupRules.leaveNoteOf(conversation)),
-            confirmLabel = stringResource(R.string.verba_leave_chat),
+            confirmLabel = stringResource(R.string.verba_desk_leave),
             confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
             onConfirm = close { controls.leave(conversation) {} },
             onDismiss = onDismiss,
@@ -388,7 +407,7 @@ fun VerbaConversationRowSheet(
             VerbaSheetAction(icon = R.drawable.ic_verba_archive, label = stringResource(R.string.verba_archive), onClick = close { controls.archive(conversation) })
         }
         if (VerbaGroupRules.canLeave(conversation)) {
-            VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_leave_chat), onClick = { isLeaving = true })
+            VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_desk_leave), onClick = { isLeaving = true })
         }
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
     }
@@ -401,21 +420,39 @@ fun VerbaSlackChannelRowSheet(
     controls: VerbaConversationControls,
     onDismiss: () -> Unit,
     isMuted: Boolean = false,
+    isQuiet: Boolean = false,
     onMoveToCategory: (() -> Unit)? = null,
 ) {
     val close = { action: () -> Unit -> { action(); onDismiss() } }
-    AikuBottomSheet(title = title, onDismiss = onDismiss) {
-        VerbaReadStateAction(
-            isUnread = channel.isUnread,
-            onMarkRead = close { controls.markRead(channel) },
-            onMarkUnread = close { controls.markUnread(channel) },
+    var isLeaving by remember { mutableStateOf(false) }
+    if (isLeaving) {
+        ConfirmDialog(
+            title = stringResource(R.string.verba_leave_title, title),
+            body = stringResource(R.string.verba_leave_note_slack),
+            confirmLabel = stringResource(R.string.verba_desk_leave),
+            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
+            onConfirm = close { controls.leave(channel) },
+            onDismiss = onDismiss,
         )
+        return
+    }
+    AikuBottomSheet(title = title, onDismiss = onDismiss) {
+        if (!isQuiet) {
+            VerbaReadStateAction(
+                isUnread = channel.isUnread,
+                onMarkRead = close { controls.markRead(channel) },
+                onMarkUnread = close { controls.markUnread(channel) },
+            )
+        }
         onMoveToCategory?.let { move -> VerbaSheetAction(icon = R.drawable.ic_verba_folder, label = stringResource(R.string.verba_chat_category_move), onClick = close(move)) }
         if (VerbaDeskMutes.canMute(channel)) {
             VerbaMuteAction(isMuted = isMuted, onClick = close { controls.toggleDeskMute(channel.id, isMuted) })
         }
         if (channel.directType != null && !channel.isNotes) {
             VerbaSheetAction(icon = R.drawable.ic_verba_archive, label = stringResource(R.string.verba_archive), onClick = close { controls.archive(channel) })
+        }
+        if (channel.canLeaveGroup) {
+            VerbaSheetAction(icon = R.drawable.ic_fa_sign_out, label = stringResource(R.string.verba_desk_leave), onClick = { isLeaving = true })
         }
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
     }
@@ -493,6 +530,7 @@ private const val MAX_PEOPLE_SHOWN = 60
 
 private sealed interface BrowseLoad {
     data object Loading : BrowseLoad
+    data class Failed(val problem: GoodsOutProblem) : BrowseLoad
     data class Loaded(val desks: List<VerbaSlackDirectoryDesk>, val groups: List<VerbaOpenChannel>) : BrowseLoad
 }
 
@@ -511,10 +549,17 @@ fun VerbaBrowseDesksSheet(onDismiss: () -> Unit) {
     var workingOn by remember { mutableStateOf<String?>(null) }
     val asked = remember { mutableStateListOf<Long>() }
 
-    LaunchedEffect(Unit) {
-        val desks = (client.slackDirectory() as? GoodsOutResult.Loaded)?.value.orEmpty()
-        val groups = (client.openChannels() as? GoodsOutResult.Loaded)?.value.orEmpty()
-        load = BrowseLoad.Loaded(desks, groups)
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(attempt) {
+        load = BrowseLoad.Loading
+        val desks = client.slackDirectory()
+        val groups = client.openChannels()
+        val problem = listOf(desks, groups).firstOrNull { it !is GoodsOutResult.Loaded && it !is GoodsOutResult.Forbidden }?.problem()
+        val hasNothing = desks !is GoodsOutResult.Loaded && groups !is GoodsOutResult.Loaded
+        if (problem != null) {
+            toasts.show(resources.getString(R.string.verba_browse_failed), ToastKind.Error)
+        }
+        load = if (problem != null && hasNothing) BrowseLoad.Failed(problem) else BrowseLoad.Loaded((desks as? GoodsOutResult.Loaded)?.value.orEmpty(), (groups as? GoodsOutResult.Loaded)?.value.orEmpty())
     }
     val refuse = { result: GoodsOutResult<*> ->
         val reason = (VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason
@@ -524,6 +569,10 @@ fun VerbaBrowseDesksSheet(onDismiss: () -> Unit) {
     AikuBottomSheet(title = stringResource(R.string.verba_browse_desks), onDismiss = onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_browse_search))
+            (load as? BrowseLoad.Failed)?.let { failed ->
+                GoodsOutLoadProblem(problem = failed.problem, title = stringResource(R.string.verba_browse_failed), onRetry = { attempt += 1 })
+                return@Column
+            }
             val loaded = load as? BrowseLoad.Loaded
             if (loaded == null) {
                 Text(text = stringResource(R.string.verba_pinned_loading), fontSize = 14.sp, color = colors.textSecondary, modifier = Modifier.padding(vertical = 12.dp))
@@ -543,7 +592,7 @@ fun VerbaBrowseDesksSheet(onDismiss: () -> Unit) {
                     }
                     BrowseRow(
                         title = group.name.orEmpty(),
-                        line = browseLine(group.purpose, group.memberCount),
+                        line = browseLine(if (group.isTeam) stringResource(R.string.verba_browse_team) else group.purpose, group.memberCount),
                         action = stringResource(R.string.verba_join),
                         isWorking = workingOn == group.ulid,
                         isPrimary = true,

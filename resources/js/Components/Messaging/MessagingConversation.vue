@@ -154,10 +154,13 @@ const slack = useDirectSlackMessages(() => (showsSlack.value ? props.conversatio
     emit("slackRead", channelId, ts)
     store.loadSlackDirects()
 })
+let threadsReadIn: string | null = null
 const markSlackRead = () => {
     const slackChannelId = slack.channel.value?.id
     if (store.isKeptUnread("dm-" + props.conversation.ulid) || (slackChannelId && store.isKeptUnread("slack-" + slackChannelId))) return
-    slack.markRead()
+    const isForThreadsToo = !!props.conversation.slack_attached && threadsReadIn !== props.conversation.ulid && !!slackChannelId && !!slack.newestTs.value
+    if (isForThreadsToo) threadsReadIn = props.conversation.ulid
+    return slack.markRead(isForThreadsToo)
 }
 const horizon = computed(() => directChatHorizon(
     loadedMessages.value,
@@ -184,7 +187,6 @@ const memberGroups = computed(() => {
 })
 const isDeskWithHistory = computed(() => props.conversation.type === "group" && !!props.conversation.name && !props.conversation.team && !props.conversation.context_type && !props.conversation.is_alerts_feed)
 const canLeave = computed(() => !!props.conversation.can_leave && !props.conversation.my_left_at)
-const isNamedDeskHere = computed(() => !!props.conversation.name && !props.conversation.context_type)
 const isLeaveOpen = ref(false)
 const slackGroups = computed(() => slackMessagesBetween(messages.value, slack.messages.value.filter((message) => Date.parse(message.sent_at) >= horizon.value)))
 const isMini = computed(() => showsSlack.value && !isDesk.value)
@@ -903,11 +905,24 @@ const loadOlder = async () => {
     }
 }
 const markSlackReadOnReturn = () => {
-    if (document.visibilityState === "visible" && stick.isPinned()) markSlackRead()
+    if (document.visibilityState === "visible" && stick.isPinned()) return markSlackRead()
 }
-onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
+const onSlackDeskCounts = async (event: Event) => {
+    const channelId = slack.channel.value?.id
+    if (!channelId || !(event as CustomEvent<{ channel_ids: number[] }>).detail.channel_ids.includes(channelId)) return
+    threadsReadIn = null
+    await markSlackReadOnReturn()
+    window.dispatchEvent(new CustomEvent("verba:slack-desks-changed"))
+}
+onMounted(() => {
+    document.addEventListener("visibilitychange", markSlackReadOnReturn)
+    window.addEventListener("verba:slack-desk-counts", onSlackDeskCounts)
+})
 onMounted(() => void loadCustomEmoji())
-onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
+onUnmounted(() => {
+    document.removeEventListener("visibilitychange", markSlackReadOnReturn)
+    window.removeEventListener("verba:slack-desk-counts", onSlackDeskCounts)
+})
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
     await nextTick()
@@ -1435,8 +1450,8 @@ const onReactionPick = (emoji: string) => {
                     </button>
                 </div>
                 <div v-if="!isVerbaPhone || !conversation.team && (conversation.type === 'dm' || conversation.context_url)" class="text-xs h-4" :class="[otherUserId && 'flex min-w-0 items-center gap-x-1', fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#6b7280)]' : 'text-gray-500') : 'text-[var(--chat-muted)]']">
-                    <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
-                    <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in. Nobody joins, is invited or leaves by hand.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
+                    <span v-if="isDesk && conversation.team">{{ ctrans("V·Team") }} · <button type="button" class="hover:underline" v-tooltip="ctrans('Everyone with the team\'s job positions is in, except people who left it.')" @click="emit('openRoom', true)">{{ conversation.participants.length === 1 ? ctrans("1 member") : ctrans(":count members", { count: String(conversation.participants.length) }) }}</button></span>
+                    <span v-else-if="conversation.team" v-tooltip="ctrans('Everyone with the team\'s job positions is in, except people who left it.')">{{ ctrans("V·Team · :count members", { count: conversation.participants.length }) }}</span>
                     <span v-else-if="otherStatus" class="block truncate">{{ otherStatus.emoji }} {{ otherStatus.label }}</span>
                     <span v-else-if="lastSeenAt && !isOnline" class="shrink-0 whitespace-nowrap">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
                     <span v-else-if="otherUserId && isOnline" class="shrink-0 whitespace-nowrap">{{ presenceLabel(otherUserId) }}</span>
@@ -1556,8 +1571,8 @@ const onReactionPick = (emoji: string) => {
             <button
                 v-if="canLeave && !embedded"
                 type="button"
-                v-tooltip="isNamedDeskHere ? ctrans('Leave this V·Desk') : ctrans('Leave this chat')"
-                :aria-label="isNamedDeskHere ? ctrans('Leave this V·Desk') : ctrans('Leave this chat')"
+                v-tooltip="ctrans('Leave')"
+                :aria-label="ctrans('Leave')"
                 class="p-2"
                 :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-muted,#4b5563)] hover:bg-black/5' : 'text-gray-600 hover:bg-gray-100') : 'text-[var(--chat-muted)] hover:text-[var(--chat-text)]'"
                 @click="isLeaveOpen = true">

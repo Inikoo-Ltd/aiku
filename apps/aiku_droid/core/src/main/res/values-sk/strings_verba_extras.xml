@@ -110,6 +110,9 @@
     <string name="verba_chat_category_move_up">Posunúť nahor</string>
     <string name="verba_chat_category_move_down">Posunúť nadol</string>
     <string name="verba_chat_category_delete">Odstrániť kategóriu</string>
+    <string name="verba_chat_category_delete_title">Odstrániť „%1$s“?</string>
+    <string name="verba_desks_joined">Kanály, v ktorých som</string>
+    <string name="verba_desks_public">Verejné kanály</string>
     <string name="verba_chat_category_delete_note">Jej chaty sa vrátia do zoznamu. Neodstránia sa.</string>
     <string name="verba_chat_category_options">Kategória %1$s</string>
     <string name="verba_chat_category_empty">Chat sem presuniete z jeho ponuky.</string>
@@ -284,4 +287,6 @@
     <string name="verba_release_quiet_desks">Tiché verejné V·Desks</string>
     <string name="verba_release_quiet_desks_body">Verejný V·Desk, ktorý nesledujete, ukáže pri nových správach malú bodku a už nie je tučným písmom.</string>
     <string name="verba_release_notes_body">Súkromné poznámky a zoznamy len pre vás, so zamknutým priečinkom Skryté.</string>
+    <string name="verba_desks_archived">Archivované (%1$d)</string>
+    <string name="verba_browse_team">V·Team</string>
 </resources>

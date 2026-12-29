@@ -38,6 +38,7 @@ beforeEach(function () {
             'settings'    => $channels === null ? [] : ['notifications' => ['slack_mention' => $channels]],
         ]);
         SlackUser::create(['slack_id' => "U$key{$this->s}", 'user_id' => $user->id, 'email' => $user->email, 'real_name' => ucfirst(strtolower($key)).' Slack']);
+        ($this->general ?? null)?->members()->create(['slack_user_id' => "U$key{$this->s}"]);
 
         return $user;
     };
@@ -48,6 +49,7 @@ beforeEach(function () {
 
     $channel        = fn (string $key, array $attributes = []) => SlackChannel::create(array_merge(['group_id' => $this->group->id, 'slack_id' => "C$key{$this->s}", 'name' => strtolower($key)."-{$this->s}", 'is_member' => true], $attributes));
     $this->general  = $channel('GENERAL');
+    collect(['ANN', 'BOB', 'CAT'])->each(fn (string $key) => $this->general->members()->create(['slack_user_id' => "U$key{$this->s}"]));
     $this->ignored  = $channel('IGNORED', ['is_ignored' => true]);
     $this->private  = $channel('PRIVATE', ['is_public' => false]);
 
@@ -99,6 +101,105 @@ test('Slack mentions are off until the person picks a channel on their profile, 
     expect(($this->mentions)($quiet))->toHaveCount(0)
         ->and(($this->mentions)($none))->toHaveCount(0)
         ->and(($this->mentions)($this->bob))->toHaveCount(1);
+});
+
+test('a public V·Desk the person has not joined tells them only what is for them alone: a mention and a reply in their thread, never @channel or other messages (verba-platforms.md L28)', function () {
+    $row     = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($this->bob->fresh()))->firstWhere('id', $this->general->id);
+    $number  = function () {
+        StaffUnreadNumber::forgetSlack($this->bob->id);
+
+        return StaffUnreadNumber::of($this->bob->fresh());
+    };
+    $minute  = now()->addMinute()->timestamp;
+    $later   = fn (int $n) => sprintf('%d.%06d', $minute, $n);
+    $told    = fn () => Event::dispatched(\App\Events\SlackDeskCountsChanged::class)->map(fn (array $event) => $event[0]->userIds)->flatten()->filter(fn (int $id) => $id === $this->bob->id)->count();
+    $notices = fn () => Event::dispatched(\App\Events\BroadcastSlackNotice::class)->map(fn (array $event) => $event[0])->filter(fn ($notice) => $notice->userId === $this->bob->id)->values();
+    Event::fake([BroadcastPersonalNotification::class, \App\Events\BroadcastSlackNotice::class, \App\Events\SlackDeskCountsChanged::class]);
+    \Illuminate\Support\Facades\Queue::fake();
+    $row();
+    $before = $number();
+    $this->general->members()->where('slack_user_id', "UBOB{$this->s}")->delete();
+
+    ($this->event)($this->general, $later(1), 'Nothing for Bob');
+    ($this->event)($this->general, $later(2), 'Everyone <!channel> and <!here>');
+    expect($row())->toMatchArray(['is_joined' => false, 'unread_count' => 2, 'unread_mentions' => 0])
+        ->and($told())->toBe(0)
+        ->and($notices())->toHaveCount(0);
+
+    ($this->event)($this->general, $later(3), "<@UBOB{$this->s}> are you there");
+    expect($row()['unread_mentions'])->toBe(1)
+        ->and($number())->toBe($before + 1)
+        ->and(($this->mentions)($this->bob))->toHaveCount(1)
+        ->and($told())->toBe(1);
+
+    $root = ($this->event)($this->general, $later(4), 'Bob asks', ['user' => "UBOB{$this->s}"]);
+    $answer = ($this->event)($this->general, $later(5), 'Ann answers', ['thread_ts' => $root->ts]);
+    expect($row()['unread_mentions'])->toBe(2)
+        ->and($told())->toBe(2)
+        ->and(($this->mentions)($this->bob))->toHaveCount(1);
+    \App\Actions\Chat\Staff\Slack\PushSlackPublicMentions::assertPushedWith([$answer->id, [], [$this->bob->id]]);
+
+    $other = ($this->event)($this->general, $later(6), 'Ann asks');
+    ($this->event)($this->general, $later(7), 'Cat answers Ann', ['user' => "UCAT{$this->s}", 'thread_ts' => $other->ts]);
+    ($this->event)($this->general, $later(8), 'Bob answers himself', ['user' => "UBOB{$this->s}", 'thread_ts' => $root->ts]);
+    expect($row()['unread_mentions'])->toBe(2)->and($told())->toBe(2);
+
+    $markRead = fn (string $ts) => \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->handle($this->bob, $this->general, $ts);
+    $markRead($root->ts);
+    expect($row()['unread_mentions'])->toBe(1);
+    $markRead($other->ts);
+    expect($row()['unread_mentions'])->toBe(0)->and($number())->toBe($before);
+
+    $remove  = fn (string $ts) => StoreSlackMessage::make()->handle(['type' => 'message', 'subtype' => 'message_deleted', 'channel' => $this->general->slack_id, 'channel_type' => 'channel', 'deleted_ts' => $ts]);
+    $current = fn () => StaffUnreadNumber::of($this->bob->fresh());
+    ($this->event)($this->general, $later(9), "<@UBOB{$this->s}> once more");
+    ($this->event)($this->general, $later(10), 'Ann answers again', ['thread_ts' => $root->ts]);
+    ($this->event)($this->general, $later(11), "<@UBOB{$this->s}> and this");
+    expect($row()['unread_mentions'])->toBe(3)->and($current())->toBe($before + 3)->and($told())->toBe(5);
+    $remove($later(9));
+    expect($current())->toBe($before + 2)->and($told())->toBe(6);
+    $remove($later(10));
+    expect($current())->toBe($before + 1)->and($told())->toBe(7);
+    ($this->edit)($this->general, $later(11), 'Not for Bob after all', 5);
+    expect($row()['unread_mentions'])->toBe(0)->and($current())->toBe($before)->and($told())->toBe(8);
+
+    $toAll = fn (int $n) => ($this->event)($this->general, $later($n), 'Ann answers all <!channel>', ['thread_ts' => $root->ts, 'subtype' => 'thread_broadcast']);
+    $toAll(12);
+    expect($row()['unread_mentions'])->toBe(1);
+    $toldBefore = $told();
+    $remove($later(12));
+    expect($row()['unread_mentions'])->toBe(0)->and($current())->toBe($before)->and($told())->toBe($toldBefore + 1);
+    $this->general->members()->create(['slack_user_id' => "UBOB{$this->s}"]);
+    $toAll(13);
+    expect($current())->toBe($before + 1);
+    ($this->edit)($this->general, $later(13), 'Ann answers', 6);
+    expect($row()['unread_mentions'])->toBe(0)->and($told())->toBe($toldBefore + 3);
+    $this->general->members()->where('slack_user_id', "UBOB{$this->s}")->delete();
+    $remove($later(13));
+    $toAll(14);
+    expect($row()['unread_mentions'])->toBe(1);
+    $chat = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "linked-{$this->s}", 'slack_channel_id' => $this->general->id]);
+    $chat->addParticipants([$this->bob->id]);
+    expect($row()['is_joined'])->toBeTrue()->and($row()['unread_mentions'])->toBe(1);
+});
+
+test('a reply in the thread of someone is told to them as a reply, once, and not while they mute the V·Desk or turned mentions off (verba-platforms.md L28)', function () {
+    Event::fake([\App\Events\BroadcastSlackNotice::class]);
+    \Illuminate\Support\Facades\Queue::fake();
+    $root   = ($this->event)($this->general, ($this->ts)(1), 'Bob asks', ['user' => "UBOB{$this->s}"]);
+    $answer = ($this->event)($this->general, ($this->ts)(2), 'Ann answers', ['thread_ts' => $root->ts]);
+    $push   = fn (SlackMessage $message) => \App\Actions\Chat\Staff\Slack\PushSlackPublicMentions::make()->handle($message->id, [], [$this->bob->id]);
+
+    $push($answer);
+    $push($answer);
+    Event::assertDispatchedTimes(\App\Events\BroadcastSlackNotice::class, 1);
+    Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($notice) => $notice->isReply && $notice->threadTs === $root->ts && str_contains($notice->words['title'], 'replied in a thread you are in') && !str_contains(json_encode($notice->words), 'answers'));
+
+    $this->bob->update(['settings' => [...$this->bob->settings ?? [], 'desk_muted' => [$this->general->id]]]);
+    $push(($this->event)($this->general, ($this->ts)(3), 'Again', ['thread_ts' => $root->ts]));
+    $this->bob->update(['settings' => [...$this->bob->fresh()->settings, 'desk_muted' => [], 'chat_push' => ['mention' => false]]]);
+    $push(($this->event)($this->general, ($this->ts)(4), 'And again', ['thread_ts' => $root->ts]));
+    Event::assertDispatchedTimes(\App\Events\BroadcastSlackNotice::class, 1);
 });
 
 test('mentioning yourself, a channel-wide or group mention, or a join notice notifies no one, INI-445', function () {
@@ -307,7 +408,7 @@ test('Verba activity covers Verba chats up to when the person left, and counts w
 });
 
 test('Verba activity finds Slack mentions and thread answers with the split look-ups exactly as the single look-up did, for every kind of person', function () {
-    $channel  = fn (string $key, array $attributes = []) => SlackChannel::create(array_merge(['group_id' => $this->group->id, 'slack_id' => "C$key{$this->s}", 'name' => strtolower($key)."-{$this->s}", 'is_member' => true], $attributes));
+    $channel  = fn (string $key, array $attributes = []) => tap(SlackChannel::create(array_merge(['group_id' => $this->group->id, 'slack_id' => "C$key{$this->s}", 'name' => strtolower($key)."-{$this->s}", 'is_member' => true], $attributes)), fn (SlackChannel $in) => collect(['ANN', 'BOB', 'CAT'])->each(fn (string $who) => $in->members()->create(['slack_user_id' => "U$who{$this->s}"])));
     $muted    = $channel('MUTED');
     $archived = $channel('ARCHIVED', ['is_archived' => true]);
     $hidden   = $channel('HIDDEN');
