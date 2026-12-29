@@ -8,7 +8,7 @@
 import { Head, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import Chart from "@/Components/Utils/Chart.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import DashboardWidgetBox from "@/Components/DataDisplay/Dashboard/Widget/DashboardWidgetBox.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"

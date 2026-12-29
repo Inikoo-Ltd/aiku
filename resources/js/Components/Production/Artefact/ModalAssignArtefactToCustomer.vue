@@ -2,7 +2,7 @@
 import { ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
-import AutoComplete from "primevue/autocomplete"
+import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"

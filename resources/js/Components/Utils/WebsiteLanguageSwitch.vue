@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from "vue"
 import axios from "axios"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Popover from "primevue/popover"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -280,12 +280,12 @@ const continueFromDocumentsOffer = async () => {
     box-shadow: none;
 }
 
-.website-language-switch-topbar :deep(.p-select-label),
-.website-language-switch-topbar :deep(.p-select-dropdown) {
+.website-language-switch-topbar :deep(.app-select-label),
+.website-language-switch-topbar :deep(.app-select-dropdown) {
     color: inherit;
 }
 
-.website-language-switch-topbar :deep(.p-select-label) {
+.website-language-switch-topbar :deep(.app-select-label) {
     flex: none;
     width: auto;
     padding-right: 0.375rem;
@@ -293,23 +293,24 @@ const continueFromDocumentsOffer = async () => {
     line-height: inherit;
 }
 
-.website-language-switch-topbar :deep(.p-select-dropdown) {
+.website-language-switch-topbar :deep(.app-select-dropdown) {
     width: auto;
     padding-right: 0.5rem;
 }
 
-.website-language-switch-topbar.p-disabled {
+.website-language-switch-topbar.app-select-disabled {
     background: transparent;
     opacity: 1;
 }
 
-.website-language-switch-topbar.p-disabled :deep(.p-select-label),
-.website-language-switch-topbar.p-disabled :deep(.p-select-dropdown) {
+.website-language-switch-topbar.app-select-disabled :deep(.app-select-label),
+.website-language-switch-topbar.app-select-disabled :deep(.app-select-dropdown) {
     color: inherit;
 }
 
-.website-language-switch-topbar {
-    --p-select-hover-border-color: transparent;
-    --p-select-focus-border-color: transparent;
+.website-language-switch-topbar:hover,
+.website-language-switch-topbar.app-select-focus,
+.website-language-switch-topbar.app-select-open {
+    border-color: transparent;
 }
 </style>

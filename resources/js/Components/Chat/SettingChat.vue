@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, inject, watch } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Dropdown from "primevue/dropdown"
+import Select from "@/Components/Pure/Select.vue"
 import InputSwitch from "primevue/inputswitch"
 import InputNumber from "primevue/inputnumber"
 import axios from "axios"
@@ -9,7 +9,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useWebPushDevice } from "@/Composables/useWebPushDevice"
 import { playNotificationSoundFile, buildStorageUrl } from "@/Composables/useNotificationSound"
 import { useChatLanguages } from "@/Composables/useLanguages"
-import MultiSelect from "primevue/multiselect"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import { chatMyLanguages, chatOwnLanguage, saveChatTranslation } from "@/Composables/useChatTranslation"
 
 defineProps<{
@@ -151,13 +151,13 @@ onMounted(async () => {
 
             <div class="flex flex-col gap-1">
                 <label class="text-xs text-gray-500">{{ ctrans("Specialization") }}</label>
-                <Dropdown v-model="specializationValue" :options="specializations" optionLabel="label" optionValue="value"
+                <Select v-model="specializationValue" :options="specializations" optionLabel="label" optionValue="value"
                     :placeholder="ctrans('Select specialization')" class="w-full" @change="saveSettings" />
             </div>
 
             <div class="flex flex-col gap-1">
                 <label class="text-xs text-gray-500">{{ ctrans("Default Language") }}</label>
-                <Dropdown v-model="form.language_id" :options="languages" optionLabel="name" optionValue="id"
+                <Select v-model="form.language_id" :options="languages" optionLabel="name" optionValue="id"
                     :placeholder="ctrans('Select language')" class="w-full" @change="saveSettings" />
             </div>
 

@@ -2,7 +2,8 @@
 import { computed, ref, watch } from "vue"
 import { get } from "lodash-es"
 import { ctrans } from "@/Composables/useTrans"
-import { InputNumber, Select } from "primevue"
+import { InputNumber } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 
 const props = defineProps<{

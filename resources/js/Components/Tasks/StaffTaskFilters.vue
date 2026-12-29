@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from "@inertiajs/vue3"
-import { Select } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import { ctrans } from "@/Composables/useTrans"
 
 type TaskFilterKey = "organisation" | "assignee" | "department"

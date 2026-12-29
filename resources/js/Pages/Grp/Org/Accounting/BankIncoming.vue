@@ -8,7 +8,7 @@
 import { Head, Link, router } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import AutoComplete from "primevue/autocomplete"
+import AutoComplete from "@/Components/Pure/AutoComplete.vue"
 import axios from "axios"
 import Textarea from "primevue/textarea"
 import Checkbox from "primevue/checkbox"

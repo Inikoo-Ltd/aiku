@@ -16,7 +16,7 @@ import InputText from "primevue/inputtext"
 import InputNumber from "primevue/inputnumber"
 import Textarea from "primevue/textarea"
 import RadioButton from "primevue/radiobutton"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
 import Checkbox from "primevue/checkbox"
 import { useFitToViewport } from "@/Components/Goods/ProductDevelopment/useFitToViewport"
@@ -616,6 +616,7 @@ function submit() {
                                 optionValue="value"
                                 filter
                                 :filterFields="supplierOptionFilterFields"
+                                resetFilterOnHide
                                 :filterPlaceholder="ctrans('Code, name, contact or product code')"
                                 showClear
                                 :placeholder="form.agent_id ? ctrans('Select a supplier of this agent') : ctrans('Select a supplier')"
@@ -700,19 +701,19 @@ function submit() {
 <style scoped>
 .product-development-form :deep(.p-inputtext),
 .product-development-form :deep(.app-date-picker input),
-.product-development-form :deep(.p-select-label),
-.product-development-form :deep(.p-multiselect-label),
+.product-development-form :deep(.app-select-label),
+.product-development-form :deep(.app-multiselect-label),
 .product-development-form :deep(.p-textarea) {
     font-size: 0.875rem;
 }
-.product-development-form :deep(.p-select),
-.product-development-form :deep(.p-multiselect),
+.product-development-form :deep(.app-select),
+.product-development-form :deep(.app-multiselect),
 .product-development-form :deep(.app-date-picker input),
 .product-development-form :deep(input.p-inputtext) {
     height: 2.5rem;
 }
-.product-development-form :deep(.p-select-label),
-.product-development-form :deep(.p-multiselect-label) {
+.product-development-form :deep(.app-select-label),
+.product-development-form :deep(.app-multiselect-label) {
     display: flex;
     align-items: center;
 }

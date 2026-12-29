@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {ref} from "vue"
 import {routeType} from "@/types/route"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import {router} from '@inertiajs/vue3'
 import {ctrans} from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"

@@ -7,7 +7,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import EdgeTrafficChart from "@/Components/Web/EdgeTrafficChart.vue"
 import EdgeRequestSankey from "@/Components/Web/EdgeRequestSankey.vue"

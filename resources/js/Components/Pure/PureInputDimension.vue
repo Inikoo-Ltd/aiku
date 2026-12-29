@@ -2,7 +2,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import { ref, watch } from "vue"
 import NumberInput from "primevue/inputnumber"
-import Dropdown from "primevue/dropdown"
+import Select from "@/Components/Pure/Select.vue"
 
 const props = defineProps<{
   modelValue: {
@@ -113,7 +113,7 @@ const unitOptions = [
 
 <template>
   <div class="space-y-3">
-    <Dropdown
+    <Select
       v-model="localValue.type"
       :options="typeOptions"
       optionLabel="label"
@@ -156,7 +156,7 @@ const unitOptions = [
       </template>
 
       <!-- Units -->
-      <Dropdown
+      <Select
         v-model="localValue.units"
         :options="unitOptions"
         optionLabel="label"

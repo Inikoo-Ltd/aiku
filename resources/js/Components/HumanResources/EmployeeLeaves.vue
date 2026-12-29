@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Pagination from "@/Components/Table/Pagination.vue"
 import HrRequestCard from "@/Components/HumanResources/HrRequestCard.vue"

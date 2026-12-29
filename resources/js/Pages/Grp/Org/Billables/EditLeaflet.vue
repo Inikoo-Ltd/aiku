@@ -14,7 +14,7 @@ import { ctrans } from "@/Composables/useTrans"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import InputNumber from "primevue/inputnumber"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Checkbox from "primevue/checkbox"
 
 const props = defineProps<{

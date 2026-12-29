@@ -2,7 +2,7 @@
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { computed, ref, watch } from 'vue'
 import InputText from 'primevue/inputtext'
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import Checkbox from 'primevue/checkbox'
 import FileUpload from 'primevue/fileupload'
 import { useConfirm } from 'primevue/useconfirm'

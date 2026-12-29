@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import axios from "axios"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Dialog from "@/Components/Utils/Dialog.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"

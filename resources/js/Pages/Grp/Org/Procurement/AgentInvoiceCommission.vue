@@ -9,7 +9,7 @@
 import { computed, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronLeft, faChevronRight, faFileInvoiceDollar } from "@fal"

@@ -6,7 +6,7 @@
   -->
 
 <script setup lang="ts">
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 
 interface UserOption {

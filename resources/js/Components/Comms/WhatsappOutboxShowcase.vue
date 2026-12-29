@@ -2,7 +2,7 @@
 import { ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "primevue/inputnumber"
 import ToggleSwitch from "primevue/toggleswitch"
 import Tag from "primevue/tag"

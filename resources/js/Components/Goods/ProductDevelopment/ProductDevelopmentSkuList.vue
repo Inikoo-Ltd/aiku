@@ -7,7 +7,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Image from "@common/Components/Image.vue"
 import { ctrans } from "@/Composables/useTrans"

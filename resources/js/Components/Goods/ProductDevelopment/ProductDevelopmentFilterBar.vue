@@ -9,7 +9,7 @@
 import { computed, nextTick, reactive, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import qs from "qs"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
@@ -212,7 +212,7 @@ const idleCount = "bg-gray-100 text-gray-600"
         min-width: 9rem;
     }
 }
-.filter-select :deep(.p-select-label) {
+.filter-select :deep(.app-select-label) {
     font-size: 0.875rem;
 }
 .filter-select-active {

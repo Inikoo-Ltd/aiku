@@ -16,7 +16,7 @@ import InputText from 'primevue/inputtext'
 import Textarea from 'primevue/textarea'
 import InputNumber from 'primevue/inputnumber'
 import DatePicker from "@/Components/Pure/PureDatePicker.vue"
-import Select from 'primevue/select'
+import Select from '@/Components/Pure/Select.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { faPassport, faPlus, faTrashAlt } from '@fal'

@@ -10,7 +10,7 @@ import { computed, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputNumber from "primevue/inputnumber"
 import InputText from "primevue/inputtext"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -283,6 +283,7 @@ async function submit() {
 						filter
 						autoFilterFocus
 						:filterFields="supplierOptionFilterFields"
+						resetFilterOnHide
 						:filterPlaceholder="ctrans('Code, name, contact or product code')"
 						@filter="(event) => supplierSearch = event.value"
 						@hide="supplierSearch = ''"

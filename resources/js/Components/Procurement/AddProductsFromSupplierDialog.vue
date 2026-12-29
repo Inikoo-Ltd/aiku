@@ -11,7 +11,7 @@ import { router } from "@inertiajs/vue3"
 import axios from "axios"
 import { debounce } from "lodash-es"
 import Dialog from "@/Components/Utils/Dialog.vue"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import InputText from "primevue/inputtext"
 import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
@@ -191,6 +191,7 @@ function addProducts() {
 				filter
 				autoFilterFocus
 				:filterFields="supplierOptionFilterFields"
+				resetFilterOnHide
 				:filterPlaceholder="ctrans('Code, name, contact or product code')"
 				@filter="(event) => supplierSearch = event.value"
 				@hide="supplierSearch = ''"

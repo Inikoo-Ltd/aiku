@@ -25,7 +25,7 @@ import { faMoneyBill1Wave } from "@fortawesome/free-solid-svg-icons"
 import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import ManageTrolleysInDeliveryNote from "@/Components/DeliveryNote/ManageTrolleysInDeliveryNote.vue"
-import Select from 'primevue/select';
+import Select from '@/Components/Pure/Select.vue';
 import Dialog from "@/Components/Utils/Dialog.vue"
 import Popover from "primevue/popover"
 import PureAddress from "@/Components/Pure/PureAddress.vue"

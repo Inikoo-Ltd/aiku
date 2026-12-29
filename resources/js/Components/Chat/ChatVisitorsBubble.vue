@@ -8,7 +8,7 @@
 import { ctrans } from "@/Composables/useTrans"
 import { ref, computed, onMounted, onUnmounted } from "vue"
 import axios from "axios"
-import MultiSelect from "primevue/multiselect"
+import MultiSelect from "@/Components/Pure/MultiSelect.vue"
 import Skeleton from "primevue/skeleton"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faGlobe, faHeadset, faHourglassHalf, faCommentAlt, faCheckCircle, faEye, faMoon } from "@fal"

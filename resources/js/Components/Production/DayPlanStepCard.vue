@@ -8,7 +8,7 @@
 import { Link } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { packCount, unitWord } from "@/Composables/packs"

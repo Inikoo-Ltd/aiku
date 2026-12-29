@@ -9,7 +9,7 @@
 import { ref, watch } from "vue"
 import axios from "axios"
 import JsBarcode from "jsbarcode"
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import BarcodeDisplay from "@/Components/DataDisplay/BarcodeDisplay.vue"
 import { useCopyText } from "@/Composables/useCopyText"

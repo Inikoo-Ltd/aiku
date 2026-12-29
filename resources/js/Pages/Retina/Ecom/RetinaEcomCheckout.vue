@@ -21,7 +21,7 @@ import PageHeading from "@/Components/Headings/PageHeadingPublic.vue"
 import EmptyState from "@/Components/Utils/EmptyState.vue"
 import CheckoutPaymentCashOnDelivery from "@/Components/Retina/Ecom/CheckoutPaymentCashOnDelivery.vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import { Select } from "primevue"
+import Select from "@/Components/Pure/Select.vue"
 import CheckoutPaymentPastpay from "@/Components/Retina/Ecom/CheckoutPaymentPastpay.vue"
 
 library.add(faCreditCardFront, faUniversity, faExclamationTriangle)

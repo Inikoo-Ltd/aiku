@@ -6,7 +6,7 @@
   -->
 
 <script setup lang="ts">
-import Select from "primevue/select"
+import Select from "@/Components/Pure/Select.vue"
 import { productDevelopmentColor } from "@/Components/Goods/ProductDevelopment/productDevelopmentColors"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
