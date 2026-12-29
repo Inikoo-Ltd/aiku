@@ -2242,3 +2242,67 @@ test('a TikTok channel whose authorisation check fails is marked as not connecte
         ->and(Arr::get($channel->settings, 'tiktok.not_ready_reason'))->toBe('Access token is invalid');
     UpdateTiktokInventory::assertNotPushed(fn (UpdateTiktokInventory $job, array $arguments) => $arguments[0]->customer_sales_channel_id === $channel->id);
 });
+
+test('a TikTok listing that is always refused while its stock is below the last accepted quantity, or was never sent and has none, is sent once a day (INI-793)', function (?int $lastStockValue, int $available) {
+    $tiktokUser = tiktokChannel($this->customer);
+    $channel    = $tiktokUser->customerSalesChannel;
+    $portfolio  = tiktokListedPortfolio($tiktokUser, $this->product, 'TT-REFUSED', 'SKU-REFUSED');
+    $portfolio->update(['last_stock_value' => $lastStockValue, 'stock_last_updated_at' => $lastStockValue === null ? null : now()->subDays(50)]);
+    $this->product->update(['available_quantity' => $available, 'available_quantity_updated_at' => now()->subDay()]);
+
+    fakeTiktok([
+        '/inventory/update'    => tiktokError(12052217, 'those products are not listed in your account or shop'),
+        '/products/TT-REFUSED' => tiktokError(36009003, 'Internal error'),
+    ]);
+
+    $pushes = pushesPerDayOfRefusedListing(
+        $portfolio,
+        1,
+        fn (Portfolio $portfolio) => UpdateInventoryTiktokProducts::make()->checkIfApplicable($portfolio, $channel),
+        fn (Portfolio $portfolio) => UpdateTiktokInventory::run($portfolio, $channel)
+    );
+
+    expect($pushes[0])->toBeGreaterThan(3)->toBeLessThan(15)
+        ->and(max(array_slice($pushes, 1)))->toBeLessThanOrEqual(2)
+        ->and(array_sum(array_slice($pushes, 1)))->toBeLessThanOrEqual(5);
+
+    Product::whereKey($this->product->id)->update(['available_quantity_updated_at' => $portfolio->fresh()->stock_last_fail_updated_at->addMinute()]);
+    expect(UpdateInventoryTiktokProducts::make()->checkIfApplicable($portfolio->fresh(), $channel))->toBeTrue();
+})->with([
+    'below the last accepted quantity' => [902, 18],
+    'never sent and out of stock'      => [null, 0],
+]);
+
+test('a live TikTok listing whose stock falls after one passing fault is sent in the next sweep, however old its last success is (INI-793)', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    $channel    = $tiktokUser->customerSalesChannel;
+    $portfolio  = tiktokListedPortfolio($tiktokUser, $this->product, 'TT-LIVE', 'SKU-LIVE');
+    $portfolio->update(['last_stock_value' => 20, 'stock_last_updated_at' => now()->subDays(50)]);
+    $this->product->update(['available_quantity' => 5, 'available_quantity_updated_at' => now()->subHour()]);
+
+    PlatformPortfolioLogs::create([
+        'group_id'                  => $portfolio->group_id,
+        'organisation_id'           => $portfolio->organisation_id,
+        'shop_id'                   => $portfolio->shop_id,
+        'customer_id'               => $portfolio->customer_id,
+        'customer_sales_channel_id' => $portfolio->customer_sales_channel_id,
+        'portfolio_id'              => $portfolio->id,
+        'platform_id'               => $portfolio->platform_id,
+        'platform_type'             => 'tiktok',
+        'type'                      => 'update-stock',
+        'status'                    => 'fail',
+    ])->forceFill(['created_at' => now()->subDays(51)])->save();
+
+    fakeTiktok(['/inventory/update' => tiktokError(36009003, 'Internal error'), '/products/TT-LIVE' => tiktokError(36009003, 'Internal error')]);
+    UpdateTiktokInventory::run($portfolio->fresh(), $channel);
+
+    expect($portfolio->fresh()->stock_last_fail_updated_at)->not->toBeNull()
+        ->and(UpdateInventoryTiktokProducts::make()->checkIfApplicable($portfolio->fresh(), $channel))->toBeTrue();
+
+    fakeTiktok(['/inventory/update' => tiktokOk([])]);
+    $this->travel(1)->hours();
+    UpdateTiktokInventory::run($portfolio->fresh(), $channel->fresh());
+
+    expect($portfolio->fresh()->last_stock_value)->toBe(5)
+        ->and(UpdateInventoryTiktokProducts::make()->checkIfApplicable($portfolio->fresh(), $channel))->toBeFalse();
+});
